@@ -1,0 +1,16 @@
+//! Modular WordCraft NSM UI Studio panels for NoteTypeSys:
+//!
+//! - [`chrome`]: cm/margin ruler, page borders/watermarks, wavy underlines, header/footer bar, nav pane, outline view
+//! - [`inline_objects`]: interactive inline tables, charts, form controls, SmartArt, and WordArt
+//! - [`flow_editor`]: multi-page block-flow rich canvas with pagination, track changes, and galley caching
+//! - [`drawer`]: unified WordCraft right inspector drawer
+
+mod chrome;
+mod drawer;
+mod flow_editor;
+mod inline_objects;
+
+pub use chrome::{paint_ruler, show_hf_inline_bar, show_nav_pane, show_outline_view};
+pub use drawer::show_word_drawer;
+pub(crate) use flow_editor::clear_caches;
+pub use flow_editor::{block_edit_id, show_block_flow_document};

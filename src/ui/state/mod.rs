@@ -1,0 +1,1051 @@
+//! Modular application state for NoteTypeSys.
+//!
+//! Split by responsibility to eliminate monolithic coupling while keeping every
+//! `crate::ui::state::*` symbol re-exported at the module root:
+//! - [`types`]: screens, enums, sheets, modals, and range parsing
+//! - [`tool_config`]: tool presets, zoom window, and precision instruments
+//! - [`open_document`]: per-tab document state and texture caches
+//! - [`io_lifecycle`]: persistence, debounced background saves, cache trim, and progressive open
+//! - [`ocr_stt_knowledge`]: local OCR, dictation, translate, Knowledge sync, and auto-lock
+//! - [`export_insert`]: creation, media/clipboard insertion, tabs, export, printing, and backup
+
+mod export_insert;
+mod io_lifecycle;
+mod ocr_stt_knowledge;
+mod open_document;
+mod substates;
+mod tool_config;
+mod types;
+
+pub use open_document::OpenDocument;
+#[allow(unused_imports)]
+pub use substates::{
+    AccountUiState, CalibrationModalState, CustomTemplateState, DocBuilderState, DrawerToolsState,
+    ExportBackupState, ImportUiState, LibraryUiState, MarkupUiState, MathUiState, MeasureUiState,
+    MediaModalsState, OcrUiState, OverlayUiState, PdfOpsState, PenInputState, ShapeStyleState,
+    SignaturesState, TextSelectState, ToastUiState, TranslateState, WorkspaceSplitState,
+};
+pub use tool_config::{
+    ActiveStrokeCapture, LaserPoint, ProtractorState, RulerState, ToolConfig, ZoomWindowState,
+};
+pub use types::{
+    ActiveOverlay, ActiveTool, AppScreen, BrushChoice, DEFAULT_TOOLBAR_ORDER, ExportRangeMode,
+    ExportSheet, ImportSheet, InsertPosition, LaserMode, LibraryFilter, LibrarySection,
+    LibrarySort, LockMode, LockPrompt, NewNotebookModal, PenCursorStyle, QuizQuestion, RightDrawer,
+    SaveStatus, SidebarTab, StudySessionState, TOOLBAR_ITEMS, ToastAction, ToastEntry, ToastKind,
+    normalize_toolbar_order, parse_page_range,
+};
+
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::sync::mpsc;
+use std::time::Instant;
+
+use uuid::Uuid;
+
+use crate::engine::audio::AudioEngine;
+use crate::engine::intelligence::MindMapNode;
+use crate::engine::lasso::LassoClipboard;
+pub use crate::model::ink::RgbaColor;
+use crate::model::library::LibraryIndex;
+
+/// Top-level native application state.
+#[cfg(windows)]
+type RecognitionRx = (
+    Uuid,
+    Uuid,
+    u64,
+    std::sync::mpsc::Receiver<Result<Vec<crate::model::ink::RecognizedInkSpan>, String>>,
+);
+pub type FormatPainterStyle = (
+    RgbaColor,
+    Option<RgbaColor>,
+    f32,
+    crate::model::ink::DashStyle,
+    crate::model::ink::HatchPattern,
+    crate::model::ink::ArrowHead,
+    crate::model::ink::ArrowHead,
+    f32,
+);
+
+pub struct NoteSysApp {
+    /// Print temp files, active background export worker, and scheduled backup state.
+    pub export_backup: ExportBackupState,
+    pub screen: AppScreen,
+    pub library: LibraryIndex,
+
+    // Library browsing & modal overlay state
+    pub library_ui: LibraryUiState,
+    pub overlays_ui: OverlayUiState,
+    pub os_dark: bool,
+    pub os_accent_cached: Option<[u8; 3]>,
+    pub theme_applied_for: bool,
+    pub lib_thumbs: HashMap<Uuid, (i64, Option<egui::TextureHandle>)>,
+    thumb_pending: HashSet<(Uuid, i64)>,
+    thumb_req_tx: Option<mpsc::Sender<(Uuid, i64, egui::Context)>>,
+    thumb_res_rx: mpsc::Receiver<(Uuid, i64, Option<egui::ColorImage>)>,
+    thumb_res_tx: mpsc::Sender<(Uuid, i64, Option<egui::ColorImage>)>,
+    /// Search box text in the font pickers.
+    pub font_filter: String,
+    /// Local account, onboarding, tour, and avatar state.
+    pub account_ui: AccountUiState,
+    pub started: std::time::Instant,
+    pub shown_window: bool,
+    /// The primary window handles launch requests forwarded by other processes.
+    pub receives_launch_requests: bool,
+    /// Rendered copies of the ink on dense pages (see `canvas::ink_layer`).
+    pub ink_cache: super::canvas::InkCache,
+    /// Writes notebooks and the library index on background threads.
+    pub saver: crate::model::saver::Saver,
+    /// Apex OCR background coordinator, memory budget, and batch OCR queue.
+    pub ocr_ui: OcrUiState,
+    /// Accessible Translate service & sheet state.
+    pub translate_ui: TranslateState,
+    /// How long recent background saves took on the saver thread (newest last), for diagnostics.
+    pub save_log: Vec<std::time::Duration>,
+    pub library_writer: crate::model::saver::LibraryWriter,
+    /// Where each page was drawn last frame (screen points) and the scale used; read by tests.
+    pub last_page_rects: Vec<(usize, egui::Rect)>,
+    pub last_px_per_mm: f32,
+    /// Inline Math Assist state.
+    pub math_ui: MathUiState,
+    pub wide_glyphs_dirty: bool,
+    pub master: crate::model::masterlock::MasterLock,
+    pub auto_lock: crate::model::masterlock::AutoLock,
+
+    // Workspace tabs & split-view
+    pub open_docs: Vec<OpenDocument>,
+    pub active_tab: usize,
+    pub split_ui: WorkspaceSplitState,
+
+    // Tools & input state
+    pub tools: ToolConfig,
+    pub active_capture: Option<ActiveStrokeCapture>,
+    pub zoom_window: ZoomWindowState,
+    pub ruler: RulerState,
+    pub laser_trail: Vec<LaserPoint>,
+    /// Raw pen / touch / mouse tracker and this frame's resolved output.
+    pub input: crate::engine::input::InputTracker,
+    pub frame_input: crate::engine::input::FrameOutput,
+    pub eraser_scratch: crate::engine::eraser::EraserScratch,
+    pub input_last_pos: Option<egui::Pos2>,
+    pub text_sessions: HashMap<Uuid, super::text_editor::EditorSession>,
+    pub font_book: super::text_editor::FontBook,
+    pub capture_t0: f64,
+    pub clipboard: LassoClipboard,
+    pub copied_page: Option<tempfile::NamedTempFile>,
+    pub active_element_id: Option<Uuid>,
+    pub new_element_name: String,
+    pub new_element_collection: String,
+
+    // Right drawer interactive state
+    pub drawer_tools: DrawerToolsState,
+    /// Backdrop and appearance last handed to the compositor, so it is only asked on change.
+    pub window_chrome_dark: Option<(bool, bool)>,
+    /// Native stylus pipeline, frame points, momentary actions, radial palette, & calibration.
+    pub pen_input: PenInputState,
+    pub new_outline_title: String,
+    #[cfg(windows)]
+    pub recognition: Option<RecognitionRx>,
+    pub demo: Option<crate::demo::Demo>,
+    pub mind_map: Option<MindMapNode>,
+    pub text_summary_output: String,
+
+    // Audio-synced ink engine & Handy-optimized Speech-to-Text Dictation
+    pub audio: AudioEngine,
+    pub stt: crate::engine::stt::SttEngine,
+    pub stt_partial: String,
+    pub recording_doc: Option<Uuid>,
+
+    // Study / Flashcards
+    pub study: StudySessionState,
+    pub filee: super::filee::Filee,
+    pub links: super::links::Links,
+    pub database_ui: super::database::DatabaseUiState,
+    pub compass: super::canvas::instruments::CompassState,
+    pub set_square: super::canvas::instruments::SetSquareState,
+    pub handwriting_indexer: crate::engine::handwriting_index::HandwritingIndexer,
+    pub blocks_open: bool,
+    pub knowledge_index: crate::engine::knowledge::KnowledgeIndex,
+    pub notesy: super::notesy::NotesyCompanion,
+    pub cutout_job: Option<super::cutout::Job>,
+    pub lan_collab: Option<crate::engine::collab_lan::LanCollabSession>,
+    pub typed_clipboard: crate::engine::typed_clipboard::TypedClipboardBundle,
+
+    // Toast notification banner & stacked Sileo ToastHost queue
+    pub toast_ui: ToastUiState,
+
+    // Pending actions (e.g. from toolbar -> canvas)
+    pub pending_save_as_element: bool,
+    pub comment_draft: String,
+
+    // Step 2B: Dual pens, rich shape styling, format painter, Dial, LaTeX, Signatures, Webcam, Cropper, Markups, Text Select, Hyperlinks
+    pub pen_slots: [crate::model::settings::PenSlotPreset; 2],
+    pub active_pen_slot: usize,
+    pub shape_style: ShapeStyleState,
+    pub dial: crate::engine::dial::DialController,
+    pub signature_library: crate::model::signatures::SignatureLibrary,
+    pub cloud: crate::cloud::manager::CloudManager,
+    pub cloud_ui: super::cloud_page::CloudUi,
+    pub task_store: crate::model::tasks::TaskStore,
+    /// Cloud auto-save: the debounce queue and what the status line says.
+    pub autosync: crate::cloud::autosync::AutoSync,
+    pub autosync_batch: Vec<Uuid>,
+    pub autosync_last_error: Option<String>,
+    /// Notebook opening, PDF drop queue, and batch migration state.
+    pub import_ui: ImportUiState,
+    pub signatures_ui: SignaturesState,
+    pub media_modals: MediaModalsState,
+    pub crop_image_target: Option<(usize, Uuid, [f32; 4])>,
+    pub pending_external_url: Option<String>,
+    pub hyperlink_draft: Option<(usize, [f32; 4], u8, String, String)>,
+    pub markup_ui: MarkupUiState,
+    pub text_select: TextSelectState,
+    /// Standalone Knowledge workspace — completely severed from NoteTypeSys Documents.
+    pub knowledge_space: crate::engine::knowledge_standalone::KnowledgeSpace,
+    pub snap: crate::engine::snap::SnapConfig,
+    pub last_snap: Option<crate::engine::snap::SnapResult>,
+    pub protractor: ProtractorState,
+    pub protractor_drag_mode: u8,
+    pub measure_ui: MeasureUiState,
+    pub calibration_ui: CalibrationModalState,
+    pub new_viewport_name: String,
+    pub new_layer_name: String,
+    pub layer_rename_target: Option<(Uuid, String)>,
+    pub doc_builder: DocBuilderState,
+    pub pdf_ops: PdfOpsState,
+    pub custom_tpl: CustomTemplateState,
+}
+
+/// Autosave waits for this much quiet after the last edit (a debounce), so ink is saved a moment
+/// after the pen lifts instead of on a timer.
+pub const SAVE_QUIET: std::time::Duration = std::time::Duration::from_millis(400);
+/// ... but never longer than this from the first unsaved change, however busy the writing.
+pub const SAVE_LONGEST: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// Result of a background export: the toast to show plus, for printing, the temp PDF the print
+/// handler still reads; `Err` carries the complete error toast.
+pub type ExportOutcome = Result<(String, Option<tempfile::NamedTempFile>), String>;
+
+impl NoteSysApp {
+    /// Apply a side-button event from the pen. `fallback` is where the radial palette opens when
+    /// the pen position is unknown.
+    pub fn apply_barrel_event(
+        &mut self,
+        ev: crate::engine::pen::BarrelEvent,
+        fallback: egui::Pos2,
+    ) {
+        use super::pen_actions::{Fired, begin, end, fire};
+        use crate::engine::pen::BarrelEvent::*;
+        match ev {
+            Begin(a) => begin(&mut self.tools, &mut self.pen_input.momentary, a),
+            End(a) => {
+                // Smart Lasso: letting go of the button must not throw the selection away. While a
+                // selection (or a loop still being drawn) exists the Lasso tool stays active so it
+                // can be moved, resized and shown with its frame; any other tool choice ends it.
+                let keep_lasso = a == crate::engine::pen::PenAction::SmartLasso
+                    && self
+                        .active_doc()
+                        .is_some_and(|d| !d.lasso.is_empty() || !d.lasso_polygon.is_empty());
+                if keep_lasso {
+                    if let Some(i) = self.pen_input.momentary.iter().rposition(|m| m.action == a) {
+                        self.pen_input.momentary.remove(i);
+                    }
+                    self.tools.lasso_return = Some(self.tools.previous_pen_tool);
+                    self.tools.active_tool = ActiveTool::Lasso;
+                } else {
+                    end(&mut self.tools, &mut self.pen_input.momentary, a)
+                }
+            }
+            Fire(a) => match fire(&mut self.tools, a) {
+                Fired::OpenRadial => {
+                    // Pressing the same button again closes it.
+                    self.pen_input.radial = match self.pen_input.radial {
+                        Some(_) => None,
+                        None => Some(super::radial::RadialState {
+                            center: self.pen_input.session.pos.unwrap_or(fallback),
+                        }),
+                    };
+                }
+                Fired::Undo => super::toolbar_view::perform_undo(self),
+                Fired::Nothing => {}
+            },
+        }
+    }
+
+    /// The preferences that persist across launches.
+    pub fn prefs(&self) -> crate::prefs::Prefs {
+        crate::prefs::Prefs {
+            backup_folder: self.export_backup.backup_folder.clone(),
+            theme_mode: self.tools.theme_mode,
+            reduce_motion: Some(self.tools.reduce_motion),
+            low_power: Some(self.tools.low_power),
+            auto_upscale_images: self.tools.auto_upscale_images,
+            ui_scale: self.tools.ui_scale,
+            backdrop: self.tools.backdrop,
+            mica_tint: self.tools.mica_tint,
+            pen: self.pen_input.session.cfg,
+            pressure_curve: self.tools.pressure_curve,
+            pressure_bezier: self.tools.pressure_bezier,
+            pressure_enabled: self.tools.pressure_enabled,
+            tilt_sensitivity: self.tools.tilt_sensitivity,
+            accent_color: self.tools.accent_color,
+            vibrancy: self.tools.vibrancy,
+            ui_font: self.tools.ui_font.clone(),
+            app_language: self.tools.app_language.clone(),
+            recognition_language: self.tools.recognition_language.clone(),
+            writing_feel: self.tools.writing_feel,
+            index_handwriting: self.tools.index_handwriting,
+            compact_lzx_saves: crate::model::nsn::default_compact_lzx(),
+            pull_to_add_page: self.tools.pull_to_add_page,
+            show_hover_preview: self.tools.show_hover_preview,
+            default_scroll_horizontal: self.tools.default_scroll_horizontal,
+            zoom_auto_advance: self.tools.zoom_auto_advance,
+            auto_open_imported: self.tools.auto_open_imported,
+            open_docs_as_tabs: self.tools.open_docs_as_tabs,
+            page_color_mode: self.tools.page_color_mode,
+            show_annotations: self.tools.show_annotations,
+            toolbar_order: self.tools.toolbar_order.clone(),
+            toolbar_hidden: self.tools.toolbar_hidden.clone(),
+            last_viewed_pages: self.import_ui.notebook_opener.export_persisted_pages(),
+        }
+        .clamped()
+    }
+
+    pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        Self::with_context(&cc.egui_ctx, cc.storage)
+    }
+
+    /// The same app on a bare egui context (no window), for the benchmarks and tests.
+    pub fn with_context(ctx: &egui::Context, storage: Option<&dyn eframe::Storage>) -> Self {
+        // Notebooks saved by older versions are converted to .notesysnote asynchronously so startup never stalls.
+        #[cfg(test)]
+        let _ = crate::model::archive::migrate_legacy_notebooks();
+        #[cfg(not(test))]
+        let _ = std::thread::Builder::new()
+            .name("notesys-legacy-migrate".into())
+            .stack_size(4 * 1024 * 1024)
+            .spawn(|| {
+                let _ = crate::model::archive::migrate_legacy_notebooks();
+            });
+        #[cfg(test)]
+        crate::model::brushes::load_library();
+        #[cfg(not(test))]
+        crate::engine::job_pool::JobPool::global().spawn_background(|| {
+            crate::model::brushes::load_library();
+        });
+        super::theme::apply_theme(ctx);
+        crate::engine::asyncload::Loader::global().set_wake(Box::new({
+            let c = ctx.clone();
+            move || c.request_repaint()
+        }));
+        let prefs = crate::prefs::Prefs::load(storage);
+        let library = crate::model::archive::load_library_index();
+        let (thumb_res_tx, thumb_res_rx) = mpsc::channel();
+        Self {
+            export_backup: ExportBackupState {
+                print_files: Vec::new(),
+                export_worker: None,
+                backup_folder: prefs.backup_folder.clone(),
+                backup_worker: None,
+                backup_due: prefs.backup_folder.as_ref().map(|_| Instant::now()),
+            },
+            screen: AppScreen::Library,
+            library,
+            library_ui: LibraryUiState::default(),
+            overlays_ui: OverlayUiState::default(),
+            os_dark: false,
+            os_accent_cached: super::theme::os_accent(),
+            theme_applied_for: false,
+            lib_thumbs: HashMap::default(),
+            thumb_pending: HashSet::default(),
+            thumb_req_tx: None,
+            thumb_res_rx,
+            thumb_res_tx,
+            font_filter: String::new(),
+            account_ui: AccountUiState::load(),
+            started: std::time::Instant::now(),
+            shown_window: false,
+            receives_launch_requests: false,
+            ink_cache: super::canvas::InkCache::new(ctx),
+            save_log: Vec::new(),
+            saver: crate::model::saver::Saver::new(Some(Box::new({
+                let c = ctx.clone();
+                move || c.request_repaint()
+            }))),
+            library_writer: crate::model::saver::LibraryWriter::new(),
+            ocr_ui: OcrUiState::new(Some(std::sync::Arc::new({
+                let c = ctx.clone();
+                move || c.request_repaint()
+            }))),
+            translate_ui: TranslateState::new(Some(std::sync::Arc::new({
+                let c = ctx.clone();
+                move || c.request_repaint()
+            }))),
+            last_page_rects: Vec::new(),
+            last_px_per_mm: 1.0,
+            math_ui: MathUiState::default(),
+            wide_glyphs_dirty: true,
+            master: crate::model::masterlock::MasterLock::load(),
+            auto_lock: Default::default(),
+            open_docs: Vec::new(),
+            active_tab: 0,
+            split_ui: WorkspaceSplitState::default(),
+            tools: {
+                let d = ToolConfig::default();
+                ToolConfig {
+                    theme_mode: prefs.theme_mode,
+                    reduce_motion: prefs.reduce_motion.unwrap_or(d.reduce_motion),
+                    low_power: prefs.low_power.unwrap_or(d.low_power),
+                    auto_upscale_images: prefs.auto_upscale_images,
+                    ui_scale: prefs.ui_scale,
+                    backdrop: prefs.backdrop,
+                    mica_tint: prefs.mica_tint,
+                    pressure_curve: prefs.pressure_curve,
+                    pressure_bezier: prefs.pressure_bezier,
+                    pressure_enabled: prefs.pressure_enabled,
+                    tilt_sensitivity: prefs.tilt_sensitivity,
+                    accent_color: prefs.accent_color,
+                    vibrancy: prefs.vibrancy,
+                    ui_font: prefs.ui_font.clone(),
+                    app_language: prefs.app_language.clone(),
+                    recognition_language: prefs.recognition_language.clone(),
+                    writing_feel: prefs.writing_feel,
+                    index_handwriting: prefs.index_handwriting,
+                    pull_to_add_page: prefs.pull_to_add_page,
+                    show_hover_preview: prefs.show_hover_preview,
+                    default_scroll_horizontal: prefs.default_scroll_horizontal,
+                    zoom_auto_advance: prefs.zoom_auto_advance,
+                    auto_open_imported: prefs.auto_open_imported,
+                    open_docs_as_tabs: prefs.open_docs_as_tabs,
+                    page_color_mode: prefs.page_color_mode,
+                    show_annotations: prefs.show_annotations,
+                    toolbar_order: prefs.toolbar_order.clone(),
+                    toolbar_hidden: prefs.toolbar_hidden.clone(),
+                    ..d
+                }
+            },
+            active_capture: None,
+            zoom_window: ZoomWindowState::default(),
+            ruler: RulerState::default(),
+            laser_trail: Vec::new(),
+            input: Default::default(),
+            frame_input: Default::default(),
+            eraser_scratch: Default::default(),
+            input_last_pos: None,
+            text_sessions: HashMap::default(),
+            font_book: Default::default(),
+            capture_t0: 0.0,
+            clipboard: LassoClipboard::default(),
+            copied_page: None,
+            active_element_id: None,
+            new_element_name: "My Sticker".into(),
+            new_element_collection: "Custom".into(),
+            drawer_tools: DrawerToolsState::default(),
+            window_chrome_dark: None,
+            pen_input: PenInputState {
+                session: crate::engine::pen::PenSession::new(
+                    prefs.pen,
+                    crate::engine::pen::PressureResponse {
+                        curve: prefs.pressure_curve,
+                        bezier: prefs.pressure_bezier,
+                        enabled: prefs.pressure_enabled,
+                    },
+                ),
+                installed: false,
+                points: Vec::new(),
+                momentary: Vec::new(),
+                radial: None,
+                calib: Default::default(),
+                dev_sim_t: None,
+            },
+            new_outline_title: String::new(),
+            #[cfg(windows)]
+            recognition: None,
+            demo: None,
+            mind_map: None,
+            text_summary_output: String::new(),
+            recording_doc: None,
+            audio: AudioEngine::default(),
+            stt: crate::engine::stt::SttEngine::new(Some(std::sync::Arc::new({
+                let c = ctx.clone();
+                move || c.request_repaint()
+            }))),
+            stt_partial: String::new(),
+            study: StudySessionState::default(),
+            filee: Default::default(),
+            links: Default::default(),
+            database_ui: Default::default(),
+            compass: Default::default(),
+            set_square: Default::default(),
+            handwriting_indexer: Default::default(),
+            blocks_open: false,
+            knowledge_index: crate::engine::knowledge::KnowledgeIndex::default(),
+            notesy: Default::default(),
+            cutout_job: None,
+            lan_collab: None,
+            typed_clipboard: Default::default(),
+            toast_ui: ToastUiState::default(),
+            pending_save_as_element: false,
+            comment_draft: String::new(),
+            pen_slots: [
+                crate::model::settings::PenSlotPreset::default(),
+                crate::model::settings::PenSlotPreset {
+                    tool: crate::model::ink::PenTool::BallpointPen,
+                    color: RgbaColor::rgb(30, 125, 245),
+                    width_mm: 0.9,
+                    grade: crate::engine::graphite::PencilGrade::Hb,
+                },
+            ],
+            active_pen_slot: 0,
+            shape_style: ShapeStyleState::default(),
+            dial: crate::engine::dial::DialController::new(),
+            signature_library: crate::model::signatures::SignatureLibrary::load(),
+            cloud: crate::cloud::manager::CloudManager::new(&crate::cloud::cloud_dir()),
+            cloud_ui: Default::default(),
+            task_store: {
+                crate::cloud::tasks_seal::install();
+                crate::model::tasks::TaskStore::load()
+            },
+            autosync: Default::default(),
+            autosync_batch: Vec::new(),
+            autosync_last_error: None,
+            import_ui: ImportUiState {
+                notebook_opener: {
+                    let mut opener = super::notebook_open::NotebookOpener::default();
+                    opener.load_persisted_pages(&prefs.last_viewed_pages);
+                    opener
+                },
+                migration_rx: None,
+                pdf_drop: None,
+                pending_pdf_imports: std::collections::VecDeque::new(),
+                migration_report: None,
+                drop_hover: Vec::new(),
+            },
+            signatures_ui: SignaturesState::default(),
+            media_modals: MediaModalsState::default(),
+            crop_image_target: None,
+            pending_external_url: None,
+            hyperlink_draft: None,
+            markup_ui: MarkupUiState::default(),
+            text_select: TextSelectState::default(),
+            knowledge_space: crate::engine::knowledge_standalone::KnowledgeSpace::load_or_default(),
+            snap: crate::engine::snap::SnapConfig::default(),
+            last_snap: None,
+            protractor: ProtractorState::default(),
+            protractor_drag_mode: 0,
+            measure_ui: MeasureUiState::default(),
+            calibration_ui: CalibrationModalState::default(),
+            new_viewport_name: String::new(),
+            new_layer_name: String::new(),
+            layer_rename_target: None,
+            doc_builder: DocBuilderState::default(),
+            pdf_ops: PdfOpsState::default(),
+            custom_tpl: CustomTemplateState::load(),
+        }
+    }
+
+    /// Infer a semantic [`ToastKind`] from a toast message string.
+    pub fn classify_toast_kind(msg: &str) -> ToastKind {
+        let lower = msg.to_lowercase();
+        if ["error", "failed", "cannot", "invalid", "corrupt"]
+            .iter()
+            .any(|w| lower.contains(*w))
+        {
+            ToastKind::Error
+        } else if ["warning", "warn", "low", "missing", "unavailable"]
+            .iter()
+            .any(|w| lower.contains(*w))
+        {
+            ToastKind::Warning
+        } else if [
+            "import",
+            "convert",
+            "task complete",
+            "flight complete",
+            "landed",
+            "unlocked",
+        ]
+        .iter()
+        .any(|w| lower.contains(*w))
+        {
+            ToastKind::Milestone
+        } else if super::orb::is_success_message(msg) {
+            ToastKind::Success
+        } else {
+            ToastKind::Info
+        }
+    }
+
+    /// Enqueue a Sonner-style stacked toast and keep legacy `app.toast_ui.current` mirrored.
+    pub fn push_toast(&mut self, msg: impl Into<String>, kind: ToastKind) {
+        let message = msg.into();
+        let now = Instant::now();
+        self.toast_ui.seq = self.toast_ui.seq.saturating_add(1);
+        let duration_s = match kind {
+            ToastKind::Error => 4.8,
+            ToastKind::Milestone => 4.2,
+            _ if self.toast_ui.undo => 5.0,
+            _ => 3.4,
+        };
+        let entry = ToastEntry {
+            id: self.toast_ui.seq,
+            message: message.clone(),
+            kind,
+            created: now,
+            duration_s,
+            undo_available: self.toast_ui.undo,
+        };
+        if self.toast_ui.stack.len() >= 6 {
+            self.toast_ui.stack.pop_back();
+        }
+        self.toast_ui.stack.push_front(entry);
+        self.toast_ui.current = Some((message.clone(), now));
+        self.toast_ui.last_ingested = Some((message, now));
+    }
+
+    /// Synchronize legacy `app.toast_ui.current = Some(...)` writes into `toast_stack` without duplicating.
+    pub fn sync_toast_stack(&mut self) {
+        match (&self.toast_ui.current, &self.toast_ui.last_ingested) {
+            (Some((msg, ts)), prev) if prev.as_ref() != Some(&(msg.clone(), *ts)) => {
+                let kind = Self::classify_toast_kind(msg);
+                self.toast_ui.seq = self.toast_ui.seq.saturating_add(1);
+                let duration_s = if self.toast_ui.undo {
+                    5.0
+                } else if kind == ToastKind::Error {
+                    4.8
+                } else {
+                    3.4
+                };
+                if self.toast_ui.stack.len() >= 6 {
+                    self.toast_ui.stack.pop_back();
+                }
+                self.toast_ui.stack.push_front(ToastEntry {
+                    id: self.toast_ui.seq,
+                    message: msg.clone(),
+                    kind,
+                    created: *ts,
+                    duration_s,
+                    undo_available: self.toast_ui.undo,
+                });
+                self.toast_ui.last_ingested = Some((msg.clone(), *ts));
+            }
+            (None, Some(_)) => {
+                self.toast_ui.last_ingested = None;
+            }
+            _ => {}
+        }
+    }
+
+    #[cfg(windows)]
+    pub fn recognize_page(&mut self, ctx: egui::Context) {
+        if self.recognition.is_some() {
+            return;
+        }
+        let Some(doc) = self.active_doc() else { return };
+        let Some(page) = doc.notebook.pages.get(doc.active_page) else {
+            return;
+        };
+        let ink = page.strokes.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.recognition = Some((doc.notebook.id, page.id, doc.notebook.revision, rx));
+        std::thread::spawn(move || {
+            let _ = tx.send(crate::engine::recognition::recognize(&ink));
+            ctx.request_repaint();
+        });
+    }
+
+    #[cfg(windows)]
+    pub fn finish_recognition(&mut self) {
+        let Some((doc_id, page_id, revision, rx)) = &self.recognition else {
+            return;
+        };
+        let result = match rx.try_recv() {
+            Ok(r) => r,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(_) => Err("Recognition worker stopped".into()),
+        };
+        let target = (*doc_id, *page_id, *revision);
+        self.recognition = None;
+        let Ok(spans) = result else {
+            self.notify(result.unwrap_err());
+            return;
+        };
+        let Some(doc) = self
+            .open_docs
+            .iter_mut()
+            .find(|d| d.notebook.id == target.0 && d.notebook.revision == target.2)
+        else {
+            self.notify("Document changed during recognition. Run recognition again.");
+            return;
+        };
+        let Some(i) = doc.notebook.pages.iter().position(|p| p.id == target.1) else {
+            return;
+        };
+        let count = spans.len();
+        doc.push_undo_snapshot(i);
+        doc.notebook.pages[i].recognized_ink = spans;
+        doc.notebook.pages[i].bump_dirty();
+        self.notify(format!("Recognized {count} handwriting groups"));
+    }
+
+    pub fn request_thumbnail(&mut self, ctx: &egui::Context, id: Uuid, stamp: i64) {
+        if !self.thumb_pending.insert((id, stamp)) {
+            return;
+        }
+        let tx = self.thumb_req_tx.get_or_insert_with(|| {
+            let (req_tx, req_rx) = mpsc::channel::<(Uuid, i64, egui::Context)>();
+            let res_tx = self.thumb_res_tx.clone();
+            let _ = std::thread::Builder::new()
+                .name("thumb-loader".into())
+                .stack_size(4 * 1024 * 1024)
+                .spawn(move || {
+                    while let Ok((nb_id, ts, c)) = req_rx.recv() {
+                        let img = crate::model::archive::load_first_thumbnail_png(nb_id)
+                            .and_then(|bytes| image::load_from_memory(&bytes).ok())
+                            .and_then(|decoded| {
+                                let bounded = if decoded.width() > 256 || decoded.height() > 256 {
+                                    decoded.thumbnail(256, 256)
+                                } else {
+                                    decoded
+                                };
+                                let rgba = bounded.to_rgba8();
+                                let sz = [rgba.width() as usize, rgba.height() as usize];
+                                crate::engine::pdf_view::safe_color_image_rgba(sz, rgba.as_raw())
+                            });
+                        if res_tx.send((nb_id, ts, img)).is_err() {
+                            break;
+                        }
+                        c.request_repaint();
+                    }
+                });
+            req_tx
+        });
+        let send_ok = tx.send((id, stamp, ctx.clone())).is_ok();
+        if !send_ok {
+            self.thumb_pending.remove(&(id, stamp));
+            self.thumb_req_tx = None;
+        }
+    }
+
+    pub fn poll_thumbs(&mut self, ctx: &egui::Context) {
+        while let Ok((id, stamp, img)) = self.thumb_res_rx.try_recv() {
+            self.thumb_pending.remove(&(id, stamp));
+            let stale = self
+                .lib_thumbs
+                .get(&id)
+                .is_some_and(|(existing, _)| *existing > stamp);
+            if stale {
+                continue;
+            }
+            let tex = img.and_then(|ci| {
+                crate::engine::pdf_view::safe_load_texture(
+                    ctx,
+                    format!("thumb_{id}"),
+                    ci,
+                    egui::TextureOptions::LINEAR,
+                )
+            });
+            // Keep library thumbnail VRAM bounded to 64 resident textures using oldest-stamp eviction.
+            const MAX_LIB_THUMBS: usize = 64;
+            if self.lib_thumbs.len() >= MAX_LIB_THUMBS
+                && !self.lib_thumbs.contains_key(&id)
+                && let Some(evict_id) = self
+                    .lib_thumbs
+                    .iter()
+                    .filter(|&(&k, _)| k != id)
+                    .min_by_key(|(_, (st, _))| *st)
+                    .map(|(&k, _)| k)
+            {
+                self.lib_thumbs.remove(&evict_id);
+            }
+            self.lib_thumbs.insert(id, (stamp, tex));
+        }
+    }
+
+    pub fn notify(&mut self, msg: impl Into<String>) {
+        self.toast_ui.current = Some((msg.into(), Instant::now()));
+        self.toast_ui.undo = false;
+    }
+
+    /// Toast with an Undo button, for actions that remove the user's work.
+    pub fn notify_undoable(&mut self, msg: impl Into<String>) {
+        self.toast_ui.current = Some((msg.into(), Instant::now()));
+        self.toast_ui.undo = true;
+    }
+
+    /// Returns the highest-precedence centered modal/overlay currently open (if any).
+    #[allow(dead_code)]
+    pub fn active_overlay(&self) -> Option<ActiveOverlay> {
+        if self.overlays_ui.lock_prompt.is_some() {
+            Some(ActiveOverlay::LockPrompt)
+        } else if self.overlays_ui.settings_open {
+            Some(ActiveOverlay::Settings)
+        } else if self.overlays_ui.new_notebook_modal.open {
+            Some(ActiveOverlay::NewNotebook)
+        } else if self.library_ui.new_folder_dialog_open {
+            Some(ActiveOverlay::NewFolder)
+        } else if self.library_ui.rename_target.is_some() {
+            Some(ActiveOverlay::Rename)
+        } else if self.library_ui.move_target.is_some() {
+            Some(ActiveOverlay::Move)
+        } else if self.overlays_ui.import_sheet.is_some() {
+            Some(ActiveOverlay::Import)
+        } else if self.overlays_ui.export_sheet.is_some() {
+            Some(ActiveOverlay::Export)
+        } else if self.overlays_ui.add_page_open {
+            Some(ActiveOverlay::AddPage)
+        } else if self.overlays_ui.page_setup_open {
+            Some(ActiveOverlay::PageSetup)
+        } else if self.overlays_ui.toolbar_customize_open {
+            Some(ActiveOverlay::ToolbarCustomize)
+        } else if self.drawer_tools.goto_dialog_open {
+            Some(ActiveOverlay::GotoPage)
+        } else if self.drawer_tools.dict_lookup_open {
+            Some(ActiveOverlay::DictLookup)
+        } else if self.signatures_ui.open {
+            Some(ActiveOverlay::Signatures)
+        } else if self.media_modals.latex_open {
+            Some(ActiveOverlay::Latex)
+        } else if self.media_modals.webcam_open {
+            Some(ActiveOverlay::Webcam)
+        } else if self.calibration_ui.open {
+            Some(ActiveOverlay::Calibration)
+        } else if self.doc_builder.open {
+            Some(ActiveOverlay::DocBuilder)
+        } else if self.pdf_ops.open {
+            Some(ActiveOverlay::PdfOps)
+        } else if self.custom_tpl.open {
+            Some(ActiveOverlay::CustomTemplate)
+        } else {
+            None
+        }
+    }
+
+    /// Close all mutually exclusive overlays cleanly before opening a new modal.
+    #[allow(dead_code)]
+    pub fn dismiss_overlays(&mut self) {
+        self.overlays_ui.settings_open = false;
+        self.overlays_ui.new_notebook_modal.open = false;
+        self.library_ui.new_folder_dialog_open = false;
+        self.overlays_ui.lock_prompt = None;
+        self.library_ui.rename_target = None;
+        self.library_ui.move_target = None;
+        self.overlays_ui.import_sheet = None;
+        self.overlays_ui.export_sheet = None;
+        self.overlays_ui.add_page_open = false;
+        self.overlays_ui.page_setup_open = false;
+        self.overlays_ui.toolbar_customize_open = false;
+        self.drawer_tools.goto_dialog_open = false;
+        self.drawer_tools.dict_lookup_open = false;
+        self.signatures_ui.open = false;
+        self.media_modals.latex_open = false;
+        self.media_modals.webcam_open = false;
+        self.calibration_ui.open = false;
+        self.doc_builder.open = false;
+        self.pdf_ops.open = false;
+        self.custom_tpl.open = false;
+    }
+}
+
+#[cfg(test)]
+mod toolbar_order_tests {
+    use super::*;
+    use crate::model::archive::{NotebookAssets, load_notes_archive, save_notes_archive};
+    use crate::model::document::{Notebook, Page, PaperSize, PaperTemplate, PaperTheme};
+
+    #[test]
+    fn deleted_page_is_recoverable_after_archive_round_trip() {
+        let mut nb = Notebook::quick_scratchpad(None);
+        nb.pages.push(Page::new(
+            PaperSize::A4,
+            PaperTemplate::MusicStaff,
+            PaperTheme::Cream,
+        ));
+        let id = nb.pages[1].id;
+        let mut doc = OpenDocument::new(nb, NotebookAssets::default());
+        doc.trash_page(1);
+        assert_eq!(doc.notebook.pages.len(), 1);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("recovery.notes");
+        save_notes_archive(&path, &doc.notebook, &doc.assets).unwrap();
+        let (nb, assets) = load_notes_archive(&path).unwrap();
+        let mut reopened = OpenDocument::new(nb, assets);
+        reopened.recover_page(0);
+        assert_eq!(reopened.active_page, 1);
+        assert_eq!(reopened.notebook.pages[1].id, id);
+        assert_eq!(
+            reopened.notebook.pages[1].template,
+            PaperTemplate::MusicStaff
+        );
+        assert!(reopened.notebook.deleted_pages.is_empty());
+    }
+
+    #[test]
+    fn toolbar_order_repairs_itself() {
+        assert_eq!(normalize_toolbar_order(&[]), (0..12).collect::<Vec<u8>>());
+        assert_eq!(
+            normalize_toolbar_order(&[3, 3, 99, 0]),
+            vec![3, 0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11]
+        );
+    }
+}
+
+#[cfg(test)]
+mod export_worker_tests {
+    use super::*;
+
+    #[test]
+    fn background_export_reports_its_result_and_rejects_overlapping_jobs() {
+        let _ = crate::bench::test_data_dir();
+        let ctx = egui::Context::default();
+        let mut app = NoteSysApp::with_context(&ctx, None);
+        let (go_tx, go_rx) = std::sync::mpsc::channel::<()>();
+        app.spawn_export("Working…", move || {
+            let _ = go_rx.recv();
+            let tmp = tempfile::NamedTempFile::new().map_err(|e| e.to_string())?;
+            Ok(("Exported 3 pages as Vector PDF".to_owned(), Some(tmp)))
+        });
+        assert_eq!(
+            app.toast_ui.current.as_ref().map(|t| t.0.as_str()),
+            Some("Working…")
+        );
+        // A second request while the first is running is refused instead of queued or blocked.
+        assert!(app.export_busy());
+        app.poll_exports();
+        assert!(
+            app.export_backup.export_worker.is_some(),
+            "an unfinished job must stay pending, never be joined"
+        );
+        go_tx.send(()).ok();
+        let deadline = Instant::now() + std::time::Duration::from_secs(10);
+        while app.export_backup.export_worker.is_some() && Instant::now() < deadline {
+            app.poll_exports();
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(app.export_backup.export_worker.is_none());
+        assert_eq!(
+            app.toast_ui.current.as_ref().map(|t| t.0.as_str()),
+            Some("Exported 3 pages as Vector PDF")
+        );
+        assert_eq!(
+            app.export_backup.print_files.len(),
+            1,
+            "the print temp file must outlive the job"
+        );
+
+        app.spawn_export("Working…", || Err("Export failed: disk full".into()));
+        while app.export_backup.export_worker.is_some() {
+            app.poll_exports();
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert_eq!(
+            app.toast_ui.current.as_ref().map(|t| t.0.as_str()),
+            Some("Export failed: disk full")
+        );
+    }
+}
+
+#[cfg(test)]
+mod save_debounce_tests {
+    use super::*;
+    use crate::model::archive::{NotebookAssets, notebook_archive_path};
+    use crate::model::document::Notebook;
+    use std::time::Duration;
+
+    #[test]
+    fn a_loading_page_remains_unavailable_until_its_original_replaces_it() {
+        let mut d = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
+        let page_id = d.notebook.pages[0].id;
+        d.unhydrated_pages.insert(page_id);
+        assert!(!d.page_is_ready(0));
+        assert!(!d.page_is_ready(1));
+        d.unhydrated_pages.remove(&page_id);
+        assert!(d.page_is_ready(0));
+    }
+
+    #[test]
+    fn a_save_waits_for_a_quiet_moment_but_never_longer_than_three_seconds() {
+        let mut d = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
+        let t0 = Instant::now();
+        // nothing unsaved: never due for a save by itself (the caller checks `dirty`)
+        d.track_edits(t0);
+        assert!(d.dirty_since.is_none());
+        d.dirty = true;
+        d.track_edits(t0);
+        assert!(
+            !d.save_due(t0 + Duration::from_millis(100)),
+            "too soon after the edit"
+        );
+        assert!(
+            d.save_due(t0 + Duration::from_millis(450)),
+            "quiet for 400 ms"
+        );
+        // keep editing: every change restarts the quiet period
+        d.notebook.pages[0].ink_rev += 1;
+        d.track_edits(t0 + Duration::from_millis(300));
+        assert!(!d.save_due(t0 + Duration::from_millis(600)));
+        d.notebook.pages[0].ink_rev += 1;
+        d.track_edits(t0 + Duration::from_millis(2900));
+        assert!(
+            !d.save_due(t0 + Duration::from_millis(2950)),
+            "still being edited"
+        );
+        assert!(
+            d.save_due(t0 + Duration::from_millis(3050)),
+            "the 3 s cap forces a save during continuous writing"
+        );
+    }
+
+    #[test]
+    fn open_doc_starts_saved_and_keeps_edits_in_ram_until_closed() {
+        let _ = crate::bench::test_data_dir();
+        let ctx = egui::Context::default();
+        let mut app = NoteSysApp::with_context(&ctx, None);
+        let mut d = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
+        assert_eq!(
+            d.save_status,
+            SaveStatus::Saved {
+                rev: d.notebook.revision
+            }
+        );
+        let nb_id = d.notebook.id;
+        d.dirty = true;
+        d.notebook.touch();
+        app.open_docs.push(d);
+        app.autosave_tick(Instant::now() + Duration::from_secs(30));
+        // Open doc stays dirty in RAM without spawning an eager background save.
+        assert!(app.open_docs[0].dirty);
+        assert!(matches!(
+            app.open_docs[0].save_status,
+            SaveStatus::Saved { .. }
+        ));
+        app.close_tab(0);
+        assert!(app.open_docs.is_empty());
+        assert!(notebook_archive_path(nb_id).exists());
+    }
+
+    #[test]
+    fn evict_inactive_tab_textures_clears_pdf_and_quadtrees_without_images() {
+        let _ = crate::bench::test_data_dir();
+        let ctx = egui::Context::default();
+        let mut app = NoteSysApp::with_context(&ctx, None);
+        let mut d0 = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
+        let mut d1 = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
+        d0.ensure_quadtree(0);
+        d1.ensure_quadtree(0);
+        assert!(d0.textures.is_empty() && d0.quadtrees[0].is_some());
+        assert!(d1.quadtrees[0].is_some());
+        app.open_docs.push(d0);
+        app.open_docs.push(d1);
+        app.active_tab = 1;
+        app.evict_inactive_tab_textures();
+        assert!(
+            app.open_docs[0].quadtrees[0].is_none(),
+            "inactive tab quadtree evicted even when doc.textures is empty"
+        );
+        assert!(
+            app.open_docs[1].quadtrees[0].is_some(),
+            "active tab quadtree preserved"
+        );
+    }
+}

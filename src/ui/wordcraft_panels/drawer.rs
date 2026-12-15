@@ -1,0 +1,543 @@
+//! Unified WordCraft right inspector drawer.
+
+use crate::engine::richtext::CharStyle;
+use crate::engine::wordcraft::A11ySeverity;
+use crate::engine::wordcraft::CitationSource;
+use crate::engine::wordcraft::CitationStyle;
+use crate::engine::wordcraft::DocBlock;
+use crate::engine::wordcraft::DocComment;
+use crate::engine::wordcraft::MailMergeTable;
+use crate::engine::wordcraft::MarkupMode;
+use crate::engine::wordcraft::TabLeader;
+use crate::engine::wordcraft::TabStop;
+use crate::engine::wordcraft::WordCraftState;
+use crate::engine::wordcraft::WordDocumentData;
+use crate::engine::wordcraft::WordDrawer;
+use crate::engine::wordcraft::accept_single_revision;
+use crate::engine::wordcraft::check_accessibility_with_runs;
+use crate::engine::wordcraft::collect_cross_ref_targets;
+use crate::engine::wordcraft::compare_documents;
+use crate::engine::wordcraft::envelope_text;
+use crate::engine::wordcraft::format_bibliography;
+use crate::engine::wordcraft::lookup_synonyms;
+use crate::engine::wordcraft::reject_single_revision;
+use crate::ui::icons::IconKind;
+use crate::ui::icons::dark_icon_button;
+use crate::ui::theme::*;
+use crate::ui::widgets::all_caps_label;
+use crate::ui::widgets::status_pill;
+use crate::ui::widgets::tool_chip;
+use egui::Align;
+use egui::CornerRadius;
+use egui::FontId;
+use egui::Frame;
+use egui::Margin;
+use egui::RichText;
+use egui::ScrollArea;
+use egui::Stroke;
+use egui::Ui;
+
+/// Unified right-hand NSM Drawer operating directly on persisted `WordDocumentData`.
+#[allow(clippy::too_many_arguments)]
+pub fn show_word_drawer(
+    ui: &mut Ui,
+    doc_title: &str,
+    author_name: &str,
+    text: &str,
+    attrs: &[CharStyle],
+    paper_rgb: [u8; 3],
+    caret_char: usize,
+    sel_excerpt: &str,
+    avail_h: f32,
+    word_data: &mut WordDocumentData,
+    wc: &mut WordCraftState,
+    insert_out: &mut Option<String>,
+    replace_doc_out: &mut Option<String>,
+) -> bool {
+    if wc.drawer == WordDrawer::None {
+        return false;
+    }
+    let mut data_dirty = false;
+    let header_title = match wc.drawer {
+        WordDrawer::None => return false,
+        WordDrawer::Comments => "COMMENTS",
+        WordDrawer::Reviewing => "TRACK CHANGES",
+        WordDrawer::Accessibility => "ACCESSIBILITY (WCAG)",
+        WordDrawer::Sources => "CITATIONS & SOURCES",
+        WordDrawer::MailMerge => "MAIL MERGE",
+        WordDrawer::Compare => "COMPARE DOCUMENTS",
+        WordDrawer::Thesaurus => "THESAURUS",
+        WordDrawer::Paragraph => "PARAGRAPH & TABS",
+        WordDrawer::CrossRef => "CROSS-REFERENCES",
+        WordDrawer::Envelopes => "ENVELOPES & LABELS",
+    };
+
+    Frame::new()
+        .fill(bg_panel())
+        .corner_radius(CornerRadius::same(12))
+        .inner_margin(Margin::same(12))
+        .stroke(Stroke::new(1.0_f32, border_subtle()))
+        .show(ui, |ui| {
+            ui.set_width(276.0);
+            ui.set_min_height((avail_h - 24.0).max(180.0));
+            ui.horizontal(|ui| {
+                all_caps_label(ui, header_title, 10.5, text_muted());
+                ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    if dark_icon_button(ui, IconKind::Close, false, "Close panel", 24.0).clicked() { wc.drawer = WordDrawer::None; }
+                });
+            });
+            ui.add_space(6.0);
+            ScrollArea::vertical().id_salt(("wc_drawer_scroll", header_title)).max_height((avail_h - 76.0).max(140.0)).show(ui, |ui| {
+                match wc.drawer {
+                    WordDrawer::None => {}
+                    WordDrawer::Comments => {
+                        if !sel_excerpt.trim().is_empty() {
+                            ui.label(RichText::new(format!("On: \u{201C}{}\u{201D}", crate::engine::memory_graph::safe_utf8_prefix(sel_excerpt.trim(), 48))).size(11.0).italics().color(text_muted()));
+                        }
+                        ui.add(egui::TextEdit::multiline(&mut wc.draft_comment).desired_rows(2).desired_width(f32::INFINITY).hint_text("Add a persistent review comment…"));
+                        ui.add_space(4.0);
+                        if crate::ui::nsm::button(ui, "wc_add_comment", Some(IconKind::Plus), "Post Comment", crate::ui::nsm::ButtonVariant::Primary, 28.0).clicked()
+                            && !wc.draft_comment.trim().is_empty()
+                        {
+                            let id = word_data.alloc_id();
+                            let active_bid = word_data.blocks.get(wc.active_block_idx).map_or(0, DocBlock::id);
+                            word_data.comments.insert(0, DocComment {
+                                id,
+                                author: author_name.to_owned(),
+                                anchor_excerpt: crate::engine::memory_graph::safe_utf8_prefix(sel_excerpt.trim(), 40).to_owned(),
+                                body: wc.draft_comment.trim().to_owned(),
+                                timestamp: chrono::Local::now().format("%H:%M").to_string(),
+                                resolved: false,
+                                char_offset: caret_char,
+                                block_id: active_bid,
+                            });
+                            wc.draft_comment.clear();
+                            data_dirty = true;
+                        }
+                        if !word_data.comments.is_empty() {
+                            ui.add_space(4.0);
+                            ui.horizontal(|ui| {
+                                if tool_chip(ui, "Prev", false).clicked() {
+                                    wc.active_comment_nav = wc.active_comment_nav.saturating_sub(1);
+                                    if let Some(c) = word_data.comments.get(wc.active_comment_nav)
+                                        && let Some(bi) = word_data.blocks.iter().position(|b| b.id() == c.block_id)
+                                    {
+                                        wc.focus_block_req = Some((bi, 0));
+                                    }
+                                }
+                                if tool_chip(ui, "Next", false).clicked() {
+                                    wc.active_comment_nav = (wc.active_comment_nav + 1) % word_data.comments.len();
+                                    if let Some(c) = word_data.comments.get(wc.active_comment_nav)
+                                        && let Some(bi) = word_data.blocks.iter().position(|b| b.id() == c.block_id)
+                                    {
+                                        wc.focus_block_req = Some((bi, 0));
+                                    }
+                                }
+                                ui.label(RichText::new(format!("{}/{}", wc.active_comment_nav.min(word_data.comments.len() - 1) + 1, word_data.comments.len())).size(10.5).family(mono_family()).color(text_muted()));
+                            });
+                        }
+                        ui.add_space(6.0);
+                        let mut del_cid = None;
+                        for c in &mut word_data.comments {
+                            Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(&c.author).size(11.5).strong().color(text_primary()));
+                                    ui.label(RichText::new(&c.timestamp).size(10.5).color(text_muted()));
+                                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                                        if dark_icon_button(ui, IconKind::Trash, false, "Delete comment", 22.0).clicked() { del_cid = Some(c.id); }
+                                        if tool_chip(ui, if c.resolved { "Reopen" } else { "Resolve" }, c.resolved).clicked() { c.resolved = !c.resolved; data_dirty = true; }
+                                    });
+                                });
+                                if !c.anchor_excerpt.is_empty() {
+                                    ui.label(RichText::new(format!("\u{201C}{}\u{201D}", c.anchor_excerpt)).size(10.5).italics().color(accent_color()));
+                                }
+                                let body_rt = if c.resolved { RichText::new(&c.body).size(12.0).strikethrough().color(text_muted()) } else { RichText::new(&c.body).size(12.0).color(text_secondary()) };
+                                ui.label(body_rt);
+                            });
+                            ui.add_space(4.0);
+                        }
+                        if let Some(id) = del_cid { word_data.comments.retain(|c| c.id != id); data_dirty = true; }
+                    }
+                    WordDrawer::Reviewing => {
+                        ui.horizontal_wrapped(|ui| {
+                            if tool_chip(ui, if word_data.track_changes { "Tracking: On" } else { "Tracking: Off" }, word_data.track_changes).clicked() {
+                                word_data.track_changes = !word_data.track_changes;
+                                if word_data.track_changes && word_data.baseline_text.is_none() { word_data.baseline_text = Some(text.to_owned()); }
+                                data_dirty = true;
+                            }
+                            for m in MarkupMode::ALL {
+                                if tool_chip(ui, m.label(), word_data.markup_mode == m).clicked() { word_data.markup_mode = m; data_dirty = true; }
+                            }
+                        });
+                        ui.add_space(6.0);
+                        let base_owned = word_data.baseline_text.clone();
+                        let base = base_owned.as_deref().unwrap_or(text);
+                        let revs = compare_documents(base, text, author_name, "now");
+                        ui.horizontal_wrapped(|ui| {
+                            if crate::ui::nsm::button(ui, "wc_accept_all", Some(IconKind::Check), "Accept All", crate::ui::nsm::ButtonVariant::Primary, 26.0).clicked() {
+                                word_data.baseline_text = Some(text.to_owned());
+                                data_dirty = true;
+                            }
+                            if crate::ui::nsm::button(ui, "wc_reject_all", Some(IconKind::Undo), "Reject All", crate::ui::nsm::ButtonVariant::Secondary, 26.0).clicked()
+                                && let Some(orig) = word_data.baseline_text.clone()
+                            {
+                                *replace_doc_out = Some(orig);
+                                data_dirty = true;
+                            }
+                        });
+                        ui.add_space(6.0);
+                        if revs.is_empty() {
+                            ui.label(RichText::new("No pending tracked changes.").size(12.0).color(text_muted()));
+                        } else {
+                            ui.horizontal(|ui| {
+                                if tool_chip(ui, "Prev Change", false).clicked() {
+                                    wc.active_change_nav = wc.active_change_nav.saturating_sub(1);
+                                    let li = revs[wc.active_change_nav.min(revs.len() - 1)].line_idx;
+                                    wc.focus_block_req = Some((li.min(word_data.blocks.len().saturating_sub(1)), 0));
+                                }
+                                if tool_chip(ui, "Next Change", false).clicked() {
+                                    wc.active_change_nav = (wc.active_change_nav + 1) % revs.len();
+                                    let li = revs[wc.active_change_nav].line_idx;
+                                    wc.focus_block_req = Some((li.min(word_data.blocks.len().saturating_sub(1)), 0));
+                                }
+                            });
+                            ui.add_space(4.0);
+                            let mut accept_one: Option<usize> = None;
+                            let mut reject_one: Option<usize> = None;
+                            for (ri, r) in revs.iter().take(24).enumerate() {
+                                Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        status_pill(ui, &format!("{} · L{}", r.kind.label(), r.line_idx + 1), accent_color());
+                                        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                                            if tool_chip(ui, "Reject", false).clicked() { reject_one = Some(ri); }
+                                            if tool_chip(ui, "Accept", true).clicked() { accept_one = Some(ri); }
+                                        });
+                                    });
+                                    if !r.before.is_empty() { ui.label(RichText::new(&r.before).size(11.5).strikethrough().color(ACCENT_DANGER)); }
+                                    if !r.after.is_empty() { ui.label(RichText::new(&r.after).size(11.5).color(text_primary())); }
+                                });
+                                ui.add_space(4.0);
+                            }
+                            if let Some(idx) = accept_one {
+                                word_data.baseline_text = Some(accept_single_revision(base, &revs[idx]));
+                                data_dirty = true;
+                            } else if let Some(idx) = reject_one {
+                                *replace_doc_out = Some(reject_single_revision(text, &revs[idx]));
+                                data_dirty = true;
+                            }
+                        }
+                    }
+                    WordDrawer::Accessibility => {
+                        let findings = check_accessibility_with_runs(text, attrs, paper_rgb, doc_title);
+                        if findings.is_empty() {
+                            status_pill(ui, "WCAG AA Passed · 0 issues", status_success_text());
+                        } else {
+                            status_pill(ui, &format!("{} findings", findings.len()), status_warning());
+                            ui.add_space(6.0);
+                            for f in &findings {
+                                let col = match f.severity { A11ySeverity::Error => ACCENT_DANGER, A11ySeverity::Warning => status_warning(), A11ySeverity::Tip => accent_color() };
+                                Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        status_pill(ui, f.severity.label(), col);
+                                        ui.label(RichText::new(f.rule).size(12.0).strong().color(text_primary()));
+                                    });
+                                    ui.label(RichText::new(&f.detail).size(11.5).color(text_secondary()));
+                                });
+                                ui.add_space(4.0);
+                            }
+                        }
+                    }
+                    WordDrawer::Sources => {
+                        ui.horizontal_wrapped(|ui| {
+                            for st in CitationStyle::ALL {
+                                if tool_chip(ui, st.label(), word_data.citation_style == st).clicked() { word_data.citation_style = st; data_dirty = true; }
+                            }
+                        });
+                        ui.add_space(6.0);
+                        ui.add(egui::TextEdit::singleline(&mut wc.draft_src_author).hint_text("Author (Last, First)").desired_width(f32::INFINITY));
+                        ui.add(egui::TextEdit::singleline(&mut wc.draft_src_title).hint_text("Title").desired_width(f32::INFINITY));
+                        ui.horizontal(|ui| {
+                            ui.add(egui::TextEdit::singleline(&mut wc.draft_src_year).hint_text("Year").desired_width(64.0));
+                            ui.add(egui::TextEdit::singleline(&mut wc.draft_src_pub).hint_text("Publisher").desired_width(172.0));
+                        });
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if crate::ui::nsm::button(ui, "wc_add_src", Some(IconKind::Plus), "Add Source", crate::ui::nsm::ButtonVariant::Primary, 26.0).clicked()
+                                && !wc.draft_src_title.trim().is_empty()
+                            {
+                                let id = word_data.alloc_id();
+                                word_data.sources.push(CitationSource {
+                                    id,
+                                    author: wc.draft_src_author.trim().to_owned(),
+                                    title: wc.draft_src_title.trim().to_owned(),
+                                    year: wc.draft_src_year.trim().to_owned(),
+                                    publisher: wc.draft_src_pub.trim().to_owned(),
+                                    url: String::new(),
+                                });
+                                wc.draft_src_author.clear(); wc.draft_src_title.clear(); wc.draft_src_year.clear(); wc.draft_src_pub.clear();
+                                data_dirty = true;
+                            }
+                            if tool_chip(ui, "Insert Bibliography", false).clicked() {
+                                *insert_out = Some(format_bibliography(&word_data.sources, word_data.citation_style));
+                            }
+                        });
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if tool_chip(ui, "Import .bib / .json…", false).on_hover_text("Import BibTeX or Zotero CSL-JSON").clicked()
+                                && let Some(path) = rfd::FileDialog::new().add_filter("Citations", &["bib", "json"]).pick_file()
+                                && let Ok(raw) = std::fs::read_to_string(&path)
+                            {
+                                let start_id = word_data.alloc_id();
+                                let imported = if path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("json")) {
+                                    crate::engine::wordcraft_formats::import_csl_json(&raw, start_id).unwrap_or_default()
+                                } else {
+                                    crate::engine::wordcraft_formats::import_bibtex(&raw, start_id)
+                                };
+                                if !imported.is_empty() {
+                                    word_data.next_id = word_data.next_id.max(start_id + imported.len() as u32);
+                                    word_data.sources.extend(imported);
+                                    data_dirty = true;
+                                }
+                            }
+                            if tool_chip(ui, "Sync Zotero", false).on_hover_text("Fetch citations from Zotero Desktop local API (port 23119)").clicked() {
+                                let start_id = word_data.alloc_id();
+                                if let Ok(items) = crate::engine::wordcraft_formats::fetch_zotero_local_sources(start_id) && !items.is_empty() {
+                                    word_data.next_id = word_data.next_id.max(start_id + items.len() as u32);
+                                    word_data.sources.extend(items);
+                                    data_dirty = true;
+                                }
+                            }
+                        });
+                        ui.add_space(6.0);
+                        let mut del_sid = None;
+                        for (idx, src) in word_data.sources.iter().enumerate() {
+                            Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                ui.label(RichText::new(&src.title).size(12.0).strong().color(text_primary()));
+                                ui.label(RichText::new(format!("{} ({})", src.author, src.year)).size(11.0).color(text_muted()));
+                                ui.horizontal(|ui| {
+                                    if tool_chip(ui, &format!("Cite {}", src.format_inline(word_data.citation_style, idx + 1)), false).clicked() {
+                                        *insert_out = Some(format!(" {}", src.format_inline(word_data.citation_style, idx + 1)));
+                                    }
+                                    if dark_icon_button(ui, IconKind::Trash, false, "Remove source", 22.0).clicked() { del_sid = Some(src.id); }
+                                });
+                            });
+                            ui.add_space(4.0);
+                        }
+                        if let Some(id) = del_sid { word_data.sources.retain(|s| s.id != id); data_dirty = true; }
+                    }
+                    WordDrawer::MailMerge => {
+                        if word_data.mail_csv.is_empty() {
+                            word_data.mail_csv = "FirstName,LastName,Email,Company\nAlex,Rivera,alex@example.com,Helvetia Lab\nLina,Keller,lina@example.com,Zurich Studio".to_owned();
+                            wc.mail_table = MailMergeTable::from_csv(&word_data.mail_csv);
+                        }
+                        ui.label(RichText::new("CSV Recipients (saved with document)").size(11.5).color(text_secondary()));
+                        if ui.add(egui::TextEdit::multiline(&mut word_data.mail_csv).desired_rows(5).desired_width(f32::INFINITY).font(FontId::monospace(11.0))).changed() {
+                            wc.mail_table = MailMergeTable::from_csv(&word_data.mail_csv);
+                            wc.mail_record = wc.mail_record.min(wc.mail_table.rows.len().saturating_sub(1));
+                            data_dirty = true;
+                        }
+                        ui.add_space(6.0);
+                        ui.horizontal_wrapped(|ui| {
+                            for hdr in &wc.mail_table.headers {
+                                if tool_chip(ui, &format!("\u{00AB}{hdr}\u{00BB}"), false).clicked() { *insert_out = Some(format!("\u{00AB}{hdr}\u{00BB}")); }
+                            }
+                        });
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            ui.add(egui::TextEdit::singleline(&mut wc.mail_filter_query).hint_text("Filter recipients…").desired_width(148.0));
+                            if tool_chip(ui, if wc.mail_sort_asc { "Sort A→Z" } else { "Sort Z→A" }, wc.mail_sort_col.is_some()).clicked() {
+                                if wc.mail_sort_col.is_none() { wc.mail_sort_col = Some(0); wc.mail_sort_asc = true; }
+                                else { wc.mail_sort_asc = !wc.mail_sort_asc; }
+                            }
+                        });
+                        if tool_chip(ui, "+ Insert IF Rule", false).on_hover_text("Insert conditional IF...THEN...ELSE merge rule").clicked() {
+                            let f = wc.mail_table.headers.first().map(String::as_str).unwrap_or("Company");
+                            *insert_out = Some(format!("{{{{IF {f} == \"\" THEN \"Valued Guest\" ELSE \"Partner\"}}}}"));
+                        }
+                        ui.add_space(4.0);
+                        let filtered = wc.mail_table.filtered_indices(None, &wc.mail_filter_query, wc.mail_sort_col, wc.mail_sort_asc);
+                        let row_cnt = filtered.len();
+                        wc.mail_record = wc.mail_record.min(row_cnt.saturating_sub(1));
+                        ui.horizontal(|ui| {
+                            if tool_chip(ui, if wc.mail_preview { "Preview: On" } else { "Preview: Off" }, wc.mail_preview).clicked() { wc.mail_preview = !wc.mail_preview; }
+                            if row_cnt > 0 {
+                                if tool_chip(ui, "Prev", false).clicked() { wc.mail_record = wc.mail_record.saturating_sub(1); }
+                                ui.label(RichText::new(format!("{}/{}", wc.mail_record + 1, row_cnt)).size(11.5).family(mono_family()));
+                                if tool_chip(ui, "Next", false).clicked() { wc.mail_record = (wc.mail_record + 1) % row_cnt; }
+                            }
+                        });
+                        if wc.mail_preview && let Some(&actual_idx) = filtered.get(wc.mail_record) {
+                            ui.add_space(6.0);
+                            let preview = wc.mail_table.render_record(text, actual_idx);
+                            Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                ui.label(RichText::new(crate::engine::memory_graph::safe_utf8_prefix(&preview, 360)).size(11.5).color(text_primary()));
+                            });
+                        }
+                        ui.add_space(6.0);
+                        if crate::ui::nsm::button(ui, "wc_finish_merge", Some(IconKind::Check), "Finish & Merge Filtered", crate::ui::nsm::ButtonVariant::Primary, 28.0).clicked() && row_cnt > 0 {
+                            *replace_doc_out = Some(wc.mail_table.merge_indices(text, &filtered));
+                            wc.mail_preview = false;
+                        }
+                    }
+                    WordDrawer::Compare => {
+                        ui.horizontal_wrapped(|ui| {
+                            if crate::ui::nsm::button(ui, "wc_cmp_file", Some(IconKind::Import), "Open .docx / .odt / .txt…", crate::ui::nsm::ButtonVariant::Secondary, 26.0).clicked()
+                                && let Some(path) = rfd::FileDialog::new().add_filter("Documents", &["docx", "odt", "txt", "md"]).pick_file()
+                                && let Ok(bytes) = std::fs::read(&path)
+                            {
+                                let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+                                wc.compare_text = match ext.as_str() {
+                                    "docx" => crate::engine::docx::from_docx(&bytes).map(|(t, _, _)| t).unwrap_or_default(),
+                                    "odt" => crate::engine::wordcraft::import_odt(&bytes).map(|(t, _)| t).unwrap_or_default(),
+                                    _ => String::from_utf8_lossy(&bytes).into_owned(),
+                                };
+                            }
+                            if !wc.compare_text.trim().is_empty() && tool_chip(ui, "Combine", true).on_hover_text("Load compared text as tracked revision").clicked() {
+                                word_data.track_changes = true;
+                                word_data.baseline_text = Some(text.to_owned());
+                                *replace_doc_out = Some(wc.compare_text.clone());
+                                data_dirty = true;
+                            }
+                        });
+                        ui.add_space(4.0);
+                        ui.label(RichText::new("Or paste revised text to compare:").size(11.5).color(text_secondary()));
+                        ui.add(egui::TextEdit::multiline(&mut wc.compare_text).desired_rows(5).desired_width(f32::INFINITY).hint_text("Paste second version…"));
+                        ui.add_space(6.0);
+                        if !wc.compare_text.trim().is_empty() {
+                            let diffs = compare_documents(text, &wc.compare_text, author_name, "Compare");
+                            status_pill(ui, &format!("{} differences", diffs.len()), accent_color());
+                            ui.add_space(4.0);
+                            for d in diffs.iter().take(20) {
+                                Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                    status_pill(ui, &format!("{} · L{}", d.kind.label(), d.line_idx + 1), accent_color());
+                                    if !d.before.is_empty() { ui.label(RichText::new(&d.before).size(11.0).strikethrough().color(ACCENT_DANGER)); }
+                                    if !d.after.is_empty() { ui.label(RichText::new(&d.after).size(11.0).color(text_primary())); }
+                                });
+                                ui.add_space(4.0);
+                            }
+                        }
+                    }
+                    WordDrawer::Thesaurus => {
+                        if wc.thesaurus_word.is_empty() && !sel_excerpt.trim().is_empty() {
+                            wc.thesaurus_word = sel_excerpt.split_whitespace().next().unwrap_or("").to_owned();
+                        }
+                        ui.add(egui::TextEdit::singleline(&mut wc.thesaurus_word).hint_text("Look up synonyms…").desired_width(f32::INFINITY));
+                        ui.add_space(6.0);
+                        let syns = lookup_synonyms(&wc.thesaurus_word);
+                        if syns.is_empty() {
+                            ui.label(RichText::new("Type a common word (e.g. important, show, create, result, clear, fast).").size(11.5).color(text_muted()));
+                        } else {
+                            ui.horizontal_wrapped(|ui| {
+                                for &syn in syns {
+                                    if tool_chip(ui, syn, false).clicked() { *insert_out = Some(syn.to_owned()); }
+                                }
+                            });
+                        }
+                    }
+                    WordDrawer::Paragraph => {
+                        let bi = wc.active_block_idx;
+                        ui.label(RichText::new(format!("Active Block #{}", bi + 1)).size(12.0).strong().color(text_primary()));
+                        ui.add_space(4.0);
+                        if let Some(DocBlock::Paragraph { props, .. }) = word_data.blocks.get_mut(bi) {
+                            let before = props.clone();
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new("Align:").size(11.5).color(text_secondary()));
+                                for (lbl, val) in [("Auto", None), ("Left", Some(0)), ("Center", Some(1)), ("Right", Some(2)), ("Justify", Some(3))] {
+                                    if tool_chip(ui, lbl, props.align == val).clicked() { props.align = val; }
+                                }
+                            });
+                            ui.horizontal_wrapped(|ui| {
+                                ui.label(RichText::new("Style:").size(11.5).color(text_secondary()));
+                                for (lbl, hl) in [("Body", 0u8), ("H1", 1), ("H2", 2), ("H3", 3), ("Title", 4)] {
+                                    if tool_chip(ui, lbl, props.heading_level == hl).clicked() { props.heading_level = hl; }
+                                }
+                            });
+                            ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.space_before_pt, 0.0..=36.0).suffix(" pt").text("Before"));
+                            let mut after_v = props.space_after_pt.unwrap_or(8.0);
+                            if ui.add(crate::ui::widgets::LiquidSlider::new(&mut after_v, 0.0..=36.0).suffix(" pt").text("After")).changed() {
+                                props.space_after_pt = Some(after_v);
+                            }
+                            ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.indent_left_mm, 0.0..=40.0).suffix(" mm").text("Left"));
+                            ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.indent_right_mm, 0.0..=40.0).suffix(" mm").text("Right"));
+                            ui.checkbox(&mut props.keep_with_next, "Keep with next paragraph");
+                            ui.checkbox(&mut props.page_break_before, "Page break before");
+                            ui.checkbox(&mut props.quote_bar, "Left callout border");
+                            ui.add_space(6.0);
+                            ui.separator();
+                            ui.add_space(4.0);
+                            all_caps_label(ui, "TAB STOP ALIGN & LEADER", 10.0, text_muted());
+                            let cur_ts = props.tab_stops.first().copied().unwrap_or_default();
+                            let has_ts = !props.tab_stops.is_empty();
+                            ui.horizontal_wrapped(|ui| {
+                                for al in 0u8..4 {
+                                    if tool_chip(ui, TabStop::align_label(al), has_ts && cur_ts.align == al).clicked() {
+                                        props.tab_stops = vec![TabStop { pos_mm: cur_ts.pos_mm, align: al, leader: cur_ts.leader }];
+                                    }
+                                }
+                            });
+                            ui.horizontal_wrapped(|ui| {
+                                for ldr in TabLeader::ALL {
+                                    if tool_chip(ui, ldr.label(), has_ts && cur_ts.leader == ldr).clicked() {
+                                        if ldr == TabLeader::None {
+                                            props.tab_stops.clear();
+                                        } else {
+                                            props.tab_stops = vec![TabStop { pos_mm: cur_ts.pos_mm, align: cur_ts.align, leader: ldr }];
+                                        }
+                                    }
+                                }
+                            });
+                            if *props != before {
+                                data_dirty = true;
+                            }
+                        } else {
+                            ui.label(RichText::new("Select a paragraph block to edit alignment, spacing, indents & tab leaders.").size(11.5).color(text_muted()));
+                        }
+                    }
+                    WordDrawer::CrossRef => {
+                        let targets = collect_cross_ref_targets(&word_data.blocks);
+                        if targets.is_empty() {
+                            ui.label(RichText::new("Add Headings, Bookmarks, Tables, Figures, or Equations to insert live cross-references.").size(11.5).color(text_muted()));
+                        } else {
+                            for (label, insert_str) in targets {
+                                Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(&label).size(11.5).color(text_primary()));
+                                        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                                            if tool_chip(ui, "Insert", true).clicked() {
+                                                *insert_out = Some(format!(" {insert_str}"));
+                                            }
+                                        });
+                                    });
+                                });
+                                ui.add_space(4.0);
+                            }
+                        }
+                    }
+                    WordDrawer::Envelopes => {
+                        ui.label(RichText::new("Return Address").size(11.5).strong().color(text_primary()));
+                        ui.add(egui::TextEdit::multiline(&mut wc.envelope_sender).desired_rows(3).desired_width(f32::INFINITY));
+                        ui.add_space(6.0);
+                        ui.label(RichText::new("Delivery Address").size(11.5).strong().color(text_primary()));
+                        ui.add(egui::TextEdit::multiline(&mut wc.envelope_recipient).desired_rows(3).desired_width(f32::INFINITY));
+                        ui.add_space(8.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if crate::ui::nsm::button(ui, "wc_ins_env", Some(IconKind::Plus), "Add Envelope", crate::ui::nsm::ButtonVariant::Primary, 26.0).clicked() {
+                                *insert_out = Some(envelope_text(&wc.envelope_sender, &wc.envelope_recipient));
+                            }
+                            if tool_chip(ui, "3×2 Label Sheet", false).clicked() {
+                                let lbl = wc.envelope_recipient.trim();
+                                let mut sheet = String::new();
+                                for _ in 0..3 {
+                                    sheet.push_str(&format!("{lbl}  |  {lbl}
+────────────────────────────
+"));
+                                }
+                                *insert_out = Some(sheet);
+                            }
+                        });
+                    }
+                }
+            });
+        });
+    data_dirty
+}

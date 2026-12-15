@@ -1,0 +1,1130 @@
+//! Library modals, settings drawer, and destructive Recycling Bin confirmation.
+
+use super::ops::delete_notebook_forever;
+use super::ops::patch_notebook_archive_async;
+use super::ops::set_notebook_cover;
+use crate::model::archive::NotebookAssets;
+use crate::model::archive::notebook_archive_path;
+use crate::model::document::CoverStyle;
+use crate::model::document::Notebook;
+use crate::model::document::PaperSize;
+use crate::ui::state::LockMode;
+use crate::ui::state::NoteSysApp;
+use crate::ui::state::RightDrawer;
+use crate::ui::theme::*;
+use crate::ui::widgets;
+use egui::Align;
+use egui::Color32;
+use egui::CornerRadius;
+use egui::Frame;
+use egui::Layout;
+use egui::Margin;
+use egui::Pos2;
+use egui::Rect;
+use egui::RichText;
+use egui::ScrollArea;
+use egui::Sense;
+use egui::Stroke;
+use egui::Ui;
+use egui::Vec2;
+use uuid::Uuid;
+
+/// A row of small colour dots for the cover presets (right-to-left layout aware), plus a custom colour.
+pub(super) fn cover_dots(ui: &mut Ui, cover: &mut CoverStyle) {
+    for style in CoverStyle::ALL.into_iter().rev() {
+        let (c, _) = style.colors();
+        let (r, resp) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::click());
+        ui.painter().circle_filled(r.center(), 10.0, c.to_egui());
+        ui.painter().circle_stroke(
+            r.center(),
+            10.0,
+            Stroke::new(1.0_f32, Color32::from_black_alpha(40)),
+        );
+        if *cover == style {
+            ui.painter()
+                .circle_stroke(r.center(), 13.0, Stroke::new(2.0_f32, accent_color()));
+        }
+        if resp.on_hover_text(style.label()).clicked() {
+            *cover = style;
+        }
+    }
+}
+
+/// The "Change Cover" sheet opened from a card's menu.
+pub(crate) fn show_cover_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let key = egui::Id::new("cover_edit_target");
+    let Some((id, mut cover)) = ctx.data(|d| d.get_temp::<(Uuid, CoverStyle)>(key)) else {
+        return;
+    };
+    let mut apply = false;
+    let out = crate::ui::widgets::sheet(
+        ctx,
+        "cover_sheet",
+        "Notebook Color",
+        "Done",
+        520.0,
+        420.0,
+        |ui| {
+            let (rect, _) =
+                ui.allocate_exact_size(Vec2::new(ui.available_width(), 190.0), Sense::hover());
+            let (c, edge) = cover.colors();
+            let body = Rect::from_center_size(rect.center(), Vec2::new(118.0, 160.0));
+            ui.painter().rect_filled(
+                body,
+                CornerRadius {
+                    nw: 6,
+                    sw: 6,
+                    ne: 4,
+                    se: 4,
+                },
+                c.to_egui(),
+            );
+            ui.painter().rect_filled(
+                Rect::from_min_size(
+                    Pos2::new(body.right() - 19.0, body.top()),
+                    Vec2::new(7.0, body.height()),
+                ),
+                0.0,
+                edge.to_egui(),
+            );
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(10.0, 10.0);
+                for style in CoverStyle::ALL {
+                    let (c, _) = style.colors();
+                    let (r, resp) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
+                    ui.painter().circle_filled(r.center(), 16.0, c.to_egui());
+                    ui.painter().circle_stroke(
+                        r.center(),
+                        16.0,
+                        Stroke::new(1.0_f32, Color32::from_black_alpha(40)),
+                    );
+                    if cover == style {
+                        ui.painter().circle_stroke(
+                            r.center(),
+                            19.0,
+                            Stroke::new(2.5_f32, accent_color()),
+                        );
+                    }
+                    if resp.on_hover_text(style.label()).clicked() {
+                        cover = style;
+                    }
+                }
+            });
+            let (mut bg, mut accent) = cover.colors();
+            if crate::ui::preview::color_pair(ui, "Background", &mut bg, "Spine", &mut accent) {
+                cover = CoverStyle::Custom {
+                    background: bg,
+                    accent,
+                };
+            }
+        },
+    );
+    apply |= out.done;
+    ctx.data_mut(|d| d.insert_temp(key, (id, cover)));
+    if apply {
+        set_notebook_cover(app, id, cover);
+    }
+    if out.done || out.cancel {
+        ctx.data_mut(|d| d.remove::<(Uuid, CoverStyle)>(key));
+    }
+}
+
+#[derive(Clone, Debug)]
+pub(super) enum TrashDeleteTarget {
+    Notebook {
+        id: Uuid,
+        title: String,
+        card_rect: Option<Rect>,
+        tint: Color32,
+    },
+    Folder {
+        id: Uuid,
+        title: String,
+    },
+}
+
+pub(super) fn request_trash_delete(ctx: &egui::Context, target: TrashDeleteTarget) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::new("trash_confirm_delete_target"), target));
+}
+
+pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let key = egui::Id::new("trash_confirm_delete_target");
+    let Some(target) = ctx.data(|d| d.get_temp::<TrashDeleteTarget>(key)) else {
+        return;
+    };
+    let (title_text, kind_label) = match &target {
+        TrashDeleteTarget::Notebook { title, .. } => (title.as_str(), "notebook"),
+        TrashDeleteTarget::Folder { title, .. } => (title.as_str(), "folder"),
+    };
+    let mut close = false;
+    let mut confirmed = false;
+
+    let modal = crate::ui::surfaces::nsm_modal_raw(
+        ctx,
+        egui::Id::new("trash_slide_delete_modal"),
+        84,
+        36,
+        |ui| {
+            crate::ui::surfaces::frame(
+                ui,
+                16,
+                crate::ui::surfaces::Elevation::Sheet,
+                Margin::same(20),
+                |ui| {
+                    ui.set_width(340.0);
+                    ui.vertical_centered(|ui| {
+                    ui.label(
+                        RichText::new("Delete Permanently")
+                            .size(FONT_SHEET_TITLE)
+                            .family(semibold_family())
+                            .color(text_primary()),
+                    );
+                    ui.add_space(6.0);
+                    ui.label(
+                        RichText::new(format!(
+                            "This {kind_label} (\u{201c}{title_text}\u{201d}) will be permanently removed and cannot be recovered."
+                        ))
+                        .size(FONT_SUBTITLE)
+                        .color(text_muted()),
+                    );
+                    ui.add_space(16.0);
+                    let hold_id = egui::Id::new("trash_permanent_hold_delete");
+                    let mut hold_state = ui.ctx().data(|d| d.get_temp::<crate::ui::kit_widgets::HoldState>(hold_id)).unwrap_or_default();
+                    confirmed = crate::ui::kit_widgets::hold_to_delete(
+                        ui,
+                        &mut hold_state,
+                        "Hold to permanently delete",
+                        0.9,
+                    );
+                    ui.ctx().data_mut(|d| d.insert_temp(hold_id, hold_state));
+                });
+                },
+            );
+        },
+    );
+
+    if modal.should_close() || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        close = true;
+    }
+
+    if confirmed {
+        match target {
+            TrashDeleteTarget::Notebook {
+                id,
+                title,
+                card_rect,
+                tint,
+            } => {
+                if let Some(rect) = card_rect {
+                    crate::ui::motion_components::trigger_dust_delete(ctx, rect, tint);
+                }
+                delete_notebook_forever(app, id);
+                app.notify(format!("Permanently deleted \u{201c}{title}\u{201d}"));
+            }
+            TrashDeleteTarget::Folder { id, title } => {
+                app.library.folders.retain(|x| x.id != id);
+                app.persist_library();
+                app.notify(format!("Permanently deleted \u{201c}{title}\u{201d}"));
+            }
+        }
+        ctx.data_mut(|d| {
+            d.remove::<TrashDeleteTarget>(key);
+            d.remove::<crate::ui::kit_widgets::HoldState>(egui::Id::new(
+                "trash_permanent_hold_delete",
+            ));
+        });
+        crate::ui::kokonut_suite::reset_slide_to_confirm(
+            ctx,
+            egui::Id::new("trash_permanent_delete_slider"),
+        );
+    } else if close {
+        ctx.data_mut(|d| {
+            d.remove::<TrashDeleteTarget>(key);
+            d.remove::<crate::ui::kit_widgets::HoldState>(egui::Id::new(
+                "trash_permanent_hold_delete",
+            ));
+        });
+        crate::ui::kokonut_suite::reset_slide_to_confirm(
+            ctx,
+            egui::Id::new("trash_permanent_delete_slider"),
+        );
+    }
+}
+
+pub(crate) fn show_library_settings_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
+    egui::SidePanel::right("library_settings_drawer")
+        .exact_width(300.0)
+        .frame(Frame::new().fill(bg_panel()).inner_margin(Margin::same(16)))
+        .show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("Settings & Workspaces").size(16.0).strong().color(text_primary()));
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if crate::ui::icons::dark_icon_button(ui, crate::ui::icons::IconKind::Close, false, "Close", 32.0).clicked()
+                        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
+                    {
+                        app.split_ui.right_drawer = RightDrawer::None;
+                    }
+                });
+            });
+            ui.separator();
+            ui.add_space(8.0);
+
+            ui.label(RichText::new("INPUT & PALM REJECTION").size(11.0).color(text_muted()));
+            widgets::toggle(ui, &mut app.tools.strict_palm_rejection, "Strict Palm Rejection (Stylus-only draw)");
+            ui.label(
+                RichText::new("When enabled the stylus (and mouse) draw; finger touch only pans and pinch-zooms. Turn off to draw with a finger.")
+                    .size(11.0)
+                    .color(text_muted()),
+            );
+            egui::ComboBox::from_label("Ink smoothing")
+                .selected_text(app.tools.ink_smoothing.label())
+                .show_ui(ui, |ui| {
+                    for l in crate::engine::smoothing::SmoothLevel::ALL {
+                        ui.selectable_value(&mut app.tools.ink_smoothing, l, l.label());
+                    }
+                });
+            #[cfg(debug_assertions)]
+            widgets::toggle(ui, &mut app.library_ui.stress, "Dev: worst-case library data (break-ui)");
+            widgets::toggle(ui, &mut app.tools.reduce_motion, "Reduce motion & transparency (fades only, solid surfaces)");
+            // Interface size is managed centrally in Settings -> Appearance.
+            widgets::toggle(ui, &mut app.tools.pressure_enabled, "Pressure sensitivity");
+            egui::ComboBox::from_label("Pressure curve")
+                .selected_text(app.tools.pressure_curve.label())
+                .show_ui(ui, |ui| {
+                    for c in crate::engine::input::PressureCurve::ALL {
+                        ui.selectable_value(&mut app.tools.pressure_curve, c, c.label());
+                    }
+                });
+            ui.add(
+                widgets::LiquidSlider::new(&mut app.tools.palm_window_s, 0.0..=1.5)
+                    .text("Palm window (s)")
+                    .fixed_decimals(2),
+            );
+            widgets::toggle(ui, &mut app.tools.tap_gestures, "Two-finger tap = undo, three-finger tap = redo");
+            ui.add_space(10.0);
+
+            ui.label(RichText::new("GESTURES & SHAPE SNAPPING").size(11.0).color(text_muted()));
+            widgets::toggle(ui, &mut app.tools.draw_and_hold, "Draw & Hold to Snap Shapes");
+            widgets::toggle(ui, &mut app.tools.circle_to_lasso, "Circle-to-Lasso");
+            ui.horizontal(|ui| {
+                ui.label("Hold Snap Delay (ms):");
+                ui.add(widgets::LiquidSlider::new(&mut app.tools.hold_snap_ms, 200..=800));
+            });
+
+            ui.add_space(12.0);
+            ui.separator();
+            ui.add_space(8.0);
+            ui.label(RichText::new("BACKUP").size(11.0).color(text_muted()));
+            ui.horizontal(|ui| {
+                if crate::ui::icons::row_for(ui, "Back up library...").on_hover_text("One ZIP with every notebook and folder").clicked() {
+                    app.backup_library_dialog();
+                }
+                if crate::ui::icons::row_for(ui, "Restore...").clicked() {
+                    app.restore_library_dialog();
+                }
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new("WORKSPACES").size(11.0).color(text_muted()));
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut app.library_ui.new_workspace_name)
+                        .hint_text("New workspace name")
+                        .desired_width(170.0),
+                );
+                if ui.button("Add").clicked() {
+                    let name = app.library_ui.new_workspace_name.trim().to_string();
+                    if !name.is_empty() && !app.library.workspaces.contains(&name) {
+                        app.library.workspaces.push(name);
+                        app.library_ui.new_workspace_name.clear();
+                        app.persist_library();
+                    }
+                }
+            });
+
+            ui.add_space(14.0);
+            ui.separator();
+            ui.add_space(8.0);
+            ui.label(RichText::new("ABOUT NOTESYS").size(11.0).color(text_muted()));
+            ui.label(RichText::new(crate::brand::APP_DISPLAY_TITLE).size(12.5));
+            ui.label(
+                RichText::new("100% local & private. Vector .notes ZIP archives, Vector PDF export, WASAPI audio-synced ink, on-device Math Assist.")
+                    .size(11.5)
+                    .color(text_secondary()),
+            );
+        });
+}
+
+pub(crate) fn show_new_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    if !app.library_ui.new_folder_dialog_open {
+        return;
+    }
+    // GoodNotes' folder palette: three rows of swatches.
+    const FOLDER_COLORS: [[u8; 3]; 15] = [
+        [56, 182, 230],
+        [22, 125, 197],
+        [52, 120, 246],
+        [88, 86, 214],
+        [175, 82, 222],
+        [255, 45, 146],
+        [235, 87, 87],
+        [255, 149, 0],
+        [255, 204, 0],
+        [140, 198, 63],
+        [52, 199, 89],
+        [0, 199, 190],
+        [142, 142, 147],
+        [99, 99, 102],
+        [28, 28, 30],
+    ];
+    let mut focus_field = false;
+    let out = crate::ui::widgets::sheet(
+        ctx,
+        "new_folder_sheet",
+        "New Folder",
+        "Done",
+        420.0,
+        520.0,
+        |ui| {
+            ui.vertical_centered(|ui| {
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(110.0, 92.0), Sense::hover());
+                crate::ui::icons::paint_folder_art(
+                    ui.painter(),
+                    rect,
+                    app.library_ui.new_folder_color,
+                );
+                ui.add_space(8.0);
+                let te = ui.add(
+                    egui::TextEdit::singleline(&mut app.library_ui.new_folder_name)
+                        .hint_text("Untitled")
+                        .desired_width(260.0)
+                        .horizontal_align(Align::Center),
+                );
+                let focus_once_id = egui::Id::new("new_folder_focused_once");
+                if !ui
+                    .ctx()
+                    .data(|d| d.get_temp::<bool>(focus_once_id).unwrap_or(false))
+                {
+                    te.request_focus();
+                    ui.ctx().data_mut(|d| d.insert_temp(focus_once_id, true));
+                }
+                focus_field = !te.has_focus();
+            });
+            ui.add_space(12.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = Vec2::new(14.0, 12.0);
+                ui.add_space(24.0);
+                for c in FOLDER_COLORS {
+                    let (r, sw) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::click());
+                    ui.painter().circle_filled(
+                        r.center(),
+                        10.0,
+                        crate::ui::folder_3d_peek::srgb_opaque(c),
+                    );
+                    if app.library_ui.new_folder_color == c {
+                        ui.painter().circle_stroke(
+                            r.center(),
+                            13.0,
+                            Stroke::new(2.0_f32, accent_color()),
+                        );
+                    }
+                    if sw.clicked() {
+                        app.library_ui.new_folder_color = c;
+                    }
+                }
+            });
+        },
+    );
+    let _ = focus_field;
+    if out.done || ctx.input(|i| i.key_pressed(egui::Key::Enter)) {
+        let name = app.library_ui.new_folder_name.clone();
+        app.create_folder(name);
+        app.library_ui.new_folder_dialog_open = false;
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("new_folder_focused_once")));
+    } else if out.cancel {
+        app.library_ui.new_folder_dialog_open = false;
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("new_folder_focused_once")));
+    }
+}
+
+pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some(mut st) = app.overlays_ui.lock_prompt.clone() else {
+        return;
+    };
+    let title = app
+        .library
+        .notebooks
+        .iter()
+        .find(|m| m.id == st.id)
+        .map(|m| m.title.clone())
+        .unwrap_or_default();
+    let master_set = app.master.is_set();
+    // First lock ever: the same sheet creates the master password (Password, Repeat, Hint).
+    let creating = matches!(st.mode, LockMode::Set) && !master_set;
+    let changing = matches!(st.mode, LockMode::Change);
+    let (heading, done_label) = match st.mode {
+        LockMode::Unlock { .. } => ("Unlock Notebook", "Unlock"),
+        LockMode::Set if creating => ("Password Protection", "Continue"),
+        LockMode::Set => ("Add Lock", "Lock"),
+        LockMode::Remove => ("Remove Lock", "Confirm"),
+        LockMode::Change => ("Change Password", "Change"),
+    };
+    let err_gen_id = egui::Id::new("lock_err_gen");
+    let prev_err_id = egui::Id::new("lock_prev_err");
+    let prev_err: String = ctx.data(|d| d.get_temp(prev_err_id)).unwrap_or_default();
+    let mut err_gen: u64 = ctx.data(|d| d.get_temp(err_gen_id)).unwrap_or(0);
+    if !st.error.is_empty() && st.error != prev_err {
+        err_gen = err_gen.wrapping_add(1).max(1);
+        ctx.data_mut(|d| {
+            d.insert_temp(err_gen_id, err_gen);
+            d.insert_temp(prev_err_id, st.error.clone());
+        });
+    } else if st.error.is_empty() && !prev_err.is_empty() {
+        ctx.data_mut(|d| d.insert_temp(prev_err_id, String::new()));
+    }
+    let shake_dx = if !st.error.is_empty() {
+        crate::ui::motion::shake_offset(ctx, egui::Id::new("lock_sheet_shake"), err_gen)
+    } else {
+        0.0
+    };
+    let mut submit = false;
+    let out = crate::ui::widgets::sheet(
+        ctx,
+        "lock_sheet",
+        heading,
+        done_label,
+        380.0,
+        400.0,
+        |ui| {
+            if shake_dx.abs() > 0.05 {
+                ui.add_space(0.0);
+                ui.horizontal(|ui| {
+                if shake_dx > 0.0 {
+                    ui.add_space(shake_dx);
+                }
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(&title).color(text_primary()).strong());
+                    ui.add_space(6.0);
+                    let mut focus = true;
+                    let show_pw_id = egui::Id::new("lock_prompt_show_pw");
+                    let mut show_pw = ctx.data(|d| d.get_temp::<bool>(show_pw_id)).unwrap_or(false);
+                    let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
+                        ui.label(label);
+                        ui.horizontal(|ui| {
+                            let w = ((ui.available_width() - shake_dx.abs()) - if password { 32.0 } else { 0.0 }).max(150.0);
+                            let te = ui.add(egui::TextEdit::singleline(buf).password(password && !show_pw).desired_width(w));
+                            if focus {
+                                te.request_focus();
+                                focus = false;
+                            }
+                            if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                                submit = true;
+                            }
+                            if password {
+                                let (btn_r, btn_resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
+                                crate::ui::morph_icons::paint_morph_icon(
+                                    ui,
+                                    btn_r,
+                                    show_pw_id,
+                                    "eye",
+                                    "read-only",
+                                    show_pw,
+                                    text_secondary(),
+                                    notesys_design_system::morph_icon::SpringPreset::SNAPPY,
+                                );
+                                if btn_resp.on_hover_text(if show_pw { "Hide password" } else { "Show password" }).clicked() {
+                                    show_pw = !show_pw;
+                                    ctx.data_mut(|d| d.insert_temp(show_pw_id, show_pw));
+                                }
+                            }
+                        });
+                        ui.add_space(4.0);
+                    };
+                    if creating {
+                        ui.label(egui::RichText::new("Lock your documents").size(15.0).strong());
+                        ui.label(egui::RichText::new("This password protects every document you lock. If you forget it, locked documents cannot be recovered.").size(11.5).color(text_secondary()));
+                        ui.add_space(6.0);
+                    }
+                    if changing {
+                        field(ui, "Current password", &mut st.old, true);
+                        field(ui, "New password", &mut st.pw, true);
+                        field(ui, "Repeat password", &mut st.pw2, true);
+                        field(ui, "Password hint (optional)", &mut st.hint, false);
+                    } else if creating {
+                        field(ui, "Password", &mut st.pw, true);
+                        field(ui, "Repeat password", &mut st.pw2, true);
+                        field(ui, "Password hint (shown after 3 failed attempts, optional)", &mut st.hint, false);
+                    } else {
+                        let label = if matches!(st.mode, LockMode::Unlock { .. }) { "Enter your password" } else { "Password" };
+                        field(ui, label, &mut st.pw, true);
+                        if let Some(h) = app.master.hint_if_due() {
+                            ui.label(egui::RichText::new(format!("Hint: {h}")).size(12.0).color(text_secondary()));
+                        }
+                    }
+                    if !st.error.is_empty() {
+                        ui.add_space(4.0);
+                        ui.colored_label(ACCENT_DANGER, &st.error);
+                        for (sr, sdx) in crate::ui::motion::glitch_slices(ctx, egui::Id::new("lock_glitch"), err_gen, ui.max_rect()) {
+                            ui.painter().rect_filled(sr.translate(egui::vec2(sdx, 0.0_f32)), 0.0_f32, ACCENT_DANGER.gamma_multiply(0.14_f32));
+                        }
+                    }
+                });
+            });
+                return;
+            }
+            ui.label(egui::RichText::new(&title).color(text_primary()).strong());
+            ui.add_space(6.0);
+            let mut focus = true;
+            let show_pw_id = egui::Id::new("lock_prompt_show_pw_inline");
+            let mut show_pw = ctx
+                .data(|d| d.get_temp::<bool>(show_pw_id))
+                .unwrap_or(false);
+            let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
+                ui.label(label);
+                ui.horizontal(|ui| {
+                    let w = (ui.available_width() - if password { 32.0 } else { 0.0 }).max(150.0);
+                    let te = ui.add(
+                        egui::TextEdit::singleline(buf)
+                            .password(password && !show_pw)
+                            .desired_width(w),
+                    );
+                    if focus {
+                        te.request_focus();
+                        focus = false;
+                    }
+                    if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        submit = true;
+                    }
+                    if password {
+                        let (btn_r, btn_resp) =
+                            ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
+                        crate::ui::morph_icons::paint_morph_icon(
+                            ui,
+                            btn_r,
+                            show_pw_id,
+                            "eye",
+                            "read-only",
+                            show_pw,
+                            text_secondary(),
+                            notesys_design_system::morph_icon::SpringPreset::SNAPPY,
+                        );
+                        if btn_resp
+                            .on_hover_text(if show_pw {
+                                "Hide password"
+                            } else {
+                                "Show password"
+                            })
+                            .clicked()
+                        {
+                            show_pw = !show_pw;
+                            ctx.data_mut(|d| d.insert_temp(show_pw_id, show_pw));
+                        }
+                    }
+                });
+                ui.add_space(4.0);
+            };
+            if creating {
+                ui.label(
+                    egui::RichText::new("Lock your documents")
+                        .size(15.0)
+                        .strong(),
+                );
+                ui.label(egui::RichText::new("This password protects every document you lock. If you forget it, locked documents cannot be recovered.").size(11.5).color(text_secondary()));
+                ui.add_space(6.0);
+            }
+            if changing {
+                field(ui, "Current password", &mut st.old, true);
+                field(ui, "New password", &mut st.pw, true);
+                field(ui, "Repeat password", &mut st.pw2, true);
+                field(ui, "Password hint (optional)", &mut st.hint, false);
+            } else if creating {
+                field(ui, "Password", &mut st.pw, true);
+                field(ui, "Repeat password", &mut st.pw2, true);
+                field(
+                    ui,
+                    "Password hint (shown after 3 failed attempts, optional)",
+                    &mut st.hint,
+                    false,
+                );
+            } else {
+                let label = if matches!(st.mode, LockMode::Unlock { .. }) {
+                    "Enter your password"
+                } else {
+                    "Password"
+                };
+                field(ui, label, &mut st.pw, true);
+                if let Some(h) = app.master.hint_if_due() {
+                    ui.label(
+                        egui::RichText::new(format!("Hint: {h}"))
+                            .size(12.0)
+                            .color(text_secondary()),
+                    );
+                }
+            }
+            if !st.error.is_empty() {
+                ui.add_space(4.0);
+                ui.colored_label(ACCENT_DANGER, &st.error);
+            }
+        },
+    );
+    if out.cancel {
+        app.overlays_ui.lock_prompt = None;
+        return;
+    }
+    if !(out.done || submit) {
+        app.overlays_ui.lock_prompt = Some(st);
+        return;
+    }
+
+    let path = notebook_archive_path(st.id);
+    let result: Result<(), String> = match &st.mode {
+        LockMode::Set if creating => app.master.create(&st.pw, &st.pw2, &st.hint).and_then(|_| {
+            crate::model::archive::lock_notes_archive(&path, &st.pw).inspect_err(|_| {
+                // Do not leave a master password behind if the first notebook could not be locked.
+                let _ = app.master.delete(&st.pw);
+            })
+        }),
+        LockMode::Set => {
+            if app.master.verify(&st.pw) {
+                crate::model::archive::lock_notes_archive(&path, &st.pw)
+            } else {
+                Err(crate::model::lock::ERR_BAD_PASSWORD.into())
+            }
+        }
+        LockMode::Unlock { .. } => {
+            if !app.master.is_set() || app.master.verify(&st.pw) {
+                crate::model::archive::unlock_notes_archive(&path, &st.pw).map(|_| ())
+            } else {
+                Err(crate::model::lock::ERR_BAD_PASSWORD.into())
+            }
+        }
+        LockMode::Remove => {
+            if app.master.verify(&st.pw) {
+                crate::model::archive::remove_notes_lock(&path, &st.pw)
+            } else {
+                Err(crate::model::lock::ERR_BAD_PASSWORD.into())
+            }
+        }
+        LockMode::Change => {
+            let paths = app.all_notebook_paths();
+            crate::model::masterlock::change_password_everywhere(
+                &mut app.master,
+                &paths,
+                &st.old,
+                &st.pw,
+                &st.pw2,
+                &st.hint,
+            )
+            .and_then(|failed| {
+                if failed.is_empty() {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "{} notebook(s) could not be re-encrypted",
+                        failed.len()
+                    ))
+                }
+            })
+        }
+    };
+    match result {
+        Ok(()) => {
+            app.overlays_ui.lock_prompt = None;
+            app.refresh_lock_meta(st.id);
+            match st.mode {
+                LockMode::Unlock { jump } => {
+                    app.auto_lock.touch(&path);
+                    app.open_notebook_by_id(st.id, jump);
+                }
+                LockMode::Set => {
+                    app.auto_lock.touch(&path);
+                    app.notify(if creating {
+                        "Password Created"
+                    } else {
+                        "Notebook locked"
+                    });
+                }
+                LockMode::Remove => {
+                    app.auto_lock.forget(&path);
+                    app.notify("Lock Removed");
+                }
+                LockMode::Change => app.notify("Password changed"),
+            }
+        }
+        Err(e) => {
+            st.error = e;
+            st.pw.clear();
+            st.pw2.clear();
+            st.old.clear();
+            app.overlays_ui.lock_prompt = Some(st);
+        }
+    }
+}
+
+pub(crate) fn show_rename_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some((id, is_folder, mut buf)) = app.library_ui.rename_target.clone() else {
+        return;
+    };
+    let mut commit = false;
+    let mut cancel = false;
+    let out =
+        crate::ui::widgets::sheet(ctx, "rename_sheet", "Rename", "Done", 380.0, 240.0, |ui| {
+            let te =
+                ui.add(egui::TextEdit::singleline(&mut buf).desired_width(ui.available_width()));
+            if !te.has_focus() {
+                te.request_focus();
+            }
+            if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                commit = true;
+            }
+        });
+    commit |= out.done;
+    cancel |= out.cancel;
+
+    if commit {
+        let trimmed = buf.trim().to_string();
+        if !trimmed.is_empty() {
+            if is_folder {
+                if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == id) {
+                    f.name = trimmed;
+                }
+            } else {
+                if let Some(n) = app.library.notebooks.iter_mut().find(|x| x.id == id) {
+                    n.title = trimmed.clone();
+                }
+                if let Some(doc) = app.open_docs.iter_mut().find(|d| d.notebook.id == id) {
+                    doc.notebook.title = trimmed;
+                    doc.dirty = true;
+                }
+            }
+            app.persist_library();
+        }
+        app.library_ui.rename_target = None;
+    } else if cancel {
+        app.library_ui.rename_target = None;
+    } else {
+        app.library_ui.rename_target = Some((id, is_folder, buf));
+    }
+}
+
+pub(crate) fn show_move_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some((nb_id, mut selected_folder)) = app.library_ui.move_target else {
+        return;
+    };
+    let ws = app.library.active_workspace.clone();
+    let mut folders: Vec<(Uuid, String)> = app
+        .library
+        .folders
+        .iter()
+        .filter(|f| f.workspace == ws && !f.trashed)
+        .map(|f| {
+            (
+                f.id,
+                crate::ui::library_finder::folder_display_path(&app.library.folders, f.id),
+            )
+        })
+        .collect();
+    folders.sort_by_key(|a| a.1.to_lowercase());
+
+    let out = crate::ui::widgets::sheet(
+        ctx,
+        "move_notebook_sheet",
+        "Select a Location",
+        "Move Here",
+        340.0,
+        420.0,
+        |ui| {
+            ui.selectable_value(&mut selected_folder, None, "Documents (Root)");
+            for (fid, fname) in &folders {
+                ui.selectable_value(&mut selected_folder, Some(*fid), fname);
+            }
+        },
+    );
+    let commit = out.done;
+    let cancel = out.cancel;
+
+    if commit {
+        if let Some(nb) = app.library.notebooks.iter_mut().find(|x| x.id == nb_id) {
+            nb.folder_id = selected_folder;
+        }
+        let mut is_open = false;
+        if let Some(doc) = app.open_docs.iter_mut().find(|d| d.notebook.id == nb_id) {
+            doc.notebook.folder_id = selected_folder;
+            doc.dirty = true;
+            is_open = true;
+        }
+        if !is_open {
+            patch_notebook_archive_async(nb_id, move |nb| {
+                nb.folder_id = selected_folder;
+            });
+        }
+        app.persist_library();
+        app.library_ui.move_target = None;
+    } else if cancel {
+        app.library_ui.move_target = None;
+    } else {
+        app.library_ui.move_target = Some((nb_id, selected_folder));
+    }
+}
+
+pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    if !app.overlays_ui.new_notebook_modal.open {
+        return;
+    }
+    let mut create_clicked = false;
+    let mut close_clicked = false;
+
+    let screen = ctx.screen_rect();
+    let width = 760.0f32.min(screen.width() - 32.0);
+    let max_h = (screen.height() - 64.0).max(320.0);
+    let modal = crate::ui::surfaces::nsm_modal_raw(
+        ctx,
+        egui::Id::new("new_notebook_sheet"),
+        80,
+        32,
+        |ui| {
+            crate::ui::surfaces::frame(
+                ui,
+                16,
+                crate::ui::surfaces::Elevation::Sheet,
+                Margin::symmetric(16, 12),
+                |ui| {
+                    ui.set_width(width - 32.0);
+                    ui.horizontal(|ui| {
+                        ui.set_height(34.0);
+                        let header = ui.max_rect();
+                        close_clicked = ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new("Cancel").size(17.0).color(accent_color()),
+                                )
+                                .frame(false),
+                            )
+                            .clicked();
+                        ui.painter().text(
+                            header.center(),
+                            egui::Align2::CENTER_CENTER,
+                            "New Notebook",
+                            egui::FontId::new(17.0, semibold_family()),
+                            text_primary(),
+                        );
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            create_clicked = ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new("Create").size(17.0).color(Color32::WHITE),
+                                    )
+                                    .fill(accent_color())
+                                    .corner_radius(CornerRadius::same(16))
+                                    .min_size(Vec2::new(88.0, 32.0)),
+                                )
+                                .clicked();
+                        });
+                    });
+                    ui.add_space(8.0);
+                    ScrollArea::vertical().max_height(max_h.min(780.0) - 72.0).min_scrolled_height(max_h.min(780.0) - 72.0).auto_shrink([false, false]).show(ui, |ui| {
+                    // Live preview + settings group, as on iPad.
+                    ui.horizontal_top(|ui| {
+                        // Two previews that double as the Cover / Paper tabs (GPUI layout).
+                        let tab_id = egui::Id::new("nb_tab");
+                        let mut tab: u8 = ui.data(|d| d.get_temp(tab_id)).unwrap_or(1);
+                        if !app.overlays_ui.new_notebook_modal.include_cover {
+                            tab = 1;
+                        }
+                        for (idx, label) in [(0u8, "Cover"), (1u8, "Paper")] {
+                            if idx == 0 && !app.overlays_ui.new_notebook_modal.include_cover {
+                                continue;
+                            }
+                            ui.allocate_ui_with_layout(Vec2::new(124.0, 200.0), Layout::top_down(Align::Min), |ui| {
+                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(124.0, 160.0), Sense::click());
+                                let m = &app.overlays_ui.new_notebook_modal;
+                                if idx == 0 {
+                                    let (c, edge) = m.cover.colors();
+                                    let body = Rect::from_min_size(rect.min, Vec2::new(118.0, 160.0));
+                                    ui.painter().rect_filled(body, CornerRadius { nw: 6, sw: 6, ne: 4, se: 4 }, c.to_egui());
+                                    ui.painter().rect_filled(Rect::from_min_size(Pos2::new(body.right() - 19.0, body.top()), Vec2::new(7.0, body.height())), 0.0, edge.to_egui());
+                                } else {
+                                    crate::ui::preview::paint_template_art(ui.painter(), rect, m.template, m.theme, m.size, m.landscape);
+                                }
+                                if resp.clicked() {
+                                    tab = idx;
+                                }
+                                ui.add_space(6.0);
+                                ui.vertical_centered(|ui| {
+                                    ui.label(RichText::new(label).size(13.0).color(text_primary()));
+                                });
+                                if tab == idx {
+                                    let y = ui.cursor().top() + 2.0;
+                                    ui.painter().rect_filled(Rect::from_center_size(Pos2::new(rect.center().x, y), Vec2::new(50.0, 2.0)), 1, accent_color());
+                                }
+                            });
+                            ui.add_space(24.0);
+                        }
+                        ui.data_mut(|d| d.insert_temp(tab_id, tab));
+                        ui.add_space(8.0);
+                        ui.vertical(|ui| {
+                            ui.set_width(ui.available_width().max(360.0));
+                            crate::ui::widgets::group(ui, "", "", |ui| {
+                                {
+                                    let trimmed_empty = app.overlays_ui.new_notebook_modal.title.trim().is_empty();
+                                    let validity = if trimmed_empty {
+                                        notesys_design_system::nsm::FieldValidity::Neutral
+                                    } else {
+                                        notesys_design_system::nsm::FieldValidity::Valid
+                                    };
+                                    let helper = if trimmed_empty {
+                                        Some("Defaults to \"Untitled Notebook\" if left blank")
+                                    } else {
+                                        Some("Saved locally in your active workspace")
+                                    };
+                                    crate::ui::nsm::field(ui, "Notebook name", helper, validity, None, |ui| {
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut app.overlays_ui.new_notebook_modal.title)
+                                                .frame(false)
+                                                .hint_text("Untitled Notebook")
+                                                .desired_width(ui.available_width().max(220.0))
+                                                .font(egui::FontId::proportional(15.0)),
+                                        );
+                                    });
+                                }
+                                crate::ui::widgets::row(ui, false, "Cover", |ui| {
+                                    crate::ui::widgets::switch(ui, &mut app.overlays_ui.new_notebook_modal.include_cover);
+                                });
+                                if app.overlays_ui.new_notebook_modal.include_cover {
+                                    crate::ui::widgets::row(ui, false, "Color", |ui| {
+                                        cover_dots(ui, &mut app.overlays_ui.new_notebook_modal.cover);
+                                    });
+                                }
+                                crate::ui::widgets::row(ui, false, "Size", |ui| {
+                                    egui::ComboBox::from_id_salt("new_nb_size")
+                                        .selected_text(app.overlays_ui.new_notebook_modal.size.label())
+                                        .show_ui(ui, |ui| {
+                                            for sz in PaperSize::ALL {
+                                                ui.selectable_value(&mut app.overlays_ui.new_notebook_modal.size, sz, sz.label());
+                                            }
+                                            ui.selectable_value(&mut app.overlays_ui.new_notebook_modal.size, PaperSize::Custom, PaperSize::Custom.label());
+                                        });
+                                });
+                                if app.overlays_ui.new_notebook_modal.size == PaperSize::Custom {
+                                    crate::ui::widgets::row(ui, false, "Width \u{d7} Height (mm)", |ui| {
+                                        ui.add(egui::DragValue::new(&mut app.overlays_ui.new_notebook_modal.custom_width_mm).range(50.0..=600.0).speed(1.0));
+                                        ui.label("\u{d7}");
+                                        ui.add(egui::DragValue::new(&mut app.overlays_ui.new_notebook_modal.custom_height_mm).range(50.0..=600.0).speed(1.0));
+                                    });
+                                }
+                            });
+                        });
+                    });
+                    ui.add_space(12.0);
+                    let tab: u8 = if app.overlays_ui.new_notebook_modal.include_cover { ui.data(|d| d.get_temp(egui::Id::new("nb_tab"))).unwrap_or(1) } else { 1 };
+                    ui.label(RichText::new(if tab == 0 { "Cover Colors" } else { "Paper Templates" }).size(20.0).strong().color(text_primary()));
+                    ui.add_space(8.0);
+                    if tab == 0 {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
+                            for cover in CoverStyle::ALL {
+                                let (c, _) = cover.colors();
+                                let selected = app.overlays_ui.new_notebook_modal.cover == cover;
+                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(56.0, 72.0), Sense::click());
+                                ui.painter().rect_filled(rect, CornerRadius::same(8), c.to_egui());
+                                if selected {
+                                    ui.painter().rect_stroke(rect.expand(2.0), CornerRadius::same(8), Stroke::new(2.0_f32, accent_color()), egui::StrokeKind::Outside);
+                                }
+                                if resp.on_hover_text(cover.label()).clicked() {
+                                    app.overlays_ui.new_notebook_modal.cover = cover;
+                                }
+                            }
+                        });
+                        let (mut bg, mut accent) = app.overlays_ui.new_notebook_modal.cover.colors();
+                        if crate::ui::preview::color_pair(ui, "Background", &mut bg, "Accent", &mut accent) {
+                            app.overlays_ui.new_notebook_modal.cover = CoverStyle::Custom { background: bg, accent };
+                        }
+                    } else {
+                        crate::ui::preview::theme_chips(ui, &mut app.overlays_ui.new_notebook_modal.theme);
+                        ui.add_space(8.0);
+                        crate::ui::preview::orientation_toggle(ui, &mut app.overlays_ui.new_notebook_modal.landscape);
+                        ui.add_space(8.0);
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("Custom Templates:").size(12.0).color(text_secondary()));
+                            for tpl in app.custom_tpl.store.templates.clone() {
+                                if ui.small_button(&tpl.name).clicked() {
+                                    app.overlays_ui.new_notebook_modal.size = PaperSize::Custom;
+                                    app.overlays_ui.new_notebook_modal.custom_width_mm = tpl.width_mm;
+                                    app.overlays_ui.new_notebook_modal.custom_height_mm = tpl.height_mm;
+                                    app.overlays_ui.new_notebook_modal.template = tpl.base_template;
+                                    app.overlays_ui.new_notebook_modal.theme = crate::model::document::PaperTheme::Custom {
+                                        background: tpl.bg_color,
+                                        foreground: tpl.line_color,
+                                    };
+                                }
+                            }
+                            if ui.small_button("Manage\u{2026}").clicked() {
+                                app.custom_tpl.open = true;
+                            }
+                        });
+                        ui.add_space(8.0);
+                        let (tmpl_size, tmpl_theme, land) = (app.overlays_ui.new_notebook_modal.size, app.overlays_ui.new_notebook_modal.theme, app.overlays_ui.new_notebook_modal.landscape);
+                        crate::ui::preview::template_gallery(ui, &mut app.overlays_ui.new_notebook_modal.template, tmpl_theme, tmpl_size, land);
+                    }
+                });
+                },
+            );
+        },
+    );
+
+    close_clicked |= modal.should_close();
+    if create_clicked {
+        let m = app.overlays_ui.new_notebook_modal.clone();
+        let title = if m.title.trim().is_empty() {
+            "Untitled Notebook".to_string()
+        } else {
+            m.title.trim().to_string()
+        };
+        let mut nb = Notebook::new(
+            title,
+            app.library_ui.current_folder_id,
+            if m.include_cover {
+                m.cover
+            } else {
+                CoverStyle::NoCover
+            },
+            m.size,
+            m.template,
+            m.theme,
+        );
+        if app.tools.default_scroll_horizontal {
+            nb.scroll_direction = crate::model::document::ScrollDirection::Horizontal;
+        }
+        for page in &mut nb.pages {
+            if m.size == PaperSize::Custom {
+                page.width_mm = m.custom_width_mm.clamp(50.0, 600.0);
+                page.height_mm = m.custom_height_mm.clamp(50.0, 600.0);
+            }
+            page.set_landscape(m.landscape);
+        }
+        let mut assets = NotebookAssets::default();
+        if m.include_cover && m.cover != CoverStyle::NoCover {
+            let (bg, edge) = m.cover.colors();
+            let mut cover = nb.pages[0].clone();
+            cover.id = Uuid::new_v4();
+            cover.template = crate::model::document::PaperTemplate::Blank;
+            let pixels = image::RgbImage::from_fn(256, 4, |x, _| {
+                let c = if (217..230).contains(&x) { edge } else { bg };
+                image::Rgb([c.r, c.g, c.b])
+            });
+            let mut bytes = std::io::Cursor::new(Vec::new());
+            if let Err(err) = pixels.write_to(&mut bytes, image::ImageFormat::Png) {
+                app.notify(format!("Could not create cover: {err}"));
+                return;
+            }
+            cover.background_asset = Some("cover.png".to_owned());
+            assets
+                .files
+                .insert("cover.png".to_owned(), bytes.into_inner());
+            nb.pages.insert(0, cover);
+        }
+        app.overlays_ui.new_notebook_modal.open = false;
+        app.create_and_open_notebook(nb, assets);
+    } else if close_clicked {
+        app.overlays_ui.new_notebook_modal.open = false;
+    }
+}

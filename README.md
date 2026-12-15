@@ -17,6 +17,13 @@
 
 ---
 
+<img width="1918" height="1198" alt="image" src="https://github.com/user-attachments/assets/4f43799c-fbd8-4374-be3b-9c62d330cdbd" />
+<img width="1918" height="1198" alt="image" src="https://github.com/user-attachments/assets/927d8a68-1801-48be-bd4b-9777369bdd9b" />
+<img width="1918" height="1198" alt="image" src="https://github.com/user-attachments/assets/4a913694-cfcb-4d2f-83d2-fe818522c8c3" />
+
+
+
+
 ## Why NoteTypeSys?
 
 Most modern note apps force a painful compromise: either sluggish web wrappers that eat gigabytes of RAM and lag behind your stylus, or rigid single-purpose tools that lock your notes inside proprietary clouds.

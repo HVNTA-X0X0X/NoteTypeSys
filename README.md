@@ -1,50 +1,36 @@
-# NoteTypeSys
-
-**Native Rust notetaking—pure `wgpu`, zero Electron, zero lock-in.**
-
-NoteTypeSys v0.6 (`v0.6.0`) is a local-first Windows desktop workspace uniting low-latency vector handwriting, native GoodNotes 6 `.goodnotes` migration, PDF annotation, a Word-familiar rich-text editor, an Apple Finder-style document browser, and a 65% Notion / 35% Obsidian Knowledge workspace in one fast native executable.
-
-## What Ships in NoteTypeSys v0.6
-
-- **Pure WGPU Graphics Pipeline (`src/main.rs`, `crates/notesys-setup/`):** Ships strictly on `wgpu` (DX12 primary on Windows with automatic `Backends::all()` fallback). Legacy OpenGL (`glow`) has been removed for faster compiles and a leaner binary.
-- **Precision Vector Ink & PDF Canvas (`src/ui/canvas/`, `src/engine/`):**
-  - 6 writing feels including zero-overshoot **Midpoint Quadratic Bézier** (`WritingFeel::MidpointBezier`), velocity-adaptive EMA, Arithmetic Mean, Spring-Mass, Catmull-Rom Spline, and Direct.
-  - Incremental O(1)-per-sample streaming vector tessellation, explicit `single_dot` and `long_dot` capsule micro-strokes (crisp umlauts, i-dots, and punctuation), strict IEEE-754 finiteness guards, and background 512 px ink tile caching.
-  - Cursor- and pinch-locked zoom with fixed inter-page gap compensation (`viewport.rs`), textured Procreate-compatible graphite & watercolour brushes, precision segment eraser, hold-to-snap geometry, flowchart connectors, and WASAPI audio-synced ink.
-- **Native GoodNotes 6 Importer (`src/migrate/goodnotes.rs`):** Pure-Rust Apple `bv41` LZ4 + `tpl\0` stroke decoder, `index.events.pb` multi-PDF LexoRank page ordering, snapped shapes, typed text boxes, placed images, and CRDT tombstone filtering—converting `.goodnotes` packages directly into verified `.notesysnote` archives.
-- **3D Folder Peek & Apple macOS Finder UI (`src/ui/folder_3d_peek.rs`, `src/ui/library_finder.rs`, `src/ui/library_view.rs`):**
-  - Unified cubic Bézier S-curve 3D folder mesh with 5 staggered pocket-contained notebook cards, zero-rebound supercritical close physics, and click-to-open directly from fanned previews.
-  - **Icons | List | Columns (Finder)** view switcher with horizontal Miller Columns, right-hand Preview/Inspector pane, and clickable bottom Path Bar.
-  - Edit folder name & color anytime, move documents and folders anywhere (including 1-click *Move Out to Parent* with cycle protection), and background-threaded recursive folder ZIP export (`.notesysnote` or `.pdf`).
-- **65% Notion / 35% Obsidian NSM Knowledge Workspace (`src/ui/knowledge.rs`, `src/ui/knowledge_sidebar.rs`, `src/ui/knowledge_snippets.rs`, `src/ui/knowledge_embed.rs`, `src/ui/knowledge_reading.rs`, `src/ui/blocks.rs`):**
-  - Primary **Notion** 23-block canvas (`Notion | Live | Edit | Split | Reading`) with drag handles (`⋮⋮`), collapsible **Toggle Headings**, inline databases, synced blocks, page covers/icons, and collapsible inline page properties.
-  - **Obsidian** foundation underneath: local Markdown vaults, single-pane Live Preview, `[[wikilinks]]`, `![[Note#Heading]]` transclusion cards, callouts, striped Markdown tables, interactive task checkboxes, collapsible Markdown headings, collapsible sidebar folder/sub-note trees, backlinks, Dataview/QuickJS, and interactive link graphs.
-- **WordCraft Rich-Text Editor (`src/ui/text_editor.rs`):** Per-character formatting, styles, lists, tables, footnotes, `Ctrl+Wheel` and trackpad pinch zoom (`50%–200%`), focus/typewriter mode, and native export to `.docx`, `.md`, `.html`, `.rtf`, and `.txt`.
-- **Study Decks, Focus Flight & Serverless P2P Collab:** FSRS v4 / SM-2 flashcards, exam concealment, Focus Flight timer, on-device OCR & inline handwritten math solving, plus zero-server LAN P2P collaboration with `notesys://collab/<ip>:<port>#<pin>` tickets and BYO-Cloud CRDT delta sync.
-
-## Build, Run & Update Dependencies
-
-Requires Rust `1.92` (`edition = "2024"`) with the MSVC toolchain on Windows 11.
-
-```powershell
-# Run source audit, workspace tests, release build, and installer packaging
+NoteTypeSysNative Rust notetaking & knowledge workspace for Windows — pure wgpu, 120 Hz ink, zero Electron, zero lock-in.Handwritten notebooks, fast PDF annotation, a 65% Notion / 35% Obsidian knowledge base, a rich-text word processor, and offline neural OCR — unified in one fast native executable.Why NoteTypeSys?Most modern note apps force a painful compromise: either sluggish web wrappers that eat gigabytes of RAM and lag behind your stylus, or rigid single-purpose tools that lock your notes inside proprietary clouds.True Native Performance: Built in Rust 2024 on a pure wgpu (DirectX 12) rendering pipeline—no Electron, no WebView2, no OpenGL legacy overhead. Launches fast, stays lean on battery, and renders ink at 120/240 Hz.Built for Windows 2-in-1s & Styluses: Subclasses Win32 WM_POINTER directly for 4,096-level HID pressure (Wacom AES 2.0 & MPP), tilt/rotation telemetry, barrel button actions, hover previews, and multi-layer palm rejection.All Your Workflows in One App: Switch seamlessly between paged notebooks, infinite whiteboards, annotated textbooks, relational Notion-style databases, Markdown knowledge graphs, and formatted Word-compatible documents.100% Local-First & Private: Your notebooks live as portable files in Documents\NoteTypeSys\. No mandatory account, no subscription paywall, and zero telemetry or analytics (see PRIVACY.md).Feature Tour1. Precision Vector Ink & PDF Annotation6 Physics-Tuned Writing Feels: Zero-overshoot Midpoint Quadratic Bézier, velocity-adaptive EMA, Arithmetic Mean, Spring-Mass, Catmull-Rom Spline, and Direct.Rich Brush & Tool Suite: Fountain, ballpoint, fineliner, brush, calligraphy, Procreate-compatible textured graphite/crayon/watercolour brushes, zero-streak GPU SDF highlighters, precision stroke/segment eraser, Study Tape (tap-to-reveal occlusion), hold-to-snap geometric shapes, laser pointer, ruler/compass, and audio-synced ink.6-Layer Win32 Palm Rejection: Combines Windows Precision Touch hardware confidence flags, physical contact millimeter measurement, a tilt-aware directional wrist cone, Win32-level UI chrome touch swallowing, dynamic mid-touch swell cancellation, and 250 ms palm-first viewport rollback.4-Edge Draggable Capsule Toolbar: Dock the GoodNotes-style floating tool capsule to the Top, Bottom, Left, or Right edge of the canvas with spring-glide transitions.Instant Large-PDF Engine: Zero-copy hayro PDF rendering with nested outline bookmarks, interactive page links, text selection, redaction, and crisp stepped-PPM text boxes.2. 65% Notion / 35% Obsidian Knowledge Workspace22 Rich Block Types: Paragraphs, Headings (H1–H3), Toggle Headings, To-Dos, Bulleted/Numbered/Toggle lists, Tinted Callouts, Quotes, Code blocks with offline pure-Rust Mermaid flowchart rendering (Code | Split | Preview), TeX Equations, 2-Column layouts, Synced Blocks, 1-Click Action Buttons, Simple Tables, Sub-pages, and Linked Databases.9-View Relational Databases: View and edit the same data as a Table, Board, Timeline, Calendar, Gallery, List, Chart, Form, or Feed.Typed Properties, Formulas & Automations: Supports Text, Number, Select, Multi-Select, Status, Date, Checkbox, URL, auto-incrementing Unique IDs, live row formulas ({Hours} * 10, if(...)), selectable column footer aggregations (Sum, Average, Median, Min, Max, % Done), When → Then database automations, and Side Peek / Center Peek / Full Page row editing.Obsidian Vault & Graph Foundation: Bi-directional [[wikilinks]], ![[Note#Heading]] transclusions, @today / @tomorrow smart date chips, backlinks, and an interactive force-directed Knowledge Graph.3. Apex Fusion OCR & Voice DictationMulti-Tier Local OCR: Combines zero-setup native Windows.Media.Ocr for instant background indexing, unified 50-language PP-OCRv6 / PP-OCRv5 ONNX models with CE-OCR consensus routing, offline LaTeX math (PP-FormulaNet+M / Pix2Text), handwriting (TrOCR), notebook vocabulary reconciliation, and an optional ephemeral <1B VLM sidecar (PaddleOCR-VL-1.8 / OvisOCR2) with 0 MB idle RAM.Offline Speech-to-Text & Translation: Built-in voice dictation with real-time 16-band spectrum visualization and offline neural translation pairs.4. WordCraft Rich-Text Studio & Apple Finder-Style LibraryWordCraft Document Editor: Paginated rich-text editing with per-character styling, tables with cell merging/formulas, footnotes, mail merge, focus/typewriter mode, Ctrl+Wheel zoom (50%–200%), and export to .docx, .pdf, .md, .html, .rtf, and .txt.Finder-Style Library & 3D Folder Peek: Browse notebooks in Icons, List, or Miller Columns with a live Preview/Inspector pane, clickable breadcrumb Path Bar, interactive 3D cubic-Bézier folder peeks, and batch folder export.Study Tools & Companion: Built-in FSRS v4 / SM-2 flashcards, Exam Concealment mode, Focus Flight timer, Borderless Fullscreen (F11 / Alt+Enter), and Notebro—an optional interactive desktop study companion.5. One-Click Migration & Serverless SyncImporters: Native GoodNotes 6 (.goodnotes packages + Editable PDFs), Notion Export (.zip), Obsidian Vaults, .xopp, .docx, .pptx, .xlsx, .csv, and Markdown.Sync & Collaboration: Works automatically with your existing OneDrive, Google Drive, Dropbox, or iCloud Drive folders, encrypted BYO-Cloud credentials (Argon2id + ChaCha20-Poly1305), and zero-server LAN P2P collaboration rooms.Keyboard & Touch ShortcutsShortcut / GestureActionF11 or Alt + EnterToggle Borderless Fullscreen (hover top 6 px to reveal tabs)Ctrl + KOpen Global Command PaletteCtrl + FFind in current document or Knowledge baseCtrl + S / Ctrl + Z / Ctrl + YSave / Undo / RedoCtrl + Mouse Wheel or PinchCursor-locked smooth zoomTwo-Finger Tap / Three-Finger TapUndo / Redo on touchscreensCtrl + Shift + NQuick Capture popupCtrl + Shift + MToggle Voice DictationInstallation & Building from SourcePrerequisites (Windows 11)OS: Windows 11 (x64, Per-Monitor High-DPI aware)GPU: Any DirectX 12 or Vulkan capable GPUToolchain: Rust 1.92+ (x86_64-pc-windows-msvc), Visual Studio 2022 C++ Build Tools, Python 3.11+Build, Test & Package Installer# Run full source audit, workspace tests, release build, and native WGPU installer
 .\scripts\build_v38.ps1
 
-# Safely update Windows toolchains & dependencies via winget, pip, npm, and cargo
-# (automatically syncs THIRD_PARTY_NOTICES.md and rolls back Cargo.lock on failure)
-.\scripts\update_deps.ps1
-
-# Run in debug mode (control logs with NOTESYS_LOG=off|error|warn|info|debug)
+# Optional: bundle ONNX Runtime + DirectML DLLs for GPU-accelerated OCR
+.\scripts\build_v38.ps1 -RuntimeDir "C:\path\to\onnxruntime-win-x64"
+Run & Test During Development# Run in debug mode (logs: off | error | warn | info | debug)
+$env:NOTESYS_LOG = "info"
 cargo run
 
-# Run workspace tests
-cargo test --workspace
-```
+# Run all workspace unit & integration tests
+cargo test --workspace --lib
 
-## Installer (`NoteTypeSys-Setup.exe`)
-
-`crates/notesys-setup` is a native pure-WGPU `egui` installer carrying a compressed `NoteTypeSys.exe` payload packed by `crates/notesys-pack` (or use `installer/NoteTypeSys.iss` with `-Inno` for Inno Setup).
-
-## License
-
-MIT License (see `LICENSE` and `THIRD_PARTY_NOTICES.md`).
+# Update toolchains & dependencies safely (with automatic Cargo.lock rollback)
+.\scripts\update_deps.ps1
+See WINDOWS.md for additional Windows build flags and diagnostics.Project ArchitectureNoteTypeSys/
+├── src/
+│   ├── main.rs                  # WGPU/eframe entry point, borderless window & frame loop
+│   ├── brand.rs                 # Vector brand monogram, .ico & splash geometry
+│   ├── engine/                  # Vector ink smoothing, spatial quadtree, PDF I/O, WordCraft,
+│   │                            # Knowledge engine, Win32 WM_POINTER, STT & LAN collab
+│   ├── migrate/                 # Native GoodNotes 6 (bv41 LZ4 + protobuf) & archive importers
+│   ├── model/                   # Planar binary .notesysnote format, LZX/Deflate, crypto & saver
+│   ├── ocr/                     # Hybrid Apex Fusion OCR coordinator (Windows OCR + ONNX + VLM)
+│   └── ui/                      # Canvas viewport, 4-edge capsule toolbar, Finder library,
+│                                # 3D folder peek, Knowledge UI & Notebro companion
+├── crates/
+│   ├── apex-ocr-core/           # Standalone hybrid ONNX + consensus + VLM sidecar OCR crate
+│   ├── notesys-core/            # Core geometry & shared primitives
+│   ├── notesys-design-system/   # NSM tokens, motion curves & reusable widgets
+│   ├── notesys-renderer/        # Pure-Rust WGSL GPU ink SDF shaders
+│   ├── notesys-text/            # Text layout & shaping helpers
+│   ├── notesys-print/           # Native print pipeline
+│   ├── notesys-setup/           # Native WGPU Windows installer & uninstaller
+│   └── notesys-pack/            # Installer payload compressor & bundler
+└── scripts/                     # Release build, benchmark & dependency update scripts
+Privacy & Data StorageNoteTypeSys has no backend servers and zero telemetry. Everything is stored locally on your machine:Notebooks & Profile: Documents\NoteTypeSys\Thumbnails, OCR Models & Encrypted Cloud Vault: %LOCALAPPDATA%\NoteTypeSys\Full details are documented in PRIVACY.md and TERMS.md.LicenseReleased under the MIT License — see LICENSE and THIRD_PARTY_NOTICES.md.

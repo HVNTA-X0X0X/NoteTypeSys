@@ -153,6 +153,12 @@ Full details are documented in [PRIVACY.md](PRIVACY.md) and [TERMS.md](TERMS.md)
 
 ---
 
+## Acknowledgments
+
+Thanks to my good friend Verail for helping me out!
+
+---
+
 ## License
 
 Released under the **MIT License** — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

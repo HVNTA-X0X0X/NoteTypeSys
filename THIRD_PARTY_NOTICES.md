@@ -2,11 +2,6 @@
 
 NoteSys is licensed under the MIT License (see `LICENSE`). It incorporates or depends on the following third-party software and assets. Run `.\scripts\update_deps.ps1` (uses `winget`, `pip`, `npm`, and `cargo`) or `python tools/sync_third_party.py` to refresh resolved dependency versions automatically.
 
-## Adapted Components
-
-- **viveNotes (`FuzzyMatcher`, `StraightLineFit`)** — Adapted with the author's permission under the Source First License 1.1 in `src/engine/fuzzy.rs` and `src/engine/gestures.rs`.
-- **nebo-rs** — MIT License. Informed math recognition (`src/engine/math.rs`), dark-paper ink adaptation (`RgbaColor::adapt_for_dark`), SVG export (`src/engine/svg_io.rs`), library backup (`src/model/backup.rs`), and rectangle-lasso utilities.
-
 ## Bundled Fonts & Icons
 
 - **JetBrains Mono (`assets/fonts/JetBrainsMono.ttf`)** — SIL Open Font License 1.1.

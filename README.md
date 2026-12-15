@@ -159,6 +159,12 @@ Thanks to my good friend Verail for helping me out!
 
 ---
 
+## For feature requests and general feedback
+
+[Click Here!](https://forms.gle/w8CjnG16q9DGMVwU7)
+
+---
+
 ## License
 
 Released under the **MIT License** — see [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

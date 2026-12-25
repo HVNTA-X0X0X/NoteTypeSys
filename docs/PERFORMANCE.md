@@ -46,11 +46,11 @@ Compared with [MarkItDown](https://github.com/microsoft/markitdown) 0.1.10 on Py
 
 | Files | NoteTypeSys | MarkItDown | |
 | :--- | ---: | ---: | ---: |
-| 1 Word file | 163 ms | 790 ms | 4.8× |
-| 1 PowerPoint file | 167 ms | 782 ms | 4.7× |
-| 1 Excel file | 174 ms | 792 ms | 4.6× |
-| 1 PDF, 4 pages | 256 ms | 1,270 ms | 5.0× |
-| 25 of each, in one go | 1.77 s | 16.24 s | 9.2× |
+| 1 Word file | 186 ms | 875 ms | 4.7× |
+| 1 PowerPoint file | 179 ms | 849 ms | 4.7× |
+| 1 Excel file | 174 ms | 957 ms | 5.5× |
+| 1 PDF, 4 pages | 219 ms | 1,281 ms | 5.8× |
+| 25 of each, in one go | 1.74 s | 14.10 s | 8.1× |
 
 NoteTypeSys uses all cores, MarkItDown one. The two do not write exactly the same Markdown, and MarkItDown reads some formats that NoteTypeSys does not.
 

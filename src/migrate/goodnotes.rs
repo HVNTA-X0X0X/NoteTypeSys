@@ -73,7 +73,7 @@ impl Source {
                         .ok()
                         .filter(|f| !f.is_dir())
                         .map(|f| Entry {
-                            name: f.name().to_string(),
+                            name: crate::model::zip_names::text(f.name(), f.name_raw()),
                             size: f.size(),
                         })
                 })

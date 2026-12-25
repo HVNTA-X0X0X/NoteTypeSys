@@ -3,6 +3,7 @@ name = "notesys-renderer"
 version = "0.6.5"
 rust-version = "1.95"
 edition = "2024"
+license = "MIT"
 description = "GUI-independent tile cache, dirty-region tracker, display list, and frame scheduler for NoteTypeSys WGPU/Iced rendering"
 
 [dependencies]

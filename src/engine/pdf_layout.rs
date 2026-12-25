@@ -158,7 +158,7 @@ pub(super) fn add_form(
 ) -> Result<ObjectId, String> {
     let dict = dictionary! {
         "Type" => "XObject", "Subtype" => "Form", "Resources" => res,
-        "BBox" => [0.0, 0.0, size[0], size[1]].map(Object::Real).to_vec(),
+        "BBox" => [0.0, 0.0, size[0], size[1]].map(Object::from).to_vec(),
     };
     let mut form = Stream::new(dict, encode(ops)?);
     let _ = form.compress();
@@ -354,7 +354,7 @@ pub fn margins(file: &Source, side: Side, room_mm: f32, ruling: Ruling) -> Resul
         let boxes = [&b"MediaBox"[..], b"CropBox"];
         let page = doc.get_dictionary_mut(*id).map_err(|e| e.to_string())?;
         for key in boxes {
-            page.set(key, frame.map(Object::Real).to_vec());
+            page.set(key, frame.map(Object::from).to_vec());
         }
         for key in [&b"TrimBox"[..], b"BleedBox", b"ArtBox"] {
             page.remove(key);
@@ -401,8 +401,8 @@ fn as_form(doc: &mut Document, id: ObjectId) -> Result<(ObjectId, [f32; 2]), Str
     }
     let mut dict = dictionary! {
         "Type" => "XObject", "Subtype" => "Form", "Resources" => res,
-        "BBox" => place.bbox.map(Object::Real).to_vec(),
-        "Matrix" => place.matrix.map(Object::Real).to_vec(),
+        "BBox" => place.bbox.map(Object::from).to_vec(),
+        "Matrix" => place.matrix.map(Object::from).to_vec(),
     };
     if let Ok(group) = page.get(b"Group") {
         dict.set("Group", group.clone());
@@ -565,7 +565,7 @@ pub fn on_sheets(
         kids.push(
             doc.add_object(dictionary! {
                 "Type" => "Page", "Parent" => root, "Contents" => drawn,
-                "MediaBox" => [0.0, 0.0, w, h].map(Object::Real).to_vec(),
+                "MediaBox" => [0.0, 0.0, w, h].map(Object::from).to_vec(),
                 "Resources" => dictionary! { "XObject" => objects },
             })
             .into(),

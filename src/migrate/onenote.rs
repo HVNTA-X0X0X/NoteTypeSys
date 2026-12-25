@@ -37,7 +37,7 @@ pub fn convert_bytes(raw: &[u8], title: &str) -> Result<OneNoteConversion, Strin
         if let Ok(mut zip) = zip::ZipArchive::new(cursor) {
             for i in 0..zip.len() {
                 if let Ok(entry) = zip.by_index(i) {
-                    let name = entry.name().to_owned();
+                    let name = crate::model::zip_names::text(entry.name(), entry.name_raw());
                     if name.to_ascii_lowercase().ends_with(".one") {
                         let mut buf = Vec::new();
                         if entry.take(64 * 1024 * 1024).read_to_end(&mut buf).is_ok() {

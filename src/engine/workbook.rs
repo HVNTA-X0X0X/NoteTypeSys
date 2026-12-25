@@ -191,16 +191,15 @@ mod tests {
 
     #[test]
     fn a_sheet_that_claims_too_much_is_refused() {
-        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/markdown/");
-        let good = std::fs::read(format!("{dir}test.xlsx")).unwrap();
-        assert!(sheets(&good).is_ok());
+        let good = include_bytes!("../../tests/data/markdown/test.xlsx").as_slice();
+        assert!(sheets(good).is_ok());
         let mut from = zip::ZipArchive::new(Cursor::new(good)).unwrap();
         let mut to = zip::ZipWriter::new(Cursor::new(Vec::new()));
         for i in 0..from.len() {
             let mut f = from.by_index(i).unwrap();
-            to.start_file(f.name(), zip::write::SimpleFileOptions::default())
+            to.start_file(f.name().unwrap(), zip::write::SimpleFileOptions::default())
                 .unwrap();
-            if f.name().starts_with("xl/worksheets/sheet") {
+            if f.name().unwrap().starts_with("xl/worksheets/sheet") {
                 to.write_all(
                     br#"<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>
                     <row r="1"><c r="A1"><v>1</v></c></row>

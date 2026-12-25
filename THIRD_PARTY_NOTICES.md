@@ -35,6 +35,7 @@ These parts were rewritten in Rust and WGSL from the sources named here, all und
 - **Switches and sliders** (`src/ui/glass_controls.rs`): their motion follows [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass), © 2026 Bilal Abdullah Gürşen.
 - **Moving icons** (`crates/notesys-design-system/src/morph.rs`): the matching of outlines follows [morphicons](https://github.com/guillermolg00/morphicons), © 2026 Guillermo.
 - **`vendor/egui-wgpu`**: egui's renderer (MIT or Apache-2.0, © 2018-2021 Emil Ernerfeldt), with one addition: a paint callback can read what was painted before it. Glass needs this.
+- **`vendor/hayro-syntax`**: the PDF reader of hayro 0.7 (MIT or Apache-2.0, © The Hayro Authors), with the nesting limit of version 0.10, so a crafted PDF cannot overflow the stack.
 
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >
@@ -49,14 +50,14 @@ These parts were rewritten in Rust and WGSL from the sources named here, all und
 - `egui` (`0.38.1`)
 - `wgpu` (`30.0.2`)
 - `serde` (`1.0.229`)
-- `serde_json` (`1.0.154`)
+- `serde_json` (`1.0.157`)
 - `serde_yaml` (`0.9.34+deprecated`)
 - `uuid` (`1.29.3`)
 - `chrono` (`0.4.45`)
 - `thiserror` (`1.0.69, 2.0.21`)
 - `regex` (`1.13.2`)
-- `url` (`2.5.8`)
-- `zip` (`2.6.1, 4.6.1`)
+- `url` (`2.5.9`)
+- `zip` (`9.10.1`)
 - `flate2` (`1.1.11`)
 - `crc32fast` (`1.5.5`)
 - `lzxc` (`0.2.0`)
@@ -64,11 +65,11 @@ These parts were rewritten in Rust and WGSL from the sources named here, all und
 - `image` (`0.25.10`)
 - `resvg` (`0.45.1`)
 - `ttf-parser` (`0.25.1`)
-- `lopdf` (`0.35.0`)
+- `lopdf` (`0.48.0`)
 - `hayro` (`0.7.1`)
 - `argon2` (`0.5.3`)
 - `chacha20poly1305` (`0.10.1`)
-- `sha2` (`0.10.9`)
+- `sha2` (`0.10.9, 0.11.3`)
 - `getrandom` (`0.2.17, 0.3.4, 0.4.3`)
 - `zeroize` (`1.9.2`)
 - `ort` (`2.0.0-rc.15`)
@@ -84,7 +85,7 @@ These parts were rewritten in Rust and WGSL from the sources named here, all und
 - `roxmltree` (`0.20.0, 0.21.3`)
 - `plist` (`1.10.4`)
 - `csv` (`1.4.0`)
-- `calamine` (`0.31.0`)
+- `calamine` (`0.41.0`)
 - `pulldown-cmark` (`0.13.6`)
 - `windows` (`0.54.0, 0.58.0, 0.61.3, 0.62.2`)
 - `windows-sys` (`0.45.0, 0.52.0, 0.59.0, 0.61.2`)

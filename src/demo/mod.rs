@@ -453,6 +453,8 @@ fn prepare(app: &mut NoteSysApp, _ctx: &Context, demo: &mut Demo) {
         return;
     }
     app.tools.draw_and_hold = false;
+    // It would follow the real pointer, not the drawn one
+    app.tools.show_hover_preview = false;
     if demo.story == "look" {
         app.library.notebooks.clear();
         app.create_and_open_notebook(demo_notebook(), Default::default());

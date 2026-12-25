@@ -522,7 +522,7 @@ pub(super) struct ZipSource<R: Read + std::io::Seek>(pub(super) ZipArchive<R>);
 
 impl<R: Read + std::io::Seek> EntrySource for ZipSource<R> {
     fn names(&mut self) -> Vec<String> {
-        self.0.file_names().map(str::to_string).collect()
+        crate::model::zip_names::all(&self.0).collect()
     }
     fn read(&mut self, name: &str) -> Result<Vec<u8>, String> {
         const MAX_ENTRY_BYTES: u64 = 512 * 1024 * 1024;

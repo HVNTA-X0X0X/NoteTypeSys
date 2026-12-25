@@ -17,7 +17,7 @@ winai = ["winocr", "dep:windows-core", "dep:windows-future"]
 [dependencies]
 fusion-ocr-core = { path = "../core" }
 fusion-ocr-preprocess = { path = "../preprocess" }
-serde_json = "1.0"
+serde_json = "1.0.157"
 ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["std", "download-binaries", "tls-rustls", "copy-dylibs", "api-20"] }
 
 [target.'cfg(windows)'.dependencies]

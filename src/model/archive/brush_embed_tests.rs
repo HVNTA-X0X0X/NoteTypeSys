@@ -66,5 +66,11 @@ fn notebooks_without_imported_brushes_embed_nothing() {
     )
     .unwrap();
     let mut zip = ZipArchive::new(File::open(&path).unwrap()).unwrap();
-    assert!((0..zip.len()).all(|i| !zip.by_index(i).unwrap().name().starts_with("brushes/")));
+    assert!((0..zip.len()).all(|i| {
+        !zip.by_index(i)
+            .unwrap()
+            .name()
+            .unwrap()
+            .starts_with("brushes/")
+    }));
 }

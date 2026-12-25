@@ -27,6 +27,7 @@ One Windows program, written in Rust. The window is drawn with egui on wgpu (Dir
 | `notesys-setup`, `notesys-pack` | The installer and what goes into it |
 | `fusioncore` | Text recognition ([its own README](../crates/fusioncore/README.md)) |
 | `vendor/egui-wgpu`, `vendor/epaint` | egui's renderer and shapes with small changes for glass and corners |
+| `vendor/hayro-syntax` | The PDF reader, with a limit for nested objects |
 
 ## From the pen to the page
 

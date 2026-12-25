@@ -86,7 +86,7 @@ fn pdf_ocg_layers_and_measurements_round_trip() {
     let ldoc = lopdf::Document::load_mem(&raw).unwrap();
     assert!(ldoc.catalog().unwrap().get(b"OCProperties").is_ok());
     let p0 = ldoc.get_pages()[&1];
-    let content_bytes = ldoc.get_page_content(p0).unwrap();
+    let content_bytes = ldoc.get_page_content(p0);
     let content_text = String::from_utf8_lossy(&content_bytes);
     assert!(content_text.contains("/OC0 BDC"));
     assert!(content_text.contains("/OC1 BDC"));

@@ -38,6 +38,7 @@
 - The first save of a notebook with much ink is up to three times faster. Searching long texts with many hits takes about half the time.
 - Translate says that the text is sent to an online service.
 - Benchmarks are measured with the release build and published with how they were made.
+- The libraries that read PDF, Excel and ZIP files are updated to versions without known security holes, and a PDF nested without end can no longer crash the app.
 - All documentation is written anew and checked against the program. Old plans and reports are gone.
 
 ### Fixed

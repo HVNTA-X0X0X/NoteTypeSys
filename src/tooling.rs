@@ -217,7 +217,8 @@ fn cmd_make_demo(args: &[String]) -> i32 {
         return 1;
     }
     let mp4_path = out_dir.join(format!("{story}.mp4"));
-    let _ = Command::new("ffmpeg")
+    let done = |r: std::io::Result<std::process::ExitStatus>| r.is_ok_and(|s| s.success());
+    let mp4 = Command::new("ffmpeg")
         .args([
             "-y",
             "-loglevel",
@@ -234,7 +235,7 @@ fn cmd_make_demo(args: &[String]) -> i32 {
         .status();
 
     let gif_path = out_dir.join(format!("{story}.gif"));
-    let _ = Command::new("ffmpeg")
+    let gif = Command::new("ffmpeg")
         .args(["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i"])
         .arg(&frames_txt)
         .args([
@@ -244,6 +245,13 @@ fn cmd_make_demo(args: &[String]) -> i32 {
         .arg(&gif_path)
         .status();
 
+    if !(done(mp4) && done(gif)) {
+        eprintln!(
+            "ffmpeg could not make the film. The pictures are in {}",
+            out_dir.display()
+        );
+        return 1;
+    }
     println!(
         "wrote {} and {} (demo exit: {code})",
         mp4_path.display(),

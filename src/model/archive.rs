@@ -765,7 +765,10 @@ impl PrevArchive {
         let mut index = HashMap::with_capacity(zip.len());
         for i in 0..zip.len() {
             let e = zip.by_index_raw(i).ok()?;
-            index.insert(e.name().to_string(), (e.crc32(), e.size(), i));
+            index.insert(
+                crate::model::zip_names::text(e.name(), e.name_raw()),
+                (e.crc32(), e.size(), i),
+            );
         }
         Some(Self { zip, index })
     }

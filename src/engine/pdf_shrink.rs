@@ -194,8 +194,8 @@ fn pictures(doc: &Document, pages: &[ObjectId]) -> Vec<Picture> {
             resources = sub(doc, node, b"Resources");
             above = sub(doc, node, b"Parent");
         }
-        if let (Some(resources), Ok(content)) = (resources, doc.get_page_content(*page)) {
-            walk.draw(&content, resources, PLAIN, 0);
+        if let Some(resources) = resources {
+            walk.draw(&doc.get_page_content(*page), resources, PLAIN, 0);
         }
     }
     // A pattern or a note can show a picture at any size, and so can a page through them.
@@ -787,7 +787,7 @@ mod tests {
         // The photo that was there twice is there once.
         assert!(small.bytes.len() * 10 < file.bytes.len() * 6);
         assert_eq!(small.page_count(), 1);
-        let text = |f: &Source| f.doc.get_page_content(f.pages[0]).unwrap();
+        let text = |f: &Source| f.doc.get_page_content(f.pages[0]);
         assert_eq!(text(&small), text(&file));
         let info = sub(&small.doc, &small.doc.trailer, b"Info").unwrap();
         assert_eq!(info.get(b"Title").unwrap().as_str().unwrap(), b"A (b) \\ c");

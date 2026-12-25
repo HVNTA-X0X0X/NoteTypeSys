@@ -3,6 +3,7 @@ name = "notesys-print"
 version = "0.6.5"
 rust-version = "1.95"
 edition = "2024"
+license = "MIT"
 description = "Safe, 8-byte-aligned Win32 and cross-platform print spooler enumeration for NoteTypeSys"
 
 [target.'cfg(windows)'.dependencies]

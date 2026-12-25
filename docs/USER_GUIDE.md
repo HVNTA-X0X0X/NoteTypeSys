@@ -39,7 +39,7 @@ Under **Settings › Stylus** you choose whether fingers may draw and how the in
 
 ## Pages and paper
 
-The **page+** button adds a page. Templates cover lined, squared and dotted paper, music, planners, engineering and more, about 86 in all. Size, colour and direction can differ from page to page.
+The **page+** button adds a page. Templates cover lined, squared and dotted paper, music, planners, engineering and more, 161 in all. Size, colour and direction can differ from page to page.
 
 The panel at the left shows thumbnails, outline and bookmarks. Drag thumbnails to change the order.
 

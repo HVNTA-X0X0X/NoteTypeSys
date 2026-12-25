@@ -368,11 +368,9 @@ fn feed(xml: &str) -> Converted {
 /// Every file of a ZIP that can be read, each under its name.
 fn archive(bytes: &[u8], depth: usize) -> Result<Converted, String> {
     let mut zip = Zip::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
-    let mut names: Vec<String> = zip
-        .file_names()
+    let mut names: Vec<String> = crate::model::zip_names::all(&zip)
         .filter(|n| accepts(n) && !n.starts_with("__MACOSX/"))
         .take(MAX_ZIP_FILES)
-        .map(str::to_owned)
         .collect();
     names.sort();
     let mut files = Vec::new();

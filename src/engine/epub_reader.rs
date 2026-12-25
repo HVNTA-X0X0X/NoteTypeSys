@@ -127,7 +127,7 @@ pub fn chapters(bytes: &[u8]) -> Result<(String, String, Vec<String>), String> {
     if spine_paths.is_empty() {
         for i in 0..zip.len() {
             if let Ok(f) = zip.by_index(i) {
-                let n = f.name().to_owned();
+                let n = crate::model::zip_names::text(f.name(), f.name_raw());
                 let low = n.to_ascii_lowercase();
                 if low.ends_with(".xhtml") || low.ends_with(".html") || low.ends_with(".htm") {
                     spine_paths.push(n);

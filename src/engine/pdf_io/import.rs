@@ -231,7 +231,7 @@ pub(super) fn extract_page_links(
                     return None;
                 }
                 let f = |o: &Object| match o {
-                    Object::Real(v) => *v,
+                    Object::Real(v) => *v as f32,
                     Object::Integer(v) => *v as f32,
                     _ => 0.0,
                 };

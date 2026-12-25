@@ -746,7 +746,7 @@ pub fn describe(file: &Source) -> Vec<(&'static str, String)> {
     let page = file.page(file.pages[0]);
     let side = |o: &Object| match follow(doc, o) {
         Object::Integer(i) => *i as f32,
-        Object::Real(r) => *r,
+        Object::Real(r) => *r as f32,
         _ => 0.0,
     };
     let frame = [&b"CropBox"[..], b"MediaBox"];
@@ -898,7 +898,7 @@ pub(super) mod tests {
 
     fn words(doc: &Document) -> Vec<String> {
         let pages = doc.page_iter().map(|id| {
-            let raw = String::from_utf8_lossy(&doc.get_page_content(id).unwrap()).into_owned();
+            let raw = String::from_utf8_lossy(&doc.get_page_content(id)).into_owned();
             raw[raw.find('(').unwrap() + 1..raw.find(')').unwrap()].to_owned()
         });
         pages.collect()
@@ -1062,7 +1062,7 @@ pub(super) mod tests {
         };
         for length in [14, 3, 900] {
             let open = Source::open("a.pdf", file(length, "endstream")).unwrap();
-            let content = open.doc.get_page_content(open.pages[0]).unwrap();
+            let content = open.doc.get_page_content(open.pages[0]);
             assert_eq!(content.trim_ascii(), b"0 0 50 50 re f", "length {length}");
         }
         assert!(Source::open("a.pdf", file(3, "")).is_err());

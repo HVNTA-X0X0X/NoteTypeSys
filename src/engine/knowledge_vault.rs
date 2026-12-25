@@ -573,7 +573,7 @@ impl Source {
                 }
             }
             Self::Zip(zip) => {
-                out.extend(zip.file_names().take(MAX_ENTRIES).map(str::to_owned));
+                out.extend(crate::model::zip_names::all(zip).take(MAX_ENTRIES));
                 out.retain(|n| {
                     !n.ends_with('/')
                         && !n.starts_with("__MACOSX/")

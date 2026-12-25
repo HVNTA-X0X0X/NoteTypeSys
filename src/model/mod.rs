@@ -26,3 +26,4 @@ pub mod tasks;
 pub mod templates;
 pub mod textlist;
 pub mod toolbar_profiles;
+pub mod zip_names;

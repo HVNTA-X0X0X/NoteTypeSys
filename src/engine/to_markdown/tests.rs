@@ -174,3 +174,30 @@ fn a_zip_has_each_file_and_damaged_ones_do_no_harm() {
         }
     }
 }
+
+/// Objects inside objects, many thousand levels deep, once overflowed the stack and ended the app.
+#[test]
+fn a_pdf_nested_without_end_is_survived() {
+    let deep = 60_000;
+    let nested = [
+        "[".repeat(deep) + &"]".repeat(deep),
+        "<</A ".repeat(deep) + "1" + &">>".repeat(deep),
+        "<< ".repeat(deep),
+    ];
+    for nested in nested {
+        let objects = [
+            format!("<< /Type /Catalog /Pages 2 0 R /X {nested} >>"),
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(),
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>".into(),
+        ];
+        let mut pdf = String::from("%PDF-1.4\n");
+        let mut table = String::from("xref\n0 4\n0000000000 65535 f \n");
+        for (i, object) in objects.iter().enumerate() {
+            table += &format!("{:010} 00000 n \n", pdf.len());
+            pdf += &format!("{} 0 obj\n{object}\nendobj\n", i + 1);
+        }
+        let start = pdf.len();
+        pdf += &format!("{table}trailer << /Size 4 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF");
+        assert!(convert("deep.pdf", pdf.as_bytes()).is_err());
+    }
+}

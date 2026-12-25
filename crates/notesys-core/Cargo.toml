@@ -2,6 +2,7 @@
 name = "notesys-core"
 version = "0.6.5"
 edition = "2024"
+license = "MIT"
 rust-version = "1.95"
 description = "NoteTypeSys document model and engine (UI-independent)"
 
@@ -10,11 +11,11 @@ egui = []
 
 [dependencies]
 serde = { version = "1.0", features = ["derive", "rc"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 uuid = { version = "1.16", features = ["v4", "serde"] }
 regex = "1"
 chrono = { version = "0.4", features = ["serde"] }
-zip = { version = "2.4", default-features = false, features = ["deflate"] }
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
 crc32fast = "1"
 sha2 = "0.10"
 aes = "0.8"
@@ -24,7 +25,7 @@ lzxc = "=0.2.0"
 lzxd = "=0.2.7"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff"] }
 dirs = "6.0"
-lopdf = "0.35"
+lopdf = "0.48"
 hayro = "=0.7.1"
 resvg = { version = "0.45", default-features = false }
 ttf-parser = "0.25"
@@ -38,14 +39,15 @@ getrandom = "0.2"
 zeroize = "1"
 plist = "1"
 csv = "1.4"
-calamine = { version = "0.31", default-features = false }
+calamine = { version = "0.41", default-features = false }
+cfb = "0.17"
 pulldown-cmark = { version = "0.13", default-features = false }
 rayon = "1.12"
 rustc-hash = "2.1"
 serde_yaml = "0.9.34"
 smallvec = "1.16"
 egui = "0.38.1"
-url = "2"
+url = "2.5.9"
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Input_Pointer", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Registry"] }

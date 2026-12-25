@@ -581,4 +581,5 @@ impl Shared {
 }
 
 #[cfg(test)]
+#[path = "live/tests.rs"]
 mod tests;

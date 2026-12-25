@@ -145,3 +145,9 @@ pub mod xopp;
 fn prepare_import_image(image: image::DynamicImage) -> image::DynamicImage {
     image
 }
+#[path = "../../../../src/engine/live.rs"]
+pub mod live;
+#[path = "../../../../src/engine/pdf_files.rs"]
+pub mod pdf_files;
+#[path = "../../../../src/engine/workbook.rs"]
+pub mod workbook;

@@ -184,7 +184,7 @@ fn widget_rect_mm(doc: &Document, dict: &lopdf::Dictionary, page_h_pt: f32) -> O
 
 fn obj_f32(o: &Object) -> Option<f32> {
     match o {
-        Object::Real(v) => Some(*v),
+        Object::Real(v) => Some(*v as f32),
         Object::Integer(i) => Some(*i as f32),
         _ => None,
     }

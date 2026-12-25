@@ -37,7 +37,7 @@ pub fn preview_backup(src: &Path) -> Result<BackupPreview, String> {
     let mut total_bytes = 0u64;
     for i in 0..ar.len() {
         let f = ar.by_index(i).map_err(|e| e.to_string())?;
-        let name = f.name().to_string();
+        let name = crate::model::zip_names::text(f.name(), f.name_raw());
         let allowed = name == "library_index.json"
             || (name.starts_with("notebooks/") && name.ends_with(".notes"));
         if !allowed || name.contains("..") || name.starts_with('/') {
@@ -155,7 +155,7 @@ pub fn restore_library_into(src: &Path, root: &Path) -> Result<BackupSummary, St
 
     for i in 0..ar.len() {
         let f = ar.by_index(i).map_err(|e| e.to_string())?;
-        let name = f.name().to_string();
+        let name = crate::model::zip_names::text(f.name(), f.name_raw());
         if !is_safe_backup_entry(&name) {
             continue;
         }

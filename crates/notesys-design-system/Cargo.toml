@@ -3,6 +3,7 @@ name = "notesys-design-system"
 version = "0.6.5"
 rust-version = "1.95"
 edition = "2024"
+license = "MIT"
 description = "Centralized GUI-independent design tokens, typography, numbers, accessibility, and motion for NoteTypeSys"
 
 [dependencies]

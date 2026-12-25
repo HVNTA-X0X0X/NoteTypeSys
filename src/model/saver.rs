@@ -537,7 +537,7 @@ mod tests {
         (0..zip.len())
             .map(|i| {
                 let mut e = zip.by_index_raw(i).unwrap();
-                let name = e.name().to_string();
+                let name = e.name().unwrap().to_string();
                 let mut b = Vec::new();
                 e.read_to_end(&mut b).unwrap();
                 (name, b)

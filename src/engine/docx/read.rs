@@ -1134,7 +1134,11 @@ pub fn from_docx_full(
 
     let mut kept_bytes = 0usize;
     let names: Vec<String> = (0..zip.len())
-        .filter_map(|i| zip.by_index(i).ok().map(|e| e.name().to_owned()))
+        .filter_map(|i| {
+            zip.by_index(i)
+                .ok()
+                .map(|e| crate::model::zip_names::text(e.name(), e.name_raw()))
+        })
         .collect();
     for pname in names {
         let is_known = matches!(

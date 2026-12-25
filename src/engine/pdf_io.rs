@@ -677,7 +677,7 @@ pub fn export_pdf_layers_to_bytes(
             let r = link.rect;
             let mut annot = lopdf::dictionary! {
                 "Type"=>"Annot","Subtype"=>"Link","Border"=>vec![0.into(),0.into(),0.into()],
-                "Rect"=>[r.min_x*PT_PER_MM,h_pt-r.max_y*PT_PER_MM,r.max_x*PT_PER_MM,h_pt-r.min_y*PT_PER_MM].map(Object::Real).to_vec()
+                "Rect"=>[r.min_x*PT_PER_MM,h_pt-r.max_y*PT_PER_MM,r.max_x*PT_PER_MM,h_pt-r.min_y*PT_PER_MM].map(Object::from).to_vec()
             };
             if let Some(target) = link.target_page_index.and_then(|i| ids.get(&i)) {
                 annot.set(

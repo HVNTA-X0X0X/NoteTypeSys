@@ -648,7 +648,7 @@ fn unpack(bytes: &[u8]) -> Result<(String, HashMap<String, Vec<u8>>), String> {
     let (mut xml, mut files, mut total) = (None, HashMap::new(), 0u64);
     for i in 0..archive.len().min(10_000) {
         let mut entry = archive.by_index(i).map_err(|e| e.to_string())?;
-        let name = entry.name().to_owned();
+        let name = crate::model::zip_names::text(entry.name(), entry.name_raw());
         if name != "content.xml" && !name.starts_with("attachments/") || entry.is_dir() {
             continue;
         }

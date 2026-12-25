@@ -398,7 +398,7 @@ impl QuickLookViewer for ArchiveZipViewer {
                 total_c = total_c.saturating_add(entry.compressed_size());
                 if entries.len() < 300 {
                     entries.push((
-                        entry.name().to_owned(),
+                        crate::model::zip_names::text(entry.name(), entry.name_raw()),
                         entry.size(),
                         entry.compressed_size(),
                     ));

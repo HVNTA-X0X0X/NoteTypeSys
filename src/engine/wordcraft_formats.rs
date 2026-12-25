@@ -195,7 +195,11 @@ pub fn import_epub(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
     let mut zip =
         ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("Invalid EPUB zip: {e}"))?;
     let mut xhtml_names: Vec<String> = (0..zip.len())
-        .filter_map(|i| zip.by_index(i).ok().map(|e| e.name().to_owned()))
+        .filter_map(|i| {
+            zip.by_index(i)
+                .ok()
+                .map(|e| crate::model::zip_names::text(e.name(), e.name_raw()))
+        })
         .filter(|n| {
             let low = n.to_ascii_lowercase();
             (low.ends_with(".xhtml") || low.ends_with(".html") || low.ends_with(".htm"))

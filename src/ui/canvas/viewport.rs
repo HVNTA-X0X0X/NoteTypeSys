@@ -2535,6 +2535,7 @@ pub(super) fn render_document_viewport(
         // Eraser / Pen visual cursor reticle
         if interactive_primary
             && app.tools.active_tool == ActiveTool::Eraser
+            && app.demo.is_none()
             && let Some(pos) = pointer_pos
             && vis.contains(pos)
         {

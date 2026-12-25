@@ -107,8 +107,8 @@ impl SourceForms {
                     .ok_or_else(|| format!("Invalid PDF page box on page {}", i + 1))?;
                 let mut dict = dictionary! {
                     "Type"=>"XObject", "Subtype"=>"Form",
-                    "BBox"=>g.bbox.map(Object::Real).to_vec(),
-                    "Matrix"=>g.matrix.map(Object::Real).to_vec(),
+                    "BBox"=>g.bbox.map(Object::from).to_vec(),
+                    "Matrix"=>g.matrix.map(Object::from).to_vec(),
                 };
                 if let Some(res) = inherited(&src, id, b"Resources") {
                     dict.set("Resources", res.clone());

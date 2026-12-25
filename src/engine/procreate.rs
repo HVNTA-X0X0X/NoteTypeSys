@@ -321,7 +321,7 @@ fn read_zip(bytes: &[u8]) -> Result<BTreeMap<String, Vec<u8>>, ImportError> {
             continue;
         }
         // Skip anything that could escape a directory, and the "Reset" copy Procreate keeps.
-        let name = f.name().replace('\\', "/");
+        let name = crate::model::zip_names::text(f.name(), f.name_raw()).replace('\\', "/");
         if name.contains("..")
             || name.starts_with('/')
             || name.starts_with("Reset/")

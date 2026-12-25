@@ -12,6 +12,7 @@
 //! - Quantized `WIDTH_STEP = 128.0` PDF page rasterization capped at `1024 px` for snappy <20 ms
 //!   first paint, with immediate GPU texture release + working-set trim on close.
 
+use crate::ui::surfaces::OrGlass as _;
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::{Arc, mpsc};
@@ -20,7 +21,7 @@ use std::time::{Duration, Instant};
 use egui::epaint::RectShape;
 use egui::{
     Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Order, Pos2, Rect, RichText,
-    ScrollArea, Sense, Shadow, Stroke, StrokeKind, Vec2, pos2, vec2,
+    ScrollArea, Sense, Stroke, StrokeKind, Vec2, pos2, vec2,
 };
 use uuid::Uuid;
 
@@ -171,7 +172,7 @@ thread_local! {
 }
 
 pub(crate) fn quick_look_id() -> Id {
-    Id::new("notesys_directlook_peek")
+    Id::unique("notesys_directlook_peek")
 }
 
 pub(crate) fn is_open(_ctx: &egui::Context) -> bool {
@@ -210,7 +211,6 @@ fn build_notebook_state(
             title,
             viewer_name: "NoteTypeSys Document",
             preferred_size: [780.0, 840.0],
-            can_resize: true,
             is_busy: false,
             subtitle: format!("{} page(s) · live", live.notebook.pages.len().max(1)),
         };
@@ -246,7 +246,6 @@ fn build_notebook_state(
 
     let path = notebook_archive_path(nb_id);
     let target = QuickLookTarget::Notebook {
-        id: nb_id,
         title: title.clone(),
         path,
     };
@@ -324,7 +323,7 @@ pub(crate) fn toggle_notebook(ctx: &egui::Context, app: &NoteSysApp, nb_id: Uuid
     });
     if same {
         crate::perf::trim_working_set_throttled();
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         return;
     }
 
@@ -332,10 +331,9 @@ pub(crate) fn toggle_notebook(ctx: &egui::Context, app: &NoteSysApp, nb_id: Uuid
     PEEK.with(|cell| {
         *cell.borrow_mut() = Some(next);
     });
-    ctx.request_repaint();
+    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
 }
 
-#[allow(dead_code)]
 pub(crate) fn open_path(ctx: &egui::Context, path: PathBuf) {
     let key = format!("file:{}", path.display());
     close_and_release();
@@ -401,7 +399,7 @@ pub(crate) fn open_path(ctx: &egui::Context, path: PathBuf) {
     PEEK.with(|cell| {
         *cell.borrow_mut() = Some(st);
     });
-    ctx.request_repaint();
+    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
 }
 
 pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
@@ -423,7 +421,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let pad = 20.0_f32;
     let work = screen.shrink(pad);
 
@@ -456,7 +454,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 
     // Keyboard shortcuts (Esc / Space close with 180 ms guard, Arrows step Library, Ctrl+/-/0 zoom)
     let can_space_close = s.opened_at.elapsed() >= Duration::from_millis(180);
-    if !ctx.wants_keyboard_input() {
+    if !ctx.egui_wants_keyboard_input() {
         ctx.input(|i| {
             if i.key_pressed(egui::Key::Escape)
                 || (can_space_close && i.key_pressed(egui::Key::Space))
@@ -524,14 +522,8 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 .fill(body_bg)
                 .corner_radius(CornerRadius::same(12))
                 .stroke(Stroke::new(1.0_f32, border_subtle()))
-                .shadow(Shadow {
-                    offset: [0, 12],
-                    blur: 32,
-                    spread: 2,
-                    color: Color32::from_black_alpha(if dark { 145 } else { 58 }),
-                })
                 .inner_margin(Margin::ZERO)
-                .show(ui, |ui| {
+                .show_or_glass(ui, crate::ui::surfaces::Elevation::Sheet, |ui| {
                     ui.set_min_size(draw_rect.size());
                     ui.set_max_size(draw_rect.size());
                     ui.set_clip_rect(ui.max_rect());
@@ -802,7 +794,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                             }
                                                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                                                 ui.add(
-                                                                    egui::TextEdit::singleline(search_query)
+                                                                    crate::ui::theme::line_edit(search_query)
                                                                         .hint_text("Filter lines…")
                                                                         .desired_width(180.0),
                                                                 );
@@ -815,7 +807,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                         } else {
                                                             lines
                                                                 .iter()
-                                                                .filter(|l| l.to_ascii_lowercase().contains(&q))
+                                                                .filter(|l| crate::ui::nsm::contains_ascii_ci(l, &q))
                                                                 .map(|l| l.as_str())
                                                                 .collect::<Vec<_>>()
                                                                 .join("\n")
@@ -998,7 +990,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             PEEK.with(|cell| {
                 *cell.borrow_mut() = Some(next);
             });
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
             return;
         } else if reload && let Some(p) = cur_path {
             s.shutdown();

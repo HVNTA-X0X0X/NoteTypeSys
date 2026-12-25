@@ -535,62 +535,6 @@ pub fn post_process_transcription(
     normalize_inner(&filtered)
 }
 
-/// Fast single-pass spoken punctuation normalizer (English & German) for hands-free dictation:
-/// converts spoken commands like `"new paragraph"`, `"new line"`, `"period"`, `"comma"`,
-/// `"question mark"`, `"exclamation mark"`, `"punkt"`, `"komma"`, `"fragezeichen"`, `"neue zeile"`
-/// with zero regex compilation.
-pub fn apply_spoken_punctuation(text: &str) -> String {
-    if text.is_empty() {
-        return String::new();
-    }
-    let words: Vec<&str> = text.split_whitespace().collect();
-    if words.is_empty() {
-        return String::new();
-    }
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0usize;
-    while i < words.len() {
-        let w = words[i];
-        let low = w.to_ascii_lowercase();
-        if i + 1 < words.len() {
-            let next_low = words[i + 1].to_ascii_lowercase();
-            let two_punct = match (low.as_str(), next_low.as_str()) {
-                ("new", "paragraph") | ("neuer", "absatz") => Some("\n\n"),
-                ("new", "line") | ("neue", "zeile") => Some("\n"),
-                ("question", "mark") => Some("?"),
-                ("exclamation", "mark" | "point") => Some("!"),
-                ("full", "stop") => Some("."),
-                _ => None,
-            };
-            if let Some(p) = two_punct {
-                out.push_str(p);
-                i += 2;
-                continue;
-            }
-        }
-        let one_punct = match low.as_str() {
-            "period" | "punkt" => Some("."),
-            "comma" | "komma" => Some(","),
-            "questionmark" | "fragezeichen" => Some("?"),
-            "exclamationmark" | "ausrufezeichen" => Some("!"),
-            "semicolon" | "semikolon" => Some(";"),
-            "colon" | "doppelpunkt" => Some(":"),
-            _ => None,
-        };
-        if let Some(p) = one_punct {
-            out.push_str(p);
-            i += 1;
-            continue;
-        }
-        if !out.is_empty() && !out.ends_with('\n') && !out.ends_with(' ') {
-            out.push(' ');
-        }
-        out.push_str(w);
-        i += 1;
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

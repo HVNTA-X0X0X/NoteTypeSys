@@ -1,8 +1,7 @@
 //! NoteTypeSys Internationalization & Localization Engine (57 BCP-47 locales across 50 languages).
 //!
 //! Features:
-//! - Automatic OS system language detection on Windows (Registry `LocaleName` / `NOTESYS_LANG`)
-//!   and Unix/Linux/macOS (`LC_ALL` / `LC_MESSAGES` / `LANG` / `LANGUAGE`), with regional fallback.
+//! - The language of Windows (registry `LocaleName`), or `NOTESYS_LANG`, with regional fallback.
 //! - Official Unicode CLDR cardinal plural categories (`Zero`, `One`, `Two`, `Few`, `Many`, `Other`).
 //! - Regional number & date formatting (US `1,000.50` / `MM/DD/YYYY`, UK `DD/MM/YYYY`,
 //!   Germany `1.000,50` / `DD.MM.YYYY`, Switzerland `1'000.50` / `DD.MM.YYYY` with zero `ß`,
@@ -309,27 +308,6 @@ impl Locale {
         )
     }
 
-    /// Extra vertical breathing room for tall diacritics/vowels (Arabic, Thai, Indic, Ethiopic).
-    #[allow(dead_code)]
-    pub fn line_height_factor(self) -> f32 {
-        match self {
-            Self::Ar
-            | Self::Ur
-            | Self::Fa
-            | Self::Th
-            | Self::Hi
-            | Self::Mr
-            | Self::Bn
-            | Self::Ta
-            | Self::Te
-            | Self::Gu
-            | Self::Pa
-            | Self::Am => 1.25,
-            Self::ZhCn | Self::ZhTw | Self::ZhHk | Self::Ja | Self::Ko => 1.15,
-            _ => 1.0,
-        }
-    }
-
     /// Parse any BCP-47 / POSIX tag (`"de_CH.UTF-8"`, `"zh-Hant-HK"`, `"es-AR"`, `"tl-PH"`, `"nb-NO"`)
     /// into the closest supported NoteTypeSys [`Locale`].
     pub fn from_bcp47(raw: &str) -> Option<Self> {
@@ -433,125 +411,6 @@ impl Locale {
             _ => return None,
         };
         Some(matched)
-    }
-
-    /// Official Unicode CLDR cardinal plural category for integer `n`.
-    pub fn plural_category(self, n: u64) -> PluralCategory {
-        match self {
-            // Invariant languages (no grammatical plural inflection)
-            Self::ZhCn
-            | Self::ZhTw
-            | Self::ZhHk
-            | Self::Ja
-            | Self::Ko
-            | Self::Id
-            | Self::Ms
-            | Self::Vi
-            | Self::Th
-            | Self::Tr
-            | Self::Kk => PluralCategory::Other,
-
-            // Arabic (6 CLDR forms)
-            Self::Ar => {
-                let m100 = n % 100;
-                if n == 0 {
-                    PluralCategory::Zero
-                } else if n == 1 {
-                    PluralCategory::One
-                } else if n == 2 {
-                    PluralCategory::Two
-                } else if (3..=10).contains(&m100) {
-                    PluralCategory::Few
-                } else if (11..=99).contains(&m100) {
-                    PluralCategory::Many
-                } else {
-                    PluralCategory::Other
-                }
-            }
-
-            // East & South Slavic (Russian, Ukrainian, Croatian, Serbian)
-            Self::Ru | Self::Uk | Self::Hr | Self::Sr => {
-                let (m10, m100) = (n % 10, n % 100);
-                if m10 == 1 && m100 != 11 {
-                    PluralCategory::One
-                } else if (2..=4).contains(&m10) && !(12..=14).contains(&m100) {
-                    PluralCategory::Few
-                } else {
-                    PluralCategory::Many
-                }
-            }
-
-            // Polish
-            Self::Pl => {
-                let (m10, m100) = (n % 10, n % 100);
-                if n == 1 {
-                    PluralCategory::One
-                } else if (2..=4).contains(&m10) && !(12..=14).contains(&m100) {
-                    PluralCategory::Few
-                } else {
-                    PluralCategory::Many
-                }
-            }
-
-            // Czech & Slovak
-            Self::Cs | Self::Sk => match n {
-                1 => PluralCategory::One,
-                2..=4 => PluralCategory::Few,
-                _ => PluralCategory::Other,
-            },
-
-            // Slovenian
-            Self::Sl => match n % 100 {
-                1 => PluralCategory::One,
-                2 => PluralCategory::Two,
-                3 | 4 => PluralCategory::Few,
-                _ => PluralCategory::Other,
-            },
-
-            // Romanian
-            Self::Ro => {
-                if n == 1 {
-                    PluralCategory::One
-                } else if n == 0 || (1..=19).contains(&(n % 100)) {
-                    PluralCategory::Few
-                } else {
-                    PluralCategory::Other
-                }
-            }
-
-            // Hebrew
-            Self::He => match n {
-                1 => PluralCategory::One,
-                2 => PluralCategory::Two,
-                _ => PluralCategory::Other,
-            },
-
-            // French, Portuguese (BR), Hindi, Bengali, Gujarati, Punjabi, Persian, Amharic: 0 and 1 are `One`
-            Self::FrFr
-            | Self::FrCa
-            | Self::PtBr
-            | Self::Hi
-            | Self::Bn
-            | Self::Gu
-            | Self::Pa
-            | Self::Fa
-            | Self::Am => {
-                if n <= 1 {
-                    PluralCategory::One
-                } else {
-                    PluralCategory::Other
-                }
-            }
-
-            // Standard Germanic / Romance / Baltic / African / Filipino
-            _ => {
-                if n == 1 {
-                    PluralCategory::One
-                } else {
-                    PluralCategory::Other
-                }
-            }
-        }
     }
 
     /// Regional thousands & decimal separators (e.g. `(',', '.')` in US, `('.', ',')` in DE,
@@ -671,22 +530,6 @@ impl Locale {
             _ => format!("{day:02}/{month:02}/{year:04}"),
         }
     }
-
-    /// Map this UI locale cleanly to a default Apex OCR recognition language tag.
-    #[allow(dead_code)]
-    pub fn ocr_language_tag(self) -> &'static str {
-        self.bcp47()
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PluralCategory {
-    Zero,
-    One,
-    Two,
-    Few,
-    Many,
-    Other,
 }
 
 static SYSTEM_LOCALE: OnceLock<Locale> = OnceLock::new();
@@ -706,26 +549,15 @@ fn detect_system_locale() -> Locale {
     }
 
     // 2. Native Windows Registry `HKCU\Control Panel\International\LocaleName` (zero extra deps).
-    #[cfg(windows)]
     if let Some(tag) = read_windows_user_locale()
         && let Some(loc) = Locale::from_bcp47(&tag)
     {
         return loc;
     }
 
-    // 3. POSIX / macOS / Linux environment variables.
-    for var in ["LC_ALL", "LC_MESSAGES", "LANG", "LANGUAGE"] {
-        if let Ok(val) = std::env::var(var)
-            && let Some(loc) = Locale::from_bcp47(&val)
-        {
-            return loc;
-        }
-    }
-
     Locale::EnUs
 }
 
-#[cfg(windows)]
 fn read_windows_user_locale() -> Option<String> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     let subkey: Vec<u16> = "Control Panel\\International\0".encode_utf16().collect();
@@ -811,9 +643,6 @@ mod tests {
         let keys = [
             Key::Documents,
             Key::Knowledge,
-            Key::Studio,
-            Key::ProductivitySuite,
-            Key::Utilities,
             Key::Favorites,
             Key::Shared,
             Key::Trash,
@@ -838,7 +667,6 @@ mod tests {
             Key::Light,
             Key::Dark,
             Key::OpenTabsTemplate,
-            Key::SystemDefault,
         ];
         for loc in Locale::ALL {
             assert_eq!(
@@ -880,19 +708,6 @@ mod tests {
 
     #[test]
     fn cldr_plurals_and_regional_formatting_are_accurate() {
-        assert_eq!(Locale::Ar.plural_category(0), PluralCategory::Zero);
-        assert_eq!(Locale::Ar.plural_category(1), PluralCategory::One);
-        assert_eq!(Locale::Ar.plural_category(2), PluralCategory::Two);
-        assert_eq!(Locale::Ar.plural_category(5), PluralCategory::Few);
-        assert_eq!(Locale::Ar.plural_category(25), PluralCategory::Many);
-        assert_eq!(Locale::Ar.plural_category(100), PluralCategory::Other);
-
-        assert_eq!(Locale::Ru.plural_category(1), PluralCategory::One);
-        assert_eq!(Locale::Ru.plural_category(2), PluralCategory::Few);
-        assert_eq!(Locale::Ru.plural_category(5), PluralCategory::Many);
-        assert_eq!(Locale::Ru.plural_category(11), PluralCategory::Many);
-        assert_eq!(Locale::Ru.plural_category(21), PluralCategory::One);
-
         assert_eq!(Locale::EnUs.format_decimal(1234.5, 2), "1,234.50");
         assert_eq!(Locale::DeDe.format_decimal(1234.5, 2), "1.234,50");
         assert_eq!(Locale::DeCh.format_decimal(1234.5, 2), "1'234.50");

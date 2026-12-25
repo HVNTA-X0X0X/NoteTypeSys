@@ -7,7 +7,7 @@ use std::time::Instant;
 use uuid::Uuid;
 
 impl NoteSysApp {
-    /// Read the printed text on a page (pictures, scans, PDF pages) in the background via Apex OCR
+    /// Read the printed text on a page (pictures, scans, PDF pages) in the background with FusionCore
     /// and keep it as searchable text. Nothing leaves this computer.
     pub fn start_ocr(&mut self, page_index: usize) {
         self.start_ocr_mode(self.active_tab, page_index, false);
@@ -62,7 +62,7 @@ impl NoteSysApp {
             page_id,
             page_size_mm: (width_mm, height_mm),
             language,
-            budget: self.ocr_ui.budget,
+            budget_mb: self.ocr_ui.budget_mb,
             timeout: crate::ocr::DEFAULT_OCR_TIMEOUT,
             prefer_fast_native: silent,
             input: crate::ocr::OcrInput::RenderNotebookPage {
@@ -165,68 +165,7 @@ impl NoteSysApp {
         }
     }
 
-    pub fn cancel_ocr(&mut self) {
-        if self.ocr_ui.coordinator.is_busy() {
-            self.ocr_ui.coordinator.cancel();
-            self.notify("Cancelled text recognition");
-        }
-    }
-
-    /// Toggle Speech-to-Text voice dictation (Handy-adapted pure-Rust pipeline).
-    pub fn toggle_dictation(&mut self) {
-        if self.stt.is_active() {
-            self.stt.stop();
-            self.notify("Stopping dictation\u{2026}");
-            return;
-        }
-        // Avoid mic contention with audio-synced recording.
-        if self.audio.is_recording() {
-            self.finish_recording();
-        }
-        self.stt_partial.clear();
-        let lang = self
-            .tools
-            .recognition_language
-            .split(['-', '_'])
-            .next()
-            .unwrap_or("en")
-            .to_ascii_lowercase();
-        let cfg = crate::engine::stt::SttConfig {
-            language: lang,
-            custom_words: crate::engine::stt::dictation_custom_words(),
-            remove_fillers: crate::engine::stt::dictation_remove_fillers(),
-            ..Default::default()
-        };
-        if let Err(e) = self.stt.start(cfg) {
-            self.notify(format!("Dictation unavailable: {e}"));
-        }
-    }
-
-    /// Drain finalized and partial transcripts from the background STT engine.
-    pub fn poll_stt(&mut self) {
-        use crate::engine::stt::SttEvent;
-        for ev in self.stt.poll_events() {
-            match ev {
-                SttEvent::Partial(text) => {
-                    self.stt_partial = text;
-                }
-                SttEvent::Final(tr) => {
-                    self.stt_partial.clear();
-                    crate::engine::stt::record_dictation_history(&tr.text);
-                    self.insert_dictated_text(&tr.text);
-                }
-                SttEvent::Error(e) => {
-                    self.stt_partial.clear();
-                    self.notify(format!("Dictation: {e}"));
-                }
-                SttEvent::Stopped => {
-                    self.stt_partial.clear();
-                }
-            }
-        }
-    }
-
-    pub(super) fn insert_dictated_text(&mut self, phrase: &str) {
+    pub(in crate::ui) fn insert_dictated_text(&mut self, phrase: &str) {
         let trimmed = phrase.trim();
         if trimmed.is_empty() {
             return;
@@ -353,9 +292,6 @@ impl NoteSysApp {
                         .spans
                         .into_iter()
                         .filter(|sp| {
-                            if !crate::ocr::is_plausible_ocr_line(&sp.text, sp.confidence) {
-                                return false;
-                            }
                             let cx = (sp.bounds.min_x + sp.bounds.max_x) * 0.5;
                             let cy = (sp.bounds.min_y + sp.bounds.max_y) * 0.5;
                             let covered_by_native = p.pdf_text_spans.iter().any(|nat| {

@@ -2,6 +2,7 @@
 //! tools in a real notebook. Also the shared avatar painter used by the library header and the
 //! account page.
 
+use crate::ui::surfaces::OrGlass as _;
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 
 use super::state::{ActiveTool, NoteSysApp};
@@ -194,11 +195,11 @@ fn field(ui: &mut egui::Ui, text: &mut String, hint: &str, prefix: Option<&str>)
                     ui.label(RichText::new(p).size(18.0).color(text_muted()));
                 }
                 ui.add(
-                    egui::TextEdit::singleline(text)
+                    crate::ui::theme::line_edit(text)
                         .id(id.with("edit"))
                         .hint_text(hint)
                         .font(FontId::proportional(18.0))
-                        .frame(false)
+                        .frame(egui::Frame::NONE)
                         .desired_width(f32::INFINITY)
                         .margin(egui::Margin::symmetric(0, 8)),
                 )
@@ -246,9 +247,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     if app.started.elapsed().as_secs_f32() < super::splash::DURATION {
         return;
     }
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let card_w = 520.0_f32.min(screen.width() - 32.0);
-    egui::Area::new(egui::Id::new("onboarding_root"))
+    egui::Area::new(egui::Id::unique("onboarding_root"))
         .order(egui::Order::Foreground)
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
@@ -271,17 +272,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 })
                 .corner_radius(28)
                 .inner_margin(egui::Margin::same(32))
-                .shadow(egui::Shadow {
-                    offset: [0, 18],
-                    blur: 48,
-                    spread: 0,
-                    color: Color32::from_black_alpha(60),
-                })
-                .show(&mut child, |ui| {
+                .show_or_glass(&mut child, crate::ui::surfaces::Elevation::Sheet, |ui| {
                     ui.set_width(card_w - 64.0_f32);
                     let (dx, slide_alpha) = super::motion::directional_slide_offset(
                         ctx,
-                        egui::Id::new("onboarding_step_slide"),
+                        egui::Id::unique("onboarding_step_slide"),
                         app.account_ui.onboarding.step as usize,
                         1.0_f32,
                         22.0_f32,
@@ -306,9 +301,13 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 
 fn step_welcome(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     ui.vertical_centered(|ui| {
-        let (r, _) = ui.allocate_exact_size(Vec2::splat(112.0), Sense::hover());
-        crate::brand::paint_emblem(ui.painter(), r);
-        ui.add_space(16.0);
+        super::notesy::show_notebro_badge(
+            ui,
+            super::notesy::NotebroMood::Wave,
+            116.0,
+            "Notebro welcomes you to NoteTypeSys",
+        );
+        ui.add_space(14.0);
         ui.label(
             RichText::new("Welcome to NoteTypeSys")
                 .size(32.0)
@@ -323,12 +322,12 @@ fn step_welcome(ui: &mut egui::Ui, app: &mut NoteSysApp) {
         );
     });
     ui.add_space(22.0);
+    let private = format!(
+        "Everything is saved on this computer, in {}. No account needed; cloud sync is optional and goes straight to your own service.",
+        crate::model::archive::app_data_dir_label()
+    );
     for (svg, head, body) in [
-        (
-            "lock",
-            "Private by design",
-            "Everything is saved on this computer, in Documents\\NoteTypeSys. No account needed; cloud sync is optional and goes straight to your own service.",
-        ),
+        ("lock", "Private by design", private.as_str()),
         (
             "pen",
             "Made for a stylus",
@@ -342,7 +341,7 @@ fn step_welcome(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     ] {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::hover());
-            super::svg_icons::paint_named(ui.painter(), r, svg, accent_color());
+            super::svg_icons::paint(ui.painter(), r, svg, accent_color());
             ui.add_space(8.0);
             ui.vertical(|ui| {
                 ui.label(
@@ -404,7 +403,7 @@ fn step_account(ui: &mut egui::Ui, ctx: &egui::Context, app: &mut NoteSysApp) {
             17.0,
             accent_color(),
         );
-        super::svg_icons::paint_named(
+        super::svg_icons::paint(
             ui.painter(),
             Rect::from_center_size(r.right_bottom() - Vec2::new(14.0, 14.0), Vec2::splat(20.0)),
             "image",
@@ -770,33 +769,27 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
     let (goal, title, body) = STEPS[step.min(STEPS.len() - 1)];
     let done = reached(goal, app, &base);
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let mut advance = false;
     let mut end = false;
-    egui::Area::new(egui::Id::new("tour_card"))
+    egui::Area::new(egui::Id::unique("tour_card"))
         .order(egui::Order::Tooltip)
         .fixed_pos(Pos2::new(screen.center().x, screen.bottom() - 24.0))
         .pivot(Align2::CENTER_BOTTOM)
         .show(ctx, |ui| {
             egui::Frame::new()
                 .fill(if is_dark() {
-                    Color32::from_rgb(28, 28, 30)
+                    crate::ui::theme::NEAR_BLACK
                 } else {
                     Color32::WHITE
                 })
                 .corner_radius(20)
                 .inner_margin(egui::Margin::symmetric(20, 16))
-                .shadow(egui::Shadow {
-                    offset: [0, 10],
-                    blur: 30,
-                    spread: 0,
-                    color: Color32::from_black_alpha(70),
-                })
                 .stroke(Stroke::new(
                     if done { 2.0_f32 } else { 0.0 },
-                    Color32::from_rgb(0x34, 0xC7, 0x59),
+                    crate::ui::theme::ACCENT_SUCCESS,
                 ))
-                .show(ui, |ui| {
+                .show_or_glass(ui, crate::ui::surfaces::Elevation::Sheet, |ui| {
                     ui.set_width(460.0_f32.min(screen.width() - 40.0));
                     ui.horizontal(|ui| {
                         for i in 0..STEPS.len() {
@@ -832,7 +825,7 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
                         .size(20.0)
                         .family(semibold_family())
                         .color(if done {
-                            Color32::from_rgb(0x34, 0xC7, 0x59)
+                            crate::ui::theme::ACCENT_SUCCESS
                         } else {
                             text_primary()
                         }),
@@ -881,22 +874,24 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
     // Moving on is automatic a moment after the goal is reached.
     if done {
         ctx.request_repaint_after(std::time::Duration::from_millis(900));
-        let since: Option<f64> = ctx.data(|d| d.get_temp(egui::Id::new("tour_done_at")));
+        let since: Option<f64> = ctx.data(|d| d.get_temp(egui::Id::unique("tour_done_at")));
         let now = ctx.input(|i| i.time);
         match since {
-            None => ctx.data_mut(|d| d.insert_temp(egui::Id::new("tour_done_at"), now)),
+            None => ctx.data_mut(|d| {
+                d.insert_temp(egui::Id::unique("tour_done_at"), now);
+            }),
             Some(t) if now - t > 1.6 => advance = true,
             _ => {}
         }
     } else {
-        ctx.data_mut(|d| d.remove::<f64>(egui::Id::new("tour_done_at")));
+        ctx.data_mut(|d| d.remove::<f64>(egui::Id::unique("tour_done_at")));
     }
     if end {
         app.account_ui.tour = None;
         finish_intro(app);
         app.notify("Tour ended. Replay it any time from Settings > Account.");
     } else if advance {
-        ctx.data_mut(|d| d.remove::<f64>(egui::Id::new("tour_done_at")));
+        ctx.data_mut(|d| d.remove::<f64>(egui::Id::unique("tour_done_at")));
         if step + 1 >= STEPS.len() {
             app.account_ui.tour = None;
             finish_intro(app);

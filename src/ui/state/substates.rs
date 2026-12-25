@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::types::{
     ExportRangeMode, ExportSheet, ImportSheet, InsertPosition, LibraryFilter, LibrarySection,
-    LibrarySort, LockPrompt, NewNotebookModal, RightDrawer, SidebarTab, ToastAction, ToastEntry,
+    LibrarySort, LockPrompt, NewNotebookModal, RightDrawer, SidebarTab,
 };
 use crate::model::ink::RgbaColor;
 
@@ -270,16 +270,27 @@ impl Default for MeasureUiState {
     }
 }
 
-/// State for toast notification banners and Sileo stacked ToastHost queue.
+/// Messages at the bottom of the window.
 #[derive(Default)]
 pub struct ToastUiState {
+    pub host: crate::ui::toast::ToastHost<super::Undo>,
+    /// The latest message and when it was said.
     pub current: Option<(String, Instant)>,
-    pub undo: bool,
-    pub stack: VecDeque<ToastEntry>,
-    pub seq: u64,
-    pub last_ingested: Option<(String, Instant)>,
-    pub sileo: crate::ui::sileo_toast::ToastHost<ToastAction>,
-    pub sileo_ingested_seq: u64,
+    /// What Ctrl+Z takes back outside a document. It stays after its message is gone.
+    pub last_undo: Option<super::Undo>,
+}
+
+impl ToastUiState {
+    pub fn say(&mut self, msg: impl Into<String>, undo: Option<super::Undo>) {
+        let msg = msg.into();
+        self.last_undo = undo.or(self.last_undo);
+        self.host.push(
+            super::toast_kind(&msg),
+            msg.clone(),
+            undo.map(|u| ("Undo", u)),
+        );
+        self.current = Some((msg, Instant::now()));
+    }
 }
 
 /// State for active vector shape styling (dash, hatch, arrows, opacity) and Format Painter.
@@ -311,15 +322,26 @@ pub struct WorkspaceSplitState {
     pub split_tab: Option<usize>,
     pub split_ratio: f32,
     pub split_vertical: bool,
+    pub split_sync_scroll: bool,
     pub split_focus_secondary: bool,
     pub sidebar_open: bool,
     pub sidebar_right: bool,
-    pub sidebar_bookmarks_only: bool,
+    /// Content Manager filter: `0 = All Pages`, `1 = Bookmarks`, `2 = Annotated Pages`.
+    pub sidebar_page_filter: u8,
     pub sidebar_tab: SidebarTab,
     pub right_drawer: RightDrawer,
     pub drawer_content: RightDrawer,
     pub presentation_mode: bool,
+    /// Presentation mirror mode: `0 = Mirror Full Page`, `1 = Mirror Presenter Page`, `2 = Mirror Entire Screen`.
     pub presentation_style: u8,
+    /// Hidden private presenter notes visible only on the main screen during Presentation Mode.
+    pub presenter_notes: String,
+    /// Optional notebook tab popped out into a secondary native OS window (multi-monitor).
+    pub popout_tab: Option<usize>,
+    /// Independent page index shown in the popped-out secondary window.
+    pub popout_page: usize,
+    /// Zoom multiplier for the popped-out secondary window.
+    pub popout_zoom: f32,
 }
 
 impl Default for WorkspaceSplitState {
@@ -329,15 +351,20 @@ impl Default for WorkspaceSplitState {
             split_tab: None,
             split_ratio: 0.5,
             split_vertical: false,
+            split_sync_scroll: false,
             split_focus_secondary: false,
             sidebar_open: false,
             sidebar_right: false,
-            sidebar_bookmarks_only: false,
+            sidebar_page_filter: 0,
             sidebar_tab: SidebarTab::Thumbnails,
             right_drawer: RightDrawer::None,
             drawer_content: RightDrawer::None,
             presentation_mode: false,
-            presentation_style: 1,
+            presentation_style: 0,
+            presenter_notes: String::new(),
+            popout_tab: None,
+            popout_page: 0,
+            popout_zoom: 1.0,
         }
     }
 }
@@ -427,10 +454,10 @@ pub struct OverlayUiState {
     pub new_notebook_modal: NewNotebookModal,
 }
 
-/// Apex OCR background coordinator, memory budget, download channel, and manual OCR queue.
+/// Text recognition: background coordinator, memory budget, download channel, and manual OCR queue.
 pub struct OcrUiState {
     pub coordinator: crate::ocr::OcrCoordinator,
-    pub budget: apex_ocr_core::MemoryBudget,
+    pub budget_mb: usize,
     pub last_markdown: Option<(Uuid, Uuid, String)>,
     pub download_rx: Option<mpsc::Receiver<Result<String, String>>>,
     pub manual_queue: VecDeque<(Uuid, usize)>,
@@ -440,7 +467,7 @@ impl OcrUiState {
     pub fn new(wake: Option<std::sync::Arc<dyn Fn() + Send + Sync>>) -> Self {
         Self {
             coordinator: crate::ocr::OcrCoordinator::new(wake),
-            budget: apex_ocr_core::MemoryBudget::IGpu512MB,
+            budget_mb: 560,
             last_markdown: None,
             download_rx: None,
             manual_queue: VecDeque::new(),
@@ -457,6 +484,8 @@ pub struct ImportUiState {
             Vec<crate::model::library::NotebookMeta>,
         )>,
     >,
+    /// Files converted so far, and how many there are.
+    pub migration_progress: Option<std::sync::mpsc::Receiver<(usize, usize)>>,
     pub pdf_drop: Option<mpsc::Receiver<crate::ui::transfer::PdfImportUpdate>>,
     pub pending_pdf_imports: VecDeque<PathBuf>,
     pub migration_report: Option<crate::migrate::Report>,

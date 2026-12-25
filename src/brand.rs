@@ -1,174 +1,101 @@
-//! NoteTypeSys v0.6 Brand Identity: architectural geometric "N" monogram + precision ink-spark
-//! on an obsidian squircle tile.
+//! The mark of NoteTypeSys: NoteBro, a page with a folded corner, two eyes and a smile.
 //!
-//! Single source of truth in unit-square coordinates: titlebar emblem, splash screen, window icon,
-//! 7-size Windows `.ico`, 1024 px `.png`, and production `.svg` are all derived from the exact
-//! same convex geometry so they never drift apart.
+//! `assets/brand/notesys.svg` is the drawing and `notesys-small.svg` the one for 32 pixels and less.
+//! The icon of the program is blue. Inside the app the mark wears the accent colour, as [`tint`] says.
 
-use egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, epaint::PathShape};
+use egui::{Color32, ColorImage, Painter, Pos2, Rect, TextureHandle, TextureOptions, Vec2};
 
-pub mod tokens {
-    use egui::Color32;
-    pub const INK_TOP: Color32 = Color32::from_rgb(24, 24, 30);
-    pub const INK_BOTTOM: Color32 = Color32::from_rgb(9, 9, 12);
-    pub const IVORY: Color32 = Color32::from_rgb(246, 244, 238);
-    /// Signature NoteTypeSys v0.6 luminous coral spark node.
-    pub const DROP: Color32 = Color32::from_rgb(255, 92, 53);
-    pub const FOLD_SHADE: Color32 = Color32::from_rgb(196, 194, 188);
-}
+pub const BRAND_SVG: &str = include_str!("../assets/brand/notesys.svg");
+const SMALL_SVG: &str = include_str!("../assets/brand/notesys-small.svg");
 
 pub const APP_NAME: &str = "NoteTypeSys";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const APP_DISPLAY_TITLE: &str = "NoteTypeSys v0.6";
-pub const TILE_RADIUS: f32 = 0.225;
+pub const APP_DISPLAY_TITLE: &str = "NoteTypeSys v0.6.5";
 
-fn glyph_polys() -> Vec<(Vec<[f32; 2]>, Color32)> {
-    vec![
-        (
-            vec![[0.24, 0.23], [0.37, 0.23], [0.37, 0.77], [0.24, 0.77]],
-            tokens::IVORY,
-        ),
-        (
-            vec![[0.63, 0.39], [0.76, 0.39], [0.76, 0.77], [0.63, 0.77]],
-            tokens::IVORY,
-        ),
-        (
-            vec![[0.57, 0.56], [0.63, 0.61], [0.63, 0.77], [0.55, 0.67]],
-            tokens::FOLD_SHADE,
-        ),
-        (
-            vec![[0.24, 0.23], [0.37, 0.23], [0.76, 0.77], [0.63, 0.77]],
-            tokens::IVORY,
-        ),
-        (
-            vec![[0.63, 0.23], [0.76, 0.23], [0.76, 0.35], [0.63, 0.35]],
-            tokens::DROP,
-        ),
-    ]
+/// NoteBro in the colours of `accent`: the page is the accent itself, its fold a light tint, hands and
+/// props a dark shade. On a light accent the face is dark, so that it can always be read.
+pub fn tint(svg: &str, accent: Color32) -> String {
+    let [r, g, b, _] = accent.to_array();
+    let towards = |to: u8, t: f32| {
+        let [r, g, b] =
+            [r, g, b].map(|c| egui::lerp(f32::from(c)..=f32::from(to), t).round() as u8);
+        format!("#{r:02X}{g:02X}{b:02X}")
+    };
+    let light = egui::Rgba::from(accent).intensity() > 0.45;
+    let fold = if light {
+        towards(0, 0.22)
+    } else {
+        towards(255, 0.64)
+    };
+    // The face first: a white accent would be taken for it.
+    svg.replace("#FFFFFF", if light { "#1C1C1E" } else { "#fff" })
+        .replace("#A9D2FF", &fold)
+        .replace("#0862CC", &towards(0, 0.3))
+        .replace("#0A7AFF", &towards(0, 0.0))
 }
 
-#[inline]
-fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
-    (a as f32 + (b as f32 - a as f32) * t.clamp(0.0, 1.0)).round() as u8
-}
-
-#[inline]
-fn tile_color(y_norm: f32) -> Color32 {
-    let t = y_norm.clamp(0.0, 1.0);
-    Color32::from_rgb(
-        lerp_u8(tokens::INK_TOP.r(), tokens::INK_BOTTOM.r(), t),
-        lerp_u8(tokens::INK_TOP.g(), tokens::INK_BOTTOM.g(), t),
-        lerp_u8(tokens::INK_TOP.b(), tokens::INK_BOTTOM.b(), t),
-    )
-}
-
-#[inline]
-fn inside_rounded_square(x: f32, y: f32) -> bool {
-    let r = TILE_RADIUS;
-    let dx = (x - 0.5).abs() - (0.5 - r);
-    let dy = (y - 0.5).abs() - (0.5 - r);
-    if dx <= 0.0 && dy <= 0.0 {
-        return true;
-    }
-    if dx > 0.0 && dy > 0.0 {
-        return dx * dx + dy * dy <= r * r;
-    }
-    dx <= r && dy <= r
-}
-
-#[inline]
-fn inside_convex(poly: &[[f32; 2]], x: f32, y: f32) -> bool {
-    let n = poly.len();
-    if n < 3 {
-        return false;
-    }
-    let (mut pos, mut neg) = (false, false);
-    for i in 0..n {
-        let (a, b) = (poly[i], poly[(i + 1) % n]);
-        let cross = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
-        if cross > 1e-6 {
-            pos = true;
-        } else if cross < -1e-6 {
-            neg = true;
-        }
-        if pos && neg {
-            return false;
-        }
-    }
-    true
-}
-
-pub fn paint_emblem(painter: &Painter, rect: Rect) {
-    let side = rect.width().min(rect.height());
-    let sq = Rect::from_center_size(rect.center(), egui::Vec2::splat(side));
-    let r = (side * TILE_RADIUS).round();
-    painter.rect_filled(sq, r, tile_color(0.45));
-    painter.rect_stroke(
-        sq,
-        r,
-        Stroke::new(
-            (side * 0.025).clamp(0.8, 2.0),
-            Color32::from_white_alpha(26),
-        ),
-        egui::StrokeKind::Inside,
-    );
-    let map = |pt: [f32; 2]| Pos2::new(sq.left() + pt[0] * side, sq.top() + pt[1] * side);
-    for (poly, col) in glyph_polys() {
-        let pts: Vec<Pos2> = poly.into_iter().map(map).collect();
-        painter.add(Shape::Path(PathShape::convex_polygon(
-            pts,
-            col,
-            Stroke::NONE,
-        )));
-    }
-}
-
+/// The icon of the program, as `size` by `size` pixels of RGBA.
 pub fn rasterize(size: u32) -> Vec<u8> {
-    let polys = glyph_polys();
-    let n = size.max(1) as usize;
-    let mut buf = vec![0u8; n * n * 4];
-    const SUB: usize = 4;
-    let (inv_sub, inv_n) = (1.0 / (SUB * SUB) as f32, 1.0 / n as f32);
-    for py in 0..n {
-        for px in 0..n {
-            let (mut ra, mut ga, mut ba, mut aa) = (0.0_f32, 0.0_f32, 0.0_f32, 0.0_f32);
-            for sy in 0..SUB {
-                let y = (py as f32 + (sy as f32 + 0.5) / SUB as f32) * inv_n;
-                for sx in 0..SUB {
-                    let x = (px as f32 + (sx as f32 + 0.5) / SUB as f32) * inv_n;
-                    if !inside_rounded_square(x, y) {
-                        continue;
-                    }
-                    let mut col = tile_color(y);
-                    if (x - 0.5).abs().max((y - 0.5).abs()) > 0.482 {
-                        col = Color32::from_rgb(
-                            col.r().saturating_add(16),
-                            col.g().saturating_add(16),
-                            col.b().saturating_add(20),
-                        );
-                    }
-                    for (poly, pcol) in &polys {
-                        if inside_convex(poly, x, y) {
-                            col = *pcol;
-                        }
-                    }
-                    ra += col.r() as f32;
-                    ga += col.g() as f32;
-                    ba += col.b() as f32;
-                    aa += 255.0;
-                }
-            }
-            let idx = (py * n + px) * 4;
-            if aa > 0.5 {
-                let samples = aa / 255.0;
-                buf[idx] = (ra / samples).round().clamp(0.0, 255.0) as u8;
-                buf[idx + 1] = (ga / samples).round().clamp(0.0, 255.0) as u8;
-                buf[idx + 2] = (ba / samples).round().clamp(0.0, 255.0) as u8;
-                buf[idx + 3] = (aa * inv_sub).round().clamp(0.0, 255.0) as u8;
-            }
+    raster(if size <= 32 { SMALL_SVG } else { BRAND_SVG }, size)
+}
+
+fn raster(svg: &str, size: u32) -> Vec<u8> {
+    let n = size.max(1);
+    let mut out = vec![0u8; (n as usize) * (n as usize) * 4];
+    let Ok(tree) = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()) else {
+        return out;
+    };
+    let Some(mut pm) = resvg::tiny_skia::Pixmap::new(n, n) else {
+        return out;
+    };
+    let sz = tree.size();
+    let t = resvg::tiny_skia::Transform::from_scale(n as f32 / sz.width(), n as f32 / sz.height());
+    resvg::render(&tree, t, &mut pm.as_mut());
+    for (dst, p) in out.chunks_exact_mut(4).zip(pm.pixels()) {
+        let a = p.alpha();
+        if a == 0 {
+            dst.copy_from_slice(&[0, 0, 0, 0]);
+        } else if a == 255 {
+            dst.copy_from_slice(&[p.red(), p.green(), p.blue(), 255]);
+        } else {
+            let af = a as f32 / 255.0;
+            dst[0] = ((p.red() as f32 / af).round().clamp(0.0, 255.0)) as u8;
+            dst[1] = ((p.green() as f32 / af).round().clamp(0.0, 255.0)) as u8;
+            dst[2] = ((p.blue() as f32 / af).round().clamp(0.0, 255.0)) as u8;
+            dst[3] = a;
         }
     }
-    buf
+    out
+}
+
+pub fn paint_emblem(painter: &Painter, rect: Rect, accent: Color32) {
+    let side = rect.width().min(rect.height());
+    if side < 1.0 {
+        return;
+    }
+    let sq = Rect::from_center_size(rect.center(), Vec2::splat(side));
+    let ctx = painter.ctx();
+    let px = ((side * ctx.pixels_per_point()).round() as u32)
+        .clamp(32, 256)
+        .next_power_of_two()
+        .min(256);
+    let id = egui::Id::unique(("notetypesys_brand_emblem_tex", px, accent));
+    let tex = ctx
+        .data(|d| d.get_temp::<TextureHandle>(id))
+        .unwrap_or_else(|| {
+            let svg = if px <= 32 { SMALL_SVG } else { BRAND_SVG };
+            let rgba = raster(&tint(svg, accent), px);
+            let img = ColorImage::from_rgba_unmultiplied([px as usize, px as usize], &rgba);
+            let h = ctx.load_texture(
+                format!("notetypesys-emblem-{px}"),
+                img,
+                TextureOptions::LINEAR,
+            );
+            ctx.data_mut(|d| d.insert_temp(id, h.clone()));
+            h
+        });
+    let uv = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+    painter.image(tex.id(), sq, uv, Color32::WHITE);
 }
 
 pub fn window_icon() -> egui::IconData {
@@ -181,28 +108,7 @@ pub fn window_icon() -> egui::IconData {
 }
 
 pub fn svg() -> String {
-    let hex = |c: Color32| format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b());
-    let mut s = format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\" viewBox=\"0 0 512 512\">\n\
-         <defs><linearGradient id=\"ns-tile\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\
-         <stop offset=\"0%\" stop-color=\"{}\"/><stop offset=\"100%\" stop-color=\"{}\"/></linearGradient></defs>\n\
-         <rect x=\"4\" y=\"4\" width=\"504\" height=\"504\" rx=\"114\" fill=\"url(#ns-tile)\" stroke=\"#FFFFFF\" stroke-opacity=\"0.10\" stroke-width=\"4\"/>\n",
-        hex(tokens::INK_TOP),
-        hex(tokens::INK_BOTTOM),
-    );
-    for (poly, col) in glyph_polys() {
-        let pts: String = poly
-            .iter()
-            .map(|p| format!("{:.1},{:.1}", p[0] * 512.0, p[1] * 512.0))
-            .collect::<Vec<_>>()
-            .join(" ");
-        s.push_str(&format!(
-            "  <polygon points=\"{pts}\" fill=\"{}\"/>\n",
-            hex(col)
-        ));
-    }
-    s.push_str("</svg>\n");
-    s
+    BRAND_SVG.to_owned()
 }
 
 fn png(size: u32) -> Result<Vec<u8>, String> {
@@ -251,22 +157,48 @@ pub fn export_assets(dir: &std::path::Path) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     fn px(buf: &[u8], size: u32, x: u32, y: u32) -> [u8; 4] {
         let i = ((y * size + x) * 4) as usize;
         [buf[i], buf[i + 1], buf[i + 2], buf[i + 3]]
     }
+
     #[test]
-    fn tile_is_round_and_glyph_is_ivory_with_coral_spark() {
-        let n = 128;
+    fn the_icon_is_a_page_with_a_folded_corner_and_a_face() {
+        let (n, blue) = (128, [0x0A, 0x7A, 0xFF, 255]);
         let b = rasterize(n);
-        assert_eq!(px(&b, n, 0, 0)[3], 0);
-        assert_eq!(px(&b, n, n / 2, 3)[3], 255);
-        let f = n as f32;
-        let pillar = px(&b, n, (0.30 * f) as u32, (0.50 * f) as u32);
-        assert!(pillar[0] > 230 && pillar[1] > 225 && pillar[3] == 255);
-        let spark = px(&b, n, (0.70 * f) as u32, (0.29 * f) as u32);
-        assert!(spark[0] > 220 && spark[1] < 130 && spark[3] == 255);
+        assert_eq!(px(&b, n, 0, 0)[3], 0, "round corners");
+        assert_eq!(px(&b, n, n - 12, 12)[3], 0, "the cut corner");
+        assert_eq!(px(&b, n, n / 2, 24), blue);
+        assert_eq!(px(&b, n, 84, 40), [0xA9, 0xD2, 0xFF, 255], "the fold");
+        assert_eq!(px(&b, n, 46, 68), [255; 4], "an eye");
+        // The small drawing fills its square.
+        assert_eq!(px(&rasterize(16), 16, 8, 0), blue);
     }
+
+    #[test]
+    fn notebro_wears_the_accent_and_keeps_a_readable_face() {
+        for accent in [
+            [0x0A, 0x7A, 0xFF],
+            [0xFF, 0xD6, 0x0A],
+            [0x1C, 0x1C, 0x1E],
+            [0xFF; 3],
+        ] {
+            let [r, g, b] = accent;
+            let colour = Color32::from_rgb(r, g, b);
+            let icon = raster(&tint(BRAND_SVG, colour), 128);
+            assert_eq!(px(&icon, 128, 64, 24)[..3], accent);
+            let eye = px(&icon, 128, 46, 68);
+            let light =
+                |c: [u8; 3]| egui::Rgba::from(Color32::from_rgb(c[0], c[1], c[2])).intensity();
+            let (a, e) = (light(accent), light([eye[0], eye[1], eye[2]]));
+            assert!(
+                (a.max(e) + 0.05) / (a.min(e) + 0.05) > 2.0,
+                "{accent:?} {eye:?}"
+            );
+        }
+    }
+
     #[test]
     fn svg_and_ico_are_well_formed_and_unbranded() {
         let s = svg();
@@ -275,19 +207,5 @@ mod tests {
         let ico = ico().unwrap();
         assert_eq!(&ico[0..4], &[0, 0, 1, 0]);
         assert_eq!(u16::from_le_bytes([ico[4], ico[5]]), 7);
-    }
-    #[test]
-    fn glyph_polys_are_convex_and_inside_the_tile() {
-        for (poly, _) in glyph_polys() {
-            for p in &poly {
-                assert!(inside_rounded_square(p[0], p[1]));
-            }
-            let n = poly.len() as f32;
-            let (cx, cy) = (
-                poly.iter().map(|p| p[0]).sum::<f32>() / n,
-                poly.iter().map(|p| p[1]).sum::<f32>() / n,
-            );
-            assert!(inside_convex(&poly, cx, cy));
-        }
     }
 }

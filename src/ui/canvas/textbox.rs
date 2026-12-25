@@ -84,7 +84,7 @@ pub(super) fn cached_textbox_galley(
     if let Some(hit) = TB_GALLEY_CACHE.with(|c| c.borrow().get(&key).cloned()) {
         return hit;
     }
-    let g = ui.fonts(|f| f.layout_job(textbox_job(tb, px_per_mm, wrap_width)));
+    let g = ui.fonts_mut(|f| f.layout_job(textbox_job(tb, px_per_mm, wrap_width)));
     TB_GALLEY_CACHE.with(|c| {
         let mut map = c.borrow_mut();
         if map.len() >= 64 {
@@ -202,9 +202,6 @@ fn job_for(
     job
 }
 
-/// Base document-space raster scale (px/mm) for non-editing markup text boxes.
-pub(super) const CANONICAL_PPM: f32 = 6.0;
-
 #[inline]
 fn crisp_raster_ppm(px_per_mm: f32) -> f32 {
     if px_per_mm <= 6.0 {
@@ -235,7 +232,7 @@ pub(super) fn paint_zoom_stable_textbox(
     let raster_pad = PAD_MM * raster_ppm;
     let raster_wrap = (tb.width * raster_ppm - 2.0 * raster_pad).max(1.0);
     let pixels_per_point = ui.ctx().pixels_per_point();
-    let atlas_size = ui.ctx().fonts(|fonts| fonts.font_image_size());
+    let atlas_size = ui.ctx().fonts_mut(|fonts| fonts.font_image_resolution());
     let user_font_ready = tb
         .font
         .as_deref()
@@ -421,7 +418,7 @@ fn glyph(
             ..Default::default()
         },
     );
-    let galley = p.ctx().fonts(|f| f.layout_job(job));
+    let galley = p.ctx().fonts_mut(|f| f.layout_job(job));
     let mut pos = r.center() - galley.size() * 0.5;
     pos.y += 0.5;
     p.galley(pos, galley, col);
@@ -449,7 +446,7 @@ fn align_icon(a: Align4) -> IconKind {
 /// The text edit's selection as char indices (start, end), or the end of the text.
 fn selection(ctx: &egui::Context, edit_id: egui::Id, text: &str) -> (usize, usize) {
     match egui::TextEdit::load_state(ctx, edit_id).and_then(|s| s.cursor.char_range()) {
-        Some(r) => (r.primary.index, r.secondary.index),
+        Some(r) => (r.primary.index.0, r.secondary.index.0),
         None => {
             let n = text.chars().count();
             (n, n)
@@ -508,7 +505,7 @@ fn show_capsule(
     out: &mut CapsuleOut,
 ) -> Rect {
     let (anchor, bounds) = bounds_pair;
-    let area = egui::Area::new(egui::Id::new(("tb_capsule", tb_id)))
+    let area = egui::Area::new(egui::Id::unique(("tb_capsule", tb_id)))
         .order(egui::Order::Tooltip)
         .fixed_pos(Pos2::new(anchor.center().x, anchor.top() - 10.0))
         .pivot(egui::Align2::CENTER_BOTTOM)
@@ -610,7 +607,7 @@ fn show_capsule(
                                 Align4::Right => Align4::Left,
                             };
                         }
-                        let edit_id = egui::Id::new(("tb_edit", tb_id));
+                        let edit_id = egui::Id::unique(("tb_edit", tb_id));
                         let sel = selection(ctx, edit_id, &tb.text);
                         let list_kind = textlist::current_kind(&tb.text, sel);
                         if capsule_button(
@@ -629,7 +626,7 @@ fn show_capsule(
                         }
                         divider(ui);
                         // font and spacing panels
-                        let pid = egui::Id::new(("tb_panel", tb_id));
+                        let pid = egui::Id::unique(("tb_panel", tb_id));
                         let mut panel: u8 = ctx.data(|d| d.get_temp(pid)).unwrap_or(0);
                         if capsule_button(ui, 40.0, panel == 1, "Font", |p, r, c| {
                             glyph(p, r, c, "Aa", egui::FontFamily::Proportional, false)
@@ -736,26 +733,26 @@ fn show_capsule(
                         }
                     });
                     let panel: u8 = ctx
-                        .data(|d| d.get_temp(egui::Id::new(("tb_panel", tb_id))))
+                        .data(|d| d.get_temp(egui::Id::unique(("tb_panel", tb_id))))
                         .unwrap_or(0);
                     if panel == 1 {
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.add_space(4.0);
                             let mut filter: String = ctx
-                                .data(|d| d.get_temp(egui::Id::new("tb_font_filter")))
+                                .data(|d| d.get_temp(egui::Id::unique("tb_font_filter")))
                                 .unwrap_or_default();
                             ui.add(
-                                egui::TextEdit::singleline(&mut filter)
+                                crate::ui::theme::line_edit(&mut filter)
                                     .hint_text("Search fonts")
                                     .desired_width(260.0),
                             );
                             ctx.data_mut(|d| {
-                                d.insert_temp(egui::Id::new("tb_font_filter"), filter)
+                                d.insert_temp(egui::Id::unique("tb_font_filter"), filter)
                             });
                         });
                         let filter: String = ctx
-                            .data(|d| d.get_temp::<String>(egui::Id::new("tb_font_filter")))
+                            .data(|d| d.get_temp::<String>(egui::Id::unique("tb_font_filter")))
                             .unwrap_or_default()
                             .to_lowercase();
                         egui::ScrollArea::vertical()
@@ -779,7 +776,7 @@ fn show_capsule(
                                     );
                                 }
                                 for f in fonts.iter().filter(|f| {
-                                    filter.is_empty() || f.family.to_lowercase().contains(&filter)
+                                    crate::ui::nsm::contains_ascii_ci(&f.family, &filter)
                                 }) {
                                     if ui
                                         .selectable_label(
@@ -938,15 +935,15 @@ pub(super) enum TextBoxClose {
 const TB_DISMISS_SUPPRESS_KEY: &str = "notesys_tb_dismiss_suppress";
 
 pub(super) fn mark_tb_dismissed(ctx: &egui::Context) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new(TB_DISMISS_SUPPRESS_KEY), true));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(TB_DISMISS_SUPPRESS_KEY), true));
 }
 
 pub(super) fn consume_tb_dismissed(ctx: &egui::Context) -> bool {
     let suppressed = ctx
-        .data(|d| d.get_temp::<bool>(egui::Id::new(TB_DISMISS_SUPPRESS_KEY)))
+        .data(|d| d.get_temp::<bool>(egui::Id::unique(TB_DISMISS_SUPPRESS_KEY)))
         .unwrap_or(false);
     if suppressed && !ctx.input(|i| i.pointer.any_down()) {
-        ctx.data_mut(|d| d.remove::<bool>(egui::Id::new(TB_DISMISS_SUPPRESS_KEY)));
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique(TB_DISMISS_SUPPRESS_KEY)));
     }
     suppressed
 }
@@ -960,8 +957,8 @@ pub(super) fn show_textbox_editor(
     px_per_mm: f32,
     tb_id: Uuid,
 ) -> TextBoxClose {
-    let color_open_id = egui::Id::new(("tb_color_open", tb_id));
-    let first_id = egui::Id::new(("tb_first", tb_id));
+    let color_open_id = egui::Id::unique(("tb_color_open", tb_id));
+    let first_id = egui::Id::unique(("tb_first", tb_id));
     let mut color_open: bool = ctx.data(|d| d.get_temp(color_open_id)).unwrap_or(false);
     let first: bool = ctx.data(|d| d.get_temp(first_id)).unwrap_or(true);
 
@@ -974,7 +971,7 @@ pub(super) fn show_textbox_editor(
         return TextBoxClose::DeselectAll;
     };
     // A rotated box is edited upright and turned back when editing ends.
-    let rot_id = egui::Id::new(("tb_rot", tb_id));
+    let rot_id = egui::Id::unique(("tb_rot", tb_id));
     if first && tb.rotation_deg.abs() > 1e-3 {
         let r = tb.rotation_deg;
         ctx.data_mut(|d| d.insert_temp(rot_id, r));
@@ -989,7 +986,7 @@ pub(super) fn show_textbox_editor(
         page_rect.top() + tb.y * px_per_mm,
     );
     let box_w = tb.width.max(MIN_W_MM) * px_per_mm;
-    let edit_id = egui::Id::new(("tb_edit", tb_id));
+    let edit_id = egui::Id::unique(("tb_edit", tb_id));
 
     // ---- the editable text, exactly where it sits on the page
     let format = TextBoxStyle::from_tb(tb);
@@ -1018,19 +1015,35 @@ pub(super) fn show_textbox_editor(
     } else {
         None
     };
-    let mut layouter = |ui: &Ui, t: &str, wrap: f32| {
-        ui.fonts(|f| f.layout_job(job_for(&format, t, px_per_mm, wrap)))
+    let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
+        ui.fonts_mut(|f| f.layout_job(job_for(&format, buf.as_str(), px_per_mm, wrap)))
     };
-    egui::Area::new(egui::Id::new(("tb_editor", tb_id)))
+    egui::Area::new(egui::Id::unique(("tb_editor", tb_id)))
         .fixed_pos(origin)
         .constrain(false)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
             ui.set_width(box_w);
-            if let Some(f) = fill {
+            let effective_fill = fill.or_else(|| {
+                // WCAG contrast-aware inline backdrop: if editing pale/white text without a fill
+                // on a light surface, add a subtle dark backing box so text stays legible while typing.
+                let tc = format.color;
+                let lin = |u: u8| {
+                    let s = u as f32 / 255.0;
+                    if s <= 0.04045 {
+                        s / 12.92
+                    } else {
+                        ((s + 0.055) / 1.055).powf(2.4)
+                    }
+                };
+                let luma = 0.2126 * lin(tc.r) + 0.7152 * lin(tc.g) + 0.0722 * lin(tc.b);
+                (!is_dark() && luma > 0.65)
+                    .then_some(Color32::from_rgba_unmultiplied(28, 30, 36, 224))
+            });
+            if let Some(f) = effective_fill {
                 ui.painter().rect_filled(
                     Rect::from_min_size(origin, Vec2::new(box_w, measured_h)),
-                    3.0,
+                    4.0,
                     f,
                 );
             }
@@ -1042,8 +1055,9 @@ pub(super) fn show_textbox_editor(
                     .and_then(|st| st.cursor.char_range())
                     .filter(|r| r.primary.index == r.secondary.index)
                     .map(|r| {
-                        let slice: String = text.chars().take(r.primary.index).collect();
-                        (r.primary.index, slice)
+                        let idx: usize = r.primary.index.0;
+                        let slice: String = text.chars().take(idx).collect();
+                        (idx, slice)
                     })
             } else {
                 None
@@ -1073,9 +1087,10 @@ pub(super) fn show_textbox_editor(
             let out = egui::TextEdit::multiline(&mut text)
                 .id(edit_id)
                 .layouter(&mut layouter)
-                .frame(false)
+                .frame(egui::Frame::NONE)
                 .desired_width((box_w - pad * 2.0).max(1.0))
                 .desired_rows(1)
+                .align(egui::Align2::LEFT_CENTER)
                 .lock_focus(true)
                 .hint_text(RichText::new("Type here").color(text_muted()))
                 .margin(Margin::same(pad_i8))
@@ -1092,7 +1107,7 @@ pub(super) fn show_textbox_editor(
                 && let Some(range) = out.state.cursor.char_range()
                 && range.primary.index == range.secondary.index
             {
-                let cidx = range.primary.index;
+                let cidx: usize = range.primary.index.0;
                 let chars: Vec<char> = text.chars().collect();
                 let line_start = chars[..cidx.min(chars.len())]
                     .iter()
@@ -1126,9 +1141,9 @@ pub(super) fn show_textbox_editor(
             {
                 let cursor_rect = out
                     .galley
-                    .pos_from_ccursor(egui::text::CCursor::new(*caret_c))
+                    .pos_from_cursor(egui::text::CCursor::new(*caret_c))
                     .translate(out.galley_pos.to_vec2());
-                egui::Area::new(egui::Id::new(("tb_math_hint", tb_id)))
+                egui::Area::new(egui::Id::unique(("tb_math_hint", tb_id)))
                     .order(egui::Order::Tooltip)
                     .fixed_pos(Pos2::new(
                         cursor_rect.right() + 6.0,
@@ -1179,7 +1194,7 @@ pub(super) fn show_textbox_editor(
     let outline = box_rect.expand(1.0);
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new(("tb_chrome", tb_id)),
+        egui::Id::unique(("tb_chrome", tb_id)),
     ));
     painter.rect_stroke(
         outline,
@@ -1196,7 +1211,7 @@ pub(super) fn show_textbox_editor(
         painter.circle_filled(c + Vec2::new(0.0, 1.0), 7.0, Color32::from_black_alpha(34));
         painter.circle_filled(c, 6.5, Color32::WHITE);
         painter.circle_stroke(c, 6.5, EguiStroke::new(1.5_f32, accent_color()));
-        egui::Area::new(egui::Id::new(("tb_h", tb_id, left)))
+        egui::Area::new(egui::Id::unique(("tb_h", tb_id, left)))
             .fixed_pos(c - Vec2::splat(13.0))
             .constrain(false)
             .order(egui::Order::Tooltip)
@@ -1225,7 +1240,7 @@ pub(super) fn show_textbox_editor(
         for dx in [-7.0_f32, 0.0, 7.0] {
             painter.circle_filled(grip.center() + Vec2::new(dx, 0.0), 1.5, Color32::WHITE);
         }
-        egui::Area::new(egui::Id::new(("tb_move", tb_id)))
+        egui::Area::new(egui::Id::unique(("tb_move", tb_id)))
             .fixed_pos(grip.min - Vec2::splat(4.0))
             .constrain(false)
             .order(egui::Order::Tooltip)
@@ -1249,7 +1264,7 @@ pub(super) fn show_textbox_editor(
             Pos2::new(outline.center().x, outline.bottom() + 2.0),
             Vec2::new(strip_w, 12.0),
         );
-        egui::Area::new(egui::Id::new(("tb_move_bot", tb_id)))
+        egui::Area::new(egui::Id::unique(("tb_move_bot", tb_id)))
             .fixed_pos(bottom_band.min)
             .constrain(false)
             .order(egui::Order::Tooltip)
@@ -1271,7 +1286,7 @@ pub(super) fn show_textbox_editor(
 
     // ---- capsule
     let mut cap = CapsuleOut::default();
-    let screen = ctx.screen_rect().shrink(8.0);
+    let screen = ctx.content_rect().shrink(8.0);
     // Above the box; below it when the box is close to the top of the window.
     let above_room = outline.top() - screen.top();
     let anchor = if above_room < 90.0 {
@@ -1307,7 +1322,7 @@ pub(super) fn show_textbox_editor(
     tb.underline ^= u;
     // Using the capsule must not take the caret away from the text (except in the font search box).
     let panel_open: u8 = ctx
-        .data(|d| d.get_temp(egui::Id::new(("tb_panel", tb_id))))
+        .data(|d| d.get_temp(egui::Id::unique(("tb_panel", tb_id))))
         .unwrap_or(0);
     if panel_open != 1
         && ctx.input(|inp| inp.pointer.any_released())
@@ -1408,6 +1423,41 @@ pub(super) fn show_textbox_editor(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kept_text_is_laid_out_again_when_egui_forgets_its_letters() {
+        let ctx = egui::Context::default();
+        crate::ui::sysfonts::watch_letters(&ctx);
+        let tb = TextBox {
+            text: "Heat engines".into(),
+            width: 80.0,
+            ..Default::default()
+        };
+        let pass = || {
+            let mut kept = None;
+            let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+                kept = Some(cached_textbox_galley(ui, &tb, 4.0, 300.0));
+            });
+            out.textures_delta.clear();
+            kept.unwrap()
+        };
+        pass();
+        let first = pass();
+        assert!(
+            std::sync::Arc::ptr_eq(&first, &pass()),
+            "kept while nothing changes"
+        );
+        // The same size of the letter picture, but every letter may be somewhere else.
+        let mut fonts = egui::FontDefinitions::default();
+        let family = fonts.families.get_mut(&egui::FontFamily::Proportional);
+        family.unwrap().pop();
+        ctx.set_fonts(fonts);
+        pass();
+        assert!(
+            !std::sync::Arc::ptr_eq(&first, &pass()),
+            "still the old letters"
+        );
+    }
 
     #[test]
     fn textbox_scales_proportionally_on_zoom_out() {

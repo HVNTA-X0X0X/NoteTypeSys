@@ -30,15 +30,7 @@ pub fn inject(packets: impl IntoIterator<Item = PenPacket>) {
 
 /// Full touch contact telemetry (physical mm + hardware confidence/cancel flags, Windows only).
 pub fn touch_contact_info(id: u64) -> Option<TouchContactInfo> {
-    #[cfg(windows)]
-    {
-        win::touch_contact_info(id)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = id;
-        None
-    }
+    win::touch_contact_info(id)
 }
 
 /// Contact size in millimetres of a touch pointer, for palm detection (Windows only).
@@ -48,32 +40,16 @@ pub fn touch_contact_mm(id: u64) -> Option<(f32, f32)> {
 
 /// Synchronize live palm-rejection guard state into the Win32 `WM_POINTER` subclass (lock-free atomics).
 pub fn sync_palm_guard(mode: u8, pen_in_range: bool, pen_in_contact: bool, palm_min_mm: f32) {
-    #[cfg(windows)]
-    {
-        win::sync_palm_guard(mode, pen_in_range, pen_in_contact, palm_min_mm);
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (mode, pen_in_range, pen_in_contact, palm_min_mm);
-    }
+    win::sync_palm_guard(mode, pen_in_range, pen_in_contact, palm_min_mm);
 }
 
 /// Install the native hook on a window (`hwnd` is a Win32 window handle as an integer).
 /// `wake` is called, from the window's thread, whenever new packets are queued, so the UI can
 /// repaint. Returns false where unsupported.
 pub fn install_hwnd(hwnd: isize, wake: Box<dyn Fn() + Send + Sync>) -> bool {
-    #[cfg(windows)]
-    {
-        win::install(hwnd, wake)
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = (hwnd, wake);
-        false
-    }
+    win::install(hwnd, wake)
 }
 
-#[cfg(windows)]
 mod win {
     use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
     use std::cell::RefCell;

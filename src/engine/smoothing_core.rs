@@ -232,7 +232,6 @@ pub fn ema_smooth_point(
 
 /// Zero-overshoot midpoint quadratic Bézier resampling: `(mid(a, b), b, mid(b, c))`.
 /// Guarantees C1-smooth curve joints strictly inside the input hull with per-segment finiteness guards.
-#[allow(dead_code)]
 pub fn midpoint_quadratic_resample(
     samples: &[StrokeSample],
     min_subdivisions: usize,
@@ -296,12 +295,6 @@ pub fn midpoint_quadratic_resample(
         out.push(last);
     }
     out
-}
-
-/// Evaluate Catmull-Rom spline interpolation over stroke samples.
-#[allow(dead_code)]
-pub fn catmull_rom_resample(samples: &[StrokeSample], subdivisions: usize) -> Vec<StrokeSample> {
-    catmull_rom_adaptive(samples, subdivisions, 0.0)
 }
 
 /// Catmull-Rom resampling where each segment gets enough subdivisions to look round on screen:
@@ -422,18 +415,6 @@ pub enum SmoothLevel {
     Subtle,
     Medium,
     High,
-}
-
-impl SmoothLevel {
-    pub const ALL: [SmoothLevel; 4] = [Self::None, Self::Subtle, Self::Medium, Self::High];
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::None => "Off",
-            Self::Subtle => "Subtle",
-            Self::Medium => "Medium",
-            Self::High => "High",
-        }
-    }
 }
 
 /// Handwriting clean-up, ported from VEditor's `smoothStrokePoints`:
@@ -661,7 +642,6 @@ static CALLIGRAPHY_ANGLE_TENTHS_DEG: std::sync::atomic::AtomicI32 =
     std::sync::atomic::AtomicI32::new(450);
 
 /// Set the global Calligraphy chisel nib angle in degrees (`0.0..=90.0`).
-#[allow(dead_code)]
 pub fn set_calligraphy_angle_deg(deg: f32) {
     let clamped = (deg.clamp(0.0, 90.0) * 10.0).round() as i32;
     CALLIGRAPHY_ANGLE_TENTHS_DEG.store(clamped, std::sync::atomic::Ordering::Relaxed);
@@ -678,6 +658,7 @@ pub struct SampleProfile {
     pub radius_mm: f32,
     /// `0.0..=1.0` multiplier applied to the stroke's alpha (oil-paste ballpoint pressure density,
     /// fountain ink pooling/shading, brush hairline easing).
+    #[cfg_attr(not(test), allow(dead_code))]
     pub alpha_scale: f32,
 }
 
@@ -892,6 +873,26 @@ pub fn compute_sample_profile(
             }
         }
     }
+}
+
+/// The smoothed middle of a stroke in mm with needless points removed: what fills, dashes and
+/// vector exports follow.
+pub fn centre_line(stroke: &crate::model::ink::Stroke) -> Vec<(f32, f32)> {
+    let finite: Vec<StrokeSample> = stroke
+        .samples
+        .iter()
+        .filter(|s| s.x.is_finite() && s.y.is_finite())
+        .copied()
+        .collect();
+    let curve = if finite.len() > 2 {
+        catmull_rom_adaptive(&finite, 4, 10.0)
+    } else {
+        finite
+    };
+    rdp_simplify(&curve, 0.02)
+        .into_iter()
+        .map(|s| (s.x, s.y))
+        .collect()
 }
 
 /// Ramer-Douglas-Peucker polyline simplification keeping pressure, tilt, and timestamps.

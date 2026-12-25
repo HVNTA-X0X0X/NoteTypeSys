@@ -69,6 +69,30 @@ fn uuid_set(ids: &[Uuid]) -> FxHashSet<Uuid> {
     ids.iter().copied().collect()
 }
 
+enum IdLookup<'a> {
+    Small(&'a [Uuid]),
+    Set(FxHashSet<Uuid>),
+}
+
+impl<'a> IdLookup<'a> {
+    #[inline]
+    fn from_slice(ids: &'a [Uuid]) -> Self {
+        if ids.len() <= 8 {
+            Self::Small(ids)
+        } else {
+            Self::Set(uuid_set(ids))
+        }
+    }
+
+    #[inline]
+    fn contains(&self, id: &Uuid) -> bool {
+        match self {
+            Self::Small(s) => s.contains(id),
+            Self::Set(set) => set.contains(id),
+        }
+    }
+}
+
 impl LassoSelection {
     pub fn is_empty(&self) -> bool {
         self.stroke_ids.is_empty()
@@ -92,7 +116,7 @@ impl LassoSelection {
     pub fn recompute_bounds(&mut self, page: &Page) {
         let mut aabb = Aabb::empty();
         if !self.stroke_ids.is_empty() {
-            let set = uuid_set(&self.stroke_ids);
+            let set = IdLookup::from_slice(&self.stroke_ids);
             for s in &page.strokes {
                 if set.contains(&s.id) {
                     aabb = aabb.union(&s.aabb);
@@ -100,7 +124,7 @@ impl LassoSelection {
             }
         }
         if !self.tape_ids.is_empty() {
-            let set = uuid_set(&self.tape_ids);
+            let set = IdLookup::from_slice(&self.tape_ids);
             for strip in &page.tape_strips {
                 if set.contains(&strip.id) {
                     aabb = aabb.union(&strip.aabb());
@@ -108,7 +132,7 @@ impl LassoSelection {
             }
         }
         if !self.shape_ids.is_empty() {
-            let set = uuid_set(&self.shape_ids);
+            let set = IdLookup::from_slice(&self.shape_ids);
             for sh in &page.shapes {
                 if set.contains(&sh.id) {
                     aabb = aabb.union(&sh.aabb());
@@ -116,7 +140,7 @@ impl LassoSelection {
             }
         }
         if !self.text_ids.is_empty() {
-            let set = uuid_set(&self.text_ids);
+            let set = IdLookup::from_slice(&self.text_ids);
             for tb in &page.text_boxes {
                 if set.contains(&tb.id) {
                     aabb = aabb.union(&tb.aabb());
@@ -124,7 +148,7 @@ impl LassoSelection {
             }
         }
         if !self.sticky_ids.is_empty() {
-            let set = uuid_set(&self.sticky_ids);
+            let set = IdLookup::from_slice(&self.sticky_ids);
             for sn in &page.sticky_notes {
                 if set.contains(&sn.id) {
                     aabb = aabb.union(&sn.aabb());
@@ -132,7 +156,7 @@ impl LassoSelection {
             }
         }
         if !self.image_ids.is_empty() {
-            let set = uuid_set(&self.image_ids);
+            let set = IdLookup::from_slice(&self.image_ids);
             for img in &page.images {
                 if set.contains(&img.id) {
                     aabb = aabb.union(&img.aabb());
@@ -141,6 +165,149 @@ impl LassoSelection {
         }
         self.bounds = if aabb.is_valid() { Some(aabb) } else { None };
     }
+}
+
+/// Mirror all selected strokes, shapes, text boxes, images, and sticky notes horizontally or vertically
+/// around the selection's bounding-box center (Notability-style Mirror Ink).
+pub fn mirror_selection(sel: &mut LassoSelection, page: &mut Page, horizontal: bool) {
+    let Some(bounds) = sel.bounds else {
+        return;
+    };
+    let (cx, cy) = bounds.center();
+    let flip = |x: f32, y: f32| -> (f32, f32) {
+        if horizontal {
+            (2.0 * cx - x, y)
+        } else {
+            (x, 2.0 * cy - y)
+        }
+    };
+    if !sel.stroke_ids.is_empty() {
+        let set = IdLookup::from_slice(&sel.stroke_ids);
+        for s in &mut page.strokes {
+            if set.contains(&s.id) {
+                let samples = std::sync::Arc::make_mut(&mut s.samples);
+                for pt in samples.iter_mut() {
+                    let (nx, ny) = flip(pt.x, pt.y);
+                    pt.x = nx;
+                    pt.y = ny;
+                }
+                s.recompute_aabb();
+            }
+        }
+        page.bump_ink();
+    }
+    if !sel.shape_ids.is_empty() {
+        let set = IdLookup::from_slice(&sel.shape_ids);
+        for sh in &mut page.shapes {
+            if set.contains(&sh.id) && !sh.locked {
+                for pt in &mut sh.points {
+                    *pt = flip(pt.0, pt.1);
+                }
+            }
+        }
+        page.bump_shape();
+    }
+    if !sel.text_ids.is_empty() {
+        let set = IdLookup::from_slice(&sel.text_ids);
+        for tb in &mut page.text_boxes {
+            if set.contains(&tb.id) && !tb.locked {
+                let (nx, ny) = flip(tb.x + tb.width * 0.5, tb.y + tb.height * 0.5);
+                tb.x = nx - tb.width * 0.5;
+                tb.y = ny - tb.height * 0.5;
+            }
+        }
+    }
+    if !sel.image_ids.is_empty() {
+        let set = IdLookup::from_slice(&sel.image_ids);
+        for im in &mut page.images {
+            if set.contains(&im.id) && !im.locked {
+                let (nx, ny) = flip(im.x + im.width * 0.5, im.y + im.height * 0.5);
+                im.x = nx - im.width * 0.5;
+                im.y = ny - im.height * 0.5;
+            }
+        }
+    }
+    if !sel.sticky_ids.is_empty() {
+        let set = IdLookup::from_slice(&sel.sticky_ids);
+        for sn in &mut page.sticky_notes {
+            if set.contains(&sn.id) && !sn.locked {
+                let (nx, ny) = flip(sn.x + sn.width * 0.5, sn.y + sn.height * 0.5);
+                sn.x = nx - sn.width * 0.5;
+                sn.y = ny - sn.height * 0.5;
+            }
+        }
+    }
+    sel.recompute_bounds(page);
+    page.bump_dirty();
+}
+
+/// Toggle `locked` on all selected objects (shapes, images, text boxes, sticky notes).
+pub fn toggle_lock_selection(sel: &LassoSelection, page: &mut Page) -> (bool, usize) {
+    let mut any_unlocked = false;
+    let mut count = 0usize;
+    let sh_set = IdLookup::from_slice(&sel.shape_ids);
+    let tb_set = IdLookup::from_slice(&sel.text_ids);
+    let im_set = IdLookup::from_slice(&sel.image_ids);
+    let sn_set = IdLookup::from_slice(&sel.sticky_ids);
+
+    for sh in &page.shapes {
+        if sh_set.contains(&sh.id) {
+            count += 1;
+            if !sh.locked {
+                any_unlocked = true;
+            }
+        }
+    }
+    for tb in &page.text_boxes {
+        if tb_set.contains(&tb.id) {
+            count += 1;
+            if !tb.locked {
+                any_unlocked = true;
+            }
+        }
+    }
+    for im in &page.images {
+        if im_set.contains(&im.id) {
+            count += 1;
+            if !im.locked {
+                any_unlocked = true;
+            }
+        }
+    }
+    for sn in &page.sticky_notes {
+        if sn_set.contains(&sn.id) {
+            count += 1;
+            if !sn.locked {
+                any_unlocked = true;
+            }
+        }
+    }
+    if count == 0 {
+        return (false, 0);
+    }
+    let target = any_unlocked;
+    for sh in &mut page.shapes {
+        if sh_set.contains(&sh.id) {
+            sh.locked = target;
+        }
+    }
+    for tb in &mut page.text_boxes {
+        if tb_set.contains(&tb.id) {
+            tb.locked = target;
+        }
+    }
+    for im in &mut page.images {
+        if im_set.contains(&im.id) {
+            im.locked = target;
+        }
+    }
+    for sn in &mut page.sticky_notes {
+        if sn_set.contains(&sn.id) {
+            sn.locked = target;
+        }
+    }
+    page.bump_dirty();
+    (target, count)
 }
 
 /// Standard ray-casting point-in-polygon test.
@@ -196,29 +363,45 @@ pub fn select_in_polygon_filtered(
 
     let mut bounds = Aabb::empty();
     if filter.strokes || filter.equations {
-        let equation_strokes: std::collections::HashSet<_> = page
-            .recognized_ink
-            .iter()
-            .filter(|span| span.is_math)
-            .flat_map(|span| span.stroke_ids.iter().copied())
-            .collect();
+        // Only build the equation-stroke lookup when the two filters disagree (common case: both on -> 0 allocs!).
+        let equation_strokes: Option<FxHashSet<Uuid>> =
+            (filter.strokes != filter.equations).then(|| {
+                page.recognized_ink
+                    .iter()
+                    .filter(|span| span.is_math)
+                    .flat_map(|span| span.stroke_ids.iter().copied())
+                    .collect()
+            });
         let mut candidates = Vec::new();
         tree.query(&poly_aabb, &mut candidates);
         for i in candidates {
             let stroke = &page.strokes[i];
-            if !(if equation_strokes.contains(&stroke.id) {
-                filter.equations
-            } else {
-                filter.strokes
-            }) {
-                continue;
+            if let Some(ref eq_set) = equation_strokes {
+                let allowed = if eq_set.contains(&stroke.id) {
+                    filter.equations
+                } else {
+                    filter.strokes
+                };
+                if !allowed {
+                    continue;
+                }
             }
-            let inside_count = stroke
-                .samples
-                .iter()
-                .filter(|s| point_in_polygon(s.x, s.y, poly))
-                .count();
-            if inside_count * 2 >= stroke.samples.len().max(1) {
+            let total = stroke.samples.len().max(1);
+            let need = total.div_ceil(2);
+            let mut inside_count = 0usize;
+            for (idx_s, s) in stroke.samples.iter().enumerate() {
+                if poly_aabb.contains_point(s.x, s.y) && point_in_polygon(s.x, s.y, poly) {
+                    inside_count += 1;
+                    if inside_count >= need {
+                        break;
+                    }
+                }
+                let remaining = stroke.samples.len() - idx_s - 1;
+                if inside_count + remaining < need {
+                    break;
+                }
+            }
+            if inside_count >= need {
                 sel.stroke_ids.push(stroke.id);
                 bounds = bounds.union(&stroke.aabb);
             }

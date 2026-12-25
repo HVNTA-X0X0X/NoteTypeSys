@@ -17,11 +17,10 @@ use egui::{
 
 use crate::engine::input::PressureCurve;
 use crate::engine::pen::{
-    ButtonSource, PalmMode, PenAction, PenPhase, PenPhysical, PressureResponse, bezier_ease,
-    pressure_levels,
+    ButtonSource, PalmMode, PenAction, PenPhase, PenPhysical, PressureResponse, pressure_levels,
 };
 
-use super::icons::{IconKind, menu_row, paint_icon};
+use super::icons::{IconKind, paint_icon};
 use super::state::NoteSysApp;
 use super::theme::*;
 use super::widgets::{group, row, segmented, switch};
@@ -184,22 +183,130 @@ fn lamp(ui: &mut Ui, label: &str, on: bool) {
 }
 
 fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bool) -> bool {
+    let dd_id = id.with("apple_dd");
+    let open = ui
+        .ctx()
+        .data(|d| d.get_temp::<bool>(dd_id))
+        .unwrap_or(false);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(212.0, 30.0), Sense::click());
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    ui.painter().rect_filled(
+        rect,
+        CornerRadius::same(8),
+        if open {
+            toolbar_active_pill()
+        } else if resp.hovered() {
+            fill_soft()
+        } else {
+            fill_control()
+        },
+    );
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(8),
+        Stroke::new(
+            1.0_f32,
+            if open {
+                accent_color().gamma_multiply(0.55)
+            } else {
+                border_subtle()
+            },
+        ),
+        StrokeKind::Inside,
+    );
+    paint_icon(
+        ui.painter(),
+        Rect::from_center_size(
+            Pos2::new(rect.left() + 16.0, rect.center().y),
+            Vec2::splat(16.0),
+        ),
+        action_icon(*current),
+        accent_color(),
+    );
+    let label_clip = Rect::from_min_max(
+        Pos2::new(rect.left() + 28.0, rect.top()),
+        Pos2::new((rect.right() - 22.0).max(rect.left() + 28.0), rect.bottom()),
+    );
+    ui.painter().with_clip_rect(label_clip).text(
+        Pos2::new(rect.left() + 30.0, rect.center().y),
+        Align2::LEFT_CENTER,
+        current.label(),
+        FontId::new(12.5, semibold_family()),
+        text_primary(),
+    );
+    crate::ui::live_icons::paint(
+        ui,
+        resp.id,
+        Rect::from_center_size(
+            Pos2::new(rect.right() - 12.0, rect.center().y),
+            Vec2::splat(11.0),
+        ),
+        if open { "chevron-up" } else { "chevron-down" },
+        text_secondary(),
+    );
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), current.label())
+    });
+    let clicked = resp.clicked();
+    if clicked {
+        ui.ctx().data_mut(|d| d.insert_temp(dd_id, !open));
+    }
     let mut changed = false;
-    egui::ComboBox::from_id_salt(id)
-        .width(210.0)
-        .selected_text(RichText::new(current.label()).size(13.0))
-        .show_ui(ui, |ui| {
-            for a in PenAction::ALL {
-                if momentary_only && !(a.is_momentary() || a == PenAction::Disabled) {
-                    continue;
-                }
-                if menu_row(ui, action_icon(a), a.label()).clicked() && *current != a {
-                    *current = a;
-                    changed = true;
-                    ui.close_menu();
-                }
-            }
-        });
+    if open {
+        let mut picked = false;
+        let pop = egui::Area::new(dd_id.with("popover"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(rect.left_bottom() + Vec2::new(0.0, 5.0))
+            .constrain_to(ui.ctx().content_rect().shrink(8.0))
+            .show(ui.ctx(), |ui| {
+                super::surfaces::frame(
+                    ui,
+                    14,
+                    super::surfaces::Elevation::Popover,
+                    egui::Margin::same(4),
+                    |ui| {
+                        ui.set_min_width(216.0);
+                        egui::ScrollArea::vertical()
+                            .max_height(260.0)
+                            .show(ui, |ui| {
+                                let mut idx = 0usize;
+                                for a in PenAction::ALL {
+                                    if momentary_only
+                                        && !(a.is_momentary() || a == PenAction::Disabled)
+                                    {
+                                        continue;
+                                    }
+                                    if super::widgets::menu_item(
+                                        ui,
+                                        idx == 0,
+                                        Some(action_icon(a)),
+                                        a.label(),
+                                        None,
+                                        super::widgets::Trail::Check(*current == a),
+                                    )
+                                    .clicked()
+                                    {
+                                        if *current != a {
+                                            *current = a;
+                                            changed = true;
+                                        }
+                                        picked = true;
+                                    }
+                                    idx += 1;
+                                }
+                            });
+                    },
+                );
+            });
+        if picked
+            || ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+            || (pop.response.clicked_elsewhere() && !clicked)
+        {
+            ui.ctx().data_mut(|d| d.insert_temp(dd_id, false));
+        }
+    }
     changed
 }
 
@@ -317,14 +424,14 @@ fn test_pad(ui: &mut Ui, app: &mut NoteSysApp) {
             let width = 0.8 + w[1].1 * 5.5;
             p.line_segment(
                 [pad.min + w[0].0, pad.min + w[1].0],
-                Stroke::new(width, Color32::from_rgb(28, 30, 40)),
+                Stroke::new(width, crate::ui::theme::INK_DEFAULT),
             );
         }
         if s.pts.len() == 1 {
             p.circle_filled(
                 pad.min + s.pts[0].0,
                 1.5 + s.pts[0].1 * 3.0,
-                Color32::from_rgb(28, 30, 40),
+                crate::ui::theme::INK_DEFAULT,
             );
         }
     }
@@ -420,7 +527,6 @@ fn curve_editor(ui: &mut Ui, app: &mut NoteSysApp) {
             app.pen_input.calib.dragging = None;
         }
     }
-    let _ = bezier_ease;
 }
 
 pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
@@ -436,19 +542,14 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     }
     app.pen_input.calib.prev_physical = app.pen_input.session.telemetry.physical;
     if app.pen_input.session.in_range || app.pen_input.calib.learning.is_some() {
-        ui.ctx().request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 
-    group(
-        ui,
-        "Live telemetry",
-        "What the digitizer is sending right now.",
-        |ui| {
-            ui.add_space(8.0);
-            telemetry_card(ui, app);
-            ui.add_space(8.0);
-        },
-    );
+    group(ui, "The pen right now", "", |ui| {
+        ui.add_space(8.0);
+        telemetry_card(ui, app);
+        ui.add_space(8.0);
+    });
 
     group(
         ui,
@@ -458,16 +559,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             test_pad(ui, app);
             ui.add_space(4.0);
-            if super::icons::pill_button(
-                ui,
-                Some(IconKind::Trash),
-                "Clear",
-                None,
-                fill_control(),
-                text_primary(),
-            )
-            .clicked()
-            {
+            if super::widgets::action_button(ui, None, "Clear", false).clicked() {
                 app.pen_input.calib.pad.clear();
             }
             ui.add_space(8.0);
@@ -479,10 +571,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         "Pressure response",
         "Soft reacts to a light touch, Firm needs more force. Custom lets you drag the curve.",
         |ui| {
-            row(ui, true, "Pressure sensitivity", |ui| {
-                switch(ui, &mut app.tools.pressure_enabled);
-            });
-            row(ui, false, "Curve", |ui| {
+            row(ui, true, "Curve", |ui| {
                 let mut c = app.tools.pressure_curve;
                 if segmented(
                     ui,
@@ -500,89 +589,57 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 curve_editor(ui, app);
-                ui.vertical(|ui| {
-                    ui.label(RichText::new("Tilt shading").size(12.0).color(text_muted()));
-                    ui.add(
-                        super::widgets::LiquidSlider::new(
-                            &mut app.tools.tilt_sensitivity,
-                            0.0..=1.0,
-                        )
-                        .show_value(false),
-                    );
-                    if app.tools.pressure_curve == PressureCurve::Custom
-                        && super::icons::pill_button(
-                            ui,
-                            Some(IconKind::Undo),
-                            "Reset curve",
-                            None,
-                            fill_control(),
-                            text_primary(),
-                        )
-                        .clicked()
-                    {
-                        app.tools.pressure_bezier = crate::engine::pen::DEFAULT_BEZIER;
-                    }
-                });
+                if app.tools.pressure_curve == PressureCurve::Custom
+                    && super::widgets::action_button(ui, None, "Reset curve", false).clicked()
+                {
+                    app.tools.pressure_bezier = crate::engine::pen::DEFAULT_BEZIER;
+                }
             });
             ui.add_space(8.0);
+            row(ui, false, "Shading when tilted", |ui| {
+                let slider =
+                    super::widgets::LiquidSlider::new(&mut app.tools.tilt_sensitivity, 0.0..=1.0);
+                ui.add(slider.show_value(false));
+            });
         },
     );
 
     let mut cfg = app.pen_input.session.cfg;
-    for (i, title) in [
-        "Button 1  \u{2022}  lower barrel",
-        "Button 2  \u{2022}  upper barrel",
-    ]
-    .into_iter()
-    .enumerate()
-    {
+    for (i, title) in ["Lower button", "Upper button"].into_iter().enumerate() {
         group(
             ui,
             title,
             if i == 0 {
                 "Hold works while touching or hovering."
             } else {
-                "Click opens the radial palette; hold draws a lasso."
+                "A click opens the round palette. Held down, it draws a lasso."
             },
             |ui| {
                 row(ui, true, "Reads", |ui| {
                     let learning = app.pen_input.calib.learning == Some(i);
-                    if super::icons::pill_button(
-                        ui,
-                        None,
-                        if learning {
-                            "Press the button\u{2026}"
-                        } else {
-                            "Detect"
-                        },
-                        None,
-                        if learning {
-                            accent_color()
-                        } else {
-                            fill_control()
-                        },
-                        if learning {
-                            Color32::WHITE
-                        } else {
-                            text_primary()
-                        },
-                    )
-                    .clicked()
-                    {
+                    let label = if learning {
+                        "Press the button\u{2026}"
+                    } else {
+                        "Detect"
+                    };
+                    if super::widgets::action_button(ui, None, label, learning).clicked() {
                         app.pen_input.calib.learning = if learning { None } else { Some(i) };
                     }
-                    egui::ComboBox::from_id_salt(("btn_src", i))
-                        .selected_text(cfg.barrel.sources[i].label())
-                        .show_ui(ui, |ui| {
-                            for s in ButtonSource::ALL {
-                                ui.selectable_value(&mut cfg.barrel.sources[i], s, s.label());
-                            }
-                        });
+                    let src_items: Vec<(ButtonSource, &str)> =
+                        ButtonSource::ALL.iter().map(|&s| (s, s.label())).collect();
+                    super::widgets::dropdown_sized(
+                        ui,
+                        ("btn_src", i),
+                        cfg.barrel.sources[i].label(),
+                        &mut cfg.barrel.sources[i],
+                        &src_items,
+                        160.0,
+                    );
                 });
                 row(ui, false, "Press and hold", |ui| {
                     action_combo(
                         ui,
-                        Id::new(("btn_hold", i)),
+                        Id::unique(("btn_hold", i)),
                         &mut cfg.barrel.buttons[i].hold,
                         true,
                     );
@@ -590,7 +647,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 row(ui, false, "Click", |ui| {
                     action_combo(
                         ui,
-                        Id::new(("btn_click", i)),
+                        Id::unique(("btn_click", i)),
                         &mut cfg.barrel.buttons[i].click,
                         false,
                     );
@@ -598,7 +655,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 row(ui, false, "Double-click", |ui| {
                     action_combo(
                         ui,
-                        Id::new(("btn_dbl", i)),
+                        Id::unique(("btn_dbl", i)),
                         &mut cfg.barrel.buttons[i].double,
                         false,
                     );
@@ -606,9 +663,14 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             },
         );
     }
-    group(ui, "Eraser end & timing", "", |ui| {
+    group(ui, "Eraser end and timing", "", |ui| {
         row(ui, true, "Eraser end", |ui| {
-            action_combo(ui, Id::new("eraser_end"), &mut cfg.barrel.eraser_end, true);
+            action_combo(
+                ui,
+                Id::unique("eraser_end"),
+                &mut cfg.barrel.eraser_end,
+                true,
+            );
         });
         row(ui, false, "Clicks only while hovering", |ui| {
             switch(ui, &mut cfg.barrel.click_requires_hover);
@@ -642,7 +704,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     });
     group(
         ui,
-        "Palm rejection & ink",
+        "Palm and ink",
         "Strict ignores a single finger beside a hovering pen but still allows a two-finger pinch.",
         |ui| {
             row(ui, true, "Touch while writing", |ui| {
@@ -670,10 +732,6 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         app.tools.strict_palm_rejection = cfg.palm != PalmMode::Off;
         app.pen_input.session.set_config(cfg);
     }
-    let _ = (
-        paint_icon as fn(&egui::Painter, Rect, IconKind, Color32),
-        CornerRadius::same(0),
-    );
 }
 
 #[cfg(test)]

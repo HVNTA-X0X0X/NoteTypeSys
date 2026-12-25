@@ -54,10 +54,6 @@ fn g(ch: char, strokes: &[&[Pt]], advance: f32) -> Glyph {
     }
 }
 
-fn line(a: Pt, b: Pt) -> Vec<Pt> {
-    vec![a, b]
-}
-
 /// The font: one glyph per character it can write.
 pub fn glyphs() -> Vec<Glyph> {
     let mut v = vec![
@@ -552,11 +548,6 @@ pub fn render(text: &str, origin: Pt, height: f32) -> Option<Vec<Vec<Pt>>> {
         x += glyph.advance * height;
     }
     Some(out)
-}
-
-#[allow(dead_code)]
-pub(crate) fn straight(a: Pt, b: Pt) -> Vec<Pt> {
-    line(a, b)
 }
 
 #[cfg(test)]

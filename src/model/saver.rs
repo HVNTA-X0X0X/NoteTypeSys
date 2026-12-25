@@ -32,8 +32,6 @@ pub struct Job {
 }
 
 pub struct Saved {
-    #[allow(dead_code)]
-    pub size: u64,
     pub meta: NotebookMeta,
 }
 
@@ -129,7 +127,7 @@ impl Saver {
         self.shared.cv.notify_all();
     }
 
-    #[cfg(test)]
+    /// A save of this document is running or queued.
     pub fn is_busy(&self, id: Uuid) -> bool {
         let st = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
         st.running == Some(id) || st.queue.iter().any(|j| j.id == id)
@@ -283,7 +281,7 @@ fn worker(shared: Arc<Shared>, wake: Option<Box<dyn Fn() + Send + Sync>>, hook: 
                 known_pages.get(&job.id),
             )?;
             let meta = build_notebook_meta(&job.notebook, size);
-            Ok::<Saved, String>(Saved { size, meta })
+            Ok::<Saved, String>(Saved { meta })
         }))
         .unwrap_or_else(|_| Err("internal error while saving".to_string()));
         if result.is_ok() {
@@ -566,7 +564,7 @@ mod tests {
         let out = wait(&saver);
         assert_eq!(out.len(), 1);
         let saved = out[0].result.as_ref().unwrap_or_else(|e| panic!("{e}"));
-        assert!(saved.size > 0 && saved.meta.page_count == 3);
+        assert!(path.metadata().unwrap().len() > 0 && saved.meta.page_count == 3);
         let (loaded, loaded_assets) = load_notes_archive(&path).unwrap();
         assert_eq!(
             pages_json(&loaded),

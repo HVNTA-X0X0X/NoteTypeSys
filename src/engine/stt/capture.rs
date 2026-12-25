@@ -9,9 +9,7 @@ use std::time::Duration;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 
 use super::SttError;
-use super::vad::{
-    VAD_FRAME_SAMPLES, VadFrame, VadTailReport, VoiceActivityDetector, WHISPER_SAMPLE_RATE,
-};
+use super::vad::{VAD_FRAME_SAMPLES, VadFrame, VoiceActivityDetector, WHISPER_SAMPLE_RATE};
 use super::visualizer::{AudioVisualiser, VISUALIZER_BUCKETS, VISUALIZER_WINDOW};
 
 const RING_CAP: usize = 65_536; // power of two (~4 s @ 16 kHz / ~1.4 s @ 44.1 kHz)
@@ -97,86 +95,95 @@ impl VisualizerLevels {
     }
 }
 
-/// Streaming pure-Rust mono downmix + linear resampler to 16 kHz.
+/// Mixes channels to one and changes the rate to 16 kHz, block by block.
+///
+/// A windowed sinc filter keeps what lies above 8 kHz from folding back into the speech.
 pub struct Resampler16k {
-    src_rate: u32,
     channels: usize,
-    pos: f64,
+    /// Input samples per output sample.
     step: f64,
-    mono_scratch: Vec<f32>,
+    /// Input still needed, and where in it the next output sample lies.
+    input: Vec<f32>,
+    pos: f64,
+    half: usize,
+    /// `PHASES + 1` filters of `2 * half` weights, one for each position between two samples.
+    filters: Vec<f32>,
 }
+
+const PHASES: usize = 64;
 
 impl Resampler16k {
     pub fn new(src_rate: u32, channels: u16) -> Self {
-        let sr = src_rate.max(1);
+        let step = f64::from(src_rate.max(1)) / f64::from(WHISPER_SAMPLE_RATE);
+        let wide = step.max(1.0);
+        let half = (12.0 * wide).ceil() as usize;
+        let cutoff = 0.46 / wide;
+        let mut filters = Vec::with_capacity((PHASES + 1) * 2 * half);
+        for p in 0..=PHASES {
+            let from = filters.len();
+            for i in 0..2 * half {
+                let x = i as f64 - (half - 1) as f64 - p as f64 / PHASES as f64;
+                let angle = std::f64::consts::TAU * cutoff * x;
+                let sinc = if angle.abs() < 1e-9 {
+                    1.0
+                } else {
+                    angle.sin() / angle
+                };
+                let w = std::f64::consts::PI * x / half as f64;
+                let window = 0.5 + 0.5 * w.cos();
+                filters.push((sinc * window) as f32);
+            }
+            let sum: f32 = filters[from..].iter().sum();
+            filters[from..].iter_mut().for_each(|w| *w /= sum);
+        }
         Self {
-            src_rate: sr,
-            channels: (channels as usize).max(1),
-            pos: 0.0,
-            step: sr as f64 / WHISPER_SAMPLE_RATE as f64,
-            mono_scratch: Vec::with_capacity(4096),
+            channels: usize::from(channels.max(1)),
+            step,
+            input: vec![0.0; half],
+            pos: half as f64,
+            half,
+            filters,
         }
     }
 
     pub fn process(&mut self, interleaved: &[f32], out_16k: &mut Vec<f32>) {
-        if interleaved.is_empty() {
+        let share = 1.0 / self.channels as f32;
+        let mono = interleaved
+            .chunks_exact(self.channels)
+            .map(|f| f.iter().sum::<f32>() * share);
+        if self.step == 1.0 {
+            out_16k.extend(mono);
             return;
         }
-        let ch = self.channels;
-        let frames = interleaved.len() / ch;
-        if frames == 0 {
-            return;
-        }
-        if self.src_rate == WHISPER_SAMPLE_RATE && ch == 1 {
-            out_16k.extend_from_slice(interleaved);
-            return;
-        }
-
-        // Preserve last sample of previous block for seamless boundary interpolation.
-        let prev_last = self.mono_scratch.last().copied();
-        self.mono_scratch.clear();
-        if let Some(last) = prev_last {
-            self.mono_scratch.push(last);
-        } else {
-            self.pos = 0.0;
-        }
-
-        let inv_ch = 1.0 / ch as f32;
-        if ch == 1 {
-            self.mono_scratch.extend_from_slice(&interleaved[..frames]);
-        } else {
-            self.mono_scratch.reserve(frames);
-            for frame in interleaved.chunks_exact(ch) {
-                let sum: f32 = frame.iter().copied().sum();
-                self.mono_scratch.push(sum * inv_ch);
-            }
-        }
-
-        if self.src_rate == WHISPER_SAMPLE_RATE {
-            let start = usize::from(prev_last.is_some());
-            out_16k.extend_from_slice(&self.mono_scratch[start..]);
-            return;
-        }
-
-        let n = self.mono_scratch.len();
-        if n < 2 {
-            return;
-        }
-        let max_idx = (n - 1) as f64;
-        while self.pos < max_idx {
-            let idx = self.pos as usize;
-            let frac = (self.pos - idx as f64) as f32;
-            let s0 = self.mono_scratch[idx];
-            let s1 = self.mono_scratch[idx + 1];
-            out_16k.push(s0 + (s1 - s0) * frac);
+        self.input.extend(mono);
+        while self.pos as usize + self.half < self.input.len() {
+            let base = self.pos as usize;
+            let phase = ((self.pos - base as f64) * PHASES as f64).round() as usize;
+            let weights = &self.filters[phase * 2 * self.half..][..2 * self.half];
+            let around = &self.input[base + 1 - self.half..][..2 * self.half];
+            out_16k.push(weights.iter().zip(around).map(|(w, s)| w * s).sum());
             self.pos += self.step;
         }
-        // Carry fractional offset relative to the retained last sample.
-        self.pos -= (n - 1) as f64;
-        if self.pos < 0.0 {
-            self.pos = 0.0;
+        let gone = (self.pos as usize).saturating_sub(self.half);
+        self.input.drain(..gone.min(self.input.len()));
+        self.pos -= gone as f64;
+    }
+
+    /// The last samples, which were waiting for what comes after them.
+    pub fn finish(&mut self, out_16k: &mut Vec<f32>) {
+        let quiet = vec![0.0; self.half * self.channels];
+        if self.step != 1.0 {
+            self.process(&quiet, out_16k);
         }
     }
+}
+
+/// Names of the microphones that are connected.
+pub fn microphones() -> Vec<String> {
+    cpal::default_host()
+        .input_devices()
+        .map(|all| all.filter_map(|d| d.name().ok()).collect())
+        .unwrap_or_default()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -207,7 +214,6 @@ impl CaptureVad {
 
 pub struct CapturedAudio {
     pub input_silent: bool,
-    pub tail_report: Option<VadTailReport>,
 }
 
 /// Sink consuming 16 kHz mono frames from capture and feeding FFT spectrum + VAD gating.
@@ -283,27 +289,24 @@ impl CaptureSink {
 
     pub fn finish(mut self) -> CapturedAudio {
         self.visualizer.reset();
-        let tail_report = if self.policy != VadPolicy::Disabled {
-            self.vad.detector.tail_report()
-        } else {
-            None
-        };
         CapturedAudio {
             input_silent: self.saw_any_chunk && !self.heard_sound,
-            tail_report,
         }
     }
 }
 
 /// Active `cpal` mic capture handle with deterministic RAII stop + thread join on `Drop`.
 pub struct MicCapture {
+    failed: Arc<std::sync::Mutex<Option<String>>>,
     active: Arc<AtomicBool>,
     stream: Option<cpal::Stream>,
     worker: Option<JoinHandle<CapturedAudio>>,
 }
 
 impl MicCapture {
+    /// `name` picks a microphone; without one, or when it is not connected, Windows decides.
     pub fn start(
+        name: Option<&str>,
         vad: CaptureVad,
         policy: VadPolicy,
         levels: Arc<VisualizerLevels>,
@@ -311,7 +314,14 @@ impl MicCapture {
         on_speech_tx: Option<mpsc::Sender<Vec<f32>>>,
     ) -> Result<Self, SttError> {
         let host = cpal::default_host();
-        let device = host.default_input_device().ok_or(SttError::NoInputDevice)?;
+        let chosen = name.and_then(|n| {
+            host.input_devices()
+                .ok()?
+                .find(|d| d.name().is_ok_and(|have| have == n))
+        });
+        let device = chosen
+            .or_else(|| host.default_input_device())
+            .ok_or(SttError::NoInputDevice)?;
         let config = device
             .default_input_config()
             .map_err(|e| SttError::AudioConfig(format!("failed to read mic config: {e}")))?;
@@ -323,7 +333,16 @@ impl MicCapture {
 
         let r_prod = Arc::clone(&ring);
         let a_prod = Arc::clone(&active);
-        let err_fn = |_| {};
+        let failed = Arc::new(std::sync::Mutex::new(None));
+        let report = Arc::clone(&failed);
+        let err_fn = move |e: cpal::StreamError| {
+            if let Ok(mut slot) = report.lock() {
+                *slot = Some(match e {
+                    cpal::StreamError::DeviceNotAvailable => "it was disconnected".to_owned(),
+                    other => other.to_string(),
+                });
+            }
+        };
 
         let stream = match config.sample_format() {
             cpal::SampleFormat::F32 => device.build_input_stream(
@@ -415,6 +434,7 @@ impl MicCapture {
                 if !raw_buf.is_empty() {
                     resampler.process(&raw_buf, &mut pcm_16k);
                 }
+                resampler.finish(&mut pcm_16k);
                 if !pcm_16k.is_empty() {
                     for chunk in pcm_16k.chunks(frame_samples) {
                         sink.process_frame(chunk, &mut emit);
@@ -429,10 +449,16 @@ impl MicCapture {
         })?;
 
         Ok(Self {
+            failed,
             active,
             stream: Some(stream),
             worker: Some(worker),
         })
+    }
+
+    /// Why the microphone stopped by itself, if it did.
+    pub fn error(&self) -> Option<String> {
+        self.failed.lock().ok().and_then(|e| e.clone())
     }
 
     pub fn stop(&mut self) -> Option<CapturedAudio> {
@@ -459,21 +485,32 @@ mod tests {
 
     #[test]
     fn resampler_converts_48khz_stereo_to_16khz_mono() {
-        let mut resampler = Resampler16k::new(48_000, 2);
-        // 4800 stereo frames = 0.1 s at 48 kHz -> ~1600 samples at 16 kHz.
-        let mut stereo = Vec::with_capacity(4800 * 2);
-        for i in 0..4800 {
-            let s = (2.0 * std::f32::consts::PI * 440.0 * i as f32 / 48_000.0).sin() * 0.5;
-            stereo.push(s);
-            stereo.push(s);
+        let tone = |hz: f32, blocks: usize| {
+            let stereo: Vec<f32> = (0..4800)
+                .flat_map(|i| {
+                    let s = (std::f32::consts::TAU * hz * i as f32 / 48_000.0).sin() * 0.5;
+                    [s, s]
+                })
+                .collect();
+            let mut r = Resampler16k::new(48_000, 2);
+            let mut out = Vec::new();
+            for b in stereo.chunks(9600 / blocks / 2 * 2) {
+                r.process(b, &mut out);
+            }
+            r.finish(&mut out);
+            out
+        };
+        let out = tone(440.0, 1);
+        assert!((1599..=1601).contains(&out.len()), "{}", out.len());
+        for (i, s) in out.iter().enumerate().skip(50).take(1450) {
+            let want = (std::f32::consts::TAU * 440.0 * i as f32 / 16_000.0).sin() * 0.5;
+            assert!((s - want).abs() < 0.005, "{i}: {s} {want}");
         }
-        let mut out = Vec::new();
-        resampler.process(&stereo, &mut out);
-        assert!(
-            (1595..=1605).contains(&out.len()),
-            "expected ~1600 samples, got {}",
-            out.len()
-        );
+        let blocks = tone(440.0, 7);
+        assert!(out.iter().zip(&blocks).all(|(a, b)| (a - b).abs() < 1e-6));
+        // 10 kHz would come back as 6 kHz.
+        let high = tone(10_000.0, 1);
+        assert!(high[50..1500].iter().all(|s| s.abs() < 0.01));
     }
 
     #[test]
@@ -511,6 +548,5 @@ mod tests {
 
         let cap = sink.finish();
         assert!(!cap.input_silent);
-        assert!(cap.tail_report.is_some());
     }
 }

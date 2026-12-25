@@ -159,7 +159,7 @@ pub fn apply_dash(
     }
     let u = stroke_w_mm.max(0.5);
     let pattern: &[f32] = match dash {
-        DashStyle::Solid => unreachable!(),
+        DashStyle::Solid => return vec![seq],
         DashStyle::Dashed => &[u * 4.5, u * 2.5],
         DashStyle::Dotted => &[u * 1.1, u * 2.2],
         DashStyle::DashDot => &[u * 5.0, u * 2.2, u * 1.1, u * 2.2],
@@ -488,6 +488,26 @@ pub fn outline(shape: &VectorShape) -> Vec<Path> {
             }
             v
         }
+        ShapeKind::Spline => {
+            let curve = spline_curve(pts);
+            if spline_is_closed(pts) {
+                return vec![closed(curve)];
+            }
+            let n = curve.len();
+            let mut v = vec![open(curve.clone())];
+            if n >= 2 {
+                // Aim the arrowheads along the curve's own direction at its ends.
+                let back = 6.min(n - 1);
+                add_end_heads(
+                    &mut v,
+                    curve[back],
+                    curve[0],
+                    curve[n - 1 - back],
+                    curve[n - 1],
+                );
+            }
+            v
+        }
         ShapeKind::Rectangle => vec![closed(rect_pts(pts[0], pts[1]))],
         ShapeKind::CloudedRectangle => vec![closed(cloud_rect_pts(pts[0], pts[1]))],
         ShapeKind::Circle | ShapeKind::Ellipse => {
@@ -644,6 +664,178 @@ pub fn triangulate(poly: &[(f32, f32)]) -> Vec<[usize; 3]> {
     out
 }
 
+/// A spline whose last point sits on its first one.
+pub fn spline_is_closed(pts: &[(f32, f32)]) -> bool {
+    pts.len() >= 4
+        && pts
+            .first()
+            .zip(pts.last())
+            .is_some_and(|(a, b)| (a.0 - b.0).hypot(a.1 - b.1) < 0.05)
+}
+
+/// The smooth curve through every point (centripetal Catmull-Rom: no loops or overshoot between
+/// points that sit close together). A closed spline comes back without its repeated last point.
+pub fn spline_curve(pts: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    let mut knots: Vec<(f32, f32)> = pts.to_vec();
+    knots.dedup_by(|a, b| (a.0 - b.0).hypot(a.1 - b.1) < 1e-3);
+    if knots.len() < 3 {
+        return knots;
+    }
+    let loops = spline_is_closed(&knots);
+    if loops {
+        knots.pop();
+    }
+    let n = knots.len();
+    let at = |i: isize| -> (f32, f32) {
+        if loops {
+            return knots[i.rem_euclid(n as isize) as usize];
+        }
+        // Past an open end, mirror the neighbour so the curve leaves the end point straight.
+        let mirror =
+            |end: (f32, f32), next: (f32, f32)| (2.0 * end.0 - next.0, 2.0 * end.1 - next.1);
+        if i < 0 {
+            mirror(knots[0], knots[1])
+        } else if i as usize >= n {
+            mirror(knots[n - 1], knots[n - 2])
+        } else {
+            knots[i as usize]
+        }
+    };
+    let spans = if loops { n } else { n - 1 };
+    let mut out = Vec::with_capacity(spans * 12 + 1);
+    out.push(knots[0]);
+    for i in 0..spans as isize {
+        let (p0, p1, p2, p3) = (at(i - 1), at(i), at(i + 1), at(i + 2));
+        let knot = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).hypot(a.1 - b.1).sqrt().max(1e-3);
+        let (d1, d2, d3) = (knot(p0, p1), knot(p1, p2), knot(p2, p3));
+        let tangent = |a: f32, b: f32, c: f32, before: f32, after: f32| {
+            ((b - a) / before - (c - a) / (before + after) + (c - b) / after) * d2
+        };
+        let (m1, m2) = (
+            (
+                tangent(p0.0, p1.0, p2.0, d1, d2),
+                tangent(p0.1, p1.1, p2.1, d1, d2),
+            ),
+            (
+                tangent(p1.0, p2.0, p3.0, d2, d3),
+                tangent(p1.1, p2.1, p3.1, d2, d3),
+            ),
+        );
+        let steps = ((d2 * d2 / 1.5) as usize).clamp(6, 48);
+        for s in 1..=steps {
+            let t = s as f32 / steps as f32;
+            let (t2, t3) = (t * t, t * t * t);
+            let blend = |a: f32, b: f32, ma: f32, mb: f32| {
+                (2.0 * t3 - 3.0 * t2 + 1.0) * a
+                    + (t3 - 2.0 * t2 + t) * ma
+                    + (3.0 * t2 - 2.0 * t3) * b
+                    + (t3 - t2) * mb
+            };
+            out.push((blend(p1.0, p2.0, m1.0, m2.0), blend(p1.1, p2.1, m1.1, m2.1)));
+        }
+    }
+    if loops {
+        out.pop();
+    }
+    out
+}
+
+/// The area inside a closed outline that may cross itself (a freehand loop), as trapezoids with
+/// level top and bottom edges: `[top left, top right, bottom right, bottom left]`. Overlapping
+/// parts count once, so a translucent fill stays even.
+pub fn fill_outline(poly: &[(f32, f32)]) -> Vec<[(f32, f32); 4]> {
+    struct Edge {
+        y0: f64,
+        x0: f64,
+        y1: f64,
+        slope: f64,
+        dir: i32,
+    }
+    /// A scribble can cross itself thousands of times; past this the bands follow the corners only.
+    const MAX_CROSSINGS: usize = 600;
+    let n = poly.len();
+    if n < 3 || poly.iter().any(|p| !p.0.is_finite() || !p.1.is_finite()) {
+        return Vec::new();
+    }
+    let mut edges: Vec<Edge> = Vec::with_capacity(n);
+    for i in 0..n {
+        let (a, b) = (poly[i], poly[(i + 1) % n]);
+        if a.1 == b.1 {
+            continue;
+        }
+        let (top, bottom, dir) = if a.1 < b.1 { (a, b, 1) } else { (b, a, -1) };
+        let (y0, y1) = (f64::from(top.1), f64::from(bottom.1));
+        edges.push(Edge {
+            y0,
+            x0: f64::from(top.0),
+            y1,
+            slope: (f64::from(bottom.0) - f64::from(top.0)) / (y1 - y0),
+            dir,
+        });
+    }
+    edges.sort_unstable_by(|a, b| a.y0.total_cmp(&b.y0));
+    let mut ys: Vec<f64> = poly.iter().map(|p| f64::from(p.1)).collect();
+    let corners = ys.len();
+    'pairs: for (i, a) in edges.iter().enumerate() {
+        for b in &edges[i + 1..] {
+            if b.y0 >= a.y1 {
+                break;
+            }
+            let d = a.slope - b.slope;
+            if d.abs() < 1e-12 {
+                continue;
+            }
+            let y = ((b.x0 - b.slope * b.y0) - (a.x0 - a.slope * a.y0)) / d;
+            if y > a.y0.max(b.y0) + 1e-9 && y < a.y1.min(b.y1) - 1e-9 {
+                ys.push(y);
+                if ys.len() - corners > MAX_CROSSINGS {
+                    ys.truncate(corners);
+                    break 'pairs;
+                }
+            }
+        }
+    }
+    ys.sort_unstable_by(f64::total_cmp);
+    ys.dedup_by(|a, b| (*a - *b).abs() < 1e-7);
+
+    let mut out = Vec::new();
+    let mut row: Vec<(f64, usize)> = Vec::new();
+    for band in ys.windows(2) {
+        let (ya, yb) = (band[0], band[1]);
+        let mid = (ya + yb) * 0.5;
+        row.clear();
+        for (i, e) in edges.iter().enumerate() {
+            if e.y0 > mid {
+                break;
+            }
+            if e.y1 > mid {
+                row.push((e.x0 + (mid - e.y0) * e.slope, i));
+            }
+        }
+        row.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+        let x_at = |i: usize, y: f64| (edges[i].x0 + (y - edges[i].y0) * edges[i].slope) as f32;
+        let (mut winding, mut left) = (0, None);
+        for &(_, i) in &row {
+            let was = winding;
+            winding += edges[i].dir;
+            if was == 0 {
+                left = Some(i);
+            } else if winding == 0
+                && let Some(l) = left.take()
+            {
+                let (top, bottom) = (ya as f32, yb as f32);
+                out.push([
+                    (x_at(l, ya), top),
+                    (x_at(i, ya), top),
+                    (x_at(i, yb), bottom),
+                    (x_at(l, yb), bottom),
+                ]);
+            }
+        }
+    }
+    out
+}
+
 // ---- reshaping ---------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -735,7 +927,7 @@ pub fn handles(shape: &VectorShape) -> Vec<Handle> {
                 }
             }
         }
-        ShapeKind::Polyline => {
+        ShapeKind::Polyline | ShapeKind::Spline => {
             for i in 0..p.len() {
                 v(i, &mut out);
             }
@@ -779,7 +971,7 @@ pub fn begin_mid_drag(shape: &mut VectorShape, i: usize) -> Option<HandleRole> {
             shape.points = vec![shape.points[0], m, end];
             Some(HandleRole::Vertex(1))
         }
-        ShapeKind::Polyline if i + 1 < shape.points.len() => {
+        ShapeKind::Polyline | ShapeKind::Spline if i + 1 < shape.points.len() => {
             let m = mid(shape.points[i], shape.points[i + 1]);
             shape.points.insert(i + 1, m);
             Some(HandleRole::Vertex(i + 1))
@@ -1233,511 +1425,4 @@ pub fn recognize_arc(pts: &[(f32, f32)]) -> Option<[(f32, f32); 3]> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn shape(kind: ShapeKind, points: &[(f32, f32)]) -> VectorShape {
-        VectorShape::simple(
-            kind,
-            points.to_vec(),
-            super::super::ink::RgbaColor::rgb(0, 0, 0),
-            None,
-            0.5,
-        )
-    }
-
-    fn bounds(paths: &[Path]) -> ((f32, f32), (f32, f32)) {
-        let all: Vec<_> = paths.iter().flat_map(|p| p.pts.iter()).collect();
-        (
-            (
-                all.iter().map(|p| p.0).fold(f32::MAX, f32::min),
-                all.iter().map(|p| p.1).fold(f32::MAX, f32::min),
-            ),
-            (
-                all.iter().map(|p| p.0).fold(f32::MIN, f32::max),
-                all.iter().map(|p| p.1).fold(f32::MIN, f32::max),
-            ),
-        )
-    }
-
-    #[test]
-    fn every_kind_produces_an_outline_inside_its_control_box() {
-        let cases = [
-            (ShapeKind::Line, vec![(10.0, 10.0), (50.0, 30.0)]),
-            (ShapeKind::Arrow, vec![(10.0, 10.0), (50.0, 30.0)]),
-            (ShapeKind::DoubleArrow, vec![(10.0, 10.0), (50.0, 30.0)]),
-            (ShapeKind::Rectangle, vec![(10.0, 10.0), (50.0, 30.0)]),
-            (ShapeKind::Circle, vec![(10.0, 10.0), (40.0, 40.0)]),
-            (ShapeKind::Ellipse, vec![(10.0, 10.0), (50.0, 30.0)]),
-            (
-                ShapeKind::Triangle,
-                vec![(30.0, 10.0), (50.0, 40.0), (10.0, 40.0)],
-            ),
-            (
-                ShapeKind::Polygon,
-                vec![
-                    (10.0, 10.0),
-                    (40.0, 10.0),
-                    (50.0, 30.0),
-                    (25.0, 45.0),
-                    (5.0, 30.0),
-                ],
-            ),
-            (
-                ShapeKind::Arc,
-                vec![(10.0, 30.0), (30.0, 10.0), (50.0, 30.0)],
-            ),
-            (
-                ShapeKind::SpeechBubble,
-                vec![(10.0, 10.0), (60.0, 35.0), (22.0, 50.0)],
-            ),
-        ];
-        for (kind, pts) in cases {
-            let paths = outline(&shape(kind, &pts));
-            assert!(!paths.is_empty(), "{kind:?} draws something");
-            let ((x0, y0), (x1, y1)) = bounds(&paths);
-            let (lo, hi) = (
-                pts.iter().map(|p| p.0).fold(f32::MAX, f32::min),
-                pts.iter().map(|p| p.0).fold(f32::MIN, f32::max),
-            );
-            assert!(
-                x0 >= lo - 12.0 && x1 <= hi + 12.0,
-                "{kind:?} x range {x0}..{x1}"
-            );
-            assert!(y1 > y0 && x1 > x0, "{kind:?} has extent");
-        }
-        assert!(
-            outline(&shape(ShapeKind::Line, &[(1.0, 1.0)])).is_empty(),
-            "too few points draws nothing"
-        );
-    }
-
-    #[test]
-    fn arrows_have_one_or_two_heads_and_a_shaft() {
-        let n = |k| outline(&shape(k, &[(0.0, 0.0), (40.0, 0.0)])).len();
-        assert_eq!(
-            (
-                n(ShapeKind::Line),
-                n(ShapeKind::Arrow),
-                n(ShapeKind::DoubleArrow)
-            ),
-            (1, 2, 3)
-        );
-        // Both heads of a double arrow point outward: their tips are the endpoints.
-        let d = outline(&shape(ShapeKind::DoubleArrow, &[(0.0, 0.0), (40.0, 0.0)]));
-        assert_eq!(d[1].pts[1], (40.0, 0.0));
-        assert_eq!(d[2].pts[1], (0.0, 0.0));
-    }
-
-    #[test]
-    fn an_arc_passes_through_its_three_points_and_bulges_toward_the_middle_one() {
-        let s = shape(ShapeKind::Arc, &[(0.0, 0.0), (20.0, -10.0), (40.0, 0.0)]);
-        let pts = &outline(&s)[0].pts;
-        assert!((pts[0].0 - 0.0).abs() < 1e-3 && (pts.last().unwrap().0 - 40.0).abs() < 1e-3);
-        let top = pts.iter().map(|p| p.1).fold(f32::MAX, f32::min);
-        assert!(
-            (top - -10.0).abs() < 0.2,
-            "the highest point reaches the middle handle: {top}"
-        );
-        // The other way round bulges the other way.
-        let down = &outline(&shape(
-            ShapeKind::Arc,
-            &[(0.0, 0.0), (20.0, 10.0), (40.0, 0.0)],
-        ))[0]
-            .pts;
-        assert!(down.iter().map(|p| p.1).fold(f32::MIN, f32::max) > 9.8);
-        // Collinear points degrade to a straight segment instead of NaNs.
-        let flat = &outline(&shape(
-            ShapeKind::Arc,
-            &[(0.0, 0.0), (20.0, 0.0), (40.0, 0.0)],
-        ))[0]
-            .pts;
-        assert!(flat.iter().all(|p| p.0.is_finite() && p.1.is_finite()));
-    }
-
-    #[test]
-    fn circle_through_three_points_is_exact() {
-        let ((cx, cy), r) = circle_through((10.0, 0.0), (0.0, 10.0), (-10.0, 0.0)).unwrap();
-        assert!(cx.abs() < 1e-4 && cy.abs() < 1e-4 && (r - 10.0).abs() < 1e-4);
-        assert!(circle_through((0.0, 0.0), (1.0, 1.0), (2.0, 2.0)).is_none());
-    }
-
-    #[test]
-    fn triangulation_covers_a_concave_outline_exactly() {
-        // An L shape (concave) has area 3 and needs 4 triangles.
-        let l = [
-            (0.0, 0.0),
-            (2.0, 0.0),
-            (2.0, 1.0),
-            (1.0, 1.0),
-            (1.0, 2.0),
-            (0.0, 2.0),
-        ];
-        let tris = triangulate(&l);
-        assert_eq!(tris.len(), 4);
-        let area: f32 = tris
-            .iter()
-            .map(|t| {
-                let (a, b, c) = (l[t[0]], l[t[1]], l[t[2]]);
-                ((b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)).abs() * 0.5
-            })
-            .sum();
-        assert!((area - 3.0).abs() < 1e-4, "{area}");
-        // Either winding works, and the speech bubble (concave at the tail) fills fully.
-        let rev: Vec<_> = l.iter().rev().copied().collect();
-        assert_eq!(triangulate(&rev).len(), 4);
-        let bubble = &outline(&shape(
-            ShapeKind::SpeechBubble,
-            &[(0.0, 0.0), (40.0, 20.0), (10.0, 32.0)],
-        ))[0]
-            .pts;
-        assert_eq!(triangulate(bubble).len(), bubble.len() - 2);
-        assert!(triangulate(&[(0.0, 0.0), (1.0, 1.0)]).is_empty());
-        let collinear = triangulate(&[(0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0)]);
-        let _ = collinear; // must terminate
-    }
-
-    #[test]
-    fn pulling_a_lines_midpoint_curves_it_and_a_polygons_adds_a_vertex() {
-        let mut line = shape(ShapeKind::Line, &[(0.0, 0.0), (40.0, 0.0)]);
-        let hs = handles(&line);
-        assert_eq!(hs.len(), 3);
-        let HandleRole::Mid(i) = hs[2].role else {
-            panic!()
-        };
-        let role = begin_mid_drag(&mut line, i).unwrap();
-        drag_handle(
-            &mut line,
-            Handle {
-                pos: (20.0, 0.0),
-                role,
-            },
-            (20.0, -8.0),
-            false,
-        );
-        assert_eq!(line.kind, ShapeKind::Arc);
-        assert_eq!(line.points[1], (20.0, -8.0));
-        assert_eq!(
-            (line.points[0], line.points[2]),
-            ((0.0, 0.0), (40.0, 0.0)),
-            "the ends stay put"
-        );
-
-        let mut tri = shape(ShapeKind::Triangle, &[(0.0, 0.0), (10.0, 0.0), (5.0, 8.0)]);
-        let role = begin_mid_drag(&mut tri, 0).unwrap();
-        assert_eq!(tri.points.len(), 4);
-        assert_eq!(tri.kind, ShapeKind::Polygon);
-        drag_handle(
-            &mut tri,
-            Handle {
-                pos: (5.0, 0.0),
-                role,
-            },
-            (5.0, -4.0),
-            false,
-        );
-        assert_eq!(tri.points[1], (5.0, -4.0));
-        assert!(
-            begin_mid_drag(
-                &mut shape(ShapeKind::Rectangle, &[(0.0, 0.0), (1.0, 1.0)]),
-                0
-            )
-            .is_none()
-        );
-    }
-
-    #[test]
-    fn dragging_a_box_corner_resizes_and_a_locked_drag_keeps_proportions() {
-        let mut r = shape(ShapeKind::Rectangle, &[(0.0, 0.0), (40.0, 20.0)]);
-        let br = handles(&r)
-            .into_iter()
-            .find(|h| h.pos == (40.0, 20.0))
-            .unwrap();
-        drag_handle(&mut r, br, (60.0, 20.0), false);
-        assert_eq!(r.points, vec![(0.0, 0.0), (60.0, 20.0)]);
-        let mut r = shape(ShapeKind::Rectangle, &[(0.0, 0.0), (40.0, 20.0)]);
-        drag_handle(&mut r, br, (80.0, 22.0), true);
-        let (w, h) = (r.points[1].0 - r.points[0].0, r.points[1].1 - r.points[0].1);
-        assert!((w / h - 2.0).abs() < 1e-3, "aspect kept: {w}x{h}");
-        // An edge midpoint moves one edge only.
-        let mut r = shape(ShapeKind::Rectangle, &[(0.0, 0.0), (40.0, 20.0)]);
-        let right = handles(&r)
-            .into_iter()
-            .find(|h| h.pos == (40.0, 10.0))
-            .unwrap();
-        drag_handle(&mut r, right, (55.0, 99.0), false);
-        assert_eq!(r.points, vec![(0.0, 0.0), (55.0, 20.0)]);
-        // A box cannot be dragged inside out.
-        let edge = handles(&r)
-            .into_iter()
-            .find(|h| h.pos == (55.0, 10.0))
-            .unwrap();
-        drag_handle(&mut r, edge, (-30.0, 0.0), false);
-        assert!(r.points[1].0 > r.points[0].0);
-        // Circles stay round when a corner is dragged.
-        let mut c = shape(ShapeKind::Circle, &[(0.0, 0.0), (20.0, 20.0)]);
-        let corner = handles(&c)
-            .into_iter()
-            .find(|h| h.pos == (20.0, 20.0))
-            .unwrap();
-        drag_handle(&mut c, corner, (50.0, 30.0), false);
-        let (w, h) = (c.points[1].0 - c.points[0].0, c.points[1].1 - c.points[0].1);
-        assert!((w - h).abs() < 1e-3);
-    }
-
-    #[test]
-    fn a_drag_keeps_hold_of_its_handle_as_the_shape_changes_under_it() {
-        // Dragging a box corner over many frames: each frame the corner has moved, but the drag
-        // still holds the same one.
-        let mut r = shape(ShapeKind::Rectangle, &[(0.0, 0.0), (40.0, 20.0)]);
-        let k = handles(&r)
-            .iter()
-            .position(|h| h.pos == (40.0, 20.0))
-            .unwrap();
-        let t = begin_drag(&mut r, k).unwrap();
-        for step in 1..=5 {
-            apply_drag(
-                &mut r,
-                t,
-                (40.0 + step as f32 * 5.0, 20.0 + step as f32 * 2.0),
-                false,
-            );
-        }
-        assert_eq!(r.points, vec![(0.0, 0.0), (65.0, 30.0)]);
-        // A line's midpoint turns into a curve and the same drag keeps pulling it.
-        let mut l = shape(ShapeKind::Line, &[(0.0, 0.0), (40.0, 0.0)]);
-        let mid_k = handles(&l)
-            .iter()
-            .position(|h| matches!(h.role, HandleRole::Mid(_)))
-            .unwrap();
-        let t = begin_drag(&mut l, mid_k).unwrap();
-        assert_eq!(l.kind, ShapeKind::Arc);
-        apply_drag(&mut l, t, (20.0, -5.0), false);
-        apply_drag(&mut l, t, (20.0, -12.0), false);
-        assert_eq!(l.points[1], (20.0, -12.0));
-        // Polygons gain exactly one vertex however many frames the drag lasts.
-        let mut p = shape(ShapeKind::Polygon, &[(0.0, 0.0), (10.0, 0.0), (5.0, 8.0)]);
-        let mid_k = handles(&p)
-            .iter()
-            .position(|h| h.role == HandleRole::Mid(1))
-            .unwrap();
-        let t = begin_drag(&mut p, mid_k).unwrap();
-        for y in [2.0, 4.0, 6.0] {
-            apply_drag(&mut p, t, (9.0, y), false);
-        }
-        assert_eq!(p.points.len(), 4);
-        assert_eq!(p.points[2], (9.0, 6.0));
-        // Nothing to drag at a bad index.
-        assert!(begin_drag(&mut p, 99).is_none());
-    }
-
-    #[test]
-    fn shift_snaps_line_ends_to_fifteen_degrees_and_keeps_box_proportions() {
-        let mut l = shape(ShapeKind::Line, &[(0.0, 0.0), (30.0, 0.0)]);
-        let t = begin_drag(&mut l, 1).unwrap();
-        apply_drag(&mut l, t, (30.0, 9.0), true); // about 16.7 degrees
-        let (dx, dy) = (l.points[1].0, l.points[1].1);
-        assert!(
-            ((dy.atan2(dx)).to_degrees() - 15.0).abs() < 0.01,
-            "{dx},{dy}"
-        );
-        assert!(
-            (dx.hypot(dy) - 30.0_f32.hypot(9.0)).abs() < 0.01,
-            "length is kept"
-        );
-        // Dragging the start end snaps around the fixed far end.
-        let mut l = shape(ShapeKind::Arrow, &[(0.0, 0.0), (30.0, 0.0)]);
-        let t = begin_drag(&mut l, 0).unwrap();
-        apply_drag(&mut l, t, (-20.0, 1.0), true);
-        assert!((l.points[0].1).abs() < 0.01, "snapped back to horizontal");
-        // Boxes: shift keeps the aspect ratio.
-        let mut b = shape(ShapeKind::Ellipse, &[(0.0, 0.0), (40.0, 20.0)]);
-        let k = handles(&b)
-            .iter()
-            .position(|h| h.pos == (40.0, 20.0))
-            .unwrap();
-        let t = begin_drag(&mut b, k).unwrap();
-        apply_drag(&mut b, t, (100.0, 25.0), true);
-        let (w, h) = (b.points[1].0 - b.points[0].0, b.points[1].1 - b.points[0].1);
-        assert!((w / h - 2.0).abs() < 1e-3);
-    }
-
-    #[test]
-    fn angles_snap_to_the_chosen_step() {
-        let deg = |d: f32| d.to_radians();
-        assert!((snap_angle(deg(14.0), 15.0, true) - deg(15.0)).abs() < 1e-5);
-        assert!((snap_angle(deg(41.0), 45.0, true) - deg(45.0)).abs() < 1e-5);
-        assert!((snap_angle(deg(100.0), 90.0, true) - deg(90.0)).abs() < 1e-5);
-        assert_eq!(snap_angle(deg(33.0), 15.0, false), deg(33.0));
-        assert!((snap_angle(deg(-44.0), 45.0, true) - deg(-45.0)).abs() < 1e-5);
-    }
-
-    fn polygon(n: usize, r: f32, start_deg: f32, jitter: f32) -> Vec<(f32, f32)> {
-        (0..n)
-            .map(|i| {
-                let a = (start_deg + 360.0 * i as f32 / n as f32).to_radians();
-                let j = 1.0 + jitter * (((i * 7 + 3) % 5) as f32 - 2.0) / 2.0;
-                (50.0 + r * j * a.cos(), 50.0 + r * j * a.sin())
-            })
-            .collect()
-    }
-
-    #[test]
-    fn wobbly_pentagons_and_hexagons_become_regular_and_upright() {
-        for n in [5usize, 6] {
-            let drawn = polygon(n, 20.0, -80.0, 0.18);
-            let reg = regularize_polygon(&drawn).unwrap_or_else(|| panic!("{n}-gon accepted"));
-            assert_eq!(reg.len(), n);
-            let (cx, cy) = (
-                reg.iter().map(|p| p.0).sum::<f32>() / n as f32,
-                reg.iter().map(|p| p.1).sum::<f32>() / n as f32,
-            );
-            assert!(
-                (cx - 50.0).abs() < 3.0 && (cy - 50.0).abs() < 3.0,
-                "stays where it was drawn"
-            );
-            let r0 = (reg[0].0 - cx).hypot(reg[0].1 - cy);
-            for p in &reg {
-                assert!(
-                    ((p.0 - cx).hypot(p.1 - cy) - r0).abs() < 0.05,
-                    "equal radii"
-                );
-            }
-            // Within 12 degrees of upright snaps to exactly upright.
-            assert!(
-                (reg[0].0 - cx).abs() < 0.05 && reg[0].1 < cy,
-                "{n}-gon points up: {:?}",
-                reg[0]
-            );
-        }
-    }
-
-    #[test]
-    fn lopsided_polygons_are_left_alone() {
-        // Four vertices on one side and one far away: not a regular pentagon.
-        let uneven = [
-            (0.0, 0.0),
-            (10.0, 0.0),
-            (20.0, 0.0),
-            (30.0, 2.0),
-            (15.0, 40.0),
-        ];
-        assert!(regularize_polygon(&uneven).is_none());
-        assert!(
-            regularize_polygon(&polygon(4, 20.0, 0.0, 0.0)).is_none(),
-            "only 5 to 8 sided"
-        );
-        assert!(
-            regularize_polygon(&polygon(5, 0.2, 0.0, 0.0)).is_none(),
-            "tiny shapes are left alone"
-        );
-    }
-
-    #[test]
-    fn clean_arcs_are_recognised_with_their_sweep_and_straight_or_circular_strokes_are_not() {
-        let arc: Vec<(f32, f32)> = (0..30)
-            .map(|i| {
-                let t = (200.0 + 120.0 * i as f32 / 29.0).to_radians();
-                (30.0 + 25.0 * t.cos(), 40.0 + 25.0 * t.sin())
-            })
-            .collect();
-        let [a, m, c] = recognize_arc(&arc).expect("a 120 degree arc");
-        assert!(
-            (a.0 - arc[0].0).hypot(a.1 - arc[0].1) < 0.3
-                && (c.0 - arc[29].0).hypot(c.1 - arc[29].1) < 0.3
-        );
-        // The middle point lies on the circle halfway round.
-        let mid_t = (260.0_f32).to_radians();
-        assert!((m.0 - (30.0 + 25.0 * mid_t.cos())).hypot(m.1 - (40.0 + 25.0 * mid_t.sin())) < 0.5);
-        // A near-straight stroke has too small a sweep; a full circle too large.
-        let straight: Vec<(f32, f32)> = (0..20)
-            .map(|i| (i as f32 * 2.0, (i as f32 * 0.01)))
-            .collect();
-        assert!(recognize_arc(&straight).is_none());
-        let full: Vec<(f32, f32)> = (0..40)
-            .map(|i| {
-                let t = (i as f32 * 9.0).to_radians();
-                (30.0 + 20.0 * t.cos(), 30.0 + 20.0 * t.sin())
-            })
-            .collect();
-        assert!(recognize_arc(&full).is_none());
-        // A wobbly stroke is not an arc.
-        let wobble: Vec<(f32, f32)> = (0..30)
-            .map(|i| (i as f32 * 2.0, if i % 2 == 0 { 0.0 } else { 6.0 }))
-            .collect();
-        assert!(recognize_arc(&wobble).is_none());
-    }
-
-    #[test]
-    fn a_stroke_is_fitted_with_the_right_number_of_sides_whatever_corner_detection_says() {
-        let trace = |poly: &[(f32, f32)], wobble: f32| -> Vec<(f32, f32)> {
-            let mut out = Vec::new();
-            for i in 0..poly.len() {
-                let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
-                for k in 0..16 {
-                    let t = k as f32 / 16.0;
-                    let w = wobble * ((i * 16 + k) as f32 * 1.9).sin();
-                    out.push((a.0 + (b.0 - a.0) * t + w, a.1 + (b.1 - a.1) * t - w));
-                }
-            }
-            out.push(poly[0]);
-            out
-        };
-        for n in [5usize, 6, 7, 8] {
-            let ideal: Vec<(f32, f32)> = (0..n)
-                .map(|i| {
-                    let a = (-80.0 + 360.0 * i as f32 / n as f32).to_radians();
-                    (60.0 + 25.0 * a.cos(), 60.0 + 25.0 * a.sin())
-                })
-                .collect();
-            let fit = fit_regular_polygon(&trace(&ideal, 0.4))
-                .unwrap_or_else(|| panic!("{n}-gon accepted"));
-            assert_eq!(fit.len(), n, "{n} sides");
-            let (cx, cy) = (
-                fit.iter().map(|p| p.0).sum::<f32>() / n as f32,
-                fit.iter().map(|p| p.1).sum::<f32>() / n as f32,
-            );
-            assert!(
-                (cx - 60.0).abs() < 1.5 && (cy - 60.0).abs() < 1.5,
-                "centred where drawn: {cx},{cy}"
-            );
-        }
-        // Circles, squares and triangles are not 5-8-gons.
-        let circle: Vec<(f32, f32)> = (0..=60)
-            .map(|i| {
-                let t = (i as f32 * 6.0).to_radians();
-                (60.0 + 25.0 * t.cos(), 60.0 + 25.0 * t.sin())
-            })
-            .collect();
-        assert!(fit_regular_polygon(&circle).is_none());
-        assert!(
-            fit_regular_polygon(&trace(
-                &[(10.0, 10.0), (70.0, 10.0), (70.0, 60.0), (10.0, 60.0)],
-                0.3
-            ))
-            .is_none()
-        );
-        assert!(
-            fit_regular_polygon(&trace(&[(40.0, 10.0), (75.0, 60.0), (5.0, 60.0)], 0.3)).is_none()
-        );
-        assert!(fit_regular_polygon(&[(0.0, 0.0), (1.0, 1.0)]).is_none());
-    }
-
-    #[test]
-    fn circle_fit_recovers_centre_and_radius() {
-        let pts: Vec<(f32, f32)> = (0..24)
-            .map(|i| {
-                let t = (i as f32 * 15.0).to_radians();
-                (12.0 + 7.0 * t.cos(), -3.0 + 7.0 * t.sin())
-            })
-            .collect();
-        let ((cx, cy), r, rms) = fit_circle(&pts).unwrap();
-        assert!(
-            (cx - 12.0).abs() < 1e-2
-                && (cy + 3.0).abs() < 1e-2
-                && (r - 7.0).abs() < 1e-2
-                && rms < 1e-2
-        );
-        assert!(fit_circle(&[(0.0, 0.0), (1.0, 1.0)]).is_none());
-    }
-}
+mod tests;

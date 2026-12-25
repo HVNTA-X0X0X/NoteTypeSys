@@ -22,7 +22,7 @@ use super::widgets;
 type ZipExportRx = Arc<Mutex<mpsc::Receiver<String>>>;
 
 fn zip_export_rx_id() -> egui::Id {
-    egui::Id::new("notesys_folder_zip_export_rx")
+    egui::Id::unique("notesys_folder_zip_export_rx")
 }
 
 /// Poll off-thread recursive folder ZIP export and show completion notification without blocking UI.
@@ -89,11 +89,11 @@ enum FinderSelection {
 }
 
 fn edit_folder_modal_id() -> egui::Id {
-    egui::Id::new("notesys_edit_folder_modal")
+    egui::Id::unique("notesys_edit_folder_modal")
 }
 
 fn move_folder_modal_id() -> egui::Id {
-    egui::Id::new("notesys_move_folder_modal")
+    egui::Id::unique("notesys_move_folder_modal")
 }
 
 pub(super) fn open_edit_folder_modal(ctx: &egui::Context, folder: &Folder) {
@@ -267,10 +267,10 @@ pub(super) fn show_edit_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) 
                 super::folder_3d_peek::paint_static_folder(ui.painter(), rect, st.color, 0.25);
                 ui.add_space(8.0);
                 let te = ui.add(
-                    egui::TextEdit::singleline(&mut st.name)
+                    crate::ui::theme::line_edit(&mut st.name)
                         .hint_text("Folder name")
                         .desired_width(260.0)
-                        .horizontal_align(Align::Center),
+                        .align(egui::Align2::CENTER_CENTER),
                 );
                 if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                     submit_enter = true;
@@ -352,7 +352,7 @@ pub(super) fn show_move_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) 
         })
         .map(|f| (f.id, folder_display_path(&app.library.folders, f.id)))
         .collect();
-    destinations.sort_by_key(|a| a.1.to_lowercase());
+    destinations.sort_by_cached_key(|a| a.1.to_lowercase());
 
     let out = super::widgets::sheet(
         ctx,
@@ -469,7 +469,7 @@ pub(super) fn export_folder_to_zip(
         let msg = (|| -> Result<String, String> {
             let file = std::fs::File::create(&save_path)
                 .map_err(|e| format!("Could not create ZIP: {e}"))?;
-            let mut zip_w = zip::ZipWriter::new(file);
+            let mut zip_w = zip::ZipWriter::new(std::io::BufWriter::with_capacity(64 * 1024, file));
             let opts = zip::write::SimpleFileOptions::default()
                 .compression_method(zip::CompressionMethod::Deflated);
 
@@ -549,9 +549,12 @@ pub(super) fn export_folder_to_zip(
                     ));
                 }
             }
-            zip_w
+            let mut buf_w = zip_w
                 .finish()
                 .map_err(|e| format!("ZIP export failed: {e}"))?;
+            buf_w
+                .flush()
+                .map_err(|e| format!("ZIP flush failed: {e}"))?;
             if skipped > 0 {
                 Ok(format!(
                     "Exported {exported} {ext_tag} file(s) to ZIP ({skipped} skipped)"
@@ -575,7 +578,7 @@ pub(super) fn export_folder_to_zip(
 /// Faithful Apple macOS Finder Miller-Columns browser + right-hand Preview/Inspector pane.
 pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, height: f32) {
     let ws = app.library.active_workspace.clone();
-    let sel_id = egui::Id::new("library_finder_selection");
+    let sel_id = egui::Id::unique("library_finder_selection");
     let mut selection = ui
         .ctx()
         .data(|d| d.get_temp::<Option<FinderSelection>>(sel_id))
@@ -638,7 +641,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                 .filter(|f| f.workspace == ws && !f.trashed && f.parent_id == *parent_opt)
                                                 .cloned()
                                                 .collect();
-                                            v.sort_by_key(|a| a.name.to_lowercase());
+                                            v.sort_by_cached_key(|a| a.name.to_lowercase());
                                             v
                                         };
                                         let col_nbs: Vec<NotebookMeta> = {
@@ -649,7 +652,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                 .filter(|n| n.workspace == ws && !n.trashed && n.folder_id == *parent_opt)
                                                 .cloned()
                                                 .collect();
-                                            v.sort_by_key(|a| a.title.to_lowercase());
+                                            v.sort_by_cached_key(|a| a.title.to_lowercase());
                                             v
                                         };
 
@@ -726,23 +729,23 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             widgets::clean_context_menu(&resp, ("finder_f_ctx", f.id), |ui| {
                                                                 if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
                                                                     open_edit_folder_modal(ui.ctx(), f);
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
                                                                     open_move_folder_modal(ui.ctx(), f);
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if f.parent_id.is_some() && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked() {
                                                                     move_out_folder = Some(f.id);
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
                                                                     export_req = Some((f.id, false));
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
                                                                     export_req = Some((f.id, true));
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                             });
                                                         }
@@ -788,15 +791,15 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             widgets::clean_context_menu(&resp, ("finder_nb_ctx", nb.id), |ui| {
                                                                 if crate::ui::icons::row_for(ui, "Open").clicked() {
                                                                     open_nb = Some(nb.id);
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if crate::ui::icons::row_for(ui, "Move to Folder…").clicked() {
                                                                     app.library_ui.move_target = Some((nb.id, nb.folder_id));
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                                 if nb.folder_id.is_some() && crate::ui::icons::row_for(ui, "Move Out of Folder").clicked() {
                                                                     move_out_nb = Some(nb.id);
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
                                                             });
                                                         }
@@ -909,7 +912,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
     if let Some(FinderSelection::Notebook(nid)) = selection
         && !super::quicklook_view::is_open(ui.ctx())
         && ui.input(|i| i.key_pressed(egui::Key::Space))
-        && !ui.ctx().wants_keyboard_input()
+        && !ui.ctx().egui_wants_keyboard_input()
     {
         toggle_quick_look(ui.ctx(), app, nid);
     }
@@ -939,7 +942,7 @@ pub(super) fn show_finder_path_bar(
     nb_count: usize,
 ) {
     let chain = folder_chain(&app.library.folders, app.library_ui.current_folder_id);
-    ui.add_space(4.0);
+    ui.add_space(2.0);
     Frame::new()
         .fill(Color32::TRANSPARENT)
         .stroke(Stroke::NONE)
@@ -965,7 +968,7 @@ pub(super) fn show_finder_path_bar(
                     app.library_ui.current_folder_id = None;
                     ui.ctx().data_mut(|d| {
                         d.insert_temp(
-                            egui::Id::new("library_finder_selection"),
+                            egui::Id::unique("library_finder_selection"),
                             Option::<FinderSelection>::None,
                         )
                     });
@@ -994,7 +997,7 @@ pub(super) fn show_finder_path_bar(
                         app.library_ui.current_folder_id = Some(*fid);
                         ui.ctx().data_mut(|d| {
                             d.insert_temp(
-                                egui::Id::new("library_finder_selection"),
+                                egui::Id::unique("library_finder_selection"),
                                 Some(FinderSelection::Folder(*fid)),
                             )
                         });

@@ -24,8 +24,6 @@ pub struct CapturedFrame {
 pub enum WebcamError {
     NoDevice,
     CaptureFailed(String),
-    #[cfg(not(windows))]
-    UnsupportedPlatform,
 }
 
 impl std::fmt::Display for WebcamError {
@@ -33,16 +31,11 @@ impl std::fmt::Display for WebcamError {
         match self {
             WebcamError::NoDevice => write!(f, "No webcam device detected"),
             WebcamError::CaptureFailed(msg) => write!(f, "Camera capture failed: {msg}"),
-            #[cfg(not(windows))]
-            WebcamError::UnsupportedPlatform => {
-                write!(f, "Camera capture is only implemented on Windows")
-            }
         }
     }
 }
 
 /// Enumerate attached Windows camera drivers (VFW capture drivers, dynamic `avicap32.dll` load).
-#[cfg(windows)]
 pub fn list_cameras() -> Vec<CameraDevice> {
     type CapGetDriverDescFn = unsafe extern "system" fn(u32, *mut u16, i32, *mut u16, i32) -> i32;
     unsafe extern "system" {
@@ -107,11 +100,6 @@ pub fn list_cameras() -> Vec<CameraDevice> {
     out
 }
 
-#[cfg(not(windows))]
-pub fn list_cameras() -> Vec<CameraDevice> {
-    Vec::new()
-}
-
 /// Capture one still frame from the selected webcam index as PNG bytes.
 pub fn capture_still_png(device_index: u32) -> Result<CapturedFrame, WebcamError> {
     let devices = list_cameras();
@@ -130,21 +118,12 @@ fn capture_still_with_devices(
         .find(|d| d.index == device_index)
         .unwrap_or(&devices[0]);
 
-    #[cfg(windows)]
-    {
-        if let Some(frame) = try_native_vfw_capture(dev.index, &dev.name) {
-            return Ok(frame);
-        }
-        capture_via_winrt_powershell(&dev.name)
+    if let Some(frame) = try_native_vfw_capture(dev.index, &dev.name) {
+        return Ok(frame);
     }
-    #[cfg(not(windows))]
-    {
-        let _ = dev;
-        Err(WebcamError::UnsupportedPlatform)
-    }
+    capture_via_winrt_powershell(&dev.name)
 }
 
-#[cfg(windows)]
 fn capture_via_winrt_powershell(device_name: &str) -> Result<CapturedFrame, WebcamError> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -233,22 +212,8 @@ pub fn crop_png_by_uv(png_bytes: &[u8], crop_uv: [f32; 4]) -> Result<(Vec<u8>, u
     Ok((out, cw, ch))
 }
 
-/// Non-blocking webcam capture worker handle so calling camera capture never freezes the UI thread.
-pub fn capture_photo_async(
-    device_index: u32,
-) -> std::sync::mpsc::Receiver<Result<CapturedFrame, WebcamError>> {
-    let (tx, rx) = std::sync::mpsc::channel();
-    let _ = std::thread::Builder::new()
-        .name("notesys-webcam".into())
-        .spawn(move || {
-            let _ = tx.send(capture_still_png(device_index));
-        });
-    rx
-}
-
 /// Native Win32 VFW (`avicap32.dll`) zero-PowerShell single-frame grab attempt; returns `None` if
 /// the driver is UVC/WinRT-only so caller can cleanly fall back without stalling the UI thread.
-#[cfg(windows)]
 fn try_native_vfw_capture(device_index: u32, device_name: &str) -> Option<CapturedFrame> {
     use std::os::windows::ffi::OsStrExt;
     type CapCreateCaptureWindowW =

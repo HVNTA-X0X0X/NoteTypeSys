@@ -1,13 +1,9 @@
-use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Response, Sense, Ui, Vec2};
+use egui::{Color32, Painter, Pos2, Rect, Response, Sense, Ui, Vec2};
 
 use super::motion;
 use super::theme::*;
 
 /// Crisp custom-drawn vector icon kinds so Windows never falls back to missing emoji glyphs.
-/// Unified stroke weight matched to UI body & heading weight.
-#[allow(dead_code)]
-pub const ICON_STROKE_WIDTH: f32 = 1.65;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IconKind {
     Home,
@@ -133,6 +129,131 @@ pub enum IconKind {
 }
 
 impl IconKind {
+    /// The name of its drawing in `assets/icons`.
+    pub const fn slug(self) -> &'static str {
+        use IconKind as I;
+        match self {
+            I::Home => "home",
+            I::Sidebar => "sidebar",
+            I::Search => "search",
+            I::Sparkles => "sparkles",
+            I::Undo => "undo",
+            I::Redo => "redo",
+            I::Lasso => "lasso",
+            I::Pen => "pen",
+            I::FountainNib => "fountain-nib",
+            I::BallpointNib => "ballpoint-nib",
+            I::BrushNib => "brush-nib",
+            I::PencilNib => "pencil-nib",
+            I::Highlighter => "highlighter",
+            I::Eraser => "eraser",
+            I::Tape => "tape",
+            I::Accessories => "accessories",
+            I::Shapes => "shapes",
+            I::TextBox => "text-box",
+            I::Elements => "elements",
+            I::StickyNote => "sticky-note",
+            I::Image => "image",
+            I::Laser => "laser",
+            I::Ruler => "ruler",
+            I::Mic => "mic",
+            I::ZoomBox => "zoom-box",
+            I::AddPage => "add-page",
+            I::Export => "export",
+            I::MoreDots => "more-dots",
+            I::Present => "present",
+            I::SplitView => "split-view",
+            I::Folder => "folder",
+            I::Star => "star",
+            I::StarFilled => "star-filled",
+            I::Trash => "trash",
+            I::Flashcards => "flashcards",
+            I::Gear => "gear",
+            I::Grid => "grid",
+            I::List => "list",
+            I::Close => "close",
+            I::Plus => "plus",
+            I::Bookmark => "bookmark",
+            I::BookmarkFilled => "bookmark-filled",
+            I::ChevronLeft => "chevron-left",
+            I::ChevronRight => "chevron-right",
+            I::ChevronUp => "chevron-up",
+            I::ChevronDown => "chevron-down",
+            I::Minus => "minus",
+            I::Check => "check",
+            I::Stop => "stop",
+            I::Record => "record",
+            I::Play => "play",
+            I::Pause => "pause",
+            I::Copy => "copy",
+            I::Paste => "paste",
+            I::Rotate => "rotate",
+            I::Hand => "hand",
+            I::Swap => "swap",
+            I::Palette => "palette",
+            I::FinelinerNib => "fineliner-nib",
+            I::CalligraphyNib => "calligraphy-nib",
+            I::ProcreateNib => "procreate-nib",
+            I::Sun => "sun",
+            I::Moon => "moon",
+            I::Cut => "cut",
+            I::ScaleUp => "scale-up",
+            I::ScaleDown => "scale-down",
+            I::Table => "table",
+            I::AlignGuides => "align-guides",
+            I::AlignLeft => "align-left",
+            I::AlignCenter => "align-center",
+            I::AlignRight => "align-right",
+            I::AlignJustify => "align-justify",
+            I::IndentIn => "indent-in",
+            I::IndentOut => "indent-out",
+            I::NumberList => "number-list",
+            I::CheckList => "check-list",
+            I::Duplicate => "duplicate",
+            I::FrontLayer => "front-layer",
+            I::BackLayer => "back-layer",
+            I::Footnote => "footnote",
+            I::HeaderFooter => "header-footer",
+            I::Radial => "radial",
+            I::Diamond => "diamond",
+            I::Connector => "connector",
+            I::Calendar => "calendar",
+            I::Clock => "clock",
+            I::ReadOnly => "read-only",
+            I::Filter => "filter",
+            I::Bell => "bell",
+            I::Print => "print",
+            I::People => "people",
+            I::Mirror => "mirror",
+            I::Cloud => "cloud",
+            I::Page => "page",
+            I::Camera => "camera",
+            I::Import => "import",
+            I::Speaker => "speaker",
+            I::Translate => "translate",
+            I::Airplane => "airplane",
+            I::Rocket => "rocket",
+            I::SparkleWand => "sparkle-wand",
+            I::Coffee => "coffee",
+            I::Compass => "compass",
+            I::Globe => "globe",
+            I::GraphNetwork => "graph-network",
+            I::DatabaseGrid => "database-grid",
+            I::InfiniteCanvas => "infinite-canvas",
+            I::Terminal => "terminal",
+            I::Lightbulb => "lightbulb",
+            I::Flame => "flame",
+            I::MusicNote => "music-note",
+            I::Headphones => "headphones",
+            I::PaletteFun => "palette-fun",
+            I::Ticket => "ticket",
+            I::Seat => "seat",
+            I::Trophy => "trophy",
+            I::Magnet => "magnet",
+            I::Rainbow => "rainbow",
+        }
+    }
+
     /// Every icon, for the gallery and the drawing smoke test.
     pub const ALL: &'static [IconKind] = {
         use IconKind::*;
@@ -313,7 +434,9 @@ fn icon_button(
             motion::EASE_OUT,
         );
         let painter = ui.painter();
-        let r = CornerRadius::same(look.radius);
+        // A focus ring lies around the shape that is really there.
+        let radius = f32::from(look.radius).min(size * 0.5);
+        let r = radius;
         if hov > 0.01 && act < 0.99 {
             painter.rect_filled(rect, r, look.hover_fill.gamma_multiply(hov * (1.0 - act)));
         }
@@ -323,18 +446,10 @@ fn icon_button(
         if prs > 0.01 {
             painter.rect_filled(rect, r, Color32::from_black_alpha((38.0 * prs) as u8));
         }
-        if act > 0.5 {
-            super::theme::top_highlight(
-                painter,
-                rect,
-                f32::from(look.radius),
-                if is_dark() { 26 } else { 110 },
-            );
-        }
-        if resp.has_focus() {
+        if focus_shown(&resp) {
             painter.rect_stroke(
                 rect.expand(1.5),
-                f32::from(look.radius) + 1.5,
+                radius + 1.5,
                 egui::Stroke::new(
                     2.0_f32,
                     token_color(design_palette().focus_ring).gamma_multiply(0.85),
@@ -351,7 +466,7 @@ fn icon_button(
         }
         let pop = match ctx.data(|d| d.get_temp::<f64>(pop_key)) {
             Some(t0) if !motion::reduced(&ctx) && (now - t0) < 0.30 => {
-                ctx.request_repaint();
+                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                 0.93 + 0.07 * super::widgets::spring_curve((now - t0) as f32, 0.24, 0.88)
             }
             _ => 1.0,
@@ -361,16 +476,17 @@ fn icon_button(
         let icon_rect =
             Rect::from_center_size(rect.center(), (rect.shrink(size * 0.22)).size() * scale);
         // The selected tool's glyph is drawn heavier, as GoodNotes does.
-        let w = if act > 0.5 {
-            super::svg_icons::active_weight()
+        let weight = if act > 0.5 {
+            super::svg_icons::ACTIVE_WEIGHT
         } else {
-            super::svg_icons::default_weight()
+            100
         };
-        super::svg_icons::with_weight(w, || paint_icon(painter, icon_rect, icon, fg));
+        if resp.clicked() {
+            super::live_icons::tap(&ctx, id, icon.slug());
+        }
+        super::live_icons::paint_weighted(ui, id, icon_rect, icon.slug(), fg, weight);
     }
-    resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), tooltip)
-    });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tooltip));
     crate::demo::target(tooltip, resp.rect);
     resp
 }
@@ -404,7 +520,9 @@ fn toolbar_icon(
     size: f32,
     dock: bool,
 ) -> Response {
-    let light = !dock && toolbar_is_light();
+    let light = toolbar_is_light();
+    // On glass every tool looks the same, whichever bar it is in.
+    let dock = dock && !super::floating::on();
     icon_button(
         ui,
         icon,
@@ -412,8 +530,8 @@ fn toolbar_icon(
         tooltip,
         size,
         ButtonLook {
-            radius: 12,
-            active_fill: if dock {
+            radius: super::theme::control_radius(12),
+            active_fill: if dock && !light {
                 Color32::from_gray(49)
             } else {
                 toolbar_active_pill()
@@ -425,12 +543,12 @@ fn toolbar_icon(
             } else {
                 Color32::from_white_alpha(26)
             },
-            fg: if dock {
+            fg: if dock && !light {
                 Color32::from_gray(195)
             } else {
                 toolbar_icon_fg()
             },
-            fg_active: if dock {
+            fg_active: if dock && !light {
                 Color32::WHITE
             } else {
                 toolbar_active_fg()
@@ -456,7 +574,7 @@ pub fn tab_bar_icon_button(
         tooltip,
         size,
         ButtonLook {
-            radius: 8,
+            radius: super::theme::control_radius(8),
             active_fill: if light {
                 accent_color().gamma_multiply(0.14)
             } else {
@@ -518,16 +636,18 @@ pub fn dark_icon_button(
         tooltip,
         size,
         ButtonLook {
-            radius: 12,
+            radius: super::theme::control_radius(12),
             // GPUI: the selected tool is a pale blue tile with a blue glyph.
-            active_fill: if super::theme::is_dark() {
+            active_fill: if super::floating::on() {
+                super::theme::selected_on_glass()
+            } else if super::theme::is_dark() {
                 accent_color().gamma_multiply(0.35)
             } else {
                 Color32::from_rgb(0xE6, 0xEE, 0xFB)
             },
             hover_fill: toolbar_hover(),
             fg: icon_fg(),
-            fg_active: accent_color(),
+            fg_active: super::theme::accent_on_glass(),
         },
     )
     .on_hover_text(tooltip)
@@ -575,11 +695,12 @@ pub fn pill_button(
         );
         let body = rect.scale_from_center(1.0 - 0.03 * prs);
         let p = ui.painter();
-        p.rect_filled(body, 8, fill);
+        let radius = super::theme::control_radius(8);
+        p.rect_filled(body, radius, fill);
         if hov > 0.01 {
             p.rect_filled(
                 body,
-                8,
+                radius,
                 if flat {
                     toolbar_hover().gamma_multiply(hov)
                 } else {
@@ -618,16 +739,8 @@ pub fn pill_button(
             );
         }
     }
-    resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
-    });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     resp
-}
-
-/// Menu row: 32 px high, 16 px icon, 8 px gap, full width, grid padding. Use inside popups so
-/// every menu item carries an icon.
-pub fn menu_row(ui: &mut Ui, icon: IconKind, label: &str) -> Response {
-    menu_row_tinted(ui, icon, label, None)
 }
 
 /// [`menu_row`] with an optional colour for both icon and label (destructive actions).
@@ -637,11 +750,19 @@ pub fn menu_row_tinted(
     label: &str,
     tint: Option<Color32>,
 ) -> Response {
+    let label_w = ui.fonts_mut(|f| {
+        f.layout_no_wrap(
+            label.to_owned(),
+            egui::FontId::proportional(FONT_ROW),
+            Color32::WHITE,
+        )
+        .size()
+        .x
+    });
+    let min_w = (label_w + 48.0).max(180.0);
+    let row_h = (30.0 * surface_density()).clamp(26.0, 36.0);
     let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(
-            ui.available_width().max(160.0),
-            MENU_ROW_HEIGHT * surface_density(),
-        ),
+        Vec2::new(ui.available_width().max(min_w), row_h),
         Sense::click(),
     );
     if ui.is_rect_visible(rect) {
@@ -694,7 +815,7 @@ pub fn icon_for_label(label: &str) -> Option<IconKind> {
         "Rotate Page 90\u{b0}" | "Rotate 90 deg" => Rotate,
         "Export .notes Archive (ZIP)" | "Back up library..." => Export,
         "Copy LaTeX" | "Copy MathML" | "Copy Markdown" => Copy,
-        "Solve & Teach Me" => Sparkles,
+        "Show the steps" => Check,
         "Recognize Text (OCR)" | "Recognize Page (OCR)" => Sparkles,
         "Cancel OCR" => Stop,
         "Insert as Note Text" | "Insert recognized text as a text box" => TextBox,
@@ -713,8 +834,20 @@ pub fn icon_for_label(label: &str) -> Option<IconKind> {
         "Delete Page" | "Delete Permanently" | "Move to Trash" | "Trash" | "Delete" => Trash,
         "Restore Folder" | "Restore" | "Restore..." => Undo,
         "Open Folder" | "Open" => Folder,
+        "Edit Name & Color…" | "Edit Name & Color..." | "Change Cover…" => Palette,
+        "Move Folder…" | "Move Folder..." | "Move…" | "Move..." => Folder,
+        "Move Out to Parent" => ChevronUp,
+        "Export ZIP (.notesysnote)…"
+        | "Export ZIP (.notesysnote)..."
+        | "Export ZIP (PDF)…"
+        | "Export ZIP (PDF)..."
+        | "Export…"
+        | "Export..." => Export,
+        "Duplicate" => Duplicate,
+        "Lock" => BookmarkFilled,
+        "Unlock" => Bookmark,
         "Rename" => TextBox,
-        "Toggle Favorite" => Star,
+        "Toggle Favorite" | "Favorite" | "Unfavorite" => Star,
         _ => return None,
     })
 }
@@ -745,33 +878,18 @@ pub fn compact_for(ui: &mut Ui, label: &str) -> Response {
     }
 }
 
-/// The Goodnotes folder: a flat, soft-cornered folder in two tones. The back plate and its tab are
-/// a shade darker than the front flap, which has a thin lighter lip along its top edge.
+/// A closed folder.
 pub fn paint_folder_art(painter: &Painter, rect: Rect, color: [u8; 3]) {
-    paint_folder_peek_art(painter, rect, color, 0.0);
-}
-
-/// Folder Peek folder art: two concentric inner document sheets peek out smoothly as `peek` goes `0..=1`.
-pub fn paint_folder_peek_art(painter: &Painter, rect: Rect, color: [u8; 3], peek: f32) {
-    super::folder_3d_peek::paint_static_folder(painter, rect, color, peek);
+    super::folder_3d_peek::paint_static_folder(painter, rect, color, 0.0);
 }
 
 pub fn paint_icon(painter: &Painter, r: Rect, icon: IconKind, color: Color32) {
-    // The NoteTypeSys icon pack, rasterised exactly (round caps, concave and even-odd fills) and cached
-    // as one texture per size. The vector catalog renderer stays for morph transitions and as a
-    // fallback; hand-drawn glyphs only if neither knows the icon.
-    if super::svg_icons::paint(painter, r, icon, color) {
-        return;
-    }
-    if super::morph_icons::paint_icon_kind(painter, r, icon, color) {
-        return;
-    }
-    super::iconset::draw(painter, r, icon, color);
+    super::svg_icons::paint(painter, r, icon.slug(), color);
 }
 
 /// Developer gallery of every icon, large and at toolbar size, in both colours.
-pub fn show_gallery(ctx: &egui::Context) {
-    egui::CentralPanel::default().show(ctx, |ui| {
+pub fn show_gallery(ui: &mut egui::Ui) {
+    egui::CentralPanel::default().show(ui, |ui| {
         for row in IconKind::ALL.chunks(20) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(10.0, 4.0);
@@ -802,10 +920,11 @@ mod tests {
         let rect = Rect::from_min_size(Pos2::new(10.0, 10.0), Vec2::splat(20.0));
         let mut bad = Vec::new();
         for icon in IconKind::ALL.iter().copied() {
-            let out = ctx.run(Default::default(), |ctx| {
+            let mut out = ctx.run_pass(Default::default(), |ctx| {
                 let painter = ctx.layer_painter(egui::LayerId::background());
                 paint_icon(&painter, rect, icon, Color32::WHITE);
             });
+            out.textures_delta.clear();
             let mut bounds = Rect::NOTHING;
             for clipped in &out.shapes {
                 bounds = bounds.union(clipped.shape.visual_bounding_rect());

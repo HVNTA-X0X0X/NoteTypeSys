@@ -54,11 +54,6 @@ impl KeyFileProtector {
         }
         fs::write(&self.key_path, k)
             .map_err(|e| CloudError::Data(format!("cannot create the vault key: {e}")))?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&self.key_path, fs::Permissions::from_mode(0o600));
-        }
         Ok(k)
     }
 }
@@ -92,15 +87,12 @@ impl Protector for KeyFileProtector {
 }
 
 /// Windows Data Protection API, scoped to the current user.
-#[cfg(windows)]
 pub struct Dpapi;
 
-#[cfg(windows)]
 impl Dpapi {
     const ENTROPY: &'static [u8] = b"NoteTypeSys cloud vault v1";
 }
 
-#[cfg(windows)]
 impl Protector for Dpapi {
     fn id(&self) -> u8 {
         2
@@ -185,36 +177,8 @@ impl Protector for Dpapi {
 
 /// The protector for this platform.
 pub fn default_protector(dir: &Path) -> Box<dyn Protector> {
-    #[cfg(windows)]
-    {
-        let _ = dir;
-        Box::new(Dpapi)
-    }
-    #[cfg(all(not(windows), test))]
-    {
-        Box::new(KeyFileProtector::new(dir))
-    }
-    #[cfg(all(not(windows), not(test)))]
-    {
-        struct UnsupportedProtector;
-        impl Protector for UnsupportedProtector {
-            fn id(&self) -> u8 {
-                0
-            }
-            fn protect(&self, _plain: &[u8]) -> Result<Vec<u8>> {
-                Err(CloudError::Unsupported(
-                    "The cloud vault requires Windows DPAPI".into(),
-                ))
-            }
-            fn unprotect(&self, _sealed: &[u8]) -> Result<Vec<u8>> {
-                Err(CloudError::Unsupported(
-                    "The cloud vault requires Windows DPAPI".into(),
-                ))
-            }
-        }
-        let _ = dir;
-        Box::new(UnsupportedProtector)
-    }
+    let _ = dir;
+    Box::new(Dpapi)
 }
 
 /// Named secrets, kept encrypted in one file.
@@ -382,7 +346,6 @@ mod tests {
             Vault::open_with(b.path(), Box::new(KeyFileProtector::new(b.path()))).is_err(),
             "without the key file the copy must stay sealed"
         );
-        #[cfg(windows)]
         assert!(
             Vault::open_with(b.path(), Box::new(Dpapi)).is_err(),
             "protector mismatch must be rejected"

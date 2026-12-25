@@ -5,12 +5,11 @@
 //! DesignBookmark local resource catalogs, and analytical spring/curve motion physics.
 
 pub mod command_morph;
-pub mod dissolve_delete;
 pub mod flight_placement;
 pub mod kokonut;
 pub mod kokonut_extra;
 pub mod layouts;
-pub mod morph_icon;
+pub mod morph;
 pub mod motion;
 pub mod nsm;
 #[allow(unused_imports)]

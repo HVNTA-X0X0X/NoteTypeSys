@@ -2,17 +2,6 @@ use crate::model::ink::{
     Aabb, RgbaColor, ShapeKind, StrokeSample, VectorShape, dist_point_to_segment,
 };
 
-/// True when any sample of the stroke (or the middle of any segment) lies inside `area`.
-#[allow(dead_code)]
-pub fn stroke_touches_area(samples: &[StrokeSample], area: &Aabb) -> bool {
-    let inside =
-        |x: f32, y: f32| x >= area.min_x && x <= area.max_x && y >= area.min_y && y <= area.max_y;
-    samples.iter().any(|s| inside(s.x, s.y))
-        || samples
-            .windows(2)
-            .any(|w| inside((w[0].x + w[1].x) * 0.5, (w[0].y + w[1].y) * 0.5))
-}
-
 /// Detect the Circle-to-Lasso gesture: a loop drawn around content. Forgiving on purpose:
 ///  * the loop may stay a little open, or overshoot and cross its own start;
 ///  * what counts is how close the pen comes back to *where it started* (any of the first third
@@ -42,11 +31,12 @@ pub fn is_closed_loop(samples: &[StrokeSample]) -> bool {
         return false;
     }
     let head = (samples.len() / 3).max(3);
-    let gap = samples[..head]
-        .iter()
-        .map(|s| ((last.x - s.x).powi(2) + (last.y - s.y).powi(2)).sqrt())
-        .fold(f32::MAX, f32::min);
-    gap < diag * 0.34
+    let max_gap_sq = (diag * 0.34) * (diag * 0.34);
+    samples[..head].iter().any(|s| {
+        let dx = last.x - s.x;
+        let dy = last.y - s.y;
+        dx * dx + dy * dy < max_gap_sq
+    })
 }
 
 /// Hold-to-Snap geometric shape recognizer.
@@ -91,7 +81,9 @@ pub fn recognize_shape(
     }
 
     // For closed shapes, check closure
-    let closed = ((last.x - first.x).powi(2) + (last.y - first.y).powi(2)).sqrt() < diag * 0.35;
+    let dx_cl = last.x - first.x;
+    let dy_cl = last.y - first.y;
+    let closed = dx_cl * dx_cl + dy_cl * dy_cl < (diag * 0.35) * (diag * 0.35);
     if !closed {
         // An open stroke that is a clean part of a circle becomes an arc.
         let pts: Vec<(f32, f32)> = samples.iter().map(|s| (s.x, s.y)).collect();

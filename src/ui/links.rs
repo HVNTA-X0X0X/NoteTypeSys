@@ -220,12 +220,19 @@ impl Links {
                     }
                 }
                 if state.nodes.is_empty() {
-                    ui.label("No unlocked notebooks in this workspace.");
+                    let text = "Links between your notebooks are drawn here.";
+                    super::empty::show(
+                        ui,
+                        super::icons::IconKind::GraphNetwork,
+                        "No notebooks to link yet",
+                        text,
+                        None,
+                    );
                     return;
                 }
                 ui.horizontal(|ui| {
                     ui.add(
-                        egui::TextEdit::singleline(&mut state.filter)
+                        crate::ui::theme::line_edit(&mut state.filter)
                             .hint_text("Find notebook…")
                             .desired_width(155.0),
                     );
@@ -242,12 +249,9 @@ impl Links {
                         .id_salt("link-find")
                         .max_height(90.0)
                         .show(ui, |ui| {
-                            for (i, n) in state
-                                .nodes
-                                .iter()
-                                .enumerate()
-                                .filter(|(_, n)| n.title.to_lowercase().contains(&needle))
-                            {
+                            for (i, n) in state.nodes.iter().enumerate().filter(|(_, n)| {
+                                crate::ui::nsm::contains_ascii_ci(&n.title, &needle)
+                            }) {
                                 if ui
                                     .selectable_label(state.selected == Some(i), &n.title)
                                     .clicked()
@@ -372,12 +376,12 @@ impl Links {
                     }
                     ui.horizontal(|ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut state.new_fm_key)
+                            crate::ui::theme::line_edit(&mut state.new_fm_key)
                                 .hint_text("key")
                                 .desired_width(110.0),
                         );
                         ui.add(
-                            egui::TextEdit::singleline(&mut state.new_fm_val)
+                            crate::ui::theme::line_edit(&mut state.new_fm_val)
                                 .hint_text("value or tag1, tag2")
                                 .desired_width(180.0),
                         );
@@ -442,212 +446,6 @@ impl Links {
         }
         if refresh {
             Self::rebuild(app);
-        }
-        if let Some(id) = jump {
-            app.open_notebook_by_id(id, None);
-        }
-    }
-
-    /// Render Links & Graph directly inside the unified NoteTypeSys Knowledge sheet.
-    pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
-        let mut refresh = false;
-        let mut jump = None;
-        let mut export_canvas = false;
-        let mut frontmatter_edit: Option<(String, String)> = None;
-        let mut fm_delete: Option<String> = None;
-        let active_fm = app
-            .active_doc()
-            .map(|d| d.notebook.frontmatter.clone())
-            .unwrap_or_default();
-
-        let active_id = app.active_doc().map(|d| d.notebook.id);
-        {
-            let state = &mut app.links;
-            ui.horizontal_wrapped(|ui| {
-                ui.selectable_value(&mut state.local, false, "Workspace graph");
-                ui.selectable_value(&mut state.local, true, "Local graph");
-                refresh = ui.button("Refresh").clicked();
-                if ui.button("Index Folder…").clicked()
-                    && let Some(dir) = rfd::FileDialog::new().pick_folder()
-                {
-                    let _ = state.vault.scan_dir(&dir);
-                    state.filter.clear();
-                }
-                if ui.button("Export Canvas (.canvas)").clicked() {
-                    export_canvas = true;
-                }
-            });
-            if state.vault.last_scan_files > 0 {
-                ui.weak(format!(
-                    "Indexed folder: {} Markdown notes, {} attachments",
-                    state.vault.markdown_notes.len(),
-                    state.vault.attachments.len()
-                ));
-            }
-            ui.horizontal(|ui| {
-                ui.label("Filter");
-                ui.add(
-                    egui::TextEdit::singleline(&mut state.filter)
-                        .hint_text("title, #tag, or [[link]]…"),
-                );
-            });
-            ui.add_space(6.0);
-            let needle = state.filter.trim().to_ascii_lowercase();
-            let focus = if state.local { active_id } else { None };
-            let mut visible: Vec<usize> = (0..state.nodes.len())
-                .filter(|&i| {
-                    let n = &state.nodes[i];
-                    let text_ok =
-                        needle.is_empty() || n.title.to_ascii_lowercase().contains(&needle);
-                    let scope_ok = focus.is_none_or(|f| {
-                        n.id == f
-                            || n.targets
-                                .iter()
-                                .chain(&n.sources)
-                                .any(|&neighbor| state.nodes[neighbor].id == f)
-                    });
-                    text_ok && scope_ok
-                })
-                .collect();
-            if visible.is_empty() && !state.nodes.is_empty() {
-                visible.push(0);
-            }
-            let (rect, _) =
-                ui.allocate_exact_size(Vec2::new(ui.available_width(), 240.0), Sense::hover());
-            let painter = ui.painter_at(rect);
-            painter.rect_filled(rect, 10.0, fill_soft());
-            let center = rect.center();
-            let radius = (rect.width().min(rect.height()) * 0.36).max(32.0);
-            let count = visible.len().max(1);
-            let mut pos_map = std::collections::HashMap::with_capacity(visible.len());
-            for (k, &ni) in visible.iter().enumerate() {
-                let ang = std::f32::consts::TAU * (k as f32) / (count as f32);
-                let p = Pos2::new(center.x + radius * ang.cos(), center.y + radius * ang.sin());
-                pos_map.insert(ni, p);
-            }
-            for (&index, &position) in &pos_map {
-                for target in &state.nodes[index].targets {
-                    if let Some(&end) = pos_map.get(target) {
-                        painter
-                            .line_segment([position, end], Stroke::new(1.2_f32, border_subtle()));
-                    }
-                }
-            }
-            for &ni in &visible {
-                if let Some(&p) = pos_map.get(&ni) {
-                    let n = &state.nodes[ni];
-                    let is_active = focus == Some(n.id);
-                    painter.circle_filled(
-                        p,
-                        if is_active { 7.0 } else { 5.0 },
-                        if is_active {
-                            accent_color()
-                        } else {
-                            text_secondary()
-                        },
-                    );
-                    painter.text(
-                        p + Vec2::new(0.0, 14.0),
-                        egui::Align2::CENTER_TOP,
-                        &n.title,
-                        egui::FontId::proportional(11.5),
-                        text_primary(),
-                    );
-                }
-            }
-            ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
-                for &ni in &visible {
-                    let n = &state.nodes[ni];
-                    if ui.small_button(&n.title).clicked() {
-                        jump = Some(n.id);
-                    }
-                }
-            });
-            ui.add_space(8.0);
-            egui::CollapsingHeader::new("Document Properties")
-                .id_salt("kb_frontmatter")
-                .show(ui, |ui| {
-                    for (k, v) in &active_fm {
-                        ui.horizontal(|ui| {
-                            ui.strong(k);
-                            ui.label(v);
-                            if ui.small_button("×").clicked() {
-                                fm_delete = Some(k.clone());
-                            }
-                        });
-                    }
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut state.new_fm_key)
-                                .hint_text("key")
-                                .desired_width(110.0),
-                        );
-                        ui.add(
-                            egui::TextEdit::singleline(&mut state.new_fm_val)
-                                .hint_text("value or tag1, tag2")
-                                .desired_width(180.0),
-                        );
-                        if ui.button("Set Property").clicked()
-                            && !state.new_fm_key.trim().is_empty()
-                        {
-                            frontmatter_edit = Some((
-                                state.new_fm_key.trim().to_string(),
-                                state.new_fm_val.trim().to_string(),
-                            ));
-                            state.new_fm_key.clear();
-                            state.new_fm_val.clear();
-                        }
-                    });
-                });
-        }
-
-        if let Some((k, v)) = frontmatter_edit
-            && let Some(doc) = app.active_doc_mut()
-        {
-            doc.notebook.frontmatter.insert(k, v);
-            doc.notebook.yaml_raw =
-                serialize_frontmatter(&doc.notebook.frontmatter, &doc.notebook.yaml_raw);
-            doc.dirty = true;
-            doc.notebook.touch();
-        }
-        if let Some(k) = fm_delete
-            && let Some(doc) = app.active_doc_mut()
-        {
-            doc.notebook.frontmatter.remove(&k);
-            doc.notebook.yaml_raw =
-                serialize_frontmatter(&doc.notebook.frontmatter, &doc.notebook.yaml_raw);
-            doc.dirty = true;
-            doc.notebook.touch();
-        }
-        if export_canvas && let Some(doc) = app.active_doc() {
-            match export_json_canvas(&doc.notebook) {
-                Ok(json) => {
-                    if let Some(dest) = rfd::FileDialog::new()
-                        .set_file_name(format!("{}.canvas", doc.notebook.title))
-                        .save_file()
-                    {
-                        let display = dest.display().to_string();
-                        crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                            if let Err(e) = std::fs::write(&dest, json) {
-                                log_warn!(
-                                    "export",
-                                    "Canvas export failed for {}: {e}",
-                                    dest.display()
-                                );
-                            } else {
-                                log_info!("export", "Exported Canvas to {}", dest.display());
-                            }
-                        });
-                        app.notify(format!("Exporting Canvas: {display}\u{2026}"));
-                    }
-                }
-                Err(e) => app.notify(e),
-            }
-        }
-        if refresh {
-            Self::rebuild(app);
-            app.links.open = false;
         }
         if let Some(id) = jump {
             app.open_notebook_by_id(id, None);

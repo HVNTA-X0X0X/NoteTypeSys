@@ -168,7 +168,11 @@ pub fn show_drafting_instruments(
             (pts_px[0].y + pts_px[1].y + pts_px[2].y) / 3.0,
         );
         let move_rect = Rect::from_center_size(centroid, Vec2::splat(24.0));
-        let move_resp = ui.interact(move_rect, ui.id().with("setsquare_move"), Sense::drag());
+        let move_resp = ui.interact(
+            move_rect,
+            ui.scope_id().with("setsquare_move"),
+            Sense::drag(),
+        );
         painter.circle(
             centroid,
             10.0,
@@ -183,7 +187,7 @@ pub fn show_drafting_instruments(
 
         // Rotate handle at base end p1
         let rot_rect = Rect::from_center_size(pts_px[1], Vec2::splat(22.0));
-        let rot_resp = ui.interact(rot_rect, ui.id().with("setsquare_rot"), Sense::drag());
+        let rot_resp = ui.interact(rot_rect, ui.scope_id().with("setsquare_rot"), Sense::drag());
         painter.circle_filled(pts_px[1], 6.0, ac);
         if rot_resp.dragged()
             && let Some(pos) = ui.input(|i| i.pointer.latest_pos())
@@ -242,7 +246,7 @@ pub fn show_drafting_instruments(
         // Pivot drag handle
         let piv_resp = ui.interact(
             Rect::from_center_size(pivot, Vec2::splat(22.0)),
-            ui.id().with("compass_pivot"),
+            ui.scope_id().with("compass_pivot"),
             Sense::drag(),
         );
         painter.circle(pivot, 6.0, Color32::WHITE, EguiStroke::new(1.6_f32, ac));
@@ -255,7 +259,7 @@ pub fn show_drafting_instruments(
         // Drawing sweep handle on pencil tip
         let tip_resp = ui.interact(
             Rect::from_center_size(tip, Vec2::splat(24.0)),
-            ui.id().with("compass_tip"),
+            ui.scope_id().with("compass_tip"),
             Sense::drag(),
         );
         painter.circle_filled(tip, 7.0, ac);

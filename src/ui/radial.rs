@@ -74,9 +74,9 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
     let Some(state) = app.pen_input.radial else {
         return;
     };
-    let id = Id::new("quick_tool_radial");
+    let id = Id::unique("quick_tool_radial");
     let t = super::motion::popover_progress(ctx, id, true).clamp(0.0, 1.06);
-    let center = clamp_center(state.center, ctx.screen_rect());
+    let center = clamp_center(state.center, ctx.content_rect());
     let scale = 0.82 + 0.18 * t.min(1.0);
     let (inner, outer) = (INNER_R * scale, OUTER_R * scale);
     let n = RADIAL_TOOLS.len();
@@ -158,7 +158,7 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
                     None => {}
                 }
             }
-            let wheel_y = ctx.input(|i| i.raw_scroll_delta.y);
+            let wheel_y = ctx.input(|i| i.smooth_scroll_delta.y);
             if wheel_y.abs() > 1.0 {
                 let acts = app.dial.on_rotate_deg(wheel_y * 0.25);
                 app.apply_dial_actions(acts);
@@ -167,8 +167,8 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
         });
     // Surface Dial property strip anchored directly beneath the radial ring
     let mut keep_for_dial = false;
-    let dial_pos = clamp_center(center + Vec2::new(0.0, outer + 28.0), ctx.screen_rect());
-    egui::Area::new(Id::new("radial_dial_strip"))
+    let dial_pos = clamp_center(center + Vec2::new(0.0, outer + 28.0), ctx.content_rect());
+    egui::Area::new(Id::unique("radial_dial_strip"))
         .order(egui::Order::Foreground)
         .fixed_pos(dial_pos - Vec2::new(108.0, 16.0))
         .show(ctx, |ui| {

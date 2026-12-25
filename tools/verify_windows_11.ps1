@@ -3,9 +3,8 @@ $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 $logDir = "dist\windows11-verification"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
-Write-Host "=== NoteTypeSys v0.5.4 NSM UI Windows 11 Verification Harness ===" -ForegroundColor Cyan
+Write-Host "=== NoteTypeSys v0.6.5: checks on Windows 11 ===" -ForegroundColor Cyan
 python tools/audit_v38_stack.py
-python tools/audit_ui_parity.py
 if (-not $SkipInstallerBuild) { & pwsh scripts/build_v38.ps1 } else {
     cargo check --workspace --all-targets --locked
     cargo test --workspace --locked

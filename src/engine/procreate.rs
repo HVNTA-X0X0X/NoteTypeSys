@@ -159,7 +159,7 @@ fn curve(m: &serde_json::Map<String, J>, k: &str) -> Option<Curve> {
     if out.len() < 2 {
         return None;
     }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0));
+    out.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     Some(Curve(out))
 }
 
@@ -402,7 +402,7 @@ pub fn import_bytes(bytes: &[u8]) -> Result<(Vec<StampBrush>, Vec<String>), Impo
             .and_then(|v| v.as_array())
     {
         let ids: Vec<&str> = list.iter().filter_map(|v| v.as_string()).collect();
-        folders.sort_by_key(|f| ids.iter().position(|i| i == f).unwrap_or(usize::MAX));
+        folders.sort_unstable_by_key(|f| ids.iter().position(|i| i == f).unwrap_or(usize::MAX));
     }
     for f in folders {
         match entry_brush(&entry, &format!("{f}/")) {

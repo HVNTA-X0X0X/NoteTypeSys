@@ -228,7 +228,7 @@ impl DynamicTextState {
             if !used[j] && !g.leaving {
                 let mut lg = g.clone();
                 lg.leaving = true;
-                lg.tilt_deg = if j % 2 == 0 { 10.0 } else { -10.0 };
+                lg.tilt_deg = if j.is_multiple_of(2) { 10.0 } else { -10.0 };
                 lg.vy = 18.0;
                 next_glyphs.push(lg);
             }

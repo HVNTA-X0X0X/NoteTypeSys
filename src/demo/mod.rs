@@ -8,7 +8,7 @@
 //! app is changed by those beats (the tool really switches, the ink really lands in the notebook, the
 //! note really autosaves into a folder), and a drawn cursor with a click ripple is laid over it. Every
 //! frame is captured with egui's screenshot command, cropped to the story's frame, and written as a PNG
-//! with its timestamp; `tools/make_demo.sh` turns the frames into a GIF or MP4 and a poster still.
+//! with its timestamp; `notesys --make-demo` turns the frames into a GIF or MP4 and a poster still.
 //!
 //! The layout checks in [`lint`] run on the live frames too: a frame with a clipped, overlapping or
 //! off-line control is reported in `report.txt` and the recording exits with status 3.
@@ -402,7 +402,7 @@ fn demo_notebook() -> crate::model::document::Notebook {
         12.0,
         17.0,
         false,
-        "Efficiency  \u{3b7} = 1 \u{2212} Tc / Th",
+        "Efficiency = 1 \u{2212} Tc / Th",
     ));
     nb.pages[0].text_boxes.push(tb(
         21.0,
@@ -578,12 +578,10 @@ fn enter(app: &mut NoteSysApp, demo: &mut Demo, act: &Act) {
                 "accent-bars" => {
                     a.toolbar = BarStyle::Accent;
                     a.tab_bar = BarStyle::Accent;
-                    a.icon_weight = IconWeight::Bold;
                 }
                 "compact-sharp" => {
                     a.density = Density::Compact;
                     a.corners = Corners::Sharp;
-                    a.icon_shape = IconShape::Sharp;
                 }
                 "roomy-round" => {
                     a.density = Density::Spacious;
@@ -787,16 +785,12 @@ pub fn begin_frame(ctx: &Context, app: &mut NoteSysApp) {
     demo.time = start.elapsed().as_secs_f32();
     ctx.request_repaint();
 
-    // Screenshots requested on an earlier frame arrive as events.
-    let shots: Vec<_> = ctx.input(|i| {
-        i.events
-            .iter()
-            .filter_map(|e| match e {
-                egui::Event::Screenshot { image, .. } => Some(image.clone()),
-                _ => None,
-            })
-            .collect()
-    });
+    static DEMO_SHOTS: std::sync::Mutex<Vec<std::sync::Arc<egui::ColorImage>>> =
+        std::sync::Mutex::new(Vec::new());
+    let shots: Vec<_> = DEMO_SHOTS
+        .lock()
+        .map(|mut g| std::mem::take(&mut *g))
+        .unwrap_or_default();
     for image in shots {
         save_frame(ctx, &mut demo, &image);
     }
@@ -847,7 +841,15 @@ pub fn begin_frame(ctx: &Context, app: &mut NoteSysApp) {
     }
 
     if !demo.finished && demo.shot_pending.is_none() {
-        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
+        let wake = ctx.clone();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(
+            egui::ScreenshotCallback::new(move |img| {
+                if let Ok(mut g) = DEMO_SHOTS.lock() {
+                    g.push(img);
+                }
+                wake.request_repaint();
+            }),
+        ));
         demo.shot_pending = Some(demo.time);
     }
     app.demo = Some(demo);
@@ -862,7 +864,7 @@ pub fn end_frame(ctx: &Context, app: &mut NoteSysApp) {
         draw_overlay(ctx, &mut demo);
         // The bar is measured once its size has settled: for the one frame after a tool change egui
         // positions the bar from its previous size, so its rectangle and its contents disagree.
-        let pill = ctx.memory(|m| m.area_rect(egui::Id::new("floating_tool_properties_pill")));
+        let pill = ctx.memory(|m| m.area_rect(egui::Id::unique("floating_tool_properties_pill")));
         let settled = pill.is_some() && pill == demo.last_pill;
         demo.last_pill = pill;
         if settled && demo.frame_no > 20 {
@@ -885,7 +887,10 @@ pub fn end_frame(ctx: &Context, app: &mut NoteSysApp) {
 
 fn draw_overlay(ctx: &Context, demo: &mut Demo) {
     use egui::{Align2, LayerId, Order};
-    let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, egui::Id::new("demo_cursor")));
+    let painter = ctx.layer_painter(LayerId::new(
+        Order::Tooltip,
+        egui::Id::unique("demo_cursor"),
+    ));
     let accent = crate::ui::theme::accent_color();
     demo.ripples.retain(|r| demo.time - r.t0 < 0.55);
     for r in &demo.ripples {
@@ -979,12 +984,12 @@ fn save_frame(_ctx: &Context, demo: &mut Demo, image: &egui::ColorImage) {
     let Some(time) = demo.shot_pending.take() else {
         return;
     };
-    let [w, h] = image.size;
+    let [w, h] = image.resolution();
     let [x0, y0, cw, ch] = crop_rect(demo, [w, h]);
     let mut rgb = Vec::with_capacity(cw * ch * 3);
     for y in y0..y0 + ch {
         for x in x0..x0 + cw {
-            let p = image.pixels[y * w + x];
+            let p = image.pixels()[y * w + x];
             if p.a() == 255 {
                 rgb.extend_from_slice(&[p.r(), p.g(), p.b()]);
             } else {

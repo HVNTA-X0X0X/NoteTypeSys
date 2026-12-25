@@ -28,109 +28,7 @@ pub fn toggle(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
 
 /// Borderless Apple segmented control with spring-gliding neutral pill and crisp readable contrast.
 pub fn segmented<T: PartialEq + Copy>(ui: &mut Ui, value: &mut T, items: &[(T, &str)]) -> bool {
-    if items.is_empty() {
-        return false;
-    }
-    let mut changed = false;
-    let seg_h = 28.0 * surface_density();
-    let font = FontId::proportional(FONT_SECTION);
-    let widths: Vec<f32> = items
-        .iter()
-        .map(|(_, l)| {
-            ui.fonts(|f| {
-                f.layout_no_wrap((*l).to_string(), font.clone(), Color32::WHITE)
-                    .size()
-                    .x
-            }) + 18.0
-        })
-        .collect();
-    let total: f32 = widths.iter().sum::<f32>() + 4.0;
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(total, seg_h + 4.0), Sense::hover());
-    ui.painter().rect_filled(rect, 8.0, seg_track());
-
-    let mut x = rect.left() + 2.0;
-    let mut cells = Vec::with_capacity(items.len());
-    for w in &widths {
-        cells.push(Rect::from_min_size(
-            Pos2::new(x, rect.top() + 2.0),
-            Vec2::new(*w, seg_h),
-        ));
-        x += w;
-    }
-
-    let sel = items.iter().position(|(v, _)| v == value).unwrap_or(0);
-    let pill_id = ui.id().with("seg_pill");
-    let rel_x = motion::spring_to(
-        ui.ctx(),
-        pill_id.with("rel_x"),
-        cells[sel].left() - rect.left(),
-        motion::FEEL_GLIDE.response(),
-        motion::FEEL_GLIDE.ratio(),
-    );
-    let pw = motion::spring_to(
-        ui.ctx(),
-        pill_id.with("w"),
-        widths[sel],
-        motion::FEEL_GLIDE.response(),
-        motion::FEEL_GLIDE.ratio(),
-    );
-    let pill = Rect::from_min_size(
-        Pos2::new(rect.left() + rel_x, rect.top() + 2.0),
-        Vec2::new(pw, seg_h),
-    );
-    ui.painter().add(
-        egui::Shadow {
-            offset: [0, 1],
-            blur: 3,
-            spread: 0,
-            color: Color32::from_black_alpha(if is_dark() { 68 } else { 22 }),
-        }
-        .as_shape(pill, 6),
-    );
-    ui.painter().rect_filled(pill, 6.0, seg_pill());
-    ui.painter().rect_stroke(
-        pill,
-        6.0,
-        egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.45)),
-        egui::StrokeKind::Inside,
-    );
-    top_highlight(ui.painter(), pill, 6.0, if is_dark() { 28 } else { 150 });
-
-    for (i, (v, label)) in items.iter().enumerate() {
-        let r = cells[i];
-        let resp = ui.interact(r, pill_id.with(i), Sense::click());
-        if resp.hovered() {
-            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-        }
-        let active = *v == *value;
-        ui.painter().text(
-            r.center(),
-            egui::Align2::CENTER_CENTER,
-            *label,
-            font.clone(),
-            if active {
-                text_primary()
-            } else {
-                text_secondary()
-            },
-        );
-        if resp.has_focus() {
-            ui.painter().rect_stroke(
-                r.expand(1.0),
-                7.0,
-                egui::Stroke::new(
-                    2.0_f32,
-                    token_color(design_palette().focus_ring).gamma_multiply(0.85),
-                ),
-                egui::StrokeKind::Outside,
-            );
-        }
-        if resp.clicked() && *v != *value {
-            *value = *v;
-            changed = true;
-        }
-    }
-    changed
+    super::nsm::button_group(ui, "segmented", value, items)
 }
 
 /// Underdamped spring step response (0 -> 1, overshooting): Apple-style bounce.
@@ -179,27 +77,105 @@ pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)
         ui.add_space(4.0);
     }
     if !header.is_empty() {
-        ui.add_space(12.0);
-        all_caps_label(ui, header, 11.0, text_muted());
-        ui.add_space(4.0);
+        ui.add_space(16.0);
+        inset_text(
+            ui,
+            RichText::new(header)
+                .size(FONT_ROW)
+                .family(semibold_family())
+                .color(text_secondary()),
+        );
+        ui.add_space(6.0);
     }
-    let grp = egui::Frame::new()
+    super::settings::begin_group(header, footer);
+    // On a sheet the fill alone tells the group apart, as on a Mac.
+    let grp_stroke = if is_floating() {
+        Color32::TRANSPARENT
+    } else if is_dark() {
+        Color32::from_white_alpha(15)
+    } else {
+        border_subtle().gamma_multiply(0.85)
+    };
+    egui::Frame::new()
         .fill(card_fill())
-        .corner_radius(egui::CornerRadius::same(12))
+        .corner_radius(egui::CornerRadius::same(16))
         .inner_margin(egui::Margin::symmetric(16, 0))
-        .stroke(egui::Stroke::new(1.0_f32, border_subtle()))
+        .stroke(egui::Stroke::new(1.0_f32, grp_stroke))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 0.0;
             rows(ui);
         });
-    if is_dark() {
-        top_highlight(ui.painter(), grp.response.rect, 12.0, 16);
-    }
+    super::settings::end_group();
     if !footer.is_empty() {
-        ui.add_space(4.0);
-        ui.label(RichText::new(footer).size(11.5).color(text_muted()));
+        ui.add_space(6.0);
+        inset_text(
+            ui,
+            RichText::new(footer)
+                .size(FONT_SUBTITLE)
+                .color(text_muted()),
+        );
     }
+}
+
+/// Text above or below a group, in line with the labels in it.
+fn inset_text(ui: &mut Ui, text: RichText) {
+    egui::Frame::new()
+        .inner_margin(egui::Margin::symmetric(16, 0))
+        .show(ui, |ui| ui.label(text));
+}
+
+/// What a row has to say on its right side.
+pub fn value(ui: &mut Ui, text: &str) {
+    let text = RichText::new(text).size(FONT_ROW).color(text_secondary());
+    ui.add(egui::Label::new(text).truncate());
+}
+
+/// A row with a second line that explains it, and a size next to its name.
+pub fn detail_row<R>(
+    ui: &mut Ui,
+    first: bool,
+    label: &str,
+    size: &str,
+    about: &str,
+    right: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    const PAD: f32 = 10.0;
+    const RIGHT: f32 = 190.0;
+    let full = ui.available_width();
+    let about = ui.painter().layout(
+        about.to_owned(),
+        FontId::proportional(FONT_SUBTITLE),
+        text_secondary(),
+        (full - RIGHT).max(120.0),
+    );
+    let name = FontId::proportional(FONT_ROW);
+    let name = ui
+        .painter()
+        .layout_no_wrap(label.to_owned(), name, text_primary());
+    let tall = PAD * 2.0 + name.size().y + 2.0 + about.size().y;
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(full, tall), Sense::hover());
+    if !first {
+        let line = egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6));
+        ui.painter().hline(rect.x_range(), rect.top(), line);
+    }
+    super::settings::found_row(ui, label, rect);
+    let at = rect.min + Vec2::new(0.0, PAD);
+    let below = at + Vec2::new(0.0, name.size().y + 2.0);
+    let beside = at + Vec2::new(name.size().x + 8.0, name.size().y * 0.5);
+    ui.painter().galley(at, name, text_primary());
+    ui.painter().galley(below, about, text_secondary());
+    let font = FontId::proportional(FONT_SUBTITLE);
+    ui.painter()
+        .text(beside, egui::Align2::LEFT_CENTER, size, font, text_muted());
+    let layout = egui::Layout::right_to_left(egui::Align::Center);
+    let mut side = ui.new_child(
+        egui::UiBuilder::new()
+            .id_salt(label)
+            .max_rect(rect)
+            .layout(layout),
+    );
+    right(&mut side)
 }
 
 /// Standard NoteTypeSys content card.
@@ -234,14 +210,6 @@ pub fn card_selected(ui: &mut Ui, selected: bool, add: impl FnOnce(&mut Ui)) {
             egui::StrokeKind::Outside,
         );
     }
-    if is_dark() {
-        top_highlight(
-            ui.painter(),
-            resp.response.rect,
-            12.0,
-            if selected { 26 } else { 14 },
-        );
-    }
 }
 
 /// One list row: label on the left, `right` content on the right; hairline above unless first.
@@ -268,6 +236,7 @@ pub fn row_icon<R>(
     }
     let h = ROW_HEIGHT * surface_density();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
+    super::settings::found_row(ui, label, rect);
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(rect)
@@ -306,13 +275,13 @@ pub fn nav_row_icon(
     );
     row_icon(ui, first, icon, label, |ui| {
         let (cr, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-        super::svg_icons::paint_named(ui.painter(), cr, "chevron_right", text_muted());
+        super::svg_icons::paint(ui.painter(), cr, "chevron-right", text_muted());
         if !value.is_empty() {
             ui.add_space(4.0);
             ui.label(RichText::new(value).size(FONT_ROW).color(text_muted()));
         }
     });
-    let resp = ui.interact(hit, ui.id().with(("navhit", label)), Sense::click());
+    let resp = ui.interact(hit, ui.scope_id().with(("navhit", label)), Sense::click());
     let hov = motion::tween(
         ui.ctx(),
         resp.id.with("nhov"),
@@ -332,6 +301,11 @@ pub fn nav_row_icon(
 
 /// Checkmark row (single-choice lists like Sensitivity: Low / Medium / High).
 pub fn check_row(ui: &mut Ui, first: bool, label: &str, checked: bool) -> bool {
+    check_row_value(ui, first, label, "", checked)
+}
+
+/// A [`check_row`] that says more on its right side.
+pub fn check_row_value(ui: &mut Ui, first: bool, label: &str, about: &str, checked: bool) -> bool {
     let hit = Rect::from_min_size(
         ui.next_widget_position(),
         Vec2::new(ui.available_width(), ROW_HEIGHT * surface_density()),
@@ -339,10 +313,13 @@ pub fn check_row(ui: &mut Ui, first: bool, label: &str, checked: bool) -> bool {
     row(ui, first, label, |ui| {
         if checked {
             let (cr, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
-            super::svg_icons::paint_named(ui.painter(), cr, "check", accent_color());
+            super::svg_icons::paint(ui.painter(), cr, "check", accent_color());
+        }
+        if !about.is_empty() {
+            value(ui, about);
         }
     });
-    let resp = ui.interact(hit, ui.id().with(("chk", label)), Sense::click());
+    let resp = ui.interact(hit, ui.scope_id().with(("chk", label)), Sense::click());
     let hov = motion::tween(
         ui.ctx(),
         resp.id.with("chov"),
@@ -580,10 +557,10 @@ pub fn sheet(
     add: impl FnOnce(&mut Ui),
 ) -> SheetOut {
     let mut out = SheetOut::default();
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let width = width.min(screen.width() - 32.0);
     let max_h = max_h.min(screen.height() - 32.0);
-    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::new(id), 80, 32, |ui| {
+    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::unique(id), 80, 32, |ui| {
         super::surfaces::frame(
             ui,
             16,
@@ -591,6 +568,8 @@ pub fn sheet(
             egui::Margin::symmetric(20, 16),
             |ui| {
                 ui.set_width(width - 40.0);
+                // An Area offers only 400pt of height by default, which clipped tall sheets.
+                ui.set_max_height(max_h - 16.0);
                 ui.horizontal(|ui| {
                     ui.set_height(32.0);
                     let header = ui.max_rect();
@@ -638,7 +617,7 @@ pub fn sheet(
             },
         );
     });
-    if modal.should_close() && !ctx.memory(|m| m.any_popup_open()) && !ctx.wants_keyboard_input() {
+    if modal.should_close() && !egui::Popup::is_any_open(ctx) && !ctx.egui_wants_keyboard_input() {
         out.cancel = true;
     }
     out
@@ -657,19 +636,26 @@ pub fn settings_sheet(
     add: impl FnOnce(&mut Ui),
 ) -> SheetOut {
     let mut out = SheetOut::default();
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let width = width.min(screen.width() - 32.0);
     let max_h = max_h.min(screen.height() - 40.0);
-    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::new(id), 80, 32, |ui| {
+    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::unique(id), 80, 32, |ui| {
         super::surfaces::frame(
             ui,
             24,
             super::surfaces::Elevation::Sheet,
-            egui::Margin::symmetric(20, 16),
+            egui::Margin {
+                left: 20,
+                right: 20 - SCROLL_ROOM as i8,
+                top: 16,
+                bottom: 16,
+            },
             |ui| {
-                ui.set_width(width - 40.0);
+                ui.set_width(width - 40.0 + SCROLL_ROOM);
+                ui.set_max_height(max_h - 16.0);
                 ui.horizontal(|ui| {
                     ui.set_height(34.0);
+                    ui.set_max_width(width - 40.0);
                     let header = ui.max_rect();
                     ui.painter().text(
                         header.center(),
@@ -712,13 +698,16 @@ pub fn settings_sheet(
             },
         );
     });
-    if modal.should_close() && !ctx.memory(|m| m.any_popup_open()) && !ctx.wants_keyboard_input() {
+    if modal.should_close() && !egui::Popup::is_any_open(ctx) && !ctx.egui_wants_keyboard_input() {
         out.cancel = true;
     }
     out
 }
 
-/// Consistent pill action button (`BTN_HEIGHT` tall, `FONT_BUTTON`, optional leading icon, spring press).
+/// The scroll bar of a sheet runs in its margin, next to the content and not over it.
+const SCROLL_ROOM: f32 = 14.0;
+
+/// The button of rows and sheets, 28 points tall as on a Mac.
 pub fn action_button(
     ui: &mut Ui,
     icon: Option<super::icons::IconKind>,
@@ -737,7 +726,15 @@ pub fn full_width_button(
     danger: bool,
 ) -> Response {
     let w = ui.available_width().max(120.0);
-    action_button_sized(ui, icon, label, Vec2::new(w, BTN_HEIGHT), primary, danger)
+    super::nsm::button_wide(
+        ui,
+        label,
+        icon,
+        label,
+        variant(primary, danger),
+        BTN_HEIGHT,
+        w,
+    )
 }
 
 pub fn action_button_colored(
@@ -747,128 +744,160 @@ pub fn action_button_colored(
     primary: bool,
     danger: bool,
 ) -> Response {
-    let font = FontId::new(FONT_BUTTON, semibold_family());
-    let text_w = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font, Color32::WHITE)
-        .size()
-        .x;
-    let icon_w = if icon.is_some() { 22.0 } else { 0.0 };
-    let w = (text_w + icon_w + 24.0).max(76.0);
-    action_button_sized(ui, icon, label, Vec2::new(w, BTN_HEIGHT), primary, danger)
+    super::nsm::button(ui, label, icon, label, variant(primary, danger), 28.0)
 }
 
-fn action_button_sized(
-    ui: &mut Ui,
-    icon: Option<super::icons::IconKind>,
-    label: &str,
-    size: Vec2,
-    primary: bool,
-    danger: bool,
-) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx().clone();
-        let hov = motion::tween(
-            &ctx,
-            resp.id.with("bhov"),
-            (resp.hovered() && !motion::touch(&ctx)) as u8 as f32,
-            0.12,
-            motion::EASE,
-        );
-        let prs = motion::press_scale(&ctx, resp.id, resp.is_pointer_button_down_on(), false);
-        let body = rect.scale_from_center(prs);
-        let base_fill = if danger {
-            ACCENT_DANGER
-        } else if primary {
-            accent_color()
-        } else {
-            fill_control()
-        };
-        let fill = if primary || danger {
-            base_fill.gamma_multiply(1.0 + 0.08 * hov)
-        } else {
-            base_fill.lerp_to_gamma(toolbar_hover(), hov)
-        };
-        let fg = if primary || danger {
-            Color32::WHITE
-        } else {
-            text_primary()
-        };
-        let rim = if primary || danger {
-            Color32::from_white_alpha(32)
-        } else {
-            border_subtle().lerp_to_gamma(token_color(design_palette().border_strong), hov)
-        };
-        ui.painter().rect(
-            body,
-            8.0,
-            fill,
-            egui::Stroke::new(1.0_f32, rim),
-            egui::StrokeKind::Inside,
-        );
-        if is_dark() {
-            top_highlight(
-                ui.painter(),
-                body,
-                8.0,
-                if primary || danger { 32 } else { 16 },
-            );
-        }
-        let font = FontId::new(
-            FONT_BUTTON,
-            if primary || danger {
-                semibold_family()
-            } else {
-                egui::FontFamily::Proportional
-            },
-        );
-        let galley = ui.painter().layout_no_wrap(label.to_owned(), font, fg);
-        let total_w = galley.size().x + if icon.is_some() { 22.0 } else { 0.0 };
-        let mut x = body.center().x - total_w * 0.5;
-        if let Some(ic) = icon {
-            let ir = Rect::from_center_size(Pos2::new(x + 8.0, body.center().y), Vec2::splat(16.0));
-            super::icons::paint_icon(ui.painter(), ir, ic, fg);
-            x += 22.0;
-        }
-        ui.painter().galley(
-            Pos2::new(x, body.center().y - galley.size().y * 0.5),
-            galley,
-            fg,
-        );
+fn variant(primary: bool, danger: bool) -> super::nsm::ButtonVariant {
+    match (danger, primary) {
+        (true, _) => super::nsm::ButtonVariant::Danger,
+        (_, true) => super::nsm::ButtonVariant::Primary,
+        _ => super::nsm::ButtonVariant::Secondary,
     }
-    resp
 }
 
-/// Clean frameless dropdown picker matching NoteTypeSys button/menu sizing & icons.
+/// Unified Apple-style rounded pill dropdown picker with elevated `surfaces::frame` popover,
+/// checkmark selection rows, `Esc`/click-away dismissal, and screen-reader `ComboBox` metadata.
 pub fn dropdown<T: PartialEq + Copy>(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     selected_label: &str,
     value: &mut T,
     items: &[(T, &str)],
 ) -> bool {
+    dropdown_sized(ui, id_salt, selected_label, value, items, 132.0)
+}
+
+pub fn dropdown_sized<T: PartialEq + Copy>(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    selected_label: &str,
+    value: &mut T,
+    items: &[(T, &str)],
+    width: f32,
+) -> bool {
+    dropdown_with_tooltip(ui, id_salt, selected_label, value, items, width, None)
+}
+
+pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    selected_label: &str,
+    value: &mut T,
+    items: &[(T, &str)],
+    width: f32,
+    tooltip: Option<&str>,
+) -> bool {
+    let dd_id = ui.make_persistent_id(id_salt);
+    let open = ui
+        .ctx()
+        .data(|d| d.get_temp::<bool>(dd_id))
+        .unwrap_or(false);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(width.max(72.0), 30.0), Sense::click());
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    let fill = if open {
+        toolbar_active_pill()
+    } else if resp.hovered() {
+        fill_soft()
+    } else {
+        fill_control()
+    };
+    ui.painter().rect_filled(rect, control_radius(8), fill);
+    if open {
+        ui.painter().rect_stroke(
+            rect,
+            control_radius(8),
+            egui::Stroke::new(1.0_f32, accent_color().gamma_multiply(0.55)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let label_clip = Rect::from_min_max(
+        Pos2::new(rect.left() + 10.0, rect.top()),
+        Pos2::new((rect.right() - 22.0).max(rect.left() + 10.0), rect.bottom()),
+    );
+    ui.painter().with_clip_rect(label_clip).text(
+        Pos2::new(rect.left() + 10.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        selected_label,
+        egui::FontId::new(FONT_BUTTON, semibold_family()),
+        text_primary(),
+    );
+    super::icons::paint_icon(
+        ui.painter(),
+        Rect::from_center_size(
+            Pos2::new(rect.right() - 12.0, rect.center().y),
+            Vec2::splat(11.0),
+        ),
+        if open {
+            super::icons::IconKind::ChevronUp
+        } else {
+            super::icons::IconKind::ChevronDown
+        },
+        text_secondary(),
+    );
+    let a11y = match tooltip {
+        Some(tip) => format!("{tip}: {selected_label}"),
+        None => selected_label.to_owned(),
+    };
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), a11y.clone())
+    });
+    let clicked = match tooltip {
+        Some(tip) => resp.on_hover_text(tip).clicked(),
+        None => resp.clicked(),
+    };
+    if clicked {
+        ui.ctx().data_mut(|d| d.insert_temp(dd_id, !open));
+    }
     let mut changed = false;
-    egui::ComboBox::from_id_salt(id_salt)
-        .selected_text(RichText::new(selected_label).size(FONT_BUTTON))
-        .height(260.0)
-        .show_ui(ui, |ui| {
-            ui.spacing_mut().item_spacing.y = 4.0;
-            for (v, lbl) in items {
-                let on = *v == *value;
-                if menu_item(ui, false, None, lbl, None, Trail::Check(on)).clicked() && !on {
-                    *value = *v;
-                    changed = true;
-                }
-            }
-        });
+    if open {
+        let mut picked = false;
+        let pop = egui::Area::new(dd_id.with("popover"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(rect.left_bottom() + Vec2::new(0.0, 5.0))
+            .constrain_to(ui.ctx().content_rect().shrink(8.0))
+            .show(ui.ctx(), |ui| {
+                super::surfaces::frame(
+                    ui,
+                    14,
+                    super::surfaces::Elevation::Popover,
+                    egui::Margin::same(4),
+                    |ui| {
+                        ui.set_min_width(width.max(136.0));
+                        egui::ScrollArea::vertical()
+                            .max_height(260.0)
+                            .show(ui, |ui| {
+                                for (idx, (v, lbl)) in items.iter().enumerate() {
+                                    let on = *v == *value;
+                                    if menu_item(ui, idx == 0, None, lbl, None, Trail::Check(on))
+                                        .clicked()
+                                    {
+                                        if !on {
+                                            *value = *v;
+                                            changed = true;
+                                        }
+                                        picked = true;
+                                    }
+                                }
+                            });
+                    },
+                );
+            });
+        if picked
+            || ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+            || (pop.response.clicked_elsewhere() && !clicked)
+        {
+            ui.ctx().data_mut(|d| d.insert_temp(dd_id, false));
+        }
+    }
     changed
 }
 
 #[inline]
 fn ctx_menu_scale(ui: &Ui) -> f32 {
     if ui.ctx().data(|d| {
-        d.get_temp::<bool>(egui::Id::new("notesys_compact_ctx_menu"))
+        d.get_temp::<bool>(egui::Id::unique("notesys_compact_ctx_menu"))
             .unwrap_or(false)
     }) {
         0.65
@@ -890,8 +919,8 @@ pub fn cmd_row_svg(ui: &mut Ui, svg: &'static str, label: &str, danger: bool) ->
         let nudge_x = if s < 0.9 { hov * 2.5 } else { 0.0 };
         if hov > 0.01 {
             ui.painter().rect_filled(
-                rect.shrink2(Vec2::new(3.0 * s, 1.0)),
-                7.0 * s + 1.0,
+                rect.shrink2(Vec2::new(0.0, 1.0)),
+                8.0 * s,
                 toolbar_hover().gamma_multiply(hov),
             );
         }
@@ -906,7 +935,7 @@ pub fn cmd_row_svg(ui: &mut Ui, svg: &'static str, label: &str, danger: bool) ->
             Pos2::new(rect.left() + 14.0 * s + 4.0 + nudge_x, rect.center().y),
             Vec2::splat(icon_sz),
         );
-        super::svg_icons::paint_named(ui.painter(), ir, svg, col);
+        super::svg_icons::paint(ui.painter(), ir, svg, col);
         ui.painter().text(
             Pos2::new(rect.left() + 30.0 * s + 6.0 + nudge_x, rect.center().y),
             egui::Align2::LEFT_CENTER,
@@ -931,8 +960,8 @@ pub fn cmd_row(ui: &mut Ui, icon: super::icons::IconKind, label: &str, danger: b
         let nudge_x = if s < 0.9 { hov * 2.5 } else { 0.0 };
         if hov > 0.01 {
             ui.painter().rect_filled(
-                rect.shrink2(Vec2::new(3.0 * s, 1.0)),
-                7.0 * s + 1.0,
+                rect.shrink2(Vec2::new(0.0, 1.0)),
+                8.0 * s,
                 toolbar_hover().gamma_multiply(hov),
             );
         }
@@ -984,94 +1013,6 @@ pub fn menu_title(ui: &mut Ui, title: &str) {
         FontId::new(font_sz, super::theme::semibold_family()),
         text_primary(),
     );
-}
-
-/// An iOS-style alert: title, message and two buttons. Returns `Some(true)` for the confirm
-/// button, `Some(false)` for cancel, `None` while it stays open.
-pub fn alert(
-    ctx: &egui::Context,
-    id: &str,
-    title: &str,
-    message: &str,
-    confirm: &str,
-    danger: bool,
-) -> Option<bool> {
-    let mut result = None;
-    let screen = ctx.screen_rect();
-    egui::Area::new(egui::Id::new((id, "scrim")))
-        .order(egui::Order::Middle)
-        .fixed_pos(screen.min)
-        .show(ctx, |ui| {
-            ui.allocate_rect(screen, Sense::click());
-            ui.painter().rect_filled(
-                screen,
-                0.0,
-                Color32::from_black_alpha(if is_dark() { 120 } else { 56 }),
-            );
-        });
-    egui::Window::new(id)
-        .title_bar(false)
-        .collapsible(false)
-        .resizable(false)
-        .order(egui::Order::Foreground)
-        .frame(egui::Frame::NONE)
-        .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
-        .show(ctx, |ui| {
-            super::surfaces::frame(
-                ui,
-                16,
-                super::surfaces::Elevation::Sheet,
-                egui::Margin::symmetric(16, 16),
-                |ui| {
-                    ui.set_width(280.0);
-                    ui.vertical_centered(|ui| {
-                        ui.label(
-                            RichText::new(title)
-                                .strong()
-                                .size(15.0)
-                                .color(text_primary()),
-                        );
-                        ui.add_space(4.0);
-                        ui.label(RichText::new(message).size(12.0).color(text_secondary()));
-                    });
-                    ui.add_space(14.0);
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        let w = (ui.available_width() - 8.0) / 2.0;
-                        if ui
-                            .add_sized(
-                                Vec2::new(w, 34.0),
-                                egui::Button::new(RichText::new("Cancel").color(accent_color())),
-                            )
-                            .clicked()
-                        {
-                            result = Some(false);
-                        }
-                        let col = if danger {
-                            ACCENT_DANGER
-                        } else {
-                            accent_color()
-                        };
-                        if ui
-                            .add_sized(
-                                Vec2::new(w, 34.0),
-                                egui::Button::new(
-                                    RichText::new(confirm).color(Color32::WHITE).strong(),
-                                )
-                                .fill(col),
-                            )
-                            .clicked()
-                        {
-                            result = Some(true);
-                        }
-                    });
-                },
-            );
-        });
-    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-        result = Some(false);
-    }
-    result
 }
 
 /// Apple iOS 26/27 animated slider ported from `liquid-glass-demo`:
@@ -1138,13 +1079,6 @@ impl<'a, T: egui::emath::Numeric> LiquidSlider<'a, T> {
         self
     }
 
-    #[allow(dead_code)]
-    pub fn ticks(mut self, show_ticks: bool) -> Self {
-        self.show_ticks = show_ticks;
-        self
-    }
-
-    #[allow(dead_code)]
     pub fn width(mut self, width: f32) -> Self {
         self.width = Some(width);
         self
@@ -1201,9 +1135,14 @@ impl<T: egui::emath::Numeric> egui::Widget for LiquidSlider<'_, T> {
             String::new()
         };
 
-        let track_w = self
-            .width
-            .unwrap_or_else(|| ui.spacing().slider_width.clamp(108.0, 240.0));
+        let track_w = self.width.unwrap_or_else(|| {
+            let widest = if ui.layout().is_horizontal() {
+                240.0
+            } else {
+                ui.available_width().clamp(108.0, 320.0)
+            };
+            ui.spacing().slider_width.clamp(108.0, widest)
+        });
         let outer = ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             let (rect, mut resp) =
@@ -1286,7 +1225,6 @@ impl<T: egui::emath::Numeric> egui::Widget for LiquidSlider<'_, T> {
                 ui.label(
                     RichText::new(&formatted)
                         .size(FONT_SUBTITLE)
-                        .family(mono_family())
                         .color(text_secondary()),
                 );
             }
@@ -1304,46 +1242,7 @@ impl<T: egui::emath::Numeric> egui::Widget for LiquidSlider<'_, T> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn liquid_switch_and_slider_work_across_material_modes() {
-        let _lock = crate::appearance::TEST_LOCK.lock().unwrap();
-        let prev = crate::appearance::get();
-        let ctx = egui::Context::default();
-        crate::ui::theme::apply_theme(&ctx);
-        let mut on = false;
-        let mut val = 0.5_f32;
-        let mut log_val = 1.2_f32;
-
-        for mode in [
-            crate::appearance::MaterialMode::Glass,
-            crate::appearance::MaterialMode::Clear,
-            crate::appearance::MaterialMode::Blur,
-            crate::appearance::MaterialMode::None,
-        ] {
-            crate::appearance::update(|a| a.material = mode);
-            let _ = ctx.run(Default::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    switch(ui, &mut on);
-                    toggle(ui, &mut on, "Smooth ink");
-                    ui.add(
-                        LiquidSlider::new(&mut val, 0.0..=1.0)
-                            .suffix("%")
-                            .fixed_decimals(0),
-                    );
-                    ui.add(
-                        LiquidSlider::new(&mut log_val, 0.15..=6.0)
-                            .logarithmic(true)
-                            .show_value(false),
-                    );
-                });
-            });
-        }
-        crate::appearance::set(prev);
-    }
-}
+mod tests;
 
 // -----------------------------------------------------------------------------------------------
 // Beautiful UI-inspired native primitives (cool neutral surfaces, 1px hairlines, tight radii)
@@ -1374,10 +1273,12 @@ pub fn tool_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
     };
     ui.add(
         egui::Button::new(RichText::new(label).size(FONT_SUBTITLE).color(text_col))
+            .selected(active)
             .fill(fill)
             .stroke(egui::Stroke::new(1.0_f32, border))
             .corner_radius(egui::CornerRadius::same(8)),
     )
+    .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 /// Restrained semantic status pill (neutral / accent / success / warning / danger) with all-caps tracking.
@@ -1417,34 +1318,6 @@ pub fn context_card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> egui::Inn
         .corner_radius(egui::CornerRadius::same(inner_r))
         .inner_margin(egui::Margin::same(12))
         .show(ui, |ui| ui.vertical(add).inner)
-}
-
-/// Enforce optical concentricity on nested cards, popovers, and toolbar groups:
-/// `inner_radius = outer_radius - padding`, clamped to a clean minimum.
-pub fn concentric_radius(outer: f32, padding: f32) -> f32 {
-    notesys_design_system::tokens::concentric_radius(outer, padding)
-}
-
-/// Middle-truncate long filenames or identifiers while preserving their suffix/extension
-/// (e.g. `lecture_notes_thermodynamics_2026.nsn` -> `lecture_no…2026.nsn`).
-pub fn middle_truncate(text: &str, max_chars: usize) -> String {
-    notesys_design_system::numbers::middle_truncate(text, max_chars)
-}
-
-#[cfg(test)]
-mod geometry_text_tests {
-    use super::*;
-
-    #[test]
-    fn concentric_radius_and_middle_truncate_preserve_expectations() {
-        assert!((concentric_radius(12.0, 4.0) - 8.0).abs() < 1e-5);
-        assert!((concentric_radius(4.0, 8.0) - 2.0).abs() < 1e-5);
-        let short = middle_truncate("lecture_notes_thermodynamics_2026.nsn", 20);
-        assert!(short.ends_with(".nsn"));
-        assert!(short.contains('…'));
-        assert!(short.chars().count() <= 20);
-        assert_eq!(middle_truncate("short.nsn", 20), "short.nsn");
-    }
 }
 
 pub fn tab(ui: &mut Ui, title: &str, active: bool) -> egui::Response {
@@ -1497,15 +1370,6 @@ pub fn tab(ui: &mut Ui, title: &str, active: bool) -> egui::Response {
 // 30-micro-interaction suite (hover slide, border fill, pulse/bounce, checkbox/radio,
 // accordion, stepper, progress ring, theme morph pill, favorite burst, status action, skeleton)
 // ---------------------------------------------------------------------------------------------
-
-/// Button action lifecycle state for [`status_action_button`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ButtonActionState {
-    Idle,
-    Loading,
-    Success,
-    Error(u64),
-}
 
 /// Primary pill button whose right arrow slides smoothly (`+4px`) on hover (#1 Hover Slide / #19 Next Step).
 pub fn hover_slide_button(ui: &mut Ui, label: &str, primary: bool) -> Response {
@@ -1582,262 +1446,10 @@ pub fn hover_slide_button(ui: &mut Ui, label: &str, primary: bool) -> Response {
     resp
 }
 
-/// Outlined pill button whose accent fill sweeps smoothly from left to right on hover (#2 Border Fill).
-pub fn border_fill_button(ui: &mut Ui, label: &str) -> Response {
-    let font = FontId::new(FONT_BUTTON, semibold_family());
-    let tw = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), Color32::WHITE)
-        .size()
-        .x;
-    let (rect, resp) =
-        ui.allocate_exact_size(Vec2::new((tw + 32.0).max(88.0), BTN_HEIGHT), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let hov = motion::tween(
-            ctx,
-            resp.id.with("bfill"),
-            (resp.hovered() && !motion::touch(ctx)) as u8 as f32,
-            0.18,
-            motion::EASE_OUT,
-        );
-        let sc = motion::tactile_scale(
-            ctx,
-            resp.id.with("bf_sc"),
-            resp.hovered(),
-            resp.is_pointer_button_down_on(),
-        );
-        let body = rect.scale_from_center(sc);
-        let radius = body.height() * 0.5;
-        let acc = accent_color();
-        ui.painter().rect_filled(body, radius, fill_control());
-        if hov > 0.01 {
-            let wipe = Rect::from_min_max(
-                body.min,
-                Pos2::new(body.left() + body.width() * hov, body.bottom()),
-            );
-            let clipped = ui.painter().with_clip_rect(wipe);
-            clipped.rect_filled(body, radius, acc);
-        }
-        ui.painter().rect_stroke(
-            body,
-            radius,
-            egui::Stroke::new(1.25_f32, acc),
-            egui::StrokeKind::Inside,
-        );
-        let fg = text_primary().lerp_to_gamma(Color32::WHITE, hov);
-        ui.painter()
-            .text(body.center(), egui::Align2::CENTER_CENTER, label, font, fg);
-    }
-    resp
-}
-
-/// Circular icon button with subtle concentric aura pulse when active or hovered (#3 Icon Pulse).
-pub fn icon_pulse_button(
-    ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
-    icon: super::icons::IconKind,
-    active: bool,
-) -> Response {
-    let id = ui.make_persistent_id(id_salt);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let hov = motion::hover_fade(ctx, id.with("ip_h"), resp.hovered());
-        let act = motion::spring_spec_to(
-            ctx,
-            id.with("ip_a"),
-            active as u8 as f32,
-            motion::SPRING_OVERSHOOT,
-        );
-        let sc = motion::tactile_scale(
-            ctx,
-            id.with("ip_s"),
-            resp.hovered(),
-            resp.is_pointer_button_down_on(),
-        );
-        let acc = accent_color();
-        if act > 0.02 || hov > 0.02 {
-            let ring_r = rect.height() * (0.48 + 0.10 * act + 0.04 * hov);
-            ui.painter().circle_filled(
-                rect.center(),
-                ring_r,
-                acc.gamma_multiply(0.14 * act.max(hov * 0.6)),
-            );
-        }
-        let circle_r = rect.height() * 0.44 * sc;
-        let fill = if active {
-            acc
-        } else {
-            fill_control().lerp_to_gamma(toolbar_hover(), hov)
-        };
-        ui.painter().circle_filled(rect.center(), circle_r, fill);
-        let fg = if active {
-            Color32::WHITE
-        } else {
-            text_primary()
-        };
-        let ir = Rect::from_center_size(rect.center(), Vec2::splat(16.0 * sc));
-        super::icons::paint_icon(ui.painter(), ir, icon, fg);
-    }
-    resp
-}
-
-/// Square concentric icon button with playful vertical bounce on click (#4 Icon Bounce).
-pub fn icon_bounce_button(
-    ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
-    icon: super::icons::IconKind,
-    active: bool,
-) -> Response {
-    let id = ui.make_persistent_id(id_salt);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let bounce_t = motion::spring_spec_to(
-            ctx,
-            id.with("ib_act"),
-            active as u8 as f32,
-            motion::SPRING_OVERSHOOT,
-        );
-        let dy = -(bounce_t * std::f32::consts::PI).sin().abs() * 3.0;
-        let sc = motion::tactile_scale(
-            ctx,
-            id.with("ib_sc"),
-            resp.hovered(),
-            resp.is_pointer_button_down_on(),
-        );
-        let box_r = rect
-            .scale_from_center(sc)
-            .translate(Vec2::new(0.0, dy * 0.35));
-        let corner = super::grid::nested_radius(12.0_f32, 4.0_f32, 0.0_f32);
-        let fill = if active {
-            accent_color()
-        } else {
-            fill_control()
-        };
-        ui.painter().rect_filled(box_r, corner, fill);
-        let ir = Rect::from_center_size(
-            box_r.center() + Vec2::new(0.0, dy * 0.65),
-            Vec2::splat(16.0),
-        );
-        super::icons::paint_icon(
-            ui.painter(),
-            ir,
-            icon,
-            if active {
-                Color32::WHITE
-            } else {
-                text_primary()
-            },
-        );
-    }
-    resp
-}
-
-/// Animated checkbox with concentric square frame and progressive `paint_drawn_checkmark` (#6 Checkbox).
-pub fn animated_checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
-    ui.horizontal(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
-        if resp.clicked() {
-            *checked = !*checked;
-        }
-        if ui.is_rect_visible(rect) {
-            let ctx = ui.ctx();
-            let prog = motion::tween(
-                ctx,
-                resp.id.with("chk_p"),
-                *checked as u8 as f32,
-                0.16,
-                motion::EASE_OUT,
-            );
-            let sc = motion::tactile_scale(
-                ctx,
-                resp.id.with("chk_s"),
-                resp.hovered(),
-                resp.is_pointer_button_down_on(),
-            );
-            let box_rect = rect.scale_from_center(sc);
-            let r = super::grid::nested_radius(10.0_f32, 4.0_f32, 1.0_f32);
-            let fill = fill_control().lerp_to_gamma(accent_color(), prog);
-            let stroke_col = border_subtle().lerp_to_gamma(accent_color(), prog.max(0.25));
-            ui.painter().rect_filled(box_rect, r, fill);
-            ui.painter().rect_stroke(
-                box_rect,
-                r,
-                egui::Stroke::new(1.2_f32, stroke_col),
-                egui::StrokeKind::Inside,
-            );
-            if prog > 0.04 {
-                motion::paint_drawn_checkmark(
-                    ui.painter(),
-                    box_rect.center(),
-                    11.0,
-                    prog,
-                    Color32::WHITE,
-                    1.8_f32,
-                );
-            }
-        }
-        if !label.is_empty() {
-            let lbl_resp = ui.add(
-                egui::Label::new(RichText::new(label).size(FONT_ROW).color(text_primary()))
-                    .sense(Sense::click())
-                    .selectable(false),
-            );
-            if lbl_resp.clicked() {
-                *checked = !*checked;
-            }
-        }
-        resp
-    })
-    .inner
-}
-
-/// Tactile radio button with spring-grown inner core (#7 Radio Button).
-pub fn radio_button(ui: &mut Ui, selected: bool, label: &str) -> Response {
-    ui.horizontal(|ui| {
-        let (rect, resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
-        if ui.is_rect_visible(rect) {
-            let ctx = ui.ctx();
-            let t = motion::spring_spec_to(
-                ctx,
-                resp.id.with("rad_t"),
-                selected as u8 as f32,
-                motion::SPRING_SNAPPY,
-            );
-            let sc = motion::tactile_scale(
-                ctx,
-                resp.id.with("rad_s"),
-                resp.hovered(),
-                resp.is_pointer_button_down_on(),
-            );
-            let c = rect.center();
-            let outer_r = 9.0 * sc;
-            let ring_col = border_subtle().lerp_to_gamma(accent_color(), t.max(0.2));
-            ui.painter().circle_filled(c, outer_r, fill_control());
-            ui.painter()
-                .circle_stroke(c, outer_r, egui::Stroke::new(1.5_f32, ring_col));
-            if t > 0.04 {
-                ui.painter()
-                    .circle_filled(c, (4.8 * t * sc).max(0.5), accent_color());
-            }
-        }
-        if !label.is_empty() {
-            ui.add(
-                egui::Label::new(RichText::new(label).size(FONT_ROW).color(text_primary()))
-                    .selectable(false),
-            );
-        }
-        resp
-    })
-    .inner
-}
-
 /// Smoothly rotating chevron disclosure section with nested-corner card wrapper (Animated Accordion).
 pub fn accordion<R>(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     title: &str,
     default_open: bool,
     body: impl FnOnce(&mut Ui) -> R,
@@ -1910,7 +1522,7 @@ pub fn accordion<R>(
 /// Numeric `- value +` stepper pill with tactile button detents (#23 Stepper).
 pub fn stepper(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     value: &mut i32,
     min: i32,
     max: i32,
@@ -2013,253 +1625,177 @@ pub fn progress_ring(ui: &mut Ui, progress: f32, diameter: f32, color: Color32) 
     }
 }
 
-/// Sun <-> Moon theme toggle capsule pill using `paint_morph_icon` (#30 Theme Toggle).
-pub fn theme_toggle_pill(ui: &mut Ui, dark: &mut bool) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(52.0, 28.0), Sense::click());
-    if resp.clicked() {
-        *dark = !*dark;
-    }
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let t = motion::tween(
-            ctx,
-            resp.id.with("tt_dark"),
-            *dark as u8 as f32,
-            0.22,
-            motion::EASE_OUT,
-        );
-        let acc = accent_color();
-        let track = fill_control().lerp_to_gamma(acc, t * 0.85);
-        ui.painter().rect_filled(rect, rect.height() * 0.5, track);
-        let pad = 3.0;
-        let thumb_d = rect.height() - pad * 2.0;
-        let travel = rect.width() - pad * 2.0 - thumb_d;
-        let cx = rect.left() + pad + thumb_d * 0.5 + travel * t;
-        let c = Pos2::new(cx, rect.center().y);
-        ui.painter().circle_filled(c, thumb_d * 0.5, Color32::WHITE);
-        let icon_col = text_primary().lerp_to_gamma(acc, t);
-        motion::paint_morph_icon(
-            ui.painter(),
-            c,
-            thumb_d * 0.65,
-            t,
-            motion::MorphIconKind::SunToMoon,
-            icon_col,
-        );
-    }
-    resp
+/// Subtle 1 px horizontal divider inside right-click menus (Apple HIG grouping).
+pub fn menu_divider(ui: &mut Ui) {
+    let (r, _) = ui.allocate_exact_size(
+        Vec2::new(ui.available_width().max(120.0), 7.0),
+        Sense::hover(),
+    );
+    let col = if is_dark() {
+        Color32::from_white_alpha(16)
+    } else {
+        Color32::from_black_alpha(16)
+    };
+    ui.painter().hline(
+        (r.left() + 8.0)..=(r.right() - 8.0),
+        r.center().y,
+        egui::Stroke::new(1.0_f32, col),
+    );
 }
 
-/// Interactive favorite star button with spring overshoot & particle burst on star (#29 Favorite).
-pub fn favorite_star(ui: &mut Ui, id_salt: impl std::hash::Hash, starred: &mut bool) -> Response {
-    let id = ui.make_persistent_id(id_salt);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::click());
-    let burst_key = id.with("fav_burst");
-    if resp.clicked() {
-        *starred = !*starred;
-        if *starred {
-            let gen_n = ui
-                .ctx()
-                .data(|d| d.get_temp::<u64>(burst_key))
-                .unwrap_or(0)
-                .saturating_add(1);
-            ui.ctx().data_mut(|d| d.insert_temp(burst_key, gen_n));
-        }
-    }
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let burst_gen = ctx.data(|d| d.get_temp::<u64>(burst_key)).unwrap_or(0);
-        let act = motion::spring_spec_to(
-            ctx,
-            id.with("fav_t"),
-            *starred as u8 as f32,
-            motion::SPRING_OVERSHOOT,
-        );
-        let warn_col = token_color(design_palette().warning);
-        let col = text_muted().lerp_to_gamma(warn_col, act);
-        motion::paint_particle_burst(ctx, ui.painter(), rect.center(), burst_gen, warn_col, 10);
-        let sc = (0.88 + 0.16 * act).max(0.8);
-        let r = 8.0 * sc;
-        let mut pts = Vec::with_capacity(10);
-        for i in 0..10 {
-            let ang = -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::PI / 5.0;
-            let rad = if i % 2 == 0 { r } else { r * 0.44 };
-            pts.push(Pos2::new(
-                rect.center().x + ang.cos() * rad,
-                rect.center().y + ang.sin() * rad,
-            ));
-        }
-        if *starred {
-            ui.painter()
-                .add(egui::Shape::convex_polygon(pts, col, egui::Stroke::NONE));
-        } else {
-            pts.push(pts[0]);
-            ui.painter()
-                .add(egui::Shape::line(pts, egui::Stroke::new(1.4_f32, col)));
-        }
-    }
-    resp
-}
-
-/// Multi-state action pill showing Idle label, Loading typing dots, Success drawn checkmark,
-/// or Error shake (#26 Loading / #27 Success / #28 Error).
-pub fn status_action_button(
+/// Crisp Word / macOS context menu row with leading icon, label, and right-aligned muted shortcut.
+pub fn cmd_row_shortcut(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    icon: super::icons::IconKind,
     label: &str,
-    state: ButtonActionState,
+    shortcut: &str,
+    danger: bool,
 ) -> Response {
-    let id = ui.make_persistent_id(id_salt);
-    let font = FontId::new(FONT_BUTTON, semibold_family());
-    let tw = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font.clone(), Color32::WHITE)
-        .size()
-        .x;
+    let row_h = (28.0 * surface_density()).clamp(24.0, 34.0);
+    let label_w = ui.fonts_mut(|f| {
+        f.layout_no_wrap(label.to_owned(), FontId::proportional(12.5), Color32::WHITE)
+            .size()
+            .x
+    });
+    let sc_w = if shortcut.is_empty() {
+        0.0
+    } else {
+        ui.fonts_mut(|f| {
+            f.layout_no_wrap(
+                shortcut.to_owned(),
+                FontId::proportional(11.0),
+                Color32::WHITE,
+            )
+            .size()
+            .x
+        }) + 16.0
+    };
+    let min_w = (label_w + sc_w + 46.0).max(196.0);
     let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new((tw + 36.0).max(108.0), BTN_HEIGHT),
+        Vec2::new(ui.available_width().max(min_w), row_h),
         Sense::click(),
     );
     if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx();
-        let shake_x = match state {
-            ButtonActionState::Error(gen_n) => motion::shake_offset(ctx, id.with("sab_err"), gen_n),
-            _ => 0.0,
+        let hov = motion::hover_fade(ui.ctx(), resp.id.with("cmd_sc_hov"), resp.hovered());
+        if hov > 0.01 {
+            ui.painter().rect_filled(
+                rect.shrink2(Vec2::new(2.0, 1.0)),
+                egui::CornerRadius::same(8),
+                toolbar_hover().gamma_multiply(hov),
+            );
+        }
+        let col = if danger {
+            ACCENT_DANGER
+        } else {
+            text_primary()
         };
-        let sc = motion::tactile_scale(
-            ctx,
-            id.with("sab_sc"),
-            resp.hovered(),
-            resp.is_pointer_button_down_on(),
+        let ic_col = if danger {
+            ACCENT_DANGER
+        } else {
+            text_secondary().lerp_to_gamma(text_primary(), hov)
+        };
+        let ir = Rect::from_center_size(
+            Pos2::new(rect.left() + 16.0, rect.center().y),
+            Vec2::splat(14.0),
         );
-        let body = rect
-            .scale_from_center(sc)
-            .translate(Vec2::new(shake_x, 0.0));
-        let (fill, fg) = match state {
-            ButtonActionState::Idle | ButtonActionState::Loading => {
-                (accent_color(), Color32::WHITE)
-            }
-            ButtonActionState::Success => (token_color(design_palette().success), Color32::WHITE),
-            ButtonActionState::Error(_) => (ACCENT_DANGER, Color32::WHITE),
-        };
-        ui.painter().rect_filled(body, body.height() * 0.5, fill);
-        match state {
-            ButtonActionState::Idle => {
-                ui.painter()
-                    .text(body.center(), egui::Align2::CENTER_CENTER, label, font, fg);
-            }
-            ButtonActionState::Loading => {
-                motion::paint_typing_dots(ctx, ui.painter(), body.center(), 2.8, fg, true);
-            }
-            ButtonActionState::Success => {
-                let p = motion::enter_progress(ctx, id.with("sab_ok")).clamp(0.0, 1.0);
-                motion::paint_drawn_checkmark(ui.painter(), body.center(), 14.0, p, fg, 2.0_f32);
-            }
-            ButtonActionState::Error(_) => {
-                ui.painter().text(
-                    body.center(),
-                    egui::Align2::CENTER_CENTER,
-                    "Try again",
-                    font,
-                    fg,
-                );
-            }
+        super::icons::paint_icon(ui.painter(), ir, icon, ic_col);
+        ui.painter().text(
+            Pos2::new(rect.left() + 34.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            label,
+            FontId::proportional(12.5),
+            col,
+        );
+        if !shortcut.is_empty() {
+            ui.painter().text(
+                Pos2::new(rect.right() - 10.0, rect.center().y),
+                egui::Align2::RIGHT_CENTER,
+                shortcut,
+                FontId::proportional(11.0),
+                text_muted(),
+            );
         }
     }
     resp
 }
 
-/// Shimmering skeleton rectangle placeholder honoring Reduced Motion.
-pub fn skeleton_rect(ui: &mut Ui, size: Vec2, corner_r: u8) {
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    if ui.is_rect_visible(rect) {
-        let base = fill_control();
-        let hi = Color32::from_white_alpha(if is_dark() { 26 } else { 110 });
-        motion::paint_skeleton_shimmer(ui.ctx(), ui.painter(), rect, corner_r, base, hi);
-    }
-}
-
-/// Shimmering skeleton card matching library card geometry with nested corners.
-pub fn skeleton_card(ui: &mut Ui, size: Vec2) {
-    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    if !ui.is_rect_visible(rect) {
-        return;
-    }
-    let outer_r: u8 = 12;
-    let pad: u8 = 8;
-    let inner_r = super::grid::nested_radius(outer_r as f32, pad as f32, 0.0_f32).round() as u8;
-    ui.painter()
-        .rect_filled(rect, egui::CornerRadius::same(outer_r), card_fill());
-    let base = fill_control();
-    let hi = Color32::from_white_alpha(if is_dark() { 26 } else { 110 });
-    let cover = Rect::from_min_size(
-        Pos2::new(rect.left() + pad as f32, rect.top() + pad as f32),
-        Vec2::new(
-            (rect.width() - pad as f32 * 2.0).max(20.0),
-            (rect.height() * 0.56).max(24.0),
-        ),
-    );
-    motion::paint_skeleton_shimmer(ui.ctx(), ui.painter(), cover, inner_r, base, hi);
-    let bar1 = Rect::from_min_size(
-        Pos2::new(cover.left(), cover.bottom() + 10.0),
-        Vec2::new((cover.width() * 0.72).max(16.0), 10.0),
-    );
-    motion::paint_skeleton_shimmer(ui.ctx(), ui.painter(), bar1, 4, base, hi);
-    let bar2 = Rect::from_min_size(
-        Pos2::new(cover.left(), bar1.bottom() + 6.0),
-        Vec2::new((cover.width() * 0.45).max(12.0), 8.0),
-    );
-    motion::paint_skeleton_shimmer(ui.ctx(), ui.painter(), bar2, 4, base, hi);
-}
-
-/// Crisp, scrollbar-free right-click context menu backed by `Elevation::Popover`.
-/// Opens on secondary-click, clamps to viewport, closes on `ui.close_menu()`, Escape, or outside click.
+/// Crisp, scrollbar-free right-click context menu backed by `Elevation::Popover` with
+/// critically-damped Apple spring enter AND smooth exit transitions (zero 0 ms snap-shut).
 pub fn clean_context_menu(
     resp: &egui::Response,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     add: impl FnOnce(&mut Ui),
 ) {
     let ctx = resp.ctx.clone();
     let menu_id = resp.id.with(id_salt);
     let pos_id = menu_id.with("pos");
     let spring_id = menu_id.with("bounce_spring");
+    let vis_id = menu_id.with("vis_alpha");
 
     if resp.secondary_clicked() {
         let pos = ctx
             .input(|i| i.pointer.interact_pos().or_else(|| i.pointer.latest_pos()))
             .unwrap_or(resp.rect.center());
-        // Apple Liquid Glass critically-damped spring pop (runs identically even when transparency == 0%)
-        let mut s_scale = super::kit_widgets::Spring1D::new(0.84, 580.0, 26.0);
-        s_scale.velocity = 1.9;
-        let mut s_dy = super::kit_widgets::Spring1D::new(-7.0, 520.0, 24.0);
-        s_dy.velocity = 34.0;
+        let mut s_scale = super::kit_widgets::Spring1D::new(0.92, 680.0, 46.0);
+        s_scale.velocity = 1.2;
+        let mut s_dy = super::kit_widgets::Spring1D::new(-4.0, 620.0, 44.0);
+        s_dy.velocity = 18.0;
         ctx.data_mut(|d| {
             d.insert_temp(pos_id, pos);
             d.insert_temp(spring_id, (s_scale, s_dy));
+            d.insert_temp(vis_id, 0.01_f32);
         });
-        ctx.memory_mut(|m| m.open_popup(menu_id));
+        egui::Popup::open_id(&ctx, menu_id);
     }
 
-    if !ctx.memory(|m| m.is_popup_open(menu_id)) {
-        return;
+    let is_open = egui::Popup::is_id_open(&ctx, menu_id);
+    if is_open {
+        // egui forgets a menu that is not opened anew in every frame.
+        egui::Popup::open_id(&ctx, menu_id);
     }
-
     let reduced = super::motion::reduced(&ctx);
     let dt = ctx.input(|i| i.stable_dt).clamp(0.001, 0.033);
+    let mut vis = ctx.data(|d| d.get_temp::<f32>(vis_id)).unwrap_or(0.0);
+
+    if !is_open {
+        if reduced || vis <= 0.02 {
+            if vis > 0.0 {
+                ctx.data_mut(|d| d.remove_temp::<f32>(vis_id));
+            }
+            return;
+        }
+        vis = (vis - dt * 8.5).max(0.0);
+        ctx.data_mut(|d| d.insert_temp(vis_id, vis));
+        if vis > 0.02 {
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+        } else {
+            return;
+        }
+    } else if reduced {
+        vis = 1.0;
+        ctx.data_mut(|d| d.insert_temp(vis_id, vis));
+    } else if vis < 1.0 {
+        vis = (vis + dt * 9.5).min(1.0);
+        ctx.data_mut(|d| d.insert_temp(vis_id, vis));
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+    }
+
     let (mut s_scale, mut s_dy) = ctx
         .data(|d| {
             d.get_temp::<(super::kit_widgets::Spring1D, super::kit_widgets::Spring1D)>(spring_id)
         })
         .unwrap_or_else(|| {
             (
-                super::kit_widgets::Spring1D::new(1.0, 580.0, 26.0),
-                super::kit_widgets::Spring1D::new(0.0, 520.0, 24.0),
+                super::kit_widgets::Spring1D::new(1.0, 680.0, 46.0),
+                super::kit_widgets::Spring1D::new(0.0, 620.0, 44.0),
             )
         });
+    let target_scale = if is_open { 1.0 } else { 0.94 };
+    let target_dy = if is_open { 0.0 } else { -3.0 };
     if reduced {
         s_scale.value = 1.0;
         s_dy.value = 0.0;
-    } else if s_scale.step(1.0, dt) | s_dy.step(0.0, dt) {
+    } else if s_scale.step(target_scale, dt) | s_dy.step(target_dy, dt) {
         crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
     ctx.data_mut(|d| d.insert_temp(spring_id, (s_scale, s_dy)));
@@ -2268,15 +1804,15 @@ pub fn clean_context_menu(
         .data(|d| d.get_temp::<Pos2>(pos_id))
         .unwrap_or(resp.rect.center());
     let bounce_pos = Pos2::new(anchor.x, anchor.y + s_dy.value);
-    let alpha = ((s_scale.value - 0.84) / 0.16).clamp(0.0, 1.0);
-    let compact_flag = egui::Id::new("notesys_compact_ctx_menu");
+    let alpha = vis.clamp(0.0, 1.0);
+    let compact_flag = egui::Id::unique("notesys_compact_ctx_menu");
     ctx.data_mut(|d| d.insert_temp(compact_flag, true));
 
-    // Strictly non-blocking foreground Area: never blocks clicks on other elements outside its rect.
     let area = egui::Area::new(menu_id.with("area"))
         .order(egui::Order::Foreground)
+        .interactable(is_open)
         .fixed_pos(bounce_pos)
-        .constrain_to(ctx.screen_rect().shrink(8.0))
+        .constrain_to(ctx.content_rect().shrink(8.0))
         .show(&ctx, |ui| {
             ui.set_opacity(alpha);
             let sc = &mut ui.style_mut().spacing.scroll;
@@ -2288,12 +1824,12 @@ pub fn clean_context_menu(
             ui.style_mut().spacing.item_spacing.y = 1.0;
             super::surfaces::frame(
                 ui,
-                16,
+                12,
                 super::surfaces::Elevation::Popover,
                 egui::Margin::symmetric(4, 4),
                 |ui| {
-                    ui.set_min_width(160.0);
-                    ui.set_max_width(204.0);
+                    ui.set_min_width(216.0);
+                    ui.set_max_width(292.0);
                     add(ui);
                 },
             )
@@ -2303,7 +1839,7 @@ pub fn clean_context_menu(
         d.insert_temp(compact_flag, false);
     });
     if !reduced && (s_scale.value - 1.0).abs() > 0.002 {
-        let sc = s_scale.value.clamp(0.82, 1.06);
+        let sc = s_scale.value.clamp(0.90, 1.03);
         let pivot = area.response.rect.left_top();
         let trans = pivot.to_vec2() * (1.0 - sc);
         ctx.transform_layer_shapes(
@@ -2312,30 +1848,18 @@ pub fn clean_context_menu(
         );
     }
 
-    let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
-    let clicked_outside = ctx.input(|i| i.pointer.any_pressed())
-        && !ctx
-            .pointer_interact_pos()
-            .is_some_and(|p| area.response.rect.contains(p))
-        && !resp.secondary_clicked();
-    if escape || clicked_outside {
-        ctx.memory_mut(|m| m.close_popup());
+    if is_open {
+        let escape = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        let clicked_outside =
+            motion::pressed_outside(&ctx, &area.response) && !resp.secondary_clicked();
+        if escape || clicked_outside || area.response.should_close() {
+            egui::Popup::close_all(&ctx);
+        }
     }
 }
 
 #[cfg(test)]
-mod caps_and_micro_tests {
-    use super::*;
+mod caps_and_micro_tests;
 
-    #[test]
-    fn all_caps_job_uppercases_and_tracks_in_range() {
-        let job = all_caps_job("Boarding Pass", 12.0, 0.08, Color32::WHITE, true);
-        assert_eq!(job.text, "BOARDING PASS");
-        let fmt = &job.sections[0].format;
-        assert!((fmt.extra_letter_spacing - 12.0 * 0.08).abs() < 1e-4);
-
-        let clamped = all_caps_job("hi", 10.0, 0.40, Color32::WHITE, false);
-        let clamped_sp = clamped.sections[0].format.extra_letter_spacing;
-        assert!((10.0 * 0.05..=10.0 * 0.12 + 1e-4).contains(&clamped_sp));
-    }
-}
+#[cfg(test)]
+mod context_menu_tests;

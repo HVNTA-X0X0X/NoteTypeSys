@@ -2,12 +2,11 @@
 
 use std::path::Path;
 
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 use uuid::Uuid;
 
 use crate::model::document::{
-    BlockKind, DatabaseRow, DatabaseSchema, DatabaseViewKind, Notebook, PropValue, PropertyDef,
-    PropertyType, SavedView,
+    DatabaseRow, DatabaseSchema, DatabaseViewKind, Notebook, PropValue, PropertyDef, PropertyType,
+    SavedView,
 };
 
 pub fn markdown_note(title: &str, text: &str, folder: Option<Uuid>) -> Notebook {
@@ -19,164 +18,6 @@ pub fn markdown_note(title: &str, text: &str, folder: Option<Uuid>) -> Notebook 
     note.frontmatter = properties;
     note.yaml_raw = yaml;
     note
-}
-
-pub fn markdown_export(note: &Notebook) -> String {
-    let mut output = if note.yaml_raw.is_empty() {
-        super::vault::serialize_frontmatter(&note.frontmatter, "")
-    } else {
-        format!("---\n{}\n---\n", note.yaml_raw)
-    };
-    if !output.is_empty() && !output.ends_with('\n') {
-        output.push('\n');
-    }
-    output.push_str(&note.flow_text);
-    for page in &note.pages {
-        for block in &page.blocks {
-            if !output.is_empty() {
-                output.push_str("\n\n");
-            }
-            match block.kind {
-                BlockKind::Heading => output.push_str("## "),
-                BlockKind::Bullet => output.push_str("- "),
-                BlockKind::Numbered => output.push_str("1. "),
-                BlockKind::Quote => {
-                    output.push_str(
-                        &block
-                            .text
-                            .lines()
-                            .map(|line| format!("> {line}"))
-                            .collect::<Vec<_>>()
-                            .join("\n"),
-                    );
-                    continue;
-                }
-                BlockKind::Divider => {
-                    output.push_str("---");
-                    continue;
-                }
-                BlockKind::Equation => {
-                    output.push_str(&format!("$$\n{}\n$$", block.text));
-                    continue;
-                }
-                BlockKind::Image
-                | BlockKind::File
-                | BlockKind::Audio
-                | BlockKind::Pdf
-                | BlockKind::Video => {
-                    // This text-only export cannot include notebook attachments.
-                    output.push_str(&block.text);
-                    continue;
-                }
-                BlockKind::Bookmark => {
-                    let title = block.text.replace(']', "\\]");
-                    let destination = block.detail.replace(['<', '>', '\r', '\n'], "");
-                    output.push_str(&format!("[{title}](<{destination}>)"));
-                    continue;
-                }
-                BlockKind::LinkToPage => {
-                    let title = block.text.replace(['[', ']', '\n', '\r'], "");
-                    if !title.is_empty() {
-                        output.push_str(&format!("[[{title}]]"));
-                    }
-                    continue;
-                }
-                BlockKind::Breadcrumb => {
-                    output.push_str(&note.title);
-                    continue;
-                }
-                BlockKind::TableOfContents => {
-                    for heading in page
-                        .blocks
-                        .iter()
-                        .filter(|item| item.kind == BlockKind::Heading)
-                    {
-                        output.push_str(&format!(
-                            "- [{}](#{})\n",
-                            heading.text,
-                            heading.text.trim().to_lowercase().replace(' ', "-")
-                        ));
-                    }
-                    continue;
-                }
-                BlockKind::Task => output.push_str(if block.checked { "- [x] " } else { "- [ ] " }),
-                BlockKind::Callout => output.push_str("> "),
-                _ => {}
-            }
-            if block.kind == BlockKind::Code {
-                let longest = block
-                    .text
-                    .split(|c| c != '`')
-                    .map(str::len)
-                    .max()
-                    .unwrap_or(0);
-                let fence = "`".repeat((longest + 1).max(3));
-                output.push_str(&format!("{fence}\n{}\n{fence}", block.text));
-            } else {
-                output.push_str(&block.text);
-            }
-            if !block.detail.is_empty() {
-                output.push_str("\n\n");
-                output.push_str(&block.detail);
-            }
-            if let Some(first_row) = block.rows.first().filter(|row| !row.is_empty()) {
-                output.push('\n');
-                for (index, row) in block.rows.iter().enumerate() {
-                    output.push('|');
-                    for i in 0..first_row.len() {
-                        let cell = row
-                            .get(i)
-                            .map_or("", String::as_str)
-                            .replace('|', "\\|")
-                            .replace(['\r', '\n'], " ");
-                        output.push_str(&format!(" {cell} |"));
-                    }
-                    output.push('\n');
-                    if index == 0 {
-                        output.push('|');
-                        for _ in first_row {
-                            output.push_str(" --- |");
-                        }
-                        output.push('\n');
-                    }
-                }
-            }
-        }
-    }
-    output
-}
-
-pub struct Heading {
-    pub level: usize,
-    pub text: String,
-}
-
-pub fn markdown_outline(text: &str) -> Vec<Heading> {
-    let mut headings = Vec::new();
-    let mut current: Option<Heading> = None;
-    for event in Parser::new_ext(text, Options::ENABLE_GFM) {
-        match event {
-            Event::Start(Tag::Heading { level, .. }) => {
-                current = Some(Heading {
-                    level: level as usize,
-                    text: String::new(),
-                });
-            }
-            Event::End(TagEnd::Heading(_)) => headings.extend(current.take()),
-            Event::Text(text) | Event::Code(text) => {
-                if let Some(heading) = &mut current {
-                    heading.text.push_str(&text);
-                }
-            }
-            Event::SoftBreak | Event::HardBreak => {
-                if let Some(heading) = &mut current {
-                    heading.text.push(' ');
-                }
-            }
-            _ => {}
-        }
-    }
-    headings
 }
 
 pub fn blank_database(title: impl Into<String>) -> DatabaseSchema {
@@ -255,15 +96,10 @@ pub fn import_csv(title: &str, input: impl std::io::Read) -> Result<DatabaseSche
 
 /// Import the cached cell values from each non-empty sheet as an editable database.
 pub fn read_xlsx(path: &Path) -> Result<Vec<DatabaseSchema>, String> {
-    use calamine::{Reader, Xlsx, open_workbook};
-    let mut workbook: Xlsx<_> =
-        open_workbook(path).map_err(|error: calamine::XlsxError| error.to_string())?;
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
-    for title in workbook.sheet_names().to_vec() {
-        let sheet = workbook
-            .worksheet_range(&title)
-            .map_err(|error| format!("{title}: {error}"))?;
-        let mut rows = sheet.rows();
+    for (title, rows) in super::workbook::sheets(&bytes)? {
+        let mut rows = rows.iter();
         let Some(headers) = rows.next() else { continue };
         let mut db = blank_database(title);
         db.properties = headers
@@ -491,12 +327,6 @@ mod tests {
             None,
         );
         assert_eq!(note.frontmatter["tags"], "plants, cells");
-        let headings = markdown_outline(&note.flow_text);
-        assert_eq!(headings.len(), 1);
-        assert_eq!(headings[0].text, "Cell wall");
-        let restored = markdown_note("Biology", &markdown_export(&note), None);
-        assert_eq!(note.frontmatter, restored.frontmatter);
-        assert_eq!(note.flow_text, restored.flow_text);
     }
 
     #[test]

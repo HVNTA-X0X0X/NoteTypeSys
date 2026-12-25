@@ -3,7 +3,7 @@
 //! - Bounded single-worker async opening for large archives (>= 256 KiB) with zero partial publication
 //! - Persistent remembered last-viewed page across restarts (`Prefs::last_viewed_pages`)
 //! - Queued multi-notebook batch opens for Subject Workspace restore (never cancels earlier tabs)
-//! - Pending split-view restoration and queued Quick Capture Inbox appends (zero lost entries)
+//! - Pending split-view restoration
 //! - Thumbnail preview + stage-aware Cancel HUD while a large notebook opens.
 
 use std::collections::{BTreeMap, VecDeque};
@@ -36,22 +36,13 @@ use super::theme::{
 
 const ASYNC_OPEN_MIN_BYTES: u64 = 256 * 1024;
 
-#[derive(Clone)]
-pub struct PendingInboxCapture {
-    pub notebook_id: Uuid,
-    pub text: String,
-    pub hh_mm: String,
-}
-
 pub enum OpenOutcome {
     Ready {
         generation: u64,
-        expected_id: Uuid,
         target_page: Option<usize>,
         notebook: Box<Notebook>,
         assets: NotebookAssets,
         activate_tab: bool,
-        elapsed_ms: u64,
     },
     Locked {
         generation: u64,
@@ -92,7 +83,6 @@ pub struct NotebookOpener {
     pending: Option<PendingOpen>,
     queue: VecDeque<OpenRequest>,
     last_pages: FxHashMap<Uuid, usize>,
-    pending_inbox_captures: Vec<PendingInboxCapture>,
     pending_split_id: Option<Uuid>,
     last_error: Option<(String, String)>,
     wake_ctx: Option<Context>,
@@ -150,28 +140,6 @@ impl NotebookOpener {
     #[inline]
     pub fn is_busy(&self) -> bool {
         self.pending.is_some() || !self.queue.is_empty()
-    }
-
-    pub fn enqueue_inbox_capture(&mut self, notebook_id: Uuid, text: String, hh_mm: String) {
-        self.pending_inbox_captures.push(PendingInboxCapture {
-            notebook_id,
-            text,
-            hh_mm,
-        });
-    }
-
-    pub fn take_inbox_captures(&mut self, notebook_id: Uuid) -> Vec<PendingInboxCapture> {
-        let mut matched = Vec::new();
-        let mut kept = Vec::with_capacity(self.pending_inbox_captures.len());
-        for item in self.pending_inbox_captures.drain(..) {
-            if item.notebook_id == notebook_id {
-                matched.push(item);
-            } else {
-                kept.push(item);
-            }
-        }
-        self.pending_inbox_captures = kept;
-        matched
     }
 
     pub fn set_pending_split(&mut self, split_id: Option<Uuid>) {
@@ -316,12 +284,10 @@ impl NotebookOpener {
                         if !cancel_worker.load(Ordering::Relaxed) {
                             let _ = tx.send(OpenOutcome::Ready {
                                 generation,
-                                expected_id: id,
                                 target_page,
                                 notebook: Box::new(nb),
                                 assets,
                                 activate_tab,
-                                elapsed_ms: started.elapsed().as_millis() as u64,
                             });
                         }
                     }
@@ -438,7 +404,7 @@ impl NotebookOpener {
             let queued_more = self.queue.len();
             let mut cancel_now = false;
             if elapsed_ms >= 60 {
-                egui::Area::new(Id::new("notesys_open_progress_hud"))
+                egui::Area::new(Id::unique("notesys_open_progress_hud"))
                     .anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -24.0))
                     .order(Order::Foreground)
                     .show(ctx, |ui| {
@@ -534,7 +500,7 @@ impl NotebookOpener {
 
         if let Some((title, err)) = self.last_error.clone() {
             let mut dismiss = false;
-            egui::Area::new(Id::new("notesys_open_error_hud"))
+            egui::Area::new(Id::unique("notesys_open_error_hud"))
                 .anchor(Align2::CENTER_BOTTOM, Vec2::new(0.0, -24.0))
                 .order(Order::Foreground)
                 .show(ctx, |ui| {
@@ -619,7 +585,7 @@ mod tests {
     }
 
     #[test]
-    fn batch_queue_preserves_workspace_opens_and_inbox_captures() {
+    fn a_batch_keeps_every_open_and_the_split() {
         let mut opener = NotebookOpener::default();
         let a = Uuid::new_v4();
         let b = Uuid::new_v4();
@@ -641,26 +607,12 @@ mod tests {
         assert!(opener.is_busy());
         assert_eq!(opener.pending_split(), Some(b));
 
-        opener.enqueue_inbox_capture(a, "Review thermodynamics".into(), "14:30".into());
-        assert_eq!(opener.take_inbox_captures(b).len(), 0);
-        let caps = opener.take_inbox_captures(a);
-        assert_eq!(caps.len(), 1);
-        assert_eq!(caps[0].text, "Review thermodynamics");
-
         opener.cancel();
         assert!(!opener.is_busy());
     }
 
     #[test]
     fn p0_4_open_stage_transitions_and_sync_threshold() {
-        assert!(OpenStage::Queued.is_legal_transition(OpenStage::Reading));
-        assert!(OpenStage::Reading.is_legal_transition(OpenStage::Validating));
-        assert!(OpenStage::Validating.is_legal_transition(OpenStage::Initializing));
-        assert!(OpenStage::Initializing.is_legal_transition(OpenStage::Ready));
-        assert!(!OpenStage::Ready.is_legal_transition(OpenStage::Reading));
-        assert!(!OpenStage::Failed.is_legal_transition(OpenStage::Ready));
-        assert!(!OpenStage::Cancelled.is_legal_transition(OpenStage::Initializing));
-
         // Under cfg!(test) should_load_async_for_size is always false; verify threshold logic directly
         assert!(!NotebookOpener::should_load_async_for_size(64 * 1024));
         assert!(!NotebookOpener::should_load_async_for_size(256 * 1024));

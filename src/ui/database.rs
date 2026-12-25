@@ -1,12 +1,19 @@
 //! Relational database UI with table, board, gallery, calendar, list, timeline and chart views,
 //! saved views, filters, sorts, formulas, relations, and rollups.
 
+mod table;
+mod views;
+
+use table::*;
+use views::*;
+
 use std::collections::BTreeMap;
 
 use egui::{CornerRadius, Frame, Margin, RichText, Stroke, Ui, Vec2};
 use uuid::Uuid;
 
 use super::database_clipboard::{self, CellRange};
+use super::icons::IconKind;
 use super::state::NoteSysApp;
 use super::theme::*;
 use crate::model::document::{
@@ -210,7 +217,7 @@ pub fn show_database_widget(
     ui.horizontal_wrapped(|ui| {
         changed |= ui
             .add(
-                egui::TextEdit::singleline(&mut db.title).desired_width(if compact {
+                crate::ui::theme::line_edit(&mut db.title).desired_width(if compact {
                     140.0
                 } else {
                     200.0
@@ -227,7 +234,7 @@ pub fn show_database_widget(
         }
         ui.menu_button("+ View", |ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut st.new_view_name)
+                crate::ui::theme::line_edit(&mut st.new_view_name)
                     .hint_text("View name…")
                     .desired_width(140.0),
             );
@@ -261,7 +268,7 @@ pub fn show_database_widget(
                     });
                     db.active_view = db.views.len() - 1;
                     changed = true;
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         });
@@ -276,7 +283,7 @@ pub fn show_database_widget(
                 DatabaseViewKind::ALL.iter().map(|k| k.label()).collect();
             if super::nsm::tabs(
                 ui,
-                ui.id().with((view.id, "layout_smooth")),
+                ui.scope_id().with((view.id, "layout_smooth")),
                 &mut layout_idx,
                 &layout_labels,
             ) && let Some(&next_kind) = DatabaseViewKind::ALL.get(layout_idx)
@@ -329,7 +336,7 @@ pub fn show_database_widget(
                 db.views.push(copy);
                 db.active_view = db.views.len() - 1;
                 changed = true;
-                ui.close_menu();
+                ui.close();
             }
         });
         if ui
@@ -562,7 +569,7 @@ fn row_reaches(rows: &[DatabaseRow], start: Uuid, target: Uuid, dependencies: bo
 }
 
 fn row_page_id(database: Uuid) -> egui::Id {
-    egui::Id::new(("database_row_page", database))
+    egui::Id::unique(("database_row_page", database))
 }
 
 fn open_row(ui: &mut Ui, db: &DatabaseSchema, row: usize, label: &str) {
@@ -748,7 +755,13 @@ fn view_chart(
         crate::engine::knowledge_files::chart_totals(db, all, rows, props(next.0), props(next.1));
     totals.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
     if totals.is_empty() {
-        ui.weak("No values match this view.");
+        super::empty::show(
+            ui,
+            IconKind::Filter,
+            "Nothing to draw",
+            "No row of this view has a value for the chart.",
+            None,
+        );
     } else {
         let ceiling = totals
             .iter()
@@ -823,7 +836,7 @@ fn show_filter_sort_bar(
                     ui.label(format!("{pname} {}", flt.op.label()));
                     if flt.op != FilterOp::IsChecked {
                         changed |= ui
-                            .add(egui::TextEdit::singleline(&mut flt.value).desired_width(80.0))
+                            .add(crate::ui::theme::line_edit(&mut flt.value).desired_width(80.0))
                             .changed();
                     }
                     if ui.small_button("×").clicked() {
@@ -837,7 +850,7 @@ fn show_filter_sort_bar(
                 if let Some(first_p) = db.properties.first() {
                     ui.menu_button("+ Filter", |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut st.new_filter_val)
+                            crate::ui::theme::line_edit(&mut st.new_filter_val)
                                 .hint_text("value…")
                                 .desired_width(110.0),
                         );
@@ -851,7 +864,7 @@ fn show_filter_sort_bar(
                                             value: st.new_filter_val.clone(),
                                         });
                                         changed = true;
-                                        ui.close_menu();
+                                        ui.close();
                                     }
                                 }
                             });
@@ -911,7 +924,7 @@ fn show_filter_sort_bar(
                                 ascending: true,
                             });
                             changed = true;
-                            ui.close_menu();
+                            ui.close();
                         }
                     }
                 });
@@ -994,7 +1007,7 @@ fn edit_filter_group(
 
 fn property_picker<'a>(
     ui: &mut Ui,
-    id: impl std::hash::Hash,
+    id: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
     selected: &mut Option<Uuid>,
     options: impl Iterator<Item = &'a PropertyDef> + Clone,
@@ -1035,7 +1048,7 @@ fn show_schema_bar(
             ui.horizontal_wrapped(|ui| {
                 ui.strong("Add property:");
                 ui.add(
-                    egui::TextEdit::singleline(&mut st.new_prop_name)
+                    crate::ui::theme::line_edit(&mut st.new_prop_name)
                         .hint_text("Column name…")
                         .desired_width(120.0),
                 );
@@ -1115,7 +1128,7 @@ fn show_schema_bar(
                             PropertyType::Formula => {
                                 changed |= ui
                                     .add(
-                                        egui::TextEdit::singleline(&mut p.formula)
+                                        crate::ui::theme::line_edit(&mut p.formula)
                                             .hint_text("e.g. round(prop(\"Score\") * 1.15)")
                                             .desired_width(260.0),
                                     )
@@ -1255,7 +1268,7 @@ fn edit_cell_widget(
         PropertyType::MultiSelect => {
             let mut joined = cell.multi.join(", ");
             if ui
-                .add(egui::TextEdit::singleline(&mut joined).desired_width(110.0))
+                .add(crate::ui::theme::line_edit(&mut joined).desired_width(110.0))
                 .changed()
             {
                 cell.multi = joined
@@ -1300,14 +1313,14 @@ fn edit_cell_widget(
         }
         PropertyType::Date => super::nsm::date_field(
             ui,
-            egui::Id::new(("database_date", row.id, prop.id)),
+            egui::Id::unique(("database_date", row.id, prop.id)),
             &prop.name,
             &mut cell.text,
         ),
         PropertyType::Url => {
             let mut ch = ui
                 .add(
-                    egui::TextEdit::singleline(&mut cell.text)
+                    crate::ui::theme::line_edit(&mut cell.text)
                         .hint_text("https://…")
                         .desired_width(110.0),
                 )
@@ -1319,7 +1332,7 @@ fn edit_cell_widget(
             ch
         }
         PropertyType::Email | PropertyType::Text => {
-            let response = ui.add(egui::TextEdit::singleline(&mut cell.text).desired_width(120.0));
+            let response = ui.add(crate::ui::theme::line_edit(&mut cell.text).desired_width(120.0));
             if focus {
                 response.request_focus();
             }
@@ -1403,1379 +1416,4 @@ struct GridColumns {
     frozen_end: f32,
     offset: f32,
     pin_first: bool,
-}
-
-impl GridColumns {
-    fn new(mut widths: Vec<f32>, viewport: f32, pin_first: bool, offset: f32) -> Self {
-        if pin_first && let Some(first) = widths.first_mut() {
-            *first = first.min((viewport - GRID_SELECTION_WIDTH - 64.0).max(40.0));
-        }
-        let mut starts = Vec::with_capacity(widths.len() + 1);
-        let mut start = GRID_SELECTION_WIDTH;
-        for width in &widths {
-            starts.push(start);
-            start += width + GRID_COLUMN_GAP;
-        }
-        starts.push(start);
-        let frozen_end = if pin_first {
-            starts.get(1).copied().unwrap_or(GRID_SELECTION_WIDTH)
-        } else {
-            GRID_SELECTION_WIDTH
-        };
-        let mut layout = Self {
-            widths,
-            starts,
-            viewport,
-            frozen_end,
-            offset,
-            pin_first,
-        };
-        layout.offset = offset.clamp(0.0, layout.max_offset());
-        layout
-    }
-
-    fn max_offset(&self) -> f32 {
-        (self.starts.last().copied().unwrap_or_default() + GRID_ACTIONS_WIDTH - self.viewport)
-            .max(0.0)
-    }
-
-    fn left(&self, index: usize) -> f32 {
-        self.starts[index]
-            - if self.pin_first && index == 0 {
-                0.0
-            } else {
-                self.offset
-            }
-    }
-
-    fn cell<R>(
-        &self,
-        ui: &mut Ui,
-        row: egui::Rect,
-        index: usize,
-        id: impl std::hash::Hash,
-        draw: impl FnOnce(&mut Ui) -> R,
-    ) -> Option<R> {
-        let frozen = self.pin_first && index == 0;
-        let left = row.left() + self.left(index);
-        let width = self
-            .widths
-            .get(index)
-            .map_or(GRID_ACTIONS_WIDTH, |w| w + GRID_COLUMN_GAP);
-        let rect =
-            egui::Rect::from_min_size(egui::pos2(left, row.top()), Vec2::new(width, row.height()));
-        let mut clip = row.intersect(ui.clip_rect());
-        if !frozen {
-            clip.min.x = clip.min.x.max(row.left() + self.frozen_end);
-        }
-        let visible = rect.intersect(clip);
-        if !visible.is_positive() {
-            return None;
-        }
-        let mut child = ui.new_child(
-            egui::UiBuilder::new()
-                .id_salt(id)
-                .max_rect(rect)
-                .layout(egui::Layout::left_to_right(egui::Align::Center)),
-        );
-        child.set_clip_rect(visible);
-        Some(draw(&mut child))
-    }
-}
-
-/// BoardUI-grade Knowledge Data Grid:
-/// row virtualization (`ScrollArea::show_rows`), keyboard cell navigation (arrow keys), Shift-click
-/// range selection, bulk edits (Toggle Done / Delete), click-to-sort headers, inline quick filter,
-/// pinned first column, draggable column resize seams, and per-column Calculate summary footer.
-fn view_table(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-) -> bool {
-    let mut changed = false;
-    let hidden = db.views.get(db.active_view).map(|v| &v.hidden_properties);
-    let props_snapshot: Vec<_> = db
-        .properties
-        .iter()
-        .filter(|prop| hidden.is_none_or(|h| !h.contains(&prop.id)))
-        .cloned()
-        .collect();
-    if props_snapshot.is_empty() {
-        ui.weak("Add a property to display table columns.");
-        return false;
-    }
-
-    let state_id = ui.id().with(("board_data_grid_state", db.id));
-    let mut gs = ui
-        .data(|d| d.get_temp::<DataGridUiState>(state_id))
-        .unwrap_or_default();
-
-    let mut bulk_delete = false;
-    let mut bulk_toggle_bool = false;
-    let mut grid_focus = state_id.with("keyboard");
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing.x = 8.0;
-        let navigate = super::nsm::button(ui, (db.id, "grid_navigation"), None,
-            "Select cells", super::nsm::ButtonVariant::Secondary, 28.0)
-            .on_hover_text("Arrow keys move · Shift+arrow selects · Enter or F2 edits · Ctrl+C copies · Ctrl+V pastes");
-        grid_focus = navigate.id;
-        if navigate.clicked() {
-            navigate.request_focus();
-            gs.editing_cell = None;
-        }
-        Frame::new()
-            .fill(fill_soft())
-            .corner_radius(CornerRadius::same(8))
-            .inner_margin(Margin::symmetric(8, 4))
-            .stroke(Stroke::new(1.0_f32, border_subtle()))
-            .show(ui, |ui| {
-                if ui.add(egui::TextEdit::singleline(&mut gs.filter)
-                    .frame(false).hint_text("Filter rows…").desired_width(180.0)).changed()
-                {
-                    gs.cell_anchor = None;
-                    gs.editing_cell = None;
-                }
-            });
-        if super::nsm::button(
-            ui,
-            ("grid_pin", db.id),
-            None,
-            if gs.pin_first { "Pinned col 1" } else { "Pin col 1" },
-            if gs.pin_first {
-                super::nsm::ButtonVariant::Primary
-            } else {
-                super::nsm::ButtonVariant::Secondary
-            },
-            28.0,
-        )
-        .clicked()
-        {
-            gs.pin_first = !gs.pin_first;
-        }
-        if !gs.selected_rows.is_empty() {
-            let sel_n = gs.selected_rows.len();
-            super::nsm::status_badge(
-                ui,
-                notesys_design_system::nsm::ControlStatus::Loading,
-                &format!("{sel_n} selected"),
-            );
-            if props_snapshot.iter().any(|p| p.kind == PropertyType::Checkbox)
-                && super::nsm::button(
-                    ui,
-                    ("grid_bulk_chk", db.id),
-                    Some(super::icons::IconKind::Check),
-                    "Toggle Done",
-                    super::nsm::ButtonVariant::Secondary,
-                    28.0,
-                )
-                .clicked()
-            {
-                bulk_toggle_bool = true;
-            }
-            if super::nsm::button(
-                ui,
-                ("grid_bulk_del", db.id),
-                Some(super::icons::IconKind::Trash),
-                "Delete selected",
-                super::nsm::ButtonVariant::Danger,
-                28.0,
-            )
-            .clicked()
-            {
-                bulk_delete = true;
-            }
-            if super::nsm::button(
-                ui,
-                ("grid_bulk_clr", db.id),
-                None,
-                "Clear",
-                super::nsm::ButtonVariant::Ghost,
-                28.0,
-            )
-            .clicked()
-            {
-                gs.selected_rows.clear();
-                gs.anchor_row = None;
-            }
-        }
-    });
-    ui.add_space(4.0);
-
-    let needle = gs.filter.trim().to_ascii_lowercase();
-    let mut rows_view: Vec<usize> = row_indices
-        .iter()
-        .copied()
-        .filter(|&ri| {
-            if ri >= db.rows.len() {
-                return false;
-            }
-            if needle.is_empty() {
-                return true;
-            }
-            props_snapshot.iter().any(|p| {
-                db.display_cell(all_dbs, ri, p)
-                    .to_ascii_lowercase()
-                    .contains(&needle)
-            })
-        })
-        .collect();
-
-    if let Some((sort_pid, asc)) = gs.sort_col
-        && let Some(sp) = props_snapshot.iter().find(|p| p.id == sort_pid)
-    {
-        if sp.kind == PropertyType::Number {
-            let mut keyed: Vec<(usize, f64)> = rows_view
-                .iter()
-                .map(|&ri| {
-                    let v = db
-                        .rows
-                        .get(ri)
-                        .and_then(|r| r.cells.get(&sp.id))
-                        .map(|c| c.number)
-                        .unwrap_or(f64::NAN);
-                    (ri, v)
-                })
-                .collect();
-            keyed.sort_by(|a, b| {
-                let ord = a.1.total_cmp(&b.1);
-                if asc { ord } else { ord.reverse() }
-            });
-            rows_view.clear();
-            rows_view.extend(keyed.into_iter().map(|(ri, _)| ri));
-        } else {
-            let mut keyed: Vec<(usize, String)> = rows_view
-                .iter()
-                .map(|&ri| (ri, db.display_cell(all_dbs, ri, sp).to_ascii_lowercase()))
-                .collect();
-            keyed.sort_by(|a, b| {
-                let ord = a.1.cmp(&b.1);
-                if asc { ord } else { ord.reverse() }
-            });
-            rows_view.clear();
-            rows_view.extend(keyed.into_iter().map(|(ri, _)| ri));
-        }
-    }
-
-    let num_rows = rows_view.len();
-    let num_cols = props_snapshot.len();
-    let row_h = 34.0;
-    let row_stride = row_h + ui.spacing().item_spacing.y;
-    let mut scroll_to_row = None;
-    let mut reveal_column = false;
-    let mut focus_editor = ui
-        .data_mut(|data| data.remove_temp::<bool>(state_id.with("focus_cell_editor")))
-        .unwrap_or(false);
-    if gs.editing_cell.is_some() && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
-        gs.editing_cell = None;
-        ui.memory_mut(|memory| memory.request_focus(grid_focus));
-    }
-    if num_rows > 0 && num_cols > 0 {
-        gs.cursor = (gs.cursor.0.min(num_rows - 1), gs.cursor.1.min(num_cols - 1));
-        gs.cell_anchor = gs
-            .cell_anchor
-            .map(|(r, c)| (r.min(num_rows - 1), c.min(num_cols - 1)));
-        if ui.memory(|memory| memory.has_focus(grid_focus)) {
-            use egui::{Event, Key, Modifiers};
-            let old = gs.cursor;
-            let (extend, editing, copy, paste) = ui.input_mut(|input| {
-                let modifiers = if input.modifiers.shift {
-                    Modifiers::SHIFT
-                } else {
-                    Modifiers::NONE
-                };
-                if input.consume_key(modifiers, Key::ArrowDown) {
-                    gs.cursor.0 = (gs.cursor.0 + 1).min(num_rows - 1);
-                } else if input.consume_key(modifiers, Key::ArrowUp) {
-                    gs.cursor.0 = gs.cursor.0.saturating_sub(1);
-                } else if input.consume_key(modifiers, Key::ArrowRight) {
-                    gs.cursor.1 = (gs.cursor.1 + 1).min(num_cols - 1);
-                } else if input.consume_key(modifiers, Key::ArrowLeft) {
-                    gs.cursor.1 = gs.cursor.1.saturating_sub(1);
-                }
-                let editing = input.consume_key(Modifiers::NONE, Key::F2)
-                    || input.consume_key(Modifiers::NONE, Key::Enter);
-                let mut copy = input.consume_key(Modifiers::COMMAND, Key::C);
-                let mut paste = None;
-                input.events.retain(|event| match event {
-                    Event::Copy => {
-                        copy = true;
-                        false
-                    }
-                    Event::Paste(text) => {
-                        paste = Some(text.clone());
-                        false
-                    }
-                    _ => true,
-                });
-                (input.modifiers.shift, editing, copy, paste)
-            });
-            if gs.cursor != old {
-                if extend {
-                    gs.cell_anchor.get_or_insert(old);
-                } else {
-                    gs.cell_anchor = None;
-                }
-                gs.editing_cell = None;
-                reveal_column = true;
-                if !gs.visible_rows.contains(&gs.cursor.0) {
-                    scroll_to_row = Some(gs.cursor.0.saturating_sub(3) as f32 * row_stride);
-                }
-            }
-            if editing {
-                gs.editing_cell = Some((
-                    db.rows[rows_view[gs.cursor.0]].id,
-                    props_snapshot[gs.cursor.1].id,
-                ));
-                focus_editor = true;
-            }
-            let range = CellRange::between(gs.cell_anchor.unwrap_or(gs.cursor), gs.cursor);
-            if copy {
-                match database_clipboard::copy(db, all_dbs, &rows_view, &props_snapshot, &range) {
-                    Ok(text) => {
-                        ui.ctx().copy_text(text);
-                        gs.clipboard_feedback = Some("Copied cells".to_owned());
-                    }
-                    Err(error) => gs.clipboard_feedback = Some(error),
-                }
-            }
-            if let Some(text) = paste {
-                let start = (*range.rows.start(), *range.columns.start());
-                match database_clipboard::paste(db, &rows_view, &props_snapshot, start, &text) {
-                    Ok(result) => {
-                        changed |= result.written > 0;
-                        gs.clipboard_feedback = Some(format!(
-                            "Pasted {} · skipped {}",
-                            result.written, result.skipped
-                        ));
-                    }
-                    Err(error) => gs.clipboard_feedback = Some(error),
-                }
-            }
-        }
-    }
-    if let Some(message) = &gs.clipboard_feedback {
-        ui.label(RichText::new(message).size(11.0).color(text_muted()));
-    }
-    let active_range = gs
-        .cell_anchor
-        .map(|anchor| CellRange::between(anchor, gs.cursor));
-
-    let col_width = |widths: &BTreeMap<Uuid, f32>, pid: Uuid| -> f32 {
-        widths
-            .get(&pid)
-            .copied()
-            .unwrap_or(148.0)
-            .clamp(80.0, 420.0)
-    };
-
-    let mut action_row = None;
-    let mut delete_row: Option<usize> = None;
-
-    // Leave room for the vertical scrollbar in both the body and its fixed header.
-    let viewport = (ui.available_width() - 12.0).max(1.0);
-    let mut columns = GridColumns::new(
-        props_snapshot
-            .iter()
-            .map(|p| col_width(&gs.col_widths, p.id))
-            .collect(),
-        viewport,
-        gs.pin_first,
-        gs.horizontal_offset,
-    );
-    let max_offset = columns.max_offset();
-    if reveal_column && !(columns.pin_first && gs.cursor.1 == 0) {
-        let left = columns.starts[gs.cursor.1];
-        let right = left + columns.widths[gs.cursor.1];
-        let minimum = right - columns.viewport;
-        let maximum = left - columns.frozen_end;
-        columns.offset = columns
-            .offset
-            .max(minimum)
-            .min(maximum)
-            .clamp(0.0, max_offset);
-    }
-    if max_offset > 0.0 {
-        ui.horizontal_wrapped(|ui| {
-            ui.label(
-                RichText::new("Horizontal scroll")
-                    .size(11.0)
-                    .color(text_muted()),
-            );
-            let slider_width = ui.available_width().clamp(72.0, 236.0);
-            ui.add(
-                super::nsm::slider(&mut columns.offset, 0.0..=max_offset)
-                    .width(slider_width)
-                    .show_value(false),
-            )
-            .on_hover_text("Scroll table columns");
-        });
-    }
-    gs.horizontal_offset = columns.offset;
-
-    let (header, _) = ui.allocate_exact_size(Vec2::new(viewport, 28.0), egui::Sense::hover());
-    let selection_rect = |row: egui::Rect| {
-        egui::Rect::from_min_size(row.min, Vec2::new(GRID_SELECTION_WIDTH, row.height()))
-    };
-    let selection_layout = egui::Layout::left_to_right(egui::Align::Center);
-    let mut selection = ui.new_child(
-        egui::UiBuilder::new()
-            .id_salt("grid_select_all")
-            .max_rect(selection_rect(header))
-            .layout(selection_layout),
-    );
-    let mut all_visible_selected =
-        !rows_view.is_empty() && rows_view.iter().all(|ri| gs.selected_rows.contains(ri));
-    if selection
-        .checkbox(&mut all_visible_selected, "")
-        .on_hover_text("Select all visible rows")
-        .changed()
-    {
-        if all_visible_selected {
-            gs.selected_rows.extend(rows_view.iter().copied());
-        } else {
-            gs.selected_rows.retain(|ri| !rows_view.contains(ri));
-        }
-    }
-    for (ci, p) in props_snapshot.iter().enumerate() {
-        let width = columns.widths[ci];
-        columns.cell(ui, header, ci, ("header", p.id), |ui| {
-            ui.spacing_mut().item_spacing.x = 4.0;
-            let sort_glyph = match gs.sort_col {
-                Some((id, true)) if id == p.id => " ↑",
-                Some((id, false)) if id == p.id => " ↓",
-                _ => "",
-            };
-            let pin_tag = if ci == 0 && gs.pin_first {
-                " [Pin]"
-            } else {
-                ""
-            };
-            let label = format!("{}{pin_tag}{sort_glyph}", p.name);
-            if ui
-                .add_sized(
-                    Vec2::new(width, 26.0),
-                    egui::Button::new(RichText::new(label).size(12.0).color(text_primary()))
-                        .fill(fill_soft())
-                        .corner_radius(CornerRadius::same(4)),
-                )
-                .on_hover_text(format!("Sort by {} ({})", p.name, p.kind.label()))
-                .clicked()
-            {
-                gs.cell_anchor = None;
-                gs.editing_cell = None;
-                gs.sort_col = match gs.sort_col {
-                    Some((id, true)) if id == p.id => Some((p.id, false)),
-                    Some((id, false)) if id == p.id => None,
-                    _ => Some((p.id, true)),
-                };
-            }
-            let (seam, drag) =
-                ui.allocate_exact_size(Vec2::new(6.0, 26.0), egui::Sense::click_and_drag());
-            drag.widget_info(|| {
-                egui::WidgetInfo::labeled(
-                    egui::WidgetType::Slider,
-                    ui.is_enabled(),
-                    format!("Resize {} column", p.name),
-                )
-            });
-            if drag.clicked() {
-                drag.request_focus();
-            }
-            let width_id = drag.id.with("starting_column_width");
-            if drag.drag_started() {
-                let original = col_width(&gs.col_widths, p.id);
-                ui.data_mut(|data| data.insert_temp(width_id, original));
-            }
-            if drag.hovered() || drag.dragged() || drag.has_focus() {
-                if drag.hovered() || drag.dragged() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
-                }
-                ui.painter().vline(
-                    seam.center().x,
-                    seam.y_range(),
-                    Stroke::new(2.0_f32, accent_color()),
-                );
-            }
-            if drag.dragged() {
-                let original = ui
-                    .data(|data| data.get_temp::<f32>(width_id))
-                    .unwrap_or(width);
-                gs.col_widths
-                    .insert(p.id, (original + drag.drag_delta().x).clamp(80.0, 420.0));
-            }
-            if drag.has_focus() {
-                use egui::{Key, Modifiers};
-                let change = ui.input_mut(|input| {
-                    if input.consume_key(Modifiers::NONE, Key::ArrowLeft) {
-                        -8.0
-                    } else if input.consume_key(Modifiers::NONE, Key::ArrowRight) {
-                        8.0
-                    } else {
-                        0.0
-                    }
-                });
-                if change != 0.0 {
-                    gs.col_widths.insert(
-                        p.id,
-                        (col_width(&gs.col_widths, p.id) + change).clamp(80.0, 420.0),
-                    );
-                }
-            }
-        });
-    }
-    columns.cell(ui, header, num_cols, "header_actions", |ui| {
-        ui.label(RichText::new("Actions").size(11.5).color(text_muted()));
-    });
-    super::nsm::divider(ui, None);
-
-    let shift_held = ui.input(|i| i.modifiers.shift);
-    let mut scrolling = egui::ScrollArea::vertical()
-        .id_salt(("board_grid_scroll", db.id))
-        .max_height(380.0);
-    if let Some(offset) = scroll_to_row {
-        scrolling = scrolling.vertical_scroll_offset(offset);
-    }
-    let body = scrolling.show_rows(ui, row_h, rows_view.len(), |ui, row_range| {
-        gs.visible_rows = row_range.clone();
-        for vis_idx in row_range {
-            let ri = rows_view[vis_idx];
-            let row_id = db.rows[ri].id;
-            let (row, _) = ui.allocate_exact_size(Vec2::new(viewport, row_h), egui::Sense::hover());
-            let is_row_selected = gs.selected_rows.contains(&ri);
-            let row_bg = if is_row_selected {
-                accent_color().gamma_multiply(0.10)
-            } else if vis_idx % 2 == 1 {
-                fill_soft().gamma_multiply(0.55)
-            } else {
-                egui::Color32::TRANSPARENT
-            };
-            ui.painter().rect_filled(row, 4.0, row_bg);
-
-            let mut selection = ui.new_child(
-                egui::UiBuilder::new()
-                    .id_salt(("select_row", row_id))
-                    .max_rect(selection_rect(row))
-                    .layout(selection_layout),
-            );
-            let mut checked = is_row_selected;
-            if selection
-                .checkbox(&mut checked, "")
-                .on_hover_text("Select row")
-                .changed()
-            {
-                if shift_held && let Some(anchor) = gs.anchor_row {
-                    let lo = anchor.min(vis_idx);
-                    let hi = anchor.max(vis_idx).min(rows_view.len() - 1);
-                    for &idx in rows_view.get(lo..=hi).unwrap_or_default() {
-                        gs.selected_rows.insert(idx);
-                    }
-                } else if checked {
-                    gs.selected_rows.insert(ri);
-                    gs.anchor_row = Some(vis_idx);
-                } else {
-                    gs.selected_rows.remove(&ri);
-                }
-            }
-
-            for (pi, property) in props_snapshot.iter().enumerate() {
-                columns.cell(ui, row, pi, (row_id, property.id), |ui| {
-                    let focused = gs.cursor == (vis_idx, pi);
-                    let selected = active_range
-                        .as_ref()
-                        .is_some_and(|range| range.contains(vis_idx, pi));
-                    let editable =
-                        !matches!(property.kind, PropertyType::Formula | PropertyType::Rollup);
-                    let editing = editable && gs.editing_cell == Some((row_id, property.id));
-                    let width = columns.widths[pi];
-                    let fill = if selected {
-                        accent_color().gamma_multiply(0.15)
-                    } else if pi == 0 && gs.pin_first {
-                        sidebar_active()
-                    } else {
-                        egui::Color32::TRANSPARENT
-                    };
-                    if editing {
-                        ui.set_width(width);
-                        if let Some(row_mut) = db.rows.get_mut(ri) {
-                            changed |= edit_cell_widget(
-                                ui,
-                                &props_snapshot,
-                                all_dbs,
-                                row_mut,
-                                pi,
-                                focus_editor,
-                            );
-                            focus_editor = false;
-                        }
-                    } else {
-                        let display = db.display_cell(all_dbs, ri, property);
-                        let response = ui
-                            .add_sized(
-                                [width, 28.0],
-                                egui::Button::new(RichText::new(&display).color(text_primary()))
-                                    .fill(fill)
-                                    .stroke(if focused {
-                                        Stroke::new(1.0_f32, accent_color())
-                                    } else {
-                                        Stroke::NONE
-                                    })
-                                    .truncate(),
-                            )
-                            .on_hover_text(if display.is_empty() {
-                                &property.name
-                            } else {
-                                &display
-                            });
-                        if response.clicked() {
-                            if shift_held {
-                                gs.cell_anchor.get_or_insert(gs.cursor);
-                            } else {
-                                gs.cell_anchor = None;
-                            }
-                            gs.cursor = (vis_idx, pi);
-                            gs.editing_cell = None;
-                            ui.memory_mut(|memory| memory.request_focus(grid_focus));
-                        }
-                        if editable && response.double_clicked() {
-                            gs.editing_cell = Some((row_id, property.id));
-                            ui.data_mut(|data| {
-                                data.insert_temp(state_id.with("focus_cell_editor"), true)
-                            });
-                        } else if !editable {
-                            super::widgets::clean_context_menu(
-                                &response,
-                                ("db_cell_ctx", row_id, property.id),
-                                |ui| {
-                                    if property.kind == PropertyType::Formula {
-                                        render_formula(ui, db, ri, property);
-                                    } else {
-                                        ui.label(&display);
-                                    }
-                                },
-                            );
-                        }
-                    }
-                });
-            }
-
-            columns.cell(ui, row, num_cols, ("row_actions", row_id), |ui| {
-                open_row(ui, db, ri, "Open");
-                if let Some(button) = &db.row_button
-                    && super::nsm::button(
-                        ui,
-                        ("db_row_btn", row_id),
-                        None,
-                        &button.label,
-                        super::nsm::ButtonVariant::Secondary,
-                        24.0,
-                    )
-                    .clicked()
-                {
-                    action_row = Some(ri);
-                }
-                if super::nsm::button(
-                    ui,
-                    ("db_del_row", row_id),
-                    Some(super::icons::IconKind::Trash),
-                    "",
-                    super::nsm::ButtonVariant::Ghost,
-                    24.0,
-                )
-                .on_hover_text("Delete row")
-                .clicked()
-                {
-                    delete_row = Some(ri);
-                }
-            });
-        }
-    });
-    if max_offset > 0.0 && ui.rect_contains_pointer(body.inner_rect) {
-        let horizontal_delta =
-            ui.input_mut(|input| std::mem::take(&mut input.smooth_scroll_delta.x));
-        if horizontal_delta != 0.0 {
-            gs.horizontal_offset = (columns.offset - horizontal_delta).clamp(0.0, max_offset);
-            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-        }
-    }
-
-    // Per-column Calculate summary footer row (aligned to column widths)
-    super::nsm::divider(ui, None);
-    let agg_store_id = ui.id().with(("db_table_agg", db.id));
-    let mut aggs = ui
-        .data(|d| d.get_temp::<BTreeMap<Uuid, u8>>(agg_store_id))
-        .unwrap_or_default();
-    let mut aggs_changed = false;
-    let (footer, _) = ui.allocate_exact_size(Vec2::new(viewport, 24.0), egui::Sense::hover());
-    for (ci, p) in props_snapshot.iter().enumerate() {
-        columns.cell(ui, footer, ci, ("totals", p.id), |ui| {
-            let mode = *aggs.get(&p.id).unwrap_or(&0);
-            let label = match mode {
-                1 => format!("Count {}", rows_view.len()),
-                2..=5 => {
-                    let mut nums = Vec::with_capacity(rows_view.len());
-                    for &ri in &rows_view {
-                        if let Some(row) = db.rows.get(ri) {
-                            if p.kind == PropertyType::Number {
-                                if let Some(c) = row.cells.get(&p.id)
-                                    && c.number.is_finite()
-                                {
-                                    nums.push(c.number);
-                                }
-                            } else if let Ok(v) = db
-                                .display_cell(all_dbs, ri, p)
-                                .replace(',', "")
-                                .parse::<f64>()
-                                && v.is_finite()
-                            {
-                                nums.push(v);
-                            }
-                        }
-                    }
-                    if nums.is_empty() {
-                        "No nums".to_owned()
-                    } else {
-                        match mode {
-                            2 => format!("Sum {:.2}", nums.iter().sum::<f64>()),
-                            3 => format!("Avg {:.2}", nums.iter().sum::<f64>() / nums.len() as f64),
-                            4 => format!(
-                                "Min {:.2}",
-                                nums.iter().copied().fold(f64::INFINITY, f64::min)
-                            ),
-                            _ => format!(
-                                "Max {:.2}",
-                                nums.iter().copied().fold(f64::NEG_INFINITY, f64::max)
-                            ),
-                        }
-                    }
-                }
-                6 => {
-                    let total = rows_view.len().max(1);
-                    let checked = rows_view
-                        .iter()
-                        .filter(|&&ri| {
-                            db.rows
-                                .get(ri)
-                                .and_then(|r| r.cells.get(&p.id))
-                                .is_some_and(|c| c.checked)
-                        })
-                        .count();
-                    format!("{:.0}%", (checked as f64 / total as f64) * 100.0)
-                }
-                _ => "Calculate".to_owned(),
-            };
-            ui.menu_button(
-                RichText::new(label)
-                    .size(11.0)
-                    .family(mono_family())
-                    .color(if mode == 0 {
-                        text_muted()
-                    } else {
-                        accent_color()
-                    }),
-                |ui| {
-                    for (m, lbl) in [
-                        (0u8, "None"),
-                        (1, "Count"),
-                        (2, "Sum"),
-                        (3, "Average"),
-                        (4, "Min"),
-                        (5, "Max"),
-                        (6, "% Checked"),
-                    ] {
-                        if ui.selectable_label(mode == m, lbl).clicked() {
-                            aggs.insert(p.id, m);
-                            aggs_changed = true;
-                            ui.close_menu();
-                        }
-                    }
-                },
-            );
-        });
-    }
-    if aggs_changed {
-        ui.data_mut(|d| d.insert_temp(agg_store_id, aggs));
-    }
-
-    if bulk_toggle_bool
-        && let Some(bool_prop) = props_snapshot
-            .iter()
-            .find(|p| p.kind == PropertyType::Checkbox)
-    {
-        for &ri in &gs.selected_rows {
-            if let Some(row) = db.rows.get_mut(ri) {
-                let entry = row.cells.entry(bool_prop.id).or_default();
-                entry.checked = !entry.checked;
-                changed = true;
-            }
-        }
-    }
-    if bulk_delete {
-        let mut to_del: Vec<usize> = gs
-            .selected_rows
-            .iter()
-            .copied()
-            .filter(|&ri| ri < db.rows.len())
-            .collect();
-        to_del.sort_unstable_by(|a, b| b.cmp(a));
-        for ri in to_del {
-            let id = db.rows.remove(ri).id;
-            for row in &mut db.rows {
-                if row.parent == Some(id) {
-                    row.parent = None;
-                }
-                row.dependencies.retain(|d| *d != id);
-            }
-            changed = true;
-        }
-        gs.selected_rows.clear();
-        gs.anchor_row = None;
-    }
-    ui.data_mut(|d| d.insert_temp(state_id, gs.clone()));
-    if let Some(row) = action_row
-        && let Some(button) = &db.row_button
-    {
-        match button.action {
-            RowButtonAction::ToggleCheckbox(id) => {
-                if db
-                    .properties
-                    .iter()
-                    .any(|property| property.id == id && property.kind == PropertyType::Checkbox)
-                    && let Some(r) = db.rows.get_mut(row)
-                {
-                    let checked = &mut r.cells.entry(id).or_default().checked;
-                    *checked = !*checked;
-                    changed = true;
-                }
-            }
-            RowButtonAction::AddFromTemplate(id) => {
-                if let Some(template) = db.row_templates.iter().find(|template| template.id == id) {
-                    let mut new = template.clone();
-                    new.id = Uuid::new_v4();
-                    db.rows.push(new);
-                    changed = true;
-                }
-            }
-        }
-    }
-    if let Some(ri) = delete_row
-        && ri < db.rows.len()
-    {
-        let id = db.rows.remove(ri).id;
-        for row in &mut db.rows {
-            if row.parent == Some(id) {
-                row.parent = None;
-            }
-            row.dependencies.retain(|dependency| *dependency != id);
-        }
-        gs.selected_rows.clear();
-        gs.anchor_row = None;
-        gs.cursor = (0, 0);
-        gs.cell_anchor = None;
-        gs.visible_rows = 0..0;
-        ui.data_mut(|d| d.insert_temp(state_id, gs));
-        changed = true;
-    }
-    changed
-}
-
-fn view_board(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-    active_v: usize,
-) -> bool {
-    let mut changed = false;
-    let group_prop = db
-        .views
-        .get(active_v)
-        .and_then(|v| v.group_by)
-        .and_then(|id| db.properties.iter().find(|p| p.id == id).cloned())
-        .or_else(|| {
-            db.properties
-                .iter()
-                .find(|p| p.kind == PropertyType::Select)
-                .cloned()
-        });
-    let Some(gp) = group_prop else {
-        ui.label("Add a Select property to group Kanban columns.");
-        return false;
-    };
-    let columns = gp
-        .options
-        .iter()
-        .map(|option| Some(option.as_str()))
-        .chain([None]);
-    let title_prop_id = db.properties.first().map(|p| p.id);
-    let mut move_card: Option<(usize, String)> = None;
-
-    let dragging_card = egui::DragAndDrop::has_payload_of_type::<usize>(ui.ctx());
-    ui.horizontal(|ui| {
-        for (col_idx, column) in columns.enumerate() {
-            let (col_inner, dropped_ri) = ui.dnd_drop_zone::<usize, _>(
-                Frame::new()
-                    .fill(fill_soft())
-                    .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::same(8)),
-                |ui| {
-                    ui.set_width(210.0);
-                    ui.strong(column.unwrap_or("Uncategorized"));
-                    ui.separator();
-                    for &ri in row_indices {
-                        let cur = db.rows[ri]
-                            .cells
-                            .get(&gp.id)
-                            .map(|c| c.text.clone())
-                            .unwrap_or_default();
-                        let matches_col = column
-                            .map_or_else(|| !gp.options.contains(&cur), |option| cur == option);
-                        if !matches_col {
-                            continue;
-                        }
-                        let card_title = title_prop_id
-                            .and_then(|tid| db.rows[ri].cells.get(&tid))
-                            .map(|c| c.text.clone())
-                            .filter(|s| !s.is_empty())
-                            .unwrap_or_else(|| "Untitled".into());
-                        let card_resp = Frame::new()
-                            .fill(card_fill())
-                            .corner_radius(CornerRadius::same(8))
-                            .inner_margin(Margin::same(8))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    let grip = ui
-                                        .add(
-                                            egui::Label::new(
-                                                RichText::new("⋮⋮").color(text_muted()),
-                                            )
-                                            .sense(egui::Sense::drag()),
-                                        )
-                                        .on_hover_text("Drag card to another column");
-                                    grip.dnd_set_drag_payload(ri);
-                                    open_row(ui, db, ri, &card_title);
-                                });
-                                let hidden = &db.views[active_v].hidden_properties;
-                                for p in db
-                                    .properties
-                                    .iter()
-                                    .skip(1)
-                                    .filter(|p| !hidden.contains(&p.id))
-                                    .take(3)
-                                {
-                                    let v = db.display_cell(all_dbs, ri, p);
-                                    if !v.is_empty() {
-                                        ui.weak(format!("{}: {v}", p.name));
-                                    }
-                                }
-                                ui.horizontal_wrapped(|ui| {
-                                    for target_opt in &gp.options {
-                                        if *target_opt != cur
-                                            && ui.small_button(format!("→ {target_opt}")).clicked()
-                                        {
-                                            move_card = Some((ri, target_opt.clone()));
-                                        }
-                                    }
-                                });
-                            });
-                        card_resp.response.dnd_set_drag_payload(ri);
-                        ui.add_space(4.0);
-                    }
-                    if ui.small_button("+ Add card").clicked() {
-                        let mut cells = BTreeMap::new();
-                        if let Some(option) = column {
-                            cells.insert(
-                                gp.id,
-                                PropValue {
-                                    text: option.to_owned(),
-                                    ..Default::default()
-                                },
-                            );
-                        }
-                        if let Some(tid) = title_prop_id {
-                            cells.insert(
-                                tid,
-                                PropValue {
-                                    text: "New item".into(),
-                                    ..Default::default()
-                                },
-                            );
-                        }
-                        db.rows.push(DatabaseRow::new(cells));
-                        changed = true;
-                    }
-                },
-            );
-            let hovered = col_inner.response.hovered() && dragging_card;
-            if hovered {
-                ui.painter().rect_stroke(
-                    col_inner.response.rect,
-                    CornerRadius::same(8),
-                    egui::Stroke::new(1.5_f32, accent_color()),
-                    egui::StrokeKind::Inside,
-                );
-            }
-            if let Some(dropped) = dropped_ri {
-                let _ = col_idx;
-                move_card = Some((*dropped, column.unwrap_or("").to_owned()));
-            }
-        }
-    });
-    if let Some((ri, dest)) = move_card {
-        db.rows[ri].cells.entry(gp.id).or_default().text = dest;
-        changed = true;
-    }
-    changed
-}
-
-fn view_gallery(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-) -> bool {
-    let title_id = db.properties.first().map(|p| p.id);
-    let badge_prop = db
-        .properties
-        .iter()
-        .find(|p| p.kind == PropertyType::Select);
-    ui.horizontal_wrapped(|ui| {
-        for &ri in row_indices {
-            let title = title_id
-                .and_then(|id| db.rows[ri].cells.get(&id))
-                .map(|c| c.text.clone())
-                .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "Card".into());
-            Frame::new()
-                .fill(fill_soft())
-                .corner_radius(CornerRadius::same(8))
-                .inner_margin(Margin::same(12))
-                .show(ui, |ui| {
-                    ui.set_width(192.0);
-                    let (cov, _) =
-                        ui.allocate_exact_size(Vec2::new(192.0, 20.0), egui::Sense::hover());
-                    ui.painter().rect_filled(
-                        cov,
-                        CornerRadius::same(4),
-                        accent_color().gamma_multiply(0.18),
-                    );
-                    ui.add_space(4.0);
-                    ui.horizontal_wrapped(|ui| {
-                        open_row(ui, db, ri, &title);
-                        if let Some(bp) = badge_prop {
-                            let status = db.display_cell(all_dbs, ri, bp);
-                            if !status.is_empty() {
-                                Frame::new()
-                                    .fill(accent_color().gamma_multiply(0.16))
-                                    .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::symmetric(8, 2))
-                                    .show(ui, |ui| {
-                                        ui.label(
-                                            RichText::new(status).size(10.5).color(accent_color()),
-                                        );
-                                    });
-                            }
-                        }
-                    });
-                    ui.separator();
-                    let hidden = db
-                        .views
-                        .get(db.active_view)
-                        .map(|v| v.hidden_properties.as_slice())
-                        .unwrap_or(&[]);
-                    for p in db
-                        .properties
-                        .iter()
-                        .skip(1)
-                        .filter(|p| !hidden.contains(&p.id))
-                        .take(4)
-                    {
-                        let val = db.display_cell(all_dbs, ri, p);
-                        ui.weak(format!(
-                            "{}: {}",
-                            p.name,
-                            if val.is_empty() { "—" } else { &val }
-                        ));
-                    }
-                });
-        }
-    });
-    false
-}
-
-fn view_calendar(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-    st: &mut DatabaseUiState,
-    active_v: usize,
-) -> bool {
-    let mut changed = false;
-    let date_prop_id = db.views[active_v].date_prop.or_else(|| {
-        db.properties
-            .iter()
-            .find(|p| p.kind == PropertyType::Date)
-            .map(|p| p.id)
-    });
-    let Some(dp_id) = date_prop_id else {
-        ui.label("Add a Date property (YYYY-MM-DD) to use Calendar view.");
-        return false;
-    };
-    let title_id = db.properties.first().map(|p| p.id);
-    ui.horizontal(|ui| {
-        if ui.small_button("◀").clicked() {
-            if st.cal_month == 1 {
-                st.cal_month = 12;
-                st.cal_year -= 1;
-            } else {
-                st.cal_month -= 1;
-            }
-        }
-        ui.strong(format!("{:04}-{:02}", st.cal_year, st.cal_month));
-        if ui.small_button("▶").clicked() {
-            if st.cal_month == 12 {
-                st.cal_month = 1;
-                st.cal_year += 1;
-            } else {
-                st.cal_month += 1;
-            }
-        }
-    });
-    use chrono::{Datelike, NaiveDate};
-    let weekday_offset = NaiveDate::from_ymd_opt(st.cal_year, st.cal_month, 1)
-        .map_or(0, |date| date.weekday().num_days_from_monday());
-    let days_in_month = match st.cal_month {
-        2 => {
-            if st.cal_year.rem_euclid(4) == 0
-                && (st.cal_year.rem_euclid(100) != 0 || st.cal_year.rem_euclid(400) == 0)
-            {
-                29
-            } else {
-                28
-            }
-        }
-        4 | 6 | 9 | 11 => 30,
-        _ => 31,
-    };
-    let mut add_date: Option<String> = None;
-    let _ = all_dbs;
-    egui::Grid::new(("db_cal", db.id))
-        .spacing(Vec2::new(4.0, 4.0))
-        .show(ui, |ui| {
-            for name in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] {
-                ui.strong(name);
-            }
-            ui.end_row();
-            for _ in 0..weekday_offset {
-                ui.allocate_space(Vec2::new(92.0, 56.0));
-            }
-            for day in 1..=days_in_month {
-                let date_str = format!("{:04}-{:02}-{:02}", st.cal_year, st.cal_month, day);
-                Frame::new()
-                    .fill(fill_soft())
-                    .corner_radius(CornerRadius::same(4))
-                    .inner_margin(Margin::same(4))
-                    .show(ui, |ui| {
-                        ui.set_min_size(Vec2::new(92.0, 56.0));
-                        ui.horizontal(|ui| {
-                            ui.weak(format!("{day}"));
-                            if ui
-                                .small_button("+")
-                                .on_hover_text("Add item on this date")
-                                .clicked()
-                            {
-                                add_date = Some(date_str.clone());
-                            }
-                        });
-                        for &ri in row_indices {
-                            let row_date = db.rows[ri]
-                                .cells
-                                .get(&dp_id)
-                                .map(|c| c.text.as_str())
-                                .unwrap_or("");
-                            if row_date == date_str {
-                                let t = title_id
-                                    .and_then(|id| db.rows[ri].cells.get(&id))
-                                    .map(|c| c.text.as_str())
-                                    .unwrap_or("Item");
-                                open_row(ui, db, ri, t);
-                            }
-                        }
-                    });
-                if (day + weekday_offset).is_multiple_of(7) {
-                    ui.end_row();
-                }
-            }
-        });
-    if let Some(d) = add_date {
-        let mut cells = BTreeMap::new();
-        cells.insert(
-            dp_id,
-            PropValue {
-                text: d,
-                ..Default::default()
-            },
-        );
-        if let Some(tid) = title_id {
-            cells.insert(
-                tid,
-                PropValue {
-                    text: "Scheduled item".into(),
-                    ..Default::default()
-                },
-            );
-        }
-        db.rows.push(DatabaseRow::new(cells));
-        changed = true;
-    }
-    changed
-}
-
-fn view_list(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-) -> bool {
-    let mut changed = false;
-    let title_id = db.properties.first().map(|p| p.id);
-    for &ri in row_indices {
-        ui.horizontal(|ui| {
-            let hidden = db
-                .views
-                .get(db.active_view)
-                .map(|v| v.hidden_properties.as_slice())
-                .unwrap_or(&[]);
-            if let Some(tid) = title_id.filter(|id| !hidden.contains(id))
-                && let Some(row) = db.rows.get_mut(ri)
-            {
-                let cell = row.cells.entry(tid).or_default();
-                changed |= ui
-                    .add(egui::TextEdit::singleline(&mut cell.text).desired_width(220.0))
-                    .changed();
-            }
-            open_row(ui, db, ri, "Open");
-            for p in db
-                .properties
-                .iter()
-                .skip(1)
-                .filter(|p| !hidden.contains(&p.id))
-            {
-                let v = db.display_cell(all_dbs, ri, p);
-                if !v.is_empty() {
-                    ui.weak(format!("{}: {v}", p.name));
-                }
-            }
-        });
-    }
-    changed
-}
-
-fn view_timeline(
-    ui: &mut Ui,
-    db: &mut DatabaseSchema,
-    all_dbs: &[DatabaseSchema],
-    row_indices: &[usize],
-    active_v: usize,
-) -> bool {
-    let date_prop = db
-        .views
-        .get(active_v)
-        .and_then(|v| v.date_prop)
-        .or_else(|| {
-            db.properties
-                .iter()
-                .find(|p| p.kind == PropertyType::Date)
-                .map(|p| p.id)
-        });
-    let title_id = db.properties.first().map(|p| p.id);
-    let _ = all_dbs;
-    let mut dated: Vec<(usize, String, chrono::NaiveDate)> = Vec::new();
-    let mut unscheduled: Vec<(usize, String)> = Vec::new();
-    for &ri in row_indices {
-        let title = title_id
-            .and_then(|id| db.rows[ri].cells.get(&id))
-            .map(|c| c.text.clone())
-            .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Item".into());
-        let date_str = date_prop
-            .and_then(|id| db.rows[ri].cells.get(&id))
-            .map(|c| c.text.trim())
-            .unwrap_or("");
-        if let Ok(d) = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d") {
-            dated.push((ri, title, d));
-        } else {
-            unscheduled.push((ri, title));
-        }
-    }
-    if let (Some(min_d), Some(max_d)) = (
-        dated.iter().map(|x| x.2).min(),
-        dated.iter().map(|x| x.2).max(),
-    ) {
-        let span = (max_d - min_d).num_days().max(6) as f32;
-        let mid_d = min_d + chrono::Duration::days((span * 0.5).round() as i64);
-        ui.horizontal(|ui| {
-            ui.weak(min_d.format("%Y-%m-%d").to_string());
-            ui.with_layout(
-                egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
-                |ui| {
-                    ui.weak(mid_d.format("%Y-%m-%d").to_string());
-                },
-            );
-            ui.weak(max_d.format("%Y-%m-%d").to_string());
-        });
-        ui.separator();
-        let track_w = (ui.available_width() - 120.0).max(160.0);
-        dated.sort_by_key(|x| x.2);
-        for (ri, title, d) in &dated {
-            let offset_px = (((*d - min_d).num_days() as f32 / span) * (track_w * 0.68))
-                .clamp(0.0, track_w * 0.72);
-            ui.horizontal(|ui| {
-                ui.weak(format!("{d}"));
-                ui.add_space(offset_px);
-                Frame::new()
-                    .fill(accent_color().gamma_multiply(0.18))
-                    .stroke(egui::Stroke::new(1.0_f32, accent_color()))
-                    .corner_radius(CornerRadius::same(4))
-                    .inner_margin(Margin::symmetric(8, 4))
-                    .show(ui, |ui| {
-                        open_row(ui, db, *ri, title);
-                    });
-            });
-        }
-    }
-    if !unscheduled.is_empty() {
-        ui.add_space(6.0);
-        ui.weak("Unscheduled");
-        ui.horizontal_wrapped(|ui| {
-            for (ri, title) in &unscheduled {
-                open_row(ui, db, *ri, title);
-            }
-        });
-    }
-    false
-}
-
-#[cfg(test)]
-mod grid_layout_tests {
-    use super::*;
-
-    #[test]
-    fn pinning_holds_only_the_first_column_still() {
-        let frozen = GridColumns::new(vec![140.0, 200.0], 280.0, true, 65.0);
-        let free = GridColumns::new(vec![140.0, 200.0], 280.0, false, 65.0);
-        assert_eq!(frozen.left(0), GRID_SELECTION_WIDTH);
-        assert_eq!(free.left(0), GRID_SELECTION_WIDTH - 65.0);
-        assert_eq!(frozen.left(1), 119.0);
-        assert_eq!(frozen.frozen_end, 184.0);
-    }
-
-    #[test]
-    fn narrow_grids_keep_room_for_scrollable_cells() {
-        let layout = GridColumns::new(vec![420.0, 100.0], 180.0, true, 10_000.0);
-        assert!(layout.frozen_end < layout.viewport);
-        assert_eq!(layout.offset, layout.max_offset());
-        assert_eq!(layout.left(0), GRID_SELECTION_WIDTH);
-    }
 }

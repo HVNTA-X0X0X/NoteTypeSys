@@ -12,5 +12,5 @@ mod inline_objects;
 
 pub use chrome::{paint_ruler, show_hf_inline_bar, show_nav_pane, show_outline_view};
 pub use drawer::show_word_drawer;
-pub(crate) use flow_editor::clear_caches;
 pub use flow_editor::{block_edit_id, show_block_flow_document};
+pub(crate) use flow_editor::{clear_caches, forget_kept_text};

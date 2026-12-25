@@ -1,0 +1,21 @@
+[package]
+name = "fusion-ocr-router"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+
+[features]
+default = []
+onnx = ["fusion-ocr-backends/onnx"]
+directml = ["onnx", "fusion-ocr-backends/directml"]
+winocr = ["fusion-ocr-backends/winocr"]
+winai = ["winocr", "fusion-ocr-backends/winai"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+fusion-ocr-core = { path = "../core" }
+fusion-ocr-document = { path = "../document" }
+fusion-ocr-preprocess = { path = "../preprocess" }
+fusion-ocr-backends = { path = "../backends" }
+fusion-ocr-vlm = { path = "../vlm" }

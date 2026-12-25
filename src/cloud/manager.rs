@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 use super::http::{HttpClient, default_client};
 use super::localindex::LocalIndex;
@@ -17,6 +18,7 @@ use super::provider::{
     CloudConfig, CloudProvider, GoogleDrive, LocalFolder, OneDrive, RemoteFile, WebDav,
     icloud_drive_dir,
 };
+use super::sealed::{KeyFile, Keys, Ring, Sealed};
 use super::services::{Service, Where};
 use super::sync::{Action, Outcome, SyncStore, push_overwrite_notebook, sync_notebook};
 use super::vault::Vault;
@@ -131,6 +133,10 @@ pub enum Event {
     },
     /// The browser has to be opened at this address to sign in.
     OpenBrowser(String),
+    /// Encryption is on; here is the recovery code. Or it did not work.
+    Encrypted(std::result::Result<String, String>),
+    PasswordChanged,
+    Unlocked(Kind),
 }
 
 /// Service addresses; only tests point them elsewhere.
@@ -153,6 +159,7 @@ pub struct CloudManager {
     /// The CloudKit page's listener, once iCloud has been connected this run.
     bridge: Option<Arc<super::cloudkit::Bridge>>,
     store: Arc<Mutex<SyncStore>>,
+    keys: Keys,
     tx: Sender<Event>,
     pub rx: Receiver<Event>,
     pub busy: BTreeSet<String>,
@@ -162,6 +169,9 @@ pub struct CloudManager {
     /// Where the desktop apps' folders are looked for (tests point it at a temporary folder).
     pub places: Where,
 }
+
+/// Where the keys for encrypted folders lie in the vault.
+const RING: &str = "e2ee/ring";
 
 fn clean_name(title: &str) -> String {
     let t: String = title
@@ -219,6 +229,26 @@ impl CloudManager {
         if migrated {
             let _ = config.save(dir);
         }
+        let ring: Ring = vault
+            .as_ref()
+            .and_then(|v| {
+                let text = Zeroizing::new(v.lock().ok()?.get(RING)?.to_owned());
+                serde_json::from_str(&text).ok()
+            })
+            .unwrap_or_default();
+        let safe = vault.clone();
+        let keys = Keys {
+            ring: Arc::new(Mutex::new(ring)),
+            locked: Arc::default(),
+            save: Arc::new(move |ring| {
+                if let Some(v) = &safe
+                    && let Ok(mut v) = v.lock()
+                    && let Ok(text) = serde_json::to_string(ring).map(Zeroizing::new)
+                {
+                    let _ = v.set(RING, &text);
+                }
+            }),
+        };
         let mut m = CloudManager {
             endpoints: Endpoints::default(),
             bundled: super::provider::bundled(),
@@ -230,6 +260,7 @@ impl CloudManager {
             sessions: Default::default(),
             bridge: None,
             store: Arc::new(Mutex::new(SyncStore::open(dir))),
+            keys,
             tx,
             rx,
             busy: BTreeSet::new(),
@@ -283,6 +314,9 @@ impl CloudManager {
             && let Ok(mut guard) = v.lock()
         {
             let _ = guard.clear_all();
+        }
+        if let Ok(mut r) = self.keys.ring.lock() {
+            *r = Ring::default();
         }
         self.rebuild_sessions();
     }
@@ -480,7 +514,92 @@ impl CloudManager {
         self.note(format!("Disconnected from {}", kind.name()));
     }
 
+    /// The service, with everything encrypted that goes there if the user wants it so.
     pub fn provider(&self, kind: Kind) -> Result<Arc<dyn CloudProvider>> {
+        let inner = self.bare_provider(kind)?;
+        Ok(Arc::new(Sealed::new(inner, kind, self.keys.clone())))
+    }
+
+    pub fn is_encrypted(&self) -> bool {
+        self.keys.ring.lock().is_ok_and(|r| r.is_on())
+    }
+
+    /// Services whose folder is encrypted with a key that this computer does not have.
+    pub fn locked(&self) -> Vec<Kind> {
+        let connected = |k: &Kind| self.is_connected(*k);
+        let all = self.keys.locked.lock();
+        all.map(|l| l.iter().copied().filter(connected).collect())
+            .unwrap_or_default()
+    }
+
+    fn vault_ready(&self) -> Result<()> {
+        match (&self.vault, &self.vault_error) {
+            (Some(_), _) => Ok(()),
+            (None, e) => Err(CloudError::Data(
+                e.clone()
+                    .unwrap_or_else(|| "the vault is not available".into()),
+            )),
+        }
+    }
+
+    /// Encrypt what is in the cloud from now on. The recovery code comes back as an event.
+    pub fn encrypt(&mut self, password: Zeroizing<String>) {
+        self.crypt("encrypt", move |keys| {
+            let (file, master, code) = KeyFile::create(&password)?;
+            keys.update(|r| r.add(file, &master));
+            Ok(Event::Encrypted(Ok(code)))
+        });
+    }
+
+    pub fn change_password(&mut self, password: Zeroizing<String>) {
+        self.crypt("encrypt", move |keys| {
+            let mut ring = keys
+                .ring
+                .lock()
+                .map_err(|_| CloudError::Data("the keys are busy".into()))?
+                .clone();
+            ring.change_password(&password)?;
+            keys.update(|r| *r = ring);
+            Ok(Event::PasswordChanged)
+        });
+    }
+
+    /// Open the folder of a service with its password or recovery code.
+    pub fn unlock(&mut self, kind: Kind, secret: Zeroizing<String>) {
+        let inner = self.bare_provider(kind);
+        self.crypt("encrypt", move |keys| {
+            let file = Sealed::read_key_file(inner?.as_ref())?;
+            let master = file.open(&secret)?;
+            keys.update(|r| r.add(file, &master));
+            if let Ok(mut l) = keys.locked.lock() {
+                l.remove(&kind);
+            }
+            Ok(Event::Unlocked(kind))
+        });
+    }
+
+    /// Make the copies in the connected services readable again.
+    pub fn decrypt(&mut self) {
+        let on = Kind::ALL.into_iter().filter(|k| self.is_connected(*k));
+        let ids: Vec<String> = on.map(|k| k.id().to_owned()).collect();
+        self.keys.update(|r| r.turn_off(ids.into_iter()));
+        self.note("Encryption is off");
+    }
+
+    /// Work with keys takes a second on purpose, so it is not done on the thread of the window.
+    fn crypt(&mut self, what: &str, work: impl FnOnce(&Keys) -> Result<Event> + Send + 'static) {
+        let ready = self.vault_ready();
+        if !self.busy.insert(what.to_owned()) {
+            return;
+        }
+        let (tx, keys) = (self.tx.clone(), self.keys.clone());
+        std::thread::spawn(move || {
+            let done = ready.and_then(|()| work(&keys));
+            let _ = tx.send(done.unwrap_or_else(|e| Event::Encrypted(Err(e.to_string()))));
+        });
+    }
+
+    fn bare_provider(&self, kind: Kind) -> Result<Arc<dyn CloudProvider>> {
         match kind {
             Kind::Google | Kind::OneDrive => {
                 let s = self.sessions.get(&kind).cloned().ok_or_else(|| {
@@ -556,7 +675,7 @@ impl CloudManager {
             Kind::Google | Kind::OneDrive => {
                 if !self.has_keys(kind) {
                     self.busy.remove(&key);
-                    let _ = tx.send(Event::Connected(kind, Err("this build of NoteTypeSys has no sign-in registration for the service yet. The publisher adds it once (docs/GET_API_KEYS.md); you can also paste your own under Advanced.".into())));
+                    let _ = tx.send(Event::Connected(kind, Err("this build of NoteTypeSys has no sign-in registration for the service yet. You can paste your own under Own keys, folders & tags (see docs/CLOUD_SETUP.md).".into())));
                     return;
                 }
                 let Some(session) = self.sessions.get(&kind).cloned() else {
@@ -669,11 +788,13 @@ impl CloudManager {
             .ok()
             .and_then(|s| s.record(kind.id(), item.id).map(|r| r.remote_name.clone()))
             .unwrap_or_else(|| {
-                format!(
-                    "{} ({}).notesysnote",
-                    clean_name(&item.title),
-                    &item.id.to_string()[..8]
-                )
+                let id = &item.id.to_string()[..8];
+                let name = format!("{} ({id}).notesysnote", clean_name(&item.title));
+                if self.is_encrypted() {
+                    super::sealed::short_name(&name)
+                } else {
+                    name
+                }
             })
     }
 
@@ -955,6 +1076,15 @@ impl CloudManager {
                             String::new()
                         }
                     ));
+                }
+                Event::Encrypted(r) => {
+                    self.busy.remove("encrypt");
+                    if r.is_ok() {
+                        self.note("Encryption is on");
+                    }
+                }
+                Event::PasswordChanged | Event::Unlocked(_) => {
+                    self.busy.remove("encrypt");
                 }
                 Event::Link { title, result } => match result {
                     Ok(_) => self.note(format!("Link for {title} copied")),

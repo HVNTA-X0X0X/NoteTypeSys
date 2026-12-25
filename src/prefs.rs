@@ -7,16 +7,42 @@ use serde::{Deserialize, Serialize};
 
 const KEY: &str = "notesys_prefs_v1";
 
+/// What the app shows when it opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StartWith {
+    #[default]
+    Documents,
+    /// Knowledge, at the page that was open last.
+    Knowledge,
+    /// Today's page of the journal, ready to write in.
+    Today,
+    Study,
+}
+
+impl StartWith {
+    pub const ALL: [(Self, &str); 4] = [
+        (Self::Documents, "Documents"),
+        (Self::Knowledge, "The last page in Knowledge"),
+        (Self::Today, "Today's journal page"),
+        (Self::Study, "Study"),
+    ];
+
+    pub fn label(self) -> &'static str {
+        Self::ALL.iter().find(|s| s.0 == self).map_or("", |s| s.1)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
+    pub start_with: StartWith,
     pub backup_folder: Option<std::path::PathBuf>,
     /// 0 = follow Windows, 1 = light, 2 = dark.
     pub theme_mode: u8,
     /// `None` follows the operating system's reduced-motion setting.
     pub reduce_motion: Option<bool>,
     pub low_power: Option<bool>,
-    pub auto_upscale_images: bool,
     pub ui_scale: f32,
     /// Stylus: side buttons, palm rejection, prediction.
     pub pen: crate::engine::pen::PenConfig,
@@ -71,10 +97,10 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             backup_folder: None,
+            start_with: StartWith::default(),
             theme_mode: 0,
             reduce_motion: None,
             low_power: None,
-            auto_upscale_images: false,
             ui_scale: 1.0,
             pen: Default::default(),
             pressure_curve: Default::default(),

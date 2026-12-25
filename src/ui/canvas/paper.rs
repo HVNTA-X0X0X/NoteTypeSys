@@ -11,10 +11,18 @@ pub(crate) fn clear_caches() {
     PAPER_CACHE_EPOCH.fetch_add(1, Ordering::Relaxed);
 }
 
-#[derive(Clone)]
 struct CachedPaper {
     mesh: egui::Mesh,
-    texts: Vec<(Pos2, String, f32)>,
+    texts: Vec<PaperText>,
+}
+
+struct PaperText {
+    pos: Pos2,
+    text: String,
+    px: f32,
+    align: Align2,
+    color: Color32,
+    bold: bool,
 }
 
 fn push_quad(mesh: &mut egui::Mesh, a: Pos2, b: Pos2, width: f32, color: Color32) {
@@ -140,21 +148,75 @@ fn push_dot(mesh: &mut egui::Mesh, center: Pos2, r: f32, color: Color32) {
     }
 }
 
-fn build_cached_paper(
+/// Everything the drawing of a paper depends on, apart from the zoom.
+#[derive(Clone, Copy, PartialEq)]
+struct PaperKey {
     template: crate::model::document::PaperTemplate,
+    look: u8,
+    theme: crate::model::document::PaperTheme,
     w_mm: f32,
     h_mm: f32,
-    px_per_mm: f32,
-    line_c: Color32,
-    margin_c: Color32,
-) -> std::sync::Arc<CachedPaper> {
-    use crate::model::templates::{Prim, geometry};
-    let light_w = (0.32 * px_per_mm).clamp(0.6, 2.0);
-    let heavy_w = (0.45 * px_per_mm).clamp(0.8, 2.2);
+}
+
+/// Outline of a box with round corners, clockwise.
+fn round_rect(r: Rect, round: f32) -> Vec<Pos2> {
+    let round = round.min(r.width() * 0.5).min(r.height() * 0.5);
+    if round < 0.3 {
+        return vec![
+            r.left_top(),
+            r.right_top(),
+            r.right_bottom(),
+            r.left_bottom(),
+        ];
+    }
+    let steps = (round.sqrt() * 2.2).ceil().clamp(2.0, 24.0) as usize;
+    let c = r.shrink(round);
+    let corners = [
+        (c.left_top(), 180.0_f32),
+        (c.right_top(), 270.0),
+        (c.right_bottom(), 0.0),
+        (c.left_bottom(), 90.0),
+    ];
+    let mut out: Vec<Pos2> = Vec::with_capacity(4 * steps + 4);
+    for (c, from) in corners {
+        for i in 0..=steps {
+            let a = (from + 90.0 * i as f32 / steps as f32).to_radians();
+            let q = c + Vec2::angled(a) * round;
+            // On a circle the corners meet, and a point must not be there twice.
+            if out.last().is_none_or(|l| l.distance(q) > 0.01) {
+                out.push(q);
+            }
+        }
+    }
+    if out.len() > 1 && out[0].distance(out[out.len() - 1]) <= 0.01 {
+        out.pop();
+    }
+    out
+}
+
+fn build_cached_paper(key: PaperKey, px_per_mm: f32, ppp: f32) -> std::sync::Arc<CachedPaper> {
+    use crate::model::templates::{Align, Prim, geometry};
+    let theme = key.theme;
+    // Lines closer together than a few pixels would turn into a grey haze: let them fade.
+    let dense = key.template.line_spacing_mm() * px_per_mm;
+    let line_c = theme
+        .line_color()
+        .to_egui()
+        .gamma_multiply(((dense - 1.0) / 4.0).clamp(0.45, 1.0));
+    let margin_c = crate::model::templates::strong_line(key.template, key.look, theme).to_egui();
+    let tone = |t: crate::model::templates::Tone| t.on(theme).to_egui();
+    let feather = 1.0 / ppp;
+    let fine_w = (0.2 * px_per_mm).clamp(0.55, 3.0);
+    // A line narrower than a pixel would hit some pixel centres and miss others, so it is drawn
+    // one pixel wide and paler instead. The bit extra allows for the scaling between zoom steps.
+    let least = feather * 1.07;
+    let visible = |w: f32, c: Color32| (w.max(least), c.gamma_multiply((w / least).min(1.0)));
+    let (light_w, line_c) = visible((0.32 * px_per_mm).clamp(0.8, 2.0), line_c);
+    let (heavy_w, margin_c) = visible((0.45 * px_per_mm).clamp(0.9, 2.2), margin_c);
     let mut mesh = egui::Mesh::default();
     let mut texts = Vec::new();
     let p = |x: f32, y: f32| Pos2::new(x * px_per_mm, y * px_per_mm);
-    for prim in geometry(template, w_mm, h_mm).iter() {
+    for prim in geometry(key.template, key.look, key.w_mm, key.h_mm).iter() {
         match prim {
             Prim::Line { a, b, heavy } => {
                 let (w, c) = if *heavy {
@@ -214,10 +276,58 @@ fn build_cached_paper(
             }
             Prim::Text { p: at, s, size } => {
                 let px = size * px_per_mm;
-                if px >= 6.5 {
-                    texts.push((p(at.0, at.1), s.clone(), px.min(24.0)));
+                texts.push(PaperText {
+                    pos: p(at.0, at.1),
+                    text: s.clone(),
+                    px,
+                    align: Align2::LEFT_CENTER,
+                    color: margin_c,
+                    bold: false,
+                });
+            }
+            Prim::Rule { a, b, tone: t } => {
+                let mut path = egui::epaint::tessellator::Path::default();
+                path.add_line_segment([p(a.0, a.1), p(b.0, b.1)]);
+                let stroke = egui::epaint::PathStroke::new(fine_w, tone(*t));
+                path.stroke_open(feather, &stroke, &mut mesh);
+            }
+            Prim::Panel {
+                min,
+                max,
+                round,
+                fill,
+                edge,
+            } => {
+                let r = Rect::from_min_max(p(min.0, min.1), p(max.0, max.1));
+                let mut path = egui::epaint::tessellator::Path::default();
+                path.add_line_loop(&round_rect(r, round * px_per_mm));
+                if let Some(t) = fill {
+                    path.fill(feather, tone(*t), &mut mesh);
+                }
+                if let Some(t) = edge {
+                    let stroke = egui::epaint::PathStroke::new(fine_w, tone(*t));
+                    path.stroke_closed(feather, &stroke, &mut mesh);
                 }
             }
+            Prim::Label {
+                p: at,
+                s,
+                size,
+                align,
+                tone: t,
+                bold,
+            } => texts.push(PaperText {
+                pos: p(at.0, at.1),
+                text: s.clone(),
+                px: size * px_per_mm,
+                align: match align {
+                    Align::Left => Align2::LEFT_CENTER,
+                    Align::Center => Align2::CENTER_CENTER,
+                    Align::Right => Align2::RIGHT_CENTER,
+                },
+                color: tone(*t),
+                bold: *bold,
+            }),
         }
     }
     std::sync::Arc::new(CachedPaper { mesh, texts })
@@ -233,31 +343,21 @@ fn paper_zoom_bucket(px_per_mm: f32) -> f32 {
 /// Render a page's paper template: every renderer draws the shared geometry in `model::templates`.
 pub fn paint_page_template(painter: &egui::Painter, page: &Page, rect: Rect, px_per_mm: f32) {
     use std::cell::RefCell;
-    type Key = (
-        crate::model::document::PaperTemplate,
-        [u8; 4],
-        [u8; 4],
-        u32,
-        u32,
-        u32,
-    );
+    type Entry = (PaperKey, f32, std::sync::Arc<CachedPaper>);
     thread_local! {
-        static CACHE: RefCell<(u64, std::collections::VecDeque<(Key, f32, std::sync::Arc<CachedPaper>)>)> =
+        static CACHE: RefCell<(u64, std::collections::VecDeque<Entry>)> =
             const { RefCell::new((0, std::collections::VecDeque::new())) };
     }
     let (w_mm, h_mm) = page.effective_dimensions_mm();
-    let theme = page.theme;
-    let line_c = theme.line_color().to_egui();
-    let margin_c = theme.margin_color().to_egui();
     let bucket_px = paper_zoom_bucket(px_per_mm);
-    let key: Key = (
-        page.template,
-        line_c.to_array(),
-        margin_c.to_array(),
-        w_mm.to_bits(),
-        h_mm.to_bits(),
-        bucket_px.to_bits(),
-    );
+    let key = PaperKey {
+        template: page.template,
+        look: page.paper_look,
+        theme: page.theme,
+        w_mm,
+        h_mm,
+    };
+    let ppp = painter.ctx().pixels_per_point().max(1.0);
     let epoch = PAPER_CACHE_EPOCH.load(Ordering::Relaxed);
     let (cached_px, cached) = CACHE.with(|c| {
         let mut guard = c.borrow_mut();
@@ -266,7 +366,9 @@ pub fn paint_page_template(painter: &egui::Painter, page: &Page, rect: Rect, px_
             guard.0 = epoch;
         }
         let list = &mut guard.1;
-        if let Some(pos) = list.iter().position(|(k, _, _)| *k == key)
+        if let Some(pos) = list
+            .iter()
+            .position(|(k, b, _)| *k == key && *b == bucket_px)
             && let Some(entry) = list.remove(pos)
         {
             let arc = entry.2.clone();
@@ -274,8 +376,8 @@ pub fn paint_page_template(painter: &egui::Painter, page: &Page, rect: Rect, px_
             list.push_back(entry);
             return (bpx, arc);
         }
-        let arc = build_cached_paper(page.template, w_mm, h_mm, bucket_px, line_c, margin_c);
-        if list.len() >= 48 {
+        let arc = build_cached_paper(key, bucket_px, ppp);
+        if list.len() >= 128 {
             list.pop_front();
         }
         list.push_back((key, bucket_px, arc.clone()));
@@ -287,7 +389,6 @@ pub fn paint_page_template(painter: &egui::Painter, page: &Page, rect: Rect, px_
         1.0
     };
     if !cached.mesh.vertices.is_empty() {
-        let ppp = painter.ctx().pixels_per_point().max(1.0);
         let snap_px = |v: f32| (v * ppp).round() / ppp;
         let snapped_origin = Pos2::new(snap_px(rect.min.x), snap_px(rect.min.y));
         let off = snapped_origin.to_vec2();
@@ -311,22 +412,33 @@ pub fn paint_page_template(painter: &egui::Painter, page: &Page, rect: Rect, px_
         }
         painter.add(egui::Shape::mesh(mesh));
     }
-    if !cached.texts.is_empty() {
-        let off = rect.min.to_vec2();
-        for (at, s, px) in &cached.texts {
-            let pos = if (scale_ratio - 1.0).abs() < 1e-4 {
-                *at + off
-            } else {
-                rect.min + at.to_vec2() * scale_ratio
-            };
-            painter.text(
-                pos,
-                Align2::LEFT_CENTER,
-                s,
-                FontId::proportional((*px * scale_ratio).clamp(6.0, 24.0)),
-                margin_c,
-            );
+    paint_paper_texts(painter, &cached.texts, rect.min, scale_ratio);
+}
+
+fn paint_paper_texts(painter: &egui::Painter, texts: &[PaperText], origin: Pos2, scale_ratio: f32) {
+    for t in texts {
+        // Too small to be read: leave it out, as in a thumbnail.
+        if t.px * scale_ratio < 4.0 {
+            continue;
         }
+        // Laid out once per zoom step and scaled in between, so that zooming stays smooth.
+        let size = t.px.min(72.0);
+        let family = if t.bold {
+            crate::ui::theme::semibold_family()
+        } else {
+            egui::FontFamily::Proportional
+        };
+        let galley = painter.layout_no_wrap(t.text.clone(), FontId::new(size, family), t.color);
+        let k = t.px / size * scale_ratio;
+        let at = origin + t.pos.to_vec2() * scale_ratio;
+        let area = t.align.anchor_size(at, galley.size() * k);
+        if !painter.clip_rect().intersects(area) {
+            continue;
+        }
+        let at = area.min;
+        let mut shape = egui::Shape::galley(Pos2::ZERO, galley, t.color);
+        shape.transform(egui::emath::TSTransform::new(at.to_vec2(), k));
+        painter.add(shape);
     }
 }
 
@@ -350,7 +462,7 @@ pub fn paint_custom_paper_preview(
     painter.rect_filled(
         paper_rect.expand(2.0).translate(Vec2::new(0.0, 4.0)),
         CornerRadius::same(8),
-        Color32::from_black_alpha(38),
+        Color32::from_black_alpha(20),
     );
     painter.rect_filled(paper_rect, CornerRadius::same(8), bg);
     painter.rect_stroke(
@@ -432,14 +544,14 @@ pub fn paint_custom_paper_preview(
         }
         _ => {
             // Render exact shared template geometry scaled cleanly to the custom dimensions.
-            let built = build_cached_paper(
-                tpl.base_template,
+            let key = PaperKey {
+                template: tpl.base_template,
+                look: crate::model::templates::LOOK,
+                theme: tpl.theme(),
                 w_mm,
                 h_mm,
-                px_per_mm,
-                line_c,
-                margin_st.color,
-            );
+            };
+            let built = build_cached_paper(key, px_per_mm, clip.ctx().pixels_per_point().max(1.0));
             let off = paper_rect.min.to_vec2();
             if !built.mesh.vertices.is_empty() {
                 let mut m = built.mesh.clone();
@@ -448,15 +560,7 @@ pub fn paint_custom_paper_preview(
                 }
                 clip.add(egui::Shape::mesh(m));
             }
-            for (at, s, px) in &built.texts {
-                clip.text(
-                    *at + off,
-                    Align2::LEFT_CENTER,
-                    s,
-                    FontId::proportional(*px),
-                    margin_st.color,
-                );
-            }
+            paint_paper_texts(&clip, &built.texts, paper_rect.min, 1.0);
         }
     }
 }
@@ -730,7 +834,7 @@ pub fn paint_vector_shape(
         if r.width() > 4.0 && r.height() > 4.0 {
             let font_px = (10.5 * 0.3527 * px_per_mm).clamp(1.5, 96.0);
             let wrap_w = (r.width() - 8.0).max(12.0);
-            let galley = painter.fonts(|f| {
+            let galley = painter.fonts_mut(|f| {
                 f.layout(
                     txt.to_owned(),
                     FontId::proportional(font_px),

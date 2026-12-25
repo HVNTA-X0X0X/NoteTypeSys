@@ -43,7 +43,7 @@ impl Where {
             local_app_data: var("LOCALAPPDATA"),
             app_data: var("APPDATA"),
             env,
-            scan_drive_letters: cfg!(windows),
+            scan_drive_letters: true,
         }
     }
     fn env(&self, k: &str) -> Option<PathBuf> {

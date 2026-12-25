@@ -1,8 +1,11 @@
-//! `notesys-pack <setup-stub.exe> <NoteTypeSys.exe> <out.exe>`: compress the program and append it to
-//! the installer, producing the finished `NoteTypeSys-Setup.exe`. Runs on the build machine.
+//! `notesys-pack <setup-stub.exe> <NoteTypeSys.exe> <out.exe> [runtime-dir]`
+//!
+//! Compresses the app and appends it to the installer stub. To look into notebooks from the command
+//! line, use the app itself: `notesys --help`.
 
-#[path = "../../notesys-setup/src/payload.rs"]
+// The installer uses the rest.
 #[allow(dead_code)]
+#[path = "../../notesys-setup/src/payload.rs"]
 mod payload;
 
 use std::io::{Cursor, Write};
@@ -28,10 +31,14 @@ fn build_bundle(app: &[u8], runtime_dir: &Path) -> Result<Vec<u8>, String> {
     Ok(archive.finish().map_err(|e| e.to_string())?.into_inner())
 }
 
+fn print_usage() {
+    eprintln!("usage: notesys-pack <setup-stub.exe> <NoteTypeSys.exe> <out.exe> [runtime-dir]");
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if !(3..=4).contains(&args.len()) {
-        eprintln!("usage: notesys-pack <setup-stub.exe> <NoteTypeSys.exe> <out.exe> [runtime-dir]");
+        print_usage();
         std::process::exit(2);
     }
     let result = (|| -> Result<(usize, usize, usize), String> {

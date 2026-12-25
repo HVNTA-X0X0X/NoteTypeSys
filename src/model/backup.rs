@@ -20,11 +20,8 @@ pub struct BackupSummary {
 /// Non-destructive preview of a NoteTypeSys backup ZIP before overwriting user data (C003).
 #[derive(Debug, Clone)]
 pub struct BackupPreview {
-    pub path: std::path::PathBuf,
     pub notebook_count: usize,
-    pub has_library_index: bool,
     pub total_bytes: u64,
-    pub entries: Vec<(String, u64)>,
 }
 
 const MAX_BACKUP_RESTORE_BYTES: u64 = 2 * 1024 * 1024 * 1024; // 2 GiB safety limit
@@ -36,9 +33,7 @@ pub fn preview_backup(src: &Path) -> Result<BackupPreview, String> {
     if ar.by_name("NOTESYS_BACKUP").is_err() && ar.by_name("FOLIO_BACKUP").is_err() {
         return Err("Not a NoteTypeSys library backup".into());
     }
-    let mut entries = Vec::new();
     let mut notebook_count = 0usize;
-    let mut has_library_index = false;
     let mut total_bytes = 0u64;
     for i in 0..ar.len() {
         let f = ar.by_index(i).map_err(|e| e.to_string())?;
@@ -48,20 +43,14 @@ pub fn preview_backup(src: &Path) -> Result<BackupPreview, String> {
         if !allowed || name.contains("..") || name.starts_with('/') {
             continue;
         }
-        if name == "library_index.json" {
-            has_library_index = true;
-        } else {
+        if name != "library_index.json" {
             notebook_count += 1;
         }
         total_bytes = total_bytes.saturating_add(f.size());
-        entries.push((name, f.size()));
     }
     Ok(BackupPreview {
-        path: src.to_path_buf(),
         notebook_count,
-        has_library_index,
         total_bytes,
-        entries,
     })
 }
 
@@ -285,7 +274,6 @@ mod fault_injection_tests {
             z.finish().unwrap();
         }
         let prev = preview_backup(&traversal).unwrap();
-        assert!(prev.has_library_index);
         assert_eq!(prev.notebook_count, 0, "traversal entry must be rejected");
     }
 

@@ -1,0 +1,25 @@
+{
+  "version": "0.6.5",
+  "description": "Handwritten notes, PDF tools, text documents and a knowledge base for Windows. Private and offline first.",
+  "homepage": "https://github.com/HVNTA-X0X0X/NoteTypeSys",
+  "license": "MIT",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.6.5/NoteTypeSys-x64-portable.zip",
+      "hash": "REPLACE_FROM_SHA256SUMS_TXT"
+    }
+  },
+  "bin": [
+    "NoteTypeSys.exe",
+    "notesys-syncd.exe"
+  ],
+  "shortcuts": [
+    [
+      "NoteTypeSys.exe",
+      "NoteTypeSys"
+    ]
+  ],
+  "persist": [
+    "library"
+  ]
+}

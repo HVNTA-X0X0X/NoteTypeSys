@@ -11,11 +11,12 @@ use crate::engine::doc_builder::{
     overlay_page_onto_layer, remove_watermark, reorder_pages, rotate_pages, split_notebook,
 };
 use crate::engine::formats::import_any_document;
+use crate::engine::pdf_files::Source;
 use crate::engine::pdf_io::{ExportLayers, PdfQuality, export_pdf_layers};
 use crate::engine::pdf_ops::{
-    apply_area_redaction, apply_text_redaction, compare_notebooks, compress_pdf_bytes,
-    flatten_page_annotations,
+    apply_area_redaction, apply_text_redaction, compare_notebooks, flatten_page_annotations,
 };
+use crate::engine::pdf_shrink::{Detail, shrink};
 use crate::model::custom_templates::CustomPaperTemplate;
 use crate::model::document::{Page, PaperSize, PaperTemplate, WatermarkSpec};
 use crate::model::ink::RgbaColor;
@@ -387,7 +388,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             .first()
                             .copied()
                             .unwrap_or(0)
-                            .clamp(0, page_count - 2);
+                            .clamp(0, page_count.saturating_sub(2));
                         let r1: RangeInclusive<usize> = 0..=mid;
                         let r2: RangeInclusive<usize> = (mid + 1)..=(page_count - 1);
                         let parts = {
@@ -584,7 +585,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             .suffix(" pt"),
                     );
                     ui.add(
-                        egui::TextEdit::singleline(&mut app.doc_builder.wm_text)
+                        crate::ui::theme::line_edit(&mut app.doc_builder.wm_text)
                             .desired_width(120.0),
                     );
                 });
@@ -688,7 +689,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                     ui.add_space(6.0);
                     ui.add(
-                        egui::TextEdit::singleline(&mut app.doc_builder.overlay_layer)
+                        crate::ui::theme::line_edit(&mut app.doc_builder.overlay_layer)
                             .desired_width(140.0),
                     );
                 });
@@ -761,7 +762,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     );
                     ui.add_space(6.0);
                     ui.add(
-                        egui::TextEdit::singleline(&mut app.pdf_ops.redact_overlay_text)
+                        crate::ui::theme::line_edit(&mut app.pdf_ops.redact_overlay_text)
                             .desired_width(110.0),
                     );
                 });
@@ -785,7 +786,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                     ui.add_space(6.0);
                     ui.add(
-                        egui::TextEdit::singleline(&mut app.pdf_ops.redact_search_query)
+                        crate::ui::theme::line_edit(&mut app.pdf_ops.redact_search_query)
                             .hint_text("Term / SSN / phrase\u{2026}")
                             .desired_width(170.0),
                     );
@@ -855,6 +856,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 annotations: true,
                                 searchable_ink: true,
                                 quality: app.pdf_ops.compress_quality,
+                                reveal_layers: false,
                             };
                             let doc = &app.open_docs[tab_idx];
                             let idxs: Vec<usize> = (0..doc.notebook.pages.len()).collect();
@@ -869,7 +871,13 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 .and_then(|()| std::fs::read(tmp.path()).map_err(|e| e.to_string()))
                                 .and_then(|raw| {
                                     let orig_len = raw.len();
-                                    let comp = compress_pdf_bytes(&raw)?;
+                                    let file = Source::open("The export", raw)?;
+                                    let detail = match layers.quality {
+                                        PdfQuality::Original => None,
+                                        PdfQuality::Balanced => Some(Detail::FINE),
+                                        PdfQuality::Small => Some(Detail::SMALL),
+                                    };
+                                    let comp = shrink(&file, detail);
                                     Ok((orig_len, comp))
                                 });
                                 match res {
@@ -1008,7 +1016,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.add_space(6.0);
                     ui.columns(2, |cols| {
                         if let Some(tex) = &app.pdf_ops.diff_preview_tex {
-                            let sz = tex.size_vec2();
+                            let sz = tex.resolution_vec2();
                             let w = 220.0f32.min(cols[0].available_width());
                             let h = w * (sz.y / sz.x.max(1.0));
                             cols[0].image(egui::load::SizedTexture::new(tex.id(), Vec2::new(w, h)));
@@ -1078,7 +1086,7 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                 group(ui_l, "", "", |ui| {
                     row_icon(ui, true, Some(IconKind::TextBox), "Name", |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut app.custom_tpl.name)
+                            crate::ui::theme::line_edit(&mut app.custom_tpl.name)
                                 .margin(egui::Margin::symmetric(8, 4))
                                 .desired_width(176.0),
                         );

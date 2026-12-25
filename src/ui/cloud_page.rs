@@ -4,10 +4,11 @@
 
 use egui::{RichText, Ui};
 use uuid::Uuid;
+use zeroize::Zeroizing;
 
 use super::state::NoteSysApp;
 use super::theme::*;
-use super::widgets::{group, row, segmented, switch};
+use super::widgets::{action_button, group, nav_row, row, segmented, switch, value};
 use crate::cloud::manager::{Event, Item, Kind};
 use crate::cloud::provider::RemoteFile;
 use crate::model::archive::notebook_archive_path;
@@ -15,6 +16,7 @@ use crate::model::archive::notebook_archive_path;
 /// Text fields and lists the page keeps between frames.
 #[derive(Default)]
 pub struct CloudUi {
+    crypt: Crypt,
     webdav_password: String,
     remote: Option<(Kind, Result<Vec<RemoteFile>, String>)>,
     tag_notebook: Option<Uuid>,
@@ -54,14 +56,9 @@ pub fn open_url(url: &str) {
     let Some(clean) = validate_external_url(url, false) else {
         return;
     };
-    #[cfg(target_os = "windows")]
     let _ = std::process::Command::new("rundll32")
         .args(["url.dll,FileProtocolHandler", &clean])
         .spawn();
-    #[cfg(target_os = "macos")]
-    let _ = std::process::Command::new("open").arg(&clean).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let _ = std::process::Command::new("xdg-open").arg(&clean).spawn();
 }
 
 /// The notebooks that can be synced: everything in the library that is not in the Recycling Bin.
@@ -123,6 +120,24 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                 app.autosync.started(1);
                 app.autosync_batch = items.iter().map(|i| i.id).collect();
                 start_sync(app, &[kind], items);
+            }
+            Event::Encrypted(Ok(code)) => {
+                app.cloud_ui.crypt = Crypt {
+                    code: Some(code),
+                    ..Crypt::default()
+                };
+                sync_everything(app);
+            }
+            Event::Encrypted(Err(e)) => app.cloud_ui.crypt.problem = Some(e),
+            Event::PasswordChanged => {
+                app.cloud_ui.crypt = Crypt::default();
+                app.notify("Password changed. The recovery code stays the same");
+                sync_everything(app);
+            }
+            Event::Unlocked(kind) => {
+                app.cloud_ui.crypt = Crypt::default();
+                app.notify(format!("{} is unlocked", kind.name()));
+                sync_everything(app);
             }
             Event::Connected(kind, Err(e)) => app.notify(format!("{}: {e}", kind.name())),
             Event::Synced {
@@ -217,7 +232,7 @@ pub fn note_saved(app: &mut NoteSysApp, id: Uuid) {
 
 /// Push closed/exiting notebook(s) to every connected cloud service, overwriting remote with the latest local version.
 pub fn push_closed_note_overwrite(app: &mut NoteSysApp, ids: &[Uuid], blocking: bool) {
-    if ids.is_empty() || !app.cloud.any_connected() {
+    if ids.is_empty() || app.cloud.config.paused || !app.cloud.any_connected() {
         return;
     }
     let kinds = connected(app);
@@ -245,7 +260,7 @@ pub fn push_closed_note_overwrite(app: &mut NoteSysApp, ids: &[Uuid], blocking: 
 
 /// Push notes whose quiet period is over to every connected service.
 fn run_auto_sync(app: &mut NoteSysApp, ctx: &egui::Context) {
-    if !app.cloud.any_connected() {
+    if app.cloud.config.paused || !app.cloud.any_connected() {
         return;
     }
     let kinds = connected(app);
@@ -274,35 +289,6 @@ fn run_auto_sync(app: &mut NoteSysApp, ctx: &egui::Context) {
     app.autosync.started(kinds.len());
     app.autosync_batch = items.iter().map(|i| i.id).collect();
     start_sync(app, &kinds, items);
-}
-
-/// The little status line at the bottom of the window: Saved locally / Syncing... / Synced to X / Offline.
-#[allow(dead_code)]
-pub fn show_status(ctx: &egui::Context, app: &NoteSysApp) {
-    let status = if app.cloud.any_connected() {
-        app.autosync.status(&connected_names(app))
-    } else {
-        app.autosync.status(&[])
-    };
-    let (text, color) = match &status {
-        crate::cloud::autosync::Status::SavedLocally => (status.text(), text_muted()),
-        crate::cloud::autosync::Status::Syncing => (status.text(), accent_color()),
-        crate::cloud::autosync::Status::Synced(_) => (status.text(), text_secondary()),
-        crate::cloud::autosync::Status::Offline => (status.text(), ACCENT_DANGER),
-        crate::cloud::autosync::Status::Error(_) => (status.text(), ACCENT_DANGER),
-    };
-    let screen = ctx.screen_rect();
-    egui::Area::new(egui::Id::new("cloud_status"))
-        .order(egui::Order::Foreground)
-        .fixed_pos(egui::pos2(screen.center().x, screen.bottom() - 14.0))
-        .pivot(egui::Align2::CENTER_BOTTOM)
-        .interactable(false)
-        .show(ctx, |ui| {
-            ui.add(
-                egui::Label::new(RichText::new(text).size(11.5).color(color))
-                    .wrap_mode(egui::TextWrapMode::Extend),
-            );
-        });
 }
 
 /// Dropbox, Proton Drive and the desktop apps of Google Drive / OneDrive: NoteTypeSys saves into
@@ -342,48 +328,23 @@ fn desktop_apps(ui: &mut Ui, app: &mut NoteSysApp) {
                         );
                         ui.label(
                             RichText::new(format!("Saving to {where_}"))
-                                .size(12.5)
+                                .size(FONT_ROW)
                                 .color(text_secondary()),
                         );
-                        if super::nsm::button(
-                            ui,
-                            ("cloud_off", i),
-                            None,
-                            "Turn off",
-                            super::nsm::ButtonVariant::Ghost,
-                            26.0,
-                        )
-                        .clicked()
-                        {
+                        if action_button(ui, None, "Turn off", false).clicked() {
                             app.cloud.disconnect(kind);
                         }
                     } else if folder.is_some() {
-                        if ui
-                            .add(
-                                egui::Button::new(RichText::new("Turn on").color(accent_color()))
-                                    .corner_radius(16),
-                            )
-                            .clicked()
-                        {
+                        if action_button(ui, None, "Turn on", false).clicked() {
                             app.cloud.connect(kind);
                         }
                     } else {
                         ui.label(
                             RichText::new("Not installed or not signed in")
-                                .size(13.0)
+                                .size(FONT_ROW)
                                 .color(text_muted()),
                         );
-                        if cfg!(windows)
-                            && super::nsm::button(
-                                ui,
-                                ("cloud_inst", i),
-                                None,
-                                "Install",
-                                super::nsm::ButtonVariant::Primary,
-                                26.0,
-                            )
-                            .clicked()
-                        {
+                        if action_button(ui, None, "Install", false).clicked() {
                             install_with_winget(app, svc);
                         }
                     }
@@ -396,7 +357,7 @@ fn desktop_apps(ui: &mut Ui, app: &mut NoteSysApp) {
             if !waiting.is_empty() {
                 let names: Vec<&str> = waiting.iter().map(|s| s.name()).collect();
                 row(ui, false, "Waiting", |ui| {
-                    ui.label(RichText::new(format!("Chosen in Setup: {}. Open the app and sign in; NoteTypeSys then starts saving there.", names.join(", "))).size(12.5).color(text_muted()));
+                    ui.label(RichText::new(format!("Chosen in Setup: {}. Open the app and sign in; NoteTypeSys then starts saving there.", names.join(", "))).size(FONT_ROW).color(text_muted()));
                 });
             }
         },
@@ -417,7 +378,7 @@ fn install_with_winget(app: &mut NoteSysApp, svc: crate::cloud::services::Servic
 /// and signed in, so its folder exists), and switch it on with a first sync.
 fn adopt_choices(app: &mut NoteSysApp, ctx: &egui::Context) {
     let now = ctx.input(|i| i.time);
-    let key = egui::Id::new("adopt_choices_at");
+    let key = egui::Id::unique("adopt_choices_at");
     if now - ctx.data(|d| d.get_temp::<f64>(key)).unwrap_or(-100.0) < 20.0 {
         return;
     }
@@ -445,8 +406,8 @@ fn three_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
     };
     group(
         ui,
-        "Auto-save to the cloud",
-        "Click a service, sign in on the web page that opens, and you are done: notes are saved there automatically a couple of seconds after every change. They are always saved on this computer too.",
+        "Save to the cloud",
+        "Sign in once on the web page that opens. From then on, notes are saved there a few seconds after every change, and always on this computer too.",
         |ui| {
             for (i, (kind, label)) in [
                 (icloud_kind, "iCloud"),
@@ -461,35 +422,23 @@ fn three_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
                     let busy = app.cloud.busy.contains(&format!("connect/{}", kind.id()));
                     if on {
                         ui.label(
-                            RichText::new(format!("Connected & saved to {label} \u{2713}"))
-                                .size(13.5)
+                            RichText::new("Connected")
+                                .size(FONT_ROW)
                                 .color(accent_color()),
                         );
-                        if super::nsm::button(
-                            ui,
-                            ("cloud_disc", i),
-                            None,
-                            "Disconnect",
-                            super::nsm::ButtonVariant::Ghost,
-                            26.0,
-                        )
-                        .clicked()
-                        {
+                        if action_button(ui, None, "Disconnect", false).clicked() {
                             app.cloud.disconnect(kind);
                         }
                     } else if ui
-                        .add_enabled(
-                            !busy,
-                            egui::Button::new(
-                                RichText::new(if busy {
-                                    "Waiting for sign-in\u{2026}".to_string()
-                                } else {
-                                    format!("Connect {label}")
-                                })
-                                .color(accent_color()),
-                            )
-                            .corner_radius(16),
-                        )
+                        .add_enabled_ui(!busy, |ui| {
+                            let label = if busy {
+                                "Waiting for sign-in\u{2026}"
+                            } else {
+                                "Connect\u{2026}"
+                            };
+                            action_button(ui, None, label, false)
+                        })
+                        .inner
                         .clicked()
                     {
                         app.cloud.connect(kind);
@@ -500,7 +449,7 @@ fn three_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
             row(ui, false, "Status", |ui| {
                 ui.label(
                     RichText::new(app.autosync.status(&names).text())
-                        .size(13.5)
+                        .size(FONT_ROW)
                         .color(text_secondary()),
                 );
             });
@@ -509,94 +458,76 @@ fn three_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
 }
 
 pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
-    ui.add_space(8.0);
-    ui.label(RichText::new("Keep your notebooks in your own cloud. NoteTypeSys has no server: it talks straight to the service you choose and keeps the sign-in encrypted on this computer.").size(13.0).color(text_secondary()));
+    use super::settings::SettingsPage;
+
     if let Some(e) = app.cloud.vault_error.clone() {
-        ui.add_space(6.0);
-        ui.label(
-            RichText::new(format!(
-                "The credential vault cannot be opened: {e}. Cloud sign-in is unavailable."
-            ))
-            .size(13.0)
-            .color(ACCENT_DANGER),
+        group(
+            ui,
+            "",
+            &format!("Cloud sign-in does not work, because the vault for it cannot be opened: {e}"),
+            |ui| {
+                row(ui, true, "Sign-in", |ui| value(ui, "Not available"));
+            },
         );
     }
-
     three_buttons(ui, app);
     desktop_apps(ui, app);
     sync_card(ui, app);
-    ui.add_space(10.0);
-    egui::CollapsingHeader::new(RichText::new("Advanced: my own keys, WebDAV, watched folders, tags").size(13.0).color(text_secondary())).default_open(false).show(ui, |ui| {
-    oauth_card(ui, app, Kind::Google, "Google Drive", "Create an OAuth client of type \"Desktop app\" in the Google Cloud console (APIs & Services > Credentials), enable the Drive API, and paste its client ID here. NoteTypeSys only sees files it created in a \"NoteTypeSys\" folder.");
-    oauth_card(ui, app, Kind::OneDrive, "OneDrive", "Register an app in Microsoft Entra (App registrations) as a public client with redirect URI http://localhost, add the Files.ReadWrite permission, and paste its application (client) ID here. Files go in a \"NoteTypeSys\" folder.");
-    icloud_card(ui, app);
-    webdav_card(ui, app);
-    local_card(ui, app);
+    crypt_card(ui, app);
+    folder_card(ui, app);
+    group(ui, "More", "", |ui| {
+        let folder = &app.export_backup.backup_folder;
+        let backs_up = if folder.is_some() { "Every day" } else { "Off" };
+        if nav_row(ui, true, SettingsPage::Backup.title(), backs_up) {
+            app.overlays_ui.settings_page = SettingsPage::Backup;
+        }
+        if nav_row(ui, false, SettingsPage::CloudAdvanced.title(), "") {
+            app.overlays_ui.settings_page = SettingsPage::CloudAdvanced;
+        }
+        row(ui, false, "Deleted notebooks", |ui| {
+            value(ui, "30 days in the Trash, then gone")
+        });
     });
-
     group(
         ui,
-        "Recycling Bin",
-        "Deleted notebooks stay in the Recycling Bin for 30 days and can be restored; after that they are deleted for good, and their cloud copy goes to the service's own trash.",
-        |_| {},
-    );
-    ui.add_space(6.0);
-    group(
-        ui,
-        "Privacy & Local Data",
-        "Tokens are encrypted with Windows DPAPI and never written to plain-text config files.",
+        "Sign-in",
+        "NoteTypeSys has no server. It talks straight to the service you choose, and Windows keeps the sign-in encrypted on this computer.",
         |ui| {
-            row(ui, true, "Cloud credentials", |ui| {
-                if super::nsm::button(
-                    ui,
-                    "cloud_sign_out_all",
-                    None,
-                    "Sign Out All & Clear Tokens",
-                    super::nsm::ButtonVariant::Danger,
-                    28.0,
-                )
-                .clicked()
-                {
-                    for k in [Kind::Google, Kind::OneDrive, Kind::CloudKit, Kind::WebDav] {
+            row(ui, true, "All cloud services", |ui| {
+                let kinds = [Kind::Google, Kind::OneDrive, Kind::CloudKit, Kind::WebDav];
+                let signed_in = kinds.iter().any(|k| app.cloud.is_connected(*k));
+                let out = |ui: &mut Ui| action_button(ui, None, "Sign out everywhere", false);
+                if ui.add_enabled_ui(signed_in, out).inner.clicked() {
+                    for k in kinds {
                         app.cloud.disconnect(k);
                     }
                     app.cloud.clear_vault();
-                    app.notify("Signed out of all cloud providers and cleared encrypted tokens.");
-                }
-            });
-            row(ui, false, "Local caches", |ui| {
-                if super::nsm::button(
-                    ui,
-                    "cloud_wipe_cache",
-                    None,
-                    "Clear Local Caches & Temp Files",
-                    super::nsm::ButtonVariant::Secondary,
-                    28.0,
-                )
-                .clicked()
-                {
-                    let mut removed = 0usize;
-                    for dir in [
-                        crate::model::archive::app_data_dir().join("thumbs"),
-                        crate::model::archive::app_data_dir().join("cache"),
-                    ] {
-                        if dir.is_dir() && std::fs::remove_dir_all(&dir).is_ok() {
-                            removed += 1;
-                        }
-                    }
-                    for doc in &mut app.open_docs {
-                        doc.clear_image_textures();
-                    }
-                    app.notify(if removed > 0 {
-                        "Cleared local thumbnail and preview caches."
-                    } else {
-                        "Cleared in-memory preview caches."
-                    });
+                    app.notify("Signed out of all cloud services");
                 }
             });
         },
     );
-    ui.add_space(8.0);
+}
+
+/// Own keys for the services, servers with WebDAV, watched folders, pins and tags.
+pub fn advanced(ui: &mut Ui, app: &mut NoteSysApp) {
+    oauth_card(
+        ui,
+        app,
+        Kind::Google,
+        "Google Drive",
+        "Create an OAuth client of type \u{201c}Desktop app\u{201d} in the Google Cloud console, under Credentials, turn on the Drive API and paste its client ID here. NoteTypeSys only sees the files it made itself, in a \u{201c}NoteTypeSys\u{201d} folder.",
+    );
+    oauth_card(
+        ui,
+        app,
+        Kind::OneDrive,
+        "OneDrive",
+        "Register an app in Microsoft Entra as a public client with the redirect address http://localhost, add the permission Files.ReadWrite and paste its application ID here.",
+    );
+    icloud_card(ui, app);
+    webdav_card(ui, app);
+    local_card(ui, app);
 }
 
 fn status_row(ui: &mut Ui, app: &NoteSysApp, kind: Kind, first: bool) {
@@ -609,7 +540,7 @@ fn status_row(ui: &mut Ui, app: &NoteSysApp, kind: Kind, first: bool) {
         } else {
             ("Not connected", text_muted())
         };
-        ui.label(RichText::new(text).size(15.0).color(color));
+        ui.label(RichText::new(text).size(FONT_ROW).color(color));
     });
 }
 
@@ -621,7 +552,7 @@ fn oauth_card(ui: &mut Ui, app: &mut NoteSysApp, kind: Kind, title: &str, help: 
             if let Some(a) = app.cloud.oauth_app_mut(kind) {
                 changed |= ui
                     .add(
-                        egui::TextEdit::singleline(&mut a.client_id)
+                        crate::ui::theme::line_edit(&mut a.client_id)
                             .desired_width(300.0)
                             .hint_text("paste the client ID"),
                     )
@@ -629,12 +560,12 @@ fn oauth_card(ui: &mut Ui, app: &mut NoteSysApp, kind: Kind, title: &str, help: 
             }
         });
         if kind == Kind::Google {
-            row(ui, false, "Client secret (optional)", |ui| {
+            row(ui, false, "Client secret", |ui| {
                 if let Some(a) = app.cloud.oauth_app_mut(kind) {
                     let mut s = a.client_secret.clone().unwrap_or_default();
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut s)
+                            crate::ui::theme::line_edit(&mut s)
                                 .password(true)
                                 .desired_width(200.0),
                         )
@@ -649,22 +580,10 @@ fn oauth_card(ui: &mut Ui, app: &mut NoteSysApp, kind: Kind, title: &str, help: 
         row(ui, false, "", |ui| {
             let on = app.cloud.is_connected(kind);
             if on {
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("Disconnect").color(ACCENT_DANGER))
-                            .corner_radius(16),
-                    )
-                    .clicked()
-                {
+                if action_button(ui, None, "Disconnect", false).clicked() {
                     app.cloud.disconnect(kind);
                 }
-            } else if ui
-                .add(
-                    egui::Button::new(RichText::new("Connect\u{2026}").color(accent_color()))
-                        .corner_radius(16),
-                )
-                .clicked()
-            {
+            } else if action_button(ui, None, "Connect\u{2026}", false).clicked() {
                 app.cloud.connect(kind);
             }
         });
@@ -677,14 +596,14 @@ fn oauth_card(ui: &mut Ui, app: &mut NoteSysApp, kind: Kind, title: &str, help: 
 fn cloudkit_card(ui: &mut Ui, app: &mut NoteSysApp) {
     group(
         ui,
-        "iCloud (CloudKit)",
+        "iCloud with your own container",
         "NoteTypeSys saves to your private iCloud database through CloudKit JS. Apple only offers that to web pages, so NoteTypeSys opens a small page in your browser and iCloud syncs while that tab stays open. Needs a free CloudKit container, an API token and the page's address allowed in Apple's CloudKit Dashboard (see docs/CLOUD_SETUP.md). Leave empty to use the iCloud Drive folder below instead.",
         |ui| {
             let mut changed = false;
             row(ui, true, "Container", |ui| {
                 changed |= ui
                     .add(
-                        egui::TextEdit::singleline(&mut app.cloud.config.cloudkit.container)
+                        crate::ui::theme::line_edit(&mut app.cloud.config.cloudkit.container)
                             .desired_width(280.0)
                             .hint_text("iCloud.com.yourname.notesys"),
                     )
@@ -693,7 +612,7 @@ fn cloudkit_card(ui: &mut Ui, app: &mut NoteSysApp) {
             row(ui, false, "API token", |ui| {
                 changed |= ui
                     .add(
-                        egui::TextEdit::singleline(&mut app.cloud.config.cloudkit.api_token)
+                        crate::ui::theme::line_edit(&mut app.cloud.config.cloudkit.api_token)
                             .desired_width(280.0)
                             .password(true),
                     )
@@ -720,7 +639,7 @@ fn cloudkit_card(ui: &mut Ui, app: &mut NoteSysApp) {
                         "http://127.0.0.1:{}",
                         app.cloud.config.cloudkit.port
                     ))
-                    .size(13.0)
+                    .size(FONT_ROW)
                     .color(text_secondary()),
                 );
             });
@@ -743,30 +662,18 @@ fn icloud_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 if let Some(d) = &app.cloud.config.icloud_dir {
                     ui.label(
                         RichText::new(d.display().to_string())
-                            .size(13.0)
+                            .size(FONT_ROW)
                             .color(text_secondary()),
                     );
                 }
             });
             row(ui, false, "", |ui| {
                 if app.cloud.is_connected(Kind::ICloud)
-                    && ui
-                        .add(
-                            egui::Button::new(RichText::new("Disconnect").color(ACCENT_DANGER))
-                                .corner_radius(16),
-                        )
-                        .clicked()
+                    && action_button(ui, None, "Disconnect", false).clicked()
                 {
                     app.cloud.disconnect(Kind::ICloud);
                 }
-                if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("Choose folder\u{2026}").color(accent_color()),
-                        )
-                        .corner_radius(16),
-                    )
-                    .clicked()
+                if action_button(ui, None, "Choose folder\u{2026}", false).clicked()
                     && let Some(p) = rfd::FileDialog::new().pick_folder()
                 {
                     app.cloud.config.icloud_dir = Some(p);
@@ -774,13 +681,7 @@ fn icloud_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 }
                 if app.cloud.config.icloud_dir.is_none()
                     && let Some(s) = app.cloud.icloud_suggestion()
-                    && ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new("Use iCloud Drive").color(accent_color()),
-                            )
-                            .corner_radius(16),
-                        )
+                    && action_button(ui, None, "Use iCloud Drive", false)
                         .on_hover_text(s.display().to_string())
                         .clicked()
                 {
@@ -795,7 +696,7 @@ fn icloud_card(ui: &mut Ui, app: &mut NoteSysApp) {
 fn webdav_card(ui: &mut Ui, app: &mut NoteSysApp) {
     group(
         ui,
-        "WebDAV / document management system",
+        "WebDAV",
         "For Nextcloud, ownCloud, a company DMS or any server that offers WebDAV. Sign in with your email and password (or an app password). The password is stored encrypted, never in a settings file. Share links work with Nextcloud and ownCloud.",
         |ui| {
             status_row(ui, app, Kind::WebDav, true);
@@ -803,7 +704,7 @@ fn webdav_card(ui: &mut Ui, app: &mut NoteSysApp) {
             row(ui, false, "Server address", |ui| {
                 changed |= ui
                     .add(
-                        egui::TextEdit::singleline(&mut app.cloud.config.webdav_url)
+                        crate::ui::theme::line_edit(&mut app.cloud.config.webdav_url)
                             .desired_width(300.0)
                             .hint_text("https://cloud.example.com/remote.php/dav/files/you"),
                     )
@@ -812,14 +713,14 @@ fn webdav_card(ui: &mut Ui, app: &mut NoteSysApp) {
             row(ui, false, "Email", |ui| {
                 changed |= ui
                     .add(
-                        egui::TextEdit::singleline(&mut app.cloud.config.webdav_email)
+                        crate::ui::theme::line_edit(&mut app.cloud.config.webdav_email)
                             .desired_width(240.0),
                     )
                     .changed();
             });
             row(ui, false, "Password", |ui| {
                 ui.add(
-                    egui::TextEdit::singleline(&mut app.cloud_ui.webdav_password)
+                    crate::ui::theme::line_edit(&mut app.cloud_ui.webdav_password)
                         .password(true)
                         .desired_width(240.0)
                         .hint_text(if app.cloud.is_connected(Kind::WebDav) {
@@ -831,22 +732,11 @@ fn webdav_card(ui: &mut Ui, app: &mut NoteSysApp) {
             });
             row(ui, false, "", |ui| {
                 if app.cloud.is_connected(Kind::WebDav)
-                    && ui
-                        .add(
-                            egui::Button::new(RichText::new("Disconnect").color(ACCENT_DANGER))
-                                .corner_radius(16),
-                        )
-                        .clicked()
+                    && action_button(ui, None, "Disconnect", false).clicked()
                 {
                     app.cloud.disconnect(Kind::WebDav);
                 }
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("Sign in").color(accent_color()))
-                            .corner_radius(16),
-                    )
-                    .clicked()
-                {
+                if action_button(ui, None, "Sign in", false).clicked() {
                     if !app.cloud_ui.webdav_password.is_empty() {
                         let pw = std::mem::take(&mut app.cloud_ui.webdav_password);
                         if let Err(e) = app.cloud.set_webdav_password(&pw) {
@@ -878,63 +768,43 @@ fn sync_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 let busy = app.cloud.busy.contains(&format!("sync/{}", kind.id()));
                 row(ui, i == 0, kind.name(), |ui| {
                     if ui
-                        .add_enabled(
-                            !busy,
-                            egui::Button::new(
-                                RichText::new(if busy { "Syncing\u{2026}" } else { "Sync all" })
-                                    .color(accent_color()),
-                            )
-                            .corner_radius(16),
-                        )
+                        .add_enabled_ui(!busy, |ui| {
+                            let label = if busy { "Syncing\u{2026}" } else { "Sync all" };
+                            action_button(ui, None, label, false)
+                        })
+                        .inner
                         .clicked()
                     {
                         let items = sync_items(app);
                         start_sync(app, &[*kind], items);
                     }
-                    if ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new("Get from cloud\u{2026}").color(accent_color()),
-                            )
-                            .corner_radius(16),
-                        )
-                        .clicked()
-                    {
+                    if action_button(ui, None, "Get from cloud\u{2026}", false).clicked() {
                         app.cloud.list_remote(*kind);
                     }
                 });
             }
             if let Some((kind, r)) = app.cloud_ui.remote.clone() {
                 match r {
-                    Err(e) => {
-                        ui.label(RichText::new(e).size(13.0).color(ACCENT_DANGER));
-                    }
+                    Err(e) => row(ui, false, &e, |_| {}),
                     Ok(files) if files.is_empty() => {
-                        ui.label(
-                            RichText::new(format!("{} has no notebooks yet.", kind.name()))
-                                .size(13.0)
-                                .color(text_muted()),
+                        row(
+                            ui,
+                            false,
+                            &format!("{} has no notebooks yet", kind.name()),
+                            |_| {},
                         );
                     }
                     Ok(files) => {
                         for f in files {
                             row(ui, false, f.name.trim_end_matches(".notes"), |ui| {
-                                if ui
-                                    .add(
-                                        egui::Button::new(
-                                            RichText::new("Get").color(accent_color()),
-                                        )
-                                        .corner_radius(16),
-                                    )
-                                    .clicked()
-                                {
+                                if action_button(ui, None, "Get", false).clicked() {
                                     let dir = crate::cloud::cloud_dir().join("downloads");
                                     let _ = std::fs::create_dir_all(&dir);
                                     app.cloud.download(kind, f.clone(), dir.join(&f.name));
                                 }
                                 ui.label(
                                     RichText::new(format!("{:.1} MB", f.size as f64 / 1_048_576.0))
-                                        .size(13.0)
+                                        .size(FONT_ROW)
                                         .color(text_muted()),
                                 );
                             });
@@ -942,12 +812,260 @@ fn sync_card(ui: &mut Ui, app: &mut NoteSysApp) {
                     }
                 }
             }
-            let log: Vec<String> = app.cloud.log.iter().rev().take(8).cloned().collect();
-            for l in log {
-                ui.label(RichText::new(l).size(12.0).color(text_muted()));
+            for line in app.cloud.log.iter().rev().take(5) {
+                row(ui, false, line, |_| {});
             }
         },
     );
+}
+
+/// Bring Knowledge and its folder of Markdown files in step, when nobody is typing.
+pub fn follow_folder(app: &mut NoteSysApp) {
+    let quiet = app.study.read_pages_at.is_none();
+    let Some(news) = app.knowledge_folder.poll(&mut app.knowledge_space, quiet) else {
+        return;
+    };
+    let pages = |n: usize| format!("{n} page{}", if n == 1 { "" } else { "s" });
+    let text = match news {
+        n if n.conflicts > 0 => format!(
+            "{} changed here and in the folder. Both versions are kept",
+            pages(n.conflicts)
+        ),
+        n if n.added > 0 => format!("{} added from the folder", pages(n.added)),
+        n if n.binned > 0 => format!(
+            "{} moved to Trash, because the file was deleted",
+            pages(n.binned)
+        ),
+        _ => return,
+    };
+    app.notify(text);
+}
+
+/// The cloud button: work offline, go online again and send what has changed, or set a cloud up.
+pub fn toggle_offline(app: &mut NoteSysApp) {
+    if !app.cloud.any_connected() {
+        app.overlays_ui.settings_open = true;
+        app.overlays_ui.settings_page = super::settings::SettingsPage::Cloud;
+        return;
+    }
+    let paused = !app.cloud.config.paused;
+    app.cloud.config.paused = paused;
+    app.cloud.save_config();
+    if paused {
+        app.notify("Working offline. Changes stay on this computer until you go online");
+    } else {
+        app.notify("Online again. Sending your changes");
+        sync_everything(app);
+    }
+}
+
+fn sync_everything(app: &mut NoteSysApp) {
+    let (kinds, items) = (connected(app), sync_items(app));
+    start_sync(app, &kinds, items);
+}
+
+/// What is typed and shown in the group for encryption.
+#[derive(Default)]
+pub struct Crypt {
+    asks: bool,
+    off: bool,
+    password: Zeroizing<String>,
+    again: Zeroizing<String>,
+    unlock: Zeroizing<String>,
+    code: Option<String>,
+    problem: Option<String>,
+}
+
+fn secret_field(ui: &mut Ui, text: &mut String, hint: &str) {
+    ui.add(
+        crate::ui::theme::line_edit(text)
+            .password(true)
+            .desired_width(240.0)
+            .hint_text(hint),
+    );
+}
+
+fn crypt_card(ui: &mut Ui, app: &mut NoteSysApp) {
+    use crate::cloud::sealed::MIN_PASSWORD;
+    let on = app.cloud.is_encrypted();
+    let busy = app.cloud.busy.contains("encrypt");
+    let locked = app.cloud.locked();
+    let mut now = std::mem::take(&mut app.cloud_ui.crypt);
+    let c = &mut now;
+    let mut said = None;
+    let footer = if c.code.is_some() {
+        "This code opens your notebooks if you forget the password. It is shown only once. Without the password and the code nobody can read your cloud copies, not even you."
+    } else if c.off {
+        "Your notebooks are uploaded readable again. Turn encryption off on your other computers first, or they encrypt the files again."
+    } else {
+        "Notebooks and their names are encrypted on this computer before they are uploaded, so the service cannot read them. It still sees how many files there are, how large they are and when they change. Readable copies from before stay in the service's own bin and version history until you empty it."
+    };
+    group(ui, "End-to-end encryption", footer, |ui| {
+        if let Some(code) = c.code.clone() {
+            row(ui, true, "Recovery code", |ui| {
+                ui.label(RichText::new(&code).monospace().size(FONT_ROW));
+            });
+            row(ui, false, "", |ui| {
+                if action_button(ui, None, "I have saved it", true).clicked() {
+                    c.code = None;
+                }
+                if action_button(ui, None, "Save to a file\u{2026}", false).clicked()
+                    && let Some(to) = rfd::FileDialog::new()
+                        .set_file_name("NoteTypeSys recovery code.txt")
+                        .save_file()
+                {
+                    let text = format!("NoteTypeSys recovery code\r\n\r\n{code}\r\n");
+                    said = Some(match std::fs::write(&to, text) {
+                        Ok(()) => format!("Saved to {}", to.display()),
+                        Err(e) => format!("Could not save the code: {e}"),
+                    });
+                }
+                if action_button(ui, None, "Copy", false).clicked() {
+                    ui.ctx().copy_text(code.clone());
+                    said = Some("Copied".into());
+                }
+            });
+            return;
+        }
+        let mut first = true;
+        for kind in locked {
+            row(ui, first, &format!("{} is encrypted", kind.name()), |ui| {
+                let ready = !busy && !c.unlock.is_empty();
+                let go = ui.add_enabled_ui(ready, |ui| {
+                    action_button(
+                        ui,
+                        None,
+                        if busy { "Opening\u{2026}" } else { "Unlock" },
+                        true,
+                    )
+                });
+                secret_field(ui, &mut c.unlock, "Password or recovery code");
+                if go.inner.clicked() {
+                    c.problem = None;
+                    app.cloud.unlock(kind, std::mem::take(&mut c.unlock));
+                }
+            });
+            first = false;
+        }
+        if !c.asks {
+            let label = if on {
+                "Cloud copies are encrypted"
+            } else {
+                "Encrypt cloud copies"
+            };
+            row(ui, first, label, |ui| {
+                if c.off {
+                    if action_button(ui, None, "Turn off", false).clicked() {
+                        app.cloud.decrypt();
+                        c.off = false;
+                        sync_everything(app);
+                    }
+                    if action_button(ui, None, "Keep it on", true).clicked() {
+                        c.off = false;
+                    }
+                } else if on {
+                    c.off = action_button(ui, None, "Turn off\u{2026}", false).clicked();
+                    c.asks = action_button(ui, None, "Change password\u{2026}", false).clicked();
+                } else {
+                    c.asks = action_button(ui, None, "Turn on\u{2026}", false).clicked();
+                }
+            });
+        } else {
+            row(ui, first, "New password", |ui| {
+                let hint = format!("At least {MIN_PASSWORD} characters");
+                secret_field(ui, &mut c.password, &hint);
+            });
+            row(ui, false, "Once more", |ui| {
+                secret_field(ui, &mut c.again, "");
+            });
+            let long = c.password.chars().count() >= MIN_PASSWORD;
+            let same = c.password == c.again;
+            row(ui, false, "", |ui| {
+                let go = ui.add_enabled_ui(long && same && !busy, |ui| {
+                    let label = match (busy, on) {
+                        (true, _) => "Working\u{2026}",
+                        (false, true) => "Change password",
+                        (false, false) => "Encrypt",
+                    };
+                    action_button(ui, None, label, true)
+                });
+                if go.inner.clicked() {
+                    c.problem = None;
+                    let password = std::mem::take(&mut c.password);
+                    if on {
+                        app.cloud.change_password(password);
+                    } else {
+                        app.cloud.encrypt(password);
+                    }
+                }
+                if action_button(ui, None, "Cancel", false).clicked() {
+                    *c = Crypt::default();
+                }
+                if long && !same && !c.again.is_empty() {
+                    ui.label(
+                        RichText::new("The passwords differ")
+                            .size(12.0)
+                            .color(text_secondary()),
+                    );
+                }
+            });
+        }
+        if let Some(p) = &c.problem {
+            row(ui, false, p, |_| {});
+        }
+    });
+    app.cloud_ui.crypt = now;
+    if let Some(s) = said {
+        app.notify(s);
+    }
+}
+
+fn folder_card(ui: &mut Ui, app: &mut NoteSysApp) {
+    let (mut choose, mut stop, mut open) = (false, false, false);
+    let folder = &app.knowledge_folder;
+    group(
+        ui,
+        "Knowledge as Markdown files",
+        "Every page is a plain .md file in a folder you choose. Changes go both ways, so you can write in any other editor too. If a page changes in both places, both versions are kept. Deleted files go to a .trash folder.",
+        |ui| {
+            if !folder.is_on() {
+                row(ui, true, "Folder", |ui| {
+                    choose = action_button(ui, None, "Choose folder\u{2026}", false).clicked();
+                });
+                return;
+            }
+            let path = folder.path().display().to_string();
+            row(ui, true, "Folder", |ui| {
+                choose = action_button(ui, None, "Change\u{2026}", false).clicked();
+                open = action_button(ui, None, "Show", false).clicked();
+                ui.add(
+                    egui::Label::new(RichText::new(&path).size(12.0).color(text_secondary()))
+                        .truncate(),
+                );
+            });
+            row(ui, false, &folder.status(), |ui| {
+                stop = action_button(ui, None, "Stop", false)
+                    .on_hover_text("The files stay where they are")
+                    .clicked();
+            });
+        },
+    );
+    if stop {
+        app.knowledge_folder.stop();
+    }
+    if open {
+        let _ = std::process::Command::new("explorer")
+            .arg(app.knowledge_folder.path())
+            .spawn();
+    }
+    if choose && let Some(dir) = rfd::FileDialog::new().pick_folder() {
+        for n in &mut app.knowledge_space.notes {
+            n.sync_body_from_blocks();
+        }
+        let ctx = ui.ctx().clone();
+        app.knowledge_folder
+            .choose(dir, move || ctx.request_repaint());
+    }
 }
 
 fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
@@ -991,29 +1109,11 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
                     Some(super::icons::IconKind::BookmarkFilled),
                     t,
                     |ui| {
-                        if super::nsm::button(
-                            ui,
-                            ("pin_open", id),
-                            None,
-                            "Open",
-                            super::nsm::ButtonVariant::Secondary,
-                            26.0,
-                        )
-                        .clicked()
-                        {
+                        if action_button(ui, None, "Open", false).clicked() {
                             app.open_notebook_by_id(*id, None);
                             app.overlays_ui.settings_open = false;
                         }
-                        if super::nsm::button(
-                            ui,
-                            ("pin_unpin", id),
-                            None,
-                            "Unpin",
-                            super::nsm::ButtonVariant::Ghost,
-                            26.0,
-                        )
-                        .clicked()
-                        {
+                        if action_button(ui, None, "Unpin", false).clicked() {
                             app.cloud.local.toggle_pin(*id);
                             app.cloud.save_local();
                         }
@@ -1023,13 +1123,7 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
             }
             for (id, t) in &recent {
                 row(ui, first, t, |ui| {
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new("Open").color(accent_color()))
-                                .corner_radius(16),
-                        )
-                        .clicked()
-                    {
+                    if action_button(ui, None, "Open", false).clicked() {
                         app.open_notebook_by_id(*id, None);
                         app.overlays_ui.settings_open = false;
                     }
@@ -1048,16 +1142,7 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
             let folders = app.cloud.local.monitored.clone();
             for (i, m) in folders.iter().enumerate() {
                 row(ui, i == 0, &m.path.display().to_string(), |ui| {
-                    if super::nsm::button(
-                        ui,
-                        ("mon_rm", i),
-                        None,
-                        "Remove",
-                        super::nsm::ButtonVariant::Ghost,
-                        26.0,
-                    )
-                    .clicked()
-                    {
+                    if action_button(ui, None, "Remove", false).clicked() {
                         app.cloud.local.remove_monitored(&m.path);
                         app.cloud.save_local();
                     }
@@ -1078,55 +1163,25 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 });
             }
             row(ui, folders.is_empty(), "", |ui| {
-                if ui
-                    .add(
-                        egui::Button::new(
-                            RichText::new("Add folder\u{2026}").color(accent_color()),
-                        )
-                        .corner_radius(16),
-                    )
-                    .clicked()
+                if action_button(ui, None, "Add folder\u{2026}", false).clicked()
                     && let Some(p) = rfd::FileDialog::new().pick_folder()
                     && app.cloud.local.add_monitored(&p, true, false)
                 {
                     app.cloud.save_local();
                 }
-                if !folders.is_empty()
-                    && ui
-                        .add(
-                            egui::Button::new(RichText::new("Scan now").color(accent_color()))
-                                .corner_radius(16),
-                        )
-                        .clicked()
-                {
+                if !folders.is_empty() && action_button(ui, None, "Scan now", false).clicked() {
                     scan_watched(app);
                 }
             });
             let found = app.cloud_ui.found_files.clone();
             if !found.is_empty() {
-                ui.label(
-                    RichText::new(format!("{} new file(s) found:", found.len()))
-                        .size(13.0)
-                        .color(text_secondary()),
-                );
                 for p in &found {
-                    ui.label(
-                        RichText::new(
-                            p.file_name()
-                                .map(|n| n.to_string_lossy().into_owned())
-                                .unwrap_or_default(),
-                        )
-                        .size(12.0)
-                        .color(text_muted()),
-                    );
+                    let name = p.file_name().unwrap_or_default().to_string_lossy();
+                    row(ui, false, &name, |ui| value(ui, "New"));
                 }
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("Import all").color(accent_color()))
-                            .corner_radius(16),
-                    )
-                    .clicked()
-                {
+                if row(ui, false, "", |ui| {
+                    action_button(ui, None, "Import all", false).clicked()
+                }) {
                     for p in found {
                         app.open_file_argument(p);
                     }
@@ -1155,13 +1210,7 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 for id in app.cloud.local.with_tags(std::slice::from_ref(&t)) {
                     if let Some(title) = title_of(app, id) {
                         row(ui, false, &title, |ui| {
-                            if ui
-                                .add(
-                                    egui::Button::new(RichText::new("Open").color(accent_color()))
-                                        .corner_radius(16),
-                                )
-                                .clicked()
-                            {
+                            if action_button(ui, None, "Open", false).clicked() {
                                 app.open_notebook_by_id(id, None);
                                 app.overlays_ui.settings_open = false;
                             }
@@ -1178,11 +1227,7 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 .filter(|n| !n.trashed)
                 .map(|n| (n.id, n.title.clone()))
                 .collect();
-            if ui
-                .add(
-                    egui::Button::new(RichText::new("Add").color(accent_color())).corner_radius(16),
-                )
-                .clicked()
+            if action_button(ui, None, "Add", false).clicked()
                 && let Some(id) = app.cloud_ui.tag_notebook
                 && app.cloud.local.add_tag(id, &app.cloud_ui.tag_text)
             {
@@ -1190,28 +1235,32 @@ fn local_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 app.cloud.save_local();
             }
             ui.add(
-                egui::TextEdit::singleline(&mut app.cloud_ui.tag_text)
+                crate::ui::theme::line_edit(&mut app.cloud_ui.tag_text)
                     .hint_text("tag")
                     .desired_width(110.0),
             );
             let cur = app
                 .cloud_ui
                 .tag_notebook
-                .and_then(|id| names.iter().find(|(i, _)| *i == id).map(|(_, t)| t.clone()))
-                .unwrap_or_else(|| "Choose notebook".into());
-            egui::ComboBox::from_id_salt("tag_notebook")
-                .selected_text(cur)
-                .width(160.0)
-                .show_ui(ui, |ui| {
-                    for (id, t) in &names {
-                        if ui
-                            .selectable_label(app.cloud_ui.tag_notebook == Some(*id), t)
-                            .clicked()
-                        {
-                            app.cloud_ui.tag_notebook = Some(*id);
-                        }
-                    }
-                });
+                .and_then(|id| {
+                    names
+                        .iter()
+                        .find(|(i, _)| *i == id)
+                        .map(|(_, t)| t.as_str())
+                })
+                .unwrap_or("Choose notebook");
+            let nb_items: Vec<(Option<uuid::Uuid>, &str)> = names
+                .iter()
+                .map(|(id, t)| (Some(*id), t.as_str()))
+                .collect();
+            super::widgets::dropdown_sized(
+                ui,
+                "tag_notebook",
+                cur,
+                &mut app.cloud_ui.tag_notebook,
+                &nb_items,
+                168.0,
+            );
         });
     });
 }

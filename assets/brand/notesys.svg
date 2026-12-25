@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-<defs><linearGradient id="ns-tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#18181E"/><stop offset="100%" stop-color="#09090C"/></linearGradient></defs>
-<rect x="4" y="4" width="504" height="504" rx="114" fill="url(#ns-tile)" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="4"/>
-  <polygon points="122.9,117.8 189.4,117.8 189.4,394.2 122.9,394.2" fill="#F6F4EE"/>
-  <polygon points="322.6,199.7 389.1,199.7 389.1,394.2 322.6,394.2" fill="#F6F4EE"/>
-  <polygon points="291.8,286.7 322.6,312.3 322.6,394.2 281.6,343.0" fill="#C4C2BC"/>
-  <polygon points="122.9,117.8 189.4,117.8 389.1,394.2 322.6,394.2" fill="#F6F4EE"/>
-  <polygon points="322.6,117.8 389.1,117.8 389.1,179.2 322.6,179.2" fill="#FF5C35"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>NoteTypeSys</title><path fill="#0A7AFF" d="M76 16H147C151 16 154 17 157 18V60L196 99H237C239 102 240 106 240 109V180C240 213 213 240 180 240H76C43 240 16 213 16 180V76C16 43 43 16 76 16Z"/><path fill="#A9D2FF" d="M155 18C160 19 165 21 169 25L231 87C235 91 237 96 238 101H179C166 101 155 90 155 77Z"/><path fill="#FFFFFF" d="M92 114A15 22 0 0 0 92 158A15 22 0 0 0 92 114ZM164 114A15 22 0 0 0 164 158A15 22 0 0 0 164 114ZM88 178A10 10 0 0 0 79 192C104 219 152 219 177 192A10 10 0 0 0 168 178C148 197 108 197 88 178Z"/></svg>

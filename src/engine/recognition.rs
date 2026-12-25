@@ -1,12 +1,15 @@
 //! Recognize vector ink with the handwriting language pack installed on Windows.
 use crate::model::ink::{Aabb, RecognizedInkSpan, Stroke};
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 use windows::Foundation::{Collections::IIterable, Point};
 use windows::UI::Input::Inking::{
     InkRecognitionTarget, InkRecognizerContainer, InkStrokeBuilder, InkStrokeContainer,
 };
 use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize};
 use windows::core::Result;
+
+/// Our own sign for "no recognizer is installed" (`E_FAIL`).
+const NO_LANGUAGE: windows::core::HRESULT = windows::core::HRESULT(-2147467259);
 
 pub fn recognize(strokes: &[Stroke]) -> std::result::Result<Vec<RecognizedInkSpan>, String> {
     // Called on a fresh worker thread. Balance every successful apartment initialization.
@@ -15,20 +18,25 @@ pub fn recognize(strokes: &[Stroke]) -> std::result::Result<Vec<RecognizedInkSpa
     let result = run(strokes);
     // SAFETY: WinRT RoInitialize/RoUninitialize paired symmetrically on a dedicated worker thread.
     unsafe { RoUninitialize() };
-    result.map_err(|e| format!("Windows handwriting recognition: {e}"))
+    result.map_err(|e| {
+        // The part of Windows that reads ink is missing (class not registered) or has no language.
+        let missing = [NO_LANGUAGE, windows::core::HRESULT(0x8004_0154_u32 as i32)];
+        if missing.contains(&e.code()) {
+            "Add handwriting for your language in Windows Settings first".into()
+        } else {
+            format!("The handwriting could not be read: {e}")
+        }
+    })
 }
 
 fn run(strokes: &[Stroke]) -> Result<Vec<RecognizedInkSpan>> {
     let recognizer = InkRecognizerContainer::new()?;
     if recognizer.GetRecognizers()?.Size()? == 0 {
-        return Err(windows::core::Error::new(
-            windows::core::HRESULT(-2147467259),
-            "Install a handwriting language pack in Windows language settings.",
-        ));
+        return Err(NO_LANGUAGE.into());
     }
     let builder = InkStrokeBuilder::new()?;
     let container = InkStrokeContainer::new()?;
-    let mut originals = HashMap::new();
+    let mut originals = HashMap::default();
     for stroke in strokes
         .iter()
         .filter(|s| !s.tool.is_highlighter() && !s.samples.is_empty())

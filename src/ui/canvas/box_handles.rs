@@ -84,7 +84,7 @@ pub(super) fn show_textbox_handles(
     };
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("tb_handle_paint"),
+        egui::Id::unique("tb_handle_paint"),
     ));
 
     // ---- outline, handles and rotation knob
@@ -125,7 +125,7 @@ pub(super) fn show_textbox_handles(
     // ---- body: move, double-click to edit (below the handles so they win)
     let (min, max) = geo.aabb();
     let body = Rect::from_min_max(to_scr(min), to_scr(max));
-    egui::Area::new(egui::Id::new(("tb_body", id)))
+    egui::Area::new(egui::Id::unique(("tb_body", id)))
         .fixed_pos(body.min)
         .constrain(false)
         .order(egui::Order::Foreground)
@@ -168,7 +168,7 @@ pub(super) fn show_textbox_handles(
     // ---- resize handles
     for h in BoxHandle::ALL {
         let c = to_scr(geo.handle_pos(h));
-        egui::Area::new(egui::Id::new(("tb_handle", id, h as u8)))
+        egui::Area::new(egui::Id::unique(("tb_handle", id, h as u8)))
             .fixed_pos(c - Vec2::splat(11.0))
             .constrain(false)
             .order(egui::Order::Foreground)
@@ -197,7 +197,7 @@ pub(super) fn show_textbox_handles(
     }
 
     // ---- rotation knob
-    egui::Area::new(egui::Id::new(("tb_rotate", id)))
+    egui::Area::new(egui::Id::unique(("tb_rotate", id)))
         .fixed_pos(knob - Vec2::splat(12.0))
         .constrain(false)
         .order(egui::Order::Foreground)
@@ -246,7 +246,7 @@ pub(super) fn show_textbox_handles(
             doc.lasso = Default::default();
         }
         textbox::mark_tb_dismissed(ctx);
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         return;
     }
 
@@ -283,7 +283,7 @@ pub(super) fn show_textbox_handles(
         doc.invalidate_quadtree(page);
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }
 
@@ -347,7 +347,7 @@ pub(super) fn show_sticky_handles(
     };
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("sn_handle_paint"),
+        egui::Id::unique("sn_handle_paint"),
     ));
 
     let corners = geo.corners().map(to_scr);
@@ -373,7 +373,7 @@ pub(super) fn show_sticky_handles(
 
     let (min, max) = geo.aabb();
     let body = Rect::from_min_max(to_scr(min), to_scr(max));
-    egui::Area::new(egui::Id::new(("sn_body", id)))
+    egui::Area::new(egui::Id::unique(("sn_body", id)))
         .fixed_pos(body.min)
         .constrain(false)
         .order(egui::Order::Foreground)
@@ -415,7 +415,7 @@ pub(super) fn show_sticky_handles(
 
     for h in BoxHandle::ALL {
         let c = to_scr(geo.handle_pos(h));
-        egui::Area::new(egui::Id::new(("sn_handle", id, h as u8)))
+        egui::Area::new(egui::Id::unique(("sn_handle", id, h as u8)))
             .fixed_pos(c - Vec2::splat(11.0))
             .constrain(false)
             .order(egui::Order::Foreground)
@@ -487,7 +487,7 @@ pub(super) fn show_sticky_handles(
         doc.invalidate_quadtree(page);
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }
 
@@ -561,7 +561,7 @@ pub(super) fn show_image_handles(
     };
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("img_handle_paint"),
+        egui::Id::unique("img_handle_paint"),
     ));
 
     // ---- Rotated outline, 8 resize handles, and top rotation knob
@@ -607,7 +607,7 @@ pub(super) fn show_image_handles(
     let body = Rect::from_min_max(to_scr(min_mm), to_scr(max_mm));
 
     // ---- Body drag (move) + double-click to crop/edit
-    egui::Area::new(egui::Id::new(("img_body", id)))
+    egui::Area::new(egui::Id::unique(("img_body", id)))
         .fixed_pos(body.min)
         .constrain(false)
         .order(egui::Order::Foreground)
@@ -650,7 +650,7 @@ pub(super) fn show_image_handles(
     // ---- 8 scale/resize handles (corners lock aspect ratio by default so images stay crisp; hold Shift to free-resize)
     for h in BoxHandle::ALL {
         let c = to_scr(geo.handle_pos(h));
-        egui::Area::new(egui::Id::new(("img_handle", id, h as u8)))
+        egui::Area::new(egui::Id::unique(("img_handle", id, h as u8)))
             .fixed_pos(c - Vec2::splat(12.0))
             .constrain(false)
             .order(egui::Order::Foreground)
@@ -682,7 +682,7 @@ pub(super) fn show_image_handles(
     }
 
     // ---- Top rotation knob
-    egui::Area::new(egui::Id::new(("img_rotate", id)))
+    egui::Area::new(egui::Id::unique(("img_rotate", id)))
         .fixed_pos(knob - Vec2::splat(13.0))
         .constrain(false)
         .order(egui::Order::Foreground)
@@ -722,13 +722,13 @@ pub(super) fn show_image_handles(
     }
 
     // ---- Floating Image Action Pill (Rotate -90/+90, Scale -/+, Maximize, Minimize, Reset, Crop, Delete)
-    let screen = ctx.screen_rect().shrink(8.0);
+    let screen = ctx.content_rect().shrink(8.0);
     let pill_y = (body.top().min(knob.y - 16.0) - 42.0).max(screen.top() + 4.0);
     let pill_x = body.center().x.clamp(
         screen.left() + 180.0,
         (screen.right() - 180.0).max(screen.left() + 180.0),
     );
-    let pill_resp = egui::Area::new(egui::Id::new(("img_action_pill", id)))
+    let pill_resp = egui::Area::new(egui::Id::unique(("img_action_pill", id)))
         .pivot(Align2::CENTER_TOP)
         .fixed_pos(Pos2::new(pill_x, pill_y))
         .order(egui::Order::Tooltip)
@@ -895,7 +895,7 @@ pub(super) fn show_image_handles(
             doc.lasso = Default::default();
         }
         textbox::mark_tb_dismissed(ctx);
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         return;
     }
 
@@ -923,7 +923,7 @@ pub(super) fn show_image_handles(
         doc.lasso = Default::default();
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         return;
     }
     if began {
@@ -953,6 +953,6 @@ pub(super) fn show_image_handles(
         doc.invalidate_quadtree(page);
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }

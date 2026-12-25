@@ -10,6 +10,7 @@
 //! - [`export_insert`]: creation, media/clipboard insertion, tabs, export, printing, and backup
 
 mod export_insert;
+pub use export_insert::clipboard_png;
 mod io_lifecycle;
 mod ocr_stt_knowledge;
 mod open_document;
@@ -26,14 +27,14 @@ pub use substates::{
     SignaturesState, TextSelectState, ToastUiState, TranslateState, WorkspaceSplitState,
 };
 pub use tool_config::{
-    ActiveStrokeCapture, LaserPoint, ProtractorState, RulerState, ToolConfig, ZoomWindowState,
+    ActiveStrokeCapture, LaserPoint, ProtractorState, RulerState, SplineDraft, ToolConfig,
+    ZoomWindowState,
 };
 pub use types::{
-    ActiveOverlay, ActiveTool, AppScreen, BrushChoice, DEFAULT_TOOLBAR_ORDER, ExportRangeMode,
-    ExportSheet, ImportSheet, InsertPosition, LaserMode, LibraryFilter, LibrarySection,
-    LibrarySort, LockMode, LockPrompt, NewNotebookModal, PenCursorStyle, QuizQuestion, RightDrawer,
-    SaveStatus, SidebarTab, StudySessionState, TOOLBAR_ITEMS, ToastAction, ToastEntry, ToastKind,
-    normalize_toolbar_order, parse_page_range,
+    ActiveTool, AppScreen, BrushChoice, DEFAULT_TOOLBAR_ORDER, ExportRangeMode, ExportSheet,
+    ImportSheet, InsertPosition, LaserMode, LibraryFilter, LibrarySection, LibrarySort, LockMode,
+    LockPrompt, NewNotebookModal, PenCursorStyle, QuizQuestion, RightDrawer, SaveStatus,
+    SidebarTab, StudySessionState, TOOLBAR_ITEMS, Undo, normalize_toolbar_order, parse_page_range,
 };
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -49,7 +50,6 @@ pub use crate::model::ink::RgbaColor;
 use crate::model::library::LibraryIndex;
 
 /// Top-level native application state.
-#[cfg(windows)]
 type RecognitionRx = (
     Uuid,
     Uuid,
@@ -71,6 +71,8 @@ pub struct NoteSysApp {
     /// Print temp files, active background export worker, and scheduled backup state.
     pub export_backup: ExportBackupState,
     pub screen: AppScreen,
+    /// This tab closes at the start of the next frame.
+    pub closing_tab: Option<Uuid>,
     pub library: LibraryIndex,
 
     // Library browsing & modal overlay state
@@ -84,8 +86,6 @@ pub struct NoteSysApp {
     thumb_req_tx: Option<mpsc::Sender<(Uuid, i64, egui::Context)>>,
     thumb_res_rx: mpsc::Receiver<(Uuid, i64, Option<egui::ColorImage>)>,
     thumb_res_tx: mpsc::Sender<(Uuid, i64, Option<egui::ColorImage>)>,
-    /// Search box text in the font pickers.
-    pub font_filter: String,
     /// Local account, onboarding, tour, and avatar state.
     pub account_ui: AccountUiState,
     pub started: std::time::Instant,
@@ -96,7 +96,7 @@ pub struct NoteSysApp {
     pub ink_cache: super::canvas::InkCache,
     /// Writes notebooks and the library index on background threads.
     pub saver: crate::model::saver::Saver,
-    /// Apex OCR background coordinator, memory budget, and batch OCR queue.
+    /// Text recognition: background coordinator, memory budget, and batch OCR queue.
     pub ocr_ui: OcrUiState,
     /// Accessible Translate service & sheet state.
     pub translate_ui: TranslateState,
@@ -119,6 +119,7 @@ pub struct NoteSysApp {
 
     // Tools & input state
     pub tools: ToolConfig,
+    pub keys: crate::model::keybindings::KeybindingMap,
     pub active_capture: Option<ActiveStrokeCapture>,
     pub zoom_window: ZoomWindowState,
     pub ruler: RulerState,
@@ -144,7 +145,6 @@ pub struct NoteSysApp {
     /// Native stylus pipeline, frame points, momentary actions, radial palette, & calibration.
     pub pen_input: PenInputState,
     pub new_outline_title: String,
-    #[cfg(windows)]
     pub recognition: Option<RecognitionRx>,
     pub demo: Option<crate::demo::Demo>,
     pub mind_map: Option<MindMapNode>,
@@ -153,7 +153,11 @@ pub struct NoteSysApp {
     // Audio-synced ink engine & Handy-optimized Speech-to-Text Dictation
     pub audio: AudioEngine,
     pub stt: crate::engine::stt::SttEngine,
-    pub stt_partial: String,
+    pub dictation: super::dictation::DictationUi,
+    pub study_tools: super::study_tools::StudyTools,
+    pub study_import: super::study_import::StudyImport,
+    pub picture_cards: super::picture_cards::PictureCards,
+    pub recording_edit: super::recording_edit::RecordingEdit,
     pub recording_doc: Option<Uuid>,
 
     // Study / Flashcards
@@ -163,13 +167,10 @@ pub struct NoteSysApp {
     pub database_ui: super::database::DatabaseUiState,
     pub compass: super::canvas::instruments::CompassState,
     pub set_square: super::canvas::instruments::SetSquareState,
-    pub handwriting_indexer: crate::engine::handwriting_index::HandwritingIndexer,
     pub blocks_open: bool,
     pub knowledge_index: crate::engine::knowledge::KnowledgeIndex,
     pub notesy: super::notesy::NotesyCompanion,
     pub cutout_job: Option<super::cutout::Job>,
-    pub lan_collab: Option<crate::engine::collab_lan::LanCollabSession>,
-    pub typed_clipboard: crate::engine::typed_clipboard::TypedClipboardBundle,
 
     // Toast notification banner & stacked Sileo ToastHost queue
     pub toast_ui: ToastUiState,
@@ -186,6 +187,7 @@ pub struct NoteSysApp {
     pub signature_library: crate::model::signatures::SignatureLibrary,
     pub cloud: crate::cloud::manager::CloudManager,
     pub cloud_ui: super::cloud_page::CloudUi,
+    pub live: super::live::Live,
     pub task_store: crate::model::tasks::TaskStore,
     /// Cloud auto-save: the debounce queue and what the status line says.
     pub autosync: crate::cloud::autosync::AutoSync,
@@ -202,6 +204,9 @@ pub struct NoteSysApp {
     pub text_select: TextSelectState,
     /// Standalone Knowledge workspace — completely severed from NoteTypeSys Documents.
     pub knowledge_space: crate::engine::knowledge_standalone::KnowledgeSpace,
+    pub web_clip: Option<crate::ui::web_clip::WebClip>,
+    /// Keeps Knowledge in step with a folder of Markdown files.
+    pub knowledge_folder: crate::engine::knowledge_folder::Folder,
     pub snap: crate::engine::snap::SnapConfig,
     pub last_snap: Option<crate::engine::snap::SnapResult>,
     pub protractor: ProtractorState,
@@ -218,9 +223,11 @@ pub struct NoteSysApp {
 
 /// Autosave waits for this much quiet after the last edit (a debounce), so ink is saved a moment
 /// after the pen lifts instead of on a timer.
-pub const SAVE_QUIET: std::time::Duration = std::time::Duration::from_millis(400);
+pub const SAVE_QUIET: std::time::Duration = std::time::Duration::from_secs(1);
 /// ... but never longer than this from the first unsaved change, however busy the writing.
-pub const SAVE_LONGEST: std::time::Duration = std::time::Duration::from_secs(3);
+pub const SAVE_LONGEST: std::time::Duration = std::time::Duration::from_secs(10);
+/// How long to wait before trying again after a save that failed.
+pub const SAVE_RETRY: std::time::Duration = std::time::Duration::from_secs(30);
 
 /// Result of a background export: the toast to show plus, for printing, the temp PDF the print
 /// handler still reads; `Err` carries the complete error toast.
@@ -279,7 +286,6 @@ impl NoteSysApp {
             theme_mode: self.tools.theme_mode,
             reduce_motion: Some(self.tools.reduce_motion),
             low_power: Some(self.tools.low_power),
-            auto_upscale_images: self.tools.auto_upscale_images,
             ui_scale: self.tools.ui_scale,
             backdrop: self.tools.backdrop,
             mica_tint: self.tools.mica_tint,
@@ -296,6 +302,7 @@ impl NoteSysApp {
             writing_feel: self.tools.writing_feel,
             index_handwriting: self.tools.index_handwriting,
             compact_lzx_saves: crate::model::nsn::default_compact_lzx(),
+            start_with: self.tools.start_with,
             pull_to_add_page: self.tools.pull_to_add_page,
             show_hover_preview: self.tools.show_hover_preview,
             default_scroll_horizontal: self.tools.default_scroll_horizontal,
@@ -350,6 +357,7 @@ impl NoteSysApp {
                 backup_due: prefs.backup_folder.as_ref().map(|_| Instant::now()),
             },
             screen: AppScreen::Library,
+            closing_tab: None,
             library,
             library_ui: LibraryUiState::default(),
             overlays_ui: OverlayUiState::default(),
@@ -361,7 +369,6 @@ impl NoteSysApp {
             thumb_req_tx: None,
             thumb_res_rx,
             thumb_res_tx,
-            font_filter: String::new(),
             account_ui: AccountUiState::load(),
             started: std::time::Instant::now(),
             shown_window: false,
@@ -390,13 +397,13 @@ impl NoteSysApp {
             open_docs: Vec::new(),
             active_tab: 0,
             split_ui: WorkspaceSplitState::default(),
+            keys: crate::model::keybindings::KeybindingMap::load(),
             tools: {
                 let d = ToolConfig::default();
                 ToolConfig {
                     theme_mode: prefs.theme_mode,
                     reduce_motion: prefs.reduce_motion.unwrap_or(d.reduce_motion),
                     low_power: prefs.low_power.unwrap_or(d.low_power),
-                    auto_upscale_images: prefs.auto_upscale_images,
                     ui_scale: prefs.ui_scale,
                     backdrop: prefs.backdrop,
                     mica_tint: prefs.mica_tint,
@@ -411,6 +418,7 @@ impl NoteSysApp {
                     recognition_language: prefs.recognition_language.clone(),
                     writing_feel: prefs.writing_feel,
                     index_handwriting: prefs.index_handwriting,
+                    start_with: prefs.start_with,
                     pull_to_add_page: prefs.pull_to_add_page,
                     show_hover_preview: prefs.show_hover_preview,
                     default_scroll_horizontal: prefs.default_scroll_horizontal,
@@ -459,7 +467,6 @@ impl NoteSysApp {
                 dev_sim_t: None,
             },
             new_outline_title: String::new(),
-            #[cfg(windows)]
             recognition: None,
             demo: None,
             mind_map: None,
@@ -470,20 +477,21 @@ impl NoteSysApp {
                 let c = ctx.clone();
                 move || c.request_repaint()
             }))),
-            stt_partial: String::new(),
+            dictation: Default::default(),
+            study_tools: Default::default(),
+            study_import: Default::default(),
+            picture_cards: Default::default(),
+            recording_edit: Default::default(),
             study: StudySessionState::default(),
             filee: Default::default(),
             links: Default::default(),
             database_ui: Default::default(),
             compass: Default::default(),
             set_square: Default::default(),
-            handwriting_indexer: Default::default(),
             blocks_open: false,
             knowledge_index: crate::engine::knowledge::KnowledgeIndex::default(),
             notesy: Default::default(),
             cutout_job: None,
-            lan_collab: None,
-            typed_clipboard: Default::default(),
             toast_ui: ToastUiState::default(),
             pending_save_as_element: false,
             comment_draft: String::new(),
@@ -500,6 +508,7 @@ impl NoteSysApp {
             shape_style: ShapeStyleState::default(),
             dial: crate::engine::dial::DialController::new(),
             signature_library: crate::model::signatures::SignatureLibrary::load(),
+            live: Default::default(),
             cloud: crate::cloud::manager::CloudManager::new(&crate::cloud::cloud_dir()),
             cloud_ui: Default::default(),
             task_store: {
@@ -516,6 +525,7 @@ impl NoteSysApp {
                     opener
                 },
                 migration_rx: None,
+                migration_progress: None,
                 pdf_drop: None,
                 pending_pdf_imports: std::collections::VecDeque::new(),
                 migration_report: None,
@@ -529,6 +539,11 @@ impl NoteSysApp {
             markup_ui: MarkupUiState::default(),
             text_select: TextSelectState::default(),
             knowledge_space: crate::engine::knowledge_standalone::KnowledgeSpace::load_or_default(),
+            web_clip: None,
+            knowledge_folder: {
+                let ctx = ctx.clone();
+                crate::engine::knowledge_folder::Folder::load(move || ctx.request_repaint())
+            },
             snap: crate::engine::snap::SnapConfig::default(),
             last_snap: None,
             protractor: ProtractorState::default(),
@@ -544,99 +559,6 @@ impl NoteSysApp {
         }
     }
 
-    /// Infer a semantic [`ToastKind`] from a toast message string.
-    pub fn classify_toast_kind(msg: &str) -> ToastKind {
-        let lower = msg.to_lowercase();
-        if ["error", "failed", "cannot", "invalid", "corrupt"]
-            .iter()
-            .any(|w| lower.contains(*w))
-        {
-            ToastKind::Error
-        } else if ["warning", "warn", "low", "missing", "unavailable"]
-            .iter()
-            .any(|w| lower.contains(*w))
-        {
-            ToastKind::Warning
-        } else if [
-            "import",
-            "convert",
-            "task complete",
-            "flight complete",
-            "landed",
-            "unlocked",
-        ]
-        .iter()
-        .any(|w| lower.contains(*w))
-        {
-            ToastKind::Milestone
-        } else if super::orb::is_success_message(msg) {
-            ToastKind::Success
-        } else {
-            ToastKind::Info
-        }
-    }
-
-    /// Enqueue a Sonner-style stacked toast and keep legacy `app.toast_ui.current` mirrored.
-    pub fn push_toast(&mut self, msg: impl Into<String>, kind: ToastKind) {
-        let message = msg.into();
-        let now = Instant::now();
-        self.toast_ui.seq = self.toast_ui.seq.saturating_add(1);
-        let duration_s = match kind {
-            ToastKind::Error => 4.8,
-            ToastKind::Milestone => 4.2,
-            _ if self.toast_ui.undo => 5.0,
-            _ => 3.4,
-        };
-        let entry = ToastEntry {
-            id: self.toast_ui.seq,
-            message: message.clone(),
-            kind,
-            created: now,
-            duration_s,
-            undo_available: self.toast_ui.undo,
-        };
-        if self.toast_ui.stack.len() >= 6 {
-            self.toast_ui.stack.pop_back();
-        }
-        self.toast_ui.stack.push_front(entry);
-        self.toast_ui.current = Some((message.clone(), now));
-        self.toast_ui.last_ingested = Some((message, now));
-    }
-
-    /// Synchronize legacy `app.toast_ui.current = Some(...)` writes into `toast_stack` without duplicating.
-    pub fn sync_toast_stack(&mut self) {
-        match (&self.toast_ui.current, &self.toast_ui.last_ingested) {
-            (Some((msg, ts)), prev) if prev.as_ref() != Some(&(msg.clone(), *ts)) => {
-                let kind = Self::classify_toast_kind(msg);
-                self.toast_ui.seq = self.toast_ui.seq.saturating_add(1);
-                let duration_s = if self.toast_ui.undo {
-                    5.0
-                } else if kind == ToastKind::Error {
-                    4.8
-                } else {
-                    3.4
-                };
-                if self.toast_ui.stack.len() >= 6 {
-                    self.toast_ui.stack.pop_back();
-                }
-                self.toast_ui.stack.push_front(ToastEntry {
-                    id: self.toast_ui.seq,
-                    message: msg.clone(),
-                    kind,
-                    created: *ts,
-                    duration_s,
-                    undo_available: self.toast_ui.undo,
-                });
-                self.toast_ui.last_ingested = Some((msg.clone(), *ts));
-            }
-            (None, Some(_)) => {
-                self.toast_ui.last_ingested = None;
-            }
-            _ => {}
-        }
-    }
-
-    #[cfg(windows)]
     pub fn recognize_page(&mut self, ctx: egui::Context) {
         if self.recognition.is_some() {
             return;
@@ -654,7 +576,6 @@ impl NoteSysApp {
         });
     }
 
-    #[cfg(windows)]
     pub fn finish_recognition(&mut self) {
         let Some((doc_id, page_id, revision, rx)) = &self.recognition else {
             return;
@@ -685,7 +606,11 @@ impl NoteSysApp {
         doc.push_undo_snapshot(i);
         doc.notebook.pages[i].recognized_ink = spans;
         doc.notebook.pages[i].bump_dirty();
-        self.notify(format!("Recognized {count} handwriting groups"));
+        self.notify(match count {
+            0 => "There is no handwriting to read on this page".to_owned(),
+            1 => "Handwriting read: 1 line".to_owned(),
+            n => format!("Handwriting read: {n} lines"),
+        });
     }
 
     pub fn request_thumbnail(&mut self, ctx: &egui::Context, id: Uuid, stamp: i64) {
@@ -763,87 +688,64 @@ impl NoteSysApp {
     }
 
     pub fn notify(&mut self, msg: impl Into<String>) {
-        self.toast_ui.current = Some((msg.into(), Instant::now()));
-        self.toast_ui.undo = false;
+        self.toast_ui.say(msg, None);
     }
 
-    /// Toast with an Undo button, for actions that remove the user's work.
-    pub fn notify_undoable(&mut self, msg: impl Into<String>) {
-        self.toast_ui.current = Some((msg.into(), Instant::now()));
-        self.toast_ui.undo = true;
+    /// A message with an Undo button, for actions that remove the user's work.
+    pub fn notify_undoable(&mut self, msg: impl Into<String>, undo: Undo) {
+        self.toast_ui.say(msg, Some(undo));
     }
+}
 
-    /// Returns the highest-precedence centered modal/overlay currently open (if any).
-    #[allow(dead_code)]
-    pub fn active_overlay(&self) -> Option<ActiveOverlay> {
-        if self.overlays_ui.lock_prompt.is_some() {
-            Some(ActiveOverlay::LockPrompt)
-        } else if self.overlays_ui.settings_open {
-            Some(ActiveOverlay::Settings)
-        } else if self.overlays_ui.new_notebook_modal.open {
-            Some(ActiveOverlay::NewNotebook)
-        } else if self.library_ui.new_folder_dialog_open {
-            Some(ActiveOverlay::NewFolder)
-        } else if self.library_ui.rename_target.is_some() {
-            Some(ActiveOverlay::Rename)
-        } else if self.library_ui.move_target.is_some() {
-            Some(ActiveOverlay::Move)
-        } else if self.overlays_ui.import_sheet.is_some() {
-            Some(ActiveOverlay::Import)
-        } else if self.overlays_ui.export_sheet.is_some() {
-            Some(ActiveOverlay::Export)
-        } else if self.overlays_ui.add_page_open {
-            Some(ActiveOverlay::AddPage)
-        } else if self.overlays_ui.page_setup_open {
-            Some(ActiveOverlay::PageSetup)
-        } else if self.overlays_ui.toolbar_customize_open {
-            Some(ActiveOverlay::ToolbarCustomize)
-        } else if self.drawer_tools.goto_dialog_open {
-            Some(ActiveOverlay::GotoPage)
-        } else if self.drawer_tools.dict_lookup_open {
-            Some(ActiveOverlay::DictLookup)
-        } else if self.signatures_ui.open {
-            Some(ActiveOverlay::Signatures)
-        } else if self.media_modals.latex_open {
-            Some(ActiveOverlay::Latex)
-        } else if self.media_modals.webcam_open {
-            Some(ActiveOverlay::Webcam)
-        } else if self.calibration_ui.open {
-            Some(ActiveOverlay::Calibration)
-        } else if self.doc_builder.open {
-            Some(ActiveOverlay::DocBuilder)
-        } else if self.pdf_ops.open {
-            Some(ActiveOverlay::PdfOps)
-        } else if self.custom_tpl.open {
-            Some(ActiveOverlay::CustomTemplate)
-        } else {
-            None
-        }
-    }
+fn told_id() -> egui::Id {
+    egui::Id::unique("notesys_told")
+}
 
-    /// Close all mutually exclusive overlays cleanly before opening a new modal.
-    #[allow(dead_code)]
-    pub fn dismiss_overlays(&mut self) {
-        self.overlays_ui.settings_open = false;
-        self.overlays_ui.new_notebook_modal.open = false;
-        self.library_ui.new_folder_dialog_open = false;
-        self.overlays_ui.lock_prompt = None;
-        self.library_ui.rename_target = None;
-        self.library_ui.move_target = None;
-        self.overlays_ui.import_sheet = None;
-        self.overlays_ui.export_sheet = None;
-        self.overlays_ui.add_page_open = false;
-        self.overlays_ui.page_setup_open = false;
-        self.overlays_ui.toolbar_customize_open = false;
-        self.drawer_tools.goto_dialog_open = false;
-        self.drawer_tools.dict_lookup_open = false;
-        self.signatures_ui.open = false;
-        self.media_modals.latex_open = false;
-        self.media_modals.webcam_open = false;
-        self.calibration_ui.open = false;
-        self.doc_builder.open = false;
-        self.pdf_ops.open = false;
-        self.custom_tpl.open = false;
+type Told = Vec<(String, Option<Undo>)>;
+
+/// Says something from a place that has no hold of the app.
+pub fn tell(ctx: &egui::Context, msg: impl Into<String>, undo: Option<Undo>) {
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Told>(told_id())
+            .push((msg.into(), undo))
+    });
+    ctx.request_repaint();
+}
+
+/// What was said since the last time.
+pub fn take_told(ctx: &egui::Context) -> Vec<(String, Option<Undo>)> {
+    ctx.data_mut(|d| d.remove_temp::<Told>(told_id()))
+        .unwrap_or_default()
+}
+
+/// How a message should look, from what it says.
+pub(super) fn toast_kind(msg: &str) -> super::toast::Kind {
+    use super::toast::Kind;
+    let lower = msg.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| lower.contains(w));
+    if has(&[
+        "error",
+        "failed",
+        "cannot",
+        "could not",
+        "invalid",
+        "corrupt",
+        "stopped",
+    ]) {
+        Kind::Error
+    } else if has(&["warning", "missing", "unavailable"]) {
+        Kind::Warning
+    } else if has(&[
+        "converted",
+        "task complete",
+        "flight complete",
+        "landed",
+        "unlocked",
+    ]) || super::orb::is_success_message(msg)
+    {
+        Kind::Success
+    } else {
+        Kind::Info
     }
 }
 
@@ -964,7 +866,7 @@ mod save_debounce_tests {
     }
 
     #[test]
-    fn a_save_waits_for_a_quiet_moment_but_never_longer_than_three_seconds() {
+    fn a_save_waits_for_a_quiet_moment_but_never_longer_than_ten() {
         let mut d = OpenDocument::new(Notebook::quick_scratchpad(None), NotebookAssets::default());
         let t0 = Instant::now();
         // nothing unsaved: never due for a save by itself (the caller checks `dirty`)
@@ -973,31 +875,41 @@ mod save_debounce_tests {
         d.dirty = true;
         d.track_edits(t0);
         assert!(
-            !d.save_due(t0 + Duration::from_millis(100)),
+            !d.save_due(t0 + Duration::from_millis(300)),
             "too soon after the edit"
         );
         assert!(
-            d.save_due(t0 + Duration::from_millis(450)),
-            "quiet for 400 ms"
+            d.save_due(t0 + Duration::from_millis(1050)),
+            "quiet for a second"
         );
         // keep editing: every change restarts the quiet period
         d.notebook.pages[0].ink_rev += 1;
-        d.track_edits(t0 + Duration::from_millis(300));
-        assert!(!d.save_due(t0 + Duration::from_millis(600)));
+        d.track_edits(t0 + Duration::from_millis(900));
+        assert!(!d.save_due(t0 + Duration::from_millis(1500)));
         d.notebook.pages[0].ink_rev += 1;
-        d.track_edits(t0 + Duration::from_millis(2900));
+        d.track_edits(t0 + Duration::from_millis(9800));
         assert!(
-            !d.save_due(t0 + Duration::from_millis(2950)),
+            !d.save_due(t0 + Duration::from_millis(9900)),
             "still being edited"
         );
         assert!(
-            d.save_due(t0 + Duration::from_millis(3050)),
-            "the 3 s cap forces a save during continuous writing"
+            d.save_due(t0 + Duration::from_millis(10_050)),
+            "the cap forces a save during continuous writing"
         );
+        d.save_status = SaveStatus::Failed {
+            rev: 0,
+            error: String::new(),
+        };
+        d.last_saved = t0;
+        assert!(
+            !d.save_due(t0 + Duration::from_secs(20)),
+            "a failed save pauses"
+        );
+        assert!(d.save_due(t0 + Duration::from_secs(31)));
     }
 
     #[test]
-    fn open_doc_starts_saved_and_keeps_edits_in_ram_until_closed() {
+    fn an_open_document_is_saved_while_it_stays_open() {
         let _ = crate::bench::test_data_dir();
         let ctx = egui::Context::default();
         let mut app = NoteSysApp::with_context(&ctx, None);
@@ -1012,9 +924,14 @@ mod save_debounce_tests {
         d.dirty = true;
         d.notebook.touch();
         app.open_docs.push(d);
-        app.autosave_tick(Instant::now() + Duration::from_secs(30));
-        // Open doc stays dirty in RAM without spawning an eager background save.
-        assert!(app.open_docs[0].dirty);
+        let now = Instant::now();
+        assert!(
+            app.autosave_tick(now),
+            "nothing is written while you are still at it"
+        );
+        assert!(!app.autosave_tick(now + SAVE_QUIET));
+        app.finish_background_saves(Duration::from_secs(30));
+        assert!(notebook_archive_path(nb_id).exists());
         assert!(matches!(
             app.open_docs[0].save_status,
             SaveStatus::Saved { .. }

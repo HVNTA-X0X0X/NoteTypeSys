@@ -168,10 +168,6 @@ impl Chunker {
         }
     }
 
-    pub fn samples(&self) -> usize {
-        self.len
-    }
-
     /// Pushes audio samples and returns any completed pause-aligned chunks.
     pub fn push(&mut self, pcm: impl Into<Vec<f32>>) -> Vec<Vec<f32>> {
         let pcm = pcm.into();

@@ -8,7 +8,6 @@ use egui::{
 };
 use uuid::Uuid;
 
-use crate::engine::eraser::apply_eraser_path_with_scratch;
 use crate::engine::gestures::{is_closed_loop, recognize_shape};
 use crate::engine::input::{GestureFrame, InputConfig, map_pressure_with};
 use crate::engine::lasso::{
@@ -45,9 +44,11 @@ mod overlays;
 mod paper;
 mod presenter;
 mod reshape;
-mod selection_tools;
+pub(crate) mod selection_tools;
 mod shapes;
+mod spline;
 mod textbox;
+pub(crate) use textbox::clear_caches as forget_kept_text;
 mod tools;
 pub(crate) mod viewport;
 mod zoom_window;
@@ -66,7 +67,9 @@ use self::{
     textbox::*, tools::*, viewport::*, zoom_window::*,
 };
 
-pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
+pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
+    let ctx = ui.ctx().clone();
+    let ctx = &ctx;
     if app.open_docs.is_empty() {
         return;
     }
@@ -78,10 +81,17 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
         .map(|d| d.notebook.kind == DocumentKind::TextDocument)
         .unwrap_or(false);
 
+    if app.split_ui.popout_tab.is_some() {
+        presenter::popout_window(ctx, app);
+    }
+
+    if app.split_ui.split_view && app.open_docs.len() < 2 {
+        app.split_ui.split_view = false;
+    }
     if is_text_doc && !app.split_ui.split_view {
         egui::CentralPanel::default()
             .frame(Frame::new().fill(bg_canvas_backdrop()))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 show_text_document_editor(ui, app, app.active_tab);
             });
         return;
@@ -94,16 +104,21 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
 
     // Docked Zoom Window (Precision Writing Box) at bottom when enabled
     if app.zoom_window.open && !app.split_ui.presentation_mode {
-        show_zoom_window_panel(ctx, app);
+        show_zoom_window_panel(ui, app);
+    }
+
+    if crate::ui::floating::on() {
+        ui.painter()
+            .rect_filled(ctx.content_rect(), 0.0, bg_canvas_backdrop());
     }
 
     // Main Central Canvas Area
     egui::CentralPanel::default()
         .frame(Frame::new().fill(bg_canvas_backdrop()))
-        .show(ctx, |ui| {
+        .show(ui, |ui| {
             let full_rect = ui.max_rect();
 
-            if app.split_ui.split_view && !app.open_docs.is_empty() {
+            if app.split_ui.split_view && app.open_docs.len() >= 2 {
                 let secondary = app
                     .split_ui.split_tab
                     .filter(|&i| i < app.open_docs.len())
@@ -114,9 +129,9 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                     });
                 app.split_ui.split_tab = Some(secondary);
                 // Adaptive split axis & ratio: narrow/portrait containers default to stacked unless user explicitly overrides.
-                let override_id = egui::Id::new("split_axis_user_override");
-                let ratio_target_id = egui::Id::new("split_ratio_spring_target");
-                let ratio_spring_id = egui::Id::new("split_ratio_spring_state");
+                let override_id = egui::Id::unique("split_axis_user_override");
+                let ratio_target_id = egui::Id::unique("split_ratio_spring_target");
+                let ratio_spring_id = egui::Id::unique("split_ratio_spring_state");
                 if let Some(target_r) = ctx.data(|d| d.get_temp::<f32>(ratio_target_id)) {
                     if super::motion::reduced(ctx) {
                         app.split_ui.split_ratio = target_r.clamp(0.15, 0.85);
@@ -182,40 +197,116 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                     let body_rect = Rect::from_min_max(Pos2::new(pane_rect.left(), header_rect.bottom()), pane_rect.max);
 
                     ui.painter().rect_filled(header_rect, 0.0, if focused { sidebar_active() } else { card_fill() });
+                    ui.painter().hline(
+                        header_rect.left()..=header_rect.right(),
+                        header_rect.bottom() - 0.5,
+                        EguiStroke::new(1.0_f32, border_subtle()),
+                    );
                     let mut h_ui = ui.new_child(egui::UiBuilder::new().max_rect(header_rect.shrink2(Vec2::new(6.0, 2.0))));
-                    h_ui.horizontal(|ui| {
+                    h_ui.horizontal_centered(|ui| {
                         let cur_title = app
                             .open_docs
                             .get(tab_idx)
-                            .map(|d| d.notebook.title.clone())
-                            .unwrap_or_else(|| "Document".into());
-                        let doc_titles: Vec<(usize, String)> = app
-                            .open_docs
-                            .iter()
-                            .enumerate()
-                            .map(|(i, d)| (i, d.notebook.title.clone()))
-                            .collect();
-                        egui::ComboBox::from_id_salt(("split_pane_picker", is_secondary))
-                            .selected_text(cur_title)
-                            .width(150.0)
-                            .show_ui(ui, |ui| {
-                                for (i, t) in doc_titles {
-                                    if ui.selectable_label(i == tab_idx, t).clicked() {
-                                        if is_secondary {
-                                            app.split_ui.split_tab = Some(i);
-                                        } else {
-                                            app.active_tab = i;
-                                        }
-                                    }
+                            .map(|d| d.notebook.title.as_str())
+                            .unwrap_or("Document");
+                        let pick_id = egui::Id::unique(("split_pane_picker_open", is_secondary));
+                        let pick_open = ui.ctx().data(|d| d.get_temp::<bool>(pick_id)).unwrap_or(false);
+                        let (pr, presp) = ui.allocate_exact_size(Vec2::new(156.0, 22.0), Sense::click());
+                        if presp.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                        }
+                        ui.painter().rect_filled(
+                            pr,
+                            CornerRadius::same(8),
+                            if pick_open {
+                                toolbar_active_pill()
+                            } else if presp.hovered() {
+                                fill_soft()
+                            } else {
+                                fill_control()
+                            },
+                        );
+                        ui.painter().rect_stroke(
+                            pr,
+                            CornerRadius::same(8),
+                            EguiStroke::new(1.0_f32, border_subtle()),
+                            egui::StrokeKind::Inside,
+                        );
+                        let text_clip = Rect::from_min_max(
+                            Pos2::new(pr.left() + 8.0, pr.top()),
+                            Pos2::new((pr.right() - 20.0).max(pr.left() + 8.0), pr.bottom()),
+                        );
+                        ui.painter()
+                            .with_clip_rect(text_clip)
+                            .text(
+                                Pos2::new(pr.left() + 8.0, pr.center().y),
+                                Align2::LEFT_CENTER,
+                                cur_title,
+                                FontId::new(11.5, semibold_family()),
+                                text_primary(),
+                            );
+                        crate::ui::live_icons::paint(ui, presp.id, Rect::from_center_size(Pos2::new(pr.right() - 10.0, pr.center().y), Vec2::splat(10.0)), if pick_open { "chevron-up" } else { "chevron-down" }, text_secondary(),
+                        );
+                        let presp_clicked = presp
+                            .on_hover_text("Switch document in this split pane")
+                            .clicked();
+                        if presp_clicked {
+                            ui.ctx().data_mut(|d| d.insert_temp(pick_id, !pick_open));
+                        }
+                        if pick_open {
+                            let mut picked = None;
+                            let pop = egui::Area::new(pick_id.with("area"))
+                                .order(egui::Order::Foreground)
+                                .fixed_pos(pr.left_bottom() + Vec2::new(0.0, 4.0))
+                                .constrain_to(ui.ctx().content_rect().shrink(8.0))
+                                .show(ui.ctx(), |ui| {
+                                    crate::ui::surfaces::frame(
+                                        ui,
+                                        12,
+                                        crate::ui::surfaces::Elevation::Popover,
+                                        Margin::same(4),
+                                        |ui| {
+                                            ui.set_min_width(180.0);
+                                            for (i, d) in app.open_docs.iter().enumerate() {
+                                                if crate::ui::widgets::menu_item(
+                                                    ui,
+                                                    i == 0,
+                                                    Some(IconKind::Page),
+                                                    &d.notebook.title,
+                                                    None,
+                                                    crate::ui::widgets::Trail::Check(i == tab_idx),
+                                                )
+                                                .clicked()
+                                                {
+                                                    picked = Some(i);
+                                                }
+                                            }
+                                        },
+                                    );
+                                });
+                            if let Some(i) = picked {
+                                if is_secondary {
+                                    app.split_ui.split_tab = Some(i);
+                                } else {
+                                    app.active_tab = i;
                                 }
-                            });
+                                ui.ctx().data_mut(|d| d.insert_temp(pick_id, false));
+                            } else if ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+                                || (pop.response.clicked_elsewhere() && !presp_clicked)
+                            {
+                                ui.ctx().data_mut(|d| d.insert_temp(pick_id, false));
+                            }
+                        }
                         if is_secondary {
                             let pct_a = (app.split_ui.split_ratio.clamp(0.15, 0.85) * 100.0).round() as i32;
                             let pct_b = 100 - pct_a;
-                            ui.label(RichText::new(format!("{pct_a}% / {pct_b}%")).size(11.0).color(text_secondary()));
+                            ui.label(RichText::new(format!("{pct_a}/{pct_b}")).size(11.0).color(text_secondary()));
                             for (lbl, r_val) in [("25/75", 0.25_f32), ("50/50", 0.50_f32), ("75/25", 0.75_f32)] {
                                 let active = (app.split_ui.split_ratio - r_val).abs() < 0.04;
-                                if ui.selectable_label(active, RichText::new(lbl).size(10.5)).on_hover_text("Set split pane proportion").clicked() {
+                                if crate::ui::widgets::tool_chip(ui, lbl, active)
+                                    .on_hover_text("Set split pane proportion")
+                                    .clicked()
+                                {
                                     ui.ctx().data_mut(|d| {
                                         d.insert_temp(ratio_target_id, r_val);
                                         d.insert_temp(ratio_spring_id, super::kit_widgets::Spring1D::new(app.split_ui.split_ratio, 360.0, 34.0));
@@ -223,17 +314,33 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                                 }
                             }
-                            if ui.small_button(if effective_vertical { "Side-by-Side" } else { "Top/Bottom" }).clicked() {
+                            if dark_icon_button(
+                                ui,
+                                IconKind::SplitView,
+                                effective_vertical,
+                                if effective_vertical { "Switch to Side-by-Side" } else { "Switch to Top/Bottom" },
+                                22.0,
+                            )
+                            .clicked()
+                            {
                                 app.split_ui.split_vertical = !effective_vertical;
                                 ui.ctx().data_mut(|d| d.insert_temp(override_id, true));
                             }
-                            if ui.small_button("⇄ Swap").on_hover_text("Swap split panes").clicked() {
+                            if crate::ui::widgets::tool_chip(ui, "Sync Scroll", app.split_ui.split_sync_scroll)
+                                .on_hover_text("Scroll both split panes in lockstep")
+                                .clicked()
+                            {
+                                app.split_ui.split_sync_scroll = !app.split_ui.split_sync_scroll;
+                            }
+                            if dark_icon_button(ui, IconKind::Swap, false, "Swap split panes", 22.0).clicked() {
                                 let prev = app.active_tab;
                                 app.active_tab = tab_idx;
                                 app.split_ui.split_tab = Some(prev);
                             }
                             if app.active_tab != tab_idx
-                                && ui.small_button("→ Send Excerpt").on_hover_text("Copy a source-linked excerpt from this page into the other pane").clicked()
+                                && crate::ui::widgets::tool_chip(ui, "Send Excerpt", false)
+                                    .on_hover_text("Copy a source-linked excerpt from this page into the other pane")
+                                    .clicked()
                             {
                                 let excerpt_info = app.open_docs.get(tab_idx).and_then(|src| {
                                     let p = src.notebook.pages.get(src.active_page)?;
@@ -267,7 +374,7 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     app.notify(format!("Sent source-linked excerpt from {src_title}"));
                                 }
                             }
-                            if ui.small_button("×").on_hover_text("Close split screen").clicked() {
+                            if dark_icon_button(ui, IconKind::Close, false, "Close split screen", 22.0).clicked() {
                                 app.split_ui.split_view = false;
                                 app.split_ui.split_focus_secondary = false;
                             }
@@ -292,12 +399,33 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                 };
 
+                let pre_pan_a = app.open_docs.get(app.active_tab).map(|d| (d.pan_x, d.pan_y));
+                let pre_pan_b = app.open_docs.get(secondary).map(|d| (d.pan_x, d.pan_y));
                 render_pane(ui, app, pane_a, app.active_tab, false);
                 render_pane(ui, app, pane_b, secondary, true);
+                if app.split_ui.split_sync_scroll && app.active_tab != secondary {
+                    let post_a = app.open_docs.get(app.active_tab).map(|d| (d.pan_x, d.pan_y));
+                    let post_b = app.open_docs.get(secondary).map(|d| (d.pan_x, d.pan_y));
+                    if let (Some(a0), Some(a1), Some(b0), Some(b1)) = (pre_pan_a, post_a, pre_pan_b, post_b) {
+                        let da = (a1.0 - a0.0, a1.1 - a0.1);
+                        let db = (b1.0 - b0.0, b1.1 - b0.1);
+                        if (da.0.abs() + da.1.abs()) > 0.25 && (db.0.abs() + db.1.abs()) < 0.25 {
+                            if let Some(d) = app.open_docs.get_mut(secondary) {
+                                d.pan_x += da.0;
+                                d.pan_y += da.1;
+                            }
+                        } else if (db.0.abs() + db.1.abs()) > 0.25 && (da.0.abs() + da.1.abs()) < 0.25
+                            && let Some(d) = app.open_docs.get_mut(app.active_tab)
+                        {
+                            d.pan_x += db.0;
+                            d.pan_y += db.1;
+                        }
+                    }
+                }
 
                 let span = if effective_vertical { full_rect.height() } else { full_rect.width() };
                 let before_drag = app.split_ui.split_ratio;
-                super::nsm::splitter(ui, egui::Id::new("split_screen_divider"),
+                super::nsm::splitter(ui, egui::Id::unique("split_screen_divider"),
                     handle_rect, effective_vertical, span - handle_thick, &mut app.split_ui.split_ratio);
                 if (app.split_ui.split_ratio - before_drag).abs() > 1e-4 {
                     ctx.data_mut(|d| {
@@ -306,21 +434,34 @@ pub fn show_workspace_canvas(ctx: &egui::Context, app: &mut NoteSysApp) {
                     });
                 }
             } else {
-                render_document_viewport(ui, ctx, app, app.active_tab, full_rect, true);
+                // Under bars of glass the pages go on to the edge of the window.
+                let seen = if crate::ui::floating::on() { ctx.content_rect() } else { full_rect };
+                ui.scope(|ui| {
+                    ui.set_clip_rect(seen);
+                    render_document_viewport(ui, ctx, app, app.active_tab, full_rect, true);
+                });
             }
 
+            if app.tools.canvas_focus_mode && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+                app.tools.canvas_focus_mode = false;
+            }
             // Floating Dynamic Tool Properties Pill (top-center over canvas)
-            show_floating_tool_pill(ctx, app, full_rect);
+            if !app.tools.canvas_focus_mode {
+                show_floating_tool_pill(ctx, app, full_rect);
+            }
 
-            // Floating Top-Left Undo / Redo Pill (matching Screenshots 5, 13, 15)
+            // Floating Top-Left Undo / Redo Pill
             if !app.split_ui.presentation_mode {
-                show_floating_undo_redo_pill(ctx, app, full_rect);
-                show_floating_page_and_zoom_pills(ctx, app, full_rect);
+                if !app.tools.canvas_focus_mode {
+                    show_floating_undo_redo_pill(ctx, app, full_rect);
+                    show_floating_page_and_zoom_pills(ctx, app, full_rect);
+                }
                 show_page_scrubber(ctx, app, full_rect);
                 show_step2a_overlays(ctx, app, full_rect);
                 selection_tools::show_step2b_modals(ctx, app);
                 measurement_tools::show_scale_calibration_modal(ctx, app);
                 document_tools::show_step2d_modals(ctx, app);
+                crate::ui::studios::show_all_power_overlays(ctx, app, full_rect);
                 show_pen_reticle(ctx, app, full_rect);
             } else {
                 show_presentation_exit_pill(ctx, app, full_rect);

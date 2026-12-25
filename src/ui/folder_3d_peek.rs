@@ -1,21 +1,12 @@
-//! Purely optimized Rust 3D Folder Peek component for NoteTypeSys (`egui`).
+//! The folders of the library: a coloured back with a tab, sheets of paper, and a frosted front that
+//! tips forward when the pointer is over it, so that the sheets fan out.
 //!
-//! 100% geometric, optical, and physics parity with Nexus UI's combined **3D Folder** and
-//! **Folder Peek** design:
-//! - Single unified x-monotone vector backplate with a tangent-continuous cubic Bézier S-curve
-//!   tab-to-shoulder transition rendered in one GPU mesh draw call (zero CSS/rect seam artifacts).
-//! - 5 staggered document/notebook cards with asymmetric damped harmonic spring physics
-//!   (underdamped spring open with forward stagger, supercritical zero-rebound close with reverse
-//!   stagger, and a 60 ms trailing front-flap close).
-//! - Strict painter's Z-order & pocket containment: papers are sized strictly inside the opaque
-//!   front flap at rest (`lift_y >= 0`) and drawn behind the 100% opaque 3D perspective-tilted
-//!   front flap, making closing clipping or rebound flash mathematically impossible.
-//! - Zero `Color32::from_rgb*` debt, zero steady-state heap allocations, zero idle GPU wakeups,
-//!   and full Reduced Motion compliance.
+//! The sheets move on springs, one after the other; closing never overshoots, so nothing pokes
+//! through the front. Everything is drawn as shapes with smooth edges, at any size and turn.
 
 use egui::{
-    Color32, Id, Painter, Pos2, Rect, Rgba, Shape, Stroke, Vec2,
-    epaint::{Mesh, Vertex},
+    Color32, Id, Painter, Pos2, Rect, Rgba, Vec2,
+    epaint::{Mesh, PathShape, PathStroke, RectShape, Vertex},
     pos2, vec2,
 };
 use uuid::Uuid;
@@ -76,9 +67,6 @@ impl Default for PeekCardItem {
 pub struct Folder3DOutput {
     /// Notebook ID of a peeking paper card that was clicked directly (when open).
     pub clicked_notebook: Option<Uuid>,
-    /// Index (`0..5`) of the peeking paper card currently under the pointer, if any.
-    #[allow(dead_code)]
-    pub hovered_card: Option<usize>,
     /// Normalized opening progress of the front flap (`0.0..=1.0`).
     pub flap_open: f32,
 }
@@ -245,170 +233,131 @@ fn with_alpha(c: Color32, alpha: u8) -> Color32 {
     Rgba::from_srgba_unmultiplied(r, g, b, alpha).into()
 }
 
-/// Evaluate the exact upper contour `y_top(x)` (in local `0..=w`, `0..=h` coordinates) of the
-/// unified cubic Bézier S-curve folder backplate.
-///
-/// Both endpoints of the S-curve shoulder have strictly horizontal tangents (`dy/dx = 0`),
-/// guaranteeing a tangent-continuous junction with zero seam or step artifact.
-fn backplate_y_top(
-    x: f32,
-    w: f32,
-    r_tab: f32,
-    r_body: f32,
-    tab_h: f32,
-    flat_end: f32,
-    shoulder_end: f32,
-) -> f32 {
-    let x = x.clamp(0.0, w);
-    if x < r_tab {
-        let dx = r_tab - x;
-        r_tab - (r_tab * r_tab - dx * dx).max(0.0).sqrt()
-    } else if x <= flat_end {
-        0.0
-    } else if x < shoulder_end {
-        // Exact parametric inversion of cubic Bézier with horizontal tangents:
-        // x(t) = flat_end + span * (3t^2 - 2t^3)  (monotonic cubic ease-in-out)
-        // y(t) = tab_h * (3t^2 - 2t^3)
-        // Because x(t) and y(t) share the exact same S-curve basis `s(t) = 3t^2 - 2t^3` when
-        // P1 = (mid_x, 0) and P2 = (mid_x, tab_h), solve `u = (x - flat_end) / span` via
-        // 4 Newton steps on `s(t)` or evaluate directly for crisp, smooth S-curve curvature!
-        let span = (shoulder_end - flat_end).max(1e-3);
-        let u = ((x - flat_end) / span).clamp(0.0, 1.0);
-        // Smoothstep S-curve matches C(mid_x, 0, mid_x, tab_h, shoulder_end, tab_h) with exact
-        // horizontal tangents at u=0 and u=1 and symmetric inflection at u=0.5.
-        tab_h * (u * u * (3.0 - 2.0 * u))
-    } else if x <= w - r_body {
-        tab_h
-    } else {
-        let dx = x - (w - r_body);
-        tab_h + r_body - (r_body * r_body - dx * dx).max(0.0).sqrt()
-    }
+/// Height of the front, and of the shelf beside the tab below the top, as parts of the folder.
+const FRONT: f32 = 0.74;
+const SHELF: f32 = 0.135;
+
+/// How round the corners are. Small folders in lists are a little sharper.
+fn corner(rect: Rect) -> f32 {
+    (rect.height() * 0.15).min(rect.width() * 0.16)
 }
 
-/// Evaluate the exact lower contour `y_bot(x)` of the unified folder backplate.
-fn backplate_y_bot(x: f32, w: f32, h: f32, r_body: f32) -> f32 {
-    let x = x.clamp(0.0, w);
-    if x < r_body {
-        let dx = r_body - x;
-        (h - r_body) + (r_body * r_body - dx * dx).max(0.0).sqrt()
-    } else if x <= w - r_body {
-        h
-    } else {
-        let dx = x - (w - r_body);
-        (h - r_body) + (r_body * r_body - dx * dx).max(0.0).sqrt()
-    }
-}
-
-/// Build the unified cubic Bézier S-curve backplate mesh + continuous top specular rim.
-fn paint_backplate(painter: &Painter, rect: Rect, base_col: Color32) {
-    let w = rect.width().max(8.0);
-    let h = rect.height().max(8.0);
-    let tab_h = h * 0.146;
-    let r_tab = (h * 0.085).clamp(2.5, (w * 0.15).min(18.0));
-    let r_body = (h * 0.105).clamp(3.0, (w * 0.18).min(22.0));
-    let flat_end = (w * 0.345).max(r_tab + 2.0);
-    let shoulder_end = (w * 0.495).max(flat_end + 4.0).min(w - r_body - 2.0);
-
-    // Rich backplate vertical gradient (matches the HTML demo's unified SVG gradient)
-    let top_col = shade(base_col, Color32::BLACK, 0.14);
-    let bot_col = shade(base_col, Color32::BLACK, 0.34);
-
-    // Stack-allocated x-sample columns: exact density at arcs and S-curve shoulder, zero heap allocs
-    let mut xs = [0.0_f32; 48];
-    let mut nx = 0usize;
-    let mut push_x = |v: f32| {
-        let v = v.clamp(0.0, w);
-        if nx < xs.len() && (nx == 0 || (v - xs[nx - 1]).abs() > 0.05) {
-            xs[nx] = v;
-            nx += 1;
+/// Adds a corner from `from` to `to` around `tip`. It starts to bend sooner than a circle and has no
+/// visible start or end, like the corners of the icons on a phone.
+fn bend(out: &mut Vec<Pos2>, from: Pos2, tip: Pos2, to: Pos2) {
+    const STEPS: usize = 9;
+    for i in 0..=STEPS {
+        let a = i as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
+        let (s, c) = (a.sin().max(0.0).powf(0.8), a.cos().max(0.0).powf(0.8));
+        let p = tip + (from - tip) * (1.0 - s) + (to - tip) * (1.0 - c);
+        if out.last().is_none_or(|l| l.distance_sq(p) > 0.02) {
+            out.push(p);
         }
+    }
+}
+
+/// Fills an outline that can be seen whole from `middle`, with a smooth edge.
+fn fill(
+    painter: &Painter,
+    outline: Vec<Pos2>,
+    middle: Pos2,
+    color: impl Fn(f32) -> Color32 + Send + Sync + 'static,
+) {
+    let vertex = |pos: Pos2| Vertex {
+        pos,
+        uv: egui::epaint::WHITE_UV,
+        color: color(pos.y),
     };
-
-    // Left corner arc (7 samples)
-    for i in 0..=6 {
-        let a = (i as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
-        push_x(r_tab * (1.0 - a.cos()));
-    }
-    if r_body > r_tab + 0.5 {
-        push_x(r_body);
-    }
-    // Flat tab end + S-curve shoulder (10 samples)
-    push_x(flat_end);
-    for i in 1..=10 {
-        let t = i as f32 / 10.0;
-        push_x(flat_end + (shoulder_end - flat_end) * t);
-    }
-    // Right shelf + right corner arc (7 samples)
-    push_x(w - r_body);
-    for i in 1..=6 {
-        let a = (i as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
-        push_x((w - r_body) + r_body * a.sin());
-    }
-    push_x(w);
-
-    // Single x-monotone triangle-strip Mesh: exact concave S-curve, zero seams, 1 draw call
+    let n = outline.len() as u32;
     let mut mesh = Mesh::default();
-    mesh.vertices.reserve(nx * 2);
-    mesh.indices.reserve(nx.saturating_sub(1) * 6);
-    let mut top_rim = Vec::with_capacity(nx);
-
-    for &lx in &xs[..nx] {
-        let yt = backplate_y_top(lx, w, r_tab, r_body, tab_h, flat_end, shoulder_end);
-        let yb = backplate_y_bot(lx, w, h, r_body);
-        let ct = top_col.lerp_to_gamma(bot_col, (yt / h).clamp(0.0, 1.0));
-        let cb = top_col.lerp_to_gamma(bot_col, (yb / h).clamp(0.0, 1.0));
-        let pt_top = pos2(rect.left() + lx, rect.top() + yt);
-        let pt_bot = pos2(rect.left() + lx, rect.top() + yb);
-        mesh.vertices.push(Vertex {
-            pos: pt_top,
-            uv: Pos2::ZERO,
-            color: ct,
-        });
-        mesh.vertices.push(Vertex {
-            pos: pt_bot,
-            uv: Pos2::ZERO,
-            color: cb,
-        });
-        top_rim.push(pos2(pt_top.x, pt_top.y + 0.75));
+    mesh.reserve_vertices(outline.len() + 1);
+    mesh.reserve_triangles(outline.len());
+    mesh.vertices.push(vertex(middle));
+    mesh.vertices.extend(outline.iter().copied().map(vertex));
+    for i in 0..n {
+        mesh.add_triangle(0, 1 + i, 1 + (i + 1) % n);
     }
+    painter.add(mesh);
+    // The line along the edge is what makes it smooth.
+    let edge = PathStroke::new_uv(1.0, move |_, p| color(p.y)).middle();
+    painter.add(PathShape::closed_line(outline, edge));
+}
 
-    for i in 0..nx.saturating_sub(1) {
-        let b = (i * 2) as u32;
-        mesh.indices
-            .extend_from_slice(&[b, b + 2, b + 1, b + 1, b + 2, b + 3]);
+/// Light caught by the edge of a surface: bright at the top, faint at the sides, and a little at
+/// the bottom.
+fn rim(painter: &Painter, outline: Vec<Pos2>, strength: f32) {
+    let light = move |r: Rect, p: Pos2| {
+        let down = ((p.y - r.top()) / r.height().max(1.0)).clamp(0.0, 1.0);
+        let top = (1.0 - down * 3.2).max(0.0);
+        let bottom = (down * 5.0 - 4.0).max(0.0);
+        let side = 0.35 + 0.65 * (1.0 - ((p.x - r.center().x) / r.width()).abs() * 2.0).max(0.0);
+        let a = strength * (0.10 + 0.62 * top * side + 0.16 * bottom);
+        Color32::from_white_alpha((a * 255.0) as u8)
+    };
+    let stroke = PathStroke::new_uv(1.0, light).inside();
+    painter.add(PathShape::closed_line(outline, stroke));
+}
+
+/// The back of the folder with its tab, clockwise from the lower left.
+fn back_outline(rect: Rect) -> Vec<Pos2> {
+    let r = corner(rect);
+    let (w, shelf) = (rect.width(), rect.top() + rect.height() * SHELF);
+    let (left, top, right, bottom) = (rect.left(), rect.top(), rect.right(), rect.bottom());
+    let tab = r * 0.8;
+    let mut out = Vec::with_capacity(64);
+    bend(
+        &mut out,
+        pos2(left + r, bottom),
+        pos2(left, bottom),
+        pos2(left, bottom - r),
+    );
+    bend(
+        &mut out,
+        pos2(left, top + tab),
+        pos2(left, top),
+        pos2(left + tab, top),
+    );
+    let (from, to) = (left + w * 0.34, left + w * 0.50);
+    for i in 0..=14 {
+        let t = i as f32 / 14.0;
+        let ease = t * t * (3.0 - 2.0 * t);
+        out.push(pos2(from + (to - from) * t, top + (shelf - top) * ease));
     }
-
-    // Subtle ground contact shadow beneath the backplate
-    let shadow_r = Rect::from_min_max(
-        pos2(rect.left() + w * 0.06, rect.bottom() - 3.0),
-        pos2(rect.right() - w * 0.06, rect.bottom() + 4.0),
+    bend(
+        &mut out,
+        pos2(right - r, shelf),
+        pos2(right, shelf),
+        pos2(right, shelf + r),
     );
-    painter.rect_filled(
-        shadow_r,
-        egui::CornerRadius::same(4),
-        Color32::from_black_alpha(38),
+    bend(
+        &mut out,
+        pos2(right, bottom - r),
+        pos2(right, bottom),
+        pos2(right - r, bottom),
     );
+    out
+}
 
-    painter.add(Shape::mesh(mesh));
-
-    // Continuous specular highlight along the entire unified top contour (tab + S-curve + shelf)
-    if top_rim.len() >= 2 && w >= 40.0 {
-        painter.add(Shape::line(
-            top_rim,
-            Stroke::new(1.1_f32, Color32::from_white_alpha(72)),
-        ));
+fn paint_back(painter: &Painter, rect: Rect, color: Color32) {
+    let large = rect.width() >= 64.0;
+    if large {
+        let r = corner(rect) as u8;
+        let body = Rect::from_min_max(
+            pos2(rect.left(), rect.top() + rect.height() * SHELF),
+            rect.max,
+        );
+        painter.add(super::surfaces::Elevation::Popover.shadow_under(body, r, 1.0));
     }
-
-    // Subtle inner pocket shadow behind the front flap
-    let pocket = Rect::from_min_max(
-        pos2(rect.left() + 3.0, rect.top() + h * 0.23),
-        pos2(rect.right() - 3.0, rect.top() + h * 0.34),
-    );
-    painter.rect_filled(
-        pocket,
-        egui::CornerRadius::same(2),
-        Color32::from_black_alpha(36),
-    );
+    let (top, height) = (rect.top(), rect.height());
+    let upper = shade(color, Color32::BLACK, 0.12);
+    let lower = shade(color, Color32::BLACK, 0.30);
+    let outline = back_outline(rect);
+    let middle = rect.left_top() + vec2(rect.width() * 0.4, height * 0.55);
+    let shades = move |y: f32| upper.lerp_to_gamma(lower, ((y - top) / height).clamp(0.0, 1.0));
+    fill(painter, outline.clone(), middle, shades);
+    if large {
+        rim(painter, outline, 0.55);
+    }
 }
 
 /// Compute the 4 screen-space corners of a rotated document card (top-left, top-right, bottom-right, bottom-left).
@@ -442,103 +391,77 @@ fn point_in_quad(p: Pos2, q: &[Pos2; 4]) -> bool {
     pos_sign == 0 || neg_sign == 0
 }
 
-/// Compute the resting center, fanned center, size, and rotation of paper card `idx`.
-fn card_geometry(rect: Rect, idx: usize, open_t: f32, hover_t: f32) -> (Pos2, Vec2, f32) {
-    let w = rect.width();
-    let h = rect.height();
-    let flap_top = rect.top() + h * 0.24;
-    let flap_h = rect.bottom() - flap_top;
-
-    // Strictly pocket-contained dimensions at rest (`78%` width × `76%` flap height):
-    // guarantees zero bleeding past the front flap when closed (`open_t == 0`).
+/// Center, size and turn of sheet `idx`. In a folder that has something in it, `filled`, the sheets
+/// show a little above the front even when it is closed.
+fn card_geometry(
+    rect: Rect,
+    idx: usize,
+    open_t: f32,
+    hover_t: f32,
+    filled: bool,
+) -> (Pos2, Vec2, f32) {
+    let (w, h) = (rect.width(), rect.height());
+    let front = h * FRONT;
+    let behind = (idx as f32 - 2.0).abs();
+    let t = open_t.max(0.0);
     let scale = 1.0 + 0.055 * hover_t;
-    let size = vec2((w * 0.78) * scale, (flap_h * 0.76) * scale);
+    let narrow = 1.0 - 0.05 * behind * (1.0 - t).max(0.0);
+    let size = vec2(w * 0.80 * narrow, front * 0.76) * scale;
 
-    let (dx_f, lift_f, rot_deg) = CARD_FAN[idx];
-    let t = open_t.max(0.0); // never rebound below resting pocket
-    let hover_extra = (h * 0.085) * hover_t;
-    let lift_y = (lift_f * h * t + hover_extra).max(0.0);
-    let dx = dx_f * w * t;
-    let rot_rad = (rot_deg * t).to_radians();
-
-    // Resting center sits strictly inside the opaque front flap pocket
-    let rest_cy = rect.bottom() - flap_h * 0.46;
-    let center = pos2(rect.center().x + dx, rest_cy - lift_y);
-    (center, size, rot_rad)
+    let (dx, lift, turn) = CARD_FAN[idx];
+    let resting = if filled {
+        h * (FRONT * 0.16 + 0.062 - 0.022 * behind)
+    } else {
+        0.0
+    };
+    let lift = (lift * h).max(resting) * t + resting * (1.0 - t).max(0.0) + h * 0.085 * hover_t;
+    let center = pos2(
+        rect.center().x + dx * w * t,
+        rect.bottom() - front * 0.46 - lift,
+    );
+    (center, size, (turn * t).to_radians())
 }
 
-/// Paint one rotated paper card with drop shadow, subtle header accent stripe, and micro lines.
-fn paint_paper_card(
+/// One sheet: rounded, softly shaded, with a coloured heading and lines when it is large enough.
+fn paint_sheet(
     painter: &Painter,
     center: Pos2,
     size: Vec2,
-    rot_rad: f32,
+    turn: f32,
     accent: Color32,
     hover_t: f32,
     open_t: f32,
 ) {
-    let corners = card_corners(center, size, rot_rad);
-
-    // Soft cast shadow behind card
-    let shadow_off = vec2(0.0, 2.0 + 2.5 * hover_t);
-    let shadow_pts: Vec<Pos2> = corners.iter().map(|&p| p + shadow_off).collect();
-    painter.add(Shape::convex_polygon(
-        shadow_pts,
-        Color32::from_black_alpha((38.0 * open_t.clamp(0.0, 1.0)) as u8),
-        Stroke::NONE,
-    ));
-
-    // Warm crisp paper body
-    let paper_fill = Color32::from_gray(if hover_t > 0.2 { 253 } else { 246 });
-    let border_col = if hover_t > 0.08 {
-        accent.lerp_to_gamma(Color32::from_black_alpha(48), 1.0 - hover_t)
-    } else {
-        Color32::from_black_alpha(38)
+    let rect = Rect::from_center_size(center, size);
+    let round = (size.y * 0.09).clamp(1.5, 8.0);
+    let on_sheet = |r: Rect, color: Color32, round: f32| {
+        RectShape::filled(r, round, color).with_angle_and_pivot(turn, center)
     };
-    painter.add(Shape::convex_polygon(
-        corners.to_vec(),
-        paper_fill,
-        Stroke::new(1.0 + 0.5 * hover_t, border_col),
+    let shown = open_t.clamp(0.35, 1.0);
+    let shadow = super::surfaces::SHADOW.gamma_multiply(shown);
+    let down = vec2(0.0, 1.5 + 2.5 * hover_t);
+    painter.add(on_sheet(rect.translate(down), shadow, round).with_blur_width(6.0 + 6.0 * hover_t));
+    painter.add(on_sheet(
+        rect,
+        Color32::from_gray(if hover_t > 0.2 { 255 } else { 250 }),
+        round,
     ));
-
-    // Rotate local helper for interior document details (header accent bar + 3 micro lines)
-    if size.x >= 44.0 && size.y >= 30.0 {
-        let (s, c) = rot_rad.sin_cos();
-        let to_world =
-            |lx: f32, ly: f32| pos2(center.x + lx * c - ly * s, center.y + lx * s + ly * c);
-        let pad_x = size.x * 0.12;
-        let pad_y = size.y * 0.14;
-        let left = -size.x * 0.5 + pad_x;
-        let right = size.x * 0.5 - pad_x;
-        let top = -size.y * 0.5 + pad_y;
-
-        // Top colored category/cover pill bar
-        let bar_w = (right - left) * 0.44;
-        let bar_h = (size.y * 0.09).clamp(2.5, 5.5);
-        let bar_pts = vec![
-            to_world(left, top),
-            to_world(left + bar_w, top),
-            to_world(left + bar_w, top + bar_h),
-            to_world(left, top + bar_h),
-        ];
-        painter.add(Shape::convex_polygon(
-            bar_pts,
-            with_alpha(accent, 220),
-            Stroke::NONE,
-        ));
-
-        // 3 clean miniature text lines
-        let line_col = Color32::from_black_alpha(34);
-        let widths = [0.92_f32, 0.78, 0.58];
-        for (li, &wf) in widths.iter().enumerate() {
-            let ly = top + bar_h + size.y * (0.14 + li as f32 * 0.16);
-            if ly < size.y * 0.40 {
-                painter.add(Shape::line_segment(
-                    [to_world(left, ly), to_world(left + (right - left) * wf, ly)],
-                    Stroke::new(1.4_f32, line_col),
-                ));
-            }
-        }
+    if size.x < 60.0 || open_t < 0.05 {
+        return;
+    }
+    let at = |x: f32, y: f32, w: f32, h: f32| {
+        Rect::from_min_size(rect.min + vec2(size.x * x, size.y * y), vec2(size.x * w, h))
+    };
+    let clear = (open_t * 1.4).clamp(0.0, 1.0);
+    painter.add(on_sheet(
+        at(0.12, 0.13, 0.36, 4.0),
+        accent.gamma_multiply(clear),
+        2.0,
+    ));
+    for (i, wide) in [0.76_f32, 0.66, 0.5].into_iter().enumerate() {
+        let y = 0.28 + i as f32 * 0.13;
+        let line = Color32::from_black_alpha((26.0 * clear) as u8);
+        painter.add(on_sheet(at(0.12, y, wide, 2.0), line, 1.0));
     }
 }
 
@@ -553,176 +476,112 @@ fn project_flap_point(bottom_center: Pos2, lx: f32, ly: f32, sin_t: f32, cos_t: 
     pos2(bottom_center.x + lx * persp, bottom_center.y - y3d * persp)
 }
 
-/// Paint the 100% opaque 3D perspective-projected front flap with rounded corners, vertical
-/// shading, diagonal gloss sheen, and specular top lip.
-fn paint_front_flap(
+/// The front, tipped forward by `open`. The sheets behind it shine through as through frosted glass.
+fn paint_front(
     painter: &Painter,
     rect: Rect,
-    base_col: Color32,
-    flap_t: f32,
-    item_count: usize,
+    color: Color32,
+    open: f32,
+    filled: bool,
+    count: usize,
 ) {
-    let w = rect.width().max(8.0);
-    let h = rect.height().max(8.0);
-    let flap_h = h * 0.76;
-    let r = (h * 0.105).clamp(3.0, (w * 0.18).min(22.0));
-    let bottom_center = pos2(rect.center().x, rect.bottom());
+    let height = rect.height() * FRONT;
+    let hinge = pos2(rect.center().x, rect.bottom());
+    let open = open.clamp(0.0, 1.12);
+    let (sin, cos) = (-34.0 * open).to_radians().sin_cos();
+    let at = |x: f32, y: f32| project_flap_point(hinge, x, y, sin, cos);
 
-    // Strictly clamp tilt `<= 0.0°` (only tilts forward toward user, never backward into pocket)
-    let t = flap_t.clamp(0.0, 1.12);
-    let theta = (-34.0 * t).min(0.0).to_radians();
-    let (sin_t, cos_t) = theta.sin_cos();
-
-    // Subtle lift brightening as the front flap tilts open into overhead studio light
-    let light_boost = (t * 0.10).clamp(0.0, 0.12);
-    let top_col = shade(base_col, Color32::WHITE, 0.12 + light_boost);
-    let bot_col = shade(base_col, Color32::BLACK, 0.16);
-
-    // Sample rounded rectangle in local hinge coordinates `lx in [-w/2, w/2]`, `ly in [0, flap_h]`
-    let hw = w * 0.5;
-    let mut lxs = [0.0_f32; 20];
-    let mut nx = 0usize;
-    let mut push_lx = |v: f32| {
-        let v = v.clamp(-hw, hw);
-        if nx < lxs.len() && (nx == 0 || (v - lxs[nx - 1]).abs() > 0.05) {
-            lxs[nx] = v;
-            nx += 1;
-        }
-    };
-    for i in 0..=6 {
-        let a = (i as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
-        push_lx(-hw + r * (1.0 - a.cos()));
-    }
-    push_lx(0.0);
-    push_lx(hw - r);
-    for i in 1..=6 {
-        let a = (i as f32 / 6.0) * std::f32::consts::FRAC_PI_2;
-        push_lx((hw - r) + r * a.sin());
-    }
-
-    let mut mesh = Mesh::default();
-    mesh.vertices.reserve(nx * 2);
-    mesh.indices.reserve(nx.saturating_sub(1) * 6);
-    let mut top_lip = Vec::with_capacity(nx);
-
-    for &lx in &lxs[..nx] {
-        let edge_d = (hw - lx.abs()).clamp(0.0, r);
-        let corner_inset = if edge_d < r {
-            let dx = r - edge_d;
-            r - (r * r - dx * dx).max(0.0).sqrt()
+    let (r, half) = (corner(rect), rect.width() * 0.5);
+    let mut flat = Vec::with_capacity(44);
+    let corners = [(-half, 0.0), (-half, height), (half, height), (half, 0.0)];
+    for (i, (x, y)) in corners.into_iter().enumerate() {
+        let across = pos2(x - r * x.signum(), y);
+        let along = pos2(x, if y > 0.0 { y - r } else { y + r });
+        let (from, to) = if i % 2 == 0 {
+            (across, along)
         } else {
-            0.0
+            (along, across)
         };
-        let ly_top = (flap_h - corner_inset).max(0.0);
-        let ly_bot = corner_inset.min(flap_h);
-
-        let pt_top = project_flap_point(bottom_center, lx, ly_top, sin_t, cos_t);
-        let pt_bot = project_flap_point(bottom_center, lx, ly_bot, sin_t, cos_t);
-        let ct = top_col.lerp_to_gamma(bot_col, 1.0 - (ly_top / flap_h).clamp(0.0, 1.0));
-        let cb = top_col.lerp_to_gamma(bot_col, 1.0 - (ly_bot / flap_h).clamp(0.0, 1.0));
-        // 10% Apple glassmorphism on the 3D folder front pocket (90% folder tint + 10% frosted translucency)
-        let ct_glass = with_alpha(ct, 230);
-        let cb_glass = with_alpha(cb, 234);
-
-        mesh.vertices.push(Vertex {
-            pos: pt_top,
-            uv: Pos2::ZERO,
-            color: ct_glass,
-        });
-        mesh.vertices.push(Vertex {
-            pos: pt_bot,
-            uv: Pos2::ZERO,
-            color: cb_glass,
-        });
-        top_lip.push(pos2(pt_top.x, pt_top.y + 0.75));
+        bend(&mut flat, from, pos2(x, y), to);
     }
+    let outline: Vec<Pos2> = flat.into_iter().map(|p| at(p.x, p.y)).collect();
+    let (top, bottom) = (at(0.0, height).y, hinge.y);
 
-    for i in 0..nx.saturating_sub(1) {
-        let b = (i * 2) as u32;
-        mesh.indices
-            .extend_from_slice(&[b, b + 2, b + 1, b + 1, b + 2, b + 3]);
+    let large = rect.width() >= 64.0;
+    let upper = shade(color, Color32::WHITE, 0.24 + 0.08 * open);
+    let lower = shade(color, Color32::BLACK, 0.03);
+    // Open, the sheets cross behind the front, which would only look untidy through it.
+    let clear = if large {
+        236 + (19.0 * open.min(1.0)) as u8
+    } else {
+        255
+    };
+    let shades = move |y: f32| {
+        let t = ((y - top) / (bottom - top).max(1.0)).clamp(0.0, 1.0);
+        with_alpha(upper.lerp_to_gamma(lower, t), clear)
+    };
+    fill(painter, outline.clone(), at(0.0, height * 0.5), shades);
+    if !large {
+        return;
     }
-
-    // Soft cast shadow just inside the bottom hinge when tilted open
-    if t > 0.02 && w >= 48.0 {
-        let cast_a = (36.0 * t.min(1.0)) as u8;
-        let p_bl = project_flap_point(bottom_center, -hw + r * 0.5, 2.0, sin_t, cos_t);
-        let p_br = project_flap_point(bottom_center, hw - r * 0.5, 2.0, sin_t, cos_t);
-        painter.add(Shape::line_segment(
-            [p_bl, p_br],
-            Stroke::new(4.0_f32, Color32::from_black_alpha(cast_a)),
-        ));
+    if filled {
+        // The sheets, blurred by the glass: brightest at its edge, gone further down.
+        let glow = Rect::from_min_max(
+            pos2(rect.left() + rect.width() * 0.13, top - 8.0),
+            pos2(rect.right() - rect.width() * 0.13, top + height * 0.24),
+        );
+        let inside = Rect::from_min_max(pos2(rect.left(), top + 1.0), rect.max);
+        let glow = RectShape::filled(glow, 8.0, Color32::from_white_alpha(64));
+        let clip = inside
+            .expand2(vec2(40.0, 0.0))
+            .intersect(painter.clip_rect());
+        painter
+            .with_clip_rect(clip)
+            .add(glow.with_blur_width(rect.height() * 0.24));
     }
-
-    painter.add(Shape::mesh(mesh));
-
-    // Crisp 10% glassmorphic Fresnel top specular rim along the projected front flap lip
-    if top_lip.len() >= 2 && w >= 40.0 {
-        let lip_a = (96.0 + 48.0 * t.min(1.0)).round() as u8;
-        painter.add(Shape::line(
-            top_lip,
-            Stroke::new(1.3_f32, Color32::from_white_alpha(lip_a)),
-        ));
-    }
-
-    // Soft 10% frosted glassmorphic optical glaze across the front flap face
-    if w >= 64.0 && flap_h >= 40.0 {
-        let sheen_a = (26.0 + 18.0 * t.min(1.0)).round() as u8;
-        let sheen_pts = vec![
-            project_flap_point(bottom_center, -hw + r, flap_h - 2.0, sin_t, cos_t),
-            project_flap_point(bottom_center, hw - r, flap_h - 2.0, sin_t, cos_t),
-            project_flap_point(bottom_center, hw - r, flap_h * 0.42, sin_t, cos_t),
-            project_flap_point(bottom_center, -hw + r, flap_h * 0.58, sin_t, cos_t),
-        ];
-        painter.add(Shape::convex_polygon(
-            sheen_pts,
-            Color32::from_white_alpha(sheen_a),
-            Stroke::NONE,
-        ));
-    }
-
-    // Crisp embossed item-count pill on bottom-left of the front flap (for full-size library folders)
-    if w >= 96.0 && item_count > 0 {
-        let label = if item_count == 1 {
+    rim(painter, outline, 1.0);
+    if rect.width() >= 96.0 && count > 0 {
+        let label = if count == 1 {
             "1 note".to_owned()
         } else {
-            format!("{item_count} notes")
+            format!("{count} notes")
         };
-        let badge_pos = project_flap_point(bottom_center, -hw + 14.0, 14.0, sin_t, cos_t);
         painter.text(
-            badge_pos,
+            at(-half + 14.0, 16.0),
             egui::Align2::LEFT_CENTER,
             label,
-            egui::FontId::new(10.5, super::theme::semibold_family()),
-            Color32::from_white_alpha(205),
+            egui::FontId::new(11.0, super::theme::semibold_family()),
+            Color32::from_white_alpha(230),
         );
     }
 }
 
-/// Paint a static (or gently lifted) 3D folder using the unified cubic Bézier S-curve backplate
-/// and opaque front flap. Used for list-view rows, New Folder previews, and non-interactive art.
+/// A folder that does not move, for lists and previews. `peek` tips it open.
 pub fn paint_static_folder(painter: &Painter, rect: Rect, color: [u8; 3], peek: f32) {
     let base = srgb_opaque(color);
     let peek = peek.clamp(0.0, 1.0);
-    paint_backplate(painter, rect, base);
+    paint_back(painter, rect, base);
     if peek > 0.01 {
-        let defaults = [
-            Color32::from_gray(145),
-            Color32::from_gray(165),
-            Color32::from_gray(185),
-        ];
-        for (i, col) in defaults.into_iter().enumerate() {
-            let idx = i + 1;
-            let (center, size, rot) = card_geometry(rect, idx, peek, 0.0);
-            paint_paper_card(painter, center, size, rot, col, 0.0, peek);
+        for idx in [1, 3, 2] {
+            let (center, size, turn) = card_geometry(rect, idx, peek, 0.0, true);
+            paint_sheet(
+                painter,
+                center,
+                size,
+                turn,
+                Color32::from_gray(165),
+                0.0,
+                peek,
+            );
         }
     }
-    paint_front_flap(painter, rect, base, peek, 0);
+    paint_front(painter, rect, base, peek, peek > 0.01, 0);
 }
 
-/// Paint and animate the full interactive **3D Folder Peek** with 5 staggered paper cards,
-/// supercritical zero-rebound closing, 60 ms trailing front-flap close, individual paper hover
-/// boost, and click-to-open support for peeking notebooks.
+/// Which note each sheet stands for, from the middle out. There is one sheet for each note.
+const PLACE: [usize; MAX_PEEK_CARDS] = [3, 1, 0, 2, 4];
+
+/// The folder in the library, which opens under the pointer. A sheet can be clicked to open its note.
 #[allow(clippy::too_many_arguments)]
 pub fn paint_interactive_folder(
     ctx: &egui::Context,
@@ -735,7 +594,7 @@ pub fn paint_interactive_folder(
     total_notes: usize,
 ) -> Folder3DOutput {
     let mut state = ctx.data(|d| d.get_temp::<Folder3DState>(id).unwrap_or_default());
-    let popup_open = ctx.memory(|m| m.any_popup_open());
+    let popup_open = egui::Popup::is_any_open(ctx);
     let pointer_pos = ctx
         .input(|i| i.pointer.hover_pos())
         .filter(|&p| !popup_open && ctx.layer_id_at(p).is_none_or(|l| l == painter.layer_id()));
@@ -751,7 +610,7 @@ pub fn paint_interactive_folder(
         Color32::from_gray(138),
     ];
     for i in 0..MAX_PEEK_CARDS {
-        if let Some(&it) = items.get(i) {
+        if let Some(&it) = items.get(PLACE[i]) {
             slots[i] = it;
         } else {
             slots[i] = PeekCardItem {
@@ -761,14 +620,21 @@ pub fn paint_interactive_folder(
         }
     }
 
+    let filled = total_notes > 0;
     // Hit-test peeking paper cards (topmost z-order first: index 4 down to 0) when folder is open
     let mut hovered_card: Option<usize> = None;
     let mut pointer_over_peeking = false;
     if let Some(p) = pointer_pos {
-        for i in (0..MAX_PEEK_CARDS).rev() {
+        let nearest: [usize; 5] = if filled {
+            [2, 3, 1, 4, 0]
+        } else {
+            [4, 3, 2, 1, 0]
+        };
+        for i in nearest {
             let t = state.cards[i].value;
-            if t > 0.25 {
-                let (center, size, rot) = card_geometry(rect, i, t, state.card_hover[i].value);
+            if t > 0.25 && PLACE[i] < total_notes {
+                let (center, size, rot) =
+                    card_geometry(rect, i, t, state.card_hover[i].value, filled);
                 let quad = card_corners(center, size, rot);
                 if point_in_quad(p, &quad) {
                     pointer_over_peeking = true;
@@ -795,22 +661,23 @@ pub fn paint_interactive_folder(
 
     let base = srgb_opaque(color);
 
-    // STRICT PAINTER'S Z-ORDER:
-    // 1. Unified cubic Bézier S-curve backplate (lowest Z)
-    paint_backplate(painter, rect, base);
-
-    // 2. 5 staggered paper cards strictly behind the front flap (only drawn when peeking > 0.005)
-    for i in 0..MAX_PEEK_CARDS {
+    paint_back(painter, rect, base);
+    // The middle sheet lies in front of the closed folder's others and in the middle of the fan.
+    let order: &[usize] = if filled {
+        &[0, 4, 1, 3, 2]
+    } else {
+        &[0, 1, 2, 3, 4]
+    };
+    for &i in order {
         let t = state.cards[i].value;
-        if t > 0.005 {
-            let h_t = state.card_hover[i].value;
-            let (center, size, rot) = card_geometry(rect, i, t, h_t);
-            paint_paper_card(painter, center, size, rot, slots[i].accent, h_t, t);
+        let place = PLACE[i];
+        if place < total_notes && (t > 0.005 || place < 3) {
+            let hover = state.card_hover[i].value;
+            let (center, size, turn) = card_geometry(rect, i, t, hover, filled);
+            paint_sheet(painter, center, size, turn, slots[i].accent, hover, t);
         }
     }
-
-    // 3. 100% opaque 3D perspective-tilted front flap (highest Z — masks all resting papers)
-    paint_front_flap(painter, rect, base, state.flap.value, total_notes);
+    paint_front(painter, rect, base, state.flap.value, filled, total_notes);
 
     let clicked_notebook = if clicked {
         hovered_card.and_then(|idx| slots[idx].notebook_id)
@@ -820,7 +687,6 @@ pub fn paint_interactive_folder(
 
     Folder3DOutput {
         clicked_notebook,
-        hovered_card,
         flap_open: state.flap.value,
     }
 }
@@ -830,48 +696,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bezier_backplate_top_contour_is_monotonic_and_continuous() {
-        let (w, h) = (220.0_f32, 180.0_f32);
-        let tab_h = h * 0.146;
-        let r_tab = (h * 0.085).clamp(2.5, 18.0);
-        let r_body = (h * 0.105).clamp(3.0, 22.0);
-        let flat_end = w * 0.345;
-        let shoulder_end = w * 0.495;
-
-        // S-curve shoulder transitions monotonically from 0.0 at flat_end to tab_h at shoulder_end
-        let mut prev_y = backplate_y_top(flat_end, w, r_tab, r_body, tab_h, flat_end, shoulder_end);
-        assert!(prev_y.abs() < 1e-5);
-        for i in 1..=64 {
-            let x = flat_end + (shoulder_end - flat_end) * (i as f32 / 64.0);
-            let y = backplate_y_top(x, w, r_tab, r_body, tab_h, flat_end, shoulder_end);
-            assert!(
-                y >= prev_y - 1e-5,
-                "non-monotonic shoulder at x={x}: {y} < {prev_y}"
-            );
-            prev_y = y;
+    fn the_back_is_one_smooth_line_that_can_be_filled_from_its_middle() {
+        for size in [vec2(22.0, 18.0), vec2(150.0, 123.0), vec2(300.0, 240.0)] {
+            let rect = Rect::from_min_size(pos2(10.0, 20.0), size);
+            let line = back_outline(rect);
+            let middle = rect.left_top() + vec2(rect.width() * 0.4, rect.height() * 0.55);
+            for (i, a) in line.iter().enumerate() {
+                assert!(rect.expand(0.01).contains(*a));
+                let b = line[(i + 1) % line.len()];
+                let (u, v) = (*a - middle, b - middle);
+                assert!(u.x * v.y - u.y * v.x > -0.01, "folds over at {a:?}");
+            }
         }
-        assert!((prev_y - tab_h).abs() < 1e-4);
     }
 
     #[test]
-    fn papers_are_strictly_pocket_contained_at_rest() {
+    fn sheets_stay_in_an_empty_folder_and_show_in_a_full_one() {
         let rect = Rect::from_min_size(pos2(10.0, 20.0), vec2(150.0, 123.0));
-        let flap_top = rect.top() + rect.height() * 0.24;
+        let front = rect.bottom() - rect.height() * FRONT;
+        let shelf = rect.top() + rect.height() * SHELF;
         for i in 0..MAX_PEEK_CARDS {
-            let (center, size, rot) = card_geometry(rect, i, 0.0, 0.0);
-            assert_eq!(rot, 0.0);
-            let corners = card_corners(center, size, rot);
-            for pt in corners {
-                assert!(
-                    pt.x >= rect.left()
-                        && pt.x <= rect.right()
-                        && pt.y >= flap_top
-                        && pt.y <= rect.bottom(),
-                    "resting card {i} escapes flap pocket: {pt:?} outside flap_top={flap_top}..{}",
-                    rect.bottom()
-                );
+            for filled in [false, true] {
+                let (center, size, turn) = card_geometry(rect, i, 0.0, 0.0, filled);
+                assert_eq!(turn, 0.0);
+                let sheet = Rect::from_center_size(center, size);
+                assert!(rect.contains_rect(sheet));
+                let shows = sheet.top() < front && sheet.top() > shelf - rect.height() * 0.05;
+                assert_eq!(shows, filled && i.abs_diff(2) < 3 && sheet.top() < front);
+                assert!(filled || sheet.top() >= front);
             }
         }
+        let top = card_geometry(rect, 2, 0.0, 0.0, true);
+        assert!(top.0.y - top.1.y * 0.5 < front - 4.0);
     }
 
     #[test]

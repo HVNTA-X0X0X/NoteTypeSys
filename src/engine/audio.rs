@@ -509,7 +509,6 @@ impl AudioEngine {
         if frames == 0 {
             return vec![0.0; b];
         }
-        let step = (frames / b).max(1);
         let mut peaks = Vec::with_capacity(b);
         for i in 0..b {
             let start = (i * frames / b).min(frames - 1);
@@ -526,7 +525,6 @@ impl AudioEngine {
             }
             peaks.push(peak.clamp(0.0, 1.0));
         }
-        let _ = step;
         peaks
     }
 
@@ -535,6 +533,30 @@ impl AudioEngine {
         self.output_stream = None;
         self.playing_clip_id = None;
     }
+}
+
+pub(crate) fn encode_pcm16_wav(
+    samples: &[i16],
+    sample_rate: u32,
+    channels: u16,
+) -> Result<Vec<u8>, String> {
+    let spec = hound::WavSpec {
+        channels: channels.max(1),
+        sample_rate: sample_rate.max(8_000),
+        bits_per_sample: 16,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut out = Cursor::new(Vec::with_capacity(samples.len() * 2 + 44));
+    {
+        let mut w =
+            hound::WavWriter::new(&mut out, spec).map_err(|e| format!("Encode WAV header: {e}"))?;
+        for &s in samples {
+            w.write_sample(s)
+                .map_err(|e| format!("Encode WAV sample: {e}"))?;
+        }
+        w.finalize().map_err(|e| format!("Finalize WAV: {e}"))?;
+    }
+    Ok(out.into_inner())
 }
 
 impl Drop for AudioEngine {
@@ -568,3 +590,158 @@ mod tests {
         assert_eq!(rest, vec![5, 6, 7, 8, 9, 10]);
     }
 }
+
+// ============================================================================
+// WAV Editing, Voice Clarity DSP, Diarization & Podcast (v0.6.5)
+use std::path::Path;
+// ============================================================================
+
+// ============================================================================
+
+// ============================================================================
+
+pub fn generate_podcast_script(title: &str, notes_text: &str) -> String {
+    let key_points: Vec<String> = notes_text
+        .lines()
+        .map(|l| l.trim().trim_start_matches(['-', '*', '#']).trim())
+        .filter(|l| l.len() >= 10)
+        .take(6)
+        .map(str::to_string)
+        .collect();
+    let mut script = format!(
+        "Alex: Welcome back! Today we are reviewing {title}.\nSam: Let's break down the essential takeaways.\n"
+    );
+    for (i, pt) in key_points.iter().enumerate() {
+        if i % 2 == 0 {
+            script.push_str(&format!("Alex: Key point {}: {pt}.\n", i + 1));
+        } else {
+            script.push_str(&format!("Sam: That connects directly to: {pt}.\n"));
+        }
+    }
+    script.push_str("Sam: That wraps up today's quick study recap!");
+    script
+}
+
+static READER: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
+fn reader() -> std::sync::MutexGuard<'static, Option<std::process::Child>> {
+    READER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+/// Whether [`read_aloud`] is still speaking.
+pub fn is_reading_aloud() -> bool {
+    let mut reader = reader();
+    let running = reader
+        .as_mut()
+        .is_some_and(|c| matches!(c.try_wait(), Ok(None)));
+    if !running {
+        *reader = None;
+    }
+    running
+}
+
+pub fn stop_reading_aloud() {
+    if let Some(mut child) = reader().take() {
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+/// Speaks `text` with the system voice in a child process. The text goes through stdin, so its
+/// content is never part of a command line.
+pub fn read_aloud(text: &str) -> Result<(), String> {
+    use std::process::{Command, Stdio};
+    if text.trim().is_empty() {
+        return Err("Nothing to read yet".into());
+    }
+    stop_reading_aloud();
+    let commands = {
+        use std::os::windows::process::CommandExt;
+        let mut c = Command::new("powershell");
+        c.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Add-Type -AssemblyName System.Speech; \
+             $r = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8); \
+             (New-Object System.Speech.Synthesis.SpeechSynthesizer).Speak($r.ReadToEnd())",
+        ])
+        .creation_flags(0x0800_0000);
+        [c]
+    };
+    for mut cmd in commands {
+        let spawned = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn();
+        if let Ok(mut child) = spawned {
+            if let Some(mut stdin) = child.stdin.take() {
+                let text = text.to_owned();
+                // Written from a thread: a long document would otherwise block the UI on a full pipe.
+                std::thread::spawn(move || {
+                    let _ = std::io::Write::write_all(&mut stdin, text.as_bytes());
+                });
+            }
+            *reader() = Some(child);
+            return Ok(());
+        }
+    }
+    Err("Windows speech is not available".into())
+}
+
+/// Writes a spoken study podcast of `notes_text` to `out_wav` and returns the script. Blocks until
+/// the voice has finished, so call it from a background job. The script goes through stdin and the
+/// path through an argument or the environment; neither is ever parsed as a command.
+pub fn synthesize_podcast_wav(
+    title: &str,
+    notes_text: &str,
+    out_wav: &Path,
+) -> Result<String, String> {
+    use std::process::{Command, Stdio};
+    if notes_text.trim().is_empty() {
+        return Err("Nothing to read yet".into());
+    }
+    let script = generate_podcast_script(title, notes_text);
+    let commands = {
+        use std::os::windows::process::CommandExt;
+        let mut c = Command::new("powershell");
+        c.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Add-Type -AssemblyName System.Speech; \
+             $r = New-Object System.IO.StreamReader([Console]::OpenStandardInput(), [Text.Encoding]::UTF8); \
+             $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; \
+             $s.SetOutputToWaveFile($env:NOTESYS_PODCAST_OUT); $s.Speak($r.ReadToEnd()); $s.Dispose()",
+        ])
+        .env("NOTESYS_PODCAST_OUT", out_wav)
+        .creation_flags(0x0800_0000);
+        [c]
+    };
+    for mut cmd in commands {
+        let Ok(mut child) = cmd
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+        else {
+            continue;
+        };
+        if let Some(mut stdin) = child.stdin.take() {
+            std::io::Write::write_all(&mut stdin, script.as_bytes())
+                .map_err(|e| format!("Podcast voice stopped early: {e}"))?;
+        }
+        let status = child.wait().map_err(|e| format!("Podcast voice: {e}"))?;
+        return if status.success() && out_wav.exists() {
+            Ok(script)
+        } else {
+            Err("The system voice could not write the audio file".into())
+        };
+    }
+    Err("Windows speech is not available".into())
+}
+
+// ============================================================================

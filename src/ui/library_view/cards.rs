@@ -16,6 +16,7 @@ use crate::model::library::NotebookMeta;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_folder_art;
 use crate::ui::icons::paint_icon;
+use crate::ui::live_icons;
 use crate::ui::motion;
 use crate::ui::state::AppScreen;
 use crate::ui::state::LibrarySection;
@@ -34,11 +35,6 @@ use egui::Sense;
 use egui::Stroke;
 use egui::Ui;
 use egui::Vec2;
-
-/// Top of the central panel (window top + title bar) for popovers placed from a card.
-pub(super) fn panel_top_for_cards(ui: &Ui) -> f32 {
-    ui.ctx().screen_rect().top() + 32.0 + 120.0
-}
 
 pub(super) fn clone_visible_folder(
     app: &NoteSysApp,
@@ -101,42 +97,101 @@ pub(super) fn show_library_grid(
     let total_rows = total_items.div_ceil(cols);
     let item_gap_y = ui.spacing().item_spacing.y;
 
-    let mut sa = ScrollArea::vertical()
+    let sa = ScrollArea::vertical()
         .auto_shrink([false, false])
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded);
-    if let Some(mh) = max_height {
-        sa = sa.max_height(mh);
-    }
     let now_utc = chrono::Utc::now();
     let today = chrono::Local::now().date_naive();
-    let scroll_out = sa.show_rows(ui, row_h, total_rows, |ui, row_range| {
-        for row_idx in row_range {
-            let start = row_idx * cols;
-            let end = (start + cols).min(total_items);
-            ui.allocate_ui_with_layout(
-                Vec2::new(ui.available_width(), (row_h - item_gap_y).max(200.0)),
-                egui::Layout::left_to_right(egui::Align::TOP),
-                |ui| {
-                    ui.spacing_mut().item_spacing.x = gap;
-                    for pos in start..end {
-                        if pos < nb_idxs.len() {
-                            if let Some(nb) = clone_visible_notebook(app, nb_idxs[pos], use_stress)
-                            {
-                                draw_notebook_card(ui, app, &nb, card_w, now_utc, today);
-                            }
-                        } else if let Some(f) =
-                            clone_visible_folder(app, folder_idxs[pos - nb_idxs.len()], use_stress)
-                        {
-                            draw_folder_card(ui, app, &f, card_w, today);
-                        }
-                    }
-                },
-            );
+    // Single O(N) pass to index folder previews & note counts (avoids O(Folders * Notebooks) scan per frame).
+    let folder_peeks: rustc_hash::FxHashMap<
+        uuid::Uuid,
+        (
+            [crate::ui::folder_3d_peek::PeekCardItem; crate::ui::folder_3d_peek::MAX_PEEK_CARDS],
+            usize,
+            usize,
+        ),
+    > = if folder_idxs.is_empty() {
+        rustc_hash::FxHashMap::default()
+    } else {
+        let mut map =
+            rustc_hash::FxHashMap::with_capacity_and_hasher(folder_idxs.len(), Default::default());
+        for nb in &app.library.notebooks {
+            if !nb.trashed
+                && let Some(fid) = nb.folder_id
+            {
+                let entry = map.entry(fid).or_insert_with(|| {
+                    (
+                        [crate::ui::folder_3d_peek::PeekCardItem::default();
+                            crate::ui::folder_3d_peek::MAX_PEEK_CARDS],
+                        0usize,
+                        0usize,
+                    )
+                });
+                entry.2 += 1;
+                if entry.1 < crate::ui::folder_3d_peek::MAX_PEEK_CARDS {
+                    let (cover_bg, _) = nb.cover.colors();
+                    entry.0[entry.1] = crate::ui::folder_3d_peek::PeekCardItem {
+                        notebook_id: Some(nb.id),
+                        accent: cover_bg.to_egui(),
+                    };
+                    entry.1 += 1;
+                }
+            }
         }
-    });
+        map
+    };
+    let empty_peek = (
+        [crate::ui::folder_3d_peek::PeekCardItem::default();
+            crate::ui::folder_3d_peek::MAX_PEEK_CARDS],
+        0usize,
+        0usize,
+    );
+    // The first folder starts where the bars above start, not where its (wider) cell does.
+    let start_x = if crate::ui::floating::on() {
+        0.5 * (150.0 - card_w).min(0.0)
+    } else {
+        0.0
+    };
+    let start_x = ui.max_rect().left() + start_x;
+    let scroll_out = crate::ui::floating::scroll_rows(
+        ui,
+        sa,
+        max_height,
+        (row_h, total_rows),
+        |ui, row_range| {
+            for row_idx in row_range {
+                let start = row_idx * cols;
+                let end = (start + cols).min(total_items);
+                ui.allocate_ui_with_layout(
+                    Vec2::new(ui.available_width(), (row_h - item_gap_y).max(200.0)),
+                    egui::Layout::left_to_right(egui::Align::TOP),
+                    |ui| {
+                        ui.spacing_mut().item_spacing.x = gap;
+                        ui.add_space(start_x - ui.cursor().left());
+                        for pos in start..end {
+                            if pos < nb_idxs.len() {
+                                if let Some(nb) =
+                                    clone_visible_notebook(app, nb_idxs[pos], use_stress)
+                                {
+                                    draw_notebook_card(ui, app, &nb, card_w, now_utc, today);
+                                }
+                            } else if let Some(f) = clone_visible_folder(
+                                app,
+                                folder_idxs[pos - nb_idxs.len()],
+                                use_stress,
+                            ) {
+                                let pd = folder_peeks.get(&f.id).unwrap_or(&empty_peek);
+                                draw_folder_card(ui, app, &f, card_w, today, &pd.0[..pd.1], pd.2);
+                            }
+                        }
+                    },
+                );
+            }
+        },
+    );
     let max_scroll_y = (scroll_out.content_size.y - scroll_out.inner_rect.height()).max(0.0_f32);
     if max_scroll_y > 4.0_f32 {
-        let p = (scroll_out.state.offset.y / max_scroll_y).clamp(0.0_f32, 1.0_f32);
+        let p = (scroll_out.state.clamped_offset().y / max_scroll_y).clamp(0.0_f32, 1.0_f32);
         let top_bar = Rect::from_min_size(
             scroll_out.inner_rect.min,
             Vec2::new(scroll_out.inner_rect.width(), 2.0_f32),
@@ -217,15 +272,15 @@ pub(super) fn card_title(
                 ..Default::default()
             },
         );
-        ui.fonts(|f| f.layout_job(job))
+        ui.fonts_mut(|f| f.layout_job(job))
     };
     // Break at word boundaries; only split inside a word when a single word is wider than the card
     // (URLs, snake_case, long compound names).
     let mut galley = build(false);
-    if galley.rows.iter().any(|r| r.rect.width() > width - 4.0) {
+    if galley.rows.iter().any(|r| r.rect().width() > width - 4.0) {
         galley = build(true);
     }
-    let row_h = ui.fonts(|f| f.row_height(&font));
+    let row_h = ui.fonts_mut(|f| f.row_height(&font));
     let (rect, resp) = ui.allocate_exact_size(
         Vec2::new(width, galley.size().y.max(row_h) + 2.0),
         Sense::hover(),
@@ -236,7 +291,7 @@ pub(super) fn card_title(
         text_primary(),
     );
     let rect = rect.translate(Vec2::new(shift, 0.0));
-    let row_w = galley.rows.first().map(|r| r.rect.width()).unwrap_or(0.0);
+    let row_w = galley.rows.first().map(|r| r.rect().width()).unwrap_or(0.0);
     if galley.elided {
         resp.on_hover_text(text);
     }
@@ -286,6 +341,7 @@ pub(super) fn draw_notebook_card(
     today: chrono::NaiveDate,
 ) {
     ui.vertical(|ui| {
+        hide_while_gathering(ui, crate::ui::state::Undo::Notebook(nb.id));
         ui.set_width(card_w);
         let cover_h = 172.0f32;
         let cover_w = 131.0f32;
@@ -302,16 +358,16 @@ pub(super) fn draw_notebook_card(
         )
         .translate(Vec2::new(0.0, -4.0 * lift))
         .shrink(2.5 * press);
-        // Soft layered shadow that deepens as the card lifts
-        for (grow, dy, a) in [(8.0, 3.0, 5.0), (3.0, 1.5, 9.0)] {
-            ui.painter().rect_filled(
-                card_rect
-                    .expand(grow * 0.5 + 1.5 * lift)
-                    .translate(Vec2::new(0.0, dy + 4.0 * lift)),
-                CornerRadius::same((4.0 + grow) as u8),
-                Color32::from_black_alpha((a * 0.6 + 7.0 * lift) as u8),
-            );
-        }
+        // The shadow spreads as the card lifts; it never gets darker.
+        ui.painter().add(
+            egui::Shadow {
+                offset: [0, (2.0 + 6.0 * lift) as i8],
+                blur: (10.0 + 14.0 * lift) as u8,
+                spread: 0,
+                color: crate::ui::surfaces::SHADOW,
+            }
+            .as_shape(card_rect, 8),
+        );
 
         let (primary, edge) = nb.cover.colors();
         let tint = |c: u8, k: f32| (c as f32 * k + 255.0 * (1.0 - k)) as u8;
@@ -373,6 +429,55 @@ pub(super) fn draw_notebook_card(
                 Vec2::new(7.0, card_rect.height()),
             );
             ui.painter().rect_filled(spine, 0.0, edge.to_egui());
+            // Live Cover Inscription & Symbol Badge when configured on the open notebook
+            if let Some(insc) = app
+                .open_docs
+                .iter()
+                .find(|d| d.notebook.id == nb.id)
+                .and_then(|d| d.notebook.cover_inscription.as_ref())
+            {
+                let y_frac = match insc.position.as_str() {
+                    "top" => 0.24,
+                    "bottom" => 0.78,
+                    _ => 0.50,
+                };
+                let font_sz = match insc.size.as_str() {
+                    "small" => 10.0,
+                    "large" => 14.5,
+                    _ => 12.0,
+                };
+                let cy = card_rect.top() + card_rect.height() * y_frac;
+                let cx = card_rect.left() + (card_rect.width() - 20.0) * 0.5;
+                if insc.backdrop {
+                    let pill = Rect::from_center_size(
+                        Pos2::new(cx, cy),
+                        Vec2::new((card_rect.width() - 32.0).max(40.0), font_sz * 2.4),
+                    );
+                    ui.painter().rect_filled(
+                        pill,
+                        CornerRadius::same(8),
+                        Color32::from_rgba_unmultiplied(255, 255, 255, 210),
+                    );
+                }
+                if let Some(ref sym) = insc.symbol {
+                    ui.painter().text(
+                        Pos2::new(cx, cy - font_sz * 1.15),
+                        egui::Align2::CENTER_CENTER,
+                        sym,
+                        egui::FontId::proportional(font_sz + 3.0),
+                        insc.color.to_egui(),
+                    );
+                }
+                if !insc.text.trim().is_empty() {
+                    ui.painter().text(
+                        Pos2::new(cx, cy),
+                        egui::Align2::CENTER_CENTER,
+                        &insc.text,
+                        egui::FontId::new(font_sz, semibold_family()),
+                        insc.color.to_egui(),
+                    );
+                }
+            }
         } else {
             let thumb = notebook_thumbnail(ui.ctx(), app, nb);
             let morph_id = resp.id.with("thumb_morph");
@@ -390,7 +495,7 @@ pub(super) fn draw_notebook_card(
                     &mut morph_state,
                     inner.size(),
                     |ui, opacity| {
-                        let sz = tex.size_vec2();
+                        let sz = tex.resolution_vec2();
                         let scale = (inner.width() / sz.x).min(inner.height() / sz.y);
                         let img = Rect::from_center_size(inner.center(), sz * scale);
                         let tint_col = Color32::from_white_alpha((opacity * 255.0).round() as u8);
@@ -462,7 +567,7 @@ pub(super) fn draw_notebook_card(
         if nb.locked {
             // Content is never shown for a locked notebook: dim the cover and draw a padlock.
             painter.rect_filled(card_rect, card_r, locked_scrim());
-            crate::ui::svg_icons::paint_named(
+            crate::ui::svg_icons::paint(
                 painter,
                 Rect::from_center_size(card_rect.center(), Vec2::splat(34.0)),
                 "lock",
@@ -510,38 +615,35 @@ pub(super) fn draw_notebook_card(
             );
         }
 
+        crate::ui::zoom::place(ui.ctx(), crate::ui::zoom::notebook(nb.id), card_rect);
+
         // Star icon in top-right of cover (just like GoodNotes)
         let star_rect = Rect::from_min_size(
             Pos2::new(card_rect.right() - 25.0, card_rect.top() + 7.0),
             Vec2::splat(17.0),
         );
-        let star_resp = ui.interact(star_rect, ui.id().with(("star_nb", nb.id)), Sense::click());
-        if nb.favorite {
-            paint_icon(
-                painter,
-                star_rect,
-                IconKind::StarFilled,
-                Color32::from_rgba_unmultiplied(255, 255, 255, 176),
-            );
-        } else if star_resp.hovered() {
-            paint_icon(
-                painter,
-                star_rect,
-                IconKind::Star,
-                Color32::from_rgba_unmultiplied(255, 255, 255, 140),
-            );
-        }
+        let star_resp = ui.interact(
+            star_rect,
+            ui.scope_id().with(("star_nb", nb.id)),
+            Sense::click(),
+        );
+        let (star, seen) = match nb.favorite {
+            true => ("star-filled", 176),
+            false => ("star", if star_resp.hovered() { 140 } else { 0 }),
+        };
+        let color = Color32::from_white_alpha(seen);
+        live_icons::paint(ui, star_resp.id, star_rect, star, color);
         if star_resp.clicked() {
             if let Some(m) = app.library.notebooks.iter_mut().find(|x| x.id == nb.id) {
                 m.favorite = !m.favorite;
             }
             app.persist_library();
         } else if resp.clicked() && !nb.trashed {
-            app.open_notebook_by_id(nb.id, None);
+            app.open_notebook_from(ui.ctx(), nb.id, card_rect);
         }
 
-        let menu_open_id = egui::Id::new(("nbmenu_open", nb.id));
-        let menu_anchor_id = egui::Id::new(("nbmenu_anchor", nb.id));
+        let menu_open_id = egui::Id::unique(("nbmenu_open", nb.id));
+        let menu_anchor_id = egui::Id::unique(("nbmenu_anchor", nb.id));
         if resp.secondary_clicked() {
             let ptr = ui
                 .ctx()
@@ -566,10 +668,10 @@ pub(super) fn draw_notebook_card(
             );
             let chev_resp = ui.interact(
                 chev.expand(6.0),
-                ui.id().with(("nbchev", nb.id)),
+                ui.scope_id().with(("nbchev", nb.id)),
                 Sense::click(),
             );
-            crate::ui::svg_icons::paint_named(ui.painter(), chev, "chevron_down", accent_color());
+            crate::ui::svg_icons::paint(ui.painter(), chev, "chevron-down", accent_color());
             if chev_resp.clicked() {
                 let o = ui
                     .ctx()
@@ -588,7 +690,7 @@ pub(super) fn draw_notebook_card(
                 ui,
                 menu_open_id,
                 "nbmenu_area",
-                (264.0, panel_top_for_cards(ui), 0.0),
+                (264.0, 4.0),
                 (anchor_rect, true),
                 |ui, close| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -632,7 +734,6 @@ pub(super) fn draw_notebook_card(
                                 id: nb.id,
                                 title: nb.title.clone(),
                                 card_rect: Some(card_rect),
-                                tint: primary.to_egui(),
                             },
                         );
                     }
@@ -648,13 +749,15 @@ pub(super) fn draw_folder_card(
     folder: &Folder,
     card_w: f32,
     today: chrono::NaiveDate,
+    peek_items: &[crate::ui::folder_3d_peek::PeekCardItem],
+    total_notes: usize,
 ) {
     ui.vertical(|ui| {
+        hide_while_gathering(ui, crate::ui::state::Undo::Folder(folder.id));
         ui.set_width(card_w);
         let (outer, resp) = ui.allocate_exact_size(Vec2::new(card_w, 176.0), Sense::click());
         let (lift, press) = card_motion(ui, &resp);
         let (folder_w, folder_h) = (150.0, 150.0);
-        // Bottom-aligned to the same baseline as notebook cards.
         let folder_rect = Rect::from_min_size(
             Pos2::new(
                 outer.center().x - folder_w * 0.5,
@@ -664,28 +767,13 @@ pub(super) fn draw_folder_card(
         )
         .translate(Vec2::new(0.0, -4.0 * lift))
         .shrink(2.5 * press);
-        // Gather up to 5 real notebooks in this folder for staggered 3D peeking cards (stack array, zero heap alloc)
-        let mut peek_items = [crate::ui::folder_3d_peek::PeekCardItem::default();
-            crate::ui::folder_3d_peek::MAX_PEEK_CARDS];
-        let mut peek_len = 0usize;
-        let mut total_notes = 0usize;
-        for nb in &app.library.notebooks {
-            if !nb.trashed && nb.folder_id == Some(folder.id) {
-                total_notes += 1;
-                if peek_len < crate::ui::folder_3d_peek::MAX_PEEK_CARDS {
-                    let (cover_bg, _) = nb.cover.colors();
-                    peek_items[peek_len] = crate::ui::folder_3d_peek::PeekCardItem {
-                        notebook_id: Some(nb.id),
-                        accent: cover_bg.to_egui(),
-                    };
-                    peek_len += 1;
-                }
-            }
-        }
         let art_rect = Rect::from_center_size(
             folder_rect.center(),
             Vec2::new(folder_rect.width(), folder_rect.width() * 0.82),
         );
+        for id in peek_items.iter().filter_map(|i| i.notebook_id) {
+            crate::ui::zoom::place(ui.ctx(), crate::ui::zoom::notebook(id), art_rect);
+        }
         let peek_out = crate::ui::folder_3d_peek::paint_interactive_folder(
             ui.ctx(),
             ui.painter(),
@@ -693,7 +781,7 @@ pub(super) fn draw_folder_card(
             art_rect,
             folder.color,
             resp.hovered(),
-            &peek_items[..peek_len],
+            peek_items,
             total_notes,
         );
 
@@ -706,23 +794,17 @@ pub(super) fn draw_folder_card(
         );
         let star_resp = ui.interact(
             star_rect,
-            ui.id().with(("star_f", folder.id)),
+            ui.scope_id().with(("star_f", folder.id)),
             Sense::click(),
         );
-        paint_icon(
-            ui.painter(),
-            star_rect,
-            if folder.favorite {
-                IconKind::StarFilled
-            } else {
-                IconKind::Star
-            },
-            if folder.favorite {
-                ACCENT_STAR
-            } else {
-                Color32::from_rgba_unmultiplied(255, 255, 255, 195)
-            },
-        );
+        // The empty star is only there to be clicked.
+        let (star, color) = if folder.favorite {
+            ("star-filled", Color32::WHITE)
+        } else {
+            let seen = peek_out.flap_open.clamp(0.0, 1.0);
+            ("star", Color32::from_white_alpha((200.0 * seen) as u8))
+        };
+        live_icons::paint(ui, star_resp.id, star_rect, star, color);
 
         if star_resp.clicked() {
             if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
@@ -732,7 +814,7 @@ pub(super) fn draw_folder_card(
         } else if let Some(nb_id) = peek_out.clicked_notebook
             && !folder.trashed
         {
-            app.open_notebook_by_id(nb_id, None);
+            app.open_notebook_from(ui.ctx(), nb_id, art_rect);
         } else if resp.clicked() && !folder.trashed {
             app.library_ui.current_folder_id = Some(folder.id);
         }
@@ -744,7 +826,7 @@ pub(super) fn draw_folder_card(
                         f.trashed = false;
                     }
                     app.persist_library();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if crate::ui::icons::row_for(ui, "Delete Permanently").clicked() {
                     request_trash_delete(
@@ -754,27 +836,29 @@ pub(super) fn draw_folder_card(
                             title: folder.name.clone(),
                         },
                     );
-                    ui.close_menu();
+                    ui.close();
                 }
             } else {
                 if crate::ui::icons::row_for(ui, "Open Folder").clicked() {
                     app.library_ui.current_folder_id = Some(folder.id);
-                    ui.close_menu();
+                    ui.close();
                 }
+                widgets::menu_divider(ui);
                 if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
                     crate::ui::library_finder::open_edit_folder_modal(ui.ctx(), folder);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
                     crate::ui::library_finder::open_move_folder_modal(ui.ctx(), folder);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if folder.parent_id.is_some()
                     && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked()
                 {
                     crate::ui::library_finder::move_folder_out_to_parent(app, folder.id);
-                    ui.close_menu();
+                    ui.close();
                 }
+                widgets::menu_divider(ui);
                 if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
                     crate::ui::library_finder::export_folder_to_zip(
                         ui.ctx(),
@@ -782,25 +866,32 @@ pub(super) fn draw_folder_card(
                         folder.id,
                         false,
                     );
-                    ui.close_menu();
+                    ui.close();
                 }
                 if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
                     crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, folder.id, true);
-                    ui.close_menu();
+                    ui.close();
                 }
-                if crate::ui::icons::row_for(ui, "Toggle Favorite").clicked() {
+                widgets::menu_divider(ui);
+                if crate::ui::icons::row_for(
+                    ui,
+                    if folder.favorite {
+                        "Unfavorite"
+                    } else {
+                        "Favorite"
+                    },
+                )
+                .clicked()
+                {
                     if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
                         f.favorite = !f.favorite;
                     }
                     app.persist_library();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if crate::ui::icons::row_for(ui, "Move to Trash").clicked() {
-                    if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
-                        f.trashed = true;
-                    }
-                    app.persist_library();
-                    ui.close_menu();
+                    trash_folder(ui.ctx(), app, folder, outer);
+                    ui.close();
                 }
             }
         });
@@ -827,15 +918,12 @@ pub(super) fn show_library_list(
 ) {
     let total_rows = folder_idxs.len() + nb_idxs.len();
     let row_h = 56.0 + ui.spacing().item_spacing.y;
-    let mut sa = ScrollArea::vertical()
+    let sa = ScrollArea::vertical()
         .auto_shrink([false, false])
         .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded);
-    if let Some(mh) = max_height {
-        sa = sa.max_height(mh);
-    }
     let today = chrono::Local::now().date_naive();
     // One 56 px row per item: mini cover or folder, title over a grey date, then menu and star.
-    sa.show_rows(ui, row_h, total_rows, |ui, row_range| {
+    crate::ui::floating::scroll_rows(ui, sa, max_height, (row_h, total_rows), |ui, row_range| {
         for pos in row_range {
             if pos < folder_idxs.len() {
                 let Some(f) = clone_visible_folder(app, folder_idxs[pos], use_stress) else {
@@ -898,15 +986,16 @@ pub(super) fn draw_library_folder_row(
         Pos2::new(rect.right() - 17.0, rect.center().y),
         Vec2::splat(18.0),
     );
-    let sr = ui.interact(star, ui.id().with(("lst_star_f", f.id)), Sense::click());
-    paint_icon(
-        ui.painter(),
+    let sr = ui.interact(
         star,
-        if f.favorite {
-            IconKind::StarFilled
-        } else {
-            IconKind::Star
-        },
+        ui.scope_id().with(("lst_star_f", f.id)),
+        Sense::click(),
+    );
+    live_icons::paint(
+        ui,
+        sr.id,
+        star,
+        if f.favorite { "star-filled" } else { "star" },
         if f.favorite {
             ACCENT_STAR
         } else {
@@ -928,7 +1017,7 @@ pub(super) fn draw_library_folder_row(
                     x.trashed = false;
                 }
                 app.persist_library();
-                ui.close_menu();
+                ui.close();
             }
             if crate::ui::icons::row_for(ui, "Delete Permanently").clicked() {
                 request_trash_delete(
@@ -938,37 +1027,41 @@ pub(super) fn draw_library_folder_row(
                         title: f.name.clone(),
                     },
                 );
-                ui.close_menu();
+                ui.close();
             }
         } else {
+            if crate::ui::icons::row_for(ui, "Open Folder").clicked() {
+                app.library_ui.current_folder_id = Some(f.id);
+                ui.close();
+            }
+            widgets::menu_divider(ui);
             if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
                 crate::ui::library_finder::open_edit_folder_modal(ui.ctx(), f);
-                ui.close_menu();
+                ui.close();
             }
             if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
                 crate::ui::library_finder::open_move_folder_modal(ui.ctx(), f);
-                ui.close_menu();
+                ui.close();
             }
             if f.parent_id.is_some()
                 && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked()
             {
                 crate::ui::library_finder::move_folder_out_to_parent(app, f.id);
-                ui.close_menu();
+                ui.close();
             }
+            widgets::menu_divider(ui);
             if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
                 crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, f.id, false);
-                ui.close_menu();
+                ui.close();
             }
             if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
                 crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, f.id, true);
-                ui.close_menu();
+                ui.close();
             }
+            widgets::menu_divider(ui);
             if crate::ui::icons::row_for(ui, "Move to Trash").clicked() {
-                if let Some(x) = app.library.folders.iter_mut().find(|x| x.id == f.id) {
-                    x.trashed = true;
-                }
-                app.persist_library();
-                ui.close_menu();
+                trash_folder(ui.ctx(), app, f, rect);
+                ui.close();
             }
         }
     });
@@ -1065,15 +1158,16 @@ pub(super) fn draw_library_notebook_row(
         Pos2::new(rect.right() - 17.0, rect.center().y),
         Vec2::splat(18.0),
     );
-    let sr = ui.interact(star, ui.id().with(("lst_star", nb.id)), Sense::click());
-    paint_icon(
-        ui.painter(),
+    let sr = ui.interact(
         star,
-        if nb.favorite {
-            IconKind::StarFilled
-        } else {
-            IconKind::Star
-        },
+        ui.scope_id().with(("lst_star", nb.id)),
+        Sense::click(),
+    );
+    live_icons::paint(
+        ui,
+        sr.id,
+        star,
+        if nb.favorite { "star-filled" } else { "star" },
         if nb.favorite {
             ACCENT_STAR
         } else {
@@ -1084,10 +1178,14 @@ pub(super) fn draw_library_notebook_row(
         Pos2::new(rect.right() - 51.0, rect.center().y),
         Vec2::splat(18.0),
     );
-    let cr = ui.interact(chev, ui.id().with(("lst_menu", nb.id)), Sense::click());
+    let cr = ui.interact(
+        chev,
+        ui.scope_id().with(("lst_menu", nb.id)),
+        Sense::click(),
+    );
     paint_icon(ui.painter(), chev, IconKind::ChevronDown, text_muted());
-    let menu_open_id = egui::Id::new(("nbmenu_open_list", nb.id));
-    let menu_anchor_id = egui::Id::new(("nbmenu_anchor_list", nb.id));
+    let menu_open_id = egui::Id::unique(("nbmenu_open_list", nb.id));
+    let menu_anchor_id = egui::Id::unique(("nbmenu_anchor_list", nb.id));
     if cr.clicked() {
         let o = ui
             .ctx()
@@ -1116,7 +1214,7 @@ pub(super) fn draw_library_notebook_row(
         ui,
         menu_open_id,
         "nbmenu_area",
-        (264.0, panel_top_for_cards(ui), 0.0),
+        (264.0, 4.0),
         (anchor_rect, true),
         |ui, close| {
             ui.spacing_mut().item_spacing.y = 0.0;
@@ -1124,18 +1222,38 @@ pub(super) fn draw_library_notebook_row(
             let _ = close;
         },
     );
+    crate::ui::zoom::place(ui.ctx(), crate::ui::zoom::notebook(nb.id), rect);
     if sr.clicked() {
         if let Some(x) = app.library.notebooks.iter_mut().find(|x| x.id == nb.id) {
             x.favorite = !x.favorite;
         }
         app.persist_library();
     } else if resp.clicked() && !cr.clicked() && !nb.trashed {
-        app.open_notebook_by_id(nb.id, None);
+        app.open_notebook_from(ui.ctx(), nb.id, rect);
     }
     ui.painter().hline(
         rect.left() + 60.0..=rect.right(),
         rect.bottom(),
         Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6)),
+    );
+}
+
+/// While its dust comes back together, the thing itself is not there yet.
+fn hide_while_gathering(ui: &mut Ui, undo: crate::ui::state::Undo) {
+    if crate::ui::dust::is_gathering(undo.key()) {
+        ui.set_clip_rect(Rect::NOTHING);
+    }
+}
+
+fn trash_folder(ctx: &egui::Context, app: &mut NoteSysApp, folder: &Folder, rect: Rect) {
+    crate::ui::dust::scatter(ctx, crate::ui::state::Undo::Folder(folder.id).key(), rect);
+    if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder.id) {
+        f.trashed = true;
+    }
+    app.persist_library();
+    app.notify_undoable(
+        format!("\u{201c}{}\u{201d} moved to Trash", folder.name),
+        crate::ui::state::Undo::Folder(folder.id),
     );
 }
 
@@ -1148,11 +1266,10 @@ pub(super) fn gpui_item_menu(
 ) {
     ui.set_min_width(264.0);
     crate::ui::widgets::menu_title(ui, &nb.title);
-    let tint = nb.cover.colors().0.to_egui();
     if nb.trashed {
         if crate::ui::widgets::cmd_row_svg(ui, "undo", "Restore", false).clicked() {
             restore_notebook(app, nb.id);
-            ui.close_menu();
+            ui.close();
         }
         if crate::ui::widgets::cmd_row_svg(ui, "trash", "Delete Permanently", true).clicked() {
             request_trash_delete(
@@ -1161,34 +1278,33 @@ pub(super) fn gpui_item_menu(
                     id: nb.id,
                     title: nb.title.clone(),
                     card_rect,
-                    tint,
                 },
             );
-            ui.close_menu();
+            ui.close();
         }
         return;
     }
     if crate::ui::widgets::cmd_row_svg(ui, "notebook", "Open", false).clicked() {
         app.open_notebook_by_id(nb.id, None);
-        ui.close_menu();
+        ui.close();
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "text_box", "Rename", false).clicked() {
+    if crate::ui::widgets::cmd_row_svg(ui, "text-box", "Rename", false).clicked() {
         app.library_ui.rename_target = Some((nb.id, false, nb.title.clone()));
-        ui.close_menu();
+        ui.close();
     }
     if crate::ui::widgets::cmd_row_svg(ui, "copy", "Duplicate", false).clicked() {
         duplicate_notebook(app, nb);
-        ui.close_menu();
+        ui.close();
     }
     if crate::ui::widgets::cmd_row_svg(ui, "move", "Move to Folder…", false).clicked() {
         app.library_ui.move_target = Some((nb.id, nb.folder_id));
-        ui.close_menu();
+        ui.close();
     }
     if nb.folder_id.is_some()
         && crate::ui::widgets::cmd_row_svg(ui, "folder", "Move Out of Folder", false).clicked()
     {
         crate::ui::library_finder::move_notebook_out_to_parent(app, nb.id);
-        ui.close_menu();
+        ui.close();
     }
     if crate::ui::widgets::cmd_row_svg(
         ui,
@@ -1206,15 +1322,15 @@ pub(super) fn gpui_item_menu(
             x.favorite = !x.favorite;
         }
         app.persist_library();
-        ui.close_menu();
+        ui.close();
     }
     if nb.kind == DocumentKind::Notebook
         && !nb.is_pdf_document
         && crate::ui::widgets::cmd_row_svg(ui, "template", "Change Color", false).clicked()
     {
         ui.ctx()
-            .data_mut(|d| d.insert_temp(egui::Id::new("cover_edit_target"), (nb.id, nb.cover)));
-        ui.close_menu();
+            .data_mut(|d| d.insert_temp(egui::Id::unique("cover_edit_target"), (nb.id, nb.cover)));
+        ui.close();
     }
     if nb.kind != DocumentKind::TextDocument && !nb.is_pdf_document {
         let target = if nb.kind == DocumentKind::Whiteboard {
@@ -1229,7 +1345,7 @@ pub(super) fn gpui_item_menu(
         };
         if crate::ui::widgets::cmd_row_svg(ui, "whiteboard", label, false).clicked() {
             convert_notebook(app, nb.id, target);
-            ui.close_menu();
+            ui.close();
         }
     }
     if crate::ui::widgets::cmd_row_svg(ui, "export", "Export…", false).clicked() {
@@ -1241,41 +1357,48 @@ pub(super) fn gpui_item_menu(
             // Large notebooks open in the background: show the sheet when it has loaded.
             app.overlays_ui.export_after_open = Some(nb.id);
         }
-        ui.close_menu();
+        ui.close();
     }
     cloud_menu_rows(ui, app, nb);
     if !nb.locked {
         if crate::ui::widgets::cmd_row_svg(ui, "lock", "Add Lock", false).clicked() {
             app.overlays_ui.lock_prompt = Some(LockPrompt::new(nb.id, LockMode::Set));
-            ui.close_menu();
+            ui.close();
         }
     } else {
         if crate::ui::widgets::cmd_row_svg(ui, "lock", "Change Password…", false).clicked() {
             app.overlays_ui.lock_prompt = Some(LockPrompt::new(nb.id, LockMode::Change));
-            ui.close_menu();
+            ui.close();
         }
-        if crate::ui::widgets::cmd_row_svg(ui, "lock_open", "Remove Lock", false).clicked() {
+        if crate::ui::widgets::cmd_row_svg(ui, "lock-open", "Remove Lock", false).clicked() {
             app.overlays_ui.lock_prompt = Some(LockPrompt::new(nb.id, LockMode::Remove));
-            ui.close_menu();
+            ui.close();
         }
         if crate::ui::widgets::cmd_row_svg(ui, "lock", "Lock Now", false).clicked() {
             let path = notebook_archive_path(nb.id);
             app.open_docs.retain(|d| d.notebook.id != nb.id);
             app.active_tab = app.active_tab.min(app.open_docs.len().saturating_sub(1));
             crate::model::lock::forget_key(&path);
-            ui.close_menu();
+            ui.close();
         }
     }
     if crate::ui::widgets::cmd_row_svg(ui, "trash", "Move to Trash", true).clicked() {
         if let Some(rect) = card_rect {
-            crate::ui::motion_components::trigger_dust_delete(ui.ctx(), rect, tint);
+            crate::ui::dust::scatter(
+                ui.ctx(),
+                crate::ui::state::Undo::Notebook(nb.id).key(),
+                rect,
+            );
         }
         if let Some(x) = app.library.notebooks.iter_mut().find(|x| x.id == nb.id) {
             x.trashed = true;
         }
         app.persist_library();
-        app.notify(format!("Moved \u{201c}{}\u{201d} to Trash", nb.title));
-        ui.close_menu();
+        app.notify_undoable(
+            format!("\u{201c}{}\u{201d} moved to Trash", nb.title),
+            crate::ui::state::Undo::Notebook(nb.id),
+        );
+        ui.close();
     }
 }
 
@@ -1312,9 +1435,4 @@ pub(super) fn cloud_menu_rows(ui: &mut Ui, app: &mut NoteSysApp, nb: &NotebookMe
         app.cloud.share_link(k, &item);
         app.notify("Making a link\u{2026}");
     }
-}
-
-#[allow(dead_code)]
-pub(crate) fn notebook_context_menu(ui: &mut Ui, app: &mut NoteSysApp, nb: &NotebookMeta) {
-    gpui_item_menu(ui, app, nb, None);
 }

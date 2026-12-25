@@ -6,6 +6,7 @@
 
 mod page_view;
 mod ribbon;
+mod ribbon_art;
 mod session;
 use session::CATALOG;
 
@@ -24,16 +25,17 @@ use egui::Key;
 use egui::Margin;
 use egui::Modifiers;
 use egui::Ui;
-use egui::epaint::text::LayoutJob;
-use egui::epaint::text::TextFormat;
 use page_view::page;
 use ribbon::find_bar;
 use ribbon::ribbon;
 use std::collections::BTreeSet;
-use std::sync::Arc;
+
+/// Where a finished podcast job leaves its message for the UI thread.
+fn podcast_msg_id() -> egui::Id {
+    egui::Id::unique("text_podcast_msg")
+}
 
 #[derive(Clone)]
-#[allow(dead_code)]
 pub(super) enum Act {
     Toggle(u8),
     Size(u8),
@@ -55,7 +57,6 @@ pub(super) enum Act {
     Redo,
     Cut,
     Copy,
-    SelectAll,
     Find,
     Replace,
     Insert(String),
@@ -76,6 +77,15 @@ pub(super) enum Act {
     InsertChart,
     InsertFormControl(u8),
     PrintDoc,
+    /// Reads the document with the system voice, or stops if it is speaking.
+    ReadAloud,
+    /// Save the document as a spoken study podcast.
+    Podcast,
+    /// Opens this document in a second window.
+    NewWindow,
+    /// Document-wide font and size for text without its own.
+    DefaultFont(u8),
+    DefaultSize(u8),
     PastePlain,
     DropCap,
     InsertSmartArt,
@@ -86,8 +96,6 @@ pub(super) enum Act {
 pub(super) use crate::engine::styles::{
     ParaStyle, counts, next_footnote_number, outline, reading_time_label, toc_text,
 };
-
-pub(super) const SIZES: [u8; 16] = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48, 72];
 
 pub(super) const PALETTE: [[u8; 3]; 20] = [
     [0, 0, 0],
@@ -131,10 +139,6 @@ pub(super) fn paper_colors(paper: u8) -> (Color32, Color32) {
     }
 }
 
-pub(super) fn px(pt: u8, zoom: f32) -> f32 {
-    pt as f32 * 1.3333 * zoom
-}
-
 // ------------------------------------------------------------------------------------------
 // Entry point
 // ------------------------------------------------------------------------------------------
@@ -148,7 +152,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         .text_sessions
         .remove(&doc_id)
         .unwrap_or_else(EditorSession::new);
-    let edit_id = egui::Id::new(("rich_edit", doc_id));
+    let edit_id = egui::Id::unique(("rich_edit", doc_id));
 
     // ---- one-time init from the stored document
     {
@@ -198,7 +202,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             .and_then(|st| st.cursor.char_range())
             .filter(|r| r.primary.index == r.secondary.index)
             .and_then(|r| {
-                let cidx = r.primary.index;
+                let cidx: usize = r.primary.index.0;
                 let before: String = text.chars().take(cidx).collect();
                 crate::engine::intelligence::inline_math_suggestion(&before)
                     .map(|ans| (cidx, before.ends_with('='), ans))
@@ -325,52 +329,54 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     let stt_active = app.stt.is_active();
     Frame::new()
         .fill(bg_canvas_backdrop())
-        .inner_margin(Margin::symmetric(20, 12))
+        .inner_margin(Margin::symmetric(8, 8))
         .show(ui, |ui| {
-            let mut setup_dirty = false;
-            if sess.wc.focus_mode {
-                ui.horizontal(|ui| {
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        if super::widgets::tool_chip(ui, "Exit Focus", true).clicked() {
-                            sess.wc.focus_mode = false;
-                        }
+            super::floating::header(ui, "document bars", bg_canvas_backdrop(), |ui| {
+                let mut setup_dirty = false;
+                if sess.wc.focus_mode {
+                    ui.horizontal(|ui| {
+                        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                            if super::widgets::tool_chip(ui, "Exit Focus", true).clicked() {
+                                sess.wc.focus_mode = false;
+                            }
+                        });
                     });
-                });
-            } else {
-                let doc_ref = &mut app.open_docs[tab_idx];
-                let doc_title = doc_ref.notebook.title.clone();
-                setup_dirty = ribbon(
-                    ui,
-                    doc_id,
-                    &doc_title,
-                    &mut sess,
-                    &app.font_book,
-                    &meta_now,
-                    &mut doc_ref.notebook.page_setup,
-                    &mut doc_ref.notebook.word_data,
-                    cur,
-                    stt_active,
-                    &mut acts,
-                );
-            }
-            if sess.wc.hf_editor_open && !sess.wc.focus_mode {
-                setup_dirty |= super::wordcraft_panels::show_hf_inline_bar(
-                    ui,
-                    &mut app.open_docs[tab_idx].notebook.page_setup,
-                    &mut sess.wc.hf_editor_open,
-                );
-            }
-            if setup_dirty {
-                app.open_docs[tab_idx].dirty = true;
-            }
-            if sess.find_open {
-                find_bar(
-                    ui,
-                    &mut sess,
-                    &app.open_docs[tab_idx].notebook.flow_text,
-                    &mut acts,
-                );
-            }
+                } else {
+                    let doc_ref = &mut app.open_docs[tab_idx];
+                    let doc_title = doc_ref.notebook.title.clone();
+                    setup_dirty = ribbon(
+                        ui,
+                        doc_id,
+                        &doc_title,
+                        &mut sess,
+                        &app.font_book,
+                        &meta_now,
+                        &mut doc_ref.notebook.page_setup,
+                        &mut doc_ref.notebook.word_data,
+                        cur,
+                        stt_active,
+                        &mut acts,
+                    );
+                }
+                if sess.wc.hf_editor_open && !sess.wc.focus_mode {
+                    setup_dirty |= super::wordcraft_panels::show_hf_inline_bar(
+                        ui,
+                        &mut app.open_docs[tab_idx].notebook.page_setup,
+                        &mut sess.wc.hf_editor_open,
+                    );
+                }
+                if setup_dirty {
+                    app.open_docs[tab_idx].dirty = true;
+                }
+                if sess.find_open {
+                    find_bar(
+                        ui,
+                        &mut sess,
+                        &app.open_docs[tab_idx].notebook.flow_text,
+                        &mut acts,
+                    );
+                }
+            });
             ui.add_space(8.0);
             page(
                 ui,
@@ -397,6 +403,9 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     let mut ins_wordart = false;
     let mut ins_form: Option<u8> = None;
     let mut print_doc = false;
+    let mut read_aloud = false;
+    let mut podcast = false;
+    let mut new_window = false;
     let mut export: Option<&'static str> = None;
     for a in &acts {
         match a {
@@ -413,6 +422,9 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             Act::InsertWordArt => ins_wordart = true,
             Act::InsertFormControl(k) => ins_form = Some(*k),
             Act::PrintDoc => print_doc = true,
+            Act::ReadAloud => read_aloud = true,
+            Act::Podcast => podcast = true,
+            Act::NewWindow => new_window = true,
             Act::Export(k) => export = Some(k),
             _ => {}
         }
@@ -425,6 +437,53 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     }
     if toggle_dictate {
         app.toggle_dictation();
+    }
+    if read_aloud {
+        if crate::engine::audio::is_reading_aloud() {
+            crate::engine::audio::stop_reading_aloud();
+        } else if let Err(e) =
+            crate::engine::audio::read_aloud(&app.open_docs[tab_idx].notebook.flow_text)
+        {
+            app.notify(e);
+        }
+    }
+    if podcast {
+        let nb = &app.open_docs[tab_idx].notebook;
+        let (title, text) = (nb.title.clone(), nb.flow_text.clone());
+        if text.trim().is_empty() {
+            app.notify("Write something first, then make a podcast of it");
+        } else if let Some(path) = rfd::FileDialog::new()
+            .set_file_name(format!("{title}.wav"))
+            .add_filter("Audio", &["wav"])
+            .save_file()
+        {
+            app.notify("Recording the podcast\u{2026}");
+            let ctx = ui.ctx().clone();
+            crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                let msg = match crate::engine::audio::synthesize_podcast_wav(&title, &text, &path) {
+                    Ok(_) => format!("Podcast saved to {}", path.display()),
+                    Err(e) => e,
+                };
+                ctx.data_mut(|d| d.insert_temp(podcast_msg_id(), msg));
+                ctx.request_repaint();
+            });
+        }
+    }
+    if let Some(msg) = ui.data_mut(|d| d.remove_temp::<String>(podcast_msg_id())) {
+        app.notify(msg);
+    }
+    if new_window {
+        sess.flush_into_notebook(&mut app.open_docs[tab_idx].notebook);
+        app.save_open_doc(tab_idx);
+        let id = app.open_docs[tab_idx].notebook.id.to_string();
+        let opened = std::env::current_exe().and_then(|exe| {
+            std::process::Command::new(exe)
+                .args(["--new-window", &id])
+                .spawn()
+        });
+        if opened.is_err() {
+            app.notify("Could not open a new window");
+        }
     }
     if let Some(n) = summary_for {
         app.text_summary_output = local_summarize(&app.open_docs[tab_idx].notebook.flow_text, n);
@@ -440,7 +499,12 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             deck.cards = cards;
             app.library.flashcard_decks.push(deck);
             app.persist_library();
-            app.notify(format!("Generated {count} flashcards in Study & Decks!"));
+            let noun = if count == 1 {
+                "flashcard"
+            } else {
+                "flashcards"
+            };
+            app.notify(format!("Generated {count} {noun} in Study & Decks!"));
         } else {
             app.notify("Add 'Term: Definition' lines to auto-generate flashcards.");
         }
@@ -456,11 +520,16 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             .ensure_blocks_with_attrs(&doc.notebook.flow_text, &doc.notebook.flow_attrs);
         sess.wc.push_block_undo(&doc.notebook.word_data.blocks);
         let tid = doc.notebook.word_data.alloc_id();
+        let mut table = crate::engine::wordcraft::DocTable::new(tid, r, c);
+        table.rows[0].iter_mut().for_each(String::clear);
+        let tables = doc.notebook.word_data.blocks.iter();
+        let n = 1 + tables
+            .filter(|b| matches!(b, crate::engine::wordcraft::DocBlock::Table(_)))
+            .count();
+        table.caption = format!("Table {n}");
         sess.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
             sess.wc.active_block_idx,
-            crate::engine::wordcraft::DocBlock::Table(crate::engine::wordcraft::DocTable::new(
-                tid, r, c,
-            )),
+            crate::engine::wordcraft::DocBlock::Table(table),
         );
         let (ft, fa) = doc.notebook.word_data.flatten_blocks_with_attrs();
         doc.notebook.flow_text = ft;
@@ -468,7 +537,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         sess.attrs_dirty = true;
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!("Inserted inline {r}×{c} formula table"));
+        app.notify(format!("Inserted a {r}×{c} table"));
     }
     if ins_image
         && let Some(path) = rfd::FileDialog::new()
@@ -676,9 +745,15 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             d.notebook.flow_text.clone(),
             d.notebook.flow_meta,
         );
+        // RTF and HTML have no theme of their own, so the themed colours are written out.
+        let mut themed = sess.attrs.clone();
+        for c in &mut themed {
+            c.color = d.notebook.word_data.theme.tint(c.color);
+        }
+        let hyphenate = d.notebook.page_setup.hyphenation;
         let (ext, body) = match kind {
-            "rtf" => ("rtf", to_rtf(&text, &sess.attrs, &meta)),
-            "html" => ("html", to_html(&title, &text, &sess.attrs, &meta)),
+            "rtf" => ("rtf", to_rtf(&text, &themed, &meta)),
+            "html" => ("html", to_html(&title, &text, &themed, &meta, hyphenate)),
             "md" => ("md", crate::engine::docx::to_markdown(&text, &sess.attrs)),
             "pdf" => {
                 let bytes = crate::engine::wordcraft::export_text_document_pdf(
@@ -715,6 +790,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                 &title,
                 &text,
                 &d.notebook.word_data,
+                hyphenate,
             ) {
                 Ok(bytes) => {
                     if let Some(path) = rfd::FileDialog::new()
@@ -851,75 +927,11 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     app.text_sessions.insert(doc_id, sess);
 }
 
-/// Validate UTF-8 byte run boundaries before laying out through the current egui font cache.
-pub fn editor_galley(
-    ui: &egui::Ui,
-    text: &str,
-    wrap_width: f32,
-    default: &TextFormat,
-    runs: &[(std::ops::Range<usize>, TextFormat)],
-) -> Arc<egui::Galley> {
-    let mut job = LayoutJob::default();
-    job.wrap.max_width = wrap_width;
-    job.text.push_str(text);
-    job.sections.reserve(runs.len().saturating_add(1));
-    let mut cursor = 0;
-    for (range, format) in runs {
-        if range.start < cursor
-            || range.start >= range.end
-            || range.end > text.len()
-            || !text.is_char_boundary(range.start)
-            || !text.is_char_boundary(range.end)
-        {
-            job.sections.clear();
-            cursor = 0;
-            break;
-        }
-        if cursor < range.start {
-            job.sections.push(egui::text::LayoutSection {
-                leading_space: 0.0,
-                byte_range: cursor..range.start,
-                format: default.clone(),
-            });
-        }
-        job.sections.push(egui::text::LayoutSection {
-            leading_space: 0.0,
-            byte_range: range.clone(),
-            format: format.clone(),
-        });
-        cursor = range.end;
-    }
-    if cursor < text.len() || text.is_empty() {
-        job.sections.push(egui::text::LayoutSection {
-            leading_space: 0.0,
-            byte_range: cursor..text.len(),
-            format: default.clone(),
-        });
-    }
-    ui.fonts(|fonts| fonts.layout_job(job))
-}
-
 #[cfg(test)]
 mod tests {
     use super::session::GalleyCacheKey;
     use super::*;
     use crate::model::document::{CoverStyle, Notebook, PaperSize, PaperTemplate, PaperTheme};
-    use egui::epaint::text::FontId;
-
-    #[test]
-    fn invalid_style_boundaries_fall_back_to_complete_text() {
-        let ctx = egui::Context::default();
-        let _ = ctx.run(egui::RawInput::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                let default = TextFormat::simple(FontId::proportional(13.0), Color32::BLACK);
-                let galley =
-                    editor_galley(ui, "Aé🙂B", 100.0, &default, &[(2..3, default.clone())]);
-                assert_eq!(galley.job.text, "Aé🙂B");
-                assert_eq!(galley.job.sections.len(), 1);
-                assert_eq!(galley.job.sections[0].byte_range, 0..8);
-            });
-        });
-    }
 
     #[test]
     fn flush_into_notebook_encodes_dirty_attrs_and_clears_flag() {

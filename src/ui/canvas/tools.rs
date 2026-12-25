@@ -49,6 +49,71 @@ pub(super) fn handle_canvas_tool_input(
         .filter(|g| viewport_rect.contains(g.start_pos))
         .cloned();
 
+    // Tap-to-Hear Audio ("Karaoke Ink"): clicking a stroke recorded during audio playback
+    // (in Pan/Read-Only mode, or Alt+Click with any tool) seeks & plays from that exact timestamp.
+    let alt_click = response.clicked() && ctx.input(|i| i.modifiers.alt);
+    let tap_audio_mode =
+        (tool == ActiveTool::PanHand || app.tools.read_only) && response.clicked() && !space_held;
+    if (tap_audio_mode || alt_click)
+        && let Some(pos) = pointer_pos
+        && let Some((p_idx, _, mx, my)) = hit_page(pos)
+    {
+        let hit_audio = app.open_docs.get(tab_idx).and_then(|doc| {
+            let page = doc.notebook.pages.get(p_idx)?;
+            let mut best: Option<(f32, Uuid, u64)> = None;
+            for stroke in &page.strokes {
+                let (Some(clip_id), Some(offset_ms)) =
+                    (stroke.audio_clip_id, stroke.audio_offset_ms)
+                else {
+                    continue;
+                };
+                if mx < stroke.aabb.min_x - 4.0
+                    || mx > stroke.aabb.max_x + 4.0
+                    || my < stroke.aabb.min_y - 4.0
+                    || my > stroke.aabb.max_y + 4.0
+                {
+                    continue;
+                }
+                let d2 = stroke
+                    .samples
+                    .iter()
+                    .map(|s| {
+                        let dx = s.x - mx;
+                        let dy = s.y - my;
+                        dx * dx + dy * dy
+                    })
+                    .fold(f32::INFINITY, f32::min);
+                if d2 <= 25.0 && best.is_none_or(|(bd, _, _)| d2 < bd) {
+                    best = Some((d2, clip_id, offset_ms));
+                }
+            }
+            let (_, clip_id, offset_ms) = best?;
+            let asset = doc
+                .notebook
+                .audio_clips
+                .iter()
+                .find(|r| r.id == clip_id)
+                .map(|r| r.asset_name.clone())?;
+            let bytes = doc.assets.files.get(&asset).cloned()?;
+            Some((clip_id, offset_ms, bytes))
+        });
+        if let Some((clip_id, offset_ms, bytes)) = hit_audio {
+            if app.audio.playing_clip_id() == Some(clip_id) && app.audio.is_playing() {
+                app.audio.seek_ms(offset_ms);
+            } else if let Err(e) = app.audio.play_wav_bytes(clip_id, &bytes, offset_ms) {
+                app.notify(e);
+                return;
+            }
+            let secs = offset_ms / 1000;
+            app.notify(format!(
+                "Playing audio from {:02}:{:02}",
+                secs / 60,
+                secs % 60
+            ));
+            return;
+        }
+    }
+
     // Space-drag / Pan-Hand tool / GoodNotes Read-Only mode: mouse or pen pans/scrolls without inking.
     if space_held || tool == ActiveTool::PanHand || app.tools.read_only {
         if let Some(g) = &gesture
@@ -95,6 +160,7 @@ pub(super) fn handle_canvas_tool_input(
         return;
     }
 
+    super::spline::keep_or_finish(ctx, app);
     if app.calibration_ui.pick_mode || tool == ActiveTool::Measure {
         super::measurement_tools::handle_measure_tool_input(
             ctx, app, tab_idx, page_rects, px_per_mm, response,
@@ -146,7 +212,7 @@ pub(super) fn handle_canvas_tool_input(
                     first = false;
                 }
             }
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         } else if app.tools.laser_mode == LaserMode::Dot
             && let Some(pos) = pointer_pos
             && let Some((p_idx, _, x_mm, y_mm)) = hit_page(pos)
@@ -166,7 +232,7 @@ pub(super) fn handle_canvas_tool_input(
                     time: Instant::now(),
                     new_stroke: true,
                 });
-                ctx.request_repaint();
+                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
             }
         }
         return;
@@ -222,6 +288,9 @@ pub(super) fn handle_canvas_tool_input(
                         ..Default::default()
                     });
                     doc.active_text_box_id = Some(id);
+                    if app.tools.non_sticky_insert_tools && !app.tools.pin_text_tool {
+                        app.tools.active_tool = ActiveTool::Lasso;
+                    }
                 }
                 return;
             }
@@ -397,27 +466,29 @@ pub(super) fn handle_canvas_tool_input(
                             doc.dirty = true;
                         }
                     } else {
-                        let erased = if let Some(Some(qt)) = quadtrees.get(page_idx) {
-                            apply_eraser_path_with_scratch(
-                                &mut notebook.pages[page_idx].strokes,
-                                qt,
+                        let filter = app.tools.erase_filter;
+                        let qt_opt = quadtrees.get(page_idx).and_then(|o| o.as_ref());
+                        let erased_ink = crate::engine::eraser::apply_eraser_path_filtered(
+                            &mut notebook.pages[page_idx].strokes,
+                            qt_opt,
+                            centers,
+                            rad,
+                            mode,
+                            filter,
+                            &mut scratch.candidates,
+                        );
+                        let erased_tape = filter.tape
+                            && crate::engine::eraser::erase_tape_strips_path(
+                                &mut notebook.pages[page_idx].tape_strips,
                                 centers,
                                 rad,
-                                mode,
-                                &mut scratch.candidates,
-                            )
-                        } else {
-                            crate::engine::eraser::apply_eraser_path_linear(
-                                &mut notebook.pages[page_idx].strokes,
-                                centers,
-                                rad,
-                                mode,
-                                &mut scratch.candidates,
-                            )
-                        };
-                        if erased {
+                            );
+                        if erased_ink {
                             notebook.pages[page_idx].bump_ink();
                             doc.invalidate_quadtree(page_idx);
+                            doc.dirty = true;
+                        } else if erased_tape {
+                            notebook.pages[page_idx].bump_dirty();
                             doc.dirty = true;
                         }
                     }
@@ -878,7 +949,7 @@ pub(super) fn handle_canvas_tool_input(
                     }
                 }
             }
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
 
             if g.ended {
                 super::super::chrome::restore_arrow_cursor(ctx);
@@ -896,20 +967,41 @@ pub(super) fn handle_canvas_tool_input(
             && !cap.from_zoom_window
             && tool == ActiveTool::Pen
             && app.tools.draw_and_hold
-            && cap.snapped_shape.is_none()
             && cap.samples.len() > 4
         {
             let elapsed_ms = cap.last_moved_at.elapsed().as_millis() as u64;
-            if elapsed_ms >= app.tools.hold_snap_ms {
-                cap.snapped_shape = recognize_shape(
-                    &cap.samples,
-                    app.tools.active_pen_color(),
-                    app.tools.active_pen_width(),
-                );
-                ctx.request_repaint();
-            } else {
-                let rem = (app.tools.hold_snap_ms - elapsed_ms).clamp(16, 60);
-                ctx.request_repaint_after(std::time::Duration::from_millis(rem));
+            if cap.snapped_shape.is_none() {
+                if elapsed_ms >= app.tools.hold_snap_ms {
+                    cap.snapped_shape = recognize_shape(
+                        &cap.samples,
+                        app.tools.active_pen_color(),
+                        app.tools.active_pen_width(),
+                    );
+                    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+                } else {
+                    let rem = (app.tools.hold_snap_ms - elapsed_ms).clamp(16, 60);
+                    ctx.request_repaint_after(std::time::Duration::from_millis(rem));
+                }
+            } else if app.tools.ink_fill_enabled
+                && let Some(ref mut snapped) = cap.snapped_shape
+                && snapped.fill_color.is_none()
+                && matches!(
+                    snapped.kind,
+                    ShapeKind::Circle
+                        | ShapeKind::Ellipse
+                        | ShapeKind::Rectangle
+                        | ShapeKind::Triangle
+                        | ShapeKind::Polygon
+                )
+            {
+                let fill_ms = app.tools.hold_snap_ms.saturating_add(320);
+                if elapsed_ms >= fill_ms {
+                    snapped.fill_color = Some(app.tools.active_pen_color().with_alpha(52));
+                    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+                } else {
+                    let rem = (fill_ms - elapsed_ms).clamp(16, 60);
+                    ctx.request_repaint_after(std::time::Duration::from_millis(rem));
+                }
             }
         }
     }
@@ -973,11 +1065,24 @@ pub(super) fn finalize_stroke_capture(
         return;
     }
 
+    // 2a. A curve grows by one point per click or tap.
+    if tool == ActiveTool::Shapes && app.tools.shape_kind == ShapeKind::Spline {
+        if let Some(&at) = cap.samples.last() {
+            super::spline::place_point(app, tab_idx, p_idx, (at.x, at.y));
+        }
+        return;
+    }
+
     // 2. Explicit Shapes tool
     if tool == ActiveTool::Shapes
         && cap.samples.len() >= 2
         && let (Some(&a), Some(&b)) = (cap.samples.first(), cap.samples.last())
     {
+        // A tap is not a shape: it would leave a dot behind.
+        let still = |s: &StrokeSample| (s.x - a.x).hypot(s.y - a.y) < 0.8;
+        if cap.samples.iter().all(still) {
+            return;
+        }
         if app.tools.shape_kind == ShapeKind::Connector {
             // A flowchart connector: its ends glue to the shapes it starts and ends on.
             let (cdx, cdy) = (a.x - b.x, a.y - b.y);
@@ -1049,8 +1154,14 @@ pub(super) fn finalize_stroke_capture(
                 width_mm: app.tools.tape_width_mm,
                 color: app.tools.tape_color,
                 revealed: false,
+                pattern: app.tools.tape_pattern,
                 layer_id,
             });
+        return;
+    }
+
+    // A tap too short for a shape or a tape must not turn into a pen dot.
+    if matches!(tool, ActiveTool::Shapes | ActiveTool::Tape) {
         return;
     }
 
@@ -1126,7 +1237,17 @@ pub(super) fn finalize_stroke_capture(
     } else {
         color
     };
-    let mut stroke = Stroke::new(pen_tool, color, width_mm, samples);
+    let tip_scale = if matches!(pen_tool, PenTool::FountainPen | PenTool::BrushPen) {
+        (1.0 - app.tools.pen_tip_sharpness * 0.18 + app.tools.pen_tip_flatness * 0.14)
+            .clamp(0.75, 1.3)
+    } else {
+        1.0
+    };
+    let mut stroke = Stroke::new(pen_tool, color, width_mm * tip_scale, samples);
+    stroke.dash = app.tools.pen_dash;
+    if app.tools.pen_fill && pen_tool != PenTool::Highlighter {
+        stroke.fill = app.tools.pen_fill_alpha;
+    }
     stroke.layer_id = app.open_docs[tab_idx].notebook.active_layer_id;
     app.tools.apply_brush(&mut stroke);
     if app.recording_doc == Some(app.open_docs[tab_idx].notebook.id)

@@ -5,7 +5,7 @@
 //! Notability/Shotreel (audio-linked stroke seeking and stroke-by-stroke replay).
 //! Completely GUI-independent so it runs in `notesys-core` and future Iced/WGPU editors.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet as HashSet;
 use std::sync::Arc;
 use uuid::Uuid;
 
@@ -61,7 +61,7 @@ pub fn detect_ink_lines(strokes: &[Stroke]) -> Vec<InkLine> {
     let baseline_tol = (est_h * 0.85).clamp(2.4, 14.0);
 
     let mut order = valid;
-    order.sort_by(|&a, &b| {
+    order.sort_unstable_by(|&a, &b| {
         strokes[a]
             .aabb
             .min_x
@@ -156,14 +156,14 @@ pub fn detect_ink_lines(strokes: &[Stroke]) -> Vec<InkLine> {
         .into_iter()
         .map(|mut acc| {
             acc.indices
-                .sort_by(|&a, &b| strokes[a].aabb.min_x.total_cmp(&strokes[b].aabb.min_x));
+                .sort_unstable_by(|&a, &b| strokes[a].aabb.min_x.total_cmp(&strokes[b].aabb.min_x));
             let mut bottoms: Vec<f32> =
                 acc.indices.iter().map(|&i| strokes[i].aabb.max_y).collect();
-            bottoms.sort_unstable_by(f32::total_cmp);
             let baseline_y_mm = if bottoms.is_empty() {
                 acc.aabb.max_y
             } else {
-                bottoms[bottoms.len() / 2]
+                let mid = bottoms.len() / 2;
+                *bottoms.select_nth_unstable_by(mid, f32::total_cmp).1
             };
             InkLine {
                 stroke_indices: acc.indices,
@@ -175,12 +175,6 @@ pub fn detect_ink_lines(strokes: &[Stroke]) -> Vec<InkLine> {
 
     lines.sort_unstable_by(|a, b| a.baseline_y_mm.total_cmp(&b.baseline_y_mm));
     lines
-}
-
-/// Shift all page objects whose vertical center lies at or below `split_y_mm` by `delta_mm`.
-/// Reversible via the page's `UndoStack`. Returns the number of shifted objects.
-pub fn insert_vertical_space(page: &mut Page, split_y_mm: f32, delta_mm: f32) -> usize {
-    insert_vertical_space_filtered(page, split_y_mm, delta_mm, &[], None)
 }
 
 /// Layer-aware vertical space insertion: skips objects on locked layers and (when
@@ -406,20 +400,6 @@ pub fn stroke_audio_target(
     })
 }
 
-/// Return stroke indices associated with `clip_id` that were written at or before `playback_ms`.
-pub fn strokes_at_playback_ms(strokes: &[Stroke], clip_id: Uuid, playback_ms: u64) -> Vec<usize> {
-    strokes
-        .iter()
-        .enumerate()
-        .filter(|(_, s)| {
-            s.audio_clip_id == Some(clip_id)
-                && s.audio_offset_ms
-                    .is_some_and(|offset| offset <= playback_ms)
-        })
-        .map(|(idx, _)| idx)
-        .collect()
-}
-
 /// Compute normalized reveal fraction `0.0..=1.0` for a stroke during synchronized replay.
 pub fn replay_progress_at_ms(stroke: &Stroke, clip_id: Uuid, playback_ms: u64) -> f32 {
     if stroke.audio_clip_id != Some(clip_id) {
@@ -461,7 +441,7 @@ pub fn segment_line_into_words(strokes: &[Stroke], line: &InkLine) -> Vec<InkWor
     if sorted.is_empty() {
         return Vec::new();
     }
-    sorted.sort_by(|&a, &b| strokes[a].aabb.min_x.total_cmp(&strokes[b].aabb.min_x));
+    sorted.sort_unstable_by(|&a, &b| strokes[a].aabb.min_x.total_cmp(&strokes[b].aabb.min_x));
 
     let est_h = estimate_handwriting_height_mm(strokes);
     let word_gap_mm = (est_h * 0.58).clamp(2.4, 14.0);
@@ -589,6 +569,7 @@ pub fn beautify_strokes(strokes: &mut [Stroke], strength: f32) -> usize {
 }
 
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod tests {
     use super::*;
     use crate::model::document::{PaperSize, PaperTemplate, PaperTheme};
@@ -647,7 +628,7 @@ mod tests {
     }
 
     #[test]
-    fn detects_lines_inserts_vertical_space_and_straightens_baseline() {
+    fn detects_lines_and_straightens_baseline() {
         let mut page = Page::new(PaperSize::A4, PaperTemplate::RuledNarrow, PaperTheme::White);
         page.strokes.push(make_letter(10.0, 16.0, 18.0, 6.0));
         page.strokes.push(make_letter(34.0, 19.5, 18.0, 6.0)); // slanted line 1
@@ -656,11 +637,6 @@ mod tests {
         let lines = detect_ink_lines(&page.strokes);
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0].stroke_indices.len(), 2);
-
-        let moved = insert_vertical_space(&mut page, 35.0, 15.0);
-        assert_eq!(moved, 1);
-        assert!((page.strokes[2].samples[0].y - 61.0).abs() < 1e-3);
-        assert!((page.strokes[0].samples[0].y - 16.0).abs() < 1e-3);
 
         assert!(straighten_line_baseline(&mut page.strokes, &[0, 1]));
         let diff = (page.strokes[0].aabb.max_y - page.strokes[1].aabb.max_y).abs();
@@ -742,8 +718,6 @@ mod tests {
             stroke_audio_target(&strokes, (15.0, 10.0), 3.0),
             Some((clip, 5000))
         );
-        assert!(strokes_at_playback_ms(&strokes, clip, 4999).is_empty());
-        assert_eq!(strokes_at_playback_ms(&strokes, clip, 5050), vec![0]);
         assert!((replay_progress_at_ms(&strokes[0], clip, 5100) - 0.5).abs() < 1e-3);
 
         scale_strokes_about(&mut strokes, &[0], (10.0, 10.0), 2.0, 2.0);
@@ -791,4 +765,96 @@ mod tests {
             }
         }
     }
+}
+
+/// Reflow selected handwritten strokes to a target column width (`target_width_mm`) and straighten
+/// crooked baselines while preserving every stroke as native editable vector ink.
+pub fn reflow_handwriting_selection(
+    page: &mut Page,
+    stroke_ids: &[Uuid],
+    target_width_mm: f32,
+) -> usize {
+    if stroke_ids.is_empty() || page.strokes.is_empty() {
+        return 0;
+    }
+    let id_set: HashSet<Uuid> = stroke_ids.iter().copied().collect();
+    let mut sel_indices: Vec<usize> = page
+        .strokes
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| id_set.contains(&s.id) && s.aabb.is_valid())
+        .map(|(i, _)| i)
+        .collect();
+    if sel_indices.is_empty() {
+        return 0;
+    }
+
+    // Origin top-left of the selection block
+    let mut origin_x = f32::INFINITY;
+    let mut origin_y = f32::INFINITY;
+    let mut heights = Vec::with_capacity(sel_indices.len());
+    for &idx in &sel_indices {
+        let a = &page.strokes[idx].aabb;
+        origin_x = origin_x.min(a.min_x);
+        origin_y = origin_y.min(a.min_y);
+        heights.push(a.height().max(2.0));
+    }
+    heights.sort_unstable_by(f32::total_cmp);
+    let line_h = (heights[heights.len() / 2] * 1.45).clamp(6.0, 22.0);
+    let word_gap = (line_h * 0.45).clamp(2.5, 9.0);
+    let col_w = target_width_mm.max(30.0);
+
+    // Sort strokes in reading order (row bucket then left-to-right) and cluster into words.
+    sel_indices.sort_unstable_by(|&a, &b| {
+        let aa = &page.strokes[a].aabb;
+        let bb = &page.strokes[b].aabb;
+        let ra = ((aa.min_y - origin_y) / line_h).floor() as i32;
+        let rb = ((bb.min_y - origin_y) / line_h).floor() as i32;
+        ra.cmp(&rb).then_with(|| aa.min_x.total_cmp(&bb.min_x))
+    });
+
+    let mut words: Vec<(Aabb, Vec<usize>)> = Vec::new();
+    for idx in sel_indices {
+        let a = page.strokes[idx].aabb;
+        let join = words.last().is_some_and(|(wb, _)| {
+            let same_row = (a.center().1 - wb.center().1).abs() < line_h * 0.65;
+            let close_x = a.min_x - wb.max_x < word_gap * 0.72;
+            same_row && close_x
+        });
+        if join && let Some((wb, list)) = words.last_mut() {
+            *wb = wb.union(&a);
+            list.push(idx);
+        } else {
+            words.push((a, vec![idx]));
+        }
+    }
+
+    // Lay out word clusters left-to-right, wrapping cleanly at `col_w` onto straight horizontal lines.
+    let mut cur_x = origin_x;
+    let mut cur_y = origin_y;
+    let mut moved = 0usize;
+    for (wb, list) in words {
+        let ww = wb.width().max(1.0);
+        if cur_x > origin_x + 0.5 && cur_x + ww > origin_x + col_w {
+            cur_x = origin_x;
+            cur_y += line_h * 1.15;
+        }
+        let dx = cur_x - wb.min_x;
+        let dy = (cur_y + line_h * 0.85) - wb.max_y;
+        for idx in list {
+            let s = &mut page.strokes[idx];
+            let samples = Arc::make_mut(&mut s.samples);
+            for pt in samples.iter_mut() {
+                pt.x += dx;
+                pt.y += dy;
+            }
+            s.recompute_aabb();
+            moved += 1;
+        }
+        cur_x += ww + word_gap;
+    }
+    if moved > 0 {
+        page.bump_ink();
+    }
+    moved
 }

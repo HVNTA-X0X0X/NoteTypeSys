@@ -23,6 +23,15 @@ pub struct CustomPaperTemplate {
     pub margin_left_mm: f32,
 }
 
+impl CustomPaperTemplate {
+    pub fn theme(&self) -> PaperTheme {
+        PaperTheme::Custom {
+            background: self.bg_color,
+            foreground: self.line_color,
+        }
+    }
+}
+
 impl Default for CustomPaperTemplate {
     fn default() -> Self {
         Self {
@@ -101,11 +110,8 @@ impl CustomTemplateStore {
     pub fn apply_to_page(tpl: &CustomPaperTemplate, page: &mut Page) {
         page.width_mm = tpl.width_mm.clamp(40.0, 1200.0);
         page.height_mm = tpl.height_mm.clamp(40.0, 1800.0);
-        page.template = tpl.base_template;
-        page.theme = PaperTheme::Custom {
-            background: tpl.bg_color,
-            foreground: tpl.line_color,
-        };
+        page.set_template(tpl.base_template);
+        page.theme = tpl.theme();
         page.bump_dirty();
     }
 

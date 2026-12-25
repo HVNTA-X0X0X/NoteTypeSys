@@ -6,7 +6,7 @@
 //! NoteTypeSys vector `Stroke`s, `VectorShape`s, `TextBox`es, and searchable `RecognizedInkSpan`s.
 //! 100% offline and GUI-independent (`notesys-core` compatible).
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap as HashMap;
 use uuid::Uuid;
 
 use crate::model::document::{CoverStyle, Notebook, Page, PaperSize, PaperTemplate, PaperTheme};
@@ -923,7 +923,7 @@ fn render_draw_block(
 ) -> f32 {
     let mut box_w = max_w.min(120.0);
     let mut box_h = 62.0f32;
-    let mut nodes: HashMap<String, (f32, f32, String)> = HashMap::new();
+    let mut nodes: HashMap<String, (f32, f32, String)> = HashMap::default();
     let mut wires: Vec<Vec<String>> = Vec::new();
     let mut labels: Vec<(String, String)> = Vec::new();
 
@@ -998,16 +998,16 @@ fn render_draw_block(
                 .collect();
             if nums.len() >= 2 {
                 return Some((
-                    origin_x + nums[0].clamp(2.0, box_w - 2.0),
-                    origin_y + nums[1].clamp(2.0, box_h - 2.0),
+                    origin_x + nums[0].clamp(2.0, (box_w - 2.0).max(2.0)),
+                    origin_y + nums[1].clamp(2.0, (box_h - 2.0).max(2.0)),
                 ));
             }
         }
         let base_id = token.split('.').next().unwrap_or(token);
         nodes.get(base_id).map(|(x, y, _)| {
             (
-                origin_x + x.clamp(4.0, box_w - 4.0),
-                origin_y + y.clamp(4.0, box_h - 4.0),
+                origin_x + x.clamp(4.0, (box_w - 4.0).max(4.0)),
+                origin_y + y.clamp(4.0, (box_h - 4.0).max(4.0)),
             )
         })
     };
@@ -1039,10 +1039,10 @@ fn render_draw_block(
     }
 
     let mut node_list: Vec<(&String, &(f32, f32, String))> = nodes.iter().collect();
-    node_list.sort_by_key(|(k, _)| *k);
+    node_list.sort_unstable_by_key(|(k, _)| *k);
     for (id, (nx, ny, kind)) in node_list {
-        let cx = origin_x + nx.clamp(8.0, box_w - 8.0);
-        let cy = origin_y + ny.clamp(6.0, box_h - 6.0);
+        let cx = origin_x + nx.clamp(8.0, (box_w - 8.0).max(8.0));
+        let cy = origin_y + ny.clamp(6.0, (box_h - 6.0).max(6.0));
         let shape_kind = if matches!(kind.as_str(), "ammeter" | "voltmeter" | "circle" | "node") {
             ShapeKind::Ellipse
         } else {

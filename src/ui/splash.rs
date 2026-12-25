@@ -156,7 +156,7 @@ pub fn show(ctx: &egui::Context, app: &NoteSysApp) {
     } else {
         1.0 - smooth((t - solid_until) / fade_len)
     };
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let card = if reduced && !fade_style {
         screen
     } else {
@@ -175,9 +175,9 @@ pub fn show(ctx: &egui::Context, app: &NoteSysApp) {
     };
     let card_alpha = if reduced { 1.0 } else { appear } * fade;
     let titlebar_target = ctx
-        .data(|d| d.get_temp::<Rect>(egui::Id::new("titlebar_emblem_rect")))
+        .data(|d| d.get_temp::<Rect>(egui::Id::unique("titlebar_emblem_rect")))
         .unwrap_or_else(|| super::chrome::library_emblem_rect(screen));
-    egui::Area::new(egui::Id::new("splash"))
+    egui::Area::new(egui::Id::unique("splash"))
         .order(egui::Order::Tooltip)
         .fixed_pos(screen.min)
         .show(ctx, |ui| {
@@ -193,12 +193,7 @@ pub fn show(ctx: &egui::Context, app: &NoteSysApp) {
                         offset: [0, 12],
                         blur: 48,
                         spread: 0,
-                        color: Color32::from_rgba_unmultiplied(
-                            pal.accent.r() / 3,
-                            pal.accent.g() / 3,
-                            pal.accent.b() / 3,
-                            (110.0 * lift * card_alpha) as u8,
-                        ),
+                        color: super::surfaces::SHADOW.gamma_multiply(lift * card_alpha),
                     }
                     .as_shape(card, radius),
                 );
@@ -236,7 +231,7 @@ pub fn show(ctx: &egui::Context, app: &NoteSysApp) {
             let icon_alpha = appear * if t < solid_until { 1.0 } else { fade };
             ui.scope(|ui| {
                 ui.set_opacity(icon_alpha.clamp(0.0, 1.0));
-                crate::brand::paint_emblem(ui.painter(), emblem);
+                crate::brand::paint_emblem(ui.painter(), emblem, crate::ui::theme::accent_color());
             });
 
             // Name, tagline, version, and progress bar: always fade out smoothly with the background.

@@ -12,6 +12,7 @@
 //! 4. [`Report`]: what was converted, which folders were kept, how many assets, every warning.
 
 pub mod goodnotes;
+pub mod onenote;
 pub mod proto;
 
 use std::collections::{BTreeSet, HashSet};
@@ -34,6 +35,7 @@ pub enum SourceKind {
     Csv,
     Inkside,
     Xopp,
+    OneNote,
     OfficeOrText,
 }
 
@@ -162,7 +164,7 @@ fn add_item(p: &Path, folders: Vec<String>, out: &mut Scan, depth: usize) {
             kind: SourceKind::Inkside,
             display,
         }),
-        "xopp" => out.jobs.push(Job {
+        "xopp" | "xoj" => out.jobs.push(Job {
             src: p.to_path_buf(),
             folders,
             kind: SourceKind::Xopp,
@@ -178,6 +180,14 @@ fn add_item(p: &Path, folders: Vec<String>, out: &mut Scan, depth: usize) {
                 src: p.to_path_buf(),
                 folders,
                 kind,
+                display,
+            });
+        }
+        "one" | "onepkg" => {
+            out.jobs.push(Job {
+                src: p.to_path_buf(),
+                folders,
+                kind: SourceKind::OneNote,
                 display,
             });
         }
@@ -250,9 +260,13 @@ fn unpack(zip_path: &Path) -> Result<tempfile::TempDir, String> {
         if let Some(parent) = target.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
-        let mut out = fs::File::create(&target).map_err(|e| e.to_string())?;
+        let mut out = std::io::BufWriter::with_capacity(
+            64 * 1024,
+            fs::File::create(&target).map_err(|e| e.to_string())?,
+        );
         let written = std::io::copy(&mut std::io::Read::take(&mut f, remaining + 1), &mut out)
             .map_err(|e| e.to_string())?;
+        std::io::Write::flush(&mut out).map_err(|e| e.to_string())?;
         if written > remaining {
             let _ = fs::remove_file(&target);
             return Err("it unpacks to more than 8 GiB".into());
@@ -287,20 +301,26 @@ pub fn convert(job: &Job) -> Result<Converted, String> {
             let c = goodnotes::convert(&job.src, &job.title())?;
             (c.notebook, c.assets, c.warnings)
         }
+        SourceKind::OneNote => {
+            let c = onenote::convert(&job.src, &job.title())?;
+            (c.notebook, c.assets, c.warnings)
+        }
         SourceKind::Pdf => {
             let (mut nb, assets) =
                 crate::engine::pdf_io::import_pdf_file(&job.src, None, "Personal".into())?;
             nb.title = job.title();
             (nb, assets, vec![])
         }
-        SourceKind::Inkside
-        | SourceKind::Xopp
-        | SourceKind::Markdown
-        | SourceKind::Csv
-        | SourceKind::OfficeOrText => {
+        SourceKind::Inkside | SourceKind::Markdown | SourceKind::Csv | SourceKind::OfficeOrText => {
             let (nb, assets) =
                 crate::engine::formats::import_any_document(&job.src, None, "Personal")?;
             (nb, assets, Vec::new())
+        }
+        SourceKind::Xopp => {
+            let (nb, assets, missing) =
+                crate::engine::xopp::import_xopp_file(&job.src, &job.title())?;
+            let warnings = missing.iter().map(|m| format!("Could not find {m}"));
+            (nb, assets, warnings.collect())
         }
         SourceKind::NoteTypeSys => {
             let (nb, assets) = crate::model::archive::decode_notesysnote(
@@ -335,6 +355,7 @@ pub fn convert(job: &Job) -> Result<Converted, String> {
 #[derive(Debug, Clone)]
 pub struct Written {
     pub id: Uuid,
+    #[cfg(test)]
     pub title: String,
     pub folders: Vec<String>,
     pub file: PathBuf,
@@ -393,8 +414,9 @@ fn write_note_resolved(
     }
     Ok(Written {
         id: c.notebook.id,
+        #[cfg(test)]
+        title: title.clone(),
         out_name: format!("{title}.notesysnote"),
-        title,
         folders,
         file,
         size: bytes.len() as u64,
@@ -402,18 +424,6 @@ fn write_note_resolved(
         warnings: c.warnings,
         asset_count: c.asset_count,
     })
-}
-
-/// Step 3: encode and write one converted note into `dir`, atomically. `taken` says whether a title
-/// is already used in the target folder. The original is copied to `originals` when given.
-pub fn write_note(
-    c: Converted,
-    dir: &Path,
-    originals: Option<&Path>,
-    taken: &dyn Fn(&[String], &str) -> bool,
-) -> Result<Written, String> {
-    let title = unique_title(&c.notebook.title, &|t| taken(&c.job.folders, t));
-    write_note_resolved(c, title, dir, originals)
 }
 
 /// Step 4: the summary.
@@ -474,6 +484,7 @@ pub fn run(
     dir: &Path,
     originals: Option<&Path>,
     existing: &HashSet<(Vec<String>, String)>,
+    progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Report {
     let mut report = Report {
         skipped: scan.skipped.clone(),
@@ -483,14 +494,33 @@ pub fn run(
         return report;
     }
 
+    // Reading and writing are half the work each, so a file counts once both are done.
+    let steps = std::sync::atomic::AtomicUsize::new(0);
+    let step = || {
+        let n = steps.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        progress(n / 2, scan.jobs.len());
+    };
+    progress(0, scan.jobs.len());
+
     // Stage 1: decode independent source files in parallel.
     let decoded: Vec<(&Job, Result<Converted, String>)> = if scan.jobs.len() > 1 {
         scan.jobs
             .par_iter()
-            .map(|job| (job, convert(job)))
+            .map(|job| {
+                let done = (job, convert(job));
+                step();
+                done
+            })
             .collect()
     } else {
-        scan.jobs.iter().map(|job| (job, convert(job))).collect()
+        scan.jobs
+            .iter()
+            .map(|job| {
+                let done = (job, convert(job));
+                step();
+                done
+            })
+            .collect()
     };
 
     // Stage 2: deterministically reserve unique titles in input order.
@@ -516,6 +546,7 @@ pub fn run(
             .into_par_iter()
             .map(|(job, item)| {
                 let res = item.and_then(|(c, title)| write_note_resolved(c, title, dir, originals));
+                step();
                 (job, res)
             })
             .collect()
@@ -524,6 +555,7 @@ pub fn run(
             .into_iter()
             .map(|(job, item)| {
                 let res = item.and_then(|(c, title)| write_note_resolved(c, title, dir, originals));
+                step();
                 (job, res)
             })
             .collect()
@@ -683,7 +715,7 @@ mod tests {
             vec!["GoodNotes Export".to_string(), "Physics".to_string()],
             "Lecture 4".to_string(),
         ));
-        let r = run(&s, &out, Some(&originals), &existing);
+        let r = run(&s, &out, Some(&originals), &existing, &|_, _| {});
         assert!(r.failed.is_empty(), "{:?}", r.failed);
         assert_eq!(r.converted.len(), 4);
         // the title already in that folder became "(Migrated 1)"; the same title in another folder did not
@@ -729,7 +761,7 @@ mod tests {
                 .iter()
                 .map(|w| (w.folders.clone(), w.title.clone())),
         );
-        let r2 = run(&s, &out, None, &again);
+        let r2 = run(&s, &out, None, &again, &|_, _| {});
         assert!(
             r2.converted
                 .iter()
@@ -747,7 +779,7 @@ mod tests {
         let n = d.path().join("mine.notesysnote");
         fs::write(&n, encode_notesysnote(&nb, &a).unwrap()).unwrap();
         let s = scan(&[d.path().join("bad.goodnotes"), n]);
-        let r = run(&s, &d.path().join("lib"), None, &HashSet::new());
+        let r = run(&s, &d.path().join("lib"), None, &HashSet::new(), &|_, _| {});
         assert_eq!((r.converted.len(), r.failed.len()), (1, 1));
         assert!(r.failed[0].0 == "bad.goodnotes");
         assert_ne!(r.converted[0].id, nb.id, "a copy, not the same id");

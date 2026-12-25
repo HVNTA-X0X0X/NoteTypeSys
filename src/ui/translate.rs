@@ -135,6 +135,13 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
 
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new("The text is sent to the online service MyMemory to translate it.")
+                    .size(FONT_SUBTITLE)
+                    .color(text_secondary()),
+            );
+
             if app.translate_ui.from != Lang::Auto && app.translate_ui.from == app.translate_ui.to {
                 ui.add_space(4.0);
                 ui.label(

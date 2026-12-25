@@ -335,14 +335,6 @@ pub enum PencilGrade {
 }
 
 impl PencilGrade {
-    pub const ALL: [PencilGrade; 5] = [
-        PencilGrade::Hb,
-        PencilGrade::SixB,
-        PencilGrade::Coloured,
-        PencilGrade::Crayon,
-        PencilGrade::Watercolour,
-    ];
-
     pub const fn label(self) -> &'static str {
         match self {
             Self::Hb => "HB Graphite",
@@ -350,17 +342,6 @@ impl PencilGrade {
             Self::Coloured => "Coloured Pencil",
             Self::Crayon => "Wax Crayon",
             Self::Watercolour => "Watercolour",
-        }
-    }
-
-    #[allow(dead_code)]
-    pub const fn short_label(self) -> &'static str {
-        match self {
-            Self::Hb => "HB",
-            Self::SixB => "6B",
-            Self::Coloured => "Colour",
-            Self::Crayon => "Crayon",
-            Self::Watercolour => "Wash",
         }
     }
 
@@ -1634,6 +1615,17 @@ fn push_stamp(
         flow: (flow * brush.deposit).clamp(0.0, 1.0),
         angle,
     });
+}
+
+#[cfg(test)]
+impl PencilGrade {
+    pub const ALL: [PencilGrade; 5] = [
+        PencilGrade::Hb,
+        PencilGrade::SixB,
+        PencilGrade::Coloured,
+        PencilGrade::Crayon,
+        PencilGrade::Watercolour,
+    ];
 }
 
 #[cfg(test)]

@@ -19,7 +19,6 @@ use egui::Stroke;
 use egui::Ui;
 use egui::Vec2;
 use std::collections::BTreeSet;
-use std::time::Instant;
 
 // ------------------------------------------------------------------------------------------
 // The page + edit logic
@@ -38,14 +37,16 @@ pub(super) fn page(
     let doc_id_pre = app.open_docs[tab_idx].notebook.id;
     let read_mode_pre = ui
         .ctx()
-        .data(|d| d.get_temp::<bool>(egui::Id::new(("text_editor_read_mode", doc_id_pre))))
+        .data(|d| d.get_temp::<bool>(egui::Id::unique(("text_editor_read_mode", doc_id_pre))))
         .unwrap_or(false);
     let ac_pre_active = {
         let ac_opts = crate::engine::autocorrect::global_options();
         ac_opts.enabled
             && ui
                 .ctx()
-                .data(|d| d.get_temp::<bool>(egui::Id::new(("text_editor_ac_bar_vis", doc_id_pre))))
+                .data(|d| {
+                    d.get_temp::<bool>(egui::Id::unique(("text_editor_ac_bar_vis", doc_id_pre)))
+                })
                 .unwrap_or(false)
     };
     let status_h =
@@ -182,14 +183,6 @@ pub(super) fn page(
                     }
                     continue;
                 }
-                Act::SelectAll => {
-                    if let Some(DocBlock::Paragraph { text, .. }) =
-                        doc.notebook.word_data.blocks.get(s.wc.active_block_idx)
-                    {
-                        s.wc.active_sel = (0, char_len(text));
-                    }
-                    continue;
-                }
                 Act::Align(v) => {
                     doc.notebook.flow_meta.align = *v;
                     if let Some(DocBlock::Paragraph { props, .. }) =
@@ -210,8 +203,21 @@ pub(super) fn page(
                     touched = true;
                     continue;
                 }
+                Act::DefaultFont(v) => {
+                    doc.notebook.flow_meta.default_font = *v;
+                    touched = true;
+                    continue;
+                }
+                Act::DefaultSize(v) => {
+                    doc.notebook.flow_meta.default_size_pt = *v;
+                    touched = true;
+                    continue;
+                }
                 Act::Summarize(_)
                 | Act::Cards
+                | Act::ReadAloud
+                | Act::Podcast
+                | Act::NewWindow
                 | Act::Dictate
                 | Act::Save
                 | Act::TranslateDoc
@@ -274,24 +280,49 @@ pub(super) fn page(
                     app.overlays_ui.page_setup_open = true;
                     continue;
                 } else if t == "\u{1}replace_all" {
+                    if s.find.is_empty() {
+                        continue;
+                    }
                     let opts = FindOpts {
                         match_case: s.match_case,
                         whole_word: s.whole_word,
                         regex: s.use_regex,
                     };
                     let mut total_rep = 0usize;
+                    let mut touched_paras = 0usize;
+                    let mut err_msg: Option<String> = None;
                     for blk in &mut doc.notebook.word_data.blocks {
                         if let DocBlock::Paragraph { text, runs, .. } = blk {
                             let mut pa = decode_runs(runs, char_len(text));
-                            if let Ok(n) = replace_matches(text, &mut pa, &s.find, &s.replace, opts)
-                            {
-                                total_rep += n;
-                                *runs = encode_runs(&pa);
+                            match replace_matches(text, &mut pa, &s.find, &s.replace, opts) {
+                                Ok(n) if n > 0 => {
+                                    total_rep += n;
+                                    touched_paras += 1;
+                                    *runs = encode_runs(&pa);
+                                }
+                                Ok(_) => {}
+                                Err(e) => {
+                                    err_msg = Some(e);
+                                    break;
+                                }
                             }
                         }
                     }
-                    app.toast_ui.current =
-                        Some((format!("Replaced {total_rep} occurrences"), Instant::now()));
+                    let msg = if let Some(e) = err_msg {
+                        format!("Replace failed: {e}")
+                    } else if total_rep == 0 {
+                        format!("No matches found for \"{}\"", s.find)
+                    } else {
+                        let p_lbl = if touched_paras == 1 {
+                            "paragraph"
+                        } else {
+                            "paragraphs"
+                        };
+                        format!(
+                            "Replaced {total_rep} occurrences across {touched_paras} {p_lbl} (Ctrl+Z to undo)"
+                        )
+                    };
+                    app.toast_ui.say(msg, None);
                     if total_rep > 0 {
                         s.wc.push_block_undo(&before_blocks);
                         touched = true;
@@ -300,40 +331,29 @@ pub(super) fn page(
                 } else if t == "\u{1}toc" {
                     let toc = toc_text(&outline(&doc.notebook.flow_text, &s.attrs));
                     if toc.is_empty() {
-                        app.toast_ui.current = Some((
-                            "Add headings (Heading 1-3) first, then insert the Table of Contents"
-                                .into(),
-                            Instant::now(),
-                        ));
+                        app.toast_ui.say(
+                            "Add headings (Heading 1-3) first, then insert the Table of Contents",
+                            None,
+                        );
                     } else {
                         s.wc.push_block_undo(&before_blocks);
-                        let id = doc.notebook.word_data.alloc_id();
-                        s.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
+                        s.wc.active_block_idx = doc.notebook.word_data.upsert_listing(
                             s.wc.active_block_idx,
-                            DocBlock::Paragraph {
-                                id,
-                                text: format!("Table of Contents\n{toc}"),
-                                runs: Vec::new(),
-                                props: crate::engine::wordcraft::ParaProps::default(),
-                            },
+                            format!("Table of Contents\n{toc}").trim_end(),
                         );
                         touched = true;
                     }
                     continue;
                 } else if t == "\u{1}tof" {
                     s.wc.push_block_undo(&before_blocks);
-                    let id = doc.notebook.word_data.alloc_id();
-                    let body =
-                        crate::engine::wordcraft::table_of_figures_text(&doc.notebook.flow_text);
-                    s.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
-                        s.wc.active_block_idx,
-                        DocBlock::Paragraph {
-                            id,
-                            text: body.trim().to_owned(),
-                            runs: Vec::new(),
-                            props: Default::default(),
-                        },
+                    let body = listing_body(
+                        &doc.notebook,
+                        crate::engine::wordcraft::table_of_figures_text,
                     );
+                    s.wc.active_block_idx = doc
+                        .notebook
+                        .word_data
+                        .upsert_listing(s.wc.active_block_idx, body.trim());
                     touched = true;
                     continue;
                 } else if t == "\u{1}replace_one" {
@@ -364,40 +384,39 @@ pub(super) fn page(
                     continue;
                 } else if t == "\u{1}toa" {
                     s.wc.push_block_undo(&before_blocks);
-                    let id = doc.notebook.word_data.alloc_id();
-                    let body = crate::engine::wordcraft::generate_table_of_authorities(
-                        &doc.notebook.flow_text,
+                    let body = listing_body(
+                        &doc.notebook,
+                        crate::engine::wordcraft::generate_table_of_authorities,
                     );
-                    s.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
-                        s.wc.active_block_idx,
-                        DocBlock::Paragraph {
-                            id,
-                            text: body.trim().to_owned(),
-                            runs: Vec::new(),
-                            props: Default::default(),
-                        },
-                    );
+                    s.wc.active_block_idx = doc
+                        .notebook
+                        .word_data
+                        .upsert_listing(s.wc.active_block_idx, body.trim());
                     touched = true;
                     continue;
                 } else if t == "\u{1}index" {
                     s.wc.push_block_undo(&before_blocks);
-                    let id = doc.notebook.word_data.alloc_id();
                     let body =
-                        crate::engine::wordcraft::generate_index_text(&doc.notebook.flow_text);
-                    s.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
-                        s.wc.active_block_idx,
-                        DocBlock::Paragraph {
-                            id,
-                            text: body.trim().to_owned(),
-                            runs: Vec::new(),
-                            props: Default::default(),
-                        },
-                    );
+                        listing_body(&doc.notebook, crate::engine::wordcraft::generate_index_text);
+                    s.wc.active_block_idx = doc
+                        .notebook
+                        .word_data
+                        .upsert_listing(s.wc.active_block_idx, body.trim());
                     touched = true;
                     continue;
-                } else if t == "\u{1}footnote" {
+                } else if t == "\u{1}footnote" || t == "\u{1}endnote" {
                     s.wc.push_block_undo(&before_blocks);
-                    let n = next_footnote_number(&doc.notebook.flow_text);
+                    let (n, note) = if t == "\u{1}footnote" {
+                        let n = next_footnote_number(&doc.notebook.flow_text);
+                        (n.to_string(), "Footnote text")
+                    } else {
+                        // Endnotes carry roman numerals, as in Word.
+                        let flow = &doc.notebook.flow_text;
+                        let label = (1..)
+                            .map(roman_lower)
+                            .find(|r| !flow.contains(&format!("[^{r}]")));
+                        (label.unwrap_or_default(), "Endnote text")
+                    };
                     if let Some(DocBlock::Paragraph { text, runs, .. }) =
                         doc.notebook.word_data.blocks.get_mut(s.wc.active_block_idx)
                     {
@@ -416,7 +435,7 @@ pub(super) fn page(
                     let id = doc.notebook.word_data.alloc_id();
                     doc.notebook.word_data.blocks.push(DocBlock::Paragraph {
                         id,
-                        text: format!("[^{n}]: Footnote text"),
+                        text: format!("[^{n}]: {note}"),
                         runs: Vec::new(),
                         props: Default::default(),
                     });
@@ -758,7 +777,7 @@ pub(super) fn page(
         let sd = if i.smooth_scroll_delta != Vec2::ZERO {
             i.smooth_scroll_delta.y
         } else {
-            i.raw_scroll_delta.y
+            0.0
         };
         let ctrl = i.modifiers.ctrl || i.modifiers.command;
         (
@@ -776,16 +795,16 @@ pub(super) fn page(
         let factor = if zd != 1.0 {
             zd
         } else {
-            (1.0 + wheel_y * 0.0025).clamp(0.85, 1.18)
+            (1.0_f32 + wheel_y * 0.0025_f32).clamp(0.85_f32, 1.18_f32)
         };
         s.zoom = (s.zoom * factor).clamp(0.5, 2.0);
-        ui.ctx().request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 
     let meta = app.open_docs[tab_idx].notebook.flow_meta;
     let (paper, ink) = paper_colors(meta.paper);
     let z = s.zoom;
-    let scroll_id = egui::Id::new(("text_editor_scroll", app.open_docs[tab_idx].notebook.id));
+    let scroll_id = egui::Id::unique(("text_editor_scroll", app.open_docs[tab_idx].notebook.id));
     let scroll_prog_id = scroll_id.with("progress");
     let scroll_top_req_id = scroll_id.with("scroll_top");
     let prev_prog = ui
@@ -801,9 +820,11 @@ pub(super) fn page(
     let show_drawer = s.wc.drawer != crate::engine::wordcraft::WordDrawer::None
         && !s.wc.focus_mode
         && ui.available_width() > 740.0;
+    // Pane widths with their frames and gaps, so the right pane is never pushed off the window.
+    let gap = 8.0 + 2.0 * ui.spacing().item_spacing.x;
     let center_w = (ui.available_width()
-        - if show_nav { 232.0 } else { 0.0 }
-        - if show_drawer { 288.0 } else { 0.0 })
+        - if show_nav { 242.0 + gap } else { 0.0 }
+        - if show_drawer { 302.0 + gap } else { 0.0 })
     .max(300.0);
     let mut drawer_insert: Option<String> = None;
     let mut drawer_replace_doc: Option<String> = None;
@@ -815,16 +836,19 @@ pub(super) fn page(
     let scroll_out = ui
         .horizontal_top(|ui| {
             if show_nav {
-                crate::ui::wordcraft_panels::show_nav_pane(
-                    ui,
-                    &app.open_docs[tab_idx].notebook.flow_text,
-                    &s.attrs,
-                    &app.open_docs[tab_idx].notebook.word_data,
-                    avail_h,
-                    &mut nav_block,
-                    &mut nav_jump,
-                    &mut close_nav,
-                );
+                // The panes are columns: without this their rows would run on sideways.
+                ui.vertical(|ui| {
+                    crate::ui::wordcraft_panels::show_nav_pane(
+                        ui,
+                        &app.open_docs[tab_idx].notebook.flow_text,
+                        &s.attrs,
+                        &app.open_docs[tab_idx].notebook.word_data,
+                        avail_h,
+                        &mut nav_block,
+                        &mut nav_jump,
+                        &mut close_nav,
+                    )
+                });
                 ui.add_space(8.0);
             }
 
@@ -833,220 +857,212 @@ pub(super) fn page(
                     Vec2::new(center_w, (avail_h - 6.0).max(120.0)),
                     egui::Layout::top_down(Align::Center),
                     |ui| {
-                        ScrollArea::vertical()
+                        let area = ScrollArea::vertical()
                             .id_salt(scroll_id)
-                            .max_height((avail_h - 6.0).max(120.0))
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                if ui
-                                    .ctx()
-                                    .data(|d| d.get_temp::<bool>(scroll_top_req_id))
-                                    .unwrap_or(false)
+                            .auto_shrink([false, false]);
+                        crate::ui::floating::scroll(ui, area, |ui| {
+                            if ui
+                                .ctx()
+                                .data(|d| d.get_temp::<bool>(scroll_top_req_id))
+                                .unwrap_or(false)
+                            {
+                                ui.ctx()
+                                    .data_mut(|d| d.insert_temp(scroll_top_req_id, false));
+                                ui.scroll_to_rect(
+                                    egui::Rect::from_min_size(ui.min_rect().min, Vec2::splat(1.0)),
+                                    Some(Align::TOP),
+                                );
+                            }
+                            ui.vertical_centered(|ui| {
+                                let setup = app.open_docs[tab_idx].notebook.page_setup.clone();
+                                let (paper_w_mm, paper_h_mm) = setup.paper_mm();
+                                let mm_px = 96.0 / 25.4 * z;
+                                let web_or_draft = matches!(
+                                    s.wc.view_mode,
+                                    crate::engine::wordcraft::DocViewMode::WebLayout
+                                        | crate::engine::wordcraft::DocViewMode::Draft
+                                );
+                                let page_w = if web_or_draft {
+                                    (ui.available_width() - 24.0).max(320.0)
+                                } else {
+                                    (paper_w_mm * mm_px)
+                                        .min(ui.available_width() - 20.0)
+                                        .max(320.0)
+                                };
+                                let mg = setup.safe_margins_mm();
+                                let m_of =
+                                    |mm: f32| ((mm * mm_px) as i32).clamp(12, i8::MAX as i32) as i8;
+                                let (m_top, m_right, m_bottom, m_left) = if web_or_draft {
+                                    (20i8, 24i8, 20i8, 24i8)
+                                } else {
+                                    (m_of(mg[0]), m_of(mg[1]), m_of(mg[2]), m_of(mg[3]))
+                                };
+                                let doc_id_cur = app.open_docs[tab_idx].notebook.id;
+                                if s.wc.show_ruler
+                                    && !s.wc.focus_mode
+                                    && !web_or_draft
+                                    && s.wc.view_mode
+                                        != crate::engine::wordcraft::DocViewMode::Outline
                                 {
-                                    ui.ctx()
-                                        .data_mut(|d| d.insert_temp(scroll_top_req_id, false));
-                                    ui.scroll_to_rect(
-                                        egui::Rect::from_min_size(
-                                            ui.min_rect().min,
-                                            Vec2::splat(1.0),
-                                        ),
-                                        Some(Align::TOP),
-                                    );
-                                }
-                                ui.vertical_centered(|ui| {
-                                    let setup = app.open_docs[tab_idx].notebook.page_setup.clone();
-                                    let (paper_w_mm, paper_h_mm) = setup.paper_mm();
-                                    let mm_px = 96.0 / 25.4 * z;
-                                    let web_or_draft = matches!(
-                                        s.wc.view_mode,
-                                        crate::engine::wordcraft::DocViewMode::WebLayout
-                                            | crate::engine::wordcraft::DocViewMode::Draft
-                                    );
-                                    let page_w = if web_or_draft {
-                                        (ui.available_width() - 24.0).max(320.0)
-                                    } else {
-                                        (paper_w_mm * mm_px)
-                                            .min(ui.available_width() - 20.0)
-                                            .max(320.0)
-                                    };
-                                    let mg = setup.safe_margins_mm();
-                                    let m_of = |mm: f32| {
-                                        ((mm * mm_px) as i32).clamp(12, i8::MAX as i32) as i8
-                                    };
-                                    let (m_top, m_right, m_bottom, m_left) = if web_or_draft {
-                                        (20i8, 24i8, 20i8, 24i8)
-                                    } else {
-                                        (m_of(mg[0]), m_of(mg[1]), m_of(mg[2]), m_of(mg[3]))
-                                    };
-                                    let doc_id_cur = app.open_docs[tab_idx].notebook.id;
-                                    if s.wc.show_ruler
-                                        && !s.wc.focus_mode
-                                        && !web_or_draft
-                                        && s.wc.view_mode
-                                            != crate::engine::wordcraft::DocViewMode::Outline
+                                    let doc_r = &mut app.open_docs[tab_idx];
+                                    let active_pp = match doc_r
+                                        .notebook
+                                        .word_data
+                                        .blocks
+                                        .get_mut(s.wc.active_block_idx)
                                     {
-                                        let doc_r = &mut app.open_docs[tab_idx];
-                                        let active_pp = match doc_r
-                                            .notebook
-                                            .word_data
-                                            .blocks
-                                            .get_mut(s.wc.active_block_idx)
-                                        {
-                                            Some(
-                                                crate::engine::wordcraft::DocBlock::Paragraph {
-                                                    props,
-                                                    ..
-                                                },
-                                            ) => Some(props),
-                                            _ => None,
-                                        };
-                                        if crate::ui::wordcraft_panels::paint_ruler(
-                                            ui,
-                                            page_w,
-                                            &mut doc_r.notebook.page_setup,
-                                            active_pp,
-                                            m_left as f32,
-                                            m_right as f32,
-                                            paper_w_mm,
-                                        ) {
-                                            doc_r.dirty = true;
-                                        }
-                                        ui.add_space(4.0);
-                                    }
-                                    if s.wc.split_pane && !s.wc.focus_mode {
-                                        Frame::new()
-                                            .fill(fill_soft())
-                                            .corner_radius(CornerRadius::same(8))
-                                            .inner_margin(Margin::same(12))
-                                            .stroke(Stroke::new(1.0_f32, border_subtle()))
-                                            .show(ui, |ui| {
-                                                ui.set_width((page_w - 24.0).max(240.0));
-                                                ui.horizontal(|ui| {
-                                                    crate::ui::widgets::all_caps_label(
-                                                        ui,
-                                                        "SPLIT REFERENCE PANE",
-                                                        10.0,
-                                                        text_muted(),
-                                                    );
-                                                    ui.with_layout(
-                                                        egui::Layout::right_to_left(Align::Center),
-                                                        |ui| {
-                                                            if crate::ui::widgets::tool_chip(
-                                                                ui,
-                                                                "Close Split",
-                                                                false,
-                                                            )
-                                                            .clicked()
-                                                            {
-                                                                s.wc.split_pane = false;
-                                                            }
-                                                        },
-                                                    );
-                                                });
-                                                ScrollArea::vertical()
-                                                    .id_salt(("wc_split_ref", doc_id_cur))
-                                                    .max_height(136.0)
-                                                    .show(ui, |ui| {
-                                                        ui.label(
-                                                            RichText::new(
-                                                                &app.open_docs[tab_idx]
-                                                                    .notebook
-                                                                    .flow_text,
-                                                            )
-                                                            .size(12.0)
-                                                            .color(text_secondary()),
-                                                        );
-                                                    });
-                                            });
-                                        ui.add_space(8.0);
-                                    }
-                                    let is_outline_mode = s.wc.view_mode
-                                        == crate::engine::wordcraft::DocViewMode::Outline;
-                                    let setup_live =
-                                        app.open_docs[tab_idx].notebook.page_setup.clone();
-                                    let doc = &mut app.open_docs[tab_idx];
-                                    doc.notebook.word_data.ensure_blocks_with_attrs(
-                                        &doc.notebook.flow_text,
-                                        &doc.notebook.flow_attrs,
-                                    );
-                                    let blk_dirty = if is_outline_mode {
-                                        est_total_pages = 1;
-                                        crate::ui::wordcraft_panels::show_outline_view(
-                                            ui,
-                                            &mut doc.notebook.word_data,
-                                            &mut s.wc,
-                                        )
-                                    } else {
-                                        let find_q = if s.find_open { s.find.as_str() } else { "" };
-                                        let (d, pages_n) =
-                                            crate::ui::wordcraft_panels::show_block_flow_document(
-                                                ui,
-                                                doc_id_cur,
-                                                &doc.notebook.title,
-                                                &app.font_book,
-                                                &meta,
-                                                &setup_live,
-                                                &mut doc.notebook.word_data,
-                                                &mut doc.assets,
-                                                &mut s.wc,
-                                                find_q,
-                                                s.match_case,
-                                                paper,
-                                                ink,
-                                                page_w,
-                                                paper_h_mm * mm_px,
-                                                (m_top, m_right, m_bottom, m_left),
-                                                z,
-                                                web_or_draft,
-                                            );
-                                        est_total_pages = pages_n;
-                                        d
+                                        Some(crate::engine::wordcraft::DocBlock::Paragraph {
+                                            props,
+                                            ..
+                                        }) => Some(props),
+                                        _ => None,
                                     };
-                                    if blk_dirty {
-                                        let (flat, fa) =
-                                            doc.notebook.word_data.flatten_blocks_with_attrs();
-                                        doc.notebook.flow_text = flat;
-                                        s.attrs = fa;
-                                        s.prev_text.clone_from(&doc.notebook.flow_text);
-                                        s.attrs_rev = s.attrs_rev.wrapping_add(1);
-                                        s.attrs_dirty = true;
-                                        s.cached_counts_key = (0, 0);
-                                        s.cached_galley.borrow_mut().take();
-                                        doc.notebook.touch();
-                                        doc.dirty = true;
+                                    if crate::ui::wordcraft_panels::paint_ruler(
+                                        ui,
+                                        page_w,
+                                        &mut doc_r.notebook.page_setup,
+                                        active_pp,
+                                        m_left as f32,
+                                        m_right as f32,
+                                        paper_w_mm,
+                                    ) {
+                                        doc_r.dirty = true;
                                     }
-                                });
-
-                                if !app.text_summary_output.is_empty() {
-                                    ui.add_space(12.0);
+                                    ui.add_space(4.0);
+                                }
+                                if s.wc.split_pane && !s.wc.focus_mode {
                                     Frame::new()
-                                        .fill(card_fill())
+                                        .fill(fill_soft())
                                         .corner_radius(CornerRadius::same(8))
-                                        .inner_margin(Margin::same(16))
+                                        .inner_margin(Margin::same(12))
+                                        .stroke(Stroke::new(1.0_f32, border_subtle()))
                                         .show(ui, |ui| {
+                                            ui.set_width((page_w - 24.0).max(240.0));
                                             ui.horizontal(|ui| {
-                                                ui.label(
-                                                    RichText::new("Summary")
-                                                        .strong()
-                                                        .color(accent_color()),
+                                                crate::ui::widgets::all_caps_label(
+                                                    ui,
+                                                    "SPLIT REFERENCE PANE",
+                                                    10.0,
+                                                    text_muted(),
                                                 );
                                                 ui.with_layout(
                                                     egui::Layout::right_to_left(Align::Center),
                                                     |ui| {
                                                         if crate::ui::widgets::tool_chip(
-                                                            ui, "Dismiss", false,
+                                                            ui,
+                                                            "Close Split",
+                                                            false,
                                                         )
                                                         .clicked()
                                                         {
-                                                            app.text_summary_output.clear();
+                                                            s.wc.split_pane = false;
                                                         }
                                                     },
                                                 );
                                             });
-                                            ui.label(&app.text_summary_output);
+                                            ScrollArea::vertical()
+                                                .id_salt(("wc_split_ref", doc_id_cur))
+                                                .max_height(136.0)
+                                                .show(ui, |ui| {
+                                                    ui.label(
+                                                        RichText::new(
+                                                            &app.open_docs[tab_idx]
+                                                                .notebook
+                                                                .flow_text,
+                                                        )
+                                                        .size(12.0)
+                                                        .color(text_secondary()),
+                                                    );
+                                                });
                                         });
+                                    ui.add_space(8.0);
                                 }
-                            })
+                                let is_outline_mode = s.wc.view_mode
+                                    == crate::engine::wordcraft::DocViewMode::Outline;
+                                let setup_live = app.open_docs[tab_idx].notebook.page_setup.clone();
+                                let doc = &mut app.open_docs[tab_idx];
+                                doc.notebook.word_data.ensure_blocks_with_attrs(
+                                    &doc.notebook.flow_text,
+                                    &doc.notebook.flow_attrs,
+                                );
+                                let blk_dirty = if is_outline_mode {
+                                    est_total_pages = 1;
+                                    crate::ui::wordcraft_panels::show_outline_view(
+                                        ui,
+                                        &mut doc.notebook.word_data,
+                                        &mut s.wc,
+                                    )
+                                } else {
+                                    let find_q = if s.find_open { s.find.as_str() } else { "" };
+                                    let (d, pages_n) =
+                                        crate::ui::wordcraft_panels::show_block_flow_document(
+                                            ui,
+                                            doc_id_cur,
+                                            &doc.notebook.title,
+                                            &app.font_book,
+                                            &meta,
+                                            &setup_live,
+                                            &mut doc.notebook.word_data,
+                                            &mut doc.assets,
+                                            &mut s.wc,
+                                            find_q,
+                                            s.match_case,
+                                            paper,
+                                            ink,
+                                            page_w,
+                                            paper_h_mm * mm_px,
+                                            (m_top, m_right, m_bottom, m_left),
+                                            z,
+                                            web_or_draft,
+                                        );
+                                    est_total_pages = pages_n;
+                                    d
+                                };
+                                if blk_dirty {
+                                    let (flat, fa) =
+                                        doc.notebook.word_data.flatten_blocks_with_attrs();
+                                    doc.notebook.flow_text = flat;
+                                    s.attrs = fa;
+                                    s.prev_text.clone_from(&doc.notebook.flow_text);
+                                    s.attrs_rev = s.attrs_rev.wrapping_add(1);
+                                    s.attrs_dirty = true;
+                                    s.cached_counts_key = (0, 0);
+                                    s.cached_galley.borrow_mut().take();
+                                    doc.notebook.touch();
+                                    doc.dirty = true;
+                                }
+                            });
+
+                            if !app.text_summary_output.is_empty() {
+                                ui.add_space(12.0);
+                                Frame::new()
+                                    .fill(card_fill())
+                                    .corner_radius(CornerRadius::same(8))
+                                    .inner_margin(Margin::same(16))
+                                    .show(ui, |ui| {
+                                        ui.horizontal(|ui| {
+                                            ui.label(
+                                                RichText::new("Summary")
+                                                    .strong()
+                                                    .color(accent_color()),
+                                            );
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(Align::Center),
+                                                |ui| {
+                                                    if crate::ui::widgets::tool_chip(
+                                                        ui, "Dismiss", false,
+                                                    )
+                                                    .clicked()
+                                                    {
+                                                        app.text_summary_output.clear();
+                                                    }
+                                                },
+                                            );
+                                        });
+                                        ui.label(&app.text_summary_output);
+                                    });
+                            }
+                        })
                     },
                 )
                 .inner;
@@ -1090,21 +1106,26 @@ pub(super) fn page(
                 let doc_title = app.open_docs[tab_idx].notebook.title.clone();
                 let paper_rgb = [paper.r(), paper.g(), paper.b()];
                 let doc_ref = &mut app.open_docs[tab_idx];
-                if crate::ui::wordcraft_panels::show_word_drawer(
-                    ui,
-                    &doc_title,
-                    &author_name,
-                    &doc_ref.notebook.flow_text,
-                    &s.attrs,
-                    paper_rgb,
-                    s.last_caret,
-                    &sel_excerpt,
-                    avail_h,
-                    &mut doc_ref.notebook.word_data,
-                    &mut s.wc,
-                    &mut drawer_insert,
-                    &mut drawer_replace_doc,
-                ) {
+                if ui
+                    .vertical(|ui| {
+                        crate::ui::wordcraft_panels::show_word_drawer(
+                            ui,
+                            &doc_title,
+                            &author_name,
+                            &doc_ref.notebook.flow_text,
+                            &s.attrs,
+                            paper_rgb,
+                            s.last_caret,
+                            &sel_excerpt,
+                            avail_h,
+                            &mut doc_ref.notebook.word_data,
+                            &mut s.wc,
+                            &mut drawer_insert,
+                            &mut drawer_replace_doc,
+                        )
+                    })
+                    .inner
+                {
                     doc_ref.notebook.touch();
                     doc_ref.dirty = true;
                 }
@@ -1121,31 +1142,8 @@ pub(super) fn page(
     }
     if let Some((ja, _)) = nav_jump.or_else(|| s.jump.take()) {
         // Map global character offset -> exact (block_idx, local_char_offset) for Find Next/Prev & Bookmark jumps!
-        let mut off = 0usize;
-        for (bi, blk) in app.open_docs[tab_idx]
-            .notebook
-            .word_data
-            .blocks
-            .iter()
-            .enumerate()
-        {
-            let blen = match blk {
-                crate::engine::wordcraft::DocBlock::Paragraph { text, .. } => char_len(text),
-                crate::engine::wordcraft::DocBlock::Table(t) => char_len(&t.caption),
-                crate::engine::wordcraft::DocBlock::Image { caption, .. } => char_len(caption),
-                crate::engine::wordcraft::DocBlock::Equation { latex, .. } => char_len(latex) + 4,
-                crate::engine::wordcraft::DocBlock::Chart(c) => char_len(&c.title),
-                crate::engine::wordcraft::DocBlock::SmartArt(sa) => char_len(&sa.title),
-                crate::engine::wordcraft::DocBlock::WordArt(wa) => char_len(&wa.text),
-                crate::engine::wordcraft::DocBlock::FormControl(f) => char_len(&f.label),
-                crate::engine::wordcraft::DocBlock::PageBreak { .. }
-                | crate::engine::wordcraft::DocBlock::SectionBreak { .. } => 1,
-            };
-            if ja <= off + blen {
-                s.wc.focus_block_req = Some((bi, ja.saturating_sub(off)));
-                break;
-            }
-            off += blen + 1;
+        if let Some(hit) = app.open_docs[tab_idx].notebook.word_data.block_at_char(ja) {
+            s.wc.focus_block_req = Some(hit);
         }
     }
     if let Some(ins) = drawer_insert {
@@ -1170,11 +1168,12 @@ pub(super) fn page(
     }
     let max_scroll = (scroll_out.content_size.y - scroll_out.inner_rect.height()).max(0.0);
     let prog = if max_scroll > 1.0 {
-        (scroll_out.state.offset.y / max_scroll).clamp(0.0, 1.0)
+        (scroll_out.state.clamped_offset().y / max_scroll).clamp(0.0, 1.0)
     } else {
         0.0
     };
-    let show_back_to_top = scroll_out.state.offset.y > scroll_out.inner_rect.height() * 1.5;
+    let show_back_to_top =
+        scroll_out.state.clamped_offset().y > scroll_out.inner_rect.height() * 1.5;
     ui.ctx()
         .data_mut(|d| d.insert_temp(scroll_prog_id, (prog, show_back_to_top)));
     if show_back_to_top {
@@ -1211,13 +1210,13 @@ pub(super) fn page(
     // ---- status bar: Word-exact 26px bar with Kokonut dynamic_text word count & Read Mode toggle
     let doc_id_status = app.open_docs[tab_idx].notebook.id;
     let (c, graphemes, dir) = s.counts_cached(&app.open_docs[tab_idx].notebook.flow_text);
-    let rm_id = egui::Id::new(("text_editor_read_mode", doc_id_status));
+    let rm_id = egui::Id::unique(("text_editor_read_mode", doc_id_status));
     let read_mode = ui
         .ctx()
         .data(|d| d.get_temp::<bool>(rm_id))
         .unwrap_or(false);
     if read_mode {
-        let spread_id = egui::Id::new(("text_editor_read_spread", doc_id_status));
+        let spread_id = egui::Id::unique(("text_editor_read_spread", doc_id_status));
         let mut spread = ui
             .ctx()
             .data(|d| d.get_temp::<usize>(spread_id))
@@ -1236,7 +1235,7 @@ pub(super) fn page(
         };
         crate::ui::nsm::page_flip(
             ui,
-            egui::Id::new(("notesys_text_page_flip", doc_id_status)),
+            egui::Id::unique(("notesys_text_page_flip", doc_id_status)),
             &preview_pages,
             &mut spread,
         );
@@ -1250,14 +1249,14 @@ pub(super) fn page(
         }
         let ac_opts = crate::engine::autocorrect::global_options();
         if !ac_opts.enabled {
-            let ac_vis_id = egui::Id::new(("text_editor_ac_bar_vis", doc_id_status));
+            let ac_vis_id = egui::Id::unique(("text_editor_ac_bar_vis", doc_id_status));
             if ui
                 .ctx()
                 .data(|d| d.get_temp::<bool>(ac_vis_id))
                 .unwrap_or(false)
             {
                 ui.ctx().data_mut(|d| d.insert_temp(ac_vis_id, false));
-                ui.ctx().request_repaint();
+                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
             }
         }
         if ac_opts.enabled {
@@ -1267,13 +1266,23 @@ pub(super) fn page(
                 let mut g = cell.borrow_mut();
                 if g.1 != key {
                     g.0.options = ac_opts;
-                    g.2 = g.0.check(&app.open_docs[tab_idx].notebook.flow_text);
+                    let nb = &app.open_docs[tab_idx].notebook;
+                    g.2 = g.0.check(&nb.flow_text);
+                    // Generated listings are laid out with extra spaces on purpose.
+                    g.2.retain(|f| {
+                        let at = nb.flow_text.get(..f.range.start).map_or(0, char_len);
+                        nb.word_data.block_at_char(at).is_none_or(|(bi, _)| {
+                            !matches!(&nb.word_data.blocks[bi],
+                                crate::engine::wordcraft::DocBlock::Paragraph { text, .. }
+                                    if crate::engine::wordcraft::WordDocumentData::is_listing(text))
+                        })
+                    });
                     g.1 = key;
                 }
                 g.2.clone()
             });
             let has_fixes = !fixes.is_empty();
-            let ac_vis_id = egui::Id::new(("text_editor_ac_bar_vis", doc_id_status));
+            let ac_vis_id = egui::Id::unique(("text_editor_ac_bar_vis", doc_id_status));
             if ui
                 .ctx()
                 .data(|d| d.get_temp::<bool>(ac_vis_id))
@@ -1281,7 +1290,7 @@ pub(super) fn page(
                 != has_fixes
             {
                 ui.ctx().data_mut(|d| d.insert_temp(ac_vis_id, has_fixes));
-                ui.ctx().request_repaint();
+                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
             }
             if has_fixes {
                 egui::ScrollArea::horizontal()
@@ -1297,47 +1306,57 @@ pub(super) fn page(
                                     .strong()
                                     .color(accent_color()),
                             );
-                            let mut ac_changed = false;
+                            let mut chosen: &[crate::engine::autocorrect::TextFix] = &[];
                             if fixes.len() > 1
                                 && crate::ui::widgets::tool_chip(ui, "Fix All", true).clicked()
-                                && AutocorrectPipeline::apply_all(
-                                    &mut app.open_docs[tab_idx].notebook.flow_text,
-                                    &fixes,
-                                ) > 0
                             {
-                                ac_changed = true;
+                                chosen = &fixes;
                             }
                             for fix in fixes.iter().take(3) {
-                                if crate::ui::widgets::tool_chip(
-                                    ui,
-                                    &format!("{} → {}", fix.original, fix.replacement),
-                                    false,
-                                )
-                                .on_hover_text(format!("{}: {}", fix.category.label(), fix.reason))
-                                .clicked()
-                                    && AutocorrectPipeline::apply_fix(
-                                        &mut app.open_docs[tab_idx].notebook.flow_text,
-                                        fix,
-                                    )
+                                let label = if fix.original.trim().is_empty() {
+                                    // Spacing fixes have nothing visible to show.
+                                    fix.reason.to_owned()
+                                } else {
+                                    format!("{} \u{2192} {}", fix.original, fix.replacement)
+                                };
+                                if crate::ui::widgets::tool_chip(ui, &label, false)
+                                    .on_hover_text(format!(
+                                        "{}: {}",
+                                        fix.category.label(),
+                                        fix.reason
+                                    ))
+                                    .clicked()
                                 {
-                                    ac_changed = true;
+                                    chosen = std::slice::from_ref(fix);
                                 }
                             }
-                            if ac_changed {
+                            if !chosen.is_empty() {
                                 let doc = &mut app.open_docs[tab_idx];
-                                let new_len = char_len(&doc.notebook.flow_text);
-                                s.attrs.resize(new_len, CharStyle::default());
-                                let enc = encode_runs(&s.attrs);
-                                doc.notebook.flow_attrs = enc.clone();
-                                doc.notebook.word_data.blocks.clear();
+                                s.wc.push_block_undo(&doc.notebook.word_data.blocks);
+                                let edits: Vec<_> = chosen
+                                    .iter()
+                                    .map(|f| {
+                                        (
+                                            f.range.clone(),
+                                            f.original.as_str(),
+                                            f.replacement.as_str(),
+                                        )
+                                    })
+                                    .collect();
                                 doc.notebook
                                     .word_data
-                                    .ensure_blocks_with_attrs(&doc.notebook.flow_text, &enc);
+                                    .apply_text_fixes(&doc.notebook.flow_text, &edits);
+                                let (text, attrs) =
+                                    doc.notebook.word_data.flatten_blocks_with_attrs();
+                                doc.notebook.flow_attrs = encode_runs(&attrs);
+                                doc.notebook.flow_text = text;
+                                s.attrs = attrs;
                                 s.prev_text.clone_from(&doc.notebook.flow_text);
                                 s.attrs_dirty = true;
                                 s.attrs_rev = s.attrs_rev.wrapping_add(1);
                                 s.cached_counts_key = (0, 0);
                                 s.cached_galley.borrow_mut().take();
+                                doc.notebook.touch();
                                 doc.dirty = true;
                             }
                         });
@@ -1353,44 +1372,57 @@ pub(super) fn page(
         .len()
         .max(1);
     ui.add_space(4.0);
+    // Word-style status bar: flat on the canvas, one hairline above it.
+    let bar = ui.available_rect_before_wrap();
+    ui.painter().hline(
+        bar.x_range(),
+        bar.top(),
+        Stroke::new(1.0_f32, border_subtle()),
+    );
+    Frame::new()
+        .inner_margin(Margin::symmetric(8, 4))
+        .show(ui, |ui| {
     let status_total_w = ui.available_width();
-    let right_lane_w = 384.0_f32.min((status_total_w * 0.50).max(200.0));
-    let left_lane_w = (status_total_w - right_lane_w - 12.0).max(120.0);
+    let right_lane_w = 384.0_f32.min((status_total_w * 0.52).max(160.0));
+    let left_lane_w = (status_total_w - right_lane_w - 10.0).max(80.0);
+    // One height for both lanes, tall enough for the zoom slider, keeps them level.
+    let lane_h = ui.spacing().interact_size.y;
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        ui.allocate_ui_with_layout(Vec2::new(left_lane_w, 30.0), egui::Layout::left_to_right(Align::Center), |ui| {
-            crate::ui::surfaces::frame(ui, 16, crate::ui::surfaces::Elevation::Pill, Margin::symmetric(12, 4), |ui| {
+        ui.allocate_ui_with_layout(Vec2::new(left_lane_w, lane_h), egui::Layout::left_to_right(Align::Center), |ui| {
+                // Keep the lane at full width so the view and zoom controls sit at the right edge.
+                // The full height keeps the text level with the controls on the right.
+                ui.set_min_size(Vec2::new(left_lane_w, lane_h));
                 let words_lbl = if c.words == 1 { "word" } else { "words" };
                 let dir_tag = match dir { notesys_text::BaseDirection::Ltr => "LTR", notesys_text::BaseDirection::Rtl => "RTL" };
-                let tc_tag = if app.open_docs[tab_idx].notebook.word_data.track_changes { "  \u{b7}  Tracking" } else { "" };
+                let tc_tag = if app.open_docs[tab_idx].notebook.word_data.track_changes { "  \u{b7}  Track Changes: On" } else { "" };
                 let cur_page = ((s.wc.active_block_idx.saturating_mul(est_total_pages)) / blk_cnt.max(1))
                     .min(est_total_pages.saturating_sub(1))
                     + 1;
                 let line = if left_lane_w < 540.0 {
-                    format!("Page {cur_page} of {est_total_pages}  \u{b7}  {} {words_lbl}{tc_tag}", c.words)
+                    format!("Page {cur_page} of {est_total_pages}    {} {words_lbl}{tc_tag}", c.words)
                 } else {
-                    format!("Page {cur_page} of {est_total_pages}  \u{b7}  {} {words_lbl}  \u{b7}  {} chars  \u{b7}  {}  \u{b7}  {dir_tag}{tc_tag}", c.words, graphemes, reading_time_label(c.reading_minutes))
+                    format!("Page {cur_page} of {est_total_pages}    {} {words_lbl}  \u{b7}  {} chars  \u{b7}  {}  \u{b7}  {dir_tag}{tc_tag}", c.words, graphemes, reading_time_label(c.reading_minutes))
                 };
-                ui.add(egui::Label::new(RichText::new(line).size(11.5).family(crate::ui::theme::mono_family()).color(text_secondary())).truncate());
+                ui.add(egui::Label::new(RichText::new(line).size(11.5).color(text_secondary())).truncate());
                 if app.ocr_ui.coordinator.is_busy() || app.saver.any_busy() {
                     ui.add_space(6.0);
-                    crate::ui::nsm::status_ticker(ui, egui::Id::new(("notesys_text_status_loading", doc_id_status)), &["Syncing...", "Indexing..."], false);
+                    crate::ui::nsm::status_ticker(ui, egui::Id::unique(("notesys_text_status_loading", doc_id_status)), &["Syncing...", "Indexing..."], false);
                 }
-            });
         });
-        ui.allocate_ui_with_layout(Vec2::new(right_lane_w, 30.0), egui::Layout::right_to_left(Align::Center), |ui| {
+        ui.allocate_ui_with_layout(Vec2::new(right_lane_w, lane_h), egui::Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            if crate::ui::widgets::tool_chip(ui, "+", false).on_hover_text("Zoom in").clicked() {
+            if super::ribbon::word_chip(ui, "+", false).on_hover_text("Zoom in").clicked() {
                 s.zoom = (s.zoom + 0.1).clamp(0.5, 2.0);
             }
             let mut zoom_str = crate::ui::kit_widgets::StackStr::<16>::new();
             let _ = core::fmt::Write::write_fmt(&mut zoom_str, format_args!("{:.0}%", s.zoom * 100.0));
             let z_resp = ui.add(crate::ui::widgets::LiquidSlider::new(&mut s.zoom, 0.5..=2.0).show_value(false).width(72.0).text(zoom_str.as_str()));
             if z_resp.double_clicked() { s.zoom = 1.0; }
-            if crate::ui::widgets::tool_chip(ui, "-", false).on_hover_text("Zoom out").clicked() {
+            if super::ribbon::word_chip(ui, "-", false).on_hover_text("Zoom out").clicked() {
                 s.zoom = (s.zoom - 0.1).clamp(0.5, 2.0);
             }
-            let copy_id = egui::Id::new("text_editor_copy_btn");
+            let copy_id = egui::Id::unique("text_editor_copy_btn");
             let now_t = ui.ctx().input(|i| i.time);
             let copied_until = ui.ctx().data(|d| d.get_temp::<f64>(copy_id)).unwrap_or(0.0);
             let copied_active = now_t < copied_until;
@@ -1398,7 +1430,7 @@ pub(super) fn page(
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(32));
             }
             let (cp_r, cp_resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
-            crate::ui::morph_icons::paint_morph_icon(ui, cp_r, copy_id, "copy", "check", copied_active, if copied_active { accent_color() } else { text_secondary() }, notesys_design_system::morph_icon::SpringPreset::SNAPPY);
+            crate::ui::live_icons::paint(ui, copy_id, cp_r, if copied_active { "check" } else { "copy" }, if copied_active { accent_color() } else { text_secondary() });
             if cp_resp.on_hover_text("Copy document text").clicked() {
                 ui.ctx().copy_text(app.open_docs[tab_idx].notebook.flow_text.clone());
                 ui.ctx().data_mut(|d| d.insert_temp(copy_id, now_t + 1.5));
@@ -1407,16 +1439,59 @@ pub(super) fn page(
             if right_lane_w >= 280.0 {
                 use crate::engine::wordcraft::DocViewMode;
                 for (lbl, vm) in [("Web", DocViewMode::WebLayout), ("Print", DocViewMode::PrintLayout), ("Read", DocViewMode::ReadMode)] {
-                    if crate::ui::widgets::tool_chip(ui, lbl, s.wc.view_mode == vm).clicked() {
+                    if super::ribbon::word_chip(ui, lbl, s.wc.view_mode == vm).clicked() {
                         s.wc.view_mode = vm;
-                        let rm_id = egui::Id::new(("text_editor_read_mode", doc_id_status));
+                        let rm_id = egui::Id::unique(("text_editor_read_mode", doc_id_status));
                         ui.ctx().data_mut(|d| d.insert_temp(rm_id, vm == DocViewMode::ReadMode));
                     }
                 }
-                if crate::ui::widgets::tool_chip(ui, "Focus", s.wc.focus_mode).clicked() {
+                if super::ribbon::word_chip(ui, "Focus", s.wc.focus_mode).clicked() {
                     s.wc.focus_mode = !s.wc.focus_mode;
                 }
             }
         });
     });
+        });
+}
+
+/// Text of a generated listing, built without the lines of the copy already in the document.
+fn listing_body(nb: &crate::model::document::Notebook, generate: fn(&str) -> String) -> String {
+    let body = generate(&nb.flow_text);
+    let header = body.trim().lines().next().unwrap_or_default();
+    generate(&nb.word_data.text_without_listing(&nb.flow_text, header))
+}
+
+/// Lower-case roman numeral, used for endnote marks.
+fn roman_lower(mut n: u32) -> String {
+    let mut out = String::new();
+    for (v, r) in [
+        (1000, "m"),
+        (900, "cm"),
+        (500, "d"),
+        (400, "cd"),
+        (100, "c"),
+        (90, "xc"),
+        (50, "l"),
+        (40, "xl"),
+        (10, "x"),
+        (9, "ix"),
+        (5, "v"),
+        (4, "iv"),
+        (1, "i"),
+    ] {
+        while n >= v {
+            out.push_str(r);
+            n -= v;
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn endnote_marks_are_roman() {
+        let got: Vec<_> = [1, 4, 9, 14, 40].map(super::roman_lower).into();
+        assert_eq!(got, ["i", "iv", "ix", "xiv", "xl"]);
+    }
 }

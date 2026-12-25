@@ -29,6 +29,103 @@ impl EraserMode {
     }
 }
 
+/// Selective Erase Filter (choose independently which ink/tape layers are erasable).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EraseFilter {
+    pub pen: bool,
+    pub pencil: bool,
+    pub highlighter: bool,
+    pub tape: bool,
+}
+
+impl Default for EraseFilter {
+    fn default() -> Self {
+        Self {
+            pen: true,
+            pencil: true,
+            highlighter: true,
+            tape: true,
+        }
+    }
+}
+
+impl EraseFilter {
+    #[inline]
+    pub fn allows_stroke(self, stroke: &Stroke) -> bool {
+        use crate::model::ink::PenTool;
+        if stroke.tool.is_highlighter() {
+            self.highlighter
+        } else if matches!(stroke.tool, PenTool::Pencil) {
+            self.pencil
+        } else {
+            self.pen
+        }
+    }
+}
+
+/// Erase any `TapeStrip` items touched by the eraser path when `EraseFilter::tape` is enabled.
+pub fn erase_tape_strips_path(
+    strips: &mut Vec<crate::model::ink::TapeStrip>,
+    centers: &[(f32, f32)],
+    radius_mm: f32,
+) -> bool {
+    if strips.is_empty() || centers.is_empty() {
+        return false;
+    }
+    let before = strips.len();
+    strips.retain(|strip| {
+        let eff_r = radius_mm + strip.width_mm * 0.5;
+        let r_sq = eff_r * eff_r;
+        !centers.iter().any(|&(cx, cy)| {
+            if strip.points.len() == 1 {
+                let (x, y) = strip.points[0];
+                let dx = cx - x;
+                let dy = cy - y;
+                dx * dx + dy * dy <= r_sq
+            } else {
+                strip.points.windows(2).any(|w| {
+                    crate::model::ink::dist_point_to_segment_sq(
+                        cx, cy, w[0].0, w[0].1, w[1].0, w[1].1,
+                    ) <= r_sq
+                })
+            }
+        })
+    });
+    strips.len() != before
+}
+
+/// Apply the vector eraser honoring an explicit [`EraseFilter`] (Pen, Pencil, Highlighter).
+pub fn apply_eraser_path_filtered(
+    strokes: &mut Vec<Stroke>,
+    quadtree: Option<&StrokeQuadtree>,
+    centers: &[(f32, f32)],
+    radius_mm: f32,
+    mode: EraserMode,
+    filter: EraseFilter,
+    candidates: &mut Vec<usize>,
+) -> bool {
+    candidates.clear();
+    if centers.is_empty() || strokes.is_empty() || mode == EraserMode::TextReviewOnly {
+        return false;
+    }
+    let mut query_box = Aabb::empty();
+    let pad = radius_mm + 2.0;
+    for &(cx, cy) in centers {
+        query_box.expand_point(cx, cy, pad);
+    }
+    if let Some(qt) = quadtree {
+        qt.query(&query_box, candidates);
+    } else {
+        for (idx, s) in strokes.iter().enumerate() {
+            if query_box.intersects(&s.aabb) {
+                candidates.push(idx);
+            }
+        }
+    }
+    candidates.retain(|&idx| strokes.get(idx).is_some_and(|s| filter.allows_stroke(s)));
+    apply_eraser_candidates(strokes, centers, radius_mm, mode, candidates)
+}
+
 /// Remove any `TextMarkup` items touched by the eraser path `(cx, cy)` with `radius_mm`.
 pub fn erase_text_markups_path(
     markups: &mut Vec<crate::model::ink::TextMarkup>,
@@ -96,57 +193,15 @@ fn apply_eraser_path(
     radius_mm: f32,
     mode: EraserMode,
 ) -> bool {
-    apply_eraser_path_with_scratch(strokes, quadtree, centers, radius_mm, mode, &mut Vec::new())
-}
-
-/// Apply the vector eraser across a sequence of `(cx, cy)` centers using one read-only
-/// quadtree pass and one linear stroke-array update, avoiding per-substep quadtree rebuilds
-/// and quadratic `Vec::splice` shifts.
-pub fn apply_eraser_path_with_scratch(
-    strokes: &mut Vec<Stroke>,
-    quadtree: &StrokeQuadtree,
-    centers: &[(f32, f32)],
-    radius_mm: f32,
-    mode: EraserMode,
-    candidates: &mut Vec<usize>,
-) -> bool {
-    candidates.clear();
-    if centers.is_empty() || strokes.is_empty() || mode == EraserMode::TextReviewOnly {
-        return false;
-    }
-    let mut query_box = Aabb::empty();
-    let pad = radius_mm + 2.0;
-    for &(cx, cy) in centers {
-        query_box.expand_point(cx, cy, pad);
-    }
-    quadtree.query(&query_box, candidates);
-    apply_eraser_candidates(strokes, centers, radius_mm, mode, candidates)
-}
-
-/// Apply the vector eraser via a single-pass AABB scan without requiring a rebuilt quadtree.
-/// Used mid-drag so active eraser swipes never rebuild the spatial index every pointer packet.
-pub fn apply_eraser_path_linear(
-    strokes: &mut Vec<Stroke>,
-    centers: &[(f32, f32)],
-    radius_mm: f32,
-    mode: EraserMode,
-    candidates: &mut Vec<usize>,
-) -> bool {
-    candidates.clear();
-    if centers.is_empty() || strokes.is_empty() || mode == EraserMode::TextReviewOnly {
-        return false;
-    }
-    let mut query_box = Aabb::empty();
-    let pad = radius_mm + 2.0;
-    for &(cx, cy) in centers {
-        query_box.expand_point(cx, cy, pad);
-    }
-    for (idx, s) in strokes.iter().enumerate() {
-        if query_box.intersects(&s.aabb) {
-            candidates.push(idx);
-        }
-    }
-    apply_eraser_candidates(strokes, centers, radius_mm, mode, candidates)
+    apply_eraser_path_filtered(
+        strokes,
+        Some(quadtree),
+        centers,
+        radius_mm,
+        mode,
+        EraseFilter::default(),
+        &mut Vec::new(),
+    )
 }
 
 fn apply_eraser_candidates(
@@ -426,6 +481,8 @@ fn split_stroke_by_circle(stroke: &Stroke, cx: f32, cy: f32, r: f32) -> Option<V
                 audio_offset_ms: stroke.audio_offset_ms,
                 group_id: stroke.group_id,
                 layer_id: stroke.layer_id,
+                dash: stroke.dash,
+                fill: stroke.fill,
             };
             s.recompute_aabb();
             s

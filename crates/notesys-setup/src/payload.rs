@@ -26,7 +26,6 @@ pub const MAGIC: &[u8; 8] = b"NSPAYLD1";
 const TRAILER: u64 = 16;
 
 /// `stub` followed by `payload` and its trailer.
-#[allow(dead_code)]
 pub fn append(stub: &[u8], payload: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(stub.len() + payload.len() + TRAILER as usize);
     out.extend_from_slice(stub);
@@ -77,7 +76,7 @@ pub fn copy_without_payload(src: &Path, dst: &Path) -> io::Result<()> {
         None => f.seek(SeekFrom::End(0))?,
     };
     f.seek(SeekFrom::Start(0))?;
-    let mut out = File::create(dst)?;
+    let mut out = io::BufWriter::with_capacity(64 * 1024, File::create(dst)?);
     io::copy(&mut f.take(keep), &mut out)?;
     out.flush()
 }

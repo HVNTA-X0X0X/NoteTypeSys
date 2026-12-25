@@ -396,7 +396,7 @@ fn eval(
             }
             ("lets", terms) if terms.len() >= 3 && terms.len() % 2 == 1 => {
                 let (last, assignments) = terms.split_last().ok_or("Expected bindings")?;
-                let mut bindings = std::collections::HashMap::new();
+                let mut bindings = rustc_hash::FxHashMap::default();
                 for pair in assignments.as_chunks::<2>().0 {
                     let Node::Identifier(key) = &pair[0] else {
                         return Err("Expected a variable name".into());
@@ -577,13 +577,29 @@ fn binary(op: &str, a: Value, b: Value) -> Result<Value, String> {
 }
 
 fn formula_regex(pattern: &str) -> Result<regex::Regex, String> {
+    use std::cell::RefCell;
     if pattern.len() > 8192 {
         return Err("Regex pattern is too long".into());
     }
-    regex::RegexBuilder::new(pattern)
+    thread_local! {
+        static CACHE: RefCell<rustc_hash::FxHashMap<String, regex::Regex>> =
+            RefCell::new(rustc_hash::FxHashMap::default());
+    }
+    if let Some(hit) = CACHE.with(|c| c.borrow().get(pattern).cloned()) {
+        return Ok(hit);
+    }
+    let compiled = regex::RegexBuilder::new(pattern)
         .size_limit(256 * 1024)
         .build()
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if map.len() >= 64 {
+            map.clear();
+        }
+        map.insert(pattern.to_owned(), compiled.clone());
+    });
+    Ok(compiled)
 }
 
 pub(crate) const ROW_ID_CONTEXT: &str = "\0database_row_id";

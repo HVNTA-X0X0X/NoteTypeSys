@@ -1,4 +1,4 @@
-//! Chunked retained ink display list (`dot-0.6.0` architecture).
+//! Chunked retained ink display list (`dot-0.6.5` architecture).
 //!
 //! Strokes on a page are partitioned into immutable chunks of [`CHUNK_SIZE`] (48) strokes,
 //! tessellated once at stepped logarithmic LOD scales (`lod_for_scale`) and cached by
@@ -47,6 +47,8 @@ fn stroke_fingerprint(s: &Stroke) -> u64 {
     s.base_width_mm.to_bits().hash(&mut hasher);
     (s.tool as u8).hash(&mut hasher);
     (s.pencil_grade as u8).hash(&mut hasher);
+    (s.dash as u8).hash(&mut hasher);
+    s.fill.hash(&mut hasher);
     s.brush.hash(&mut hasher);
     s.layer_id.hash(&mut hasher);
     s.z_layer.hash(&mut hasher);
@@ -120,12 +122,7 @@ fn build_chunk(strokes: &[Stroke], base_px_per_mm: f32) -> InkChunk {
     for s in strokes {
         aabb = aabb.union(&s.aabb);
         fingerprints.push(stroke_fingerprint(s));
-        let parts = if s.tool == PenTool::Highlighter && s.samples.len() != 2 {
-            super::smoothing::highlighter_gpu_parts(s, base_px_per_mm)
-                .unwrap_or_else(|| tessellate_stroke(None, s, base_px_per_mm, false))
-        } else {
-            tessellate_stroke(None, s, base_px_per_mm, false)
-        };
+        let parts = tessellate_stroke(None, s, base_px_per_mm, false);
         items.push(ChunkStroke {
             id: s.id,
             is_highlighter: s.tool == PenTool::Highlighter,
@@ -412,7 +409,7 @@ mod tests {
         skip.insert(strokes[2].id);
         let view = Aabb::from_rect(0.0, 0.0, 200.0, 300.0);
 
-        let _ = ctx.run(Default::default(), |ctx| {
+        ctx.run_pass(Default::default(), |ctx| {
             let painter = ctx.layer_painter(egui::LayerId::background());
             draw_page_vector_pass(
                 &painter,
@@ -426,11 +423,13 @@ mod tests {
                 &view,
                 Some(&skip),
             );
-        });
+        })
+        .textures_delta
+        .clear();
 
         // Append one more stroke and re-render: chunk 0 remains intact.
         strokes.push(dummy_stroke(160.0));
-        let _ = ctx.run(Default::default(), |ctx| {
+        ctx.run_pass(Default::default(), |ctx| {
             let painter = ctx.layer_painter(egui::LayerId::background());
             draw_page_vector_pass(
                 &painter,
@@ -444,7 +443,9 @@ mod tests {
                 &view,
                 None,
             );
-        });
+        })
+        .textures_delta
+        .clear();
         assert!(CHUNK_CACHE.with(|c| c.borrow().1.contains_key(&pid)));
         evict_pages(&[pid]);
         assert!(CHUNK_CACHE.with(|c| !c.borrow().1.contains_key(&pid)));

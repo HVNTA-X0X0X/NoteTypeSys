@@ -6,6 +6,13 @@ use crate::model::ink::{PenTool, RgbaColor, ShapeKind, StrokeSample};
 use std::time::Instant;
 use uuid::Uuid;
 
+/// A curve whose points are being clicked onto a page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SplineDraft {
+    pub page_id: uuid::Uuid,
+    pub points: Vec<(f32, f32)>,
+}
+
 /// Persistent tool configuration matching the spec's 3 quick-color slots, 3 mm width presets, etc.
 #[derive(Debug, Clone)]
 pub struct ToolConfig {
@@ -58,6 +65,8 @@ pub struct ToolConfig {
     // Shapes settings
     pub shape_kind: ShapeKind,
     pub shape_fill: bool,
+    /// Points of the curve being placed click by click.
+    pub spline: Option<SplineDraft>,
     /// How new flowchart connectors are routed and which ends get an arrowhead (0 none, 1 end, 2 both).
     pub connector_route: crate::model::connectors::Route,
     pub connector_heads: u8,
@@ -90,8 +99,6 @@ pub struct ToolConfig {
     pub reduce_motion: bool,
     /// Lightweight / Low-Power mode for older or low-RAM laptops.
     pub low_power: bool,
-    /// Automatically upscale low-resolution imported images via Upscayl NCNN / Lanczos3.
-    pub auto_upscale_images: bool,
     /// 0 = follow the system, 1 = light, 2 = dark.
     pub theme_mode: u8,
     /// In dark mode, also draw white pages dark (off by default: pages stay paper-white).
@@ -139,6 +146,7 @@ pub struct ToolConfig {
     pub app_language: Option<String>,
     pub recognition_language: String,
     pub index_handwriting: bool,
+    pub start_with: crate::prefs::StartWith,
     pub pull_to_add_page: bool,
     pub show_hover_preview: bool,
     pub default_scroll_horizontal: bool,
@@ -149,6 +157,20 @@ pub struct ToolConfig {
     pub show_annotations: bool,
     pub toolbar_order: Vec<u8>,
     pub toolbar_hidden: Vec<u8>,
+    pub erase_filter: crate::engine::eraser::EraseFilter,
+    pub pen_dash: crate::model::ink::DashStyle,
+    /// Fill the area a pen line encloses, at this opacity.
+    pub pen_fill: bool,
+    pub pen_fill_alpha: u8,
+    pub pen_tip_sharpness: f32,
+    pub pen_tip_flatness: f32,
+    pub tape_pattern: crate::model::ink::TapePattern,
+    pub non_sticky_insert_tools: bool,
+    pub pin_text_tool: bool,
+    pub allow_pinch_zoom: bool,
+    pub canvas_focus_mode: bool,
+    pub ink_fill_enabled: bool,
+    pub note_replay_progressive: bool,
 }
 
 impl Default for ToolConfig {
@@ -202,6 +224,7 @@ impl Default for ToolConfig {
 
             shape_kind: ShapeKind::Rectangle,
             shape_fill: false,
+            spline: None,
             connector_route: crate::model::connectors::Route::Elbow,
             connector_heads: 1,
             math_inline: true,
@@ -225,7 +248,6 @@ impl Default for ToolConfig {
             strict_palm_rejection: true,
             reduce_motion: crate::ui::motion::os_prefers_reduced_motion(),
             low_power: crate::perf::detect_low_power_default(),
-            auto_upscale_images: false,
             lasso_rect: false,
             theme_mode: 0,
             rainbow_ink: false,
@@ -253,6 +275,7 @@ impl Default for ToolConfig {
             app_language: None,
             recognition_language: "Auto Detect".to_string(),
             index_handwriting: true,
+            start_with: crate::prefs::StartWith::default(),
             pull_to_add_page: true,
             show_hover_preview: true,
             default_scroll_horizontal: false,
@@ -268,13 +291,30 @@ impl Default for ToolConfig {
             show_pen_popover: false,
             align_objects: false,
             show_color_popover: false,
+            erase_filter: crate::engine::eraser::EraseFilter::default(),
+            pen_dash: crate::model::ink::DashStyle::Solid,
+            pen_fill: false,
+            pen_fill_alpha: 90,
+            pen_tip_sharpness: 0.35,
+            pen_tip_flatness: 0.25,
+            tape_pattern: crate::model::ink::TapePattern::Solid,
+            non_sticky_insert_tools: false,
+            pin_text_tool: false,
+            allow_pinch_zoom: true,
+            canvas_focus_mode: false,
+            ink_fill_enabled: true,
+            note_replay_progressive: true,
         }
     }
 }
 
 impl ToolConfig {
     pub fn active_pen_color(&self) -> RgbaColor {
-        self.pen_colors[self.pen_color_idx.min(self.pen_colors.len() - 1)]
+        self.pen_colors
+            .get(self.pen_color_idx)
+            .or_else(|| self.pen_colors.last())
+            .copied()
+            .unwrap_or_else(|| RgbaColor::rgb(28, 30, 36))
     }
 
     pub fn active_pen_width(&self) -> f32 {
@@ -282,7 +322,11 @@ impl ToolConfig {
     }
 
     pub fn active_hl_color(&self) -> RgbaColor {
-        self.hl_colors[self.hl_color_idx.min(self.hl_colors.len() - 1)]
+        self.hl_colors
+            .get(self.hl_color_idx)
+            .or_else(|| self.hl_colors.last())
+            .copied()
+            .unwrap_or_else(|| RgbaColor::new(255, 232, 66, 115))
     }
 
     pub fn active_hl_width(&self) -> f32 {
@@ -369,7 +413,6 @@ impl Default for ProtractorState {
 
 /// Live in-progress stroke / shape / lasso / tape capture state.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub struct ActiveStrokeCapture {
     pub page_index: usize,
     pub samples: Vec<StrokeSample>,

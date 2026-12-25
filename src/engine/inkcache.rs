@@ -28,6 +28,8 @@ pub struct StrokeFp {
     color: u32,
     width: u32,
     tool: u8,
+    dash: u8,
+    fill: u8,
 }
 
 pub fn fingerprint(s: &Stroke) -> StrokeFp {
@@ -38,6 +40,8 @@ pub fn fingerprint(s: &Stroke) -> StrokeFp {
         color: u32::from_le_bytes([s.color.r, s.color.g, s.color.b, s.color.a]),
         width: s.base_width_mm.to_bits(),
         tool: s.tool as u8,
+        dash: s.dash as u8,
+        fill: s.fill,
     }
 }
 
@@ -482,6 +486,68 @@ mod tests {
     }
 
     #[test]
+    fn leaving_out_ribbon_points_does_not_change_the_picture() {
+        let strokes: Vec<Stroke> = [
+            PenTool::FountainPen,
+            PenTool::BallpointPen,
+            PenTool::BrushPen,
+            PenTool::Calligraphy,
+            PenTool::Fineliner,
+        ]
+        .into_iter()
+        .enumerate()
+        .flat_map(|(t, tool)| {
+            (0..8).map(move |k| stroke(12.0 + k as f32 * 19.0, 20.0 + t as f32 * 12.0, tool))
+        })
+        .collect();
+        for scale in [1.6, 3.2, 8.0] {
+            let render = |tolerance: f32| {
+                smoothing::TEST_RIBBON_TOLERANCE.set(tolerance);
+                build(request(strokes.clone(), scale), 1).unwrap()
+            };
+            let full = render(0.0);
+            let lean = render(0.05);
+            println!(
+                "{scale}: {} -> {} triangles",
+                full.triangles, lean.triangles
+            );
+            assert!(lean.triangles * 10 < full.triangles * 9);
+            assert_eq!(full.tiles.len(), lean.tiles.len());
+            let mut worst = 0;
+            let (mut sum, mut count) = (0u64, 0u64);
+            for (a, b) in full.tiles.iter().zip(&lean.tiles) {
+                assert_eq!((a.tx, a.ty), (b.tx, b.ty));
+                for (x, y) in a.rgba.iter().zip(&b.rgba) {
+                    let d = x.abs_diff(*y);
+                    worst = worst.max(d);
+                    if *x > 0 || *y > 0 {
+                        sum += u64::from(d);
+                        count += 1;
+                    }
+                }
+            }
+            println!(
+                "{scale}: worst {worst}, mean {:.3}",
+                sum as f64 / count as f64
+            );
+            let mean = sum as f64 / count as f64;
+            if scale < 1.8 {
+                // Hard edges at this size: a border pixel is either on or off, so only count them.
+                assert!(mean < 5.0, "too many border pixels changed: {mean}");
+            } else {
+                assert!(
+                    worst <= 40,
+                    "a pixel changed by {worst} of 255 at {scale} px/mm"
+                );
+                assert!(
+                    mean < 3.0,
+                    "ink changed by {mean} on average at {scale} px/mm"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_huge_canvas_is_refused() {
         assert!(
             build(request(page(10), 40.0), 1).is_none(),
@@ -515,12 +581,12 @@ mod tests {
             .collect(),
             ..Default::default()
         };
-        let out = ctx.run(raw, |ctx| {
+        let mut out = ctx.run_ui(raw, |root_ui| {
             smoothing::stroke_cache_begin_frame();
             smoothing::set_dark_ink(false);
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
-                .show(ctx, |ui| {
+                .show(root_ui, |ui| {
                     let painter = ui.painter().clone();
                     for hl in [true, false] {
                         for s in strokes
@@ -532,6 +598,7 @@ mod tests {
                     }
                 });
         });
+        out.textures_delta.clear();
         let prims = ctx.tessellate(out.shapes, ppp);
         let mut tris = Vec::new();
         for p in &prims {

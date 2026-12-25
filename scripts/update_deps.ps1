@@ -119,7 +119,7 @@ try {
     python tools/audit_v38_stack.py
 
     Remove-Item -LiteralPath $backupLock -Force -ErrorAction SilentlyContinue
-    Write-Host "NoteTypeSys v0.6.0 dependencies & third-party directories updated cleanly!" -ForegroundColor Green
+    Write-Host "NoteTypeSys v0.6.5 dependencies & third-party directories updated cleanly!" -ForegroundColor Green
 }
 catch {
     Write-Warning "Dependency update failed ($($_.Exception.Message)). Restoring previous Cargo.lock..."

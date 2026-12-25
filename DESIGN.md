@@ -1,27 +1,59 @@
-# NoteTypeSys design tokens
+# Design
 
-The one page to read before touching the UI. Every value below is enforced somewhere in code (the file named
-in brackets), so a change here is a change there.
+Notes come first. Everything around them is quiet, easy to reach and gone when it is not needed.
+
+## Type
+
+- **Allo** is the only typeface of the interface. Text is weight 400 at 14, headlines 600 at 28. Settings can change weight and roundness.
+- **JetBrains Mono** is for code, tags and numbers in columns.
+
+## Icons
+
+Outline, one weight, from `src/ui/icons.rs`. An icon must be recognisable at 16 points in both themes. If it needs explaining, it needs a label.
 
 ## Colour
-* **Accent**: chosen in Settings (default blue). One accent, used for selection, links, progress and the orbs.
-  Everything accent-coloured derives from `theme::accent_color()`; no hard-coded blues. [`ui/theme.rs`]
-* **Light / dark**: follows Windows unless set; `theme::is_dark()` decides, applied before the first frame
-  (the splash included). Paper keeps its own colour. [`main.rs sync_theme`]
-* **Status green** (done, synced) is always green, whatever the accent. [`ui/orb.rs`]
 
-## Measured tokens
+One accent colour, chosen by the user, marks what is selected and the most important button. Everything else is neutral. Red is for deleting. Colour is never the only sign of a state.
+
+## Shape and depth
+
+- Corners have continuous curvature. A corner inside another has a smaller radius, so both run in parallel.
+- Shadows are black at 8 % and soft. A raised surface has either a shadow or a border that is strong, not both.
+- One highest layer at a time: a menu over a sheet closes with it.
+
+## Liquid Glass
+
+Optional. Glass is for what floats over content: bars, menus, sidebars, sheets. It is never used for the content itself, and glass does not lie on glass. Text on it must stay readable over a white and a black page. With low power or reduced transparency, surfaces are plain.
+
+## Layout
+
+- The grid is 4 points. Controls are 32 high, 24 where space is short, and at least 40 to the touch.
+- Nothing may be cut off or overlap between 85 and 200 % size.
+- Settings stand in groups with the name at the left and the control at the right.
+
+## Words
+
+Say what happens: "Save as one PDF…", not "Proceed". An error says what to do next. No exclamation marks, no blame.
+
+## Motion
+
+See [docs/MOTION.md](docs/MOTION.md).
+
+## Colours in numbers
+
+Made from `src/ui/theme.rs`; do not edit by hand.
+
 <!-- tokens:begin (generated: UPDATE_DESIGN=1 cargo test design_md) -->
 | token | light | dark |
 |---|---|---|
 | text | `#09090b` | `#f5f5f5` |
 | text, secondary | `#52525b` | `#a3a3a3` |
-| text, muted | `#63636c` | `#8a8a8f` |
+| text, muted | `#63636c` | `#808080` |
 | icon | `#09090b` | `#f5f5f5` |
 | card | `#ffffff` | `#111111` |
 | soft fill | `#f4f4f5` | `#121212` |
 | control fill | `#ebebec` | `#1b1b1b` |
-| border | `#c8c8d0` | `#2e2e36` |
+| border | `#c8c8d0` | `#222222` |
 | panel | `#ffffff` | `#090909` |
 | popover | `#ffffff` | `#181818` |
 | sidebar | `#f5f5f7` | `#080808` |
@@ -35,46 +67,3 @@ in brackets), so a change here is a change there.
 Default accent `#007aff` (with vibrancy 1.0). Grid unit 4 pt; control 32 pt; compact 24 pt.
 
 <!-- tokens:end -->
-
-## Layout
-* **Grid**: every margin, gap and radius is a multiple of 4 pt; radii nest (outer = inner + padding). A test scans
-  the sources and fails on an off-grid value. [`ui/grid.rs`]
-* **Controls**: 32 pt icon buttons (24 compact). A floating bar's row is **38 pt** and every control in it shares
-  that height and one centre line. [`ui/toolbar_view.rs PILL_ROW_H`]
-* **Bars never exceed the window**: a bar with many choices opens them from one button (shapes). [`ui/preview.rs`]
-
-## Motion
-* One easing family, springs for pops; reduced-motion switches them off. [`ui/motion.rs`]
-* **Saving** is shown on the notebook's tab: a thinking orb (accent-coloured) while it is saved and synced, then a
-  green circle with a check that rests for ~2 s. No banner for success; only failures get one. [`ui/orb.rs`]
-* **Background work** (OCR recognition, speech synthesis, cloud sync) uses the same thinking orb. [`ui/orb.rs`]
-* **Splash**: the card, its glow, edge, shadow and progress bar take the accent; the card and the title follow
-  light / dark; it ends in the home screen's own colours. [`ui/splash.rs`]
-
-## Checks
-* Layout lint on every tool bar in light and dark (clipped, overlapping, off the centre line). [`demo/lint.rs`]
-* Recording mode films real screens and runs the same checks per frame. [`docs/DEMO.md`]
-
-## UX laws, and where they are applied
-* **Jakob's law**: the app behaves like the tools people already know: Ctrl+W closes a tab, Ctrl+Tab / Ctrl+Shift+Tab
-  switch tabs, middle-click closes a tab, Ctrl+S / Z / F as everywhere, Esc closes popups, tabs and a tool bar like
-  GoodNotes. [`main.rs`, `ui/toolbar_view.rs`]
-* **Hick's law**: fewer choices at once. The Smart Tools drawer's cards (math, handwriting, study tools, tasks) are folded until opened. Shapes open from one button instead of eighteen. Advanced cloud keys are folded.
-* **60-30-10**: about 60% neutral (page, panels), 30% chrome (tab bar, toolbar), 10% accent. The recorder measures a
-  poster's split and fails past 20% accent. [`demo/lint.rs`]
-* **Von Restorff**: the one primary action of a card is the one filled thing in it (Install, New, the active tool); everything else is quiet.
-* **Aesthetic-usability**: one grid, one row height, one icon family (enforced by tests), one set of motion curves.
-* **Peak-end**: the ends of tasks are crafted: the tab's orb becomes a green check; good-news toasts carry the same check;
-  the splash lands in the home screen's own colours.
-* **Zeigarnik**: unfinished work stays visible: the tab orb while saving, "N more pages" while reading handwriting, a
-  warning dot on the library's cloud icon while a service chosen in Setup still waits for its sign-in, the .
-
-## Appearance options
-Everything in this file that is a choice (bar colours, dark flavour, density, corners, icon style and weight, motion,
-splash) is an option under Settings > Appearance; see docs/APPEARANCE.md. The defaults are the values in the token table.
-
-## NoteTypeSys v0.6.0 UI Additions
-* **3D Folder Peek (`ui/folder_3d_peek.rs`):** Unified cubic Bézier S-curve backplate mesh (1 draw call), 5 pocket-contained paper cards, supercritical zero-rebound close with 60 ms trailing front-flap close, and full `motion::reduced(ctx)` support.
-* **Apple Finder Browser (`ui/library_finder.rs`):** Icons / List / Miller Columns switcher, right-hand Preview Inspector, and bottom Path Bar with zero-shrink scroll areas.
-* **65% Notion / 35% Obsidian Knowledge (`ui/knowledge.rs`, `ui/knowledge_embed.rs`, `ui/blocks.rs`):** Block-first primary canvas with Toggle Headings, collapsible Markdown headings, collapsible vault folder trees, and Obsidian callouts/transclusions.
-* **Color Literal Guard (`ui/design_check.rs`):** Hard-coded `Color32::from_rgb*` ceiling tightened to `210` and audited on every test run.

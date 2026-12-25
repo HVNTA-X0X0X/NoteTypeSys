@@ -84,7 +84,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
             );
 
             // Compact action pill above the sticky note so the note itself matches its exact page size.
-            egui::Area::new(egui::Id::new(("sn_toolbar", sn_id)))
+            egui::Area::new(egui::Id::unique(("sn_toolbar", sn_id)))
                 .pivot(egui::Align2::LEFT_BOTTOM)
                 .fixed_pos(Pos2::new(rect_scr.left(), (rect_scr.top() - 6.0).max(36.0)))
                 .order(egui::Order::Foreground)
@@ -95,8 +95,36 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                         crate::ui::surfaces::Elevation::Pill,
                         Margin::symmetric(8, 4),
                         |ui| {
+                            let ink_mode_id = egui::Id::unique(("sn_ink_mode", sn_id));
+                            let mut sn_ink_mode = ctx
+                                .data(|d| d.get_temp::<bool>(ink_mode_id))
+                                .unwrap_or(false);
                             ui.horizontal(|ui| {
                                 ui.spacing_mut().item_spacing.x = 4.0;
+                                if crate::ui::icons::dark_icon_button(
+                                    ui,
+                                    crate::ui::icons::IconKind::Pen,
+                                    sn_ink_mode,
+                                    "Handwrite inside sticky note",
+                                    24.0,
+                                )
+                                .clicked()
+                                {
+                                    sn_ink_mode = !sn_ink_mode;
+                                    ctx.data_mut(|d| d.insert_temp(ink_mode_id, sn_ink_mode));
+                                }
+                                if !sn.strokes.is_empty()
+                                    && crate::ui::icons::dark_icon_button(
+                                        ui,
+                                        crate::ui::icons::IconKind::Eraser,
+                                        false,
+                                        "Clear sticky ink",
+                                        24.0,
+                                    )
+                                    .clicked()
+                                {
+                                    sn.strokes.clear();
+                                }
                                 if crate::ui::icons::dark_icon_button(
                                     ui,
                                     crate::ui::icons::IconKind::Check,
@@ -124,7 +152,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                     );
                 });
 
-            egui::Area::new(egui::Id::new(("sn_editor", sn_id)))
+            egui::Area::new(egui::Id::unique(("sn_editor", sn_id)))
                 .fixed_pos(rect_scr.min)
                 .constrain(false)
                 .order(egui::Order::Foreground)
@@ -155,10 +183,10 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                             let sn_font_px = (10.5 * 0.3527 * px_per_mm).clamp(6.0, 48.0);
                             ui.add_sized(
                                 Vec2::new(inner_w, (sn_font_px * 1.4).max(20.0)),
-                                egui::TextEdit::singleline(&mut sn.title)
+                                crate::ui::theme::line_edit(&mut sn.title)
                                     .hint_text("Title (optional)...")
                                     .font(egui::FontId::new(sn_font_px, semibold_family()))
-                                    .frame(false)
+                                    .frame(egui::Frame::NONE)
                                     .desired_width(inner_w),
                             );
                             ui.separator();
@@ -167,18 +195,93 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                             } else {
                                 (inner_h * 0.48).max(28.0)
                             };
-                            egui::ScrollArea::vertical()
-                                .max_height(edit_h)
-                                .show(ui, |ui| {
-                                    ui.add_sized(
-                                        Vec2::new(inner_w, edit_h),
-                                        egui::TextEdit::multiline(&mut sn.text)
-                                            .hint_text("Type a note...")
-                                            .font(egui::FontId::proportional(sn_font_px))
-                                            .frame(false)
-                                            .desired_width(inner_w),
-                                    );
+                            let sn_ink_on = ctx
+                                .data(|d| {
+                                    d.get_temp::<bool>(egui::Id::unique(("sn_ink_mode", sn_id)))
+                                })
+                                .unwrap_or(false);
+                            if sn_ink_on {
+                                let (pad_r, pad_resp) = ui
+                                    .allocate_exact_size(Vec2::new(inner_w, edit_h), Sense::drag());
+                                let p = ui.painter_at(pad_r);
+                                for s in &sn.strokes {
+                                    if s.samples.len() >= 2 {
+                                        let pts: Vec<Pos2> = s
+                                            .samples
+                                            .iter()
+                                            .map(|pt| {
+                                                Pos2::new(
+                                                    rect_scr.left() + pt.x * px_per_mm,
+                                                    rect_scr.top() + pt.y * px_per_mm,
+                                                )
+                                            })
+                                            .collect();
+                                        p.add(egui::Shape::line(
+                                            pts,
+                                            EguiStroke::new(
+                                                (s.base_width_mm * px_per_mm).max(1.2),
+                                                s.color.to_egui(),
+                                            ),
+                                        ));
+                                    }
+                                }
+                                if pad_resp.drag_started() {
+                                    sn.strokes.push(crate::model::ink::Stroke {
+                                        id: Uuid::new_v4(),
+                                        tool: PenTool::BallpointPen,
+                                        color: RgbaColor::rgb(28, 30, 38),
+                                        base_width_mm: 0.45,
+                                        ..Default::default()
+                                    });
+                                }
+                                if pad_resp.dragged()
+                                    && let Some(pos) = pad_resp.interact_pointer_pos()
+                                    && let Some(cur) = sn.strokes.last_mut()
+                                {
+                                    let mx = (pos.x - rect_scr.left()) / px_per_mm.max(0.1);
+                                    let my = (pos.y - rect_scr.top()) / px_per_mm.max(0.1);
+                                    let samples_mut = std::sync::Arc::make_mut(&mut cur.samples);
+                                    samples_mut.push(StrokeSample {
+                                        x: mx,
+                                        y: my,
+                                        pressure: 0.65,
+                                        tilt_x: 0.0,
+                                        tilt_y: 0.0,
+                                        timestamp_ms: samples_mut.len() as u64 * 4,
+                                    });
+                                }
+                            } else {
+                                egui::ScrollArea::vertical()
+                                    .max_height(edit_h)
+                                    .show(ui, |ui| {
+                                        ui.add_sized(
+                                            Vec2::new(inner_w, edit_h),
+                                            egui::TextEdit::multiline(&mut sn.text)
+                                                .hint_text("Type a note...")
+                                                .font(egui::FontId::proportional(sn_font_px))
+                                                .frame(egui::Frame::NONE)
+                                                .desired_width(inner_w),
+                                        );
+                                    });
+                            }
+                            let detected = crate::engine::data_detect::detect_data_spans(&sn.text);
+                            if !detected.is_empty() {
+                                ui.horizontal_wrapped(|ui| {
+                                    for span in detected.iter().take(4) {
+                                        let lbl = format!("{}: {}", span.kind.label(), span.text);
+                                        if ui.small_button(lbl).clicked() {
+                                            if span.kind
+                                                == crate::engine::data_detect::DetectedKind::Url
+                                            {
+                                                ui.ctx()
+                                                    .open_url(egui::OpenUrl::new_tab(&span.text));
+                                            } else {
+                                                ui.ctx().copy_text(span.text.clone());
+                                            }
+                                        }
+                                    }
                                 });
+                            }
                             if !sn.comments.is_empty() {
                                 ui.separator();
                                 for c in &sn.comments {
@@ -196,7 +299,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                 ui.horizontal(|ui| {
                                     let cw = (inner_w - 30.0).max(40.0);
                                     ui.add(
-                                        egui::TextEdit::singleline(&mut app.comment_draft)
+                                        crate::ui::theme::line_edit(&mut app.comment_draft)
                                             .hint_text("Reply...")
                                             .desired_width(cw),
                                     );
@@ -220,7 +323,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
 
             // Bottom-right corner drag grip so sticky note size can be dragged live even while editing.
             let grip_pos = rect_scr.right_bottom() - Vec2::splat(7.0);
-            egui::Area::new(egui::Id::new(("sn_resize_grip", sn_id)))
+            egui::Area::new(egui::Id::unique(("sn_resize_grip", sn_id)))
                 .fixed_pos(grip_pos)
                 .constrain(false)
                 .order(egui::Order::Foreground)
@@ -292,19 +395,28 @@ pub(super) fn show_lasso_floating_menu(
         return;
     };
 
+    let screen = ctx.content_rect();
     let menu_pos = Pos2::new(
-        (page_rect.left() + bounds.min_x * px_per_mm).max(20.0),
-        (page_rect.top() + bounds.min_y * px_per_mm - 44.0).max(96.0),
+        (page_rect.left() + bounds.min_x * px_per_mm).clamp(
+            screen.left() + 12.0,
+            (screen.right() - 260.0).max(screen.left() + 12.0),
+        ),
+        (page_rect.top() + bounds.min_y * px_per_mm - 48.0).clamp(
+            screen.top() + 56.0,
+            (screen.bottom() - 64.0).max(screen.top() + 56.0),
+        ),
     );
 
     let mut action: Option<&'static str> = None;
 
+    let has_strokes = !app.open_docs[tab_idx].lasso.stroke_ids.is_empty();
     let has_text = !app.open_docs[tab_idx].lasso.text_ids.is_empty();
     let has_clip = !app.clipboard.strokes.is_empty()
         || !app.clipboard.shapes.is_empty()
         || !app.clipboard.text_boxes.is_empty();
-    egui::Area::new(egui::Id::new("lasso_floating_menu"))
+    let area = egui::Area::new(egui::Id::unique("lasso_floating_menu"))
         .fixed_pos(menu_pos)
+        .constrain_to(screen.shrink(8.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
             crate::ui::surfaces::frame(
@@ -363,6 +475,12 @@ pub(super) fn show_lasso_floating_menu(
                             &mut action,
                         );
                         b(ui, I::Rotate, "Rotate 15\u{b0}", "rotate", &mut action);
+                        b(ui, I::Mirror, "Mirror horizontally", "mirror_h", &mut action);
+                        b(ui, I::Swap, "Mirror vertically", "mirror_v", &mut action);
+                        b(ui, I::ReadOnly, "Lock / Unlock objects", "toggle_lock", &mut action);
+                        if has_strokes {
+                            b(ui, I::AlignLeft, "Reflow & straighten handwriting", "reflow_ink", &mut action);
+                        }
                         if has_text {
                             b(ui, I::FrontLayer, "Bring to front", "front", &mut action);
                             b(ui, I::BackLayer, "Send to back", "back", &mut action);
@@ -384,6 +502,88 @@ pub(super) fn show_lasso_floating_menu(
                         );
                         b(ui, I::Image, "Capture as PNG", "png", &mut action);
                         b(ui, I::Elements, "Save as element", "element", &mut action);
+                        if has_strokes {
+                            let cvt_id = ui.make_persistent_id("lasso_convert_menu");
+                            let cvt_btn = crate::ui::nsm::button(
+                                ui,
+                                "lasso_convert_btn",
+                                Some(I::Sparkles),
+                                "Convert ▾",
+                                crate::ui::nsm::ButtonVariant::Primary,
+                                26.0,
+                            )
+                            .on_hover_text("Convert handwritten selection to typed Text or color-matched LaTeX Math");
+                            let mut cvt_open = ui
+                                .ctx()
+                                .data(|d| d.get_temp::<bool>(cvt_id))
+                                .unwrap_or(false);
+                            let cvt_clicked = cvt_btn.clicked();
+                            if cvt_clicked {
+                                cvt_open = !cvt_open;
+                                ui.ctx().data_mut(|d| d.insert_temp(cvt_id, cvt_open));
+                            }
+                            if cvt_open {
+                                let mut picked = false;
+                                let pop = egui::Area::new(cvt_id.with("popover"))
+                                    .order(egui::Order::Foreground)
+                                    .fixed_pos(cvt_btn.rect.left_bottom() + Vec2::new(0.0, 6.0))
+                                    .constrain_to(ui.ctx().content_rect().shrink(8.0))
+                                    .show(ui.ctx(), |ui| {
+                                        crate::ui::surfaces::frame(
+                                            ui,
+                                            14,
+                                            crate::ui::surfaces::Elevation::Popover,
+                                            Margin::same(4),
+                                            |ui| {
+                                                ui.set_min_width(210.0);
+                                                if crate::ui::widgets::cmd_row_shortcut(
+                                                    ui,
+                                                    I::TextBox,
+                                                    "Convert to Text",
+                                                    "",
+                                                    false,
+                                                )
+                                                .clicked()
+                                                {
+                                                    action = Some("convert_text");
+                                                    picked = true;
+                                                }
+                                                if crate::ui::widgets::cmd_row_shortcut(
+                                                    ui,
+                                                    I::Sparkles,
+                                                    "Convert to Math (LaTeX)",
+                                                    "",
+                                                    false,
+                                                )
+                                                .clicked()
+                                                {
+                                                    action = Some("convert_math");
+                                                    picked = true;
+                                                }
+                                                crate::ui::widgets::menu_divider(ui);
+                                                if crate::ui::widgets::cmd_row_shortcut(
+                                                    ui,
+                                                    I::Grid,
+                                                    "Page to LaTeX (notes2latex)…",
+                                                    "",
+                                                    false,
+                                                )
+                                                .clicked()
+                                                {
+                                                    action = Some("convert_math_edit");
+                                                    picked = true;
+                                                }
+                                            },
+                                        );
+                                    });
+                                if picked
+                                    || ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+                                    || (pop.response.clicked_elsewhere() && !cvt_clicked)
+                                {
+                                    ui.ctx().data_mut(|d| d.insert_temp(cvt_id, false));
+                                }
+                            }
+                        }
                         if crate::ui::nsm::button(
                             ui,
                             "lasso_add_card",
@@ -414,6 +614,13 @@ pub(super) fn show_lasso_floating_menu(
                 },
             );
         });
+    crate::ui::motion::pop_layer(
+        ctx,
+        area.response.layer_id,
+        egui::Id::unique("lasso_floating_menu_pop"),
+        area.response.rect.center_bottom(),
+        0.94,
+    );
 
     // Stacking order of the selected text boxes.
     if let Some(dir) = action.filter(|a| matches!(*a, "front" | "back")) {
@@ -629,37 +836,93 @@ pub(super) fn show_lasso_floating_menu(
                     };
                     (doc.notebook.id, doc.notebook.title.clone(), prompt, strokes)
                 };
-                if app.library.flashcard_decks.is_empty() {
-                    app.library
-                        .flashcard_decks
-                        .push(crate::model::library::FlashcardDeck::new(format!(
-                            "{nb_title} Deck"
-                        )));
-                }
-                let deck_idx = app
-                    .study
-                    .selected_deck_id
-                    .and_then(|id| app.library.flashcard_decks.iter().position(|d| d.id == id))
-                    .unwrap_or(0);
-                let mut card = crate::model::library::Flashcard::new(
-                    prompt.clone(),
-                    "Add your answer in Study Decks…",
-                );
+                let mut card = crate::model::library::Flashcard::new(prompt.clone(), "");
                 card.source_notebook_id = Some(nb_id);
                 card.source_page = Some(p_idx);
                 card.source_excerpt_hash = Some(crate::engine::provenance::content_hash64(&prompt));
                 card.question_strokes = selected_strokes;
-                app.library.flashcard_decks[deck_idx].cards.push(card);
+                app.library.set_named(&nb_title).cards.push(card);
                 app.persist_library();
-                app.notify("Created source-linked manual flashcard in Study Decks");
+                app.notify("Card added. Write its answer in Study.");
+            }
+            "convert_text" => {
+                super::selection_tools::start_lasso_convert(ctx, app, tab_idx, p_idx, false);
+            }
+            "convert_math" => {
+                super::selection_tools::start_lasso_convert(ctx, app, tab_idx, p_idx, true);
+            }
+            "convert_math_edit" => {
+                super::selection_tools::open_notes2latex_sheet(ctx, app);
+            }
+            "reflow_ink" => {
+                let doc = &mut app.open_docs[tab_idx];
+                doc.push_undo_snapshot(p_idx);
+                let ids = doc.lasso.stroke_ids.clone();
+                let target_w = doc
+                    .lasso
+                    .bounds
+                    .map(|b| (b.width() * 0.92).clamp(48.0, 175.0))
+                    .unwrap_or(140.0);
+                let moved = crate::engine::smart_ink::reflow_handwriting_selection(
+                    &mut doc.notebook.pages[p_idx],
+                    &ids,
+                    target_w,
+                );
+                if moved > 0 {
+                    let mut sel = doc.lasso.clone();
+                    sel.recompute_bounds(&doc.notebook.pages[p_idx]);
+                    doc.lasso = sel;
+                    doc.invalidate_quadtree(p_idx);
+                    doc.notebook.touch();
+                    doc.dirty = true;
+                    app.notify(format!(
+                        "Reflowed & straightened {moved} handwritten strokes"
+                    ));
+                }
+            }
+            "mirror_h" | "mirror_v" => {
+                let horiz = act == "mirror_h";
+                let doc = &mut app.open_docs[tab_idx];
+                doc.push_undo_snapshot(p_idx);
+                let mut sel = doc.lasso.clone();
+                crate::engine::lasso::mirror_selection(
+                    &mut sel,
+                    &mut doc.notebook.pages[p_idx],
+                    horiz,
+                );
+                doc.lasso = sel;
+                doc.invalidate_quadtree(p_idx);
+                doc.notebook.touch();
+                doc.dirty = true;
+            }
+            "toggle_lock" => {
+                let doc = &mut app.open_docs[tab_idx];
+                let (locked_now, cnt) = crate::engine::lasso::toggle_lock_selection(
+                    &doc.lasso,
+                    &mut doc.notebook.pages[p_idx],
+                );
+                if cnt > 0 {
+                    doc.notebook.touch();
+                    doc.dirty = true;
+                    app.notify(if locked_now {
+                        format!("Locked {cnt} object(s) in place")
+                    } else {
+                        format!("Unlocked {cnt} object(s)")
+                    });
+                } else {
+                    app.notify("Select a shape, image, text box, or sticky note to lock");
+                }
             }
             "delete" => {
+                let before = app.page_areas(p_idx);
                 let doc = &mut app.open_docs[tab_idx];
                 doc.push_undo_snapshot(p_idx);
                 let mut sel = doc.lasso.clone();
                 delete_selection(&mut sel, &mut doc.notebook.pages[p_idx]);
                 doc.lasso = sel;
                 doc.invalidate_quadtree(p_idx);
+                app.dust_removed(ctx, p_idx, &before);
+                app.notify_undoable("Selection deleted", crate::ui::state::Undo::Edit);
             }
             _ => {}
         }
@@ -687,7 +950,7 @@ pub(super) fn show_save_as_element_modal(ctx: &egui::Context, app: &mut NoteSysA
                     "Sticker Name",
                     |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut app.new_element_name)
+                            crate::ui::theme::line_edit(&mut app.new_element_name)
                                 .desired_width(200.0),
                         );
                     },
@@ -699,7 +962,7 @@ pub(super) fn show_save_as_element_modal(ctx: &egui::Context, app: &mut NoteSysA
                     "Collection",
                     |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut app.new_element_collection)
+                            crate::ui::theme::line_edit(&mut app.new_element_collection)
                                 .desired_width(200.0),
                         );
                     },

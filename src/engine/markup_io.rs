@@ -331,7 +331,11 @@ pub fn compute_aggregations(rows: &[MarkupRow], custom_columns: &[String]) -> Ma
             if let Some(raw) = r.custom_fields.get(col)
                 && let Ok(v) = raw.trim().parse::<f64>()
             {
-                *agg.custom_numeric_sums.entry(col.clone()).or_insert(0.0) += v;
+                if let Some(sum) = agg.custom_numeric_sums.get_mut(col) {
+                    *sum += v;
+                } else {
+                    agg.custom_numeric_sums.insert(col.clone(), v);
+                }
             }
         }
     }

@@ -17,44 +17,15 @@ enum UndoEntry {
         page_index: usize,
         page: Box<Page>,
     },
+    SpilledPageSnapshot {
+        page_index: usize,
+        page_id: Uuid,
+        spill_path: std::path::PathBuf,
+    },
     PushStroke {
         page_index: usize,
         page_id: Uuid,
         stroke: Stroke,
-    },
-    /// Lightweight delta for erasing a subset of strokes without cloning the full page.
-    RemoveStrokes {
-        page_index: usize,
-        page_id: Uuid,
-        removed: Vec<(usize, Stroke)>,
-    },
-    /// Compact delta for split-eraser or stroke transforms.
-    ReplaceStrokes {
-        page_index: usize,
-        page_id: Uuid,
-        before: Vec<(usize, Stroke)>,
-        after_ids: Vec<Uuid>,
-    },
-    /// Compact delta for moving/resizing/editing a single TextBox.
-    UpsertTextBox {
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<TextBox>,
-        after: Option<TextBox>,
-    },
-    /// Compact delta for moving/scaling/rotating/cropping a single PageImage.
-    UpsertImage {
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<PageImage>,
-        after: Option<PageImage>,
-    },
-    /// Compact delta for reshaping/moving/deleting a single VectorShape.
-    UpsertShape {
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<VectorShape>,
-        after: Option<VectorShape>,
     },
 }
 
@@ -62,12 +33,8 @@ impl UndoEntry {
     fn page_id(&self) -> Uuid {
         match self {
             UndoEntry::PageSnapshot { page, .. } => page.id,
-            UndoEntry::PushStroke { page_id, .. }
-            | UndoEntry::RemoveStrokes { page_id, .. }
-            | UndoEntry::ReplaceStrokes { page_id, .. }
-            | UndoEntry::UpsertTextBox { page_id, .. }
-            | UndoEntry::UpsertImage { page_id, .. }
-            | UndoEntry::UpsertShape { page_id, .. } => *page_id,
+            UndoEntry::SpilledPageSnapshot { page_id, .. }
+            | UndoEntry::PushStroke { page_id, .. } => *page_id,
         }
     }
 
@@ -87,24 +54,7 @@ impl UndoEntry {
                     + page.ocr_spans.len() * 64
             }
             UndoEntry::PushStroke { stroke, .. } => 128 + stroke.samples.len() * 24,
-            UndoEntry::RemoveStrokes { removed, .. } => {
-                64 + removed
-                    .iter()
-                    .map(|(_, s)| 128 + s.samples.len() * 24)
-                    .sum::<usize>()
-            }
-            UndoEntry::ReplaceStrokes {
-                before, after_ids, ..
-            } => {
-                64 + before
-                    .iter()
-                    .map(|(_, s)| 128 + s.samples.len() * 24)
-                    .sum::<usize>()
-                    + after_ids.len() * 16
-            }
-            UndoEntry::UpsertTextBox { .. }
-            | UndoEntry::UpsertImage { .. }
-            | UndoEntry::UpsertShape { .. } => 512,
+            UndoEntry::SpilledPageSnapshot { .. } => 96,
         }
     }
 }
@@ -135,14 +85,6 @@ pub enum ObjectDiffItem {
 }
 
 impl ObjectDiffItem {
-    pub fn id(&self) -> Uuid {
-        match self {
-            Self::Stroke { id, .. }
-            | Self::TextBox { id, .. }
-            | Self::Shape { id, .. }
-            | Self::Image { id, .. } => *id,
-        }
-    }
     pub fn kind_label(&self) -> &'static str {
         match self {
             Self::Stroke { .. } => "Ink Stroke",
@@ -271,6 +213,29 @@ pub fn restore_single_object(target_page: &mut Page, item: &ObjectDiffItem) {
     }
 }
 
+fn spill_page_to_disk(page: &Page) -> Option<std::path::PathBuf> {
+    use flate2::{Compression, write::GzEncoder};
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("notesys-undo-spill-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join(format!("snap-{}.json.gz", Uuid::new_v4()));
+    let file = std::fs::File::create(&path).ok()?;
+    let mut enc = GzEncoder::new(std::io::BufWriter::new(file), Compression::fast());
+    serde_json::to_writer(&mut enc, page).ok()?;
+    enc.flush().ok()?;
+    enc.finish().ok()?;
+    Some(path)
+}
+
+fn hydrate_spilled_page(path: &std::path::Path) -> Option<Page> {
+    use flate2::read::GzDecoder;
+    let file = std::fs::File::open(path).ok()?;
+    let dec = GzDecoder::new(std::io::BufReader::new(file));
+    let page: Page = serde_json::from_reader(dec).ok()?;
+    let _ = std::fs::remove_file(path);
+    Some(page)
+}
+
 /// Per-document Undo/Redo stack storing `VecDeque` entries with lightweight deltas for
 /// single stroke appends and full page snapshots for complex edits.
 #[derive(Debug, Clone, Default)]
@@ -299,7 +264,19 @@ impl UndoStack {
                 .iter()
                 .position(|e| matches!(e, UndoEntry::PageSnapshot { .. }))
             {
-                self.undo_frames.remove(pos);
+                if let Some(UndoEntry::PageSnapshot { page_index, page }) =
+                    self.undo_frames.remove(pos)
+                    && let Some(spill_path) = spill_page_to_disk(&page)
+                {
+                    self.undo_frames.insert(
+                        pos,
+                        UndoEntry::SpilledPageSnapshot {
+                            page_index,
+                            page_id: page.id,
+                            spill_path,
+                        },
+                    );
+                }
                 snapshots -= 1;
             } else {
                 break;
@@ -336,91 +313,20 @@ impl UndoStack {
         self.redo_frames.shrink_to_fit();
     }
 
-    /// Record removed strokes as a compact delta (stores original indices + strokes, not the whole page).
-    pub fn push_removed_strokes(
-        &mut self,
-        page_index: usize,
-        page_id: Uuid,
-        removed: Vec<(usize, Stroke)>,
-    ) {
-        if removed.is_empty() {
-            return;
+    /// Takes a change that someone else made into the kept pages, so that undo leaves it alone.
+    pub fn follow(&mut self, patch: &super::live::Patch) {
+        let touched: Vec<Uuid> = patch.pages().collect();
+        for frames in [&mut self.undo_frames, &mut self.redo_frames] {
+            // What lies on the disk would bring back the old page.
+            frames.retain(|e| {
+                !matches!(e, UndoEntry::SpilledPageSnapshot { page_id, .. } if touched.contains(page_id))
+            });
+            for e in frames {
+                if let UndoEntry::PageSnapshot { page, .. } = e {
+                    patch.apply_to_page(page);
+                }
+            }
         }
-        self.undo_frames.push_back(UndoEntry::RemoveStrokes {
-            page_index,
-            page_id,
-            removed,
-        });
-        self.enforce_limits();
-        self.redo_frames.clear();
-        self.redo_frames.shrink_to_fit();
-    }
-
-    pub fn push_textbox_delta(
-        &mut self,
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<TextBox>,
-        after: Option<TextBox>,
-    ) {
-        self.push_entry(UndoEntry::UpsertTextBox {
-            page_index,
-            page_id,
-            before,
-            after,
-        });
-    }
-
-    pub fn push_image_delta(
-        &mut self,
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<PageImage>,
-        after: Option<PageImage>,
-    ) {
-        self.push_entry(UndoEntry::UpsertImage {
-            page_index,
-            page_id,
-            before,
-            after,
-        });
-    }
-
-    pub fn push_shape_delta(
-        &mut self,
-        page_index: usize,
-        page_id: Uuid,
-        before: Option<VectorShape>,
-        after: Option<VectorShape>,
-    ) {
-        self.push_entry(UndoEntry::UpsertShape {
-            page_index,
-            page_id,
-            before,
-            after,
-        });
-    }
-
-    pub fn push_replace_strokes(
-        &mut self,
-        page_index: usize,
-        page_id: Uuid,
-        before: Vec<(usize, Stroke)>,
-        after_ids: Vec<Uuid>,
-    ) {
-        self.push_entry(UndoEntry::ReplaceStrokes {
-            page_index,
-            page_id,
-            before,
-            after_ids,
-        });
-    }
-
-    fn push_entry(&mut self, entry: UndoEntry) {
-        self.undo_frames.push_back(entry);
-        self.enforce_limits();
-        self.redo_frames.clear();
-        self.redo_frames.shrink_to_fit();
     }
 
     /// Return all stored full-page snapshots for a given page ID (newest first) for Visual Time Machine diffs.
@@ -489,6 +395,22 @@ impl UndoStack {
                 });
                 Some(idx)
             }
+            UndoEntry::SpilledPageSnapshot {
+                page_index,
+                page_id,
+                spill_path,
+            } => {
+                let idx = Self::find_page(pages, page_index, page_id)?;
+                let mut restored = hydrate_spilled_page(&spill_path)?;
+                restored.bump_ink();
+                restored.bump_shape();
+                let current = std::mem::replace(&mut pages[idx], restored);
+                self.redo_frames.push_back(UndoEntry::PageSnapshot {
+                    page_index: idx,
+                    page: Box::new(current),
+                });
+                Some(idx)
+            }
             UndoEntry::PushStroke {
                 page_index,
                 page_id,
@@ -512,136 +434,6 @@ impl UndoStack {
                 });
                 Some(idx)
             }
-            UndoEntry::RemoveStrokes {
-                page_index,
-                page_id,
-                mut removed,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                removed.sort_by_key(|(i, _)| *i);
-                let page = &mut pages[idx];
-                for (orig_i, stroke) in &removed {
-                    let pos = (*orig_i).min(page.strokes.len());
-                    page.strokes.insert(pos, stroke.clone());
-                }
-                page.bump_ink();
-                self.redo_frames.push_back(UndoEntry::RemoveStrokes {
-                    page_index: idx,
-                    page_id,
-                    removed,
-                });
-                Some(idx)
-            }
-            UndoEntry::ReplaceStrokes {
-                page_index,
-                page_id,
-                mut before,
-                after_ids,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                let mut saved_after = Vec::new();
-                for aid in &after_ids {
-                    if let Some(p) = page.strokes.iter().position(|s| s.id == *aid) {
-                        saved_after.push((p, page.strokes.remove(p)));
-                    }
-                }
-                let restored_ids: Vec<Uuid> = before.iter().map(|(_, s)| s.id).collect();
-                before.sort_by_key(|(i, _)| *i);
-                for (orig_i, stroke) in before {
-                    let pos = orig_i.min(page.strokes.len());
-                    page.strokes.insert(pos, stroke);
-                }
-                page.bump_ink();
-                self.redo_frames.push_back(UndoEntry::ReplaceStrokes {
-                    page_index: idx,
-                    page_id,
-                    before: saved_after,
-                    after_ids: restored_ids,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertTextBox {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(a) = &after {
-                    page.text_boxes.retain(|t| t.id != a.id);
-                }
-                if let Some(b) = &before {
-                    if let Some(slot) = page.text_boxes.iter_mut().find(|t| t.id == b.id) {
-                        *slot = b.clone();
-                    } else {
-                        page.text_boxes.push(b.clone());
-                    }
-                }
-                page.bump_dirty();
-                self.redo_frames.push_back(UndoEntry::UpsertTextBox {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertImage {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(a) = &after {
-                    page.images.retain(|im| im.id != a.id);
-                }
-                if let Some(b) = &before {
-                    if let Some(slot) = page.images.iter_mut().find(|im| im.id == b.id) {
-                        *slot = b.clone();
-                    } else {
-                        page.images.push(b.clone());
-                    }
-                }
-                page.bump_dirty();
-                self.redo_frames.push_back(UndoEntry::UpsertImage {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertShape {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(a) = &after {
-                    page.shapes.retain(|s| s.id != a.id);
-                }
-                if let Some(b) = &before {
-                    if let Some(slot) = page.shapes.iter_mut().find(|s| s.id == b.id) {
-                        *slot = b.clone();
-                    } else {
-                        page.shapes.push(b.clone());
-                    }
-                }
-                page.bump_shape();
-                self.redo_frames.push_back(UndoEntry::UpsertShape {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
         }
     }
 
@@ -653,6 +445,22 @@ impl UndoStack {
             } => {
                 let idx = Self::find_page(pages, page_index, snapshot.id)?;
                 let mut restored = *snapshot;
+                restored.bump_ink();
+                restored.bump_shape();
+                let current = std::mem::replace(&mut pages[idx], restored);
+                self.undo_frames.push_back(UndoEntry::PageSnapshot {
+                    page_index: idx,
+                    page: Box::new(current),
+                });
+                Some(idx)
+            }
+            UndoEntry::SpilledPageSnapshot {
+                page_index,
+                page_id,
+                spill_path,
+            } => {
+                let idx = Self::find_page(pages, page_index, page_id)?;
+                let mut restored = hydrate_spilled_page(&spill_path)?;
                 restored.bump_ink();
                 restored.bump_shape();
                 let current = std::mem::replace(&mut pages[idx], restored);
@@ -678,141 +486,6 @@ impl UndoStack {
                 });
                 Some(idx)
             }
-            UndoEntry::RemoveStrokes {
-                page_index,
-                page_id,
-                removed,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                let mut re_removed = Vec::with_capacity(removed.len());
-                for (_, target) in &removed {
-                    if let Some(pos) = page.strokes.iter().position(|s| s.id == target.id) {
-                        re_removed.push((pos, page.strokes.remove(pos)));
-                    }
-                }
-                page.bump_ink();
-                self.undo_frames.push_back(UndoEntry::RemoveStrokes {
-                    page_index: idx,
-                    page_id,
-                    removed: if re_removed.is_empty() {
-                        removed
-                    } else {
-                        re_removed
-                    },
-                });
-                Some(idx)
-            }
-            UndoEntry::ReplaceStrokes {
-                page_index,
-                page_id,
-                mut before,
-                after_ids,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                let mut saved_prev = Vec::new();
-                for aid in &after_ids {
-                    if let Some(p) = page.strokes.iter().position(|s| s.id == *aid) {
-                        saved_prev.push((p, page.strokes.remove(p)));
-                    }
-                }
-                let applied_ids: Vec<Uuid> = before.iter().map(|(_, s)| s.id).collect();
-                before.sort_by_key(|(i, _)| *i);
-                for (orig_i, stroke) in before {
-                    let pos = orig_i.min(page.strokes.len());
-                    page.strokes.insert(pos, stroke);
-                }
-                page.bump_ink();
-                self.undo_frames.push_back(UndoEntry::ReplaceStrokes {
-                    page_index: idx,
-                    page_id,
-                    before: saved_prev,
-                    after_ids: applied_ids,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertTextBox {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(b) = &before {
-                    page.text_boxes.retain(|t| t.id != b.id);
-                }
-                if let Some(a) = &after {
-                    if let Some(slot) = page.text_boxes.iter_mut().find(|t| t.id == a.id) {
-                        *slot = a.clone();
-                    } else {
-                        page.text_boxes.push(a.clone());
-                    }
-                }
-                page.bump_dirty();
-                self.undo_frames.push_back(UndoEntry::UpsertTextBox {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertImage {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(b) = &before {
-                    page.images.retain(|im| im.id != b.id);
-                }
-                if let Some(a) = &after {
-                    if let Some(slot) = page.images.iter_mut().find(|im| im.id == a.id) {
-                        *slot = a.clone();
-                    } else {
-                        page.images.push(a.clone());
-                    }
-                }
-                page.bump_dirty();
-                self.undo_frames.push_back(UndoEntry::UpsertImage {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
-            UndoEntry::UpsertShape {
-                page_index,
-                page_id,
-                before,
-                after,
-            } => {
-                let idx = Self::find_page(pages, page_index, page_id)?;
-                let page = &mut pages[idx];
-                if let Some(b) = &before {
-                    page.shapes.retain(|s| s.id != b.id);
-                }
-                if let Some(a) = &after {
-                    if let Some(slot) = page.shapes.iter_mut().find(|s| s.id == a.id) {
-                        *slot = a.clone();
-                    } else {
-                        page.shapes.push(a.clone());
-                    }
-                }
-                page.bump_shape();
-                self.undo_frames.push_back(UndoEntry::UpsertShape {
-                    page_index: idx,
-                    page_id,
-                    before,
-                    after,
-                });
-                Some(idx)
-            }
         }
     }
 
@@ -832,13 +505,6 @@ impl UndoStack {
             }
         }
         None
-    }
-
-    #[allow(dead_code)]
-    pub fn clear(&mut self) {
-        self.undo_frames.clear();
-        self.redo_frames.clear();
-        self.redo_frames.shrink_to_fit();
     }
 }
 

@@ -1,7 +1,4 @@
-use egui::{Color32, CornerRadius, Margin, Shadow, Stroke, Style, Visuals};
-
-// Signature GoodNotes-inspired dark palette extracted from the reference screenshots
-pub const BG_PILL_DARK: Color32 = Color32::from_rgb(40, 40, 44);
+use egui::{Color32, CornerRadius, Margin, Stroke, Style, Visuals};
 
 // Unified UI typography & spacing tokens (consistent across all menus, rows, buttons, and sheets)
 pub const FONT_SHEET_TITLE: f32 = 16.0;
@@ -84,12 +81,32 @@ struct SurfaceStyle {
     palette: Option<SurfacePalette>,
     density: f32,
     accent: Option<Color32>,
+    floating: bool,
+    /// On a bar, where every control is round.
+    bar: bool,
 }
 
 thread_local! {
     static SURFACE: std::cell::Cell<SurfaceStyle> = const {
-        std::cell::Cell::new(SurfaceStyle { palette: None, density: 1.0, accent: None })
+        std::cell::Cell::new(SurfaceStyle { palette: None, density: 1.0, accent: None, floating: false, bar: false })
     };
+}
+
+/// On menus, sheets and glass, fills let what is under them through: they fit every colour, and
+/// what is behind glass keeps moving behind its buttons too.
+fn over(dark: u8, light: u8) -> Option<Color32> {
+    SURFACE.with(|surface| surface.get().floating).then(|| {
+        if is_dark() {
+            Color32::from_white_alpha(dark)
+        } else {
+            Color32::from_black_alpha(light)
+        }
+    })
+}
+
+/// True inside a menu, a sheet or anything else that lies above the page.
+pub fn is_floating() -> bool {
+    SURFACE.with(|surface| surface.get().floating)
 }
 
 fn surface_palette() -> Option<SurfacePalette> {
@@ -98,6 +115,34 @@ fn surface_palette() -> Option<SurfacePalette> {
 
 pub fn surface_density() -> f32 {
     SURFACE.with(|surface| surface.get().density)
+}
+
+/// Draws what lies on a bar. Its controls are capsules, one inside the other.
+pub fn on_bar<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let before = SURFACE.with(std::cell::Cell::get);
+    SURFACE.with(|s| {
+        s.set(SurfaceStyle {
+            bar: true,
+            ..before
+        })
+    });
+    let out = add(ui);
+    SURFACE.with(|s| s.set(before));
+    out
+}
+
+/// The corner radius of a control that has `usual` corners when it is not on a bar.
+pub fn control_radius(usual: u8) -> u8 {
+    if SURFACE.with(std::cell::Cell::get).bar {
+        22
+    } else {
+        usual
+    }
+}
+
+/// Draws what lies on a bar or a sidebar of glass.
+pub fn on_glass<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    with_surface(ui, crate::appearance::SurfaceLook::default(), add)
 }
 
 pub fn with_surface<R>(
@@ -123,11 +168,24 @@ pub fn with_surface<R>(
             palette,
             density,
             accent,
+            floating: true,
+            bar: false,
         })
     });
     let _restore = Restore(previous);
     let style = ui.style_mut();
     style.spacing.item_spacing = egui::vec2(8.0, 6.0) * density;
+    let mut scroll = egui::style::ScrollStyle::floating();
+    scroll.bar_width = 7.0;
+    scroll.floating_width = 3.5;
+    scroll.handle_min_length = 24.0;
+    scroll.dormant_background_opacity = 0.0;
+    scroll.active_background_opacity = 0.0;
+    scroll.interact_background_opacity = if is_dark() { 0.14 } else { 0.08 };
+    scroll.dormant_handle_opacity = 0.0;
+    scroll.active_handle_opacity = if is_dark() { 0.34 } else { 0.28 };
+    scroll.interact_handle_opacity = if is_dark() { 0.72 } else { 0.62 };
+    style.spacing.scroll = scroll;
     style.spacing.button_padding = egui::vec2(12.0, 6.0) * density;
     style.spacing.interact_size.y = 30.0 * density;
     let radius = match surface.corners.unwrap_or(app.corners) {
@@ -141,12 +199,12 @@ pub fn with_surface<R>(
     visuals.hyperlink_color = accent_color();
     visuals.selection.bg_fill = sidebar_active();
     visuals.selection.stroke.color = accent_color();
+    visuals.extreme_bg_color = fill_control();
+    visuals.faint_bg_color = fill_soft();
     if let Some(palette) = palette {
         visuals.dark_mode = is_dark();
         visuals.window_fill = palette.background;
         visuals.panel_fill = palette.background;
-        visuals.extreme_bg_color = fill_control();
-        visuals.faint_bg_color = fill_soft();
     }
     let widgets = &mut visuals.widgets;
     for (widget, fill) in [
@@ -198,11 +256,6 @@ fn flavour(c: (u8, u8, u8)) -> (u8, u8, u8) {
         DarkFlavour::Midnight => (f(c.0, 0.8, 6.0), f(c.1, 0.85, 12.0), f(c.2, 0.9, 30.0)),
     }
 }
-/// Convert OKLCH `(L in 0..1, C in 0..0.4, hue degrees)` to gamut-clamped `Color32`.
-pub fn oklch(l: f32, c: f32, degrees: f32) -> Color32 {
-    let [r, g, b] = oklch_rgb(l, c, degrees);
-    Color32::from_rgb(r, g, b)
-}
 
 /// Concentric radius helper so nested containers keep visually parallel corners (`outer - pad`, clamped to 4px grid).
 pub const fn concentric_radius(outer: u8, pad: u8) -> CornerRadius {
@@ -228,21 +281,13 @@ pub fn design_palette() -> notesys_design_system::tokens::SemanticPalette {
     SemanticPalette::for_theme(mode)
 }
 
-/// Resolve OKLCH tokens via the centralized `notesys-design-system` crate.
-fn oklch_rgb(l: f32, c: f32, degrees: f32) -> [u8; 3] {
-    let c = notesys_design_system::tokens::Oklch::new(l, c, degrees).to_rgba(255);
-    [c.r, c.g, c.b]
-}
-
-#[allow(dead_code)]
-fn oklch_pair(light: (f32, f32, f32), dark: (f32, f32, f32)) -> Color32 {
-    if !is_dark() {
-        let [r, g, b] = oklch_rgb(light.0, light.1, light.2);
-        Color32::from_rgb(r, g, b)
+/// Signature Microsoft Word 2026 Fluent 2 blue (`#185ABD` Light / `#479EF5` Dark).
+#[inline]
+pub fn word_blue() -> Color32 {
+    if is_dark() {
+        Color32::from_rgb(71, 158, 245)
     } else {
-        let [r, g, b] = oklch_rgb(dark.0, dark.1, dark.2);
-        let (r, g, b) = flavour((r, g, b));
-        Color32::from_rgb(r, g, b)
+        Color32::from_rgb(24, 90, 189)
     }
 }
 
@@ -325,6 +370,16 @@ pub fn accent_color() -> Color32 {
     surface_palette().map_or(color, |palette| palette.readable(color))
 }
 
+/// The accent for an icon. On dark glass it is lighter, since a page may shine through.
+pub fn accent_on_glass() -> Color32 {
+    let accent = accent_color();
+    if is_dark() && super::floating::on() {
+        accent.lerp_to_gamma(Color32::WHITE, 0.45)
+    } else {
+        accent
+    }
+}
+
 /// Scale a colour's brightness.
 fn scaled(c: Color32, k: f32) -> Color32 {
     let f = |x: u8| (x as f32 * k).round().clamp(0.0, 255.0) as u8;
@@ -342,7 +397,7 @@ pub fn toolbar_bg() -> Color32 {
         if is_dark() {
             Color32::BLACK
         } else {
-            Color32::from_rgb(0x38, 0x61, 0xA5)
+            crate::ui::theme::WORD_RIBBON_BLUE
         },
         0.62,
         0.20,
@@ -379,7 +434,7 @@ fn bar_color(
         BarStyle::Accent => scaled(accent_color(), if is_dark() { dark_k } else { light_k }),
         BarStyle::White => {
             if is_dark() {
-                Color32::from_rgb(28, 28, 30)
+                crate::ui::theme::NEAR_BLACK
             } else {
                 Color32::from_rgb(248, 248, 250)
             }
@@ -408,7 +463,7 @@ pub fn tab_active_bg() -> Color32 {
     } else if tab_bar_is_light() {
         token_color(design_palette().surface_primary)
     } else if crate::appearance::styles().1 == crate::appearance::BarStyle::Navy {
-        Color32::from_rgb(0x38, 0x61, 0xA5)
+        crate::ui::theme::WORD_RIBBON_BLUE
     } else {
         lighten(tab_bar_bg(), 0.16)
     }
@@ -423,6 +478,9 @@ fn lighten(c: Color32, t: f32) -> Color32 {
 }
 /// The selected top-bar tool: accent-tinted pill in NSM UI light and dark modes so foreground accent stays high-contrast.
 pub fn toolbar_active_pill() -> Color32 {
+    if super::floating::on() {
+        return selected_on_glass();
+    }
     if toolbar_is_light() || is_dark() {
         return accent_color().gamma_multiply(0.18);
     }
@@ -437,10 +495,15 @@ pub fn toolbar_icon_fg() -> Color32 {
 }
 pub fn toolbar_active_fg() -> Color32 {
     if toolbar_is_light() || is_dark() {
-        return accent_color();
+        return accent_on_glass();
     }
     toolbar_bg()
 }
+/// A one-line text field whose text sits in the middle of the field, not at its top.
+pub fn line_edit(text: &mut dyn egui::TextBuffer) -> egui::TextEdit<'_> {
+    egui::TextEdit::singleline(text).align(egui::Align2::LEFT_CENTER)
+}
+
 pub fn sidebar_active() -> Color32 {
     let a = accent_color();
     if let Some(palette) = surface_palette() {
@@ -484,6 +547,9 @@ pub fn card_fill() -> Color32 {
     if let Some(palette) = surface_palette() {
         return palette.tint(0.055);
     }
+    if let Some(over) = over(15, 8) {
+        return over;
+    }
     if let Some(c) = crate::appearance::card_bg() {
         return Color32::from_rgb(c[0], c[1], c[2]);
     }
@@ -492,13 +558,17 @@ pub fn card_fill() -> Color32 {
 /// Soft control fill (inputs, pills inside cards).
 pub fn fill_soft() -> Color32 {
     surface_palette().map_or_else(
-        || token_color(design_palette().surface_secondary),
+        || over(18, 10).unwrap_or(token_color(design_palette().surface_secondary)),
         |palette| palette.tint(0.08),
     )
 }
 pub fn fill_control() -> Color32 {
     surface_palette().map_or_else(
-        || token_color(design_palette().surface_secondary).lerp_to_gamma(text_primary(), 0.04),
+        || {
+            let plain =
+                token_color(design_palette().surface_secondary).lerp_to_gamma(text_primary(), 0.04);
+            over(30, 20).unwrap_or(plain)
+        },
         |palette| palette.tint(0.13),
     )
 }
@@ -509,15 +579,23 @@ pub fn icon_fg() -> Color32 {
 /// Segmented-control track and selected pill.
 pub fn seg_track() -> Color32 {
     surface_palette().map_or_else(
-        || token_color(design_palette().surface_secondary),
+        || over(24, 14).unwrap_or(token_color(design_palette().surface_secondary)),
         |palette| palette.tint(0.10),
     )
+}
+/// What is chosen in a bar of glass: a plain, grey pill.
+pub fn selected_on_glass() -> Color32 {
+    if is_dark() {
+        Color32::from_white_alpha(34)
+    } else {
+        Color32::from_black_alpha(20)
+    }
 }
 pub fn seg_pill() -> Color32 {
     surface_palette().map_or_else(
         || {
             if is_dark() {
-                token_color(design_palette().surface_elevated)
+                over(48, 0).unwrap_or(token_color(design_palette().surface_elevated))
             } else {
                 Color32::WHITE
             }
@@ -529,6 +607,20 @@ pub fn seg_pill() -> Color32 {
 pub const ACCENT_DANGER: Color32 = Color32::from_rgb(255, 59, 48);
 pub const ACCENT_SUCCESS: Color32 = Color32::from_rgb(52, 199, 89);
 pub const ACCENT_STAR: Color32 = Color32::from_rgb(248, 198, 56);
+/// Apple system blue: active and "thinking" states.
+pub const SYSTEM_BLUE: Color32 = Color32::from_rgb(10, 132, 255);
+/// Default writing-ink colour used by previews and calibration.
+pub const INK_DEFAULT: Color32 = Color32::from_rgb(28, 30, 40);
+/// Apple system gray 6 (dark).
+pub const NEAR_BLACK: Color32 = Color32::from_rgb(28, 28, 30);
+/// Divider stroke on light surfaces.
+pub const HAIRLINE_LIGHT: Color32 = Color32::from_rgb(218, 218, 222);
+/// Title bar blue of the blue document theme.
+pub const WORD_RIBBON_BLUE: Color32 = Color32::from_rgb(0x38, 0x61, 0xA5);
+pub const WARM_HIGHLIGHT_SHADE: Color32 = Color32::from_rgb(60, 52, 20);
+pub const MINT_GREEN: Color32 = Color32::from_rgb(52, 209, 122);
+pub const DEEPEST_NIGHT: Color32 = Color32::from_rgb(5, 6, 9);
+pub const VERMILION: Color32 = Color32::from_rgb(220, 65, 35);
 
 /// High-contrast semantic status text for light & dark themes.
 pub fn status_success_text() -> Color32 {
@@ -546,24 +638,8 @@ pub fn status_danger() -> Color32 {
 pub fn status_success() -> Color32 {
     token_color(design_palette().success)
 }
-/// Quiz option highlight fills (paired with white foreground text).
-pub fn quiz_correct_fill() -> Color32 {
-    Color32::from_rgb(38, 128, 76)
-}
-pub fn quiz_wrong_fill() -> Color32 {
-    Color32::from_rgb(168, 48, 46)
-}
+
 /// Floating pill active chip fill & foreground (high contrast on light Mica & dark surfaces).
-pub fn pill_active_bg() -> Color32 {
-    if is_dark() {
-        token_color(design_palette().surface_elevated)
-    } else {
-        accent_color()
-    }
-}
-pub fn pill_active_fg() -> Color32 {
-    Color32::WHITE
-}
 /// Locked-notebook cover scrim & padlock icon color.
 pub fn locked_scrim() -> Color32 {
     if is_dark() {
@@ -582,7 +658,6 @@ pub fn apply_theme(ctx: &egui::Context) {
     apply_visuals(ctx);
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
 /// A DWORD as Windows stores colours (`0xAABBGGRR`) to `[r, g, b]`.
 pub fn abgr_to_rgb(v: u32) -> [u8; 3] {
     [
@@ -594,74 +669,60 @@ pub fn abgr_to_rgb(v: u32) -> [u8; 3] {
 
 /// The accent colour chosen in Windows Settings, when it can be read.
 pub fn os_accent() -> Option<[u8; 3]> {
-    #[cfg(windows)]
-    {
-        use std::sync::OnceLock;
-        use windows_sys::Win32::System::Registry::{
-            HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW,
-        };
-        static KEY: OnceLock<Vec<u16>> = OnceLock::new();
-        static VAL: OnceLock<Vec<u16>> = OnceLock::new();
-        let key = KEY.get_or_init(|| {
-            "Software\\Microsoft\\Windows\\DWM\0"
-                .encode_utf16()
-                .collect()
-        });
-        let val = VAL.get_or_init(|| "AccentColor\0".encode_utf16().collect());
-        let mut data: u32 = 0;
-        let mut size: u32 = 4;
-        // SAFETY: valid NUL-terminated UTF-16 strings; data/size describe a DWORD out-buffer.
-        let rc = unsafe {
-            RegGetValueW(
-                HKEY_CURRENT_USER,
-                key.as_ptr(),
-                val.as_ptr(),
-                RRF_RT_REG_DWORD,
-                std::ptr::null_mut(),
-                &mut data as *mut u32 as *mut _,
-                &mut size,
-            )
-        };
-        (rc == 0).then(|| abgr_to_rgb(data))
-    }
-    #[cfg(not(windows))]
-    None
+    use std::sync::OnceLock;
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    static KEY: OnceLock<Vec<u16>> = OnceLock::new();
+    static VAL: OnceLock<Vec<u16>> = OnceLock::new();
+    let key = KEY.get_or_init(|| {
+        "Software\\Microsoft\\Windows\\DWM\0"
+            .encode_utf16()
+            .collect()
+    });
+    let val = VAL.get_or_init(|| "AccentColor\0".encode_utf16().collect());
+    let mut data: u32 = 0;
+    let mut size: u32 = 4;
+    // SAFETY: valid NUL-terminated UTF-16 strings; data/size describe a DWORD out-buffer.
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            val.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            &mut data as *mut u32 as *mut _,
+            &mut size,
+        )
+    };
+    (rc == 0).then(|| abgr_to_rgb(data))
 }
 
 /// Windows "Choose your default app mode" (Settings > Personalization > Colors).
 pub fn os_prefers_dark() -> bool {
-    #[cfg(windows)]
-    {
-        use std::sync::OnceLock;
-        use windows_sys::Win32::System::Registry::{
-            HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW,
-        };
-        static KEY: OnceLock<Vec<u16>> = OnceLock::new();
-        static VAL: OnceLock<Vec<u16>> = OnceLock::new();
-        let key = KEY.get_or_init(|| {
-            "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0"
-                .encode_utf16()
-                .collect()
-        });
-        let val = VAL.get_or_init(|| "AppsUseLightTheme\0".encode_utf16().collect());
-        let mut data: u32 = 1;
-        let mut size: u32 = 4;
-        // SAFETY: valid NUL-terminated UTF-16 strings; data/size describe a DWORD out-buffer.
-        let rc = unsafe {
-            RegGetValueW(
-                HKEY_CURRENT_USER,
-                key.as_ptr(),
-                val.as_ptr(),
-                RRF_RT_REG_DWORD,
-                std::ptr::null_mut(),
-                &mut data as *mut u32 as *mut _,
-                &mut size,
-            )
-        };
-        rc == 0 && data == 0
-    }
-    #[cfg(not(windows))]
-    false
+    use std::sync::OnceLock;
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_DWORD, RegGetValueW};
+    static KEY: OnceLock<Vec<u16>> = OnceLock::new();
+    static VAL: OnceLock<Vec<u16>> = OnceLock::new();
+    let key = KEY.get_or_init(|| {
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0"
+            .encode_utf16()
+            .collect()
+    });
+    let val = VAL.get_or_init(|| "AppsUseLightTheme\0".encode_utf16().collect());
+    let mut data: u32 = 1;
+    let mut size: u32 = 4;
+    // SAFETY: valid NUL-terminated UTF-16 strings; data/size describe a DWORD out-buffer.
+    let rc = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            val.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            &mut data as *mut u32 as *mut _,
+            &mut size,
+        )
+    };
+    rc == 0 && data == 0
 }
 
 /// (Re)build the egui style for the current light / dark mode.
@@ -683,24 +744,29 @@ pub fn apply_visuals(ctx: &egui::Context) {
     visuals.override_text_color = None;
     visuals.panel_fill = bg_library_main();
     visuals.faint_bg_color = fill_soft();
-    visuals.extreme_bg_color = card_fill();
+    visuals.extreme_bg_color = fill_control(); // text fields stay visible on white cards
     let pal = design_palette();
-    let hairline = Stroke::new(1.0_f32, token_color(pal.border_subtle));
-    let hairline_strong = Stroke::new(1.0_f32, token_color(pal.border_strong));
+    let hairline_col = if is_dark() {
+        Color32::from_white_alpha(18)
+    } else {
+        token_color(pal.border_subtle)
+    };
+    let hairline_strong_col = if is_dark() {
+        Color32::from_white_alpha(32)
+    } else {
+        token_color(pal.border_strong)
+    };
+    let hairline = Stroke::new(1.0_f32, hairline_col);
+    let hairline_strong = Stroke::new(1.0_f32, hairline_strong_col);
 
     visuals.window_corner_radius = CornerRadius::same(rw);
-    visuals.menu_corner_radius = CornerRadius::same(rw);
+    visuals.menu_corner_radius = CornerRadius::same(rw.clamp(8, 12));
     visuals.window_stroke = hairline;
-    visuals.window_shadow = Shadow {
-        offset: [0, 10],
-        blur: if is_dark() { 24 } else { 28 },
-        spread: 0,
-        color: Color32::from_black_alpha(if is_dark() { 96 } else { 28 }),
-    };
+    visuals.window_shadow = super::surfaces::Elevation::Popover.shadow();
     visuals.popup_shadow = visuals.window_shadow;
     let ac = accent_color();
-    visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(ac.r(), ac.g(), ac.b(), 44);
-    visuals.selection.stroke = Stroke::new(1.0_f32, ac);
+    visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(ac.r(), ac.g(), ac.b(), 46);
+    visuals.selection.stroke = Stroke::new(1.5_f32, ac);
 
     visuals.widgets.noninteractive.bg_fill = bg_panel();
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, text_primary());
@@ -710,7 +776,7 @@ pub fn apply_visuals(ctx: &egui::Context) {
     visuals.widgets.inactive.bg_fill = fill_control();
     visuals.widgets.inactive.weak_bg_fill = fill_control();
     visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, text_primary());
-    visuals.widgets.inactive.bg_stroke = hairline;
+    visuals.widgets.inactive.bg_stroke = Stroke::NONE;
     visuals.widgets.inactive.corner_radius = CornerRadius::same(rw);
 
     let hov = if is_dark() {
@@ -721,7 +787,7 @@ pub fn apply_visuals(ctx: &egui::Context) {
     visuals.widgets.hovered.bg_fill = hov;
     visuals.widgets.hovered.weak_bg_fill = hov;
     visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, text_primary());
-    visuals.widgets.hovered.bg_stroke = hairline_strong;
+    visuals.widgets.hovered.bg_stroke = Stroke::NONE;
     visuals.widgets.hovered.corner_radius = CornerRadius::same(rw);
 
     // Pressed = crisp accent tint without layout-jittering expansion
@@ -773,13 +839,18 @@ pub fn apply_visuals(ctx: &egui::Context) {
     style.spacing.button_padding = egui::vec2(12.0 * dens, 6.0 * dens);
     style.spacing.slider_width = 112.0 * dens;
     style.spacing.menu_margin = Margin::same(8);
+    // egui offers a floating Area only 400pt of height, which clipped menus and sheets.
+    // Areas are still constrained to the window, and scroll areas keep their own limits.
+    style.spacing.default_area_size = egui::vec2(600.0, 960.0);
     style.spacing.interact_size.y = 30.0 * dens;
     style.spacing.window_margin = Margin::same(12);
     style.interaction.tooltip_delay = 0.45;
     style.interaction.show_tooltips_only_when_still = true;
     style.visuals.widgets.active.expansion = 0.0;
     style.visuals.widgets.hovered.expansion = 0.0;
-    ctx.set_style(style);
+    // egui keeps one style for light and one for dark and follows Windows between them. The app
+    // decides that itself, so both are the same.
+    ctx.all_styles_mut(|s| *s = style.clone());
 }
 
 /// Vertical two-colour gradient fill (gives bars and pills depth instead of flat colour).
@@ -813,24 +884,42 @@ pub fn vgradient(painter: &egui::Painter, rect: egui::Rect, top: Color32, bottom
 
 /// Soft drop shadow cast below a bar, drawn above panels but beneath floating UI.
 pub fn bar_shadow(ctx: &egui::Context, bar: egui::Rect, id: &str) {
-    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Middle, egui::Id::new(id)));
+    let p = ctx.layer_painter(egui::LayerId::new(
+        egui::Order::Middle,
+        egui::Id::unique(id),
+    ));
     let r = egui::Rect::from_min_max(
         egui::pos2(bar.left(), bar.bottom()),
         egui::pos2(bar.right(), bar.bottom() + 12.0),
     );
-    vgradient(&p, r, Color32::from_black_alpha(34), Color32::TRANSPARENT);
+    vgradient(&p, r, super::surfaces::SHADOW, Color32::TRANSPARENT);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Typography (Apple-style): a San-Francisco-like system face, size-specific tracking
 // ---------------------------------------------------------------------------------------------
 
-/// NoteTypeSys Sans (SIL OFL 1.1, assets/fonts/LICENSE-NoteSysSans-OFL.txt): clean humanist grotesque face.
+/// Allo 1.2.5 (SIL OFL 1.1, assets/fonts/LICENSE-Allo-OFL.txt) as one variable font: weight 100 to
+/// 900, optical size 9 to 32 and letter roundness 0 to 100. Every cut the interface uses comes from it.
 /// Apple's San Francisco itself is licensed for Apple platforms only and cannot be bundled.
-pub const NOTESYS_SANS_TTF: &[u8] = include_bytes!("../../assets/fonts/NoteSysSans-Regular.ttf");
-/// SemiBold cut: headings, card titles, buttons.
-pub const NOTESYS_SANS_SEMI_TTF: &[u8] =
-    include_bytes!("../../assets/fonts/NoteSysSans-SemiBold.ttf");
+pub static NOTESYS_SANS_TTF: &[u8] = crate::engine::text_outline::SANS;
+
+/// How much heavier semibold is than the text around it.
+const SEMIBOLD_STEP: f32 = 200.0;
+/// Headlines use the cut that is drawn and spaced for large sizes.
+const DISPLAY_OPTICAL_SIZE: f32 = 28.0;
+const TEXT_OPTICAL_SIZE: f32 = 14.0;
+
+/// The bundled font at one weight and optical size, with the letter roundness the user chose.
+fn sans(weight: f32, optical_size: f32, roundness: f32) -> std::sync::Arc<egui::FontData> {
+    let mut data = egui::FontData::from_static(NOTESYS_SANS_TTF);
+    data.tweak.coords = egui::epaint::text::VariationCoords::new([
+        (b"wght", weight.clamp(100.0, 900.0)),
+        (b"opsz", optical_size),
+        (b"ROND", roundness.clamp(0.0, 100.0)),
+    ]);
+    std::sync::Arc::new(data)
+}
 
 /// Folders searched for SF Pro files (kept out of the source tree and shipped beside the exe):
 /// `fonts/` next to the exe and `%LOCALAPPDATA%/NoteTypeSys/fonts/`.
@@ -880,34 +969,6 @@ pub fn wide_glyphs_loaded() -> bool {
 /// so everyone else keeps the small-memory path).
 pub fn enable_wide_glyphs() {
     WIDE_GLYPHS.store(true, std::sync::atomic::Ordering::Relaxed);
-}
-
-fn wide_fallback_files() -> Vec<std::path::PathBuf> {
-    let mut v = Vec::new();
-    let win = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
-    // Load only the leanest single CJK + RTL fallback (~12 MB instead of all 11 TTC files ~95 MB).
-    for f in ["segoeui.ttf", "YuGothR.ttc"] {
-        v.push(std::path::PathBuf::from(&win).join("Fonts").join(f));
-    }
-    for f in [
-        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
-        "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-        "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansHebrew-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansTamil-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansTelugu-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansGujarati-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansGurmukhi-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf",
-        "/usr/share/fonts/truetype/noto/NotoSansEthiopic-Regular.ttf",
-        "/System/Library/Fonts/PingFang.ttc",
-    ] {
-        v.push(std::path::PathBuf::from(f));
-    }
-    v
 }
 
 /// Base font set shared by the app theme and the text editor's font book:
@@ -1014,14 +1075,20 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
     for fam_list in defs.families.values_mut() {
         fam_list.retain(|n| n != "Hack" && n != "Ubuntu-Light");
     }
-    defs.font_data.insert(
-        "NoteSysSans".into(),
-        Arc::new(FontData::from_static(NOTESYS_SANS_TTF)),
-    );
-    defs.font_data.insert(
-        "NoteSysSansSemi".into(),
-        Arc::new(FontData::from_static(NOTESYS_SANS_SEMI_TTF)),
-    );
+    let look = crate::appearance::get();
+    let (weight, round) = (look.text_weight, look.letter_roundness);
+    for (name, weight, optical_size) in [
+        ("NoteSysSans", weight, TEXT_OPTICAL_SIZE),
+        ("NoteSysSansSemi", weight + SEMIBOLD_STEP, TEXT_OPTICAL_SIZE),
+        (
+            "NoteSysSansDisplay",
+            weight + SEMIBOLD_STEP,
+            DISPLAY_OPTICAL_SIZE,
+        ),
+    ] {
+        defs.font_data
+            .insert(name.into(), sans(weight, optical_size, round));
+    }
     let defaults: Vec<String> = defs
         .families
         .get(&FontFamily::Proportional)
@@ -1031,15 +1098,26 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
     for (family, primary) in [
         (FontFamily::Proportional, "NoteSysSans"),
         (semibold_family(), "NoteSysSansSemi"),
-        (display_family(), "NoteSysSansSemi"),
+        (display_family(), "NoteSysSansDisplay"),
     ] {
         let mut list: Vec<String> = vec![primary.into()];
         list.extend(defaults.iter().cloned());
         defs.families.insert(family, list);
     }
+    // Arrows, shapes and mathematics that none of the fonts above have.
+    defs.font_data.insert(
+        "Symbols".into(),
+        Arc::new(FontData::from_static(SYMBOLS_TTF)),
+    );
+    for list in defs.families.values_mut() {
+        list.push("Symbols".into());
+    }
     if wide_glyphs_loaded() {
         let mut names = Vec::new();
-        for (i, path) in wide_fallback_files().into_iter().enumerate() {
+        for (i, path) in crate::engine::text_outline::wide_fallback_files()
+            .into_iter()
+            .enumerate()
+        {
             if let Ok(bytes) = std::fs::read(&path) {
                 let n = format!("Wide{i}");
                 defs.font_data
@@ -1068,28 +1146,20 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
             );
             let mut fallback: Vec<String> = vec![key.clone(), "NoteSysSans".into()];
             fallback.extend(defaults.iter().cloned());
+            fallback.push("Symbols".into());
             defs.families
                 .insert(FontFamily::Name(key.clone().into()), fallback);
         }
-        if let Some(ui) = ui_font() {
-            let key = format!("user:{ui}");
-            if list.iter().any(|(n, _)| *n == ui) {
-                for fam in [
-                    FontFamily::Proportional,
-                    semibold_family(),
-                    display_family(),
-                ] {
-                    if let Some(l) = defs.families.get_mut(&fam) {
-                        l.insert(0, key.clone());
-                    }
-                }
-            }
-        }
+        // App chrome is permanently locked to Allo (no UI font override).
+        let _ = ui_font();
     }
     defs.font_data
         .insert("JBMono".into(), Arc::new(FontData::from_static(MONO_TTF)));
-    defs.families
-        .insert(mono_family(), vec!["JBMono".into(), "NoteSysSans".into()]);
+    let mut mono: Vec<String> = vec!["JBMono".into(), "NoteSysSans".into()];
+    mono.extend(defaults);
+    mono.push("Symbols".into());
+    defs.families.insert(FontFamily::Monospace, mono.clone());
+    defs.families.insert(mono_family(), mono);
     defs
 }
 
@@ -1111,13 +1181,13 @@ pub fn caps_tracking_for(size: f32, ratio: f32) -> f32 {
     size * ratio.clamp(TRACKING_CAPS_MIN, TRACKING_CAPS_MAX)
 }
 
-/// Top-edge specular catchlight disabled: clean uniform 1px hairline borders only.
-#[inline]
-pub fn top_highlight(_painter: &egui::Painter, _rect: egui::Rect, _radius: f32, _alpha: u8) {}
-
 /// JetBrains Mono (SIL OFL, assets/fonts/LICENSE-JetBrainsMono-OFL.txt): raw, typewriter-like
 /// metadata labels next to the SF Pro display type.
 pub const MONO_TTF: &[u8] = include_bytes!("../../assets/fonts/JetBrainsMono.ttf");
+
+/// The symbols of DejaVu Sans that the other bundled fonts lack
+/// (assets/fonts/LICENSE-NoteSysSymbols.txt).
+const SYMBOLS_TTF: &[u8] = include_bytes!("../../assets/fonts/NoteSysSymbols.ttf");
 pub fn mono_family() -> egui::FontFamily {
     egui::FontFamily::Name("jb-mono".into())
 }
@@ -1131,13 +1201,13 @@ mod font_tests {
         let ctx = egui::Context::default();
         ctx.set_fonts(base_font_definitions());
         let mut widths = Vec::new();
-        let _ = ctx.run(Default::default(), |ctx| {
+        let mut out = ctx.run_pass(Default::default(), |ctx| {
             for fam in [
                 egui::FontFamily::Proportional,
                 semibold_family(),
                 display_family(),
             ] {
-                let g = ctx.fonts(|f| {
+                let g = ctx.fonts_mut(|f| {
                     f.layout_no_wrap(
                         "Notes a l 0 \u{201c}hi\u{201d}".into(),
                         egui::FontId::new(20.0, fam),
@@ -1147,6 +1217,7 @@ mod font_tests {
                 widths.push(g.size().x);
             }
         });
+        out.textures_delta.clear();
         assert!(widths.iter().all(|w| *w > 40.0), "{widths:?}");
         // SemiBold is a different cut, so the same text is wider than Regular.
         assert!(widths[1] > widths[0], "{widths:?}");
@@ -1162,20 +1233,26 @@ mod font_tests {
 
     #[test]
     fn the_embedded_fonts_carry_the_notesys_name_and_the_licence_ships_with_them() {
-        for bytes in [NOTESYS_SANS_TTF, NOTESYS_SANS_SEMI_TTF] {
-            assert!(bytes.len() > 100_000);
-            // The family name is stored as UTF-16BE in the name table.
-            let needle: Vec<u8> = "NoteSys Sans"
-                .encode_utf16()
-                .flat_map(|u| u.to_be_bytes())
-                .collect();
-            assert!(
-                bytes.windows(needle.len()).any(|w| w == needle.as_slice()),
-                "renamed"
-            );
+        let needle_u16: Vec<u8> = "Allo"
+            .encode_utf16()
+            .flat_map(|u| u.to_be_bytes())
+            .collect();
+        assert!(
+            NOTESYS_SANS_TTF
+                .windows(needle_u16.len())
+                .any(|w| w == needle_u16.as_slice()),
+            "expected embedded Allo font"
+        );
+        let axes: Vec<String> = egui::FontData::from_static(NOTESYS_SANS_TTF)
+            .variation_axes()
+            .iter()
+            .map(|a| a.tag.to_string())
+            .collect();
+        for axis in ["wght", "opsz", "ROND"] {
+            assert!(axes.iter().any(|a| a == axis), "{axis} in {axes:?}");
         }
-        let lic = include_str!("../../assets/fonts/LICENSE-NoteSysSans-OFL.txt");
-        assert!(lic.contains("SIL OPEN FONT LICENSE") && lic.contains("Inter Project Authors"));
+        let lic = include_str!("../../assets/fonts/LICENSE-Allo-OFL.txt");
+        assert!(lic.contains("SIL OPEN FONT LICENSE"));
     }
 }
 
@@ -1221,7 +1298,7 @@ mod accent_tests {
         );
         assert!(toolbar_is_light() && tab_bar_is_light());
         crate::appearance::update(|a| a.toolbar = crate::appearance::BarStyle::Navy);
-        assert_eq!(toolbar_bg(), Color32::from_rgb(0x38, 0x61, 0xA5));
+        assert_eq!(toolbar_bg(), crate::ui::theme::WORD_RIBBON_BLUE);
         set_dark(true);
         let dark = toolbar_bg();
         assert!(dark.r() < 60 && dark.g() < 60 && dark.b() < 60, "{dark:?}");
@@ -1246,4 +1323,89 @@ mod accent_tests {
         assert_eq!(effective_surface_bg(Some([10, 10, 14])), Some([10, 10, 14]));
         set_dark(false);
     }
+}
+
+#[cfg(test)]
+mod symbol_tests {
+    /// Every symbol the interface writes must have a glyph, or it shows as an empty box.
+    #[test]
+    fn no_symbol_in_knowledge_or_calendar_is_missing() {
+        let ctx = egui::Context::default();
+        ctx.set_fonts(super::base_font_definitions());
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let sources = [
+            include_str!("knowledge_standalone.rs"),
+            include_str!("knowledge_panes.rs"),
+            include_str!("knowledge_blocks.rs"),
+            include_str!("knowledge_search.rs"),
+            include_str!("knowledge_tiles.rs"),
+            include_str!("knowledge_canvas.rs"),
+            include_str!("knowledge_db.rs"),
+            include_str!("knowledge_journal.rs"),
+            include_str!("calendar.rs"),
+            include_str!("../engine/knowledge_standalone.rs"),
+        ];
+        let id = egui::FontId::proportional(14.0);
+        let mut seen: Vec<char> = sources
+            .iter()
+            .flat_map(|s| s.chars())
+            .filter(|c| (*c as u32) > 0x2000)
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        let missing: Vec<char> =
+            ctx.fonts_mut(|f| seen.into_iter().filter(|c| !f.has_glyph(&id, *c)).collect());
+        assert!(
+            missing.is_empty(),
+            "no glyph for {missing:?} {:?}",
+            missing.iter().map(|c| *c as u32).collect::<Vec<_>>()
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn the_look_of_the_app_holds_when_windows_changes_its_theme() {
+    let ctx = egui::Context::default();
+    apply_visuals(&ctx);
+    for theme in [egui::Theme::Light, egui::Theme::Dark] {
+        let fill = ctx.style_of(theme).visuals.extreme_bg_color;
+        assert_eq!(fill, fill_control());
+    }
+}
+
+static KEYBOARD_LEADS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Remembers whether the reader moves through the window with the keyboard or the mouse.
+pub fn note_input(events: &[egui::Event]) {
+    use egui::{Event, Key};
+    let keys = [
+        Key::Tab,
+        Key::ArrowUp,
+        Key::ArrowDown,
+        Key::ArrowLeft,
+        Key::ArrowRight,
+    ];
+    for e in events {
+        let leads = match e {
+            Event::Key {
+                key, pressed: true, ..
+            } if keys.contains(key) => true,
+            Event::PointerButton { pressed: true, .. } => false,
+            _ => continue,
+        };
+        KEYBOARD_LEADS.store(leads, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// Whether a button or switch shows its focus ring: only while the keyboard is in use, so that a
+/// click leaves no ring behind.
+pub fn focus_shown(resp: &egui::Response) -> bool {
+    resp.has_focus() && keyboard_leads()
+}
+
+pub fn keyboard_leads() -> bool {
+    KEYBOARD_LEADS.load(std::sync::atomic::Ordering::Relaxed)
 }

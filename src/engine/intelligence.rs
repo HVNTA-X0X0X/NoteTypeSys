@@ -335,7 +335,7 @@ fn try_solve_unit_conversion(raw: &str) -> Option<MathSolution> {
                 UnitSpec::TempC => val,
                 UnitSpec::TempF => (val - 32.0) * (5.0 / 9.0),
                 UnitSpec::TempK => val - 273.15,
-                _ => unreachable!(),
+                _ => return None,
             };
             if c < -273.15 - 1e-6 {
                 return Some(MathSolution {
@@ -349,7 +349,7 @@ fn try_solve_unit_conversion(raw: &str) -> Option<MathSolution> {
                 UnitSpec::TempC => c,
                 UnitSpec::TempF => c * 1.8 + 32.0,
                 UnitSpec::TempK => c + 273.15,
-                _ => unreachable!(),
+                _ => return None,
             };
             (out, format!("Convert via Celsius: {} °C", format_num(c)))
         }
@@ -569,10 +569,13 @@ fn simplify_sym(s: Sym) -> Sym {
             (Sym::Num(n), y) if (n + 1.0).abs() < 1e-12 => simplify_sym(Sym::Neg(Box::new(y))),
             (x, Sym::Num(n)) if (n + 1.0).abs() < 1e-12 => simplify_sym(Sym::Neg(Box::new(x))),
             // Fold numeric coefficient left: (c * u) or c1 * (c2 * u)
-            (Sym::Num(c1), Sym::Mul(c2, u)) if matches!(*c2, Sym::Num(_)) => {
-                let Sym::Num(k) = *c2 else { unreachable!() };
-                simplify_sym(Sym::Mul(Box::new(Sym::Num(c1 * k)), u))
-            }
+            (Sym::Num(c1), Sym::Mul(c2, u)) => match *c2 {
+                Sym::Num(k) => simplify_sym(Sym::Mul(Box::new(Sym::Num(c1 * k)), u)),
+                other => Sym::Mul(
+                    Box::new(Sym::Num(c1)),
+                    Box::new(Sym::Mul(Box::new(other), u)),
+                ),
+            },
             (Sym::Num(c1), Sym::Neg(u)) => simplify_sym(Sym::Mul(Box::new(Sym::Num(-c1)), u)),
             (x, Sym::Num(c)) => simplify_sym(Sym::Mul(Box::new(Sym::Num(c)), Box::new(x))),
             (x, y) => Sym::Mul(Box::new(x), Box::new(y)),
@@ -1058,7 +1061,7 @@ fn solve_cubic_poly(
                 })
                 .collect()
         };
-        roots.sort_by(f64::total_cmp);
+        roots.sort_unstable_by(f64::total_cmp);
         roots.dedup_by(|x, y| (*x - *y).abs() < 1e-5);
         let labels = ["x₁", "x₂", "x₃"];
         let ans = roots
@@ -1354,7 +1357,7 @@ pub fn eval_expr(input: &str, x_val: f64) -> Result<f64, String> {
 }
 
 /// Group nearby ink strokes on a page into Smart Ink clusters for handwriting recognition & editing.
-#[cfg_attr(windows, allow(dead_code))]
+#[allow(dead_code)]
 pub fn cluster_ink_strokes(strokes: &[Stroke]) -> Vec<RecognizedInkSpan> {
     let mut visited = vec![false; strokes.len()];
     let mut spans = Vec::new();
@@ -1411,7 +1414,7 @@ pub fn cluster_ink_strokes(strokes: &[Stroke]) -> Vec<RecognizedInkSpan> {
     spans
 }
 
-#[cfg_attr(windows, allow(dead_code))]
+#[allow(dead_code)]
 fn classify_ink_cluster(indices: &[usize], strokes: &[Stroke]) -> String {
     // Geometric heuristic classifier for simple handwritten marks & equations
     if indices.len() == 1 {
@@ -1628,9 +1631,12 @@ pub fn local_summarize(text: &str, max_sentences: usize) -> String {
         })
         .collect();
 
-    scored.sort_by(|a, b| b.1.total_cmp(&a.1));
-    scored.truncate(max_sentences.max(1));
-    scored.sort_by_key(|x| x.0);
+    let k = max_sentences.max(1);
+    if scored.len() > k {
+        scored.select_nth_unstable_by(k, |a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        scored.truncate(k);
+    }
+    scored.sort_unstable_by_key(|x| x.0);
 
     scored
         .into_iter()
@@ -1852,3 +1858,5 @@ mod tests {
         assert_eq!(inline_math_suggestion("x =>"), None);
     }
 }
+
+// ============================================================================

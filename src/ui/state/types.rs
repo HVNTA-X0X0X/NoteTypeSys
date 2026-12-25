@@ -2,7 +2,6 @@
 
 use crate::model::document::{CoverStyle, PaperSize, PaperTemplate, PaperTheme};
 use std::path::PathBuf;
-use std::time::Instant;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -11,57 +10,34 @@ pub enum AppScreen {
     Workspace,
 }
 
-/// Mutually exclusive top-level centered modal/overlay currently presented above the app.
+/// What the Undo button of a message takes back.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ActiveOverlay {
-    LockPrompt,
-    Settings,
-    NewNotebook,
-    NewFolder,
-    Rename,
-    Move,
-    Import,
-    Export,
-    AddPage,
-    PageSetup,
-    ToolbarCustomize,
-    GotoPage,
-    DictLookup,
-    Signatures,
-    Latex,
-    Webcam,
-    Calibration,
-    DocBuilder,
-    PdfOps,
-    CustomTemplate,
+pub enum Undo {
+    /// The last edit in the open document.
+    Edit,
+    /// A notebook that went to the Trash.
+    Notebook(Uuid),
+    /// A folder that went to the Trash.
+    Folder(Uuid),
+    /// A Knowledge page that went to the Trash.
+    Page(Uuid),
+    /// A set of cards that was deleted.
+    Deck,
+    /// A Knowledge database that was deleted.
+    Database(Uuid),
+    /// The last change to the calendar.
+    Event,
 }
 
-/// Action dispatched by a Sileo toast button.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ToastAction {
-    Undo,
-    Retry,
-}
-
-/// Semantic severity/celebration category for stacked Sileo/Sonner-style toasts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ToastKind {
-    Info,
-    Success,
-    Warning,
-    Error,
-    Milestone,
-}
-
-/// One toast entry inside the interactive bottom-right Sonner toast stack.
-#[derive(Debug, Clone)]
-pub struct ToastEntry {
-    pub id: u64,
-    pub message: String,
-    pub kind: ToastKind,
-    pub created: Instant,
-    pub duration_s: f32,
-    pub undo_available: bool,
+impl Undo {
+    /// Names the dust that flew when the thing was removed.
+    pub fn key(self) -> egui::Id {
+        egui::Id::unique("notesys_undo").with(match self {
+            Self::Edit => Uuid::nil(),
+            Self::Notebook(id) | Self::Folder(id) | Self::Page(id) | Self::Database(id) => id,
+            Self::Deck | Self::Event => Uuid::max(),
+        })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +65,10 @@ pub enum LibraryFilter {
     All,
     Documents,
     Folders,
+    /// Smart filter: imported or annotated PDF documents.
+    Pdfs,
+    /// Smart filter: starred / favorite notebooks & folders.
+    Starred,
 }
 
 impl LibraryFilter {
@@ -97,6 +77,8 @@ impl LibraryFilter {
             LibraryFilter::All => "All",
             LibraryFilter::Documents => "Documents",
             LibraryFilter::Folders => "Folders",
+            LibraryFilter::Pdfs => "PDFs",
+            LibraryFilter::Starred => "Starred",
         }
     }
 }
@@ -159,7 +141,6 @@ pub enum RightDrawer {
     ShareExport,
     SmartTools,
     ElementsLibrary,
-    Settings,
     Audio,
     Knowledge,
 }
@@ -291,7 +272,6 @@ impl Default for NewNotebookModal {
 pub struct QuizQuestion {
     pub card_id: Uuid,
     pub question: String,
-    pub answer: String,
     pub options: Vec<String>,
     pub correct_idx: usize,
     pub source_notebook_id: Option<Uuid>,
@@ -303,9 +283,18 @@ pub struct QuizQuestion {
 pub struct StudySessionState {
     pub flight: crate::ui::flight::Flight,
     pub selected_deck_id: Option<Uuid>,
-    pub reviewing: bool,
-    pub current_card_idx: usize,
+    pub review: crate::ui::study_view::Review,
     pub show_answer: bool,
+    /// How many cards wait, for the badges, and when that was counted.
+    pub due: Option<(usize, std::time::Instant)>,
+    /// When the cards of the pages are read again after a change.
+    pub read_pages_at: Option<std::time::Instant>,
+    /// The last answer of the review is to be taken back.
+    pub undo_wanted: bool,
+    /// The card whose text is open for editing.
+    pub editing: Option<Uuid>,
+    /// The set that was deleted last, until another one is.
+    pub deleted: Option<crate::model::library::FlashcardDeck>,
     pub new_deck_title: String,
     pub new_card_q: String,
     pub new_card_a: String,
@@ -314,8 +303,6 @@ pub struct StudySessionState {
     pub quiz_idx: usize,
     pub quiz_score: usize,
     pub quiz_selected: Option<usize>,
-    /// When false (default), review sessions use FSRS v4 scheduling; when true, classic SM-2.
-    pub use_sm2: bool,
     /// Session-only Exam Mode (C012/F321): conceals answer layers and tape strips without mutating document content.
     pub exam_mode: bool,
 }

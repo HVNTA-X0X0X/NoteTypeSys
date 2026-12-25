@@ -1,8 +1,12 @@
 #![forbid(unsafe_code)]
-//! Lightweight GPU-atlas Matrix Trail background for the Documents/PDF selection screen.
+//! Matrix trail background of the Documents screen: glyphs fall all the time and light up under
+//! the pointer.
 //!
-//! Uses a single pre-baked `128x8` 5x7 glyph atlas texture and batches all active glyphs into
-//! one `egui::Mesh` per frame (0% CPU when not on the Documents screen or under reduced motion).
+//! Only lit cells are tracked (`O(lit)` instead of up to 8,640 cells a frame) and drawn as one
+//! mesh. It runs at 30 fps, at 10 fps while another window has the focus, and stops when the
+//! window is minimised or motion is reduced.
+
+use std::time::Duration;
 
 use egui::{
     Color32, ColorImage, Context, Id, Mesh, Painter, Rect, TextureHandle, TextureOptions,
@@ -11,6 +15,13 @@ use egui::{
 
 const CELL_W: f32 = 18.0;
 const CELL_H: f32 = 22.0;
+const MAX_ACTIVE_CELLS: usize = 640;
+/// Falling glyphs leave the rest of the cells to the pointer trail.
+const MAX_FALLING_CELLS: usize = 320;
+const FRAME_FOCUSED: Duration = Duration::from_millis(33);
+const FRAME_UNFOCUSED: Duration = Duration::from_millis(100);
+/// Brightness of a falling glyph. The pointer trail reaches 1.0.
+const FALL_ENERGY: f32 = 0.6;
 
 /// Compact 5x7 bitmap glyphs (16 Matrix-style hex/symbol characters).
 const GLYPHS: [[u8; 7]; 16] = [
@@ -46,47 +57,39 @@ impl XorShift64 {
     }
 
     #[inline]
-    fn next_f32(&mut self) -> f32 {
-        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
-    }
-
-    #[inline]
     fn next_glyph(&mut self) -> u8 {
         (self.next_u64() & 0x0F) as u8
     }
 }
 
 #[derive(Clone, Copy)]
-struct Cell {
+struct ActiveCell {
+    col: u16,
+    row: u16,
     glyph: u8,
-    rain_energy: f32,
-    trail_energy: f32,
+    energy: f32,
 }
 
-#[derive(Clone, Copy)]
-struct RainDrop {
+/// The head of one falling trail.
+struct Fall {
+    col: usize,
+    /// Position in rows; negative while it waits above the screen.
     y: f32,
-    speed: f32,
-}
-
-#[derive(Clone, Copy)]
-struct TrailNode {
-    x: f32,
-    y: f32,
-    life: f32,
+    rows_per_second: f32,
 }
 
 pub struct MatrixBgState {
     cols: usize,
     rows: usize,
-    cells: Vec<Cell>,
-    drops: Vec<RainDrop>,
-    trail_nodes: Vec<TrailNode>,
+    /// Sparse list of lit trail cells; empty when idle -> 0 per-cell work!
+    active: Vec<ActiveCell>,
+    /// Index map (`col + row * cols -> index in active`, or `u16::MAX` when unlit) for O(1) impulse merging.
+    slot_map: Vec<u16>,
+    drops: Vec<Fall>,
     last_cursor: Option<(f32, f32)>,
     last_time: f64,
     rng: XorShift64,
     atlas: Option<TextureHandle>,
-    mesh: Mesh,
 }
 
 impl Default for MatrixBgState {
@@ -94,14 +97,13 @@ impl Default for MatrixBgState {
         Self {
             cols: 0,
             rows: 0,
-            cells: Vec::new(),
+            active: Vec::with_capacity(128),
+            slot_map: Vec::new(),
             drops: Vec::new(),
-            trail_nodes: Vec::with_capacity(256),
             last_cursor: None,
             last_time: -1.0,
             rng: XorShift64(0x9E37_79B9_7F4A_7C15),
             atlas: None,
-            mesh: Mesh::default(),
         }
     }
 }
@@ -109,7 +111,6 @@ impl Default for MatrixBgState {
 impl MatrixBgState {
     fn ensure_atlas(&mut self, ctx: &Context) -> &TextureHandle {
         self.atlas.get_or_insert_with(|| {
-            // 16 glyphs, each 8px wide x 8px tall -> 128x8 RGBA texture
             let w = 16 * 8;
             let h = 8;
             let mut pixels = vec![Color32::TRANSPARENT; w * h];
@@ -126,10 +127,7 @@ impl MatrixBgState {
             }
             ctx.load_texture(
                 "notesys_matrix_glyph_atlas",
-                ColorImage {
-                    size: [w, h],
-                    pixels,
-                },
+                ColorImage::new([w, h], pixels),
                 TextureOptions::NEAREST,
             )
         })
@@ -141,50 +139,156 @@ impl MatrixBgState {
         }
         self.cols = cols;
         self.rows = rows;
-        self.cells.clear();
-        self.cells.reserve(cols * rows);
-        for _ in 0..(cols * rows) {
-            self.cells.push(Cell {
-                glyph: self.rng.next_glyph(),
-                rain_energy: 0.0,
-                trail_energy: 0.0,
-            });
-        }
+        self.active.clear();
+        self.slot_map.clear();
+        self.slot_map.resize(cols * rows, u16::MAX);
         self.drops.clear();
-        self.drops.reserve(cols);
-        for _ in 0..cols {
-            self.drops.push(RainDrop {
-                y: self.rng.next_f32() * rows.max(1) as f32,
-                speed: 7.0 + self.rng.next_f32() * 11.0,
+        for i in 0..cols / 3 {
+            // Start spread over the height, so the screen is not empty at first.
+            let mut drop = self.new_drop();
+            drop.y = (i * 7 % (rows * 2)) as f32 - rows as f32;
+            self.drops.push(drop);
+        }
+    }
+
+    fn new_drop(&mut self) -> Fall {
+        let r = self.rng.next_u64();
+        Fall {
+            col: (r as usize >> 8) % self.cols.max(1),
+            y: 0.0 - ((r >> 24) as usize % self.rows.max(1)) as f32,
+            rows_per_second: 7.0 + ((r >> 40) & 0x07) as f32,
+        }
+    }
+
+    /// Move the falling trails and light every row their heads passed.
+    fn advance_drops(&mut self, dt: f32) {
+        for i in 0..self.drops.len() {
+            let d = &mut self.drops[i];
+            let (col, from) = (d.col, d.y);
+            d.y += d.rows_per_second * dt;
+            let to = d.y;
+            if to >= self.rows as f32 {
+                self.drops[i] = self.new_drop();
+                continue;
+            }
+            for row in (from.floor() as i32 + 1).max(0)..=to.floor() as i32 {
+                if self.active.len() < MAX_FALLING_CELLS {
+                    self.boost_cell(col, row as usize, FALL_ENERGY);
+                }
+            }
+        }
+    }
+
+    #[inline]
+    fn boost_cell(&mut self, col: usize, row: usize, boost: f32) {
+        let flat = row * self.cols + col;
+        let Some(&idx) = self.slot_map.get(flat) else {
+            return;
+        };
+        if idx != u16::MAX {
+            let cell = &mut self.active[idx as usize];
+            if boost > cell.energy {
+                cell.energy = boost;
+            }
+        } else if self.active.len() < MAX_ACTIVE_CELLS {
+            let new_idx = self.active.len() as u16;
+            self.slot_map[flat] = new_idx;
+            self.active.push(ActiveCell {
+                col: col as u16,
+                row: row as u16,
+                glyph: self.rng.next_glyph(),
+                energy: boost,
             });
         }
     }
 
-    fn push_cursor_segment(&mut self, from: (f32, f32), to: (f32, f32)) {
+    fn stamp_pointer_segment(&mut self, from: (f32, f32), to: (f32, f32)) {
         let dx = to.0 - from.0;
         let dy = to.1 - from.1;
         let dist = (dx * dx + dy * dy).sqrt();
-        if dist < 0.5 && self.trail_nodes.len() > 4 {
+        if dist < 1.5 && !self.active.is_empty() {
             return;
         }
-        let steps = (dist / 10.0).ceil().clamp(1.0, 12.0) as usize;
-        for i in 0..=steps {
-            if self.trail_nodes.len() >= 256 {
-                break;
+        let steps = (dist / 14.0).ceil().clamp(1.0, 8.0) as usize;
+        let radius = 3.2_f32;
+        let radius_sq = radius * radius;
+        let r_ceil = radius.ceil() as isize;
+        for s in 0..=steps {
+            let t = s as f32 / steps as f32;
+            let gx = (from.0 + dx * t) / CELL_W;
+            let gy = (from.1 + dy * t) / CELL_H;
+            let cx = gx as isize;
+            let cy = gy as isize;
+            let min_x = (cx - r_ceil).max(0) as usize;
+            let max_x = (cx + r_ceil)
+                .min(self.cols.saturating_sub(1) as isize)
+                .max(0) as usize;
+            let min_y = (cy - r_ceil).max(0) as usize;
+            let max_y = (cy + r_ceil)
+                .min(self.rows.saturating_sub(1) as isize)
+                .max(0) as usize;
+            for row in min_y..=max_y {
+                let ddy = row as f32 - gy;
+                for col in min_x..=max_x {
+                    let ddx = col as f32 - gx;
+                    let dist_sq = ddx * ddx + ddy * ddy;
+                    if dist_sq <= radius_sq {
+                        let boost = 1.0 - (dist_sq / radius_sq).sqrt();
+                        if boost > 0.08 {
+                            self.boost_cell(col, row, boost);
+                        }
+                    }
+                }
             }
-            let t = i as f32 / steps as f32;
-            self.trail_nodes.push(TrailNode {
-                x: (from.0 + dx * t) / CELL_W,
-                y: (from.1 + dy * t) / CELL_H,
-                life: 1.0,
-            });
         }
+    }
+
+    /// Decay only currently lit cells (O(active), strictly 0 work when idle).
+    fn decay_active(&mut self, dt: f32) -> usize {
+        let decay = (-dt * 3.4).exp();
+        let mut touched = 0usize;
+        let mut i = 0;
+        while i < self.active.len() {
+            touched += 1;
+            let cell = &mut self.active[i];
+            cell.energy *= decay;
+            if cell.energy < 0.045 {
+                let dead_flat = cell.row as usize * self.cols + cell.col as usize;
+                if let Some(slot) = self.slot_map.get_mut(dead_flat) {
+                    *slot = u16::MAX;
+                }
+                self.active.swap_remove(i);
+                if i < self.active.len() {
+                    let moved = self.active[i];
+                    let moved_flat = moved.row as usize * self.cols + moved.col as usize;
+                    if let Some(slot) = self.slot_map.get_mut(moved_flat) {
+                        *slot = i as u16;
+                    }
+                }
+                continue;
+            }
+            if cell.energy > 0.35 && (self.rng.next_u64() & 0x1F) == 0 {
+                cell.glyph = self.rng.next_glyph();
+            }
+            i += 1;
+        }
+        touched
     }
 
     fn step_and_paint(&mut self, ctx: &Context, painter: &Painter, rect: Rect) {
         if super::motion::reduced(ctx) || rect.width() < 32.0 || rect.height() < 32.0 {
+            self.active.clear();
             return;
         }
+        let (focused, hidden) = ctx.input(|i| (i.focused, i.viewport().minimized == Some(true)));
+        if hidden {
+            return;
+        }
+        ctx.request_repaint_after(if focused {
+            FRAME_FOCUSED
+        } else {
+            FRAME_UNFOCUSED
+        });
 
         let cols = ((rect.width() / CELL_W).ceil() as usize).clamp(8, 120);
         let rows = ((rect.height() / CELL_H).ceil() as usize).clamp(6, 72);
@@ -194,7 +298,7 @@ impl MatrixBgState {
         let dt = if self.last_time < 0.0 {
             0.016
         } else {
-            ((now - self.last_time) as f32).clamp(0.0, 0.05)
+            ((now - self.last_time) as f32).clamp(0.0, 0.12)
         };
         self.last_time = now;
 
@@ -205,73 +309,22 @@ impl MatrixBgState {
                 .map(|p| (p.x - rect.left(), p.y - rect.top()))
         });
         if let Some(pos) = pointer_local {
-            let prev = self.last_cursor.unwrap_or(pos);
-            self.push_cursor_segment(prev, pos);
-            self.last_cursor = Some(pos);
+            let moved = self
+                .last_cursor
+                .is_none_or(|prev| (pos.0 - prev.0).abs() + (pos.1 - prev.1).abs() >= 2.0);
+            if moved {
+                let prev = self.last_cursor.unwrap_or(pos);
+                self.stamp_pointer_segment(prev, pos);
+                self.last_cursor = Some(pos);
+            }
         } else {
             self.last_cursor = None;
         }
 
-        // Advance rain streams
-        for (col, drop) in self.drops.iter_mut().enumerate() {
-            drop.y += drop.speed * dt;
-            if drop.y >= rows as f32 {
-                drop.y -= rows as f32;
-                drop.speed = 7.0 + self.rng.next_f32() * 11.0;
-            }
-            let row = drop.y as usize;
-            if row < rows {
-                let cell = &mut self.cells[row * cols + col];
-                cell.rain_energy = 1.0;
-                cell.glyph = self.rng.next_glyph();
-            }
-        }
-
-        // Trail impulses with O(1) swap_remove
-        let radius = 3.8_f32;
-        let radius_sq = radius * radius;
-        let r_ceil = radius.ceil() as isize;
-        let mut i = 0;
-        while i < self.trail_nodes.len() {
-            let node = &mut self.trail_nodes[i];
-            node.life -= dt * 2.5;
-            if node.life <= 0.0 {
-                self.trail_nodes.swap_remove(i);
-                continue;
-            }
-            let cx = node.x as isize;
-            let cy = node.y as isize;
-            let min_x = (cx - r_ceil).max(0) as usize;
-            let max_x = (cx + r_ceil).min(cols as isize - 1) as usize;
-            let min_y = (cy - r_ceil).max(0) as usize;
-            let max_y = (cy + r_ceil).min(rows as isize - 1) as usize;
-            for row in min_y..=max_y {
-                let dy = row as f32 - node.y;
-                let row_offset = row * cols;
-                for col in min_x..=max_x {
-                    let dx = col as f32 - node.x;
-                    let dist_sq = dx * dx + dy * dy;
-                    if dist_sq <= radius_sq {
-                        let falloff = 1.0 - (dist_sq / radius_sq).sqrt();
-                        let boost = falloff * node.life;
-                        let cell = &mut self.cells[row_offset + col];
-                        if boost > cell.trail_energy {
-                            cell.trail_energy = boost;
-                        }
-                    }
-                }
-            }
-            i += 1;
-        }
-
-        let rain_decay = (-dt * 2.2).exp();
-        let trail_decay = (-dt * 3.0).exp();
-        for cell in &mut self.cells {
-            cell.rain_energy *= rain_decay;
-            cell.trail_energy *= trail_decay;
-            if cell.trail_energy > 0.35 && (self.rng.next_u64() & 0x3F) == 0 {
-                cell.glyph = self.rng.next_glyph();
-            }
+        let _ = self.decay_active(dt);
+        self.advance_drops(dt);
+        if self.active.is_empty() {
+            return;
         }
 
         let tex_id = self.ensure_atlas(ctx).id();
@@ -280,82 +333,72 @@ impl MatrixBgState {
         let (ar, ag, ab) = (accent.r() as f32, accent.g() as f32, accent.b() as f32);
         let max_alpha = if dark { 84.0_f32 } else { 48.0_f32 };
 
-        self.mesh.clear();
-        self.mesh.texture_id = tex_id;
+        // Exact-capacity mesh handed directly to egui (no `.clone()`!).
+        let n = self.active.len();
+        let mut mesh = Mesh::with_texture(tex_id);
+        mesh.vertices.reserve(n * 4);
+        mesh.indices.reserve(n * 6);
 
-        for row in 0..rows {
-            let row_offset = row * cols;
-            let py0 = rect.top() + row as f32 * CELL_H + 4.0;
+        for &cell in &self.active {
+            let intensity = cell.energy.clamp(0.0, 1.0);
+            let core = (intensity - 0.62).max(0.0) * 2.4;
+            let r = (ar + (255.0 - ar) * core).clamp(0.0, 255.0) as u8;
+            let g = (ag + (255.0 - ag) * core).clamp(0.0, 255.0) as u8;
+            let b = (ab + (255.0 - ab) * core).clamp(0.0, 255.0) as u8;
+            let a = (intensity * max_alpha).clamp(0.0, 255.0) as u8;
+            let color = Color32::from_rgba_unmultiplied(r, g, b, a);
+
+            let px0 = rect.left() + cell.col as f32 * CELL_W + 4.0;
+            let px1 = px0 + 10.0;
+            let py0 = rect.top() + cell.row as f32 * CELL_H + 4.0;
             let py1 = py0 + 14.0;
-            for col in 0..cols {
-                let cell = self.cells[row_offset + col];
-                let intensity = (cell.rain_energy * 0.38 + cell.trail_energy).min(1.0);
-                if intensity < 0.04 {
-                    continue;
-                }
-                let core = (cell.trail_energy - 0.62).max(0.0) * 2.4;
-                let r = (ar + (255.0 - ar) * core).clamp(0.0, 255.0) as u8;
-                let g = (ag + (255.0 - ag) * core).clamp(0.0, 255.0) as u8;
-                let b = (ab + (255.0 - ab) * core).clamp(0.0, 255.0) as u8;
-                let a = (intensity * max_alpha).clamp(0.0, 255.0) as u8;
-                let color = Color32::from_rgba_unmultiplied(r, g, b, a);
+            let u0 = (cell.glyph as f32 * 8.0 + 1.0) / 128.0;
+            let u1 = (cell.glyph as f32 * 8.0 + 6.0) / 128.0;
+            let v0 = 0.0_f32;
+            let v1 = 7.0 / 8.0;
 
-                let px0 = rect.left() + col as f32 * CELL_W + 4.0;
-                let px1 = px0 + 10.0;
-                let u0 = (cell.glyph as f32 * 8.0 + 1.0) / 128.0;
-                let u1 = (cell.glyph as f32 * 8.0 + 6.0) / 128.0;
-                let v0 = 0.0_f32;
-                let v1 = 7.0 / 8.0;
-
-                let base = self.mesh.vertices.len() as u32;
-                self.mesh.vertices.extend_from_slice(&[
-                    Vertex {
-                        pos: pos2(px0, py0),
-                        uv: pos2(u0, v0),
-                        color,
-                    },
-                    Vertex {
-                        pos: pos2(px1, py0),
-                        uv: pos2(u1, v0),
-                        color,
-                    },
-                    Vertex {
-                        pos: pos2(px1, py1),
-                        uv: pos2(u1, v1),
-                        color,
-                    },
-                    Vertex {
-                        pos: pos2(px0, py1),
-                        uv: pos2(u0, v1),
-                        color,
-                    },
-                ]);
-                self.mesh.indices.extend_from_slice(&[
-                    base,
-                    base + 1,
-                    base + 2,
-                    base,
-                    base + 2,
-                    base + 3,
-                ]);
-            }
+            let base = mesh.vertices.len() as u32;
+            mesh.vertices.extend_from_slice(&[
+                Vertex {
+                    pos: pos2(px0, py0),
+                    uv: pos2(u0, v0),
+                    color,
+                },
+                Vertex {
+                    pos: pos2(px1, py0),
+                    uv: pos2(u1, v0),
+                    color,
+                },
+                Vertex {
+                    pos: pos2(px1, py1),
+                    uv: pos2(u1, v1),
+                    color,
+                },
+                Vertex {
+                    pos: pos2(px0, py1),
+                    uv: pos2(u0, v1),
+                    color,
+                },
+            ]);
+            mesh.indices
+                .extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
         }
 
-        if !self.mesh.indices.is_empty() {
-            painter
-                .with_clip_rect(rect)
-                .add(egui::Shape::mesh(self.mesh.clone()));
-        }
-
-        if !super::motion::reduced(ctx) && !self.trail_nodes.is_empty() {
-            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+        if !mesh.indices.is_empty() {
+            painter.with_clip_rect(rect).add(egui::Shape::mesh(mesh));
         }
     }
 }
 
-/// Paint the optimized Matrix Trail background inside `rect` (Documents selection screen).
+/// Paint the matrix trail background inside `rect`.
 pub fn paint_documents_matrix_bg(ctx: &Context, painter: &Painter, rect: Rect) {
-    let id = Id::new("notesys_documents_matrix_bg");
+    let id = Id::unique("notesys_documents_matrix_bg");
+    if !crate::appearance::show_matrix_bg() {
+        ctx.data_mut(|d| {
+            d.remove_temp::<std::sync::Arc<std::sync::Mutex<MatrixBgState>>>(id);
+        });
+        return;
+    }
     let state = ctx
         .data(|d| d.get_temp::<std::sync::Arc<std::sync::Mutex<MatrixBgState>>>(id))
         .unwrap_or_else(|| {
@@ -365,5 +408,46 @@ pub fn paint_documents_matrix_bg(ctx: &Context, painter: &Painter, rect: Rect) {
         });
     if let Ok(mut guard) = state.lock() {
         guard.step_and_paint(ctx, painter, rect);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn idle_matrix_does_zero_per_cell_work() {
+        let mut st = MatrixBgState::default();
+        st.resize_grid(120, 72);
+        assert!(st.active.is_empty());
+        assert_eq!(st.decay_active(0.033), 0, "idle decay must touch 0 cells");
+    }
+
+    #[test]
+    fn glyphs_keep_falling_without_a_pointer() {
+        let mut st = MatrixBgState::default();
+        st.resize_grid(64, 40);
+        for frame in 0..3000 {
+            let _ = st.decay_active(0.033);
+            st.advance_drops(0.033);
+            assert!(st.active.len() <= MAX_FALLING_CELLS);
+            assert!(frame < 60 || !st.active.is_empty(), "empty at {frame}");
+        }
+    }
+
+    #[test]
+    fn trail_fades_back_to_zero_active_cells() {
+        let mut st = MatrixBgState::default();
+        st.resize_grid(64, 40);
+        st.stamp_pointer_segment((100.0, 100.0), (140.0, 120.0));
+        assert!(!st.active.is_empty());
+        for _ in 0..80 {
+            let _ = st.decay_active(0.033);
+        }
+        assert!(
+            st.active.is_empty(),
+            "trails must settle completely to 0% idle CPU"
+        );
+        assert_eq!(st.decay_active(0.033), 0);
     }
 }

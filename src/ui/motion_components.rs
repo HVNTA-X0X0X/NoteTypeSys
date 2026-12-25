@@ -1,14 +1,11 @@
-//! NoteTypeSys v0.6 native Rust/egui motion components:
+//! NoteTypeSys v0.6.5 native Rust/egui motion components:
 //! - `tab_pill` / `tab_pill_compact`: DesignBookmark stretchy dual-spring pill (leading k=620 c=40, trailing k=170 c=19, 4x substeps, 0% idle CPU)
 //! - `show_morph_tooltip`: Shared spring-morphing tooltip bar across hovered controls (`db-morph-tooltip.mp4`)
 //! - `morph_action_banner`: Action banner smoothly morphing into a compact status pill (`db-cookie-bite.mp4`)
-//! - `trigger_dust_delete` + `paint_dust_delete_overlay`: 48-particle dissolve delete with O(1) `swap_remove` (`db-dust-delete.mp4`)
-//! - `notify_file_drop_started` + `show_file_drop_overlay`: Translucent drop halo + spring import progress card (`db-file-drop.mp4`)
 //! - `show_lecture_voice_bar`: Kokonut UI `ai-voice` visual redesign for NoteTypeSys Lecture Recording
 //! - `BpStatus`, `FlapTracker`, `paint_kokonut_barcode`: Kokonut UI notched split-flap Boarding Pass primitives
 
-use std::time::Duration;
-
+use crate::ui::surfaces::OrGlass as _;
 use egui::{
     Align2, Color32, CornerRadius, FontId, Frame, Id, Margin, Pos2, Rect, RichText, Sense, Shape,
     Stroke, Ui, Vec2, pos2, vec2,
@@ -16,7 +13,7 @@ use egui::{
 use rustc_hash::FxHashMap;
 use smallvec::SmallVec;
 
-use super::icons::{IconKind, dark_icon_button, paint_icon};
+use super::icons::{IconKind, dark_icon_button};
 use super::motion;
 use super::theme::*;
 
@@ -98,7 +95,7 @@ impl Default for TabPillState {
 /// Uses 0% CPU once settled (no repaint requested after convergence).
 pub fn tab_pill(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     labels: &[&str],
     selected: &mut usize,
 ) -> bool {
@@ -108,7 +105,7 @@ pub fn tab_pill(
 /// Compact variant for tight sidebars/inspectors.
 pub fn tab_pill_compact(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     labels: &[&str],
     selected: &mut usize,
 ) -> bool {
@@ -117,7 +114,7 @@ pub fn tab_pill_compact(
 
 fn tab_pill_sized(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     labels: &[&str],
     selected: &mut usize,
     font_size: f32,
@@ -282,11 +279,8 @@ struct MorphDockState {
     opacity: f32,
 }
 
-#[allow(dead_code)]
 pub struct DockHover {
     pub rect: Rect,
-    pub label: &'static str,
-    pub shortcut: &'static str,
 }
 
 pub fn paint_morph_dock(
@@ -297,12 +291,22 @@ pub fn paint_morph_dock(
     hovered: Option<DockHover>,
 ) {
     let ctx = ui.ctx();
-    let id = ui.id().with("markup_dock");
+    let id = ui.scope_id().with("markup_dock");
     let reduce = motion::reduced(ctx);
     let dt = ctx.input(|i| i.stable_dt.min(1.0 / 30.0));
-    let shell = Color32::from_rgb(28, 28, 30);
-    ui.painter()
-        .set(background, Shape::rect_filled(dock, 18, shell));
+    // The dock follows the bar it sits on: light on a light bar, near-black otherwise.
+    let (shell, mark_fill) = if crate::ui::theme::toolbar_is_light() {
+        (crate::ui::theme::seg_track(), Color32::from_black_alpha(18))
+    } else {
+        (crate::ui::theme::NEAR_BLACK, Color32::from_gray(63))
+    };
+    let glass = crate::ui::floating::on();
+    let shell = if glass {
+        crate::ui::floating::shape(ui, dock)
+    } else {
+        Shape::rect_filled(dock, 18, shell)
+    };
+    ui.painter().set(background, shell);
 
     let mut st = ctx.data_mut(|d| d.get_temp::<MorphDockState>(id));
     if let Some(hover) = hovered.as_ref() {
@@ -355,11 +359,11 @@ pub fn paint_morph_dock(
         Shape::rect_filled(
             mark.intersect(dock),
             12,
-            Color32::from_rgb(62, 62, 65).gamma_multiply(st.opacity),
+            mark_fill.gamma_multiply(st.opacity),
         ),
     );
     if moving {
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
     ctx.data_mut(|d| d.insert_temp(id, st));
 }
@@ -367,604 +371,6 @@ pub fn paint_morph_dock(
 // ----------------------------------------------------------------------------
 // 3. Morphing Action Banner -> Status Pill (`db-cookie-bite.mp4`)
 // ----------------------------------------------------------------------------
-
-#[derive(Clone)]
-struct ActionBannerState {
-    resolved: Option<(f64, bool)>,
-    width: Spring1D,
-    height: Spring1D,
-}
-
-pub enum BannerEvent {
-    Accepted,
-    Dismissed,
-    Waiting,
-}
-
-pub fn morph_action_banner(
-    ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
-    title: &str,
-    subtitle: &str,
-    primary: &str,
-) -> BannerEvent {
-    let id = ui.make_persistent_id(id_salt);
-    let limit = ui.available_width().clamp(120.0, 320.0);
-    let st = ui.data_mut(|d| d.get_temp::<ActionBannerState>(id));
-    let mut st = st.unwrap_or_else(|| ActionBannerState {
-        resolved: None,
-        width: Spring1D::new(limit, 320.0, 24.0),
-        height: Spring1D::new(130.0, 280.0, 24.0),
-    });
-    let (now, dt) = ui.input(|i| (i.time, i.stable_dt.min(1.0 / 30.0)));
-    let reduce = motion::reduced(ui.ctx());
-    if let Some((at, _)) = st.resolved {
-        if now - at >= 2.2 {
-            ui.data_mut(|d| d.remove::<ActionBannerState>(id));
-            return BannerEvent::Dismissed;
-        }
-        ui.ctx()
-            .request_repaint_after(Duration::from_secs_f64(2.2 - (now - at)));
-    }
-    st.width.target = if st.resolved.is_some() {
-        limit.min(184.0)
-    } else {
-        limit
-    };
-    st.height.target = if st.resolved.is_some() { 33.0 } else { 130.0 };
-    for spring in [&mut st.width, &mut st.height] {
-        if reduce {
-            spring.snap();
-        } else if !spring.is_settled() {
-            for _ in 0..4 {
-                spring.step(dt * 0.25);
-            }
-            ui.ctx().request_repaint();
-        }
-    }
-
-    let (rect, _) = ui.allocate_exact_size(
-        vec2(
-            st.width.x.clamp(100.0, limit),
-            st.height.x.clamp(32.0, 136.0),
-        ),
-        Sense::hover(),
-    );
-    let p = ui.painter_at(rect);
-    let rounding = (rect.height() * 0.5).min(24.0);
-    p.rect_filled(rect, rounding, Color32::from_gray(34));
-    let mut event = BannerEvent::Waiting;
-    if let Some((at, accepted)) = st.resolved {
-        if st.height.x < 62.0 {
-            let dot = rect.left_center() + vec2(17.0, 0.0);
-            p.circle_filled(
-                dot,
-                8.0,
-                if accepted {
-                    Color32::from_rgb(52, 209, 122)
-                } else {
-                    Color32::from_gray(90)
-                },
-            );
-            paint_icon(
-                &p,
-                Rect::from_center_size(dot, vec2(11.0, 11.0)),
-                IconKind::Check,
-                Color32::BLACK,
-            );
-            p.text(
-                rect.center() + vec2(8.0, 0.0),
-                Align2::CENTER_CENTER,
-                if accepted {
-                    "Download requested"
-                } else {
-                    "Maybe later"
-                },
-                FontId::proportional(12.0),
-                Color32::WHITE,
-            );
-        }
-        if accepted && !reduce && now - at < 0.45 {
-            let t = ((now - at) / 0.45).clamp(0.0, 1.0) as f32;
-            let origin = rect.left_top() + vec2(34.0, 31.0);
-            for i in 0..22 {
-                let angle = i as f32 * 2.39996;
-                let position = origin
-                    + Vec2::angled(angle) * t * (18.0 + (i % 8) as f32 * 4.0)
-                    + vec2(0.0, 33.0 * t * t);
-                ui.painter().circle_filled(
-                    position,
-                    1.0 + (i % 3) as f32 * 0.4,
-                    accent_color().gamma_multiply(1.0 - t),
-                );
-            }
-            ui.ctx().request_repaint();
-        }
-    } else {
-        let icon = rect.left_top() + vec2(35.0, 35.0);
-        p.circle_filled(icon, 21.0, accent_color());
-        paint_icon(
-            &p,
-            Rect::from_center_size(icon, vec2(22.0, 22.0)),
-            IconKind::Import,
-            Color32::WHITE,
-        );
-        p.text(
-            rect.left_top() + vec2(66.0, 22.0),
-            Align2::LEFT_CENTER,
-            title,
-            FontId::new(14.0, semibold_family()),
-            Color32::WHITE,
-        );
-        let pale = Color32::from_gray(173);
-        let galley = p.layout(
-            subtitle.to_owned(),
-            FontId::proportional(11.5),
-            pale,
-            (rect.width() - 79.0).max(45.0),
-        );
-        p.galley(rect.left_top() + vec2(66.0, 35.0), galley, pale);
-
-        let button_width = (rect.width() - 32.0) / 2.0;
-        for (accepted, label) in [(false, "Not now"), (true, primary)] {
-            let button = Rect::from_min_size(
-                rect.left_bottom()
-                    + vec2(
-                        12.0 + u8::from(accepted) as f32 * (button_width + 8.0),
-                        -42.0,
-                    ),
-                vec2(button_width, 30.0),
-            );
-            let colors = if accepted {
-                (Color32::WHITE, Color32::BLACK)
-            } else {
-                (Color32::from_gray(55), Color32::WHITE)
-            };
-            let response = ui.interact(button, id.with(accepted), Sense::click());
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
-            });
-            p.rect_filled(
-                button,
-                15,
-                if response.hovered() {
-                    colors.0.gamma_multiply(0.87)
-                } else {
-                    colors.0
-                },
-            );
-            p.text(
-                button.center(),
-                Align2::CENTER_CENTER,
-                label,
-                FontId::new(12.5, semibold_family()),
-                colors.1,
-            );
-            if response.clicked() {
-                st.resolved = Some((now, accepted));
-                if accepted {
-                    event = BannerEvent::Accepted;
-                }
-                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-            }
-        }
-    }
-    ui.data_mut(|d| d.insert_temp(id, st));
-    event
-}
-
-// ----------------------------------------------------------------------------
-// 4. Apple-Grade Curl-Noise Dust Disintegration (`db-dust-delete.mp4`)
-// ----------------------------------------------------------------------------
-
-const DUST_ID: &str = "notesys_dust_delete_system";
-const DUST_ENGINE_ID: &str = "notesys_dust_engine_soa";
-
-pub fn trigger_dust_delete(ctx: &egui::Context, rect: Rect, base_color: Color32) {
-    if motion::reduced(ctx) || rect.width() <= 1.0 || rect.height() <= 1.0 {
-        return;
-    }
-    let pal = design_palette();
-    let surf = token_color(pal.surface_primary);
-    let border = token_color(pal.border_subtle);
-    let ink = text_primary();
-    let palette = [
-        [base_color.r(), base_color.g(), base_color.b(), 235],
-        [surf.r(), surf.g(), surf.b(), 220],
-        [border.r(), border.g(), border.b(), 200],
-        [ink.r(), ink.g(), ink.b(), 190],
-    ];
-    let origin = ctx
-        .input(|i| i.pointer.interact_pos())
-        .filter(|p| rect.contains(*p))
-        .map_or(
-            notesys_design_system::dissolve_delete::WaveOrigin::Upward,
-            |p| notesys_design_system::dissolve_delete::WaveOrigin::TapPoint {
-                x: (p.x - rect.left()).max(0.0),
-                y: (p.y - rect.top()).max(0.0),
-            },
-        );
-    let id = Id::new(DUST_ENGINE_ID);
-    let screen = ctx.screen_rect();
-    let engine = ctx
-        .data(|d| {
-            d.get_temp::<std::sync::Arc<
-                std::sync::Mutex<notesys_design_system::dissolve_delete::DustDeleteEngine>,
-            >>(id)
-        })
-        .unwrap_or_else(|| {
-            let arc = std::sync::Arc::new(std::sync::Mutex::new(
-                notesys_design_system::dissolve_delete::DustDeleteEngine::new(
-                    screen.width().max(1.0) as usize,
-                    screen.height().max(1.0) as usize,
-                    notesys_design_system::dissolve_delete::DustConfig::default(),
-                ),
-            ));
-            ctx.data_mut(|d| d.insert_temp(id, std::sync::Arc::clone(&arc)));
-            arc
-        });
-    if let Ok(mut guard) = engine.lock() {
-        guard.trigger_rect_dissolve(
-            [rect.left(), rect.top(), rect.width(), rect.height()],
-            &palette,
-            origin,
-            1400,
-        );
-    }
-    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-}
-
-pub fn trigger_undoable_dust(ctx: &egui::Context, rect: Rect, base_color: Color32) {
-    start_dust(ctx, rect, base_color, true);
-}
-
-fn start_dust(ctx: &egui::Context, rect: Rect, base_color: Color32, reversible: bool) {
-    if motion::reduced(ctx) || rect.width() <= 1.0 || rect.height() <= 1.0 {
-        return;
-    }
-    let pal = design_palette();
-    let surf = token_color(pal.surface_primary);
-    let border = token_color(pal.border_subtle);
-    let ink = text_primary();
-    let palette = [
-        [base_color.r(), base_color.g(), base_color.b(), 235],
-        [surf.r(), surf.g(), surf.b(), 220],
-        [border.r(), border.g(), border.b(), 200],
-        [ink.r(), ink.g(), ink.b(), 190],
-    ];
-    let click_origin = ctx
-        .input(|i| i.pointer.interact_pos())
-        .filter(|p| rect.contains(*p))
-        .map(|p| [p.x, p.y]);
-    let seed = ((rect.min.x.to_bits() as u64) << 32) | (rect.min.y.to_bits() as u64) | 1;
-    let effect = notesys_design_system::dissolve_delete::DustDisintegration::spawn_from_rect(
-        [rect.min.x, rect.min.y, rect.max.x, rect.max.y],
-        click_origin,
-        &palette,
-        1000,
-        seed,
-        reversible,
-    );
-    let id = Id::new(DUST_ID);
-    ctx.data_mut(|data| {
-        let mut effects = data
-            .remove_temp::<Vec<notesys_design_system::dissolve_delete::DustDisintegration>>(id)
-            .unwrap_or_default();
-        if effects.len() >= 4 {
-            effects.swap_remove(0);
-        }
-        effects.push(effect);
-        data.insert_temp(id, effects);
-    });
-    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-}
-
-pub fn reverse_dust_delete(ctx: &egui::Context) {
-    let id = Id::new(DUST_ID);
-    ctx.data_mut(|data| {
-        if let Some(mut effects) =
-            data.remove_temp::<Vec<notesys_design_system::dissolve_delete::DustDisintegration>>(id)
-        {
-            if let Some(effect) = effects.iter_mut().rev().find(|e| e.undoable) {
-                effect.trigger_reverse();
-            }
-            data.insert_temp(id, effects);
-        }
-    });
-    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-}
-
-pub fn paint_dust_delete_overlay(ctx: &egui::Context) {
-    let id = Id::new(DUST_ID);
-    let mut effects = ctx
-        .data_mut(|d| {
-            d.remove_temp::<Vec<notesys_design_system::dissolve_delete::DustDisintegration>>(id)
-        })
-        .unwrap_or_default();
-    let dt = ctx.input(|i| i.stable_dt).clamp(0.001, 0.033);
-    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, id));
-    let mut i = 0;
-    let mut active = false;
-    while i < effects.len() {
-        let still_running = effects[i].step(dt);
-        if still_running {
-            active = true;
-            crate::ui::kokonut::paint_dust_disintegration_mesh(&painter, &effects[i]);
-            i += 1;
-        } else if !effects[i].undoable || effects[i].reversing || effects[i].elapsed > 4.5 {
-            effects.swap_remove(i);
-        } else {
-            i += 1;
-        }
-    }
-    if !effects.is_empty() {
-        ctx.data_mut(|d| d.insert_temp(id, effects));
-    }
-
-    // Also step & batch-render the 3-stratum SoA DustDeleteEngine in a single egui::Mesh.
-    let eid = Id::new(DUST_ENGINE_ID);
-    if let Some(engine) = ctx.data(|d| {
-        d.get_temp::<std::sync::Arc<
-                std::sync::Mutex<notesys_design_system::dissolve_delete::DustDeleteEngine>,
-            >>(eid)
-    }) && let Ok(mut guard) = engine.lock()
-        && !guard.is_idle()
-    {
-        guard.step(dt);
-        if !guard.is_idle() {
-            active = true;
-            let mut mesh = egui::Mesh::default();
-            guard.for_each_render_particle(|x, y, sz, r, g, b, a| {
-                let hs = sz * 0.5;
-                let col = Color32::from_rgba_unmultiplied(r, g, b, a);
-                let base = mesh.vertices.len() as u32;
-                let uv = egui::epaint::WHITE_UV;
-                mesh.vertices.extend_from_slice(&[
-                    egui::epaint::Vertex {
-                        pos: egui::pos2(x - hs, y - hs),
-                        uv,
-                        color: col,
-                    },
-                    egui::epaint::Vertex {
-                        pos: egui::pos2(x + hs, y - hs),
-                        uv,
-                        color: col,
-                    },
-                    egui::epaint::Vertex {
-                        pos: egui::pos2(x + hs, y + hs),
-                        uv,
-                        color: col,
-                    },
-                    egui::epaint::Vertex {
-                        pos: egui::pos2(x - hs, y + hs),
-                        uv,
-                        color: col,
-                    },
-                ]);
-                mesh.indices.extend_from_slice(&[
-                    base,
-                    base + 1,
-                    base + 2,
-                    base,
-                    base + 2,
-                    base + 3,
-                ]);
-            });
-            if !mesh.indices.is_empty() {
-                painter.add(egui::Shape::mesh(mesh));
-            }
-        }
-    }
-
-    if active {
-        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-    }
-}
-
-// ----------------------------------------------------------------------------
-// 5. Drag-and-Drop File Import Overlay & Progress Card (`db-file-drop.mp4`)
-// ----------------------------------------------------------------------------
-
-#[derive(Clone)]
-struct FileDropBanner {
-    label: String,
-    pages: Option<(usize, usize)>,
-    finished: Option<(f64, bool)>,
-}
-
-const FILE_DROP_ID: &str = "notesys_file_drop_banner";
-
-pub fn notify_file_drop_started(ctx: &egui::Context, label: String) {
-    ctx.data_mut(|data| {
-        data.insert_temp(
-            Id::new(FILE_DROP_ID),
-            FileDropBanner {
-                label,
-                pages: None,
-                finished: None,
-            },
-        )
-    });
-    ctx.request_repaint();
-}
-
-pub fn notify_file_drop_progress(ctx: &egui::Context, done: usize, total: usize) {
-    ctx.data_mut(|data| {
-        if let Some(mut banner) = data.get_temp::<FileDropBanner>(Id::new(FILE_DROP_ID)) {
-            banner.pages = Some((done, total));
-            data.insert_temp(Id::new(FILE_DROP_ID), banner);
-        }
-    });
-}
-
-pub fn notify_file_drop_finished(ctx: &egui::Context, success: bool) {
-    let now = ctx.input(|i| i.time);
-    ctx.data_mut(|data| {
-        if let Some(mut banner) = data.get_temp::<FileDropBanner>(Id::new(FILE_DROP_ID)) {
-            banner.finished = Some((now, success));
-            data.insert_temp(Id::new(FILE_DROP_ID), banner);
-        }
-    });
-    ctx.request_repaint();
-}
-
-pub fn show_file_drop_hover(ctx: &egui::Context, filename: &str, detail: &str) {
-    let screen = ctx.screen_rect();
-    let id = Id::new("notesys_import_hover");
-    let card = file_drop_card(ctx, id, screen.center());
-    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, id));
-    let center = card.center_top() + vec2(0.0, 52.0);
-    p.circle_filled(center, 27.0, Color32::from_gray(59));
-    p.text(
-        center,
-        Align2::CENTER_CENTER,
-        "↑",
-        FontId::proportional(23.0),
-        Color32::WHITE,
-    );
-    p.text(
-        card.center_top() + vec2(0.0, 103.0),
-        Align2::CENTER_CENTER,
-        "Drop your file here",
-        FontId::new(15.0, semibold_family()),
-        Color32::WHITE,
-    );
-    paint_drop_text(&p, card, 137.0, detail, 11.0, Color32::from_gray(161));
-    if !filename.is_empty() {
-        let target = card.right_top() + vec2(-70.0, 28.0);
-        let pointer = ctx.input(|i| i.pointer.hover_pos()).unwrap_or(target);
-        let inset = card.width().min(140.0) * 0.5;
-        let x = pointer.x.clamp(card.left() + inset, card.right() - inset);
-        let center = target.lerp(
-            pos2(x, pointer.y.clamp(card.top() + 24.0, card.bottom() - 24.0)),
-            0.38,
-        );
-        let chip = Rect::from_center_size(center, vec2(129.0, 29.0));
-        p.rect_filled(chip, 8, Color32::WHITE);
-        paint_icon(
-            &p,
-            Rect::from_center_size(chip.left_center() + vec2(13.0, 0.0), vec2(13.0, 13.0)),
-            IconKind::Page,
-            Color32::BLACK,
-        );
-        let label = p.layout_no_wrap(
-            filename.to_owned(),
-            FontId::new(11.0, semibold_family()),
-            Color32::BLACK,
-        );
-        p.with_clip_rect(chip.shrink2(vec2(6.0, 0.0))).galley(
-            chip.left_center() + vec2(25.0, -label.size().y * 0.5),
-            label,
-            Color32::BLACK,
-        );
-    }
-}
-
-fn file_drop_card(ctx: &egui::Context, id: Id, center: Pos2) -> Rect {
-    let size = vec2((ctx.screen_rect().width() - 20.0).clamp(80.0, 300.0), 172.0);
-    let card = Rect::from_center_size(center, size);
-    ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, id))
-        .rect_filled(card, 24, Color32::from_rgb(34, 34, 35));
-    card
-}
-
-fn paint_drop_text(p: &egui::Painter, rect: Rect, y: f32, text: &str, size: f32, ink: Color32) {
-    let galley = p.layout(
-        text.to_owned(),
-        FontId::proportional(size),
-        ink,
-        rect.width() - 22.0,
-    );
-    let pos = pos2(
-        rect.center().x - galley.size().x * 0.5,
-        rect.top() + y - galley.size().y * 0.5,
-    );
-    p.with_clip_rect(rect.shrink(8.0)).galley(pos, galley, ink);
-}
-
-pub fn show_file_drop_overlay(ctx: &egui::Context) {
-    let id = Id::new(FILE_DROP_ID);
-    let Some(banner) = ctx.data(|data| data.get_temp::<FileDropBanner>(id)) else {
-        return;
-    };
-    let now = ctx.input(|i| i.time);
-    if let Some((at, _)) = banner.finished {
-        let left = 2.2 - (now - at);
-        if left <= 0.0 {
-            ctx.data_mut(|data| data.remove::<FileDropBanner>(id));
-            return;
-        }
-        ctx.request_repaint_after(Duration::from_secs_f64(left));
-    }
-    let screen = ctx.screen_rect();
-    let card = file_drop_card(ctx, id, screen.center());
-    let p = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, id));
-    let center = card.center_top() + vec2(0.0, 53.0);
-    let muted = Color32::from_gray(161);
-    let title = match banner.finished {
-        Some((_, true)) => {
-            p.circle_filled(center, 28.0, Color32::from_rgb(52, 209, 122));
-            paint_icon(
-                &p,
-                Rect::from_center_size(center, vec2(23.0, 23.0)),
-                IconKind::Check,
-                Color32::BLACK,
-            );
-            "Import complete"
-        }
-        Some((_, false)) => {
-            p.circle_filled(center, 28.0, Color32::from_rgb(170, 48, 54));
-            p.text(
-                center,
-                Align2::CENTER_CENTER,
-                "!",
-                FontId::proportional(23.0),
-                Color32::WHITE,
-            );
-            "Import had errors"
-        }
-        None => {
-            p.circle_stroke(center, 27.0, Stroke::new(2.0_f32, Color32::from_gray(74)));
-            if let Some((done, total)) = banner.pages.filter(|(_, count)| *count > 0) {
-                let progress = (done as f32 / total as f32).clamp(0.0, 1.0);
-                for i in 0..(progress * 48.0).round() as usize {
-                    let angle = |i: usize| {
-                        -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / 48.0
-                    };
-                    let pt = |i| center + Vec2::angled(angle(i)) * 27.0;
-                    p.line_segment([pt(i), pt(i + 1)], Stroke::new(2.0_f32, Color32::WHITE));
-                }
-                let percent = format!("{:.0}%", progress * 100.0);
-                p.text(
-                    center,
-                    Align2::CENTER_CENTER,
-                    percent,
-                    FontId::monospace(13.0),
-                    Color32::WHITE,
-                );
-                paint_drop_text(
-                    &p,
-                    card,
-                    151.0,
-                    &format!("{done} of {total} PDF pages"),
-                    11.0,
-                    muted,
-                );
-            } else {
-                p.text(
-                    center,
-                    Align2::CENTER_CENTER,
-                    "…",
-                    FontId::proportional(20.0),
-                    Color32::WHITE,
-                );
-            }
-            "Importing"
-        }
-    };
-    paint_drop_text(&p, card, 101.0, title, 15.0, Color32::WHITE);
-    paint_drop_text(&p, card, 126.0, &banner.label, 12.0, muted);
-}
 
 // ----------------------------------------------------------------------------
 // 6. Kokonut UI `ai-voice` — New Look for NoteTypeSys Lecture Recording
@@ -991,6 +397,10 @@ pub struct LectureVoiceActions {
     pub stop_playback: bool,
 }
 
+pub fn voice_bar_id() -> Id {
+    Id::unique("notesys_ai_voice_lecture_bar")
+}
+
 /// Kokonut UI `ai-voice` visual redesign for NoteTypeSys Lecture Recording.
 /// Anchored cleanly at bottom-center (never overlaps OCG Layers or sidebars) and
 /// throttled to ~24 Hz (42 ms) during active capture to keep CPU well under 1%.
@@ -1006,7 +416,7 @@ pub fn show_lecture_voice_bar(
         return acts;
     }
 
-    let id = Id::new("notesys_ai_voice_lecture_bar");
+    let id = voice_bar_id();
     let mut vst = ctx.data_mut(|d| d.get_temp::<LectureVoiceUiState>(id).unwrap_or_default());
     let dark = is_dark();
     let fg = if dark {
@@ -1049,13 +459,7 @@ pub fn show_lecture_voice_bar(
                 .corner_radius(CornerRadius::same(24))
                 .inner_margin(Margin::symmetric(12, 8))
                 .stroke(Stroke::new(1.0_f32, border_subtle()))
-                .shadow(egui::Shadow {
-                    offset: [0, 8],
-                    blur: 24,
-                    spread: 0,
-                    color: Color32::from_black_alpha(64),
-                })
-                .show(ui, |ui| {
+                .show_or_glass(ui, crate::ui::surfaces::Elevation::Popover, |ui| {
                     ui.horizontal_centered(|ui| {
                         ui.spacing_mut().item_spacing.x = 12.0;
 
@@ -1245,11 +649,8 @@ pub fn show_lecture_voice_bar(
 // ----------------------------------------------------------------------------
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-#[allow(dead_code)]
 pub enum BpStatus {
     OnTime,
-    GateChange,
-    Delayed,
     Boarding,
 }
 
@@ -1257,8 +658,6 @@ impl BpStatus {
     pub fn label(self) -> &'static str {
         match self {
             Self::OnTime => "On time",
-            Self::GateChange => "Gate change",
-            Self::Delayed => "Delayed",
             Self::Boarding => "Boarding",
         }
     }
@@ -1267,8 +666,6 @@ impl BpStatus {
         let pal = design_palette();
         let base = match self {
             Self::OnTime => token_color(pal.success),
-            Self::GateChange => token_color(pal.warning),
-            Self::Delayed => token_color(pal.danger),
             Self::Boarding => token_color(pal.accent),
         };
         let bg = base.gamma_multiply(if dark { 0.16 } else { 0.12 });
@@ -1364,7 +761,7 @@ impl FlapTracker {
             x += cw;
         }
         if animating {
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         }
         x - pos.x
     }
@@ -1412,38 +809,5 @@ mod tests {
         }
         assert!(lead.is_settled());
         assert!(trail.is_settled());
-    }
-
-    #[test]
-    fn dust_delete_evicts_all_particles_via_swap_remove() {
-        let ctx = egui::Context::default();
-        trigger_dust_delete(
-            &ctx,
-            Rect::from_min_size(pos2(10.0, 10.0), vec2(100.0, 24.0)),
-            Color32::WHITE,
-        );
-        let active0 = ctx.data(|d| {
-            d.get_temp::<std::sync::Arc<
-                std::sync::Mutex<notesys_design_system::dissolve_delete::DustDeleteEngine>,
-            >>(Id::new(DUST_ENGINE_ID))
-                .and_then(|e| e.lock().ok().map(|g| !g.is_idle()))
-                .unwrap_or(false)
-        });
-        assert!(active0);
-        for i in 0..120 {
-            let input = egui::RawInput {
-                time: Some(i as f64 * 0.05),
-                ..Default::default()
-            };
-            let _ = ctx.run(input, paint_dust_delete_overlay);
-        }
-        let active1 = ctx.data(|d| {
-            d.get_temp::<std::sync::Arc<
-                std::sync::Mutex<notesys_design_system::dissolve_delete::DustDeleteEngine>,
-            >>(Id::new(DUST_ENGINE_ID))
-                .and_then(|e| e.lock().ok().map(|g| g.active_particles()))
-                .unwrap_or(1)
-        });
-        assert_eq!(active1, 0);
     }
 }

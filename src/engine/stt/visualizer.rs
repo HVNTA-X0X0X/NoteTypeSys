@@ -105,6 +105,7 @@ impl AudioVisualiser {
             let new_cap = (self.ring_len + samples.len()).next_power_of_two();
             let mut next = vec![0.0; new_cap];
             let mask = cap - 1;
+            #[allow(clippy::needless_range_loop)] // the index addresses parallel arrays
             for i in 0..self.ring_len {
                 next[i] = self.ring[(self.ring_head + i) & mask];
             }

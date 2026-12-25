@@ -14,6 +14,7 @@ use std::{
 use uuid::Uuid;
 
 use super::state::NoteSysApp;
+use crate::engine::enhance::{Watch, enhance};
 
 pub struct Job {
     doc: Uuid,
@@ -22,6 +23,15 @@ pub struct Job {
     asset: String,
     source: Arc<Vec<u8>>,
     rx: Receiver<Result<Vec<u8>, String>>,
+    pub what: What,
+    pub watch: Arc<Watch>,
+}
+
+/// What is done to a picture in the background.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum What {
+    RemoveBackground,
+    Enhance,
 }
 
 /// Segment primary subject and remove background with edge-aware color model and soft alpha feather.
@@ -37,7 +47,7 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?
         .into_rgba8();
     let (w, h) = (w as usize, h as usize);
-    let pixels = rgba.as_mut();
+    let pixels: &mut [u8] = rgba.as_mut();
 
     // Estimate dominant border background color + variance via 4-bit RGB histogram
     let mut bins = vec![(0u32, [0u64; 3]); 4096];
@@ -51,6 +61,7 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
         }
         let k = ((p[0] as usize >> 4) << 8) | ((p[1] as usize >> 4) << 4) | (p[2] as usize >> 4);
         bins[k].0 += 1;
+        #[allow(clippy::needless_range_loop)] // the index addresses parallel arrays
         for c in 0..3 {
             bins[k].1[c] += u64::from(p[c]);
         }
@@ -153,7 +164,7 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
     Ok(result.into_inner())
 }
 
-pub fn start(app: &mut NoteSysApp, ctx: &egui::Context, index: usize, id: Uuid) {
+pub fn start(app: &mut NoteSysApp, ctx: &egui::Context, index: usize, id: Uuid, what: What) {
     if app.cutout_job.is_some() || app.tools.read_only {
         return;
     }
@@ -168,6 +179,8 @@ pub fn start(app: &mut NoteSysApp, ctx: &egui::Context, index: usize, id: Uuid) 
         return;
     };
     let (tx, rx) = mpsc::channel();
+    let watch = Arc::new(Watch::default());
+    let watched = watch.clone();
     app.cutout_job = Some(Job {
         doc: doc.notebook.id,
         page: page.id,
@@ -175,12 +188,20 @@ pub fn start(app: &mut NoteSysApp, ctx: &egui::Context, index: usize, id: Uuid) 
         asset: im.asset_name.clone(),
         source: raw.clone(),
         rx,
+        what,
+        watch,
     });
+    if what == What::Enhance {
+        app.notify("Enhancing the picture. You can go on working.");
+    }
     let ctx = ctx.clone();
     crate::engine::job_pool::JobPool::global().spawn_interactive(
         crate::engine::job_pool::CancelToken::new(),
         move || {
-            let _ = tx.send(segment_subject(&raw));
+            let _ = tx.send(match what {
+                What::RemoveBackground => segment_subject(&raw),
+                What::Enhance => enhance(&raw, &watched),
+            });
             ctx.request_repaint();
         },
     );
@@ -237,11 +258,21 @@ pub fn poll(app: &mut NoteSysApp) {
         return;
     }
     doc.push_undo_snapshot(idx);
-    let name = format!("cutout_{}.png", Uuid::new_v4());
+    let (prefix, done) = match job.what {
+        What::RemoveBackground => (
+            "cutout",
+            "Removed image background. Use Undo in the notebook to restore it.",
+        ),
+        What::Enhance => (
+            "enhanced",
+            "The picture is larger and clearer now. Undo brings back the old one.",
+        ),
+    };
+    let name = format!("{prefix}_{}.png", Uuid::new_v4());
     doc.assets.files.insert(name.clone(), bytes);
     doc.notebook.pages[idx].images[ii].asset_name = name;
     doc.notebook.pages[idx].bump_dirty();
-    app.notify("Removed image background. Use Undo in the notebook to restore it.");
+    app.notify(done);
 }
 
 #[cfg(test)]

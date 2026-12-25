@@ -2,21 +2,13 @@
 
 // ---- Win32 pointer flag bits (winuser.h) -------------------------------------------------------
 
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_INRANGE: u32 = 0x0000_0002;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_INCONTACT: u32 = 0x0000_0004;
-#[allow(dead_code)]
-pub const POINTER_FLAG_FIRSTBUTTON: u32 = 0x0000_0010;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_SECONDBUTTON: u32 = 0x0000_0020;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_THIRDBUTTON: u32 = 0x0000_0040;
 /// Windows Precision Touch / digitizer firmware confidence bit (0 => hardware-classified palm).
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_CONFIDENCE: u32 = 0x0000_4000;
 /// Windows pointer canceled flag (set when digitizer revokes a touch as palm/noise).
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const POINTER_FLAG_CANCELED: u32 = 0x0000_8000;
 
 /// User writing posture used to orient the directional palm-rejection cone behind the stylus nib.
@@ -30,17 +22,6 @@ pub enum WritingHand {
 }
 
 impl WritingHand {
-    pub const ALL: [Self; 4] = [Self::Right, Self::Left, Self::RightHook, Self::LeftHook];
-
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Right => "Right",
-            Self::Left => "Left",
-            Self::RightHook => "Right Hook",
-            Self::LeftHook => "Left Hook",
-        }
-    }
-
     /// Unit vector in screen coordinates pointing from stylus nib toward the resting palm/wrist.
     pub const fn default_palm_dir(self) -> [f32; 2] {
         match self {
@@ -71,11 +52,8 @@ impl Default for TouchContactInfo {
         }
     }
 }
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const PEN_FLAG_BARREL: u32 = 0x0000_0001;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const PEN_FLAG_INVERTED: u32 = 0x0000_0002;
-#[cfg_attr(not(windows), allow(dead_code))]
 pub const PEN_FLAG_ERASER: u32 = 0x0000_0004;
 
 #[cfg(test)]
@@ -103,7 +81,6 @@ pub struct PenPhysical {
     pub third_button: bool,
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
 pub fn parse_pointer_flags(pointer_flags: u32, pen_flags: u32) -> PenPhysical {
     PenPhysical {
         in_range: pointer_flags & POINTER_FLAG_INRANGE != 0,

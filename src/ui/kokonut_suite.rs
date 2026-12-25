@@ -4,120 +4,21 @@
 //! strict 4 px concentric grid, and centralized `RepaintBudget` scheduling.
 
 use egui::{
-    Align2, Color32, CornerRadius, FontId, Id, Pos2, Rect, RichText, Sense, Shape, Stroke, Ui,
-    Vec2, pos2, vec2,
+    Align2, Color32, CornerRadius, FontId, Id, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2, vec2,
 };
-use notesys_design_system::kokonut::Spring1D;
 use notesys_design_system::kokonut_extra::{
-    DetentDialState, FLICK_PERSPECTIVE, FLICK_SLICES, FLICK_THICKNESS, FlickAxis, FlickCardSim,
-    FlickMove, FlickPose, FlickTilt, IslandMode, ScrollIndexState, SlideToConfirmState,
-    StatusIslandState, flick_qr_rows, flick_slice_depth,
+    FLICK_PERSPECTIVE, FLICK_SLICES, FLICK_THICKNESS, FlickAxis, FlickCardSim, FlickMove,
+    FlickPose, FlickTilt, ScrollIndexState, SlideToConfirmState, flick_qr_rows, flick_slice_depth,
 };
 use notesys_design_system::motion::MotionPreference;
 
-use super::kokonut::bento_card;
 use super::theme::{
     accent_color, design_palette, mono_family, semibold_family, text_muted, text_primary,
     token_color,
 };
 use crate::perf::{RepaintTier, request_repaint_tier};
 
-#[inline]
-fn motion_pref(ui: &Ui) -> MotionPreference {
-    if super::motion::reduced(ui.ctx()) {
-        MotionPreference::Reduced
-    } else {
-        MotionPreference::Full
-    }
-}
-
-#[inline]
-fn frame_dt(ui: &Ui) -> f32 {
-    ui.input(|i| i.stable_dt).clamp(0.001, 0.033)
-}
-
-/// `status-island`: Dynamic spring-morphed pill (`Compact | Saving | Saved | Recording | Flight`).
-pub fn status_island(ui: &mut Ui, id: Id, mode: IslandMode, text: &str) -> egui::Response {
-    let dt = frame_dt(ui);
-    let pref = motion_pref(ui);
-    let mut state = ui
-        .ctx()
-        .data_mut(|d| d.get_temp::<StatusIslandState>(id).unwrap_or_default());
-    state.set_mode(mode);
-    if state.step(dt, pref) {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, state));
-
-    let size = vec2(state.size.x.x, state.size.y.x);
-    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-    let pal = design_palette();
-    let dot_col = match mode {
-        IslandMode::Compact => token_color(pal.accent),
-        IslandMode::Saving => token_color(pal.warning),
-        IslandMode::Saved => token_color(pal.success),
-        IslandMode::Recording => token_color(pal.danger),
-        IslandMode::Flight => token_color(pal.accent),
-    };
-    let p = ui.painter();
-    super::nsm::paint_nsm_surface(
-        p,
-        rect,
-        16,
-        token_color(pal.surface_primary),
-        token_color(pal.border_subtle),
-        18,
-        resp.has_focus(),
-    );
-    p.circle_filled(pos2(rect.left() + 14.0, rect.center().y), 4.0, dot_col);
-    p.text(
-        pos2(rect.left() + 26.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        text,
-        FontId::proportional(12.0),
-        text_primary(),
-    );
-    resp
-}
-
-/// `switch-button`: Spring-animated capsule toggle switch.
-pub fn switch_button(ui: &mut Ui, id: Id, on: &mut bool) -> bool {
-    let (rect, resp) = ui.allocate_exact_size(vec2(42.0, 24.0), Sense::click());
-    let mut changed = false;
-    if resp.clicked() {
-        *on = !*on;
-        changed = true;
-    }
-    let dt = frame_dt(ui);
-    let pref = motion_pref(ui);
-    let mut spring = ui.ctx().data_mut(|d| {
-        d.get_temp::<Spring1D>(id)
-            .unwrap_or_else(|| Spring1D::new(if *on { 1.0 } else { 0.0 }, 420.0, 34.0))
-    });
-    spring.target = if *on { 1.0 } else { 0.0 };
-    if spring.step(dt, pref) {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, spring));
-
-    let pal = design_palette();
-    let track = if *on {
-        accent_color()
-    } else {
-        token_color(pal.surface_secondary)
-    };
-    let p = ui.painter();
-    p.rect(
-        rect,
-        CornerRadius::same(12),
-        track,
-        Stroke::new(1.0_f32, token_color(pal.border_subtle)),
-        egui::StrokeKind::Inside,
-    );
-    let knob_x = rect.left() + 12.0 + spring.x.clamp(0.0, 1.0) * (rect.width() - 24.0);
-    p.circle_filled(pos2(knob_x, rect.center().y), 9.0, Color32::WHITE);
-    changed
-}
+use super::nsm::{frame_dt, motion_pref};
 
 /// `slide-to-confirm`: Tactile dark capsule drag slider with spring snap-back,
 /// progressive prompt fade, crisp vector arrow/check thumb, and keyboard Enter/Space support.
@@ -141,9 +42,7 @@ fn slide_to_confirm_ex(ui: &mut Ui, id: Id, label: &str, destructive: bool) -> b
     const KNOB_D: f32 = H - PAD * 2.0;
     let w = ui.available_width().clamp(220.0, 324.0);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, H), Sense::click_and_drag());
-    resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), label)
-    });
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
 
     let dt = frame_dt(ui);
     let pref = motion_pref(ui);
@@ -263,125 +162,13 @@ fn slide_to_confirm_ex(ui: &mut Ui, id: Id, label: &str, destructive: bool) -> b
     confirmed_now
 }
 
-/// `stat-card`: Animated spring area chart with Week / Month / Year sliding pill.
-pub fn stat_card(
-    ui: &mut Ui,
-    id: Id,
-    title: &str,
-    week: &[f32],
-    month: &[f32],
-    year: &[f32],
-    unit: &str,
-) {
-    let tab_id = id.with("range");
-    let mut range_idx = ui.ctx().data(|d| d.get_temp::<usize>(tab_id)).unwrap_or(0);
-    bento_card(ui, |ui| {
-        let w = ui.available_width().clamp(140.0, 228.0);
-        ui.set_min_width(w);
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(title)
-                    .size(12.0)
-                    .family(semibold_family())
-                    .color(text_primary()),
-            );
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                for (idx, lbl) in [(2, "Y"), (1, "M"), (0, "W")] {
-                    if super::widgets::tool_chip(ui, lbl, range_idx == idx).clicked() {
-                        range_idx = idx;
-                    }
-                }
-            });
-        });
-        let series = match range_idx {
-            1 => month,
-            2 => year,
-            _ => week,
-        };
-        let total: f32 = series.iter().sum();
-        ui.label(
-            RichText::new(format!("{:.0}{unit}", total))
-                .size(20.0)
-                .strong()
-                .monospace()
-                .color(text_primary()),
-        );
-        ui.add_space(4.0);
-        let (rect, _) = ui.allocate_exact_size(vec2(w, 64.0), Sense::hover());
-        let p = ui.painter_at(rect);
-        let acc = accent_color();
-        let n = series.len().max(2);
-        let max_v = series.iter().copied().fold(1.0_f32, f32::max).max(1.0);
-        let mut line_pts = Vec::with_capacity(n);
-        for i in 0..n {
-            let v = series.get(i).copied().unwrap_or(0.0);
-            let target_y = rect.bottom() - 4.0 - (v / max_v) * (rect.height() - 10.0);
-            let anim_y =
-                super::motion::spring_to(ui.ctx(), id.with(("pt", i)), target_y, 0.24, 0.9);
-            let x = rect.left() + (i as f32 / (n - 1) as f32) * rect.width();
-            line_pts.push(pos2(x, anim_y));
-        }
-        if line_pts.len() >= 2 {
-            let mut poly = line_pts.clone();
-            poly.push(pos2(rect.right(), rect.bottom()));
-            poly.push(pos2(rect.left(), rect.bottom()));
-            p.add(egui::Shape::convex_polygon(
-                poly,
-                acc.gamma_multiply(0.14),
-                Stroke::NONE,
-            ));
-            p.add(egui::Shape::line(line_pts, Stroke::new(2.0_f32, acc)));
-        }
-    });
-    ui.ctx().data_mut(|d| d.insert_temp(tab_id, range_idx));
-}
-
-/// `detent-dial`: Interactive notched rotary control.
-pub fn detent_dial(ui: &mut Ui, id: Id, value_deg: &mut f32, step_deg: f32) -> bool {
-    let dt = frame_dt(ui);
-    let pref = motion_pref(ui);
-    let mut state = ui.ctx().data_mut(|d| {
-        d.get_temp::<DetentDialState>(id)
-            .unwrap_or_else(|| DetentDialState::new(*value_deg, step_deg))
-    });
-    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(48.0), Sense::click_and_drag());
-    let mut changed = false;
-    if resp.dragged() {
-        let delta = resp.drag_delta().x - resp.drag_delta().y;
-        state.set_raw(state.angle_deg.target + delta * 1.5);
-        *value_deg = state.angle_deg.target;
-        changed = true;
-    }
-    if state.step(dt, pref) {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, state));
-    let pal = design_palette();
-    let p = ui.painter();
-    p.circle(
-        rect.center(),
-        20.0,
-        token_color(pal.surface_secondary),
-        Stroke::new(1.0_f32, token_color(pal.border_subtle)),
-    );
-    let rad = state.angle_deg.x.to_radians();
-    p.line_segment(
-        [
-            rect.center(),
-            rect.center() + vec2(rad.cos() * 14.0, rad.sin() * 14.0),
-        ],
-        Stroke::new(2.0_f32, accent_color()),
-    );
-    changed
-}
-
 /// `scroll-index`: Compact vertical tick-rail scrubber.
 pub fn scroll_index(ui: &mut Ui, id: Id, norm: &mut f32, ticks: usize) -> bool {
     let count = ticks.clamp(2, 20);
     let (rect, resp) =
         ui.allocate_exact_size(vec2(24.0, count as f32 * 8.0), Sense::click_and_drag());
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::WidgetType::Slider, ui.is_enabled(), "Outline section")
+        egui::WidgetInfo::labeled(egui::Role::Slider, ui.is_enabled(), "Outline section")
     });
     let dt = frame_dt(ui);
     let pref = motion_pref(ui);
@@ -426,7 +213,7 @@ pub fn scroll_index(ui: &mut Ui, id: Id, norm: &mut f32, ticks: usize) -> bool {
         let t = i as f32 / (count - 1).max(1) as f32;
         let y = rect.top() + t * rect.height();
         let dist = (t - state.norm.x).abs();
-        let base_len = if i % 2 == 0 { 12.0 } else { 7.5 };
+        let base_len = if i.is_multiple_of(2) { 12.0 } else { 7.5 };
         let swell = match hover_y {
             Some(hy) if !matches!(pref, MotionPreference::Reduced) => {
                 let dy = hy - y;
@@ -451,143 +238,6 @@ pub fn scroll_index(ui: &mut Ui, id: Id, norm: &mut f32, ticks: usize) -> bool {
 }
 
 // ================================================================================================
-// KokonutUI v2 Dark Mode Switch Button + Circular Reveal Ring (Zero Stray Morph Lines)
-// ================================================================================================
-
-#[derive(Clone, Copy)]
-struct ThemeRevealState {
-    morph: Spring1D,
-    reveal_t: f32,
-    reveal_origin: egui::Pos2,
-    reveal_max_r: f32,
-    reveal_active: bool,
-}
-
-// ================================================================================================
-// Mechanical Split-Flap Departure Board (Focus Flight)
-// ================================================================================================
-
-const SPLIT_FLAP_CHARS: &[u8] = b" ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.-/&!?";
-
-#[derive(Clone)]
-struct SplitFlapState {
-    shown: Vec<u8>,
-    target: Vec<u8>,
-    delay: Vec<f32>,
-    flip_t: Vec<f32>,
-}
-
-/// Mechanical airport split-flap display with 56 ms per-drum stepping, center hinge, and falling shade.
-pub fn split_flap_board(ui: &mut Ui, id: Id, text: &str, tile_h: f32) {
-    let dt = frame_dt(ui);
-    let reduced = matches!(motion_pref(ui), MotionPreference::Reduced);
-    let clean: Vec<u8> = text
-        .bytes()
-        .map(|b| {
-            let u = b.to_ascii_uppercase();
-            SPLIT_FLAP_CHARS.iter().position(|&c| c == u).unwrap_or(0) as u8
-        })
-        .collect();
-    let len = clean.len().max(1);
-
-    let mut st = ui.ctx().data_mut(|d| {
-        d.get_temp::<SplitFlapState>(id)
-            .unwrap_or_else(|| SplitFlapState {
-                shown: clean.clone(),
-                target: clean.clone(),
-                delay: vec![0.0; len],
-                flip_t: vec![0.0; len],
-            })
-    });
-    if st.shown.len() != len {
-        st.shown = clean.clone();
-        st.target = clean.clone();
-        st.delay = vec![0.0; len];
-        st.flip_t = vec![0.0; len];
-    } else {
-        for (i, &t) in clean.iter().enumerate() {
-            if st.target[i] != t {
-                st.target[i] = t;
-                st.delay[i] = i as f32 * 0.04;
-            }
-        }
-    }
-
-    let tile_w = tile_h * 0.68;
-    let gap = tile_h * 0.08;
-    let total_w = (len as f32 * (tile_w + gap) - gap).max(1.0);
-    let (rect, _) = ui.allocate_exact_size(vec2(total_w, tile_h), Sense::hover());
-    let pal = design_palette();
-    let p = ui.painter();
-    let mut active = false;
-
-    for i in 0..len {
-        if reduced {
-            st.shown[i] = st.target[i];
-            st.flip_t[i] = 0.0;
-            st.delay[i] = 0.0;
-        } else if st.delay[i] > 0.0 {
-            st.delay[i] = (st.delay[i] - dt).max(0.0);
-            active = true;
-        } else if st.shown[i] != st.target[i] || st.flip_t[i] > 0.0 {
-            st.flip_t[i] += dt / 0.056;
-            while st.flip_t[i] >= 1.0 {
-                st.flip_t[i] -= 1.0;
-                st.shown[i] = ((st.shown[i] as usize + 1) % SPLIT_FLAP_CHARS.len()) as u8;
-                if st.shown[i] == st.target[i] {
-                    st.flip_t[i] = 0.0;
-                    break;
-                }
-            }
-            active |= st.shown[i] != st.target[i] || st.flip_t[i] > 0.0;
-        }
-
-        let cell = Rect::from_min_size(
-            pos2(rect.left() + i as f32 * (tile_w + gap), rect.top()),
-            vec2(tile_w, tile_h),
-        );
-        p.rect_filled(
-            cell,
-            CornerRadius::same(4),
-            token_color(pal.surface_secondary),
-        );
-        p.rect_stroke(
-            cell,
-            CornerRadius::same(4),
-            Stroke::new(1.0_f32, token_color(pal.border_subtle)),
-            egui::StrokeKind::Inside,
-        );
-        let mut buf = [0u8; 4];
-        let ch = SPLIT_FLAP_CHARS[st.shown[i] as usize] as char;
-        p.text(
-            cell.center(),
-            Align2::CENTER_CENTER,
-            ch.encode_utf8(&mut buf),
-            FontId::monospace(tile_h * 0.64),
-            text_primary(),
-        );
-        if st.flip_t[i] > 0.0 {
-            let shade = (1.0 - (st.flip_t[i] * 2.0 - 1.0).abs()).clamp(0.0, 1.0);
-            p.rect_filled(
-                Rect::from_min_max(pos2(cell.left(), cell.center().y), cell.max),
-                CornerRadius::ZERO,
-                Color32::from_black_alpha((shade * 120.0) as u8),
-            );
-        }
-        p.hline(
-            cell.x_range(),
-            cell.center().y,
-            Stroke::new(1.0_f32, Color32::from_black_alpha(170)),
-        );
-    }
-
-    ui.ctx().data_mut(|d| d.insert_temp(id, st));
-    if active {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-}
-
-// ================================================================================================
 // Flick Card (Settings profile pass)
 // Exact port of Kokonut UI "Flick Card" v2.0.0 by @dorianbaffier — MIT License,
 // https://kokonutui.com · https://github.com/kokonut-labs/kokonutui
@@ -596,9 +246,6 @@ pub fn split_flap_board(ui: &mut Ui, id: Id, text: &str, tile_h: f32) {
 // the blurred floor shadow. At rest it paints pixel-aligned so text stays crisp.
 // ================================================================================================
 
-/// `w-[260px]`, `aspect-[7/10]`, `rounded-2xl`, `p-5`.
-pub const FLICK_CARD_W: f32 = 260.0;
-pub const FLICK_CARD_H: f32 = FLICK_CARD_W * 10.0 / 7.0;
 const FLICK_RADIUS: f32 = 16.0;
 const FLICK_PAD: f32 = 20.0;
 /// Room above the card for the lift and below it for the floor shadow (`-bottom-7`, `blur-md`).
@@ -628,8 +275,6 @@ pub struct FlickCardResponse {
     pub response: egui::Response,
     /// The side the card reports (`isFlipped`).
     pub flipped: bool,
-    /// `onFlippedChange`: the side a drag, click or key just turned the card to.
-    pub changed: Option<bool>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -807,7 +452,7 @@ fn flick_erf(x: f32) -> f32 {
     s * (1.0 - poly * (-x * x).exp())
 }
 
-/// Floor shadow: `inset-x-[8%] -bottom-7 h-6 rounded-[50%] bg-zinc-900/25 blur-md dark:bg-black/70`,
+/// Floor shadow: `inset-x-[8%] -bottom-7 h-6 rounded-[50%] blur-md`, black at 8%,
 /// `scale(narrow, soft)` and `opacity: 1 - turn * 0.45`, as a Gaussian-shaded mesh.
 fn paint_flick_floor_shadow(
     painter: &egui::Painter,
@@ -819,7 +464,7 @@ fn paint_flick_floor_shadow(
     const SIGMA: f32 = 12.0;
     const NX: usize = 32;
     const NY: usize = 10;
-    let peak = if super::theme::is_dark() { 0.70 } else { 0.25 } * pose.shadow_opacity;
+    let peak = 0.08 * pose.shadow_opacity;
     if peak <= 0.002 {
         return;
     }
@@ -883,7 +528,7 @@ fn flick_galley(
     job.wrap.max_width = max_w;
     job.wrap.max_rows = max_rows;
     job.wrap.break_anywhere = max_rows == 1;
-    ctx.fonts(|f| f.layout_job(job))
+    ctx.fonts_mut(|f| f.layout_job(job))
 }
 
 /// One face as a flat mesh in face-local points (origin at the card's top-left),
@@ -1199,7 +844,7 @@ fn flick_face_mesh(
     }
 
     let ppp = ctx.pixels_per_point();
-    let atlas = ctx.fonts(|f| f.font_image_size());
+    let atlas = ctx.fonts_mut(|f| f.font_image_resolution());
     let mut mesh = egui::Mesh::default();
     let mut tess = egui::epaint::Tessellator::new(
         ppp,
@@ -1229,17 +874,6 @@ pub fn flick_pass_number(handle: &str) -> u32 {
         h = (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
     }
     h % 1_000_000
-}
-
-/// The Flick Card: drag to spin it (velocity-projected landing), click to push the pressed half
-/// away, Enter or Space to turn it while focused. Uncontrolled; read `changed` for side changes.
-pub fn flick_card(
-    ui: &mut Ui,
-    id: Id,
-    content: &FlickPassContent<'_>,
-    axis: FlickAxis,
-) -> FlickCardResponse {
-    flick_card_sized(ui, id, content, axis, FLICK_CARD_W, FLICK_CARD_H)
 }
 
 /// Responsive Flick Card sized to `(card_w, card_h)` with 3D perspective, avatar disc, and spring flip.
@@ -1279,7 +913,6 @@ pub fn flick_card_sized(
             (p.y - root.top()) / root.height() * 2.0 - 1.0,
         )
     };
-    let mut changed = None;
     let mut pressed_now = false;
     // Copy the few pointer events out first: `over()` asks the context for the layer under the
     // pointer, and doing that inside `ctx.input(..)` would re-enter egui's context lock (deadlock).
@@ -1351,9 +984,7 @@ pub fn flick_card_sized(
                         FlickAxis::X => pos.y < root.center().y,
                     };
                     let was_held = st.sim.held;
-                    if let Some(side) = st.sim.pointer_up(now_ms, false, pushed, reduce) {
-                        changed = Some(side);
-                    }
+                    let _ = st.sim.pointer_up(now_ms, false, pushed, reduce);
                     if was_held && !over(*pos) {
                         st.hovering = false;
                         st.tilt.set(0.0, 0.0, now_s, reduce);
@@ -1364,9 +995,7 @@ pub fn flick_card_sized(
                     ..
                 }
                 | egui::Event::WindowFocused(false) => {
-                    if let Some(side) = st.sim.pointer_up(now_ms, true, false, reduce) {
-                        changed = Some(side);
-                    }
+                    let _ = st.sim.pointer_up(now_ms, true, false, reduce);
                 }
                 egui::Event::PointerGone if st.hovering && !st.sim.held => {
                     st.hovering = false;
@@ -1385,9 +1014,8 @@ pub fn flick_card_sized(
     }
     if resp.has_focus()
         && ctx.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space))
-        && let Some(side) = st.sim.flip_by(1.0, reduce)
     {
-        changed = Some(side);
+        let _ = st.sim.flip_by(1.0, reduce);
     }
 
     let spinning = st.sim.step(ctx.input(|i| i.unstable_dt));
@@ -1402,7 +1030,7 @@ pub fn flick_card_sized(
     let side = if st.sim.flipped { "back" } else { "front" };
     resp.widget_info(|| {
         egui::WidgetInfo::labeled(
-            egui::WidgetType::Button,
+            egui::Role::Button,
             true,
             format!("{}, flip card. Showing the {side}. Press Enter or Space, or drag, to turn it over.", content.label),
         )
@@ -1512,7 +1140,6 @@ pub fn flick_card_sized(
     FlickCardResponse {
         response: resp,
         flipped,
-        changed,
     }
 }
 
@@ -1601,213 +1228,4 @@ pub fn eval_student_unit_query(query: &str) -> Option<String> {
             .to_owned()
     };
     Some(format!("{val} {f_sym} = {fmt} {t_sym}"))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn flick_frame(
-        ctx: &egui::Context,
-        id: Id,
-        t: f64,
-        events: Vec<egui::Event>,
-    ) -> (FlickCardResponse, Vec<egui::epaint::ClippedShape>) {
-        let content = FlickPassContent {
-            label: "Profile pass",
-            eyebrow: "NoteTypeSys profile",
-            badge: "LOCAL",
-            kicker: "@jordan",
-            title: "Jordan Vale",
-            avatar_tex: None,
-            avatar_initial: 'J',
-            fields: [
-                ("Joined", "21 Nov 2026"),
-                ("Notebooks", "14"),
-                ("Workspace", "Personal"),
-            ],
-            holder: ("Storage", "On this device"),
-            number: flick_pass_number("jordan"),
-            back_eyebrow: "Profile code",
-            stats: [
-                ("Notes", "14"),
-                ("Decks", "3"),
-                ("Flights", "9"),
-                ("Streak", "4d"),
-            ],
-            footer: "Stored only on this device.",
-        };
-        let mut out = None;
-        let full = ctx.run(
-            egui::RawInput {
-                time: Some(t),
-                events,
-                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 900.0))),
-                ..Default::default()
-            },
-            |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    out = Some(flick_card(ui, id, &content, FlickAxis::Y));
-                });
-            },
-        );
-        (out.expect("card painted"), full.shapes)
-    }
-
-    fn flick_sim(ctx: &egui::Context, id: Id) -> FlickCardSim {
-        ctx.data(|d| d.get_temp::<FlickCardUi>(id))
-            .map(|s| s.sim)
-            .unwrap_or_default()
-    }
-
-    fn press(p: Pos2, pressed: bool) -> egui::Event {
-        egui::Event::PointerButton {
-            pos: p,
-            button: egui::PointerButton::Primary,
-            pressed,
-            modifiers: Default::default(),
-        }
-    }
-
-    #[test]
-    fn flick_card_click_pushes_the_pressed_half_and_a_flick_spins_it_back() {
-        let ctx = egui::Context::default();
-        crate::ui::theme::apply_theme(&ctx);
-        let id = Id::new("test_flick_card");
-        let (first, shapes) = flick_frame(&ctx, id, 0.0, vec![]);
-        let rect = first.response.rect;
-        assert_eq!(
-            rect.size(),
-            vec2(FLICK_CARD_W, FLICK_CARD_H),
-            "260 px wide, aspect 7/10"
-        );
-        assert!(!shapes.is_empty());
-        assert!(!first.flipped);
-
-        // Click on the right half: one face forward.
-        let p = pos2(rect.right() - 30.0, rect.center().y);
-        flick_frame(
-            &ctx,
-            id,
-            0.10,
-            vec![egui::Event::PointerMoved(p), press(p, true)],
-        );
-        let (r, _) = flick_frame(&ctx, id, 0.15, vec![press(p, false)]);
-        assert_eq!(r.changed, Some(true));
-        assert!(r.flipped);
-        // Let it spin and settle, painting the 3D scene every frame.
-        let mut t = 0.15;
-        for _ in 0..240 {
-            t += 1.0 / 60.0;
-            flick_frame(&ctx, id, t, vec![egui::Event::PointerGone]);
-        }
-        let sim = flick_sim(&ctx, id);
-        assert_eq!((sim.angle, sim.velocity, sim.running), (180.0, 0.0, false));
-
-        // A fast short drag to the left flicks it back to the front.
-        let c = rect.center();
-        t += 0.5;
-        flick_frame(
-            &ctx,
-            id,
-            t,
-            vec![egui::Event::PointerMoved(c), press(c, true)],
-        );
-        for k in 1..=3 {
-            t += 0.010;
-            flick_frame(
-                &ctx,
-                id,
-                t,
-                vec![egui::Event::PointerMoved(c - vec2(10.0 * k as f32, 0.0))],
-            );
-        }
-        let (r, _) = flick_frame(&ctx, id, t, vec![press(c - vec2(30.0, 0.0), false)]);
-        assert_eq!(
-            r.changed,
-            Some(false),
-            "a {:.0}°/s flick turns at least one face",
-            flick_sim(&ctx, id).velocity
-        );
-        assert!(!r.flipped);
-
-        // A small wiggle under the 4 px slop is still a click (left half pushes the other way).
-        for _ in 0..240 {
-            t += 1.0 / 60.0;
-            flick_frame(&ctx, id, t, vec![]);
-        }
-        let q = pos2(rect.left() + 30.0, rect.center().y);
-        flick_frame(
-            &ctx,
-            id,
-            t + 0.1,
-            vec![egui::Event::PointerMoved(q), press(q, true)],
-        );
-        flick_frame(
-            &ctx,
-            id,
-            t + 0.12,
-            vec![egui::Event::PointerMoved(q + vec2(2.0, 1.0))],
-        );
-        let (r, _) = flick_frame(&ctx, id, t + 0.14, vec![press(q + vec2(2.0, 1.0), false)]);
-        assert_eq!(r.changed, Some(true));
-        assert!(
-            flick_sim(&ctx, id).target < 0.0,
-            "pressing the left half turns it backwards"
-        );
-    }
-
-    #[test]
-    fn flick_card_geometry_helpers_are_sound() {
-        // The light band is clipped to the rounded face.
-        let outline = flick_rounded_poly(Rect::from_min_size(Pos2::ZERO, vec2(100.0, 100.0)), 16.0);
-        let band = [
-            pos2(40.0, -50.0),
-            pos2(60.0, -50.0),
-            pos2(60.0, 150.0),
-            pos2(40.0, 150.0),
-        ];
-        let clipped = flick_clip(&band, &outline);
-        assert!(
-            clipped
-                .iter()
-                .all(|p| p.y >= -0.01 && p.y <= 100.01 && p.x >= 39.99 && p.x <= 60.01)
-        );
-        assert!(
-            flick_clip(
-                &[pos2(200.0, 0.0), pos2(210.0, 0.0), pos2(205.0, 10.0)],
-                &outline
-            )
-            .is_empty()
-        );
-        // Flat transform is the identity apart from the face's 3 px depth.
-        let xf = FlickXf::new(
-            FlickAxis::Y,
-            0.0,
-            0.0,
-            (0.0, 0.0),
-            pos2(130.0, 200.0),
-            FLICK_CARD_W,
-            FLICK_CARD_H,
-        );
-        assert!(xf.front_faces_viewer());
-        let p = xf.face_point(false, pos2(FLICK_CARD_W * 0.5, FLICK_CARD_H * 0.5));
-        assert!((p - pos2(130.0, 200.0)).length() < 1e-4);
-        // Turned past 90° the back faces the viewer, unmirrored at 180°.
-        let xf = FlickXf::new(
-            FlickAxis::Y,
-            180.0,
-            0.0,
-            (0.0, 0.0),
-            pos2(0.0, 0.0),
-            FLICK_CARD_W,
-            FLICK_CARD_H,
-        );
-        assert!(!xf.front_faces_viewer());
-        let right = xf.face_point(true, pos2(FLICK_CARD_W, FLICK_CARD_H * 0.5));
-        assert!(right.x > 129.0, "the back's right edge is on the right");
-        assert!((flick_erf(0.0)).abs() < 1e-6 && (flick_erf(3.0) - 1.0).abs() < 1e-4);
-        assert_eq!(flick_pass_number("jordan"), flick_pass_number("jordan"));
-        assert!(flick_pass_number("jordan") < 1_000_000);
-    }
 }

@@ -25,3 +25,4 @@ pub mod signatures;
 pub mod tasks;
 pub mod templates;
 pub mod textlist;
+pub mod toolbar_profiles;

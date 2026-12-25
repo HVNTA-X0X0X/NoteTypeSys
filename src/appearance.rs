@@ -60,78 +60,6 @@ pub enum Corners {
     Pill,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-pub enum IconWeight {
-    Light,
-    #[default]
-    Regular,
-    Bold,
-}
-
-impl IconWeight {
-    /// Stroke weight in percent of the drawn SVGs (see `svg_icons`).
-    pub fn percent(self) -> u16 {
-        match self {
-            IconWeight::Light => 88,
-            IconWeight::Regular => 100,
-            IconWeight::Bold => 122,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-pub enum IconShape {
-    /// The original geometry.
-    Sharp,
-    /// Corners rounded off (default).
-    #[default]
-    Soft,
-}
-
-/// Official 4-variant NoteSysIcons pack style (`contrast`, `duotone`, `outline`, `soft`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-pub enum IconPackStyle {
-    Outline,
-    #[default]
-    Duotone,
-    Soft,
-    Contrast,
-}
-
-impl IconPackStyle {
-    pub const ALL: [Self; 4] = [Self::Outline, Self::Duotone, Self::Soft, Self::Contrast];
-
-    #[inline]
-    pub const fn code(self) -> u8 {
-        match self {
-            Self::Outline => 0,
-            Self::Duotone => 1,
-            Self::Soft => 2,
-            Self::Contrast => 3,
-        }
-    }
-
-    #[inline]
-    pub const fn from_code(code: u8) -> Self {
-        match code {
-            0 => Self::Outline,
-            2 => Self::Soft,
-            3 => Self::Contrast,
-            _ => Self::Duotone,
-        }
-    }
-
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Outline => "Outline",
-            Self::Duotone => "Duotone",
-            Self::Soft => "Soft",
-            Self::Contrast => "Contrast",
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum MotionLevel {
     /// Springs, slides and scales.
@@ -143,16 +71,17 @@ pub enum MotionLevel {
     Off,
 }
 
-/// Surface material for floating pills, popovers, sheets, and toolbars.
-/// Solid opaque tonal surfaces by default (legacy Glass/Clear/Blur variants kept for config compatibility).
+/// What bars, menus and sheets are made of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
-pub enum MaterialMode {
-    Glass,
-    Clear,
-    Blur,
-    /// Solid opaque tonal surfaces (0 MB backdrop VRAM).
+pub enum Material {
+    /// Solid, with a soft blur behind menus.
     #[default]
-    None,
+    #[serde(alias = "None", alias = "Blur")]
+    Standard,
+    /// Liquid Glass.
+    Glass,
+    /// Liquid Glass that hardly hides what is behind it.
+    Clear,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -276,6 +205,31 @@ pub struct SurfaceLook {
     pub density: Option<Density>,
 }
 
+/// The shape in which the new theme spreads over the window when light and dark are switched.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ThemeReveal {
+    #[default]
+    Circle,
+    Square,
+    Diamond,
+    Triangle,
+    Rectangle,
+    Hexagon,
+    Star,
+}
+
+impl ThemeReveal {
+    pub const ALL: [(Self, &'static str); 7] = [
+        (Self::Circle, "Circle"),
+        (Self::Square, "Square"),
+        (Self::Diamond, "Diamond"),
+        (Self::Triangle, "Triangle"),
+        (Self::Rectangle, "Rectangle"),
+        (Self::Hexagon, "Hexagon"),
+        (Self::Star, "Star"),
+    ];
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Appearance {
@@ -297,8 +251,14 @@ pub struct Appearance {
     pub home_grid: HomeGridDensity,
     /// Homescreen grid column count (`0` = automatic responsive columns, `2..=6` = fixed).
     pub home_columns: u8,
-    /// Show the interactive Notesy paper mascot in the homescreen & empty states.
+    /// Show the interactive Notebro paper mascot in the homescreen & empty states.
     pub show_notesy_mascot: bool,
+    /// Only as a small icon.
+    pub notesy_small: bool,
+    /// Without speech bubbles.
+    pub notesy_quiet: bool,
+    /// Show the animated Matrix trail background on the Documents library screen.
+    pub show_matrix_bg: bool,
     /// Switch to dark between these hours (24 h clock) when `schedule` is on.
     pub schedule: bool,
     pub dark_from_hour: u8,
@@ -307,17 +267,21 @@ pub struct Appearance {
     pub density: Density,
     pub left_handed: bool,
     // type and icons
-    /// Scale of the whole interface (0.85 to 1.5), separate from page zoom.
+    /// Scale of the whole interface (0.85 to 2.0 / 200% accessibility), separate from page zoom.
     pub ui_scale: f32,
+    /// Weight of ordinary interface text on the font's own 100 to 900 scale; headings follow it.
+    pub text_weight: f32,
+    /// Letter shapes from square (0) to fully rounded (100).
+    pub letter_roundness: f32,
     pub corners: Corners,
-    pub icon_weight: IconWeight,
-    pub icon_shape: IconShape,
-    pub icon_pack_style: IconPackStyle,
     // motion and feedback
     pub motion: MotionLevel,
     /// 0.5 = twice as fast, 1.5 = slower.
     pub motion_time_scale: f32,
-    pub material: MaterialMode,
+    pub theme_reveal: ThemeReveal,
+    pub material: Material,
+    /// Of glass, from clear (0) to tinted (1).
+    pub glass_tint: f32,
     pub save_orb: bool,
     pub check_seconds: f32,
     pub splash: SplashLook,
@@ -338,19 +302,23 @@ impl Default for Appearance {
             home_grid: HomeGridDensity::Standard,
             home_columns: 0,
             show_notesy_mascot: true,
+            notesy_small: false,
+            notesy_quiet: false,
+            show_matrix_bg: true,
             schedule: false,
             dark_from_hour: 19,
             dark_to_hour: 7,
             density: Density::Comfortable,
             left_handed: false,
             ui_scale: 1.0,
+            text_weight: 400.0,
+            letter_roundness: 50.0,
             corners: Corners::Soft,
-            icon_weight: IconWeight::Regular,
-            icon_shape: IconShape::Soft,
-            icon_pack_style: IconPackStyle::Duotone,
             motion: MotionLevel::Full,
             motion_time_scale: 1.0,
-            material: MaterialMode::None,
+            theme_reveal: ThemeReveal::Circle,
+            material: Material::Standard,
+            glass_tint: 0.5,
             save_orb: true,
             check_seconds: 2.2,
             splash: SplashLook::default(),
@@ -361,9 +329,12 @@ impl Default for Appearance {
 impl Appearance {
     /// Pull values into their valid ranges (a hand-edited file must not break the UI).
     pub fn sanitized(mut self) -> Self {
-        self.ui_scale = self.ui_scale.clamp(0.85, 1.5);
+        self.ui_scale = self.ui_scale.clamp(0.85, 2.0);
+        self.text_weight = self.text_weight.clamp(300.0, 600.0);
+        self.letter_roundness = self.letter_roundness.clamp(0.0, 100.0);
         self.motion_time_scale = self.motion_time_scale.clamp(0.5, 1.5);
         self.check_seconds = self.check_seconds.clamp(0.5, 6.0);
+        self.glass_tint = self.glass_tint.clamp(0.0, 1.0);
         self.dark_from_hour %= 24;
         self.dark_to_hour %= 24;
         self.home_columns = if self.home_columns == 0 {
@@ -449,23 +420,18 @@ pub fn motion_level() -> MotionLevel {
     }
 }
 
-static ICON_SOFT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-static ICON_PACK_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
-static ICON_PCT: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(100);
 static STYLES: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(2 | (2 << 2));
 static BACKDROP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-static MATERIAL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(3);
+/// The material in the lowest byte, then the tint in percent.
+static MATERIAL: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(50 << 8);
 static HOME_BG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static SIDEBAR_BG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static CARD_BG: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 static HOME_GRID: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
 static HOME_COLS: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 static SHOW_NOTESY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
-/// Current surface material mode, lock-free for every frame (always solid non-glass).
-pub fn material() -> MaterialMode {
-    let _ = MATERIAL.load(std::sync::atomic::Ordering::Relaxed);
-    MaterialMode::None
-}
+static NOTESY_SMALL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static SHOW_MATRIX_BG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 fn unpack_rgb(v: u32) -> Option<[u8; 3]> {
     (v >> 24 != 0).then_some([(v >> 16) as u8, (v >> 8) as u8, v as u8])
@@ -504,22 +470,21 @@ pub fn show_notesy_mascot() -> bool {
     SHOW_NOTESY.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-/// Icons drawn from the softened set?
-pub fn icon_soft() -> bool {
-    ICON_SOFT.load(std::sync::atomic::Ordering::Relaxed)
+pub fn notesy_small() -> bool {
+    NOTESY_SMALL.load(std::sync::atomic::Ordering::Relaxed)
 }
-/// Active NoteSysIcons 4-style variant (Outline / Duotone / Soft / Contrast), lock-free.
-pub fn icon_pack_style() -> IconPackStyle {
-    IconPackStyle::from_code(ICON_PACK_STYLE.load(std::sync::atomic::Ordering::Relaxed))
+
+pub fn show_matrix_bg() -> bool {
+    SHOW_MATRIX_BG.load(std::sync::atomic::Ordering::Relaxed)
 }
-/// Stroke weight of icons in percent (88 / 100 / 122).
-pub fn icon_percent() -> u16 {
-    ICON_PCT.load(std::sync::atomic::Ordering::Relaxed)
-}
+
 /// (toolbar, tab bar, dark flavour), cheaply.
 pub fn styles() -> (BarStyle, BarStyle, DarkFlavour) {
     let v = STYLES.load(std::sync::atomic::Ordering::Relaxed);
+    // Glass takes its colour from what is behind it.
+    let glass = material().0 != Material::Standard;
     let bar = |n: u32| match n {
+        _ if glass => BarStyle::White,
         1 => BarStyle::Accent,
         2 => BarStyle::White,
         3 => BarStyle::Black,
@@ -535,6 +500,16 @@ pub fn styles() -> (BarStyle, BarStyle, DarkFlavour) {
             _ => DarkFlavour::Amoled,
         },
     )
+}
+/// The material of bars, menus and sheets, and how tinted glass is.
+pub fn material() -> (Material, f32) {
+    let v = MATERIAL.load(std::sync::atomic::Ordering::Relaxed);
+    let material = match v & 0xff {
+        1 => Material::Glass,
+        2 => Material::Clear,
+        _ => Material::Standard,
+    };
+    (material, (v >> 8) as f32 / 100.0)
 }
 /// The canvas backdrop override, if any.
 pub fn backdrop() -> Option<[u8; 3]> {
@@ -563,18 +538,6 @@ pub fn set(a: Appearance) {
         );
         TIME_SCALE.store(
             a.motion_time_scale.to_bits(),
-            std::sync::atomic::Ordering::Relaxed,
-        );
-        ICON_SOFT.store(
-            a.icon_shape == IconShape::Soft,
-            std::sync::atomic::Ordering::Relaxed,
-        );
-        ICON_PACK_STYLE.store(
-            a.icon_pack_style.code(),
-            std::sync::atomic::Ordering::Relaxed,
-        );
-        ICON_PCT.store(
-            a.icon_weight.percent(),
             std::sync::atomic::Ordering::Relaxed,
         );
         let bar = |b: BarStyle| match b {
@@ -611,13 +574,18 @@ pub fn set(a: Appearance) {
         );
         HOME_COLS.store(a.home_columns, std::sync::atomic::Ordering::Relaxed);
         SHOW_NOTESY.store(a.show_notesy_mascot, std::sync::atomic::Ordering::Relaxed);
-        MATERIAL.store(3, std::sync::atomic::Ordering::Relaxed);
+        NOTESY_SMALL.store(a.notesy_small, std::sync::atomic::Ordering::Relaxed);
+        SHOW_MATRIX_BG.store(a.show_matrix_bg, std::sync::atomic::Ordering::Relaxed);
+        MATERIAL.store(
+            a.material as u32 | ((a.glass_tint * 100.0).round() as u32) << 8,
+            std::sync::atomic::Ordering::Relaxed,
+        );
         g.0 = a;
         g.1 += 1;
     }
 }
 
-#[cfg(test)]
+/// Changes the look from anywhere. It is saved like a change in Settings.
 pub fn update(f: impl FnOnce(&mut Appearance)) {
     let mut a = get();
     f(&mut a);
@@ -736,7 +704,7 @@ mod tests {
                 a.check_seconds,
                 a.dark_from_hour
             ),
-            (1.5, 0.5, 6.0, 6)
+            (2.0, 0.5, 6.0, 6)
         );
         let long = Appearance {
             splash: SplashLook {

@@ -122,8 +122,8 @@ impl GpuInkPipeline {
         });
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("notesys_gpu_ink_layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&bind_group_layout)],
+            immediate_size: 0,
         });
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("notesys_gpu_ink_pipeline"),
@@ -150,7 +150,7 @@ impl GpuInkPipeline {
             },
             depth_stencil: None,
             multisample: wgpu::MultisampleState::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         Self {
@@ -221,7 +221,10 @@ impl CallbackTrait for GpuInkCallback {
                 v
             }
         };
-        let srgb = self.target_format.is_srgb();
+        let srgb = matches!(
+            self.target_format,
+            wgpu::TextureFormat::Rgba8UnormSrgb | wgpu::TextureFormat::Bgra8UnormSrgb
+        );
         let uniform = GpuInkUniform {
             color_rgba: [
                 to_chan(sr, srgb),

@@ -522,7 +522,7 @@ pub fn import_any_document(
             let orig_img =
                 image::load_from_memory(&bytes).map_err(|e| format!("Image decode: {e}"))?;
             let orig_dims = (orig_img.width(), orig_img.height());
-            let img = super::prepare_import_image(orig_img);
+            let img = orig_img;
             let dims = (img.width(), img.height());
             let upscaled = dims != orig_dims;
 
@@ -604,9 +604,8 @@ pub fn import_any_document(
             let nb = super::inkside::parse_inkside_to_notebook(&text, &title, folder, workspace);
             Ok((nb, NotebookAssets::default()))
         }
-        "xopp" => {
-            let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-            let (mut nb, assets) = super::xopp::import_xopp_bytes(&bytes, &title)?;
+        "xopp" | "xoj" => {
+            let (mut nb, assets, _) = super::xopp::import_xopp_file(path, &title)?;
             nb.folder_id = folder;
             nb.workspace = workspace.to_string();
             Ok((nb, assets))
@@ -752,5 +751,192 @@ mod tests {
         });
         let md = export_text_reviews(&review_nb, true);
         assert!(md.contains("Key Term") && md.contains("Verify definition"));
+    }
+}
+
+#[cfg(all(test, feature = "egui"))]
+mod reliability_and_stress {
+
+    use crate::engine::{docx, office, xopp};
+    use crate::model::archive::{NotebookAssets, load_notes_archive, save_notes_archive};
+    use crate::model::document::{
+        CoverInscription, CoverStyle, Notebook, Page, PaperSize, PaperTemplate, PaperTheme,
+    };
+    use crate::model::ink::{
+        Aabb, PenTool, RecognizedInkSpan, RgbaColor, Stroke, StrokeSample, TextBox,
+    };
+    use uuid::Uuid;
+
+    fn sample_notebook() -> Notebook {
+        let mut nb = Notebook::new(
+            "Reliability Roundtrip Notebook",
+            None,
+            CoverStyle::Custom {
+                background: RgbaColor {
+                    r: 38,
+                    g: 70,
+                    b: 130,
+                    a: 255,
+                },
+                accent: RgbaColor {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+            },
+            PaperSize::A4,
+            PaperTemplate::RuledNarrow,
+            PaperTheme::White,
+        );
+        nb.cover_inscription = Some(CoverInscription {
+            text: "CS101 Lecture Notes".into(),
+            position: "center".into(),
+            size: "medium".into(),
+            color: RgbaColor::rgb(255, 255, 255),
+            backdrop: true,
+            symbol: None,
+        });
+        nb.pdf_form_values
+            .insert("student_name".into(), "Ada Lovelace".into());
+        nb.pdf_form_values
+            .insert("semester".into(), "Fall 2026".into());
+
+        let mut pg = Page::new(PaperSize::A4, PaperTemplate::RuledNarrow, PaperTheme::White);
+        let samples: Vec<StrokeSample> = (0..12)
+            .map(|i| StrokeSample {
+                x: 20.0 + i as f32 * 4.0,
+                y: 30.0 + (i as f32 * 0.3).sin(),
+                pressure: 0.65,
+                tilt_x: 0.0,
+                tilt_y: 0.0,
+                timestamp_ms: i as u64 * 8,
+            })
+            .collect();
+        let st = Stroke::new(
+            PenTool::BallpointPen,
+            RgbaColor::rgb(30, 63, 115),
+            0.8,
+            samples,
+        );
+        let sid = st.id;
+        pg.strokes.push(st);
+        pg.text_boxes.push(TextBox {
+            text: "Key theorem: atomic rename prevents partial saves.".into(),
+            x: 15.0,
+            y: 50.0,
+            ..Default::default()
+        });
+        pg.recognized_ink.push(RecognizedInkSpan {
+            id: Uuid::new_v4(),
+            stroke_ids: vec![sid],
+            bounds: Aabb {
+                min_x: 20.0,
+                min_y: 28.0,
+                max_x: 68.0,
+                max_y: 32.0,
+            },
+            text: "handwritten formula".into(),
+            is_math: false,
+            math_solution: None,
+        });
+        nb.pages[0] = pg;
+        nb
+    }
+
+    #[test]
+    fn an_archive_keeps_every_field() {
+        let dir = std::env::temp_dir().join(format!("nts_rt_{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let archive_path = dir.join("roundtrip.notes");
+
+        let nb = sample_notebook();
+        let assets = NotebookAssets {
+            files: Default::default(),
+        };
+        let written = save_notes_archive(&archive_path, &nb, &assets).unwrap();
+        assert!(written > 0);
+
+        let (loaded, _) = load_notes_archive(&archive_path).unwrap();
+        assert_eq!(loaded.title, nb.title);
+        assert_eq!(loaded.pages.len(), nb.pages.len());
+        assert_eq!(
+            loaded.cover_inscription.as_ref().map(|c| c.text.as_str()),
+            Some("CS101 Lecture Notes")
+        );
+        assert_eq!(
+            loaded
+                .pdf_form_values
+                .get("student_name")
+                .map(String::as_str),
+            Some("Ada Lovelace")
+        );
+        assert_eq!(
+            loaded.pdf_form_values.get("semester").map(String::as_str),
+            Some("Fall 2026")
+        );
+        assert_eq!(loaded.pages[0].strokes.len(), 1);
+        assert_eq!(loaded.pages[0].text_boxes.len(), 1);
+        assert_eq!(loaded.pages[0].recognized_ink.len(), 1);
+        assert_eq!(
+            loaded.pages[0].recognized_ink[0].text,
+            "handwritten formula"
+        );
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn mid_save_crash_recovery_preserves_original() {
+        let dir = std::env::temp_dir().join(format!("nts_crash_{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let good = dir.join("notebook.notes");
+        let tmp = dir.join("notebook.notes.tmp");
+
+        let nb = sample_notebook();
+        let assets = NotebookAssets {
+            files: Default::default(),
+        };
+        save_notes_archive(&good, &nb, &assets).unwrap();
+
+        // Simulate a crashed mid-write temp file alongside the intact archive.
+        let bytes = std::fs::read(&good).unwrap();
+        let truncated = &bytes[..(bytes.len() / 3).max(1)];
+        std::fs::write(&tmp, truncated).unwrap();
+
+        assert!(load_notes_archive(&tmp).is_err());
+        let (recovered, _) = load_notes_archive(&good).unwrap();
+        assert_eq!(recovered.title, nb.title);
+        assert_eq!(recovered.pages[0].strokes.len(), 1);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn importers_survive_corrupt_inputs_without_panic() {
+        let dir = std::env::temp_dir().join(format!("nts_fuzz_{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let bad_payloads: [&[u8]; 5] = [
+            b"",
+            b"PK\x03\x04",
+            b"not a zip or xml file at all",
+            b"\x00\x01\x02\xff\xfe\xfd",
+            b"<w:document><w:body><w:p>unclosed",
+        ];
+
+        for (i, payload) in bad_payloads.iter().enumerate() {
+            let p = dir.join(format!("corrupt_{i}.bin"));
+            std::fs::write(&p, payload).unwrap();
+            let _ = load_notes_archive(&p);
+            let _ = office::import(&p, true, None);
+            let _ = office::import(&p, false, None);
+            let _ = xopp::import_xopp_bytes(payload, "corrupt");
+            if let Ok(s) = std::str::from_utf8(payload) {
+                let _ = docx::parse_document(s);
+            }
+        }
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

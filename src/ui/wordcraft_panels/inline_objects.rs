@@ -14,7 +14,6 @@ use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
 use crate::ui::theme::*;
 use crate::ui::widgets::tool_chip;
-use egui::Align;
 use egui::Align2;
 use egui::Color32;
 use egui::CornerRadius;
@@ -29,6 +28,45 @@ use egui::Ui;
 use egui::pos2;
 use egui::vec2;
 
+/// An object on the page: bare paper at rest, an accent outline while it is being edited.
+/// `body` gets `true` once the object has been clicked, which is when its tools appear.
+pub(super) fn page_object(
+    ui: &mut Ui,
+    salt: impl std::hash::Hash + std::fmt::Debug,
+    read_only: bool,
+    margin: Margin,
+    body: impl FnOnce(&mut Ui, bool),
+) {
+    let id = ui.scope_id().with(("page_object", salt));
+    let active = !read_only && ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let line = if active {
+        accent_color().gamma_multiply(0.6)
+    } else {
+        Color32::TRANSPARENT
+    };
+    let resp = Frame::new()
+        .corner_radius(CornerRadius::same(4))
+        .inner_margin(margin)
+        .stroke(Stroke::new(1.0_f32, line))
+        .show(ui, |ui| body(ui, active))
+        .response;
+    // Decided on release, so the tools never slide under a click that is still in progress.
+    if !read_only
+        && let Some(pos) = ui.input(|i| {
+            i.pointer
+                .any_click()
+                .then(|| i.pointer.interact_pos())
+                .flatten()
+        })
+    {
+        let now = resp.rect.contains(pos) && ui.clip_rect().contains(pos);
+        if now != active {
+            ui.data_mut(|d| d.insert_temp(id, now));
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
 /// Renders ONE structured editable Word Grid Table (or a mid-table split page slice with repeating header row 0!).
 pub fn render_inline_table(
     ui: &mut Ui,
@@ -37,6 +75,8 @@ pub fn render_inline_table(
     read_only: bool,
     delete_out: &mut bool,
 ) -> bool {
+    // Fixed ids: the tools appearing must not cost the clicked field its focus.
+    let base = ui.scope_id().with(("table_edit", tbl.id));
     tbl.ensure_grid_invariants();
     let mut dirty = false;
     let border_col = match tbl.style {
@@ -44,18 +84,19 @@ pub fn render_inline_table(
         DocTableStyle::Accent => accent_color().gamma_multiply(0.45),
         _ => border_subtle(),
     };
-    let sel_key = ui.id().with(("wc_tbl_sel_cell", tbl.id));
+    let sel_key = ui.scope_id().with(("wc_tbl_sel_cell", tbl.id));
     let mut sel_cell = ui
         .ctx()
         .data(|d| d.get_temp::<(usize, usize)>(sel_key))
         .unwrap_or((0, 0));
 
-    Frame::new()
-        .fill(card_fill())
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::same(12))
-        .stroke(Stroke::new(1.0_f32, border_col))
-        .show(ui, |ui| {
+    let part = row_range.map_or(0, |(a, _)| a);
+    page_object(
+        ui,
+        ("table", tbl.id, part),
+        read_only,
+        Margin::same(4),
+        |ui, active| {
             ui.horizontal_wrapped(|ui| {
                 if read_only {
                     ui.label(
@@ -67,8 +108,9 @@ pub fn render_inline_table(
                 } else {
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut tbl.caption)
-                                .frame(false)
+                            crate::ui::theme::line_edit(&mut tbl.caption)
+                                .id(base.with(("caption", part)))
+                                .frame(egui::Frame::NONE)
                                 .desired_width(132.0)
                                 .font(FontId::new(12.0, semibold_family())),
                         )
@@ -76,83 +118,83 @@ pub fn render_inline_table(
                     {
                         dirty = true;
                     }
-                    if tool_chip(ui, "+ Row", false).clicked() {
-                        tbl.add_row();
-                        dirty = true;
-                    }
-                    if tbl.rows.len() > 1 && tool_chip(ui, "− Row", false).clicked() {
-                        tbl.delete_last_row();
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "+ Col", false).clicked() {
-                        tbl.add_col();
-                        dirty = true;
-                    }
-                    if tbl.col_count() > 1 && tool_chip(ui, "− Col", false).clicked() {
-                        tbl.delete_last_col();
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "Merge →", false)
-                        .on_hover_text("Merge right")
-                        .clicked()
-                        && tbl.merge_right(sel_cell.0, sel_cell.1)
-                    {
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "Merge ↓", false)
-                        .on_hover_text("Merge vertically down (vMerge)")
-                        .clicked()
-                        && tbl.merge_down(sel_cell.0, sel_cell.1)
-                    {
-                        dirty = true;
-                    }
-                    if (tbl.span_at(sel_cell.0, sel_cell.1) > 1
-                        || tbl.row_span_at(sel_cell.0, sel_cell.1) > 1)
-                        && tool_chip(ui, "Split", false).clicked()
-                        && tbl.split_cell(sel_cell.0, sel_cell.1)
-                    {
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "W−", false)
-                        .on_hover_text("Narrow column")
-                        .clicked()
-                    {
-                        tbl.adjust_col_weight(sel_cell.1, -0.25);
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "W+", false)
-                        .on_hover_text("Widen column")
-                        .clicked()
-                    {
-                        tbl.adjust_col_weight(sel_cell.1, 0.25);
-                        dirty = true;
-                    }
-                    if tool_chip(ui, tbl.style.label(), false).clicked() {
-                        tbl.style = match tbl.style {
-                            DocTableStyle::Modern => DocTableStyle::Grid,
-                            DocTableStyle::Grid => DocTableStyle::Minimal,
-                            DocTableStyle::Minimal => DocTableStyle::Accent,
-                            DocTableStyle::Accent => DocTableStyle::Modern,
-                        };
-                        dirty = true;
-                    }
-                    if tool_chip(ui, "Header", tbl.header_row).clicked() {
-                        tbl.header_row = !tbl.header_row;
-                        dirty = true;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                    if active {
+                        if tool_chip(ui, "+ Row", false).clicked() {
+                            tbl.add_row();
+                            dirty = true;
+                        }
+                        if tbl.rows.len() > 1 && tool_chip(ui, "− Row", false).clicked() {
+                            tbl.delete_last_row();
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "+ Col", false).clicked() {
+                            tbl.add_col();
+                            dirty = true;
+                        }
+                        if tbl.col_count() > 1 && tool_chip(ui, "− Col", false).clicked() {
+                            tbl.delete_last_col();
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "Merge →", false)
+                            .on_hover_text("Merge right")
+                            .clicked()
+                            && tbl.merge_right(sel_cell.0, sel_cell.1)
+                        {
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "Merge ↓", false)
+                            .on_hover_text("Merge vertically down (vMerge)")
+                            .clicked()
+                            && tbl.merge_down(sel_cell.0, sel_cell.1)
+                        {
+                            dirty = true;
+                        }
+                        if (tbl.span_at(sel_cell.0, sel_cell.1) > 1
+                            || tbl.row_span_at(sel_cell.0, sel_cell.1) > 1)
+                            && tool_chip(ui, "Split", false).clicked()
+                            && tbl.split_cell(sel_cell.0, sel_cell.1)
+                        {
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "W−", false)
+                            .on_hover_text("Narrow column")
+                            .clicked()
+                        {
+                            tbl.adjust_col_weight(sel_cell.1, -0.25);
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "W+", false)
+                            .on_hover_text("Widen column")
+                            .clicked()
+                        {
+                            tbl.adjust_col_weight(sel_cell.1, 0.25);
+                            dirty = true;
+                        }
+                        if tool_chip(ui, tbl.style.label(), false).clicked() {
+                            tbl.style = match tbl.style {
+                                DocTableStyle::Modern => DocTableStyle::Grid,
+                                DocTableStyle::Grid => DocTableStyle::Minimal,
+                                DocTableStyle::Minimal => DocTableStyle::Accent,
+                                DocTableStyle::Accent => DocTableStyle::Modern,
+                            };
+                            dirty = true;
+                        }
+                        if tool_chip(ui, "Header", tbl.header_row).clicked() {
+                            tbl.header_row = !tbl.header_row;
+                            dirty = true;
+                        }
                         if dark_icon_button(ui, IconKind::Trash, false, "Delete table", 22.0)
                             .clicked()
                         {
                             *delete_out = true;
                         }
-                    });
+                    }
                 }
             });
             ui.add_space(6.0);
             let cols = tbl.col_count().max(1);
             let w_sum: f32 = tbl.col_weights.iter().sum::<f32>().max(0.1);
-            let total_w = (ui.available_width() - (cols as f32 * 6.0)).max(160.0);
+            let total_w = ui.available_width().max(160.0);
             let row_cnt = tbl.rows.len();
             let (r_start, r_end) =
                 row_range.map_or((0, row_cnt), |(a, b)| (a.min(row_cnt), b.min(row_cnt)));
@@ -178,9 +220,11 @@ pub fn render_inline_table(
                 );
                 ui.add_space(2.0);
             }
+            // Cells share their edges, as in a printed table.
+            ui.spacing_mut().item_spacing.y = 0.0;
             for (ri, is_repeated_hdr) in visible_rows {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 4.0;
+                    ui.spacing_mut().item_spacing.x = 0.0;
                     for ci in 0..cols {
                         let span = tbl.span_at(ri, ci);
                         if span == 0 {
@@ -189,10 +233,9 @@ pub fn render_inline_table(
                         let rspan = tbl.row_span_at(ri, ci);
                         let span_end = (ci + span as usize).min(cols);
                         let w_frac: f32 = tbl.col_weights[ci..span_end].iter().sum::<f32>() / w_sum;
-                        let cell_w =
-                            (total_w * w_frac + ((span.saturating_sub(1)) as f32 * 4.0)).max(48.0);
+                        let cell_w = (total_w * w_frac).max(48.0);
                         let is_hdr = ri == 0 && tbl.header_row;
-                        let is_sel = !read_only && sel_cell == (ri, ci);
+                        let is_sel = active && sel_cell == (ri, ci);
                         let bg = if rspan == 0 {
                             fill_soft().gamma_multiply(0.28)
                         } else if is_hdr {
@@ -208,7 +251,6 @@ pub fn render_inline_table(
                         };
                         Frame::new()
                             .fill(bg)
-                            .corner_radius(CornerRadius::same(4))
                             .inner_margin(Margin::symmetric(8, 4))
                             .stroke(Stroke::new(
                                 if is_sel { 1.4_f32 } else { 1.0_f32 },
@@ -249,15 +291,19 @@ pub fn render_inline_table(
                                         ui.label(rt);
                                     } else {
                                         let resp = ui.add(
-                                            egui::TextEdit::singleline(&mut tbl.rows[ri][ci])
-                                                .frame(false)
+                                            crate::ui::theme::line_edit(&mut tbl.rows[ri][ci])
+                                                .id(base.with((ri, ci)))
+                                                .frame(egui::Frame::NONE)
                                                 .desired_width((cell_w - 20.0).max(28.0))
+                                                .align(egui::Align2::LEFT_CENTER)
                                                 .font(if is_hdr {
                                                     FontId::new(12.0, semibold_family())
                                                 } else {
                                                     FontId::proportional(12.0)
                                                 })
-                                                .hint_text(if ri > 0 {
+                                                .hint_text(if !is_sel {
+                                                    ""
+                                                } else if ri > 0 {
                                                     "=SUM(ABOVE)"
                                                 } else {
                                                     "Header"
@@ -282,9 +328,9 @@ pub fn render_inline_table(
                             });
                     }
                 });
-                ui.add_space(4.0);
             }
-        });
+        },
+    );
     ui.ctx().data_mut(|d| d.insert_temp(sel_key, sel_cell));
     dirty
 }
@@ -296,13 +342,15 @@ pub fn render_inline_chart(
     read_only: bool,
     delete_out: &mut bool,
 ) -> bool {
+    // Fixed ids: the tools appearing must not cost the clicked field its focus.
+    let base = ui.scope_id().with(("chart_edit", ch.id));
     let mut dirty = false;
-    Frame::new()
-        .fill(card_fill())
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::same(12))
-        .stroke(Stroke::new(1.0_f32, border_subtle()))
-        .show(ui, |ui| {
+    page_object(
+        ui,
+        ("chart", ch.id),
+        read_only,
+        Margin::same(4),
+        |ui, active| {
             ui.horizontal_wrapped(|ui| {
                 if read_only {
                     ui.label(
@@ -314,8 +362,9 @@ pub fn render_inline_chart(
                 } else {
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut ch.title)
-                                .frame(false)
+                            crate::ui::theme::line_edit(&mut ch.title)
+                                .id(base.with("title"))
+                                .frame(egui::Frame::NONE)
                                 .desired_width(180.0)
                                 .font(FontId::new(12.5, semibold_family())),
                         )
@@ -323,25 +372,25 @@ pub fn render_inline_chart(
                     {
                         dirty = true;
                     }
-                    for k in ChartKind::ALL {
-                        if tool_chip(ui, k.label(), ch.kind == k).clicked() {
-                            ch.kind = k;
+                    if active {
+                        for k in ChartKind::ALL {
+                            if tool_chip(ui, k.label(), ch.kind == k).clicked() {
+                                ch.kind = k;
+                                dirty = true;
+                            }
+                        }
+                        if ch.values.len() < 8 && tool_chip(ui, "+ Point", false).clicked() {
+                            let n = ch.values.len() + 1;
+                            ch.categories.push(format!("Item {n}"));
+                            ch.values.push(50.0);
                             dirty = true;
                         }
-                    }
-                    if ch.values.len() < 8 && tool_chip(ui, "+ Point", false).clicked() {
-                        let n = ch.values.len() + 1;
-                        ch.categories.push(format!("Item {n}"));
-                        ch.values.push(50.0);
-                        dirty = true;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                         if dark_icon_button(ui, IconKind::Trash, false, "Delete chart", 22.0)
                             .clicked()
                         {
                             *delete_out = true;
                         }
-                    });
+                    }
                 }
             });
             ui.add_space(6.0);
@@ -349,7 +398,6 @@ pub fn render_inline_chart(
             let (plot_r, _) = ui
                 .allocate_exact_size(vec2(ui.available_width().max(180.0), 132.0), Sense::hover());
             let p = ui.painter();
-            p.rect_filled(plot_r, CornerRadius::same(8), fill_soft());
             let ac = accent_color();
             let max_v = ch.values.iter().copied().fold(1.0_f64, f64::max).max(1e-6);
             let n = ch.values.len().max(1);
@@ -445,13 +493,13 @@ pub fn render_inline_chart(
                 }
             }
 
-            if !read_only {
+            if active {
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     for i in 0..ch.categories.len().min(ch.values.len()) {
                         if ui
                             .add(
-                                egui::TextEdit::singleline(&mut ch.categories[i])
+                                crate::ui::theme::line_edit(&mut ch.categories[i])
                                     .desired_width(48.0),
                             )
                             .changed()
@@ -467,7 +515,8 @@ pub fn render_inline_chart(
                     }
                 });
             }
-        });
+        },
+    );
     dirty
 }
 
@@ -479,12 +528,12 @@ pub fn render_inline_form_control(
     delete_out: &mut bool,
 ) -> bool {
     let mut dirty = false;
-    Frame::new()
-        .fill(fill_soft())
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::symmetric(12, 8))
-        .stroke(Stroke::new(1.0_f32, border_subtle()))
-        .show(ui, |ui| {
+    page_object(
+        ui,
+        ("form", fc.id),
+        read_only,
+        Margin::same(4),
+        |ui, active| {
             ui.horizontal_wrapped(|ui| {
                 if read_only {
                     ui.label(
@@ -495,8 +544,8 @@ pub fn render_inline_form_control(
                     );
                 } else if ui
                     .add(
-                        egui::TextEdit::singleline(&mut fc.label)
-                            .frame(false)
+                        crate::ui::theme::line_edit(&mut fc.label)
+                            .frame(egui::Frame::NONE)
                             .desired_width(120.0)
                             .font(FontId::new(12.0, semibold_family())),
                     )
@@ -518,21 +567,31 @@ pub fn render_inline_form_control(
                             .get(*selected)
                             .map(String::as_str)
                             .unwrap_or("Select…");
-                        egui::ComboBox::from_id_salt(("wc_fc_dd", fc.id))
-                            .selected_text(cur)
-                            .show_ui(ui, |ui| {
-                                for (i, opt) in options.iter().enumerate() {
-                                    if ui.selectable_value(selected, i, opt).changed() {
-                                        dirty = true;
-                                    }
-                                }
-                            });
+                        if read_only {
+                            ui.label(RichText::new(cur).size(12.0).color(text_secondary()));
+                        } else {
+                            let items: Vec<(usize, &str)> = options
+                                .iter()
+                                .enumerate()
+                                .map(|(i, s)| (i, s.as_str()))
+                                .collect();
+                            if crate::ui::widgets::dropdown_sized(
+                                ui,
+                                ("wc_fc_dd", fc.id),
+                                cur,
+                                selected,
+                                &items,
+                                148.0,
+                            ) {
+                                dirty = true;
+                            }
+                        }
                     }
                     FormControlKind::DatePicker { iso_date } => {
                         if ui
                             .add_enabled(
                                 !read_only,
-                                egui::TextEdit::singleline(iso_date)
+                                crate::ui::theme::line_edit(iso_date)
                                     .hint_text("YYYY-MM-DD")
                                     .desired_width(104.0),
                             )
@@ -545,7 +604,7 @@ pub fn render_inline_form_control(
                         if ui
                             .add_enabled(
                                 !read_only,
-                                egui::TextEdit::singleline(value)
+                                crate::ui::theme::line_edit(value)
                                     .hint_text(placeholder.as_str())
                                     .desired_width(200.0),
                             )
@@ -555,17 +614,15 @@ pub fn render_inline_form_control(
                         }
                     }
                 }
-                if !read_only {
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        if dark_icon_button(ui, IconKind::Trash, false, "Remove control", 22.0)
-                            .clicked()
-                        {
-                            *delete_out = true;
-                        }
-                    });
+                if active
+                    && dark_icon_button(ui, IconKind::Trash, false, "Remove control", 22.0)
+                        .clicked()
+                {
+                    *delete_out = true;
                 }
             });
-        });
+        },
+    );
     dirty
 }
 
@@ -576,13 +633,15 @@ pub fn render_inline_smartart(
     read_only: bool,
     delete_out: &mut bool,
 ) -> bool {
+    // Fixed ids: the tools appearing must not cost the clicked field its focus.
+    let base = ui.scope_id().with(("smartart_edit", sa.id));
     let mut dirty = false;
-    Frame::new()
-        .fill(card_fill())
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::same(12))
-        .stroke(Stroke::new(1.0_f32, border_subtle()))
-        .show(ui, |ui| {
+    page_object(
+        ui,
+        ("smartart", sa.id),
+        read_only,
+        Margin::same(4),
+        |ui, active| {
             ui.horizontal_wrapped(|ui| {
                 if read_only {
                     ui.label(
@@ -594,36 +653,37 @@ pub fn render_inline_smartart(
                 } else {
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut sa.title)
-                                .frame(false)
-                                .desired_width(150.0)
+                            crate::ui::theme::line_edit(&mut sa.title)
+                                .id(base.with("title"))
+                                .frame(egui::Frame::NONE)
+                                .desired_width(112.0)
                                 .font(FontId::new(12.5, semibold_family())),
                         )
                         .changed()
                     {
                         dirty = true;
                     }
-                    for k in SmartArtKind::ALL {
-                        if tool_chip(ui, k.label(), sa.kind == k).clicked() {
-                            sa.kind = k;
+                    if active {
+                        for k in SmartArtKind::ALL {
+                            if tool_chip(ui, k.label(), sa.kind == k).clicked() {
+                                sa.kind = k;
+                                dirty = true;
+                            }
+                        }
+                        if sa.nodes.len() < 6 && tool_chip(ui, "+ Node", false).clicked() {
+                            sa.nodes.push(format!("Step {}", sa.nodes.len() + 1));
                             dirty = true;
                         }
-                    }
-                    if sa.nodes.len() < 6 && tool_chip(ui, "+ Node", false).clicked() {
-                        sa.nodes.push(format!("Step {}", sa.nodes.len() + 1));
-                        dirty = true;
-                    }
-                    if sa.nodes.len() > 2 && tool_chip(ui, "− Node", false).clicked() {
-                        sa.nodes.pop();
-                        dirty = true;
-                    }
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                        if sa.nodes.len() > 2 && tool_chip(ui, "− Node", false).clicked() {
+                            sa.nodes.pop();
+                            dirty = true;
+                        }
                         if dark_icon_button(ui, IconKind::Trash, false, "Delete SmartArt", 22.0)
                             .clicked()
                         {
                             *delete_out = true;
                         }
-                    });
+                    }
                 }
             });
             ui.add_space(8.0);
@@ -660,9 +720,11 @@ pub fn render_inline_smartart(
                                         );
                                     } else if ui
                                         .add(
-                                            egui::TextEdit::singleline(node)
-                                                .frame(false)
+                                            crate::ui::theme::line_edit(node)
+                                                .id(base.with(("node", i)))
+                                                .frame(egui::Frame::NONE)
                                                 .desired_width(84.0)
+                                                .align(egui::Align2::LEFT_CENTER)
                                                 .font(FontId::new(12.0, semibold_family())),
                                         )
                                         .changed()
@@ -688,8 +750,9 @@ pub fn render_inline_smartart(
                                         );
                                     } else if ui
                                         .add(
-                                            egui::TextEdit::singleline(root_lbl)
-                                                .frame(false)
+                                            crate::ui::theme::line_edit(root_lbl)
+                                                .id(base.with(("node", 0_usize)))
+                                                .frame(egui::Frame::NONE)
                                                 .desired_width(120.0)
                                                 .font(FontId::new(12.5, semibold_family())),
                                         )
@@ -714,8 +777,9 @@ pub fn render_inline_smartart(
                                             ui.label(RichText::new(node.as_str()).size(11.5));
                                         } else if ui
                                             .add(
-                                                egui::TextEdit::singleline(node)
-                                                    .frame(false)
+                                                crate::ui::theme::line_edit(node)
+                                                    .id(base.with(("node", ci + 1)))
+                                                    .frame(egui::Frame::NONE)
                                                     .desired_width(f32::INFINITY),
                                             )
                                             .changed()
@@ -740,8 +804,9 @@ pub fn render_inline_smartart(
                                         ui.label(RichText::new(node.as_str()).size(12.0).strong());
                                     } else if ui
                                         .add(
-                                            egui::TextEdit::singleline(node)
-                                                .frame(false)
+                                            crate::ui::theme::line_edit(node)
+                                                .id(base.with(("node", i)))
+                                                .frame(egui::Frame::NONE)
                                                 .desired_width(f32::INFINITY),
                                         )
                                         .changed()
@@ -754,7 +819,8 @@ pub fn render_inline_smartart(
                     });
                 }
             }
-        });
+        },
+    );
     dirty
 }
 
@@ -776,59 +842,65 @@ pub fn render_inline_wordart(
         WordArtStyle::AccentBanner => Stroke::new(1.0_f32, ac.gamma_multiply(0.55)),
         _ => Stroke::NONE,
     };
-    Frame::new()
-        .fill(fill)
-        .corner_radius(CornerRadius::same(8))
-        .inner_margin(Margin::symmetric(12, 8))
-        .stroke(stroke)
-        .show(ui, |ui| {
-            let sz = f32::from(wa.size_pt.clamp(16, 48));
-            let (r, _) =
-                ui.allocate_exact_size(vec2(ui.available_width(), sz * 1.45), Sense::hover());
-            let font = FontId::new(sz, semibold_family());
-            if wa.style == WordArtStyle::Shadow {
-                ui.painter().text(
-                    r.center() + vec2(2.0, 2.5),
-                    Align2::CENTER_CENTER,
-                    &wa.text,
-                    font.clone(),
-                    Color32::from_black_alpha(64),
-                );
-            }
-            let fg = match wa.style {
-                WordArtStyle::EditorialSerif => text_primary(),
-                _ => ac,
-            };
-            ui.painter()
-                .text(r.center(), Align2::CENTER_CENTER, &wa.text, font, fg);
-            if !read_only {
-                ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    if ui
-                        .add(
-                            egui::TextEdit::singleline(&mut wa.text)
-                                .desired_width(200.0)
-                                .hint_text("WordArt text…"),
-                        )
-                        .changed()
-                    {
-                        dirty = true;
+    page_object(
+        ui,
+        ("wordart", wa.id),
+        read_only,
+        Margin::same(4),
+        |ui, active| {
+            Frame::new()
+                .fill(fill)
+                .corner_radius(CornerRadius::same(8))
+                .inner_margin(Margin::symmetric(12, 8))
+                .stroke(stroke)
+                .show(ui, |ui| {
+                    let sz = f32::from(wa.size_pt.clamp(16, 48));
+                    let (r, _) = ui
+                        .allocate_exact_size(vec2(ui.available_width(), sz * 1.45), Sense::hover());
+                    let font = FontId::new(sz, semibold_family());
+                    if wa.style == WordArtStyle::Shadow {
+                        ui.painter().text(
+                            r.center() + vec2(2.0, 2.5),
+                            Align2::CENTER_CENTER,
+                            &wa.text,
+                            font.clone(),
+                            Color32::from_black_alpha(64),
+                        );
                     }
-                    for st in WordArtStyle::ALL {
-                        if tool_chip(ui, st.label(), wa.style == st).clicked() {
-                            wa.style = st;
-                            dirty = true;
-                        }
+                    let fg = match wa.style {
+                        WordArtStyle::EditorialSerif => text_primary(),
+                        _ => ac,
+                    };
+                    ui.painter()
+                        .text(r.center(), Align2::CENTER_CENTER, &wa.text, font, fg);
+                    if active {
+                        ui.add_space(4.0);
+                        ui.horizontal_wrapped(|ui| {
+                            if ui
+                                .add(
+                                    crate::ui::theme::line_edit(&mut wa.text)
+                                        .desired_width(200.0)
+                                        .hint_text("WordArt text…"),
+                                )
+                                .changed()
+                            {
+                                dirty = true;
+                            }
+                            for st in WordArtStyle::ALL {
+                                if tool_chip(ui, st.label(), wa.style == st).clicked() {
+                                    wa.style = st;
+                                    dirty = true;
+                                }
+                            }
+                            if dark_icon_button(ui, IconKind::Trash, false, "Delete WordArt", 22.0)
+                                .clicked()
+                            {
+                                *delete_out = true;
+                            }
+                        });
                     }
-                    ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                        if dark_icon_button(ui, IconKind::Trash, false, "Delete WordArt", 22.0)
-                            .clicked()
-                        {
-                            *delete_out = true;
-                        }
-                    });
                 });
-            }
-        });
+        },
+    );
     dirty
 }

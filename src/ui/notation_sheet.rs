@@ -3,9 +3,10 @@
 //! * Chemistry: parse manual formulas & validate atom + net-charge conservation (`engine::notation::validate_chem_reaction`)
 //! * Music Staff: author manual notes, inspect semitone intervals & export MusicXML 3.1 (`engine::notation::MusicStaff`)
 
+use crate::ui::surfaces::OrGlass as _;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use egui::{Align2, Color32, CornerRadius, Frame, Key, Margin, RichText, Stroke, Vec2};
+use egui::{Align2, CornerRadius, Frame, Key, Margin, RichText, Stroke, Vec2};
 
 use super::state::NoteSysApp;
 use super::theme::*;
@@ -65,14 +66,14 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    let state_id = egui::Id::new("notesys_academic_notation_state");
+    let state_id = egui::Id::unique("notesys_academic_notation_state");
     let mut st = ctx
         .data(|d| d.get_temp::<NotationState>(state_id))
         .unwrap_or_default();
     let mut close = false;
     let mut insert_text: Option<String> = None;
 
-    egui::Area::new(egui::Id::new("notesys_academic_notation_sheet"))
+    egui::Area::new(egui::Id::unique("notesys_academic_notation_sheet"))
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -81,13 +82,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 .corner_radius(CornerRadius::same(16))
                 .inner_margin(Margin::same(16))
                 .stroke(Stroke::new(1.0_f32, border_subtle()))
-                .shadow(egui::Shadow {
-                    offset: [0, 14],
-                    blur: 36,
-                    spread: 0,
-                    color: Color32::from_black_alpha(110),
-                })
-                .show(ui, |ui| {
+                .show_or_glass(ui, crate::ui::surfaces::Elevation::Sheet, |ui| {
                     ui.set_width(580.0);
                     ui.horizontal(|ui| {
                         ui.strong(RichText::new("Academic Notation (Deterministic · Offline)").size(15.0));
@@ -110,7 +105,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         0 => {
                             ui.label("Manual mathematical expression:");
                             ui.add(
-                                egui::TextEdit::singleline(&mut st.math_expr)
+                                crate::ui::theme::line_edit(&mut st.math_expr)
                                     .desired_width(f32::INFINITY)
                                     .code_editor(),
                             );
@@ -138,7 +133,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         1 => {
                             ui.label("Manual chemical reaction (supports ions e.g. Fe^2+ + 2 OH^- -> Fe(OH)2):");
                             ui.add(
-                                egui::TextEdit::singleline(&mut st.chem_expr)
+                                crate::ui::theme::line_edit(&mut st.chem_expr)
                                     .desired_width(f32::INFINITY)
                                     .code_editor(),
                             );
@@ -217,7 +212,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         _ => {
                             ui.horizontal_wrapped(|ui| {
                                 ui.label("Title");
-                                ui.add(egui::TextEdit::singleline(&mut st.staff.title).desired_width(150.0));
+                                ui.add(crate::ui::theme::line_edit(&mut st.staff.title).desired_width(150.0));
                                 ui.label("Clef");
                                 for (c, lbl) in [(Clef::Treble, "Treble"), (Clef::Bass, "Bass"), (Clef::Alto, "Alto")] {
                                     if ui.selectable_label(st.staff.clef == c, lbl).clicked() {

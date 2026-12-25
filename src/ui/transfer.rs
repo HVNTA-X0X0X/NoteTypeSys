@@ -116,7 +116,7 @@ impl NoteSysApp {
         let wake = ctx.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         self.import_ui.pdf_drop = Some(rx);
-        super::motion_components::notify_file_drop_started(&ctx, label);
+        super::file_drop::started(&ctx, label, std::fs::metadata(&path).ok().map(|m| m.len()));
         crate::engine::job_pool::JobPool::global().spawn_background(move || {
             crate::perf::lower_background_thread_priority();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -161,11 +161,11 @@ impl NoteSysApp {
         loop {
             match rx.try_recv() {
                 Ok(PdfImportUpdate::Pages(done, total)) => {
-                    super::motion_components::notify_file_drop_progress(ctx, done, total)
+                    super::file_drop::progress(done, total, "pages")
                 }
                 Ok(PdfImportUpdate::Finished(result)) => {
                     self.import_ui.pdf_drop = None;
-                    super::motion_components::notify_file_drop_finished(ctx, result.is_ok());
+                    super::file_drop::finished(ctx, result.is_ok());
                     match result {
                         Ok((notebook, assets)) => {
                             let pcount = notebook.pages.len();
@@ -191,7 +191,7 @@ impl NoteSysApp {
                 Err(std::sync::mpsc::TryRecvError::Empty) => return,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                     self.import_ui.pdf_drop = None;
-                    super::motion_components::notify_file_drop_finished(ctx, false);
+                    super::file_drop::finished(ctx, false);
                     self.notify("PDF import worker stopped");
                     return;
                 }
@@ -200,9 +200,9 @@ impl NoteSysApp {
     }
 
     /// Convert dropped files and folders in the background. Writes `.notesysnote` files into the library.
-    pub fn start_migration(&mut self, paths: Vec<PathBuf>) {
+    pub fn start_migration(&mut self, paths: Vec<PathBuf>, ctx: &egui::Context) {
         let base = folder_path_names(&self.library, self.library_ui.current_folder_id);
-        self.run_migration(move || {
+        self.run_migration(ctx, move || {
             let mut scan = crate::migrate::scan(&paths);
             for job in &mut scan.jobs {
                 job.folders = base.iter().chain(job.folders.iter()).cloned().collect();
@@ -211,7 +211,12 @@ impl NoteSysApp {
         });
     }
 
-    fn run_migration(&mut self, prepare: impl FnOnce() -> crate::migrate::Scan + Send + 'static) {
+    fn run_migration(
+        &mut self,
+        ctx: &egui::Context,
+        prepare: impl FnOnce() -> crate::migrate::Scan + Send + 'static,
+    ) {
+        let wake = ctx.clone();
         if self.import_ui.migration_rx.is_some() {
             self.notify("Still converting the previous drop");
             return;
@@ -232,45 +237,21 @@ impl NoteSysApp {
         let data = crate::model::archive::app_data_dir();
         let (tx, rx) = std::sync::mpsc::channel();
         self.import_ui.migration_rx = Some(rx);
-        self.notify("Converting\u{2026}");
+        let (progress, counts) = std::sync::mpsc::channel();
+        self.import_ui.migration_progress = Some(counts);
         crate::engine::job_pool::JobPool::global().spawn_background(move || {
             let scan = prepare();
-            // Do not keep backup copies in `imports/originals`; delete converted `.goodnotes` sources once verified.
-            let report = crate::migrate::run(&scan, &data.join("notebooks"), None, &existing);
-            if !report.converted.is_empty() {
-                let converted_names: HashSet<&str> = report
-                    .converted
-                    .iter()
-                    .map(|w| w.display.as_str())
-                    .collect();
-                let failed_srcs: HashSet<&std::path::Path> =
-                    report.retry_jobs.iter().map(|j| j.src.as_path()).collect();
-                for job in &scan.jobs {
-                    if job.kind == crate::migrate::SourceKind::GoodNotes
-                        && converted_names.contains(job.display.as_str())
-                        && !failed_srcs.contains(job.src.as_path())
-                        && job.src.exists()
-                    {
-                        let removed = if job.src.is_dir() {
-                            std::fs::remove_dir_all(&job.src)
-                        } else {
-                            std::fs::remove_file(&job.src)
-                        };
-                        match removed {
-                            Ok(()) => log_info!(
-                                "migrate",
-                                "Deleted converted GoodNotes source: {}",
-                                job.src.display()
-                            ),
-                            Err(e) => log_warn!(
-                                "migrate",
-                                "Could not delete GoodNotes source {}: {e}",
-                                job.src.display()
-                            ),
-                        }
-                    }
-                }
-            }
+            // What was dropped stays where it is, so it needs no copy in `imports/originals`.
+            let report = crate::migrate::run(
+                &scan,
+                &data.join("notebooks"),
+                None,
+                &existing,
+                &|done, total| {
+                    let _ = progress.send((done, total));
+                    wake.request_repaint();
+                },
+            );
             // Library entries are built here, off the UI thread, from the files just written.
             let metas: Vec<NotebookMeta> = report
                 .converted
@@ -291,13 +272,22 @@ impl NoteSysApp {
         let Some(rx) = &self.import_ui.migration_rx else {
             return;
         };
+        if self.import_ui.pdf_drop.is_none()
+            && let Some((done, total)) = self
+                .import_ui
+                .migration_progress
+                .as_ref()
+                .and_then(|p| p.try_iter().max())
+        {
+            super::file_drop::progress(done, total, if total == 1 { "file" } else { "files" });
+        }
         let (report, metas) = match rx.try_recv() {
             Ok(result) => result,
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.import_ui.migration_rx = None;
                 if self.import_ui.pdf_drop.is_none() {
-                    super::motion_components::notify_file_drop_finished(ctx, false);
+                    super::file_drop::finished(ctx, false);
                 }
                 self.notify("Import failed. The converter stopped unexpectedly.");
                 return;
@@ -305,7 +295,7 @@ impl NoteSysApp {
         };
         self.import_ui.migration_rx = None;
         if self.import_ui.pdf_drop.is_none() {
-            super::motion_components::notify_file_drop_finished(
+            super::file_drop::finished(
                 ctx,
                 report.failed.is_empty() && !report.converted.is_empty(),
             );
@@ -363,66 +353,48 @@ pub fn show_drop_overlay(ctx: &egui::Context, app: &mut NoteSysApp) {
     if std::env::var_os("NOTESYS_FAKE_HOVER").is_some() {
         app.import_ui.drop_hover = vec!["Lecture 4.goodnotes".into()];
     }
-    if app.import_ui.drop_hover.is_empty() {
-        return;
-    }
-    let on_canvas = app.screen == super::state::AppScreen::Workspace
-        && app
-            .active_doc()
-            .is_some_and(|d| d.notebook.kind != crate::model::document::DocumentKind::TextDocument);
-    let any_img = app.import_ui.drop_hover.iter().any(|n| {
-        let l = n.to_lowercase();
-        l.ends_with(".png")
-            || l.ends_with(".jpg")
-            || l.ends_with(".jpeg")
-            || l.ends_with(".tiff")
-            || l.ends_with(".tif")
-            || l.ends_with(".bmp")
-            || l.ends_with(".gif")
-            || l.starts_with("image/")
-    });
-    let any_pdf = app
-        .import_ui
-        .drop_hover
-        .iter()
-        .any(|n| n.to_lowercase().ends_with(".pdf"));
-    let any_brush = app.import_ui.drop_hover.iter().any(|n| {
-        let l = n.to_lowercase();
-        l.ends_with(".brush") || l.ends_with(".brushset")
-    });
-    let any_txt = app.import_ui.drop_hover.iter().any(|n| {
-        let l = n.to_lowercase();
-        l.ends_with(".txt") || l.ends_with(".md") || l.ends_with(".markdown")
-    });
-    let any_gn = app.import_ui.drop_hover.iter().any(|n| {
-        let l = n.to_lowercase();
-        l.ends_with(".goodnotes") || l.ends_with(".zip")
-    });
-    let any_folder = app
-        .import_ui
-        .drop_hover
-        .iter()
-        .any(|n| !n.is_empty() && !n.contains('.'));
-    let text = if on_canvas && any_img {
-        "Drop image(s) onto this page (scale, rotate, maximize & minimize)"
-    } else if on_canvas && any_txt {
-        "Drop text / Markdown onto this page as a Text Box"
-    } else if on_canvas && any_pdf {
-        if ctx.input(|i| i.modifiers.shift) {
-            "Drop PDF to append pages into this notebook"
-        } else {
-            "Drop PDF to open (hold Shift to append pages to this notebook)"
-        }
-    } else if any_brush {
-        "Drop .brush / .brushset to install custom brushes"
-    } else if any_gn {
-        "Drop .goodnotes / ZIP to auto-convert to .notesysnote"
-    } else if any_folder {
-        "Drop folder to open in Knowledge Vault or import notes"
+    let names = &app.import_ui.drop_hover;
+    let hint = if names.is_empty() {
+        ""
     } else {
-        "Drop to import into NoteTypeSys"
+        let on_page = app.screen == super::state::AppScreen::Workspace
+            && app.active_doc().is_some_and(|d| {
+                d.notebook.kind != crate::model::document::DocumentKind::TextDocument
+            });
+        drop_hint(names, on_page, ctx.input(|i| i.modifiers.shift))
     };
-    super::motion_components::show_file_drop_hover(ctx, &app.import_ui.drop_hover[0], text);
+    super::file_drop::show(ctx, names, hint);
+}
+
+/// What letting go of these files will do.
+fn drop_hint(names: &[String], on_page: bool, shift: bool) -> &'static str {
+    let any = |kinds: &[&str]| {
+        names.iter().any(|n| {
+            let ext = n.rsplit_once('.').map_or("", |(_, e)| e);
+            kinds.iter().any(|k| ext.eq_ignore_ascii_case(k))
+        })
+    };
+    let image = any(&["png", "jpg", "jpeg", "tif", "tiff", "bmp", "gif"])
+        || names.iter().any(|n| n.starts_with("image/"));
+    if any(&["brush", "brushset"]) {
+        "Adds the brushes to your pens"
+    } else if on_page && image {
+        "Goes on the page where you let go"
+    } else if on_page && any(&["txt", "md", "markdown"]) {
+        "Becomes a text box on the page"
+    } else if on_page && any(&["pdf"]) {
+        if shift {
+            "Adds its pages to this notebook"
+        } else {
+            "Opens as a notebook. Hold Shift to add its pages here"
+        }
+    } else if any(&["goodnotes", "zip"]) {
+        "Converts to notebooks, folders included"
+    } else if names.iter().any(|n| !n.is_empty() && !n.contains('.')) {
+        "Opens the folder in Knowledge"
+    } else {
+        "Notes, PDF, Office files, images or a folder"
+    }
 }
 
 /// The import report: what was converted, which folders were kept, how many assets, every warning.
@@ -496,7 +468,8 @@ pub fn show_report(ctx: &egui::Context, app: &mut NoteSysApp) {
     );
     if retry {
         app.import_ui.migration_report = None;
-        app.run_migration(move || {
+        super::file_drop::started(ctx, "the files that failed".into(), None);
+        app.run_migration(ctx, move || {
             let mut scan = crate::migrate::Scan::default();
             scan.jobs = report.retry_jobs;
             scan

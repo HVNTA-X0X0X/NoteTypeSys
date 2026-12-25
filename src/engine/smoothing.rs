@@ -113,6 +113,8 @@ fn stroke_key(
     let extra = (stroke.tool as u32)
         ^ ((stroke.pencil_grade as u32) << 8)
         ^ (u32::from(midpoint_bezier_mode()) << 16)
+        ^ ((stroke.dash as u32) << 20)
+        ^ (u32::from(stroke.fill) << 24)
         ^ if stroke.tool == PenTool::Calligraphy {
             calligraphy_angle_deg().to_bits().rotate_left(3)
         } else {
@@ -462,10 +464,12 @@ pub(crate) fn highlighter_raster(
         let ay = (a.y - oy) * inv_ds;
         let bx = (b.x - ox) * inv_ds;
         let by = (b.y - oy) * inv_ds;
-        let x0 = ((ax.min(bx) - r_outer).floor() as isize).clamp(0, w as isize - 1) as usize;
-        let x1 = ((ax.max(bx) + r_outer).ceil() as isize).clamp(0, w as isize - 1) as usize;
-        let y0 = ((ay.min(by) - r_outer).floor() as isize).clamp(0, h as isize - 1) as usize;
-        let y1 = ((ay.max(by) + r_outer).ceil() as isize).clamp(0, h as isize - 1) as usize;
+        let max_x = (w as isize - 1).max(0);
+        let max_y = (h as isize - 1).max(0);
+        let x0 = ((ax.min(bx) - r_outer).floor() as isize).clamp(0, max_x) as usize;
+        let x1 = ((ax.max(bx) + r_outer).ceil() as isize).clamp(0, max_x) as usize;
+        let y0 = ((ay.min(by) - r_outer).floor() as isize).clamp(0, max_y) as usize;
+        let y1 = ((ay.max(by) + r_outer).ceil() as isize).clamp(0, max_y) as usize;
         let abx = bx - ax;
         let aby = by - ay;
         let ab_len_sq = abx * abx + aby * aby;
@@ -545,70 +549,6 @@ pub(crate) fn highlighter_raster(
     Some((raster, rect))
 }
 
-/// Hardware GPU SDF path for freehand (non-straight) highlighters callable from `ink_chunks`
-/// without needing an `&egui::Context`. Returns `None` when the wgpu GPU ink pipeline is unavailable.
-pub(crate) fn highlighter_gpu_parts(stroke: &Stroke, px_per_mm: f32) -> Option<Vec<Part>> {
-    if stroke.tool != PenTool::Highlighter
-        || stroke.samples.len() == 2
-        || crate::engine::gpu_ink::target_format().is_none()
-        || !px_per_mm.is_finite()
-        || px_per_mm <= 0.0
-    {
-        return None;
-    }
-    let subdivisions = if crate::perf::is_low_power() {
-        if px_per_mm > 8.0 { 3 } else { 2 }
-    } else if px_per_mm > 6.0 {
-        4
-    } else if px_per_mm > 2.5 {
-        3
-    } else {
-        2
-    };
-    let resampled = if midpoint_bezier_mode() {
-        midpoint_quadratic_resample(&stroke.samples, subdivisions, px_per_mm)
-    } else {
-        catmull_rom_adaptive(&stroke.samples, subdivisions, px_per_mm)
-    };
-    if resampled.is_empty() {
-        return None;
-    }
-    let color = ink_color(stroke.color).to_egui();
-    let radius_px = (stroke.base_width_mm * px_per_mm * 0.5).max(1.0);
-    let pad = radius_px + 3.0;
-    let mut min_x = f32::INFINITY;
-    let mut min_y = f32::INFINITY;
-    let mut max_x = f32::NEG_INFINITY;
-    let mut max_y = f32::NEG_INFINITY;
-    let mut pts_local = Vec::with_capacity(resampled.len());
-    for s in &resampled {
-        let x = s.x * px_per_mm;
-        let y = s.y * px_per_mm;
-        if x.is_finite() && y.is_finite() {
-            min_x = min_x.min(x);
-            min_y = min_y.min(y);
-            max_x = max_x.max(x);
-            max_y = max_y.max(y);
-            pts_local.push([x, y]);
-        }
-    }
-    if pts_local.is_empty() || !min_x.is_finite() {
-        return None;
-    }
-    let bounds_local = egui::Rect::from_min_max(
-        Pos2::new(min_x - pad, min_y - pad),
-        Pos2::new(max_x + pad, max_y + pad),
-    );
-    Some(vec![Part::GpuInk {
-        pts_local,
-        bounds_local,
-        radius_px,
-        color,
-        brush: notesys_renderer::gpu_ink::GpuInkBrush::Highlighter,
-        seed: 0.0,
-    }])
-}
-
 fn highlighter_parts(
     ctx: &egui::Context,
     stroke: &Stroke,
@@ -617,51 +557,6 @@ fn highlighter_parts(
     px_per_mm: f32,
     selected_highlight: bool,
 ) -> Vec<Part> {
-    // Hardware GPU SDF fast path: zero CPU rasterization, zero TextureHandle upload.
-    if crate::engine::gpu_ink::target_format().is_some() && !resampled.is_empty() {
-        let radius_px = (stroke.base_width_mm * px_per_mm * 0.5).max(1.0);
-        let pad = radius_px + 3.0;
-        let mut min_x = f32::INFINITY;
-        let mut min_y = f32::INFINITY;
-        let mut max_x = f32::NEG_INFINITY;
-        let mut max_y = f32::NEG_INFINITY;
-        let mut pts_local = Vec::with_capacity(resampled.len());
-        for s in resampled {
-            let x = s.x * px_per_mm;
-            let y = s.y * px_per_mm;
-            if x.is_finite() && y.is_finite() {
-                min_x = min_x.min(x);
-                min_y = min_y.min(y);
-                max_x = max_x.max(x);
-                max_y = max_y.max(y);
-                pts_local.push([x, y]);
-            }
-        }
-        if !pts_local.is_empty() && min_x.is_finite() {
-            let bounds_local = egui::Rect::from_min_max(
-                Pos2::new(min_x - pad, min_y - pad),
-                Pos2::new(max_x + pad, max_y + pad),
-            );
-            let mut out = Vec::with_capacity(if selected_highlight { 2 } else { 1 });
-            if selected_highlight {
-                let pts: Vec<Pos2> = pts_local.iter().map(|&[x, y]| Pos2::new(x, y)).collect();
-                out.push(Part::Line {
-                    pts,
-                    width: stroke.base_width_mm * px_per_mm + 4.0,
-                    color: Color32::from_rgba_unmultiplied(64, 156, 255, 110),
-                });
-            }
-            out.push(Part::GpuInk {
-                pts_local,
-                bounds_local,
-                radius_px,
-                color,
-                brush: notesys_renderer::gpu_ink::GpuInkBrush::Highlighter,
-                seed: 0.0,
-            });
-            return out;
-        }
-    }
     let Some((r, rect)) = highlighter_raster(resampled, stroke.base_width_mm, color, px_per_mm)
     else {
         return Vec::new();
@@ -809,6 +704,63 @@ pub fn paint_stroke_lod(painter: &Painter, stroke: &Stroke, page_origin: Pos2, p
         page_origin.y + last.y * px_per_mm,
     ));
     painter.add(egui::Shape::line(pts, EguiStroke::new(w, col)));
+}
+
+/// The area a filled stroke encloses, relative to the page origin.
+fn fill_part(stroke: &Stroke, px_per_mm: f32) -> Option<Part> {
+    let color = ink_color(stroke.fill_color()?).to_egui();
+    let quads = crate::model::shapes::fill_outline(&centre_line(stroke));
+    let mut mesh = Mesh::default();
+    mesh.vertices.reserve(quads.len() * 4);
+    mesh.indices.reserve(quads.len() * 6);
+    for quad in &quads {
+        let i = mesh.vertices.len() as u32;
+        for &(x, y) in quad {
+            mesh.colored_vertex(Pos2::new(x * px_per_mm, y * px_per_mm), color);
+        }
+        mesh.add_triangle(i, i + 1, i + 2);
+        mesh.add_triangle(i, i + 2, i + 3);
+    }
+    (!mesh.indices.is_empty()).then_some(Part::Mesh(mesh))
+}
+
+/// A dashed, dotted or dash-dot stroke, relative to the page origin.
+fn dashed_parts(stroke: &Stroke, px_per_mm: f32, selected_highlight: bool) -> Vec<Part> {
+    let line = centre_line(stroke);
+    let width = (stroke.base_width_mm * px_per_mm).max(1.0);
+    let color = ink_color(stroke.color).to_egui();
+    let screen = |pts: &[(f32, f32)]| -> Vec<Pos2> {
+        pts.iter()
+            .map(|&(x, y)| Pos2::new(x * px_per_mm, y * px_per_mm))
+            .collect()
+    };
+    let mut out = Vec::new();
+    if selected_highlight {
+        out.push(Part::Line {
+            pts: screen(&line),
+            width: width + 3.0,
+            color: Color32::from_rgba_unmultiplied(0, 122, 255, 85),
+        });
+    }
+    for dash in crate::model::shapes::apply_dash(&line, false, stroke.dash, stroke.base_width_mm) {
+        if dash.len() >= 2 {
+            out.push(Part::Line {
+                pts: screen(&dash),
+                width,
+                color,
+            });
+        }
+    }
+    out
+}
+
+/// The fill and dashes of the stroke being drawn right now (its solid line is drawn elsewhere).
+pub fn paint_live_style(painter: &Painter, stroke: &Stroke, page_origin: Pos2, px_per_mm: f32) {
+    let mut parts: Vec<Part> = fill_part(stroke, px_per_mm).into_iter().collect();
+    if stroke.dash != crate::model::ink::DashStyle::Solid && stroke.samples.len() >= 2 {
+        parts.extend(dashed_parts(stroke, px_per_mm, false));
+    }
+    emit_parts(painter, &parts, page_origin);
 }
 
 /// Paint a committed stroke. Tessellation is cached per stroke and only redone when the
@@ -996,8 +948,8 @@ pub fn paint_live_stroke(painter: &Painter, stroke: &Stroke, page_origin: Pos2, 
                 }
                 if let Some(img) =
                     crate::engine::pdf_view::safe_color_image_rgba([rw, rh], &st.patch_scratch)
-                    && x0 + rw <= st.tex.size()[0]
-                    && y0 + rh <= st.tex.size()[1]
+                    && x0 + rw <= st.tex.resolution()[0]
+                    && y0 + rh <= st.tex.resolution()[1]
                 {
                     st.tex
                         .set_partial([x0, y0], img, egui::TextureOptions::LINEAR);
@@ -1295,6 +1247,8 @@ pub fn paint_live_samples_fast(
                         brush,
                         audio_clip_id: None,
                         audio_offset_ms: None,
+                        dash: Default::default(),
+                        fill: 0,
                         layer_id: None,
                         group_id: None,
                         z_layer: 0,
@@ -1365,6 +1319,8 @@ pub fn paint_live_samples_fast(
         brush,
         audio_clip_id: None,
         audio_offset_ms: None,
+        dash: Default::default(),
+        fill: 0,
         layer_id: None,
         group_id: None,
         z_layer: 0,
@@ -1471,6 +1427,8 @@ pub fn paint_live_vector_stroke(
                         brush: stroke.brush,
                         audio_clip_id: None,
                         audio_offset_ms: None,
+                        dash: Default::default(),
+                        fill: 0,
                         layer_id: stroke.layer_id,
                         group_id: stroke.group_id,
                         z_layer: stroke.z_layer,
@@ -1522,6 +1480,8 @@ pub fn paint_live_vector_stroke(
         brush: stroke.brush,
         audio_clip_id: None,
         audio_offset_ms: None,
+        dash: Default::default(),
+        fill: 0,
         layer_id: stroke.layer_id,
         group_id: stroke.group_id,
         z_layer: stroke.z_layer,
@@ -1638,7 +1598,13 @@ pub(crate) fn tessellate_stroke(
             || !s.tilt_x.is_finite()
             || !s.tilt_y.is_finite()
     });
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    let mut parts = Vec::new();
+    parts.extend(fill_part(stroke, px_per_mm));
+    if stroke.dash != crate::model::ink::DashStyle::Solid && stroke.samples.len() >= 2 {
+        parts.extend(dashed_parts(stroke, px_per_mm, selected_highlight));
+        return parts;
+    }
+    let line = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if has_bad {
             let clean: Vec<StrokeSample> = stroke
                 .samples
@@ -1676,7 +1642,12 @@ pub(crate) fn tessellate_stroke(
             tessellate_stroke_ex(ctx, stroke, px_per_mm, selected_highlight, true, true, None).0
         }
     }))
-    .unwrap_or_default()
+    .unwrap_or_default();
+    if parts.is_empty() {
+        return line;
+    }
+    parts.extend(line);
+    parts
 }
 
 fn tessellate_stroke_ex(
@@ -1893,10 +1864,10 @@ fn tessellate_stroke_ex(
     } else {
         None
     };
-    // Per-sample screen positions, radii (px), and ink density shading computed once in stack SmallVecs.
+    // Per-sample screen positions and radii (px) computed once in stack SmallVecs.
+    // Opaque vector pens keep solid stroke alpha so endcap discs and sharp joins never double-blend.
     let mut pts_px: smallvec::SmallVec<[Pos2; 128]> = smallvec::SmallVec::with_capacity(n);
     let mut radii: smallvec::SmallVec<[f32; 128]> = smallvec::SmallVec::with_capacity(n);
-    let mut alphas: smallvec::SmallVec<[f32; 128]> = smallvec::SmallVec::with_capacity(n);
     let min_r_px = match stroke.tool {
         PenTool::BrushPen | PenTool::Calligraphy => 0.45,
         PenTool::Fineliner => 0.55,
@@ -1913,7 +1884,6 @@ fn tessellate_stroke_ex(
             taper_end,
         );
         radii.push((prof.radius_mm * px_per_mm).max(min_r_px));
-        alphas.push(prof.alpha_scale);
     }
     if let Some(prev_r) = prev_radius_px {
         radii[0] = prev_r;
@@ -1956,6 +1926,7 @@ fn tessellate_stroke_ex(
     };
     let nib_axis = Vec2::new(nib_cos, nib_sin);
 
+    let mut dirs: smallvec::SmallVec<[Vec2; 128]> = smallvec::SmallVec::with_capacity(n);
     for i in 0..n {
         let cur = pts_px[i];
         let tangent = if i == 0 {
@@ -1972,8 +1943,7 @@ fn tessellate_stroke_ex(
         };
 
         let normal = Vec2::new(-tangent.y, tangent.x);
-        let r_px = radii[i];
-        let offset_dir = if is_calligraphy && (i == 0 || i == n - 1) {
+        dirs.push(if is_calligraphy && (i == 0 || i == n - 1) {
             let aligned = if nib_axis.dot(normal) < 0.0 {
                 -nib_axis
             } else {
@@ -1987,14 +1957,27 @@ fn tessellate_stroke_ex(
             }
         } else {
             normal
-        };
+        });
+    }
+
+    // Width, taper and direction above use every sample; the mesh only needs the points that shape
+    // its outline. Pencil keeps them all because its grain changes from point to point.
+    let tolerance = if is_pencil_tool {
+        0.0
+    } else {
+        ribbon_tolerance_px()
+    };
+    let mut next = 0;
+    while next < n {
+        let i = next;
+        next = next_ribbon_point(&pts_px, &radii, &dirs, i, tolerance);
+        let cur = pts_px[i];
+        let r_px = radii[i];
+        let offset_dir = dirs[i];
 
         let vert_color = if is_pencil_tool {
             let grain = ((i * 37) % 100) as f32 * 0.0025;
             let a = (base_alpha_f * (0.72 + grain)).min(255.0) as u8;
-            Color32::from_rgba_unmultiplied(base_r_col, base_g_col, base_b_col, a)
-        } else if (alphas[i] - 1.0).abs() > 1e-3 {
-            let a = (base_alpha_f * alphas[i]).round().clamp(1.0, 255.0) as u8;
             Color32::from_rgba_unmultiplied(base_r_col, base_g_col, base_b_col, a)
         } else {
             color
@@ -2076,14 +2059,6 @@ fn tessellate_stroke_ex(
     if is_calligraphy {
         // Flat chisel terminals are already cleanly formed by the ribbon end vertices.
     } else if stroke.tool != PenTool::Pencil {
-        let dot_col_at = |idx: usize| -> Color32 {
-            if (alphas[idx] - 1.0).abs() > 1e-3 {
-                let a = (base_alpha_f * alphas[idx]).round().clamp(1.0, 255.0) as u8;
-                Color32::from_rgba_unmultiplied(base_r_col, base_g_col, base_b_col, a)
-            } else {
-                color
-            }
-        };
         for i in 0..n {
             let r_px = radii[i];
             let c = pts_px[i];
@@ -2098,7 +2073,7 @@ fn tessellate_stroke_ex(
                 false
             };
             if sharp {
-                push_disc(&mut mesh, c, r_px, dot_col_at(i));
+                push_disc(&mut mesh, c, r_px, color);
             }
         }
     } else {
@@ -2112,6 +2087,62 @@ fn tessellate_stroke_ex(
     }
     out.push(Part::Mesh(mesh));
     (out, end_r)
+}
+
+/// How far a ribbon edge may move when a point is left out, in points. Far below what a screen shows.
+const RIBBON_TOLERANCE_PX: f32 = 0.05;
+/// Most points one ribbon segment may span.
+const RIBBON_MAX_SPAN: usize = 12;
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEST_RIBBON_TOLERANCE: std::cell::Cell<f32> =
+        const { std::cell::Cell::new(RIBBON_TOLERANCE_PX) };
+}
+
+#[inline]
+fn ribbon_tolerance_px() -> f32 {
+    #[cfg(test)]
+    return TEST_RIBBON_TOLERANCE.get();
+    #[cfg(not(test))]
+    RIBBON_TOLERANCE_PX
+}
+
+/// The next point after `from` that the ribbon needs: every point skipped in between has both of its
+/// edges within `tolerance` of the straight edges that replace them.
+fn next_ribbon_point(
+    pts: &[Pos2],
+    radii: &[f32],
+    dirs: &[Vec2],
+    from: usize,
+    tolerance: f32,
+) -> usize {
+    let last = pts.len() - 1;
+    let mut best = from + 1;
+    if tolerance <= 0.0 || best >= last {
+        return best;
+    }
+    let edges = |i: usize| (pts[i] + dirs[i] * radii[i], pts[i] - dirs[i] * radii[i]);
+    let off_line = |p: Pos2, a: Pos2, b: Pos2| {
+        let ab = b - a;
+        let t = ((p - a).dot(ab) / ab.length_sq().max(1e-12)).clamp(0.0, 1.0);
+        (p - (a + ab * t)).length_sq()
+    };
+    let (a0, a1) = edges(from);
+    let limit = tolerance * tolerance;
+    for end in from + 2..=last.min(from + RIBBON_MAX_SPAN) {
+        let (b0, b1) = edges(end);
+        let fits = dirs[from].dot(dirs[end]) > 0.5
+            && (from + 1..end).all(|k| {
+                let (k0, k1) = edges(k);
+                off_line(k0, a0, b0) <= limit && off_line(k1, a1, b1) <= limit
+            });
+        if !fits {
+            break;
+        }
+        best = end;
+    }
+    best
 }
 
 /// Precomputed `(sin(2π/n), cos(2π/n))` for `n = 8..=20` so `push_disc` executes zero trig calls.
@@ -2317,6 +2348,46 @@ mod tests {
             assert!(!m.vertices.is_empty() && !m.indices.is_empty());
         } else {
             panic!("Calligraphy should tessellate to a crisp chisel Mesh");
+        }
+    }
+
+    #[test]
+    fn ink_golden_profiles_produce_finite_non_empty_geometry() {
+        let samples: Vec<StrokeSample> = (0..18)
+            .map(|i| {
+                let t = i as f32 / 17.0;
+                StrokeSample {
+                    x: 12.0 + t * 54.0,
+                    y: 24.0 + (t * std::f32::consts::PI).sin() * 9.0,
+                    pressure: 0.25 + 0.65 * (t * std::f32::consts::PI).sin(),
+                    tilt_x: 0.12,
+                    tilt_y: -0.08,
+                    timestamp_ms: i * 10,
+                }
+            })
+            .collect();
+        for tool in [
+            PenTool::FountainPen,
+            PenTool::BallpointPen,
+            PenTool::BrushPen,
+            PenTool::Pencil,
+            PenTool::Fineliner,
+            PenTool::Calligraphy,
+            PenTool::Highlighter,
+        ] {
+            let stroke = Stroke::new(tool, RgbaColor::rgb(24, 34, 52), 1.2, samples.clone());
+            let parts = tessellate_stroke(None, &stroke, 3.0, false);
+            assert!(!parts.is_empty(), "{tool:?} produced no geometry");
+            for part in &parts {
+                if let Part::Mesh(m) = part {
+                    assert!(!m.vertices.is_empty() && !m.indices.is_empty());
+                    assert!(
+                        m.vertices
+                            .iter()
+                            .all(|v| v.pos.x.is_finite() && v.pos.y.is_finite())
+                    );
+                }
+            }
         }
     }
 }

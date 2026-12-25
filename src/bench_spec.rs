@@ -22,10 +22,11 @@ fn frame(
     ctx: &egui::Context,
     time: f64,
     events: Vec<Event>,
-    draw: impl FnMut(&egui::Context),
+    draw: impl FnMut(&mut egui::Ui),
 ) -> (Duration, Duration) {
     let start = Instant::now();
-    let out = ctx.run(input(time, events), draw);
+    let mut out = ctx.run_ui(input(time, events), draw);
+    out.textures_delta.clear();
     let repaint = out
         .viewport_output
         .get(&egui::ViewportId::ROOT)
@@ -34,23 +35,6 @@ fn frame(
     (start.elapsed(), repaint)
 }
 
-#[cfg(target_os = "linux")]
-fn process_cpu() -> Option<f64> {
-    static HZ: std::sync::OnceLock<Option<f64>> = std::sync::OnceLock::new();
-    let hz = (*HZ.get_or_init(|| {
-        let output = std::process::Command::new("getconf")
-            .arg("CLK_TCK")
-            .output()
-            .ok()?;
-        String::from_utf8(output.stdout).ok()?.trim().parse().ok()
-    }))?;
-    let stat = std::fs::read_to_string("/proc/self/stat").ok()?;
-    let fields = stat.rsplit_once(')')?.1.split_ascii_whitespace();
-    let mut cpu = fields.skip(11);
-    Some((cpu.next()?.parse::<f64>().ok()? + cpu.next()?.parse::<f64>().ok()?) / hz)
-}
-
-#[cfg(windows)]
 fn process_cpu() -> Option<f64> {
     use windows_sys::Win32::Foundation::FILETIME;
     use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
@@ -63,11 +47,6 @@ fn process_cpu() -> Option<f64> {
         unsafe { GetProcessTimes(GetCurrentProcess(), &mut a, &mut b, &mut kernel, &mut user) };
     let ticks = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
     (ok != 0).then(|| (ticks(kernel) + ticks(user)) as f64 * 1e-7)
-}
-
-#[cfg(not(any(windows, target_os = "linux")))]
-fn process_cpu() -> Option<f64> {
-    None
 }
 
 fn cpu_percent(before: Option<f64>, wall: Instant) -> String {
@@ -83,19 +62,6 @@ fn cpu_percent(before: Option<f64>, wall: Instant) -> String {
 }
 
 fn rss_mb() -> Option<f64> {
-    #[cfg(target_os = "linux")]
-    {
-        return std::fs::read_to_string("/proc/self/status")
-            .ok()?
-            .lines()
-            .find_map(|line| line.strip_prefix("VmRSS:"))?
-            .split_ascii_whitespace()
-            .next()?
-            .parse::<f64>()
-            .ok()
-            .map(|kib| kib / 1024.0);
-    }
-    #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::Foundation::HANDLE;
         use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
@@ -143,10 +109,6 @@ fn rss_mb() -> Option<f64> {
         }
         None
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
-    {
-        None
-    }
 }
 
 fn bench_idle_burn() -> String {
@@ -158,15 +120,16 @@ fn bench_idle_burn() -> String {
             .push(OpenDocument::new(w.notebook, w.assets));
     }
     rig.app.split_ui.right_drawer = RightDrawer::Knowledge;
-    let draw = |app: &mut NoteSysApp, ctx: &egui::Context| {
-        crate::ui::toolbar_view::show_document_tab_bar(ctx, app);
-        crate::ui::toolbar_view::show_primary_toolbar(ctx, app);
-        crate::ui::toolbar_view::show_workspace_right_drawer(ctx, app);
-        crate::ui::canvas::show_workspace_canvas(ctx, app);
-        app.study.flight.show_floating_hud(ctx);
+    let draw = |app: &mut NoteSysApp, ui: &mut egui::Ui| {
+        let ctx = ui.ctx().clone();
+        crate::ui::toolbar_view::show_document_tab_bar(ui, app);
+        crate::ui::toolbar_view::show_primary_toolbar(ui, app);
+        crate::ui::toolbar_view::show_workspace_right_drawer(&ctx, app);
+        crate::ui::canvas::show_workspace_canvas(ui, app);
+        app.study.flight.show_floating_hud(&ctx);
     };
-    let _ = frame(&rig.ctx, 0.2, vec![], |ctx| draw(&mut rig.app, ctx));
-    let (_, mut delay) = frame(&rig.ctx, 1.0, vec![], |ctx| draw(&mut rig.app, ctx));
+    let _ = frame(&rig.ctx, 0.2, vec![], |ui| draw(&mut rig.app, ui));
+    let (_, mut delay) = frame(&rig.ctx, 1.0, vec![], |ui| draw(&mut rig.app, ui));
     let cpu = process_cpu();
     let wall = Instant::now();
     let window = Duration::from_secs(30);
@@ -351,8 +314,8 @@ fn bench_knowledge_5k_blocks() -> String {
         if i == 60 {
             events.push(Event::Text("/".into()));
         }
-        let (elapsed, _) = frame(&rig.ctx, 1.0 + i as f64 / 120.0, events, |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| blocks::show_embedded(ui, &mut rig.app));
+        let (elapsed, _) = frame(&rig.ctx, 1.0 + i as f64 / 120.0, events, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| blocks::show_embedded(ui, &mut rig.app));
         });
         samples.push(elapsed);
     }
@@ -383,8 +346,8 @@ fn bench_knowledge_graph_2k() -> String {
     let mut settled = None;
     for i in 0..240 {
         let now = 1.0 + i as f64 / 60.0;
-        let (elapsed, repaint) = frame(&rig.ctx, now, vec![], |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let (elapsed, repaint) = frame(&rig.ctx, now, vec![], |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 knowledge_standalone::show_standalone_knowledge(ui, &mut rig.app)
             });
         });
@@ -424,16 +387,18 @@ fn bench_motion_components_burst() -> String {
             selected = (selected + 1) % 3;
             kokonut_tab = (kokonut_tab + 1) % 3;
         }
-        let (ms, repaint) = frame(&ctx, now, vec![], |ctx| {
+        let (ms, repaint) = frame(&ctx, now, vec![], |ui| {
+            let ctx = ui.ctx().clone();
+            let ctx = &ctx;
             crate::perf::begin_repaint_frame();
             if i == 28 {
-                motion::trigger_dust_delete(
+                crate::ui::dust::scatter(
                     ctx,
+                    egui::Id::unique("bench-dust"),
                     Rect::from_min_size(egui::pos2(350.0, 150.0), egui::vec2(220.0, 68.0)),
-                    egui::Color32::WHITE,
                 );
             }
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 motion::tab_pill(
                     ui,
                     "bench-spec-motion",
@@ -442,13 +407,13 @@ fn bench_motion_components_burst() -> String {
                 );
                 crate::ui::kokonut::smooth_tab(
                     ui,
-                    egui::Id::new("bench-kokonut-tab"),
+                    egui::Id::unique("bench-kokonut-tab"),
                     &mut kokonut_tab,
                     &["Table", "Board", "Calendar"],
                 );
                 crate::ui::kokonut::dynamic_text(
                     ui,
-                    egui::Id::new("bench-kokonut-dyn"),
+                    egui::Id::unique("bench-kokonut-dyn"),
                     if i < 40 { "128 words" } else { "256 words" },
                     notesys_design_system::kokonut::DynamicTextMode::Morph,
                     12.5,
@@ -457,14 +422,14 @@ fn bench_motion_components_burst() -> String {
                 if i < 61 {
                     crate::ui::kokonut::ai_text_loading(
                         ui,
-                        egui::Id::new("bench-kokonut-ai"),
+                        egui::Id::unique("bench-kokonut-ai"),
                         &["Indexing...", "Analyzing..."],
                         false,
                     );
                 }
                 crate::ui::kokonut::page_flip_book(
                     ui,
-                    egui::Id::new("bench-kokonut-flip"),
+                    egui::Id::unique("bench-kokonut-flip"),
                     &["Cover", "Page 1", "Page 2"],
                     &mut flip_spread,
                 );
@@ -477,11 +442,7 @@ fn bench_motion_components_burst() -> String {
                         dock.min + egui::vec2((i / 4 % 4) as f32 * 43.0, 0.0),
                         egui::vec2(42.0, 34.0),
                     );
-                    motion::DockHover {
-                        rect,
-                        label: if i / 4 % 2 == 0 { "Pen" } else { "Text" },
-                        shortcut: if i / 4 % 2 == 0 { "P" } else { "T" },
-                    }
+                    motion::DockHover { rect }
                 });
                 motion::paint_morph_dock(ui, dock, bg, hi, hovered);
                 flap.paint_flap(
@@ -494,7 +455,7 @@ fn bench_motion_components_burst() -> String {
                     egui::Color32::WHITE,
                 );
             });
-            motion::paint_dust_delete_overlay(ctx);
+            crate::ui::dust::end_frame(ctx);
             motion::show_lecture_voice_bar(ctx, i < 61, (now * 1000.0) as u64, 0.25, None);
             crate::perf::flush_repaint_budget(ctx);
         });
@@ -571,7 +532,7 @@ pub fn run(args: &[String]) -> i32 {
         .unwrap_or(1800)
         .max(1);
     let mut report = String::from(
-        "# NoteTypeSys v0.6 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
+        "# NoteTypeSys v0.6.5 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
     );
     let mut append = |title: &str, result: String| {
         let _ = writeln!(report, "\n## {title}\n\n{result}");

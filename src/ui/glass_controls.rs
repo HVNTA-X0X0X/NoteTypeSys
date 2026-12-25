@@ -1,631 +1,418 @@
-//! Pure Apple iOS 26 / HIG Liquid Glass engine for toggle switches and sliders ONLY.
-//!
-//! Combines the `masterkpg/rust-glass` spring physics (`ThumbFlex`, `rubber_band`, sub-stepped
-//! damped harmonic oscillator) with the 2x2 RGSS-supersampled analytical vector SDF lens algorithm
-//! extracted from `liquid-glass-demo.exe`:
-//! - Pure white edge-to-edge resting capsule with a soft two-layer contact drop shadow (no grey
-//!   outline and no RGB chromatic rings or bar artifacts).
-//! - Smooth lift transition where opaque white dissolves into a clear refractive glass droplet
-//!   that distorts the underlying capsule track and casts continuous directional specular rim light.
+//! Switches and sliders that move like Apple's: the thumb gives under the finger, stretches with its
+//! speed, and is a lens over its track while it is held. After liquid-glass by Bilal Gürşen (MIT).
 
-use std::cell::RefCell;
-
-use egui::{
-    Color32, ColorImage, Painter, Rect, Response, Sense, TextureHandle, TextureOptions, Ui, Vec2,
-    pos2, vec2,
-};
-use notesys_design_system::tokens::GlassControlPalette;
-use rustc_hash::FxHashMap;
+use egui::{Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 
 use super::motion;
-use super::theme::{accent_color, is_dark, token_color};
+use super::theme::{accent_color, is_dark};
 
-/// Velocity-driven area-conserving stretch profile (`masterkpg/rust-glass`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct ThumbFlex {
-    pub at: f32,
-    pub peak: f32,
-}
+pub const PULL_LIMIT: f32 = 12.0;
+pub const RUBBER_RESISTANCE: f32 = 0.55;
+pub const TRACK_SQUEEZE: f32 = 4.0 / 6.0;
+pub const TAP_SLOP: f32 = 6.0;
 
-impl ThumbFlex {
-    pub const THUMB: Self = Self {
-        at: 180.0,
-        peak: 0.14,
-    };
-    pub const BLOB: Self = Self {
-        at: 260.0,
-        peak: 0.22,
-    };
-
-    /// Returns `(scale_x, scale_y)` with `scale_x * scale_y == 1.0` (incompressible droplet).
-    #[inline]
-    pub fn stretch(self, vel_px_per_sec: f32) -> Vec2 {
-        let u = vel_px_per_sec.abs();
-        let strain = self.peak * (u / self.at.max(1.0)).tanh();
-        let sx = (1.0 + strain).clamp(1.0, 1.32);
-        let sy = 1.0 / sx;
-        vec2(sx, sy)
-    }
-}
-
-/// Apple-style asymptotic rubber-band resistance beyond track ends (`limit > 0`).
 #[inline]
-pub fn rubber_band(overshoot: f32, limit: f32) -> f32 {
-    if limit <= 0.0 || overshoot == 0.0 {
+const fn spring_cfg(response: f32, damping_ratio: f32) -> (f32, f32) {
+    (response, damping_ratio)
+}
+
+const THUMB_TRAVEL: (f32, f32) = spring_cfg(0.30, 1.0);
+const WELL_ON: (f32, f32) = spring_cfg(0.68, 1.0);
+const WELL_OFF: (f32, f32) = spring_cfg(0.40, 1.0);
+const SLIDER_FOLLOW: (f32, f32) = spring_cfg(0.40, 1.0);
+const LENS_LIFT: (f32, f32) = spring_cfg(0.22, 0.85);
+
+/// Exact `liquid-glass-main/src/core/rubber-band.ts`:
+/// `sign(d) * (1 - 1 / (|d| * resistance / limit + 1)) * limit`.
+#[inline]
+pub fn rubber_band(distance: f32, limit: f32) -> f32 {
+    rubber_band_with_resistance(distance, limit, RUBBER_RESISTANCE)
+}
+
+#[inline]
+pub fn rubber_band_with_resistance(distance: f32, limit: f32, resistance: f32) -> f32 {
+    if limit.is_nan() || limit <= 0.0 || distance == 0.0 {
         return 0.0;
     }
-    let a = overshoot.abs();
-    let res = (a * 0.55 * limit) / (limit + 0.55 * a);
-    res.copysign(overshoot)
+    let mag = distance.abs();
+    distance.signum() * (1.0 - 1.0 / ((mag * resistance) / limit + 1.0)) * limit
+}
+
+/// Exact `liquid-glass-main/src/motion/deform.ts` soft clamp with `tanh` tail.
+#[inline]
+pub fn soft_limit(x: f32, low: f32, high: f32) -> f32 {
+    let edge = x.clamp(low, high);
+    let tail = (high - low) / 3.0;
+    if tail > 0.0 {
+        edge + tail * ((0.55 * (x - edge)) / tail).tanh()
+    } else {
+        edge
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
-struct SpringState {
-    pos: f32,
+struct SpringChan {
+    val: f32,
     vel: f32,
-    lift: f32,
-    lift_vel: f32,
-    moved: bool,
-    prev_down: bool,
-    start_px: f32,
-    drag_target: f32,
-    last_time: f64,
+    target: f32,
+    active: bool,
 }
 
-impl Default for SpringState {
+impl SpringChan {
+    #[inline]
+    const fn new(val: f32) -> Self {
+        Self {
+            val,
+            vel: 0.0,
+            target: val,
+            active: false,
+        }
+    }
+
+    #[inline]
+    fn set(&mut self, val: f32) {
+        self.val = val;
+        self.vel = 0.0;
+        self.target = val;
+        self.active = false;
+    }
+
+    #[inline]
+    fn step(&mut self, target: f32, dt: f32, (response, damping): (f32, f32)) -> bool {
+        self.target = target;
+        let omega = std::f32::consts::TAU / response.max(0.05);
+        let c = 2.0 * damping * omega;
+        let k = omega * omega;
+        let substeps = ((dt / (1.0 / 240.0)).ceil() as usize).clamp(1, 12);
+        let h = dt / substeps as f32;
+        for _ in 0..substeps {
+            let f = -k * (self.val - target) - c * self.vel;
+            self.vel += f * h;
+            self.val += self.vel * h;
+        }
+        let settled = (self.val - target).abs() < 0.0008 && self.vel.abs() < 0.002;
+        if settled {
+            self.val = target;
+            self.vel = 0.0;
+        }
+        self.active = !settled;
+        self.active
+    }
+}
+
+/// Pure-Rust rewrite of `liquid-glass-main`'s FlexInteraction `createDeform()`.
+#[derive(Clone, Copy, Debug)]
+pub struct DeformState {
+    width: SpringChan,
+    height: SpringChan,
+    drift: SpringChan,
+    last_pos: Option<f32>,
+    velocity: f32,
+    acceleration: f32,
+    sampled: bool,
+    elapsed: f32,
+}
+
+impl Default for DeformState {
     fn default() -> Self {
         Self {
-            pos: 0.0,
-            vel: 0.0,
-            lift: 0.0,
-            lift_vel: 0.0,
-            moved: false,
-            prev_down: false,
-            start_px: 0.0,
-            drag_target: 0.0,
-            last_time: -1.0,
+            width: SpringChan::new(1.0),
+            height: SpringChan::new(1.0),
+            drift: SpringChan::new(0.0),
+            last_pos: None,
+            velocity: 0.0,
+            acceleration: 0.0,
+            sampled: false,
+            elapsed: 0.0,
         }
     }
 }
 
-/// Sub-stepped damped harmonic oscillator matching `Tuning(response, damping_ratio)`.
-fn step_oscillator(
-    val: &mut f32,
-    vel: &mut f32,
-    target: f32,
-    response: f32,
-    damping: f32,
-    dt: f32,
-) -> bool {
-    let dt = dt.clamp(0.0, 0.05);
-    if dt <= 0.0 {
-        return (*val - target).abs() > 0.001 || vel.abs() > 0.001;
-    }
-    let omega = std::f32::consts::TAU / response.max(0.04);
-    let k = omega * omega;
-    let c = 2.0 * damping.clamp(0.25, 2.0) * omega;
-    notesys_design_system::motion::step_stiffness_damping(val, vel, target, k, c, dt, 0.0015, 0.005)
-}
-
-#[inline]
-fn smooth_meniscus_bevel(depth: f32, bevel_height: f32, half_min: f32) -> f32 {
-    let safe_h = bevel_height.min(half_min * 0.44).max(1.0);
-    let u = 1.0 - smoothstep(0.0, safe_h, depth.max(0.0));
-    u.powf(2.2)
-}
-
-fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
-    let t = ((x - edge0) / (edge1 - edge0).max(1e-5)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
-#[inline]
-fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t
-}
-
-#[inline]
-fn lerp_rgb(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
-    [
-        lerp_f32(a[0], b[0], t),
-        lerp_f32(a[1], b[1], t),
-        lerp_f32(a[2], b[2], t),
-    ]
-}
-
-#[inline]
-fn to_rgb_f32(c: Color32) -> [f32; 3] {
-    [
-        c.r() as f32 / 255.0,
-        c.g() as f32 / 255.0,
-        c.b() as f32 / 255.0,
-    ]
-}
-
-/// Capsule SDF matching `sdc(p - center, half, r)` in `liquid-glass-demo.exe`.
-#[inline]
-fn sd_capsule(px: f32, py: f32, cx: f32, cy: f32, hx: f32, hy: f32, r: f32) -> f32 {
-    let qx = px - cx;
-    let qy = py - cy;
-    let arm = (hx - r).max(0.0);
-    let vx = qx - qx.clamp(-arm, arm);
-    let _ = hy;
-    (vx * vx + qy * qy).sqrt() - r
-}
-
-/// 3-zone switch refraction profile extracted verbatim from `liquid-glass-demo.exe::switchDelta`.
-#[inline]
-fn switch_delta(u: f32) -> f32 {
-    if u < 0.28 {
-        0.24
-    } else if u < 0.45 {
-        let t = smoothstep(0.28, 0.45, u);
-        lerp_f32(0.24, 0.168, t)
-    } else {
-        let t = ((u - 0.45) / 0.55).clamp(0.0, 1.0);
-        0.168 * (1.0 - t) * (1.0 - 0.35 * t)
-    }
-}
-
-#[derive(Clone, Copy)]
-enum LensTrackKind {
-    Switch {
-        on_amt: f32,
-        track_rgb: [f32; 3],
-    },
-    Slider {
-        split_x: f32,
-        track_bg: [f32; 3],
-        fill_rgb: [f32; 3],
-        show_ticks: bool,
-        tick_col: [f32; 3],
-    },
-}
-
-#[derive(Clone, Copy)]
-struct LensEvalParams {
-    knob_rect: Rect,
-    track_rect: Rect,
-    panel_bg: [f32; 3],
-    lift: f32,
-    dark: bool,
-    scale: f32,
-    kind: LensTrackKind,
-}
-
-/// Analytical sub-pixel evaluation of an iOS 26 Liquid Glass lens (`liquid-glass-demo.exe::vectorKnobSample`).
-fn vector_knob_sample(px: f32, py: f32, p: &LensEvalParams) -> ([f32; 3], f32) {
-    let ctr = p.knob_rect.center();
-    let hx = p.knob_rect.width() * 0.5;
-    let hy = p.knob_rect.height() * 0.5;
-    let r = hx.min(hy).max(1.0);
-    let qcx = px - ctr.x;
-    let qcy = py - ctr.y;
-    let arm = (hx - r).max(0.0);
-    let vx = qcx - qcx.clamp(-arm, arm);
-    let vlen = (vx * vx + qcy * qcy).sqrt();
-    let ds = vlen - r;
-    let cov_s = (0.5 - ds / p.scale.max(0.5)).clamp(0.0, 1.0);
-    if cov_s <= 0.0 {
-        return ([0.0, 0.0, 0.0], 0.0);
+impl DeformState {
+    pub fn reset(&mut self) {
+        *self = Self::default();
     }
 
-    let (nx, ny) = if vlen > 1e-4 {
-        (vx / vlen, qcy / vlen)
-    } else {
-        (0.0, -1.0)
-    };
-    let depth = (-ds).max(0.0);
-    let u = (depth / r).clamp(0.0, 1.0);
-    let k_lift = p.lift.clamp(0.0, 1.0);
-    let refract = k_lift;
-
-    let tr_cx = p.track_rect.center().x;
-    let tr_cy = p.track_rect.center().y;
-    let tr_hx = p.track_rect.width() * 0.5;
-    let tr_hy = p.track_rect.height() * 0.5;
-    let tr_r = tr_hy;
-
-    let mut c = match p.kind {
-        LensTrackKind::Switch { on_amt, track_rgb } => {
-            let delta = switch_delta(u);
-            // Single refracted coordinate across R/G/B: zero chromatic split fringes.
-            let qtx = px + nx * delta * r * refract;
-            let qty = py + ny * delta * r * refract;
-            let aa = lerp_f32(1.95 * p.scale, 0.70, smoothstep(0.10, 0.34, u)).max(0.6);
-            let cov_t =
-                (0.5 - sd_capsule(qtx, qty, tr_cx, tr_cy, tr_hx, tr_hy, tr_r) / aa).clamp(0.0, 1.0);
-
-            let u_bg = if p.dark {
-                lerp_rgb(p.panel_bg, [1.0, 1.0, 1.0], 0.05)
-            } else {
-                lerp_rgb(p.panel_bg, [0.975, 0.985, 0.978], 0.84)
-            };
-            let cyl = lerp_f32(1.0, 1.03, (0.5 + 0.5 * qcy / r).clamp(0.0, 1.0));
-            let cyl_mix = smoothstep(0.32, 0.50, u);
-            let mult = lerp_f32(1.0, cyl, cyl_mix);
-            let mut t_col = [
-                track_rgb[0] * mult,
-                track_rgb[1] * mult,
-                track_rgb[2] * mult,
-            ];
-            if !p.dark && u < 0.18 {
-                let mint_hi = 0.24 * (1.0 - u / 0.18) * on_amt;
-                t_col = lerp_rgb(t_col, [0.92, 0.99, 0.94], mint_hi);
+    /// Advances the velocity/acceleration deformation channels and returns `true` if still animating.
+    pub fn advance(&mut self, dt: f32, x: f32, w: f32, h: f32) -> bool {
+        if w <= 0.0 || h <= 0.0 {
+            self.reset();
+            return false;
+        }
+        self.elapsed += dt;
+        let drawn = x + self.drift.val * self.width.val;
+        match self.last_pos {
+            None => {
+                self.sampled = false;
+                self.last_pos = Some(drawn);
+                self.velocity = 0.0;
+                self.acceleration = 0.0;
+                self.elapsed = 0.0;
             }
-            lerp_rgb(u_bg, t_col, cov_t)
-        }
-        LensTrackKind::Slider {
-            split_x,
-            track_bg,
-            fill_rgb,
-            show_ticks,
-            tick_col,
-        } => {
-            let bev = smooth_meniscus_bevel(depth, r * 0.42, r);
-            let qx = px - nx * (0.28 * r * bev * refract);
-            let qy = py - ny * (0.28 * r * bev * refract);
-
-            let mut col = if p.dark {
-                let mut dcol = lerp_rgb(p.panel_bg, [1.0, 1.0, 1.0], 0.05);
-                let rim_band = (-((u - 0.10) / 0.08).powi(2)).exp();
-                let bot_refl = (-((u - 0.14) / 0.11).powi(2)).exp() * ny.max(0.0);
-                let boost = (0.07 * rim_band + 0.08 * bot_refl) * k_lift;
-                dcol[0] += boost;
-                dcol[1] += boost;
-                dcol[2] += boost * 1.08;
-                dcol
-            } else {
-                let base = lerp_rgb(p.panel_bg, [0.985, 0.985, 0.992], 0.68);
-                let bot_refl = (-((u - 0.16) / 0.12).powi(2)).exp() * ny.max(0.0);
-                lerp_rgb(base, [1.0, 1.0, 1.0], 0.68 * bot_refl * k_lift)
-            };
-
-            if show_ticks && p.track_rect.width() >= 96.0 {
-                let span = (2.0 * tr_hx - 8.0).max(1.0);
-                let tx_norm =
-                    ((((qx - (tr_cx - span * 0.5)) / span).clamp(0.0, 1.0)) * 4.0).round() / 4.0;
-                let tick_x = tr_cx - span * 0.5 + tx_norm * span;
-                let tick_y = tr_cy + 7.5;
-                let dx = qx - tick_x;
-                let dy = qy - tick_y;
-                let cov_tick = (0.5 - ((dx * dx + dy * dy).sqrt() - 1.35)).clamp(0.0, 1.0);
-                col = lerp_rgb(col, tick_col, cov_tick * if p.dark { 0.30 } else { 0.24 });
+            Some(_) if self.elapsed > 0.05 + 1e-6 => {
+                self.sampled = false;
+                self.last_pos = Some(drawn);
+                self.velocity = 0.0;
+                self.acceleration = 0.0;
+                self.elapsed = 0.0;
             }
-
-            let sd_full = sd_capsule(qx, qy, tr_cx, tr_cy, tr_hx, tr_hy, tr_r);
-            let cov_full = (0.5 - sd_full / p.scale.max(0.5)).clamp(0.0, 1.0);
-            col = lerp_rgb(col, track_bg, cov_full);
-
-            let track_left = tr_cx - tr_hx;
-            let fill_right = split_x.max(track_left + 2.0 * tr_hy).min(tr_cx + tr_hx);
-            let fill_cx = 0.5 * (track_left + fill_right);
-            let fill_hx = 0.5 * (fill_right - track_left);
-            let sd_fill = sd_capsule(qx, qy, fill_cx, tr_cy, fill_hx, tr_hy, tr_r);
-            let cov_fill = (0.5 - sd_fill / p.scale.max(0.5)).clamp(0.0, 1.0);
-            lerp_rgb(col, fill_rgb, cov_fill)
+            Some(prev) if self.elapsed >= (0.4 / 120.0) => {
+                let next = prev + 0.3 * (drawn - prev);
+                let weight = if self.sampled { 0.3 } else { 1.0 };
+                let speed = self.velocity + weight * ((next - prev) / self.elapsed - self.velocity);
+                let change = (speed.abs() - self.velocity.abs()) / self.elapsed;
+                self.acceleration += weight * (change - self.acceleration);
+                self.velocity = speed;
+                self.last_pos = Some(next);
+                self.sampled = true;
+                self.elapsed = 0.0;
+            }
+            _ => {}
         }
-    };
 
-    // Opaque pure-white capsule fades smoothly as lens lifts
-    let opaque = (1.0 - k_lift * 1.45).clamp(0.0, 1.0).powf(1.2);
-    if opaque > 0.001 {
-        c = lerp_rgb(c, [1.0, 1.0, 1.0], opaque);
-    }
-
-    // Continuous directional specular rim light (`liquid-glass-demo.exe`)
-    let rim_w = 1.35 * p.scale.max(1.0);
-    let along = depth / rim_w;
-    if along < 1.0 {
-        let dir_bias = 0.42 + 0.58 * (nx * 0.55 + ny * 0.83).abs();
-        let strength = if p.dark {
-            lerp_f32(0.18, 0.52, k_lift)
+        let t = ((w.min(h) - 37.0) / 33.0).clamp(0.0, 1.0);
+        let movement = 10.0 + 90.0 * t;
+        let low = 0.9 - 0.15 * t;
+        let high = 1.1 + 0.05 * t;
+        let a = if self.acceleration.abs() < 0.001 {
+            0.0
         } else {
-            lerp_f32(0.32, 0.78, k_lift)
+            self.acceleration / (2000.0 + 500.0 * t)
         };
-        let rim = strength * dir_bias * (1.0 - along).powf(1.6);
-        c[0] += (1.0 - c[0]) * rim;
-        c[1] += (1.0 - c[1]) * rim;
-        c[2] += (1.0 - c[2]) * rim;
+        let max_x = high.min(1.0 + movement / w);
+        let min_y = low.max(1.0 - movement / h);
+        let sx_t = soft_limit(1.0 + a * (max_x - 1.0), low.max(1.0 - movement / w), max_x);
+        let sy_t = soft_limit(1.0 + a * (min_y - 1.0), min_y, high.min(1.0 + movement / h));
+        let dir = if self.velocity < -0.001 { -1.0 } else { 1.0 };
+        let dx_t = ((1.0 - sx_t) * w * 0.5) * dir;
+        let cfg = spring_cfg(0.444 + 0.056 * t, 0.56 + 0.34 * t);
+
+        let mut moving = false;
+        moving |= self.width.step(sx_t, dt, cfg);
+        moving |= self.height.step(sy_t, dt, cfg);
+        moving |= self.drift.step(dx_t, dt, cfg);
+        moving
     }
 
-    (
-        [
-            c[0].clamp(0.0, 1.0),
-            c[1].clamp(0.0, 1.0),
-            c[2].clamp(0.0, 1.0),
-        ],
-        cov_s,
-    )
-}
-
-/// Render a 2x2 RGSS supersampled RGBA texture for an active lifted Liquid Glass capsule.
-fn rasterize_glass_lens_image(params: &LensEvalParams, ppp: f32) -> (Rect, ColorImage) {
-    let margin = 2.0_f32;
-    let tex_rect = params.knob_rect.expand(margin);
-    let scale = (ppp * 1.5).clamp(1.5, 3.0);
-    let w = (tex_rect.width() * scale).ceil().clamp(16.0, 192.0) as usize;
-    let h = (tex_rect.height() * scale).ceil().clamp(16.0, 128.0) as usize;
-    let mut eval = *params;
-    eval.scale = scale;
-
-    const RGSS: [(f32, f32); 4] = [
-        (0.125, 0.375),
-        (-0.375, 0.125),
-        (0.375, -0.125),
-        (-0.125, -0.375),
-    ];
-
-    let mut rgba = Vec::with_capacity(w * h * 4);
-    for py_i in 0..h {
-        let ly = tex_rect.top() + (py_i as f32 + 0.5) / scale;
-        for px_i in 0..w {
-            let lx = tex_rect.left() + (px_i as f32 + 0.5) / scale;
-            let mut r_acc = 0.0_f32;
-            let mut g_acc = 0.0_f32;
-            let mut b_acc = 0.0_f32;
-            let mut a_acc = 0.0_f32;
-            for &(ox, oy) in &RGSS {
-                let (rgb, cov) = vector_knob_sample(lx + ox / scale, ly + oy / scale, &eval);
-                r_acc += rgb[0] * cov;
-                g_acc += rgb[1] * cov;
-                b_acc += rgb[2] * cov;
-                a_acc += cov;
-            }
-            let cov = (a_acc * 0.25).clamp(0.0, 1.0);
-            if cov > 1e-4 {
-                let inv = 0.25 / cov;
-                rgba.push(((r_acc * inv).clamp(0.0, 1.0) * 255.0).round() as u8);
-                rgba.push(((g_acc * inv).clamp(0.0, 1.0) * 255.0).round() as u8);
-                rgba.push(((b_acc * inv).clamp(0.0, 1.0) * 255.0).round() as u8);
-                rgba.push((cov * 255.0).round() as u8);
-            } else {
-                rgba.extend_from_slice(&[0, 0, 0, 0]);
-            }
-        }
-    }
-    (tex_rect, ColorImage::from_rgba_unmultiplied([w, h], &rgba))
-}
-
-fn lens_cache_key(id: egui::Id, params: &LensEvalParams, ppp: f32) -> u64 {
-    use std::hash::{Hash, Hasher};
-    let mut h = rustc_hash::FxHasher::default();
-    id.hash(&mut h);
-    (params.knob_rect.width().round() as i32).hash(&mut h);
-    (params.knob_rect.height().round() as i32).hash(&mut h);
-    ((params.knob_rect.center().x - params.track_rect.left()) * 4.0)
-        .round()
-        .to_bits()
-        .hash(&mut h);
-    (params.lift * 48.0).round().to_bits().hash(&mut h);
-    params.dark.hash(&mut h);
-    ((ppp * 100.0).round() as i32).hash(&mut h);
-    match params.kind {
-        LensTrackKind::Switch { on_amt, track_rgb } => {
-            0u8.hash(&mut h);
-            (on_amt * 32.0).round().to_bits().hash(&mut h);
-            for ch in track_rgb {
-                (ch * 255.0).round().to_bits().hash(&mut h);
-            }
-        }
-        LensTrackKind::Slider {
-            split_x,
-            fill_rgb,
-            show_ticks,
-            ..
-        } => {
-            1u8.hash(&mut h);
-            ((split_x - params.track_rect.left()) * 2.0)
-                .round()
-                .to_bits()
-                .hash(&mut h);
-            show_ticks.hash(&mut h);
-            for ch in fill_rgb {
-                (ch * 255.0).round().to_bits().hash(&mut h);
-            }
-        }
-    }
-    h.finish()
-}
-
-thread_local! {
-    static LENS_TEX_CACHE: RefCell<FxHashMap<egui::Id, (u64, TextureHandle)>> =
-        RefCell::new(FxHashMap::default());
-}
-
-/// Release cached Liquid Glass lens textures when minimizing or leaving Workspace.
-pub fn clear_lens_cache() {
-    LENS_TEX_CACHE.with(|cell| {
-        let mut cache = cell.borrow_mut();
-        if !cache.is_empty() {
-            cache.clear();
-            cache.shrink_to_fit();
-        }
-    });
-}
-
-fn paint_lens(painter: &Painter, ctx: &egui::Context, id: egui::Id, params: &LensEvalParams) {
-    let lift = params.lift.clamp(0.0, 1.0);
-    let pal = GlassControlPalette::for_dark(params.dark);
-    let r = (params.knob_rect.height() * 0.5).max(2.0);
-
-    // Soft two-layer Apple contact shadow (`No grey outline`).
-    let shadow_base = token_color(pal.drop_shadow);
-    painter.rect_filled(
-        params
-            .knob_rect
-            .translate(vec2(0.0, 1.0 + lift * 2.2))
-            .expand(0.6 + lift * 1.1),
-        r + 0.6 + lift * 1.1,
-        shadow_base.gamma_multiply(0.50 + 0.45 * lift),
-    );
-
-    if lift <= 0.015 {
-        // Pure white, edge to edge (`liquid-glass-demo.exe`): only soft drop shadow sets it off.
-        painter.rect_filled(params.knob_rect, r, Color32::WHITE);
-        return;
+    #[inline]
+    pub fn sx(&self) -> f32 {
+        self.width.val
     }
 
-    let ppp = ctx.pixels_per_point();
-    let hash = lens_cache_key(id, params, ppp);
+    #[inline]
+    pub fn sy(&self) -> f32 {
+        self.height.val
+    }
 
-    let (tex_rect, tex) = LENS_TEX_CACHE.with(|cell| {
-        let mut cache = cell.borrow_mut();
-        if cache.len() >= 128 && !cache.contains_key(&id) {
-            let mut keys: Vec<_> = cache.keys().copied().take(32).collect();
-            for k in keys.drain(..) {
-                cache.remove(&k);
-            }
-        }
-        let tex_rect = params.knob_rect.expand(2.0_f32);
-        if let Some((prev_h, handle)) = cache.get_mut(&id) {
-            if *prev_h == hash {
-                return (tex_rect, handle.clone());
-            }
-            let (_, img) = rasterize_glass_lens_image(params, ppp);
-            handle.set(img, TextureOptions::LINEAR);
-            *prev_h = hash;
-            return (tex_rect, handle.clone());
-        }
-        let (tr, img) = rasterize_glass_lens_image(params, ppp);
-        let handle = ctx.load_texture(format!("lg_{id:?}"), img, TextureOptions::LINEAR);
-        cache.insert(id, (hash, handle.clone()));
-        (tr, handle)
-    });
-
-    let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-    painter.image(tex.id(), tex_rect, uv, Color32::WHITE);
+    #[inline]
+    pub fn offset(&self) -> f32 {
+        self.drift.val * self.width.val
+    }
 }
 
-/// Interactive iOS 26 / `rust-glass` toggle switch (`52x26` track, tap-hop + drag-to-slide glass lens).
+#[derive(Clone, Copy, Debug)]
+struct ControlState {
+    pos: SpringChan,
+    well: SpringChan,
+    lift: SpringChan,
+    deform: DeformState,
+    last_time: f64,
+    drag_active: bool,
+    drag_moved: bool,
+    drag_start_x: f32,
+    drag_start_pos: f32,
+    overshoot_px: f32,
+}
+
+impl Default for ControlState {
+    fn default() -> Self {
+        Self {
+            pos: SpringChan::new(0.0),
+            well: SpringChan::new(0.0),
+            lift: SpringChan::new(0.0),
+            deform: DeformState::default(),
+            last_time: -1.0,
+            drag_active: false,
+            drag_moved: false,
+            drag_start_x: 0.0,
+            drag_start_pos: 0.0,
+            overshoot_px: 0.0,
+        }
+    }
+}
+
+/// The thumb of a switch or slider: solid at rest, and while it is held a lens over its track.
+fn paint_thumb(painter: &Painter, rect: Rect, lift: f32) {
+    let glassy = super::surfaces::is_glassy();
+    let lift = if glassy { lift.clamp(0.0, 1.0) } else { 0.0 };
+    if lift > 0.01 {
+        // It is whole early, so that the track never shines through half a thumb.
+        let kind = super::surfaces::Kind::Knob;
+        painter.add(super::surfaces::lens(
+            painter,
+            rect,
+            kind,
+            (lift * 3.0).min(1.0),
+        ));
+    }
+    let solid = 1.0 - lift;
+    let shadow = egui::Shadow {
+        offset: [0, 1],
+        blur: 4,
+        spread: 0,
+        color: super::surfaces::SHADOW.gamma_multiply(solid),
+    };
+    let radius = rect.height() * 0.5;
+    painter.add(shadow.as_shape(rect, radius as u8));
+    let edge = Stroke::new(1.0_f32, Color32::from_black_alpha(20).gamma_multiply(solid));
+    painter.rect_filled(rect, radius, Color32::WHITE.gamma_multiply(solid));
+    painter.rect_stroke(rect, radius, edge, StrokeKind::Outside);
+}
+
 pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
     let (rect, mut resp) = ui.allocate_exact_size(vec2(52.0, 26.0), Sense::click_and_drag());
     let ctx = ui.ctx();
-    let id = resp.id;
-    let key = id.with("rg_toggle");
+    let key = resp.id.with("lg_toggle_v65");
     let now = ctx.input(|i| i.time);
-    let mut st: SpringState = ctx.data(|d| d.get_temp(key)).unwrap_or(SpringState {
-        pos: if *on { 1.0 } else { 0.0 },
+    let mut st: ControlState = ctx.data(|d| d.get_temp(key)).unwrap_or(ControlState {
+        pos: SpringChan::new(if *on { 1.0 } else { 0.0 }),
+        well: SpringChan::new(if *on { 1.0 } else { 0.0 }),
         last_time: now,
         ..Default::default()
     });
     if st.last_time < 0.0 {
-        st.pos = if *on { 1.0 } else { 0.0 };
+        st.pos.set(if *on { 1.0 } else { 0.0 });
+        st.well.set(if *on { 1.0 } else { 0.0 });
         st.last_time = now;
     }
     let dt = (now - st.last_time).clamp(0.0, 0.05) as f32;
     st.last_time = now;
 
-    let down = resp.is_pointer_button_down_on();
-    let ptr_x = ctx.input(|i| i.pointer.latest_pos().map(|p| p.x));
-    let span = (rect.width() - 24.0).max(1.0);
-    if down && !st.prev_down {
-        st.moved = false;
-        st.drag_target = if *on { 1.0 } else { 0.0 };
-        st.start_px = ptr_x.unwrap_or(rect.center().x);
-    }
-    if down
-        && let Some(px) = ptr_x
-        && (resp.dragged() || (px - st.start_px).abs() > 3.5)
+    let thumb_w = 30.0_f32;
+    let thumb_h = 22.0_f32;
+    let pad = 2.0_f32;
+    let travel = (rect.width() - thumb_w - pad * 2.0).max(1.0);
+
+    if resp.drag_started()
+        && let Some(p) = resp.interact_pointer_pos()
     {
-        st.moved = true;
-        let raw = (px - (rect.left() + 12.0)) / span;
-        st.drag_target = if raw < 0.0 {
-            rubber_band(raw, 0.14)
-        } else if raw > 1.0 {
-            1.0 + rubber_band(raw - 1.0, 0.14)
-        } else {
-            raw
-        };
+        st.drag_active = true;
+        st.drag_moved = false;
+        st.drag_start_x = p.x;
+        st.drag_start_pos = st.pos.val;
     }
-    let released = !down && st.prev_down;
-    let mut changed = false;
-    if released && st.moved {
-        let next = st.drag_target >= 0.5;
-        if next != *on {
-            *on = next;
-            changed = true;
+    if st.drag_active
+        && resp.dragged()
+        && let Some(p) = resp.interact_pointer_pos()
+    {
+        let dx = p.x - st.drag_start_x;
+        if dx.abs() > TAP_SLOP * 0.5 {
+            st.drag_moved = true;
         }
-        st.moved = false;
-    } else if resp.clicked() && !st.moved {
+        let raw = st.drag_start_pos + dx / travel;
+        let clamped = raw.clamp(0.0, 1.0);
+        let over = (raw - clamped) * travel;
+        st.overshoot_px = rubber_band(over, PULL_LIMIT * 0.55);
+        st.pos.set(clamped);
+    }
+    if resp.drag_stopped() {
+        if st.drag_moved {
+            let next_on = st.pos.val >= 0.5;
+            if *on != next_on {
+                *on = next_on;
+                resp.mark_changed();
+            }
+        }
+        st.drag_active = false;
+        st.overshoot_px = 0.0;
+    }
+    if resp.clicked() && !st.drag_moved {
         *on = !*on;
-        changed = true;
-    }
-    if changed {
         resp.mark_changed();
-        if st.lift < 0.3 {
-            st.lift = 0.31;
-        }
     }
-    st.prev_down = down;
+    if !resp.dragged() {
+        st.drag_moved = false;
+    }
 
-    let dragging = down && st.moved;
-    let end_target = if *on { 1.0 } else { 0.0 };
-    let target = if dragging { st.drag_target } else { end_target };
-    let (resp_pos, damp_pos) = if dragging { (0.14, 0.90) } else { (0.32, 0.80) };
-
-    let reduced = motion::reduced(ctx);
-    let mut animate = false;
-    if reduced {
-        st.pos = end_target;
-        st.vel = 0.0;
-        st.lift = if down { 0.4 } else { 0.0 };
-        st.lift_vel = 0.0;
+    let held = resp.is_pointer_button_down_on() || st.drag_active;
+    let preview_on = if st.drag_active && st.drag_moved {
+        st.pos.val >= 0.5
     } else {
-        animate |= step_oscillator(&mut st.pos, &mut st.vel, target, resp_pos, damp_pos, dt);
-        let lifted = down || (st.pos - end_target).abs() > 0.03;
-        let (l_resp, l_damp) = if lifted { (0.16, 0.82) } else { (0.28, 0.84) };
-        animate |= step_oscillator(
-            &mut st.lift,
-            &mut st.lift_vel,
-            if lifted { 1.0 } else { 0.0 },
-            l_resp,
-            l_damp,
-            dt,
-        );
-    }
-    ctx.data_mut(|d| d.insert_temp(key, st));
-    if animate {
-        ctx.request_repaint();
+        *on
+    };
+    let target_pos = if *on { 1.0 } else { 0.0 };
+    let target_well = if preview_on { 1.0 } else { 0.0 };
+    let target_lift = if held { 1.0 } else { 0.0 };
+
+    let mut animate = false;
+    if motion::reduced(ctx) {
+        st.pos.set(target_pos);
+        st.well.set(target_well);
+        st.lift.set(target_lift * 0.5);
+        st.deform.reset();
+    } else {
+        if !st.drag_active {
+            animate |= st.pos.step(target_pos, dt, THUMB_TRAVEL);
+        }
+        animate |= st
+            .well
+            .step(target_well, dt, if preview_on { WELL_ON } else { WELL_OFF });
+        animate |= st.lift.step(target_lift, dt, LENS_LIFT);
+        let cx_for_deform =
+            rect.left() + pad + thumb_w * 0.5 + st.pos.val * travel + st.overshoot_px;
+        animate |= st.deform.advance(dt, cx_for_deform, thumb_w, thumb_h);
     }
 
     if ui.is_rect_visible(rect) {
         let dark = is_dark();
-        let pal = GlassControlPalette::for_dark(dark);
-        let acc = accent_color();
-        let track_off = token_color(pal.track_off);
-        let on_mix = (if dragging { st.drag_target >= 0.5 } else { *on }) as u8 as f32;
-        let on_t = motion::tween(ctx, id.with("rg_track"), on_mix, 0.14, motion::EASE_OUT);
-        let track_col = track_off.lerp_to_gamma(acc, on_t);
-        ui.painter()
-            .rect_filled(rect, rect.height() * 0.5, track_col);
-
-        let lift = st.lift.clamp(0.0, 1.0);
-        let flex = ThumbFlex::BLOB.stretch(st.vel * span);
-        let base_w = 31.0_f32 + 12.0 * lift;
-        let base_h = 22.0_f32 + 9.0 * lift;
-        let size = vec2(base_w * flex.x, base_h * flex.y);
-        let travel = (rect.width() - 4.0 - 31.0).max(1.0);
-        let cx = rect.left() + 2.0 + 31.0 * 0.5 + travel * st.pos;
-        let knob_rect = Rect::from_center_size(pos2(cx, rect.center().y), size);
-        let params = LensEvalParams {
-            knob_rect,
-            track_rect: rect,
-            panel_bg: to_rgb_f32(ui.visuals().window_fill),
-            lift,
-            dark,
-            scale: ctx.pixels_per_point(),
-            kind: LensTrackKind::Switch {
-                on_amt: on_t,
-                track_rgb: to_rgb_f32(track_col),
-            },
+        let off_bg = if dark {
+            Color32::from_rgb(56, 56, 60)
+        } else {
+            Color32::from_rgb(212, 214, 220)
         };
-        paint_lens(ui.painter(), ctx, id.with("switch_lens"), &params);
+        let on_bg = accent_color();
+        let track_col = off_bg.lerp_to_gamma(on_bg, st.well.val.clamp(0.0, 1.0));
+        let p = ui.painter();
+        p.rect_filled(rect, rect.height() * 0.5, track_col);
+        p.rect_stroke(
+            rect,
+            rect.height() * 0.5,
+            Stroke::new(
+                0.75_f32,
+                if dark {
+                    Color32::from_white_alpha(20)
+                } else {
+                    Color32::from_black_alpha(12)
+                },
+            ),
+            StrokeKind::Inside,
+        );
+
+        let lift_scale = 1.0 + st.lift.val * 0.14;
+        let tw = thumb_w * st.deform.sx() * lift_scale;
+        let th = thumb_h * st.deform.sy() * lift_scale;
+        let cx = rect.left()
+            + pad
+            + thumb_w * 0.5
+            + st.pos.val.clamp(0.0, 1.0) * travel
+            + st.overshoot_px
+            + st.deform.offset() * 0.35;
+        let thumb_rect = Rect::from_center_size(pos2(cx, rect.center().y), vec2(tw, th));
+        paint_thumb(p, thumb_rect, st.lift.val);
+    }
+
+    if resp.hovered() {
+        ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    ctx.data_mut(|d| d.insert_temp(key, st));
+    if animate {
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
     resp
 }
 
-/// Interactive iOS 26 / `rust-glass` slider track, ticks, and refractive capsule thumb inside `rect`.
+/// Interactive pure-Rust Liquid Glass slider track (with `trackSqueeze`), optional tick marks,
+/// and refractive crystal capsule lens inside `rect`.
 pub fn liquid_slider_core(
     ui: &Ui,
     rect: Rect,
@@ -636,99 +423,91 @@ pub fn liquid_slider_core(
     dark: bool,
 ) {
     let ctx = ui.ctx();
-    let id = resp.id;
-    let key = id.with("rg_slider");
+    let key = resp.id.with("lg_slider_v65");
     let now = ctx.input(|i| i.time);
-    let mut st: SpringState = ctx.data(|d| d.get_temp(key)).unwrap_or(SpringState {
-        pos: target_norm.clamp(0.0, 1.0),
+    let clamped_target = target_norm.clamp(0.0, 1.0);
+    let mut st: ControlState = ctx.data(|d| d.get_temp(key)).unwrap_or(ControlState {
+        pos: SpringChan::new(clamped_target),
         last_time: now,
         ..Default::default()
     });
     if st.last_time < 0.0 {
-        st.pos = target_norm.clamp(0.0, 1.0);
+        st.pos.set(clamped_target);
         st.last_time = now;
     }
     let dt = (now - st.last_time).clamp(0.0, 0.05) as f32;
     st.last_time = now;
 
     let held = resp.is_pointer_button_down_on() || resp.dragged();
-    let reduced = motion::reduced(ctx);
     let mut animate = false;
-    if reduced {
-        st.pos = target_norm.clamp(0.0, 1.0);
-        st.vel = 0.0;
-        st.lift = if held { 0.45 } else { 0.0 };
-        st.lift_vel = 0.0;
+    let thumb_w = 24.0_f32;
+    let thumb_h = 16.0_f32;
+    let x0 = rect.left() + thumb_w * 0.5;
+    let x1 = (rect.right() - thumb_w * 0.5).max(x0 + 1.0);
+    let span = x1 - x0;
+
+    if motion::reduced(ctx) {
+        st.pos.set(clamped_target);
+        st.lift.set(if held { 0.45 } else { 0.0 });
+        st.deform.reset();
     } else {
-        let (p_resp, p_damp) = if held { (0.12, 0.92) } else { (0.28, 0.84) };
-        animate |= step_oscillator(
-            &mut st.pos,
-            &mut st.vel,
-            target_norm.clamp(0.0, 1.0),
-            p_resp,
-            p_damp,
-            dt,
-        );
-        let lifted = held || (st.pos - target_norm).abs() > 0.015;
-        let (l_resp, l_damp) = if lifted { (0.15, 0.84) } else { (0.26, 0.86) };
-        animate |= step_oscillator(
-            &mut st.lift,
-            &mut st.lift_vel,
-            if lifted { 1.0 } else { 0.0 },
-            l_resp,
-            l_damp,
-            dt,
-        );
+        let p_cfg = if held { (0.14, 0.92) } else { SLIDER_FOLLOW };
+        animate |= st.pos.step(clamped_target, dt, p_cfg);
+        animate |= st.lift.step(if held { 1.0 } else { 0.0 }, dt, LENS_LIFT);
+        let tx_now = x0 + st.pos.val.clamp(0.0, 1.0) * span;
+        animate |= st.deform.advance(dt, tx_now, thumb_w, thumb_h);
     }
+
+    if ui.is_rect_visible(rect) {
+        let p = ui.painter();
+        let l = st.lift.val.clamp(0.0, 1.0);
+        // Exact liquid-glass-main track squeeze while lens is lifted (6px -> 4px).
+        let track_h = 6.0_f32 * (1.0 - l * (1.0 - TRACK_SQUEEZE));
+        let cy = rect.center().y;
+        let t = st.pos.val.clamp(0.0, 1.0);
+        let tx = x0 + t * span;
+
+        let rail_bg = if dark {
+            Color32::from_white_alpha(28)
+        } else {
+            Color32::from_black_alpha(24)
+        };
+        let rail = Rect::from_min_max(pos2(x0, cy - track_h * 0.5), pos2(x1, cy + track_h * 0.5));
+        p.rect_filled(rail, track_h * 0.5, rail_bg);
+
+        let fill = Rect::from_min_max(
+            pos2(x0, cy - track_h * 0.5),
+            pos2(tx.max(x0 + track_h), cy + track_h * 0.5),
+        );
+        p.rect_filled(fill, track_h * 0.5, accent);
+
+        if show_ticks {
+            let tick_col = if dark {
+                Color32::from_white_alpha(52)
+            } else {
+                Color32::from_black_alpha(38)
+            };
+            for i in 1..4 {
+                let tick_x = x0 + span * (i as f32 / 4.0);
+                p.circle_filled(pos2(tick_x, cy), 1.3, tick_col);
+            }
+        }
+
+        let lift_scale = 1.0 + l * 0.22;
+        let thumb_rect = Rect::from_center_size(
+            pos2(tx + st.deform.offset() * 0.35, cy),
+            vec2(
+                thumb_w * st.deform.sx() * lift_scale,
+                thumb_h * st.deform.sy() * lift_scale,
+            ),
+        );
+        paint_thumb(p, thumb_rect, l);
+    }
+
     ctx.data_mut(|d| d.insert_temp(key, st));
     if animate {
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
-
-    let pal = GlassControlPalette::for_dark(dark);
-    let track_bg_c = token_color(pal.track_slider);
-    let tick_col_c = token_color(pal.tick_mark);
-    let line = Rect::from_min_size(
-        pos2(rect.left() + 4.0, rect.center().y - 3.0),
-        vec2((rect.width() - 8.0).max(12.0), 6.0),
-    );
-    ui.painter().rect_filled(line, 3.0, track_bg_c);
-
-    let span = (rect.width() - 28.0).max(1.0);
-    let cx = rect.left() + 14.0 + span * st.pos.clamp(0.0, 1.0);
-    let fill_r = cx.max(line.left() + 6.0).min(line.right());
-    let fill_rect = Rect::from_min_max(line.left_top(), pos2(fill_r, line.bottom()));
-    ui.painter().rect_filled(fill_rect, 3.0, accent);
-
-    if show_ticks && line.width() >= 96.0 {
-        let tick_span = (line.width() - 8.0).max(1.0);
-        for i in 0..5 {
-            let tx = line.left() + 4.0 + tick_span * (i as f32 / 4.0);
-            ui.painter()
-                .circle_filled(pos2(tx, line.center().y + 7.5), 1.35, tick_col_c);
-        }
-    }
-
-    let lift = st.lift.clamp(0.0, 1.0);
-    let flex = ThumbFlex::THUMB.stretch(st.vel * span);
-    let size = vec2((26.0 + 14.0 * lift) * flex.x, (18.0 + 10.0 * lift) * flex.y);
-    let knob_rect = Rect::from_center_size(pos2(cx, rect.center().y), size);
-    let params = LensEvalParams {
-        knob_rect,
-        track_rect: line,
-        panel_bg: to_rgb_f32(ui.visuals().window_fill),
-        lift,
-        dark,
-        scale: ctx.pixels_per_point(),
-        kind: LensTrackKind::Slider {
-            split_x: cx,
-            track_bg: to_rgb_f32(track_bg_c),
-            fill_rgb: to_rgb_f32(accent),
-            show_ticks,
-            tick_col: to_rgb_f32(tick_col_c),
-        },
-    };
-    paint_lens(ui.painter(), ctx, id.with("slider_lens"), &params);
 }
 
 #[cfg(test)]
@@ -736,77 +515,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn rubber_band_is_monotonic_and_bounded() {
-        let lim = 24.0;
-        assert_eq!(rubber_band(0.0, lim), 0.0);
-        let a = rubber_band(10.0, lim);
-        let b = rubber_band(80.0, lim);
-        assert!(a > 0.0 && a < b && b < lim);
-        assert!((rubber_band(-20.0, lim) + rubber_band(20.0, lim)).abs() < 1e-5);
-    }
+    fn liquid_glass_physics_and_controls_work() {
+        // Exact hyperbolic rubber_band saturation
+        let rb = rubber_band(10.0, PULL_LIMIT);
+        assert!(rb > 0.0 && rb < PULL_LIMIT);
+        assert!((rubber_band(-10.0, PULL_LIMIT) + rb).abs() < 1e-5);
+        assert_eq!(rubber_band(0.0, PULL_LIMIT), 0.0);
 
-    #[test]
-    fn thumb_flex_conserves_area() {
-        for v in [0.0_f32, 60.0, 180.0, 600.0] {
-            let s = ThumbFlex::BLOB.stretch(v);
-            assert!(
-                (s.x * s.y - 1.0).abs() < 1e-4,
-                "area drift for v={v}: {s:?}"
-            );
-            assert!(s.x >= 1.0 && s.x <= 1.32);
+        // Exact soft_limit tanh tail
+        assert!((soft_limit(1.0, 0.9, 1.1) - 1.0).abs() < 1e-6);
+        assert!(soft_limit(1.5, 0.9, 1.1) > 1.1);
+        assert!(soft_limit(0.4, 0.9, 1.1) < 0.9);
+
+        // DeformState advances smoothly without NaN/Inf
+        let mut d = DeformState::default();
+        for i in 0..10 {
+            let _ = d.advance(1.0 / 120.0, i as f32 * 8.0, 30.0, 22.0);
         }
-    }
+        assert!(d.sx().is_finite() && d.sy().is_finite() && d.offset().is_finite());
 
-    #[test]
-    fn glass_controls_render_cleanly_on_dark_and_light() {
+        // Zero-alloc switch render smoke check
         let ctx = egui::Context::default();
         let mut on = true;
-        let _ = ctx.run(Default::default(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
+        let mut out = ctx.run_ui(Default::default(), |root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
                 liquid_switch(ui, &mut on);
             });
         });
-    }
-
-    #[test]
-    fn stress_liquid_glass_pixels_zero_chromatic_fringes() {
-        let knob = Rect::from_center_size(pos2(40.0, 20.0), vec2(43.0, 31.0));
-        let track = Rect::from_center_size(pos2(40.0, 20.0), vec2(52.0, 26.0));
-        // Neutral grey track inside clear switch lens: since there is NO RGB chromatic split,
-        // R, G, and B must stay equal across the entire lens (zero cyan/purple fringes).
-        let base_params = LensEvalParams {
-            knob_rect: knob,
-            track_rect: track,
-            panel_bg: [0.12, 0.12, 0.12],
-            lift: 0.0,
-            dark: true,
-            scale: 2.0,
-            kind: LensTrackKind::Switch {
-                on_amt: 0.0,
-                track_rgb: [0.35, 0.35, 0.35],
-            },
-        };
-        let (rest_rgb, cov) = vector_knob_sample(40.0, 20.0, &base_params);
-        assert!(cov > 0.99);
-        assert!(
-            rest_rgb.iter().all(|&c| (c - 1.0).abs() < 1e-3),
-            "rest must be pure white: {rest_rgb:?}"
-        );
-
-        let lifted = LensEvalParams {
-            lift: 1.0,
-            ..base_params
-        };
-        let (_, img) = rasterize_glass_lens_image(&lifted, 2.0);
-        for px in img.as_raw().as_chunks::<4>().0 {
-            if px[3] > 20 {
-                let drg = (px[0] as i32 - px[1] as i32).abs();
-                let dgb = (px[1] as i32 - px[2] as i32).abs();
-                assert!(
-                    drg <= 8 && dgb <= 8,
-                    "unexpected chromatic fringe pixel: {px:?}"
-                );
-            }
-        }
+        out.textures_delta.clear();
+        assert!(on);
     }
 }

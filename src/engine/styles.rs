@@ -285,21 +285,6 @@ pub fn is_separator_row(cells: &[String]) -> bool {
         })
 }
 
-/// A table of `rows` x `cols` as aligned text lines: a header, its separator and empty rows.
-pub fn new_table_text(rows: usize, cols: usize) -> String {
-    let (rows, cols) = (rows.clamp(1, 50), cols.clamp(1, 12));
-    let cell = |s: &str| format!(" {s:<10} ");
-    let line = |f: &dyn Fn(usize) -> String| {
-        format!("|{}|", (0..cols).map(f).collect::<Vec<_>>().join("|"))
-    };
-    let mut out = vec![line(&|c| cell(&format!("Column {}", c + 1)))];
-    out.push(line(&|_| format!(" {} ", "-".repeat(10))));
-    for _ in 1..rows {
-        out.push(line(&|_| cell("")));
-    }
-    out.join("\n")
-}
-
 // ---- footnotes ---------------------------------------------------------------------------------
 
 /// A footnote definition: the paragraph `[^id]: text`.
@@ -333,7 +318,7 @@ pub fn footnote_defs(text: &str) -> Vec<FootnoteDef> {
 
 /// The lowest number not yet used by a numeric footnote id.
 pub fn next_footnote_number(text: &str) -> u32 {
-    let used: std::collections::HashSet<u32> = footnote_defs(text)
+    let used: rustc_hash::FxHashSet<u32> = footnote_defs(text)
         .iter()
         .filter_map(|d| d.id.parse().ok())
         .collect();
@@ -573,29 +558,6 @@ mod tests {
     }
 
     #[test]
-    fn a_new_table_has_a_header_a_separator_and_the_requested_rows() {
-        let t = new_table_text(4, 3);
-        let lines: Vec<&str> = t.lines().collect();
-        assert_eq!(lines.len(), 5, "header, separator, 3 body rows");
-        assert_eq!(parse_table_row(lines[0]).len(), 3);
-        assert!(is_separator_row(&parse_table_row(lines[1])));
-        assert!(
-            lines
-                .iter()
-                .all(|l| l.chars().count() == lines[0].chars().count()),
-            "columns line up in monospace"
-        );
-        assert_eq!(
-            new_table_text(0, 99)
-                .lines()
-                .next()
-                .map(|l| parse_table_row(l).len()),
-            Some(12),
-            "sizes are clamped"
-        );
-    }
-
-    #[test]
     fn footnote_definitions_are_found_and_numbered() {
         let t = "Body[^1] and more[^note].\n[^1]: First note.\nplain\n[^note]: Named note  ";
         let d = footnote_defs(t);
@@ -621,4 +583,18 @@ mod tests {
         assert_eq!(reading_time_label(0.8), "1 min read");
         assert_eq!(reading_time_label(4.4), "4 min read");
     }
+}
+
+/// Whether `c` is a CJK ideograph or kana character where lines may break between adjacent glyphs (UAX #14 ID).
+#[inline]
+pub fn is_cjk_ideograph(c: char) -> bool {
+    matches!(
+        c,
+        '\u{2E80}'..='\u{2FDF}'
+            | '\u{3040}'..='\u{30FF}'
+            | '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{FF00}'..='\u{FFEF}'
+    )
 }

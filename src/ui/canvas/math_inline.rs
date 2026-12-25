@@ -94,9 +94,10 @@ fn remove_result(page: &mut Page, id: Uuid) {
     let Some(i) = page.math_results.iter().position(|r| r.id == id) else {
         return;
     };
-    let r = page.math_results.remove(i);
-    let gone: HashSet<Uuid> = r.result_ids.into_iter().collect();
-    page.strokes.retain(|s| !gone.contains(&s.id));
+    let r = page.math_results.swap_remove(i);
+    let mut gone: smallvec::SmallVec<[Uuid; 8]> = r.result_ids.into_iter().collect();
+    gone.sort_unstable();
+    page.strokes.retain(|s| gone.binary_search(&s.id).is_err());
     if let Some(tb) = r.text_box {
         page.text_boxes.retain(|t| t.id != tb);
     }
@@ -147,7 +148,7 @@ fn queue_solve_line(app: &NoteSysApp, doc_i: usize, page_id: Uuid, last: Uuid) {
 }
 
 /// Apply completed background math results if the page's ink revision has not changed.
-fn poll_worker(ctx: &egui::Context, app: &mut NoteSysApp) {
+fn poll_worker(_ctx: &egui::Context, app: &mut NoteSysApp) {
     let mut ready = Vec::new();
     with_worker(|w| {
         while let Ok(res) = w.rx.try_recv() {
@@ -244,7 +245,7 @@ fn poll_worker(ctx: &egui::Context, app: &mut NoteSysApp) {
         doc.invalidate_quadtree(pi);
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }
 
@@ -360,7 +361,7 @@ pub(super) fn show_math_inline(
                 chip_pos = Some((r.id, c));
             }
             let hit = Rect::from_center_size(c, Vec2::splat(24.0));
-            let id = egui::Id::new(("math_chip", r.id));
+            let id = egui::Id::unique(("math_chip", r.id));
             let (hovered, clicked) = egui::Area::new(id)
                 .fixed_pos(hit.min)
                 .order(egui::Order::Foreground)
@@ -371,7 +372,7 @@ pub(super) fn show_math_inline(
                 .inner;
             let painter = ctx.layer_painter(egui::LayerId::new(
                 egui::Order::Foreground,
-                egui::Id::new("math_chip_paint"),
+                egui::Id::unique("math_chip_paint"),
             ));
             let on = open_card == Some(r.id);
             painter.circle_filled(c, 10.0, if on { accent_color() } else { card_fill() });
@@ -411,8 +412,8 @@ pub(super) fn show_math_inline(
     };
     let mut close = false;
     let mut remove = false;
-    let screen = ctx.screen_rect().shrink(8.0);
-    let area = egui::Area::new(egui::Id::new("math_teach_card"))
+    let screen = ctx.content_rect().shrink(8.0);
+    let area = egui::Area::new(egui::Id::unique("math_teach_card"))
         .order(egui::Order::Tooltip)
         .fixed_pos(Pos2::new(anchor.x - 12.0, anchor.y + 20.0))
         .constrain_to(screen)
@@ -475,7 +476,7 @@ pub(super) fn show_math_inline(
     crate::ui::motion::pop_layer(
         ctx,
         area.response.layer_id,
-        egui::Id::new(("math_teach_pop", rid)),
+        egui::Id::unique(("math_teach_pop", rid)),
         anchor,
         0.95,
     );

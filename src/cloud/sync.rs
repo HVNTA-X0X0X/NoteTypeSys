@@ -308,6 +308,7 @@ fn sync_once(
         };
         let bytes = provider.download(&r)?;
         write_atomic(local_path, &bytes)?;
+        let r = in_form(provider, name, &bytes, r)?;
         store.commit(pid, notebook, &r, &bytes)?;
         return done(Action::Downloaded, vec![], true);
     };
@@ -332,6 +333,7 @@ fn sync_once(
         // First contact with a cloud copy that already exists.
         let rbytes = provider.download(&remote)?;
         if rbytes == local {
+            let remote = in_form(provider, name, &local, remote)?;
             store.commit(pid, notebook, &remote, &local)?;
             return done(Action::Nothing, vec![], false);
         }
@@ -343,8 +345,8 @@ fn sync_once(
     let local_changed = rec.base_hash != local_hash;
     let remote_changed = rec.base_rev != remote.rev;
     match (local_changed, remote_changed) {
-        (false, false) => done(Action::Nothing, vec![], false),
-        (true, false) => {
+        (false, false) if !provider.wants_again(&remote) => done(Action::Nothing, vec![], false),
+        (_, false) => {
             let up = provider.upload(name, &local, Some(&remote))?;
             store.commit(pid, notebook, &up, &local)?;
             done(Action::Uploaded, vec![], false)
@@ -353,6 +355,7 @@ fn sync_once(
             let bytes = provider.download(&remote)?;
             backup_local(store, notebook, &local);
             write_atomic(local_path, &bytes)?;
+            let remote = in_form(provider, name, &bytes, remote)?;
             store.commit(pid, notebook, &remote, &bytes)?;
             done(Action::Downloaded, vec![], true)
         }
@@ -371,6 +374,20 @@ fn sync_once(
                 base.as_deref(),
             )
         }
+    }
+}
+
+/// Upload a copy again that has the right content but should be encrypted, or no longer.
+fn in_form(
+    provider: &dyn CloudProvider,
+    name: &str,
+    bytes: &[u8],
+    remote: RemoteFile,
+) -> Result<RemoteFile> {
+    if provider.wants_again(&remote) {
+        provider.upload(name, bytes, Some(&remote))
+    } else {
+        Ok(remote)
     }
 }
 

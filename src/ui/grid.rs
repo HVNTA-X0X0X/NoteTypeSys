@@ -4,37 +4,10 @@
 //! The regression test at the bottom scans the UI sources and fails if an off-grid margin or
 //! radius is reintroduced, so the grid stays enforced rather than aspirational.
 
-/// Base unit.
-pub const U: f32 = 4.0;
-
 /// Height and width of every icon button and compact control.
 pub const CONTROL: f32 = 32.0;
 /// Compact control for dense rows (thumbnail lists, inline fields).
 pub const COMPACT: f32 = 24.0;
-/// Padding between a floating pill's edge and its controls.
-pub const PILL_PAD: f32 = 8.0;
-/// A circular button of `CONTROL` px has this radius.
-pub const CONTROL_RADIUS: f32 = CONTROL / 2.0;
-
-/// Snap a length to the 4 px grid.
-pub fn snap(v: f32) -> f32 {
-    (v / U).round() * U
-}
-
-pub fn on_grid(v: f32) -> bool {
-    (v / U - (v / U).round()).abs() < 1e-4
-}
-
-/// Radius of a container that wraps a child with radius `inner` and `pad` px of padding, so the
-/// two curves stay concentric.
-pub fn outer_radius(inner: f32, pad: f32) -> f32 {
-    inner + pad
-}
-
-/// Radius for a child inside a container of radius `outer` with `pad` px of padding.
-pub fn inner_radius(outer: f32, pad: f32) -> f32 {
-    (outer - pad).max(0.0)
-}
 
 /// Concentric nested corner radius accounting for padding AND outer edge/border thickness:
 /// `inner = (outer - pad - edge).max(0.0)`.
@@ -42,15 +15,13 @@ pub fn nested_radius(outer: f32, pad: f32, edge: f32) -> f32 {
     (outer - pad - edge).max(0.0)
 }
 
-/// Outer corner radius computed from an inner element's radius, padding, and edge thickness:
-/// `outer = inner + pad + edge`.
-pub fn outer_nested_radius(inner: f32, pad: f32, edge: f32) -> f32 {
-    (inner + pad + edge).max(0.0)
-}
+#[cfg(test)]
+/// Base unit.
+pub const U: f32 = 4.0;
 
-/// Shared corner radius when a tab/folder curve and container edge share space with zero outer edge.
-pub fn shared_corner_radius(indent: f32, max_r: f32) -> f32 {
-    (indent * 0.5).clamp(0.0, max_r)
+#[cfg(test)]
+pub fn on_grid(v: f32) -> bool {
+    (v / U - (v / U).round()).abs() < 1e-4
 }
 
 #[cfg(test)]
@@ -59,16 +30,8 @@ mod tests {
 
     #[test]
     fn snapping_and_nesting() {
-        assert_eq!(snap(10.0), 12.0);
-        assert_eq!(snap(5.0), 4.0);
         assert!(on_grid(24.0) && !on_grid(10.0));
-        // A 32 px circular button in an 8 px pad needs a 24 px capsule.
-        assert_eq!(outer_radius(CONTROL_RADIUS, PILL_PAD), 24.0);
-        assert_eq!(inner_radius(24.0, PILL_PAD), CONTROL_RADIUS);
         assert_eq!(nested_radius(20.0, 5.0, 4.0), 11.0);
-        assert_eq!(outer_nested_radius(11.0, 5.0, 4.0), 20.0);
-        assert_eq!(shared_corner_radius(32.0, 16.0), 16.0);
-        assert_eq!(shared_corner_radius(14.0, 16.0), 7.0);
     }
 
     /// Every `Margin::same/symmetric` and `CornerRadius::same` literal in the UI must be on the

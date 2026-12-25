@@ -5,6 +5,7 @@
 //! * [`vault`]: encrypted credential store (DPAPI on Windows, an on-disk key elsewhere).
 //! * [`oauth`]: PKCE OAuth 2.0 with a loopback redirect, token exchange and refresh.
 //! * [`provider`]: Google Drive, OneDrive, WebDAV (email + password) and a plain folder (iCloud Drive).
+//! * [`sealed`]: end-to-end encryption around any of them.
 //! * [`merge`]: three-way merge of two edited copies of a notebook.
 //! * [`sync`]: decides what to do with a notebook (upload, download, merge) and does it.
 //! * [`trash`]: 30-day recovery for deleted notebooks.
@@ -19,6 +20,7 @@ pub mod manager;
 pub mod merge;
 pub mod oauth;
 pub mod provider;
+pub mod sealed;
 pub mod services;
 pub mod sync;
 pub mod tasks_seal;
@@ -87,26 +89,7 @@ pub fn b64url(data: &[u8]) -> String {
 
 /// Standard base64 with padding (HTTP Basic authentication).
 pub fn b64(data: &[u8]) -> String {
-    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16
-            | (*c.get(1).unwrap_or(&0) as u32) << 8
-            | *c.get(2).unwrap_or(&0) as u32;
-        out.push(T[(n >> 18) as usize & 63] as char);
-        out.push(T[(n >> 12) as usize & 63] as char);
-        out.push(if c.len() > 1 {
-            T[(n >> 6) as usize & 63] as char
-        } else {
-            '='
-        });
-        out.push(if c.len() > 2 {
-            T[n as usize & 63] as char
-        } else {
-            '='
-        });
-    }
-    out
+    crate::engine::base64::encode(data)
 }
 
 /// Percent-encode everything except unreserved characters (RFC 3986).
@@ -161,7 +144,20 @@ pub fn url_decode(s: &str) -> String {
 /// Random bytes from the operating system.
 pub fn random_bytes<const N: usize>() -> [u8; N] {
     let mut b = [0u8; N];
-    getrandom::getrandom(&mut b).expect("operating system random source");
+    if getrandom::getrandom(&mut b).is_err() {
+        // Fallback entropy mixer if OS CSPRNG temporarily fails (never panics UI thread).
+        let mut s = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0x9E37_79B9_7F4A_7C15)
+            ^ (std::process::id() as u64).rotate_left(17);
+        for slot in &mut b {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            *slot = (s >> 24) as u8;
+        }
+    }
     b
 }
 

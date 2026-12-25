@@ -1,678 +1,1258 @@
-use egui::{Color32, CornerRadius, Frame, Margin, RichText, ScrollArea, Stroke, Ui, Vec2};
+//! The Study screen: what is due today from all sets, the sets themselves, the review and the quiz.
 
+use crate::ui::surfaces::OrGlass as _;
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use chrono::{DateTime, Local, Utc};
+use egui::{
+    Align, Align2, Color32, CornerRadius, FontId, Key, Layout, Pos2, Rect, RichText, Sense, Ui,
+    Vec2,
+};
+use uuid::Uuid;
+
+use super::icons::IconKind;
+use super::state::{AppScreen, LibrarySection, NoteSysApp};
+use super::theme::*;
+use super::widgets::{
+    self, action_button, cmd_row, group, menu_divider, progress_ring, row, section_label,
+    status_pill,
+};
+use crate::engine::anki_fsrs::{self, FsrsRating, review_card_fsrs_v5};
+use crate::engine::knowledge_standalone::{HomeFeed, KnowledgeSection};
+use crate::engine::page_cards;
 use crate::model::library::{Flashcard, FlashcardDeck};
 
-use super::state::NoteSysApp;
-use super::theme::*;
+/// How well a card should still be known when it comes back.
+const RETENTION: f64 = 0.9;
+/// New cards in one session, so that a large set does not bury the reviews.
+const NEW_A_DAY: usize = 20;
 
-/// Full Spaced-Repetition Flashcards & Exam Prep Dashboard inside the Library.
-pub fn show_study_decks_view(ui: &mut Ui, app: &mut NoteSysApp) {
-    let stats = &app.library.exam_stats;
-    let accuracy = if stats.total_reviewed > 0 {
-        (stats.total_correct as f32 / stats.total_reviewed as f32) * 100.0
-    } else {
-        0.0
-    };
-    let reviewed = stats.total_reviewed as f32;
-    let streak = stats.streak_days as f32;
-    let flight_mins = app.study.flight.total_minutes as f32;
+/// The cards of a review, as set and card.
+#[derive(Clone, Debug, Default)]
+pub struct Review {
+    queue: VecDeque<(Uuid, Uuid)>,
+    total: usize,
+    done: usize,
+    right: usize,
+    /// The set it was started from, or all of them.
+    from: Option<Uuid>,
+    open: bool,
+    before: Option<(Uuid, Box<Flashcard>, bool)>,
+}
 
-    ui.horizontal(|ui| {
-        ui.label(
-            RichText::new("Study Sets & Exam Prep")
-                .font(super::nsm::role_font(
-                    notesys_design_system::nsm::TypeRole::Title,
-                ))
-                .color(text_primary()),
-        );
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let deck_count = app.library.flashcard_decks.len();
-            let deck_label = if deck_count == 1 {
-                "1 deck".to_owned()
+fn is_new(c: &Flashcard) -> bool {
+    c.last_reviewed_at.is_none() && c.interval_days <= 0.0
+}
+
+/// Cards to review now: the ones that wait longest first, then up to `NEW_A_DAY` new ones.
+fn due(decks: &[FlashcardDeck], only: Option<Uuid>, now: DateTime<Utc>) -> Vec<(Uuid, Uuid)> {
+    let mut old: Vec<(DateTime<Utc>, (Uuid, Uuid))> = Vec::new();
+    let mut new = Vec::new();
+    // New cards of today count towards the limit.
+    let today = now.with_timezone(&Local).date_naive();
+    let mut started = 0;
+    for d in decks {
+        for c in &d.cards {
+            let first_today = c.repetitions <= 1
+                && c.last_reviewed_at
+                    .is_some_and(|t| t.with_timezone(&Local).date_naive() == today);
+            started += usize::from(first_today);
+            if c.suspended || c.next_review > now || only.is_some_and(|o| o != d.id) {
+                continue;
+            }
+            if is_new(c) {
+                new.push((d.id, c.id));
             } else {
-                format!("{deck_count} decks")
-            };
-            ui.label(
-                RichText::new(deck_label)
-                    .size(12.0)
-                    .family(mono_family())
-                    .color(text_muted()),
-            );
-        });
-    });
-
-    ui.add_space(12.0);
-    // BoardUI + Nexus UI rolling KPI stat card row with Magic UI BlurFade entrance
-    super::magic_ui::blur_fade(ui, egui::Id::new("study_kpi_blur_fade"), 0.0, 10.0, |ui| {
-        ui.columns(4, |cols| {
-            super::nsm::stat_card(
-                &mut cols[0],
-                egui::Id::new("study_kpi_reviewed"),
-                "Cards Reviewed",
-                reviewed,
-                "",
-                None,
-                None,
-            );
-            super::nsm::stat_card(
-                &mut cols[1],
-                egui::Id::new("study_kpi_accuracy"),
-                "Recall Accuracy",
-                accuracy,
-                "%",
-                None,
-                Some((accuracy / 100.0).clamp(0.0, 1.0)),
-            );
-            super::nsm::stat_card(
-                &mut cols[2],
-                egui::Id::new("study_kpi_streak"),
-                "Study Streak",
-                streak,
-                "d",
-                None,
-                None,
-            );
-            super::nsm::stat_card(
-                &mut cols[3],
-                egui::Id::new("study_kpi_flight"),
-                "Focus Flight",
-                flight_mins,
-                "m",
-                None,
-                None,
-            );
-        });
-    });
-
-    {
-        let mut mastered = 0usize;
-        let mut learning = 0usize;
-        let mut unseen = 0usize;
-        for deck in &app.library.flashcard_decks {
-            for card in &deck.cards {
-                if card.repetitions >= 3 {
-                    mastered += 1;
-                } else if card.repetitions > 0 {
-                    learning += 1;
-                } else {
-                    unseen += 1;
-                }
+                old.push((c.next_review, (d.id, c.id)));
             }
-        }
-        let total_cards = mastered + learning + unseen;
-        if total_cards > 0 {
-            ui.add_space(8.0);
-            let pal = design_palette();
-            let total_f = total_cards as f32;
-            super::nsm::stage_bar(
-                ui,
-                &[
-                    (mastered as f32 / total_f, token_color(pal.success)),
-                    (learning as f32 / total_f, accent_color()),
-                    (unseen as f32 / total_f, border_subtle()),
-                ],
-                6.0,
-            );
-            ui.add_space(4.0);
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 12.0;
-                ui.label(
-                    RichText::new(format!("Mastered {mastered}"))
-                        .size(11.0)
-                        .family(mono_family())
-                        .color(token_color(pal.success)),
-                );
-                ui.label(
-                    RichText::new(format!("Learning {learning}"))
-                        .size(11.0)
-                        .family(mono_family())
-                        .color(accent_color()),
-                );
-                ui.label(
-                    RichText::new(format!("Unseen {unseen}"))
-                        .size(11.0)
-                        .family(mono_family())
-                        .color(text_muted()),
-                );
-            });
         }
     }
+    old.sort_by_key(|c| c.0);
+    let new = new.into_iter().take(NEW_A_DAY.saturating_sub(started));
+    old.into_iter().map(|c| c.1).chain(new).collect()
+}
 
-    ui.add_space(8.0);
-    egui::CollapsingHeader::new("Study Analytics & Mastery Charts")
-        .id_salt("study_analytics_charts")
-        .default_open(false)
-        .show(ui, |ui| {
-            let (mut mastered, mut learning, mut unseen) = (0usize, 0usize, 0usize);
-            let mut scatter_pts: Vec<(f32, f32)> = Vec::new();
-            let mut radar_axes: Vec<(String, f32)> = Vec::new();
-            let mut daily = [0u32; 56];
-            let now_utc = chrono::Utc::now();
-            for deck in &app.library.flashcard_decks {
-                let mut d_mast = 0usize;
-                for card in &deck.cards {
-                    if card.repetitions >= 3 {
-                        mastered += 1;
-                        d_mast += 1;
-                    } else if card.repetitions > 0 {
-                        learning += 1;
-                    } else {
-                        unseen += 1;
-                    }
-                    if card.stability > 0.0 || card.difficulty > 0.0 {
-                        scatter_pts.push((
-                            (card.difficulty / 10.0).clamp(0.0, 1.0),
-                            (card.stability / 30.0).clamp(0.0, 1.0),
-                        ));
-                    }
-                    if let Some(last) = card.last_reviewed_at {
-                        let age = (now_utc - last).num_days();
-                        if (0..56).contains(&age) {
-                            daily[55 - age as usize] = daily[55 - age as usize].saturating_add(1);
-                        }
-                    }
-                }
-                if !deck.cards.is_empty() && radar_axes.len() < 6 {
-                    radar_axes.push((
-                        deck.title.chars().take(10).collect(),
-                        d_mast as f32 / deck.cards.len() as f32,
-                    ));
-                }
-            }
-            ui.horizontal(|ui| {
-                super::nsm::streak_badge(ui, app.library.exam_stats.streak_days);
-            });
-            ui.add_space(6.0);
-            ui.columns(2, |cols| {
-                super::nsm::contributions_heatmap_card(
-                    &mut cols[0],
-                    "Review Activity (8 Weeks)",
-                    Some("Daily reviews"),
-                    &daily,
-                );
-                cols[0].add_space(8.0);
-                super::nsm::donut_chart_card(
-                    &mut cols[0],
-                    "Card Mastery Breakdown",
-                    None,
-                    &[
-                        ("Mastered", mastered as f32),
-                        ("Learning", learning as f32),
-                        ("Unseen", unseen as f32),
-                    ],
-                );
-                super::nsm::funnel_chart_card(
-                    &mut cols[1],
-                    "Active Recall Funnel",
-                    None,
-                    &[
-                        ("Total Cards", (mastered + learning + unseen) as f32),
-                        ("Reviewed", (mastered + learning) as f32),
-                        ("Mastered", mastered as f32),
-                    ],
-                );
-                cols[1].add_space(8.0);
-                super::nsm::scatter_chart_card(
-                    &mut cols[1],
-                    "FSRS Memory Curve",
-                    Some("Difficulty vs Stability"),
-                    &scatter_pts,
-                    "Difficulty",
-                    "Stability",
-                );
-            });
-            if radar_axes.len() >= 3 {
-                ui.add_space(8.0);
-                let borrowed: Vec<(&str, f32)> =
-                    radar_axes.iter().map(|(s, v)| (s.as_str(), *v)).collect();
-                super::nsm::radar_chart_card(ui, "Deck Mastery Radar", None, &borrowed);
-            }
-        });
+/// How long the typing has to rest before the cards of a page are read.
+pub const QUIET: Duration = Duration::from_millis(1500);
 
-    ui.add_space(12.0);
+/// Read the cards out of the pages when these have changed, and count what waits.
+pub fn poll(app: &mut NoteSysApp) {
+    let now = Instant::now();
+    if app.study.due.is_none() || app.study.read_pages_at.is_some_and(|t| t <= now) {
+        read_pages(app);
+    }
+    let old = |t: Instant| now.duration_since(t) > Duration::from_secs(5);
+    if app.study.due.is_none_or(|(_, t)| old(t)) {
+        count(app);
+    }
+}
 
-    // If actively reviewing a deck or taking an exam quiz
+fn read_pages(app: &mut NoteSysApp) {
+    app.study.read_pages_at = None;
+    if page_cards::sync(&app.knowledge_space.notes, &mut app.library.flashcard_decks) {
+        app.persist_library();
+    }
+    count(app);
+}
+
+fn count(app: &mut NoteSysApp) {
+    let n = due(&app.library.flashcard_decks, None, Utc::now()).len();
+    app.study.due = Some((n, Instant::now()));
+    app.knowledge_space.cards_due = n;
+    app.knowledge_space.home_feed = home_feed(app);
+}
+
+fn home_feed(app: &NoteSysApp) -> HomeFeed {
+    let live = |n: &&crate::model::library::NotebookMeta| {
+        !n.trashed && n.workspace == app.library.active_workspace
+    };
+    let mut last: Vec<_> = app.library.notebooks.iter().filter(live).collect();
+    last.sort_unstable_by_key(|n| std::cmp::Reverse(n.modified_at));
+    last.truncate(12);
+    let notebooks = last.into_iter().map(|n| {
+        let c = n.cover.colors().0;
+        (n.id, n.title.clone(), n.modified_at, [c.r, c.g, c.b])
+    });
+    let today = Local::now().date_naive();
+    let mut ahead = [0; 7];
+    let cards = app.library.flashcard_decks.iter().flat_map(|d| &d.cards);
+    for c in cards.filter(|c| !c.suspended && !is_new(c)) {
+        let day = (c.next_review.with_timezone(&Local).date_naive() - today).num_days();
+        if let Some(n) = ahead.get_mut(day.max(0) as usize) {
+            *n += 1;
+        }
+    }
+    // Today that is what waits, new cards included.
+    ahead[0] = app.knowledge_space.cards_due as u32;
+    HomeFeed {
+        notebooks: notebooks.collect(),
+        streak: app.library.exam_stats.streak(today),
+        ahead,
+    }
+}
+
+/// How many cards wait, for the badge next to "Study".
+pub fn due_count(app: &NoteSysApp) -> usize {
+    app.study.due.map_or(0, |d| d.0)
+}
+
+fn sets(app: &NoteSysApp) -> impl Iterator<Item = &FlashcardDeck> {
+    // The set of a page in the Trash has no cards; it only keeps their history.
+    let decks = app.library.flashcard_decks.iter();
+    decks.filter(|d| d.source_note_id.is_none() || !d.cards.is_empty())
+}
+
+fn start(app: &mut NoteSysApp, from: Option<Uuid>, all: bool) {
+    if app.study.read_pages_at.is_some() {
+        read_pages(app);
+    }
+    let queue: VecDeque<(Uuid, Uuid)> = if all {
+        let decks = app.library.flashcard_decks.iter();
+        decks
+            .filter(|d| from.is_none_or(|f| f == d.id))
+            .flat_map(|d| d.cards.iter().map(|c| (d.id, c)))
+            .filter(|(_, c)| !c.suspended)
+            .map(|(d, c)| (d, c.id))
+            .collect()
+    } else {
+        due(&app.library.flashcard_decks, from, Utc::now()).into()
+    };
+    app.study.show_answer = false;
+    app.study.review = Review {
+        total: queue.len(),
+        queue,
+        from,
+        open: true,
+        ..Review::default()
+    };
+}
+
+/// Open the Study screen and start with what is due.
+pub fn review_due(app: &mut NoteSysApp) {
+    app.screen = AppScreen::Library;
+    app.library_ui.section = LibrarySection::StudyDecks;
+    app.study.quiz_mode = false;
+    start(app, None, false);
+}
+
+fn card_of(decks: &mut [FlashcardDeck], at: (Uuid, Uuid)) -> Option<&mut Flashcard> {
+    let deck = decks.iter_mut().find(|d| d.id == at.0)?;
+    deck.cards.iter_mut().find(|c| c.id == at.1)
+}
+
+pub fn show_study_decks_view(ui: &mut Ui, app: &mut NoteSysApp) {
     if app.study.quiz_mode {
-        show_exam_quiz_runner(ui, app);
+        show_quiz(ui, app);
         return;
     }
-    if app.study.reviewing {
-        show_flashcard_reviewer(ui, app);
+    if app.study.review.open {
+        show_review(ui, app);
         return;
     }
-
-    app.study.flight.show(ui);
-    ui.add_space(12.0);
-
-    // Create new deck bar
-    ui.horizontal(|ui| {
-        ui.add(
-            egui::TextEdit::singleline(&mut app.study.new_deck_title)
-                .hint_text("New flashcard deck title...")
-                .desired_width(260.0),
-        );
-        if super::nsm::button(
-            ui,
-            "study_create_deck",
-            Some(super::icons::IconKind::Plus),
-            "Create deck",
-            super::nsm::ButtonVariant::Primary,
-            32.0,
-        )
-        .clicked()
-        {
-            let title = app.study.new_deck_title.trim().to_string();
-            if !title.is_empty() {
-                let deck = FlashcardDeck::new(title);
-                app.study.selected_deck_id = Some(deck.id);
-                app.library.flashcard_decks.push(deck);
-                app.study.new_deck_title.clear();
-                app.persist_library();
-            }
+    let area = egui::ScrollArea::vertical()
+        .id_salt("study_page")
+        .auto_shrink([false, false]);
+    super::floating::scroll(ui, area, |ui| {
+        let selected = app.study.selected_deck_id;
+        let there = selected.is_some_and(|id| sets(app).any(|d| d.id == id));
+        match selected {
+            Some(id) if there => show_set(ui, app, id),
+            _ => overview(ui, app),
         }
-    });
-
-    ui.add_space(14.0);
-
-    // Two-column layout: Deck List on left, Selected Deck Editor & Study Launch on right
-    ui.columns(2, |cols| {
-        cols[0].label(RichText::new("Flashcard Decks").size(15.0).strong());
-        cols[0].add_space(8.0);
-        let mut clicked_deck = None;
-        ScrollArea::vertical().id_salt("deck_list_scroll").show(&mut cols[0], |ui| {
-            for deck in &app.library.flashcard_decks {
-                let due_count = deck.cards.iter().filter(|c| c.is_due()).count();
-                let selected = app.study.selected_deck_id == Some(deck.id);
-                super::widgets::card_selected(ui, selected, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.vertical(|ui| {
-                                ui.label(RichText::new(&deck.title).size(15.0).strong());
-                                ui.label(
-                                    RichText::new(format!(
-                                        "{} cards · {} due now",
-                                        deck.cards.len(),
-                                        due_count
-                                    ))
-                                    .size(12.0)
-                                    .color(text_secondary()),
-                                );
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.button(if selected { "Selected" } else { "Select" }).clicked() {
-                                    clicked_deck = Some(deck.id);
-                                }
-                            });
-                        });
-                    });
-                ui.add_space(8.0);
-            }
-        });
-        if let Some(id) = clicked_deck {
-            app.study.selected_deck_id = Some(id);
-        }
-
-        // Right column: active deck detail & add card
-        if let Some(sel_id) = app.study.selected_deck_id {
-            if let Some(deck_idx) = app
-                .library
-                .flashcard_decks
-                .iter()
-                .position(|d| d.id == sel_id)
-            {
-                let deck_title = app.library.flashcard_decks[deck_idx].title.clone();
-                let card_count = app.library.flashcard_decks[deck_idx].cards.len();
-
-                cols[1].horizontal(|ui| {
-                    ui.label(RichText::new(&deck_title).size(18.0).strong());
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if card_count > 0
-                            && super::magic_ui::shimmer_button(
-                                ui,
-                                egui::Id::new(("study_start_recall", sel_id)),
-                                Some(super::icons::IconKind::Play),
-                                "Start Active Recall",
-                                32.0,
-                            )
-                            .clicked()
-                        {
-                            app.study.reviewing = true;
-                            app.study.current_card_idx = 0;
-                            app.study.show_answer = false;
-                        }
-                        if card_count >= 2
-                            && ui
-                                .add(
-                                    egui::Button::new(
-                                        RichText::new("Exam Quiz").color(Color32::WHITE),
-                                    )
-                                    .fill(accent_color()),
-                                )
-                                .clicked()
-                        {
-                            start_exam_quiz(app, deck_idx);
-                        }
-                    });
-                });
-
-                cols[1].add_space(10.0);
-                Frame::new()
-                    .fill(bg_panel())
-                    .corner_radius(CornerRadius::same(8))
-                    .inner_margin(Margin::same(12))
-                    .show(&mut cols[1], |ui| {
-                        ui.label(RichText::new("Add Two-Part Flashcard").strong());
-                        ui.add(
-                            egui::TextEdit::multiline(&mut app.study.new_card_q)
-                                .hint_text("Question (Top side)...")
-                                .desired_rows(2)
-                                .desired_width(f32::INFINITY),
-                        );
-                        ui.add_space(4.0);
-                        ui.add(
-                            egui::TextEdit::multiline(&mut app.study.new_card_a)
-                                .hint_text("Answer (Bottom side)...")
-                                .desired_rows(2)
-                                .desired_width(f32::INFINITY),
-                        );
-                        ui.add_space(6.0);
-                        ui.horizontal(|ui| {
-                            if ui.button("+ Add Card").clicked() {
-                                let q = app.study.new_card_q.trim().to_string();
-                                let a = app.study.new_card_a.trim().to_string();
-                                if !q.is_empty() && !a.is_empty() {
-                                    app.library.flashcard_decks[deck_idx]
-                                        .cards
-                                        .push(Flashcard::new(q, a));
-                                    app.study.new_card_q.clear();
-                                    app.study.new_card_a.clear();
-                                    app.persist_library();
-                                }
-                            }
-                            if ui
-                                .button("+ Bidirectional Pair (↔)")
-                                .on_hover_text("Create both Q→A and A→Q cards with independent FSRS review schedules")
-                                .clicked()
-                            {
-                                let q = app.study.new_card_q.trim().to_string();
-                                let a = app.study.new_card_a.trim().to_string();
-                                if !q.is_empty() && !a.is_empty() {
-                                    let [fwd, rev] = Flashcard::bidirectional_pair(q, a, None, None);
-                                    app.library.flashcard_decks[deck_idx].cards.push(fwd);
-                                    app.library.flashcard_decks[deck_idx].cards.push(rev);
-                                    app.study.new_card_q.clear();
-                                    app.study.new_card_a.clear();
-                                    app.persist_library();
-                                }
-                            }
-                        });
-                    });
-
-                cols[1].add_space(10.0);
-                let mut delete_card = None;
-                let mut open_source = None;
-                ScrollArea::vertical().id_salt("deck_cards_scroll").show(&mut cols[1], |ui| {
-                    for (ci, card) in app.library.flashcard_decks[deck_idx].cards.iter().enumerate() {
-                        super::widgets::card(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    ui.label(RichText::new(format!("Q: {}", card.question_text)).strong());
-                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        if crate::ui::icons::dark_icon_button(ui, crate::ui::icons::IconKind::Trash, false, "Delete card", crate::ui::grid::COMPACT).clicked() {
-                                            delete_card = Some(ci);
-                                        }
-                                    });
-                                });
-                                ui.label(RichText::new(format!("A: {}", card.answer_text)).color(text_secondary()));
-                                ui.horizontal(|ui| {
-                                    ui.label(
-                                        RichText::new(format!(
-                                            "Interval: {:.1}d · Ease: {:.2} · Reps: {}",
-                                            card.interval_days, card.ease_factor, card.repetitions
-                                        ))
-                                        .size(11.0)
-                                        .color(text_muted()),
-                                    );
-                                    if let (Some(nb_id), Some(page_idx)) = (card.source_notebook_id, card.source_page)
-                                        && ui
-                                            .small_button(format!("Page {}", page_idx + 1))
-                                            .on_hover_text("Open notebook at source page")
-                                            .clicked()
-                                    {
-                                        open_source = Some((nb_id, page_idx));
-                                    }
-                                });
-                            });
-                        ui.add_space(6.0);
-                    }
-                });
-                if let Some(ci) = delete_card {
-                    app.library.flashcard_decks[deck_idx].cards.remove(ci);
-                    app.persist_library();
-                }
-                if let Some((nb_id, page_idx)) = open_source {
-                    app.open_notebook_by_id(nb_id, Some(page_idx));
-                }
-            }
-        } else {
-            cols[1].add_space(40.0);
-            cols[1].label(
-                RichText::new("Select a deck on the left to review flashcards, run an interactive Exam Quiz, or add new cards.")
-                    .color(text_muted()),
-            );
-        }
+        ui.add_space(24.0);
     });
 }
 
-fn show_flashcard_reviewer(ui: &mut Ui, app: &mut NoteSysApp) {
-    let Some(sel_id) = app.study.selected_deck_id else {
-        app.study.reviewing = false;
-        return;
-    };
-    let Some(deck_idx) = app
-        .library
-        .flashcard_decks
-        .iter()
-        .position(|d| d.id == sel_id)
-    else {
-        app.study.reviewing = false;
-        return;
-    };
+fn title(ui: &mut Ui, text: &str) {
+    ui.label(
+        RichText::new(text)
+            .size(38.0)
+            .strong()
+            .family(display_family())
+            .color(text_primary()),
+    );
+}
 
-    let total = app.library.flashcard_decks[deck_idx].cards.len();
-    if total == 0 || app.study.current_card_idx >= total {
-        ui.vertical_centered(|ui| {
-            ui.add_space(40.0);
-            ui.label(
-                RichText::new("Session Complete!")
-                    .size(24.0)
-                    .strong()
-                    .color(ACCENT_SUCCESS),
-            );
-            ui.add_space(12.0);
-            if ui.button("Back to Decks").clicked() {
-                app.study.reviewing = false;
+fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
+    ui.horizontal(|ui| {
+        title(ui, "Study");
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if action_button(ui, Some(IconKind::Import), "From Anki\u{2026}", false)
+                .on_hover_text("A text file that was exported from Anki")
+                .clicked()
+            {
+                import_anki(app);
+            }
+            let new = action_button(ui, Some(IconKind::Plus), "New set", true);
+            egui::Popup::menu(&new)
+                .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+                .show(|ui| {
+                    let field = ui.add(
+                        line_edit(&mut app.study.new_deck_title)
+                            .hint_text("Name")
+                            .desired_width(220.0),
+                    );
+                    if new.clicked() {
+                        field.request_focus();
+                    }
+                    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                    let name = app.study.new_deck_title.trim().to_owned();
+                    let ok = action_button(ui, None, "Create", true).clicked() || enter;
+                    if ok && !name.is_empty() {
+                        let deck = FlashcardDeck::new(name);
+                        app.study.selected_deck_id = Some(deck.id);
+                        app.library.flashcard_decks.push(deck);
+                        app.study.new_deck_title.clear();
+                        app.persist_library();
+                        ui.close();
+                    }
+                });
+        });
+    });
+    ui.add_space(12.0);
+    let list: Vec<SetCard> = sets(app).map(|d| SetCard::of(d, app)).collect();
+    if !list.is_empty() {
+        today(ui, app);
+        ui.add_space(16.0);
+    }
+    if list.is_empty() {
+        if super::empty::show(
+            ui,
+            IconKind::Flashcards,
+            "No cards yet",
+            "Write “Question :: Answer” in any page and it becomes a card here. \
+             “Study this notebook” makes cards from a notebook.",
+            Some("Make a set"),
+        ) {
+            let deck = FlashcardDeck::new("New set");
+            app.study.selected_deck_id = Some(deck.id);
+            app.library.flashcard_decks.push(deck);
+            app.persist_library();
+        }
+    } else {
+        section_label(ui, "Sets");
+        ui.add_space(6.0);
+        if let Some(id) = set_grid(ui, &list) {
+            app.study.selected_deck_id = Some(id);
+        }
+    }
+    ui.add_space(18.0);
+    app.study.flight.show(ui);
+    if !list.is_empty() {
+        ui.add_space(8.0);
+        egui::CollapsingHeader::new("Statistics")
+            .id_salt("study_analytics_charts")
+            .default_open(false)
+            .show(ui, |ui| statistics(ui, app));
+    }
+}
+
+/// What waits today, the last days and the days to come.
+fn today(ui: &mut Ui, app: &mut NoteSysApp) {
+    let waiting = due(&app.library.flashcard_decks, None, Utc::now()).len();
+    let day = Local::now().date_naive();
+    let streak = app.library.exam_stats.streak(day);
+    let (_, ahead) = anki_fsrs::build_review_heatmap_and_forecast(&app.library.flashcard_decks);
+    let any = sets(app).any(|d| !d.cards.is_empty());
+    let mut go = false;
+    widgets::card(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.label(
+                    RichText::new(match waiting {
+                        0 if any => "All done for today".to_owned(),
+                        0 => "Nothing to review yet".to_owned(),
+                        1 => "1 card is due".to_owned(),
+                        n => format!("{n} cards are due"),
+                    })
+                    .size(22.0)
+                    .family(semibold_family())
+                    .color(text_primary()),
+                );
+                // A card takes about 8 seconds.
+                let mins = (waiting * 8).div_ceil(60);
+                let mut parts = Vec::new();
+                if waiting > 0 {
+                    parts.push(format!("About {mins} min"));
+                }
+                if streak > 1 {
+                    parts.push(format!("{streak} days in a row"));
+                }
+                let next: u32 = ahead[1..7].iter().sum();
+                if next > 0 {
+                    parts.push(format!("{next} more in the next days"));
+                }
+                ui.label(RichText::new(parts.join("  \u{b7}  ")).color(text_secondary()));
+                ui.add_space(8.0);
+                if waiting > 0 {
+                    go = action_button(ui, Some(IconKind::Play), "Review", true).clicked();
+                }
+            });
+            if any {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    forecast(ui, day, &ahead);
+                });
             }
         });
-        return;
+    });
+    if go {
+        start(app, None, false);
     }
+}
 
-    let card = app.library.flashcard_decks[deck_idx].cards[app.study.current_card_idx].clone();
-
-    ui.horizontal(|ui| {
-        if ui.button("<- Exit Review").clicked() {
-            app.study.reviewing = false;
-        }
-        ui.label(
-            RichText::new(format!(
-                "Card {} of {}",
-                app.study.current_card_idx + 1,
-                total
-            ))
-            .color(text_secondary()),
+fn forecast(ui: &mut Ui, day: chrono::NaiveDate, ahead: &[u32; 14]) {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(14.0 * 18.0, 84.0), Sense::hover());
+    let top = ahead.iter().copied().max().unwrap_or(0).max(5) as f32;
+    let hover = resp
+        .hover_pos()
+        .map(|p| ((p.x - rect.left()) / 18.0) as usize);
+    for (i, n) in ahead.iter().enumerate() {
+        let x = rect.left() + i as f32 * 18.0;
+        let h = (*n as f32 / top * 58.0).max(if *n > 0 { 4.0 } else { 2.0 });
+        let bar = Rect::from_min_max(
+            Pos2::new(x + 3.0, rect.bottom() - 18.0 - h),
+            Pos2::new(x + 15.0, rect.bottom() - 18.0),
         );
-        ui.separator();
-        let mut use_fsrs = !app.study.use_sm2;
-        if ui
-            .checkbox(&mut use_fsrs, "FSRS v4")
-            .on_hover_text("Use FSRS stability/difficulty memory scheduling")
-            .changed()
-        {
-            app.study.use_sm2 = !use_fsrs;
-        }
-        if !app.study.use_sm2 && card.stability > 0.0 {
-            let elapsed_days = card.last_reviewed_at.map_or(0.0, |t| {
-                (chrono::Utc::now() - t).num_seconds().max(0) as f32 / 86400.0
-            });
-            let ret = (card.retrievability(elapsed_days) * 100.0).round() as u32;
-            ui.weak(format!(
-                "S: {:.1}d · D: {:.1} · R: {}%",
-                card.stability, card.difficulty, ret
-            ));
-        }
-        if ui
-            .small_button(if card.suspended {
-                "Unsuspend"
+        let color = if *n == 0 {
+            fill_soft()
+        } else if i == 0 {
+            accent_color()
+        } else {
+            accent_color().gamma_multiply(if hover == Some(i) { 0.75 } else { 0.4 })
+        };
+        ui.painter().rect_filled(bar, 3.0, color);
+        let date = day + chrono::Days::new(i as u64);
+        let name = date.format("%a").to_string();
+        ui.painter().text(
+            Pos2::new(x + 9.0, rect.bottom() - 6.0),
+            Align2::CENTER_CENTER,
+            name.chars().next().unwrap_or(' '),
+            FontId::proportional(10.5),
+            if i == 0 { accent_color() } else { text_muted() },
+        );
+    }
+    if let Some(i) = hover.filter(|i| *i < 14) {
+        let date = day + chrono::Days::new(i as u64);
+        resp.on_hover_text(format!("{}: {}", date.format("%A, %-d %B"), ahead[i]));
+    }
+}
+
+/// What the card of a set shows.
+struct SetCard {
+    id: Uuid,
+    title: String,
+    sub: String,
+    due: usize,
+    icon: IconKind,
+    known: f32,
+}
+
+impl SetCard {
+    fn of(d: &FlashcardDeck, app: &NoteSysApp) -> Self {
+        let n = d.cards.len();
+        let known = d.cards.iter().filter(|c| c.stability >= 21.0).count();
+        let from_notebook = d.cards.iter().any(|c| c.source_notebook_id.is_some());
+        Self {
+            id: d.id,
+            title: if d.title.trim().is_empty() {
+                "Untitled".into()
             } else {
-                "Suspend"
-            })
-            .clicked()
-        {
-            let c = &mut app.library.flashcard_decks[deck_idx].cards[app.study.current_card_idx];
+                d.title.clone()
+            },
+            sub: if n == 1 {
+                "1 card".into()
+            } else {
+                format!("{n} cards")
+            },
+            due: due(&app.library.flashcard_decks, Some(d.id), Utc::now()).len(),
+            icon: if d.source_note_id.is_some() {
+                IconKind::Page
+            } else if from_notebook {
+                IconKind::Pen
+            } else {
+                IconKind::Flashcards
+            },
+            known: known as f32 / n.max(1) as f32,
+        }
+    }
+}
+
+fn set_grid(ui: &mut Ui, list: &[SetCard]) -> Option<Uuid> {
+    let gap = 12.0;
+    let full = ui.available_width() - 8.0;
+    let cols = ((full + gap) / (240.0 + gap)).floor().clamp(1.0, 5.0);
+    let w = (full - gap * (cols - 1.0)) / cols;
+    let mut picked = None;
+    for line in list.chunks(cols as usize) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = gap;
+            for set in line {
+                let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 96.0), Sense::click());
+                let hover = super::motion::hover_fade(ui.ctx(), resp.id, resp.hovered());
+                let edge = border_subtle().lerp_to_gamma(accent_color(), hover * 0.6);
+                let edge = egui::Stroke::new(1.0_f32, edge);
+                ui.painter().rect(
+                    rect,
+                    CornerRadius::same(16),
+                    card_fill(),
+                    edge,
+                    egui::StrokeKind::Inside,
+                );
+                let icon = Rect::from_min_size(rect.min + Vec2::new(16.0, 16.0), Vec2::splat(18.0));
+                super::icons::paint_icon(ui.painter(), icon, set.icon, accent_color());
+                let name = ui.painter().layout(
+                    set.title.clone(),
+                    FontId::new(15.0, semibold_family()),
+                    text_primary(),
+                    f32::INFINITY,
+                );
+                let clip = rect.shrink2(Vec2::new(16.0, 0.0));
+                let at = Pos2::new(icon.right() + 10.0, icon.center().y - name.size().y * 0.5);
+                ui.painter_at(clip).galley(at, name, text_primary());
+                ui.painter().text(
+                    rect.left_top() + Vec2::new(16.0, 54.0),
+                    Align2::LEFT_CENTER,
+                    &set.sub,
+                    FontId::proportional(12.5),
+                    text_secondary(),
+                );
+                if set.due > 0 {
+                    ui.painter().text(
+                        rect.right_top() + Vec2::new(-16.0, 54.0),
+                        Align2::RIGHT_CENTER,
+                        format!("{} due", set.due),
+                        FontId::new(12.5, semibold_family()),
+                        accent_color(),
+                    );
+                }
+                let bar = Rect::from_min_size(
+                    rect.left_bottom() + Vec2::new(16.0, -20.0),
+                    Vec2::new(rect.width() - 32.0, 4.0),
+                );
+                ui.painter().rect_filled(bar, 2.0, fill_soft());
+                let mut part = bar;
+                part.set_width(bar.width() * set.known);
+                ui.painter().rect_filled(part, 2.0, status_success());
+                resp.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Button, true, &set.title)
+                });
+                if resp.hovered() {
+                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                }
+                if resp.clicked() {
+                    picked = Some(set.id);
+                }
+                let known = (set.known * 100.0).round();
+                resp.on_hover_text(format!("{known} % known for three weeks or longer"));
+            }
+        });
+        ui.add_space(gap - ui.spacing().item_spacing.y);
+    }
+    picked
+}
+
+enum SetAct {
+    Back,
+    Review(bool),
+    Quiz,
+    Export,
+    Delete,
+    Page(Option<Uuid>),
+    Notebook(Uuid, usize),
+    Remove(usize),
+    Suspend(usize),
+    Edit(Uuid),
+}
+
+fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
+    let waiting = due(&app.library.flashcard_decks, Some(id), Utc::now()).len();
+    let Some(i) = app.library.flashcard_decks.iter().position(|d| d.id == id) else {
+        return;
+    };
+    let mut act = None;
+    let mut save = false;
+    let page = app.library.flashcard_decks[i].source_note_id;
+    if action_button(ui, Some(IconKind::ChevronLeft), "Study", false).clicked() {
+        act = Some(SetAct::Back);
+    }
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        let deck = &mut app.library.flashcard_decks[i];
+        if page.is_some() {
+            title(ui, &deck.title);
+        } else {
+            let field = egui::TextEdit::singleline(&mut deck.title)
+                .font(FontId::new(38.0, display_family()))
+                .frame(egui::Frame::NONE)
+                .hint_text("Name")
+                .desired_width(ui.available_width() - 420.0);
+            save |= ui.add(field).lost_focus();
+        }
+        let n = deck.cards.len();
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let more = action_button(ui, Some(IconKind::MoreDots), "", false);
+            egui::Popup::menu(&more).show(|ui| {
+                ui.set_width(240.0);
+                if n > 0 && cmd_row(ui, IconKind::Play, "Go through all cards", false).clicked() {
+                    act = Some(SetAct::Review(true));
+                    ui.close();
+                }
+                if cmd_row(ui, IconKind::Export, "Export for Anki\u{2026}", false).clicked() {
+                    act = Some(SetAct::Export);
+                    ui.close();
+                }
+                if page.is_none() {
+                    menu_divider(ui);
+                    if cmd_row(ui, IconKind::Trash, "Delete set", true).clicked() {
+                        act = Some(SetAct::Delete);
+                        ui.close();
+                    }
+                }
+            });
+            if page.is_some()
+                && action_button(ui, Some(IconKind::Page), "Open page", false).clicked()
+            {
+                act = Some(SetAct::Page(None));
+            }
+            if n > 1 && action_button(ui, None, "Quiz", false).clicked() {
+                act = Some(SetAct::Quiz);
+            }
+            let label = if waiting > 0 {
+                format!("Review {waiting}")
+            } else {
+                "Nothing due".to_owned()
+            };
+            ui.add_enabled_ui(waiting > 0, |ui| {
+                if action_button(ui, Some(IconKind::Play), &label, true).clicked() {
+                    act = Some(SetAct::Review(false));
+                }
+            });
+        });
+    });
+    if page.is_some() {
+        ui.label(
+            RichText::new("These cards are written in a page. Change them there.")
+                .color(text_secondary()),
+        );
+    } else {
+        let picture = action_button(
+            ui,
+            Some(IconKind::Image),
+            "Cards from a picture\u{2026}",
+            false,
+        );
+        if picture.clicked() {
+            super::picture_cards::open(app);
+        }
+        group(ui, "New card", "", |ui| {
+            row(ui, true, "Question", |ui| {
+                ui.add(line_edit(&mut app.study.new_card_q).desired_width(420.0));
+            });
+            row(ui, false, "Answer", |ui| {
+                ui.add(line_edit(&mut app.study.new_card_a).desired_width(420.0));
+            });
+            row(ui, false, "", |ui| {
+                let q = app.study.new_card_q.trim().to_owned();
+                let a = app.study.new_card_a.trim().to_owned();
+                ui.add_enabled_ui(!q.is_empty() && !a.is_empty(), |ui| {
+                    let one = action_button(ui, Some(IconKind::Plus), "Add", true).clicked();
+                    let two = action_button(ui, None, "Add in both directions", false).clicked();
+                    if one || two {
+                        let cards = &mut app.library.flashcard_decks[i].cards;
+                        if two {
+                            cards.extend(Flashcard::bidirectional_pair(&q, &a, None, None));
+                        } else {
+                            cards.push(Flashcard::new(q, a));
+                        }
+                        app.study.new_card_q.clear();
+                        app.study.new_card_a.clear();
+                        save = true;
+                    }
+                });
+            });
+        });
+    }
+    let deck = &mut app.library.flashcard_decks[i];
+    if !deck.cards.is_empty() {
+        group(ui, "Cards", "", |ui| {
+            for (n, c) in deck.cards.iter_mut().enumerate() {
+                if app.study.editing == Some(c.id) {
+                    save |= edit_row(ui, n, c, &mut app.study.editing);
+                } else {
+                    card_row(ui, n, c, page.is_some(), &mut act);
+                }
+            }
+        });
+    }
+    if save {
+        app.persist_library();
+    }
+    match act {
+        None => {}
+        Some(SetAct::Back) => app.study.selected_deck_id = None,
+        Some(SetAct::Review(all)) => start(app, Some(id), all),
+        Some(SetAct::Quiz) => start_quiz(app, i),
+        Some(SetAct::Export) => export_anki(app, i),
+        Some(SetAct::Delete) => {
+            // The whole library is saved in one file, which the daily backup also holds.
+            let gone = app.library.flashcard_decks.remove(i);
+            app.study.selected_deck_id = None;
+            app.persist_library();
+            app.study.deleted = Some(gone.clone());
+            app.notify_undoable(
+                format!("\u{201c}{}\u{201d} deleted", gone.title),
+                super::state::Undo::Deck,
+            );
+        }
+        Some(SetAct::Page(block)) => {
+            if let Some(page) = page {
+                open_page(ui.ctx(), app, page, block);
+            }
+        }
+        Some(SetAct::Notebook(nb, p)) => app.open_notebook_by_id(nb, Some(p)),
+        Some(SetAct::Remove(n)) => {
+            app.library.flashcard_decks[i].cards.remove(n);
+            app.persist_library();
+        }
+        Some(SetAct::Edit(card)) => app.study.editing = Some(card),
+        Some(SetAct::Suspend(n)) => {
+            let c = &mut app.library.flashcard_decks[i].cards[n];
             c.suspended = !c.suspended;
             app.persist_library();
         }
-    });
-    ui.add_space(18.0);
+    }
+}
 
-    ui.vertical_centered(|ui| {
-        let q_tag = match card.cloze_index {
-            Some(n) => format!("CLOZE C{n}"),
-            None if !card.occlusion_masks.is_empty() => {
-                format!("OCCLUSION ({})", card.occlusion_masks.len())
-            }
-            None => "ACTIVE RECALL".into(),
-        };
-        let sched_badge = if app.study.use_sm2 { "SM-2" } else { "FSRS" };
-        let elapsed_days = card.last_reviewed_at.map_or(0.0, |t| {
-            (chrono::Utc::now() - t).num_seconds().max(0) as f32 / 86400.0
-        });
-        let ret_pct = if card.stability > 0.0 {
-            format!(
-                "{}%",
-                (card.retrievability(elapsed_days) * 100.0).round() as u32
-            )
-        } else {
-            "New".to_owned()
-        };
-        let int_str = format!("{:.1}d", card.interval_days);
-        let ease_str = format!("{:.2}", card.ease_factor);
-        let reps_str = card.repetitions.to_string();
-        let serial_str = format!("#{:04}", app.study.current_card_idx + 1);
-        let due_str = if card.is_due() {
-            "Due now"
-        } else {
-            "Scheduled"
-        };
-        let deck_name = app.library.flashcard_decks[deck_idx].title.as_str();
-        let flick_data = super::magic_ui::FlickCardData {
-            eyebrow: &q_tag,
-            badge: sched_badge,
-            category: deck_name,
-            title: &card.question_text,
-            meta_left_label: "Status",
-            meta_left_val: due_str,
-            meta_right_label: "Recall",
-            meta_right_val: &ret_pct,
-            footer_left_label: "Repetitions",
-            footer_left_val: &reps_str,
-            footer_right: "Click or flick ->",
-            back_header: "ANSWER",
-            back_serial: &serial_str,
-            back_body: &card.answer_text,
-            back_stats: [
-                ("Interval", &int_str),
-                ("Ease", &ease_str),
-                ("Reps", &reps_str),
-                ("Recall", &ret_pct),
-            ],
-            back_footer: "Rate your recall below to schedule next review.",
-        };
-        let card_w = ui.available_width().clamp(280.0, 460.0);
-        super::magic_ui::flick_card(
-            ui,
-            egui::Id::new(("study_flick_card", card.id)),
-            &mut app.study.show_answer,
-            &flick_data,
-            card_w,
-            340.0,
+fn when(c: &Flashcard) -> String {
+    if c.suspended {
+        return "Paused".into();
+    }
+    if is_new(c) {
+        return "New".into();
+    }
+    let days =
+        (c.next_review.with_timezone(&Local).date_naive() - Local::now().date_naive()).num_days();
+    match days {
+        ..=0 => "Due".into(),
+        1 => "Tomorrow".into(),
+        2..=45 => format!("In {days} days"),
+        46..=700 => format!("In {} months", (days as f32 / 30.4).round()),
+        _ => format!("In {} years", (days as f32 / 365.0).round()),
+    }
+}
+
+fn edit_row(ui: &mut Ui, n: usize, c: &mut Flashcard, open: &mut Option<Uuid>) -> bool {
+    if n > 0 {
+        menu_divider(ui);
+    }
+    let w = ui.available_width();
+    for (text, hint) in [
+        (&mut c.question_text, "Question"),
+        (&mut c.answer_text, "Answer"),
+    ] {
+        ui.add(
+            egui::TextEdit::multiline(text)
+                .hint_text(hint)
+                .desired_rows(1)
+                .desired_width(w),
         );
-        ui.add_space(16.0);
+    }
+    let done = action_button(ui, None, "Done", true).clicked();
+    if done {
+        *open = None;
+    }
+    done
+}
 
-        if app.study.show_answer {
-            if let (Some(nb_id), Some(page_idx)) = (card.source_notebook_id, card.source_page) {
-                if ui
-                    .button(format!("Review source page {}", page_idx + 1))
-                    .clicked()
-                {
-                    app.study.reviewing = false;
-                    app.open_notebook_by_id(nb_id, Some(page_idx));
-                }
-                ui.add_space(8.0);
-            }
-            let mut graded: Option<u8> = None;
-            ui.horizontal(|ui| {
-                let grade_btn = |ui: &mut Ui, label: &str, fill: Color32| {
-                    ui.add(
-                        egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
-                            .fill(fill)
-                            .corner_radius(CornerRadius::same(8))
-                            .min_size(Vec2::new(88.0, 34.0)),
-                    )
+fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<SetAct>) {
+    if n > 0 {
+        menu_divider(ui);
+    }
+    ui.push_id(c.id, |ui| {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            let w = ui.available_width() - 190.0;
+            ui.vertical(|ui| {
+                ui.set_width(w);
+                ui.label(
+                    RichText::new(&c.question_text)
+                        .size(14.5)
+                        .color(text_primary()),
+                );
+                let answer = match (c.answer_text.is_empty(), c.answer_strokes.is_empty()) {
+                    (false, _) => c.answer_text.as_str(),
+                    (true, false) => "Handwriting",
+                    (true, true) if c.image.is_some() => "Part of a picture",
+                    _ => "No answer yet",
                 };
-                if grade_btn(ui, "Again (10m)", ACCENT_DANGER).clicked() {
-                    graded = Some(0);
+                ui.label(RichText::new(answer).size(13.0).color(text_secondary()));
+            });
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let more = widgets_icon(ui, IconKind::MoreDots, "Options");
+                egui::Popup::menu(&more).show(|ui| {
+                    ui.set_width(220.0);
+                    if fixed && cmd_row(ui, IconKind::Page, "Show in the page", false).clicked() {
+                        *act = Some(SetAct::Page(c.source_block_id));
+                        ui.close();
+                    }
+                    if let (Some(nb), Some(p)) = (c.source_notebook_id, c.source_page)
+                        && cmd_row(ui, IconKind::Page, &format!("Open page {}", p + 1), false)
+                            .clicked()
+                    {
+                        *act = Some(SetAct::Notebook(nb, p));
+                        ui.close();
+                    }
+                    if !fixed && cmd_row(ui, IconKind::Pen, "Edit", false).clicked() {
+                        *act = Some(SetAct::Edit(c.id));
+                        ui.close();
+                    }
+                    let label = if c.suspended { "Resume" } else { "Pause" };
+                    if cmd_row(ui, IconKind::Pause, label, false).clicked() {
+                        *act = Some(SetAct::Suspend(n));
+                        ui.close();
+                    }
+                    if !fixed && cmd_row(ui, IconKind::Trash, "Delete card", true).clicked() {
+                        *act = Some(SetAct::Remove(n));
+                        ui.close();
+                    }
+                });
+                let text = when(c);
+                let color = if text == "Due" || text == "New" {
+                    accent_color()
+                } else {
+                    text_muted()
+                };
+                ui.label(RichText::new(text).size(12.5).color(color));
+            });
+        });
+        ui.add_space(6.0);
+    });
+}
+
+fn widgets_icon(ui: &mut Ui, icon: IconKind, tip: &str) -> egui::Response {
+    super::icons::dark_icon_button(ui, icon, false, tip, super::grid::COMPACT)
+}
+
+fn open_page(ctx: &egui::Context, app: &mut NoteSysApp, page: Uuid, block: Option<Uuid>) {
+    app.library_ui.section = LibrarySection::Knowledge;
+    app.knowledge_space.active_section = KnowledgeSection::Notes;
+    super::knowledge_panes::open_page(&mut app.knowledge_space, page);
+    if let Some(b) = block {
+        super::knowledge_panes::scroll_to_block(ctx, b);
+    }
+}
+
+fn import_anki(app: &mut NoteSysApp) {
+    let Some(path) = rfd::FileDialog::new()
+        .add_filter("Anki text", &["tsv", "txt"])
+        .pick_file()
+    else {
+        return;
+    };
+    let raw = match std::fs::read(&path) {
+        Ok(raw) => raw,
+        Err(e) => {
+            app.notify(format!("Could not read the file: {e}"));
+            return;
+        }
+    };
+    let name = path
+        .file_stem()
+        .map_or_else(|| "Anki".into(), |s| s.to_string_lossy().into_owned());
+    let deck = anki_fsrs::import_deck_anki_tsv(&name, &String::from_utf8_lossy(&raw));
+    if deck.cards.is_empty() {
+        app.notify("There are no cards in this file");
+        return;
+    }
+    app.notify(format!("{} cards added", deck.cards.len()));
+    app.study.selected_deck_id = Some(deck.id);
+    app.library.flashcard_decks.push(deck);
+    app.persist_library();
+}
+
+fn export_anki(app: &mut NoteSysApp, i: usize) {
+    let deck = &app.library.flashcard_decks[i];
+    let name: String = deck
+        .title
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " -_".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let Some(dest) = rfd::FileDialog::new()
+        .add_filter("Text for Anki", &["tsv"])
+        .add_filter("Text and schedule", &["zip"])
+        .set_file_name(format!("{name}.tsv"))
+        .save_file()
+    else {
+        return;
+    };
+    let zip = dest
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
+    let bytes = if zip {
+        anki_fsrs::export_deck_anki_zip(deck)
+    } else {
+        Ok(anki_fsrs::export_deck_anki_tsv(deck).into_bytes())
+    };
+    let done = bytes.and_then(|b| {
+        crate::engine::atomic_save::write_atomic_checked(&dest, &b, None).map(|_| ())
+    });
+    app.notify(match done {
+        Ok(()) => format!("Saved to {}", dest.display()),
+        Err(e) => format!("Could not export: {e}"),
+    });
+}
+
+// ---- review -----------------------------------------------------------------------------------
+
+fn next_text(c: &Flashcard, r: FsrsRating) -> String {
+    let mut c = c.clone();
+    let days = review_card_fsrs_v5(&mut c, r, RETENTION);
+    match days.round() as i64 {
+        0 => "10 min".into(),
+        1 => "1 day".into(),
+        d @ 2..=30 => format!("{d} days"),
+        d @ 31..=364 => format!("{} months", (d as f32 / 30.4).round().max(1.0)),
+        d => format!("{:.1} years", d as f32 / 365.0),
+    }
+}
+
+fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
+    // Cards may have been changed or deleted since the review was started.
+    while let Some(at) = app.study.review.queue.front().copied() {
+        if card_of(&mut app.library.flashcard_decks, at).is_some() {
+            break;
+        }
+        app.study.review.queue.pop_front();
+        app.study.review.total = app.study.review.total.saturating_sub(1);
+    }
+    let mut close = ui.input(|i| i.key_pressed(Key::Escape));
+    let me = &app.study.review;
+    let share = me.done as f32 / me.total.max(1) as f32;
+    ui.horizontal(|ui| {
+        close |= action_button(ui, Some(IconKind::ChevronLeft), "Done", false).clicked();
+        let bar_w = (ui.available_width() - 220.0).clamp(80.0, 520.0);
+        let (bar, _) = ui.allocate_exact_size(Vec2::new(bar_w, 6.0), Sense::hover());
+        ui.painter().rect_filled(bar, 3.0, fill_soft());
+        let shown = super::motion::tween(
+            ui.ctx(),
+            egui::Id::unique("study_review_bar"),
+            share,
+            0.25,
+            super::motion::EASE_OUT,
+        );
+        let mut part = bar;
+        part.set_width(bar.width() * shown.clamp(0.0, 1.0));
+        ui.painter().rect_filled(part, 3.0, accent_color());
+        ui.label(RichText::new(format!("{} of {}", me.done, me.total)).color(text_secondary()));
+        if me.before.is_some() && action_button(ui, Some(IconKind::Undo), "Undo", false).clicked() {
+            app.study.undo_wanted = true;
+        }
+    });
+    if std::mem::take(&mut app.study.undo_wanted)
+        && let Some((deck, card, right)) = app.study.review.before.take()
+    {
+        let at = (deck, card.id);
+        if let Some(c) = card_of(&mut app.library.flashcard_decks, at) {
+            *c = *card;
+        }
+        let me = &mut app.study.review;
+        me.queue.retain(|q| *q != at);
+        me.queue.push_front(at);
+        me.done = me.done.saturating_sub(usize::from(right));
+        me.right = me.right.saturating_sub(usize::from(right));
+        app.study.show_answer = true;
+        app.persist_library();
+    }
+    ui.add_space(24.0);
+    let Some(at) = app.study.review.queue.front().copied() else {
+        finished(ui, app, &mut close);
+        if close {
+            app.study.review = Review::default();
+        }
+        return;
+    };
+    let deck = app
+        .library
+        .flashcard_decks
+        .iter()
+        .find(|d| d.id == at.0)
+        .map(|d| (d.title.clone(), d.source_note_id));
+    let Some(card) = card_of(&mut app.library.flashcard_decks, at).cloned() else {
+        return;
+    };
+    let (name, page) = deck.unwrap_or_default();
+    let mut rating = None;
+    let mut source = false;
+    let scroll = egui::ScrollArea::vertical()
+        .id_salt("study_review")
+        .auto_shrink([false, false]);
+    scroll.show(ui, |ui| {
+        ui.vertical_centered(|ui| {
+            let w = ui.available_width().min(620.0);
+            ui.set_max_width(w);
+            face(ui, &card, &name, app.study.show_answer);
+            ui.add_space(16.0);
+            if app.study.show_answer {
+                ui.horizontal(|ui| {
+                    let gap = 10.0;
+                    ui.spacing_mut().item_spacing.x = gap;
+                    let bw = (w - gap * 3.0) / 4.0;
+                    let colors = [
+                        ACCENT_DANGER,
+                        status_warning(),
+                        status_success(),
+                        accent_color(),
+                    ];
+                    for (n, r) in FsrsRating::ALL.into_iter().enumerate() {
+                        if rate_button(ui, bw, n, r, &next_text(&card, r), colors[n]) {
+                            rating = Some(r);
+                        }
+                    }
+                });
+                ui.add_space(10.0);
+                let from = page.is_some() || card.source_notebook_id.is_some();
+                if from
+                    && action_button(ui, Some(IconKind::Page), "Show where it is from", false)
+                        .clicked()
+                {
+                    source = true;
                 }
-                if grade_btn(ui, "Hard", status_warning()).clicked() {
-                    graded = Some(1);
+            } else {
+                let space = ui.input(|i| i.key_pressed(Key::Space) || i.key_pressed(Key::Enter));
+                if action_button(ui, None, "Show the answer", true)
+                    .on_hover_text("Space")
+                    .clicked()
+                    || space
+                {
+                    app.study.show_answer = true;
                 }
-                if grade_btn(ui, "Good", accent_color()).clicked() {
-                    graded = Some(2);
-                }
-                if grade_btn(ui, "Easy", ACCENT_SUCCESS).clicked() {
-                    graded = Some(3);
+            }
+            ui.add_space(24.0);
+        })
+    });
+    if source {
+        if let Some(page) = page {
+            open_page(ui.ctx(), app, page, card.source_block_id);
+        } else if let Some(nb) = card.source_notebook_id {
+            app.open_notebook_by_id(nb, card.source_page);
+        }
+        return;
+    }
+    if let Some(r) = rating {
+        let right = r != FsrsRating::Again;
+        if let Some(c) = card_of(&mut app.library.flashcard_decks, at) {
+            review_card_fsrs_v5(c, r, RETENTION);
+        }
+        let today = Local::now().date_naive();
+        app.library.exam_stats.answered(right, today);
+        let me = &mut app.study.review;
+        me.before = Some((at.0, Box::new(card), right));
+        me.queue.pop_front();
+        if right {
+            me.done += 1;
+            me.right += 1;
+        } else {
+            // It comes again after a few others.
+            let to = me.queue.len().min(4);
+            me.queue.insert(to, at);
+        }
+        app.study.show_answer = false;
+        app.study.due = Some((
+            due_count(app).saturating_sub(usize::from(right)),
+            Instant::now(),
+        ));
+        app.persist_library();
+    }
+    if close {
+        app.study.review = Review::default();
+    }
+}
+
+/// Question and answer on one card. The answer slides in below, so that both stay in sight.
+fn face(ui: &mut Ui, card: &Flashcard, set: &str, open: bool) {
+    let look = egui::Frame::new()
+        .fill(card_fill())
+        .corner_radius(20)
+        .inner_margin(egui::Margin::symmetric(28, 24));
+    look.show_or_glass(ui, crate::ui::surfaces::Elevation::Popover, |ui| {
+        let w = ui.available_width();
+        ui.set_width(w);
+        ui.set_min_height(240.0);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(set).size(12.5).color(text_muted()));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if is_new(card) {
+                    status_pill(ui, "New", accent_color());
                 }
             });
-            if let Some(q) = graded {
-                let c =
-                    &mut app.library.flashcard_decks[deck_idx].cards[app.study.current_card_idx];
-                if app.study.use_sm2 {
-                    c.grade(q);
-                } else {
-                    c.grade_fsrs(q, elapsed_days, 0.90);
-                }
-                app.library.exam_stats.total_reviewed += 1;
-                if q >= 2 {
-                    app.library.exam_stats.total_correct += 1;
-                }
-                if app.library.exam_stats.streak_days == 0 {
-                    app.library.exam_stats.streak_days = 1;
-                }
-                app.study.current_card_idx += 1;
-                app.study.show_answer = false;
-                app.persist_library();
-            }
-        } else if super::magic_ui::shimmer_button(
-            ui,
-            egui::Id::new(("study_reveal_btn", card.id)),
-            None,
-            "Reveal Answer",
-            36.0,
-        )
-        .clicked()
-        {
-            app.study.show_answer = true;
+        });
+        ui.add_space(20.0);
+        let big = if card.question_text.chars().count() > 160 {
+            17.0
+        } else {
+            22.0
+        };
+        ui.vertical_centered(|ui| {
+            ui.label(
+                RichText::new(&card.question_text)
+                    .size(big)
+                    .family(semibold_family())
+                    .color(text_primary()),
+            );
+            ink(ui, &card.question_strokes, w);
+            super::picture_cards::face(ui, card, open);
+        });
+        let show = super::motion::tween(
+            ui.ctx(),
+            egui::Id::unique(("study_answer", card.id)),
+            if open { 1.0 } else { 0.0 },
+            0.22,
+            super::motion::EASE_OUT,
+        );
+        if show > 0.01 && open {
+            ui.scope(|ui| {
+                ui.set_opacity(show.clamp(0.0, 1.0));
+                ui.add_space(18.0 + 8.0 * (1.0 - show));
+                ui.separator();
+                ui.add_space(14.0);
+                ui.vertical_centered(|ui| {
+                    ui.label(
+                        RichText::new(&card.answer_text)
+                            .size(17.0)
+                            .color(text_primary()),
+                    );
+                    ink(ui, &card.answer_strokes, w);
+                });
+            });
         }
     });
 }
+
+/// Handwriting on a card.
+fn ink(ui: &mut Ui, strokes: &[crate::model::ink::Stroke], width: f32) {
+    if strokes.is_empty() {
+        return;
+    }
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width.min(420.0), 160.0), Sense::hover());
+    super::preview::paint_ink_fitted(ui.painter(), rect, strokes);
+}
+
+fn rate_button(ui: &mut Ui, w: f32, n: usize, r: FsrsRating, next: &str, color: Color32) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 52.0), Sense::click());
+    let hover = super::motion::hover_fade(ui.ctx(), resp.id, resp.hovered());
+    let fill = color.gamma_multiply(0.12 + 0.10 * hover);
+    ui.painter().rect_filled(rect, 12.0, fill);
+    ui.painter().text(
+        rect.center() - Vec2::new(0.0, 9.0),
+        Align2::CENTER_CENTER,
+        r.label(),
+        FontId::new(14.5, semibold_family()),
+        text_primary(),
+    );
+    ui.painter().text(
+        rect.center() + Vec2::new(0.0, 10.0),
+        Align2::CENTER_CENTER,
+        next,
+        FontId::proportional(11.5),
+        text_secondary(),
+    );
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, r.label()));
+    let key = [Key::Num1, Key::Num2, Key::Num3, Key::Num4][n];
+    let good = r == FsrsRating::Good;
+    let pressed = ui.input(|i| {
+        i.key_pressed(key) || (good && (i.key_pressed(Key::Space) || i.key_pressed(Key::Enter)))
+    });
+    resp.on_hover_text(format!("Key {}", n + 1)).clicked() || pressed
+}
+
+fn finished(ui: &mut Ui, app: &mut NoteSysApp, close: &mut bool) {
+    let more = due(
+        &app.library.flashcard_decks,
+        app.study.review.from,
+        Utc::now(),
+    )
+    .len();
+    let me = &app.study.review;
+    let n = me.done;
+    let mut go = false;
+    ui.vertical_centered(|ui| {
+        ui.add_space(48.0);
+        progress_ring(ui, 1.0, 72.0, status_success());
+        ui.add_space(14.0);
+        ui.label(
+            RichText::new("Done")
+                .size(28.0)
+                .family(semibold_family())
+                .color(text_primary()),
+        );
+        ui.label(
+            RichText::new(match n {
+                0 => "There was nothing to review".to_owned(),
+                1 => "1 card reviewed".to_owned(),
+                n => format!("{n} cards reviewed"),
+            })
+            .color(text_secondary()),
+        );
+        ui.add_space(14.0);
+        if more > 0 {
+            go = action_button(ui, None, &format!("{more} more"), false).clicked();
+        }
+        *close |= action_button(ui, None, "Back to Study", true).clicked();
+    });
+    if go {
+        start(app, app.study.review.from, false);
+        *close = false;
+    }
+}
+
+// ---- statistics -------------------------------------------------------------------------------
+
+fn statistics(ui: &mut Ui, app: &NoteSysApp) {
+    let today = Local::now().date_naive();
+    let stats = &app.library.exam_stats;
+    ui.label(
+        RichText::new(if stats.total_reviewed == 0 {
+            "No reviews yet".to_owned()
+        } else {
+            let right = stats.total_correct as f32 / stats.total_reviewed as f32 * 100.0;
+            format!("{} reviews, {right:.0} % known", stats.total_reviewed)
+        })
+        .color(text_secondary()),
+    );
+    ui.add_space(6.0);
+    let (mut mastered, mut learning, mut unseen) = (0usize, 0usize, 0usize);
+    let mut scatter_pts: Vec<(f32, f32)> = Vec::new();
+    let mut radar_axes: Vec<(String, f32)> = Vec::new();
+    let mut daily = [0u32; 56];
+    let now_utc = chrono::Utc::now();
+    for deck in &app.library.flashcard_decks {
+        let mut d_mast = 0usize;
+        for card in &deck.cards {
+            if card.repetitions >= 3 {
+                mastered += 1;
+                d_mast += 1;
+            } else if card.repetitions > 0 {
+                learning += 1;
+            } else {
+                unseen += 1;
+            }
+            if card.stability > 0.0 || card.difficulty > 0.0 {
+                scatter_pts.push((
+                    (card.difficulty / 10.0).clamp(0.0, 1.0),
+                    (card.stability / 30.0).clamp(0.0, 1.0),
+                ));
+            }
+            if let Some(last) = card.last_reviewed_at {
+                let age = (now_utc - last).num_days();
+                if (0..56).contains(&age) {
+                    daily[55 - age as usize] = daily[55 - age as usize].saturating_add(1);
+                }
+            }
+        }
+        if !deck.cards.is_empty() && radar_axes.len() < 6 {
+            radar_axes.push((
+                deck.title.chars().take(10).collect(),
+                d_mast as f32 / deck.cards.len() as f32,
+            ));
+        }
+    }
+    ui.horizontal(|ui| {
+        super::nsm::streak_badge(ui, app.library.exam_stats.streak(today));
+    });
+    ui.add_space(6.0);
+    ui.columns(2, |cols| {
+        super::nsm::contributions_heatmap_card(
+            &mut cols[0],
+            "Review Activity (8 Weeks)",
+            Some("Daily reviews"),
+            &daily,
+        );
+        cols[0].add_space(8.0);
+        super::nsm::donut_chart_card(
+            &mut cols[0],
+            "Card Mastery Breakdown",
+            None,
+            &[
+                ("Mastered", mastered as f32),
+                ("Learning", learning as f32),
+                ("Unseen", unseen as f32),
+            ],
+        );
+        super::nsm::funnel_chart_card(
+            &mut cols[1],
+            "Active Recall Funnel",
+            None,
+            &[
+                ("Total Cards", (mastered + learning + unseen) as f32),
+                ("Reviewed", (mastered + learning) as f32),
+                ("Mastered", mastered as f32),
+            ],
+        );
+        cols[1].add_space(8.0);
+        super::nsm::scatter_chart_card(
+            &mut cols[1],
+            "FSRS Memory Curve",
+            Some("Difficulty vs Stability"),
+            &scatter_pts,
+            "Difficulty",
+            "Stability",
+        );
+    });
+    if radar_axes.len() >= 3 {
+        ui.add_space(8.0);
+        let borrowed: Vec<(&str, f32)> = radar_axes.iter().map(|(s, v)| (s.as_str(), *v)).collect();
+        super::nsm::radar_chart_card(ui, "Deck Mastery Radar", None, &borrowed);
+    }
+}
+
+// ---- quiz -------------------------------------------------------------------------------------
 
 pub fn build_quiz_options_for_card(card_idx: usize, cards: &[Flashcard]) -> (Vec<String>, usize) {
     let c = &cards[card_idx];
@@ -703,155 +1283,123 @@ pub fn build_quiz_options_for_card(card_idx: usize, cards: &[Flashcard]) -> (Vec
     (options, rot)
 }
 
-pub fn apply_wrong_quiz_answer(card: &mut Flashcard) {
-    card.grade(0);
-}
-
-fn start_exam_quiz(app: &mut NoteSysApp, deck_idx: usize) {
+fn start_quiz(app: &mut NoteSysApp, deck_idx: usize) {
     let cards = &app.library.flashcard_decks[deck_idx].cards;
-    let mut questions = Vec::new();
-    for (i, c) in cards.iter().enumerate() {
-        let (options, correct_idx) = build_quiz_options_for_card(i, cards);
-        questions.push(super::state::QuizQuestion {
-            card_id: c.id,
-            question: c.question_text.clone(),
-            answer: c.answer_text.clone(),
-            options,
-            correct_idx,
-            source_notebook_id: c.source_notebook_id,
-            source_page: c.source_page,
-        });
-    }
-    app.study.quiz_questions = questions;
+    app.study.quiz_questions = cards
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            let (options, correct_idx) = build_quiz_options_for_card(i, cards);
+            super::state::QuizQuestion {
+                card_id: c.id,
+                question: c.question_text.clone(),
+                options,
+                correct_idx,
+                source_notebook_id: c.source_notebook_id,
+                source_page: c.source_page,
+            }
+        })
+        .collect();
     app.study.quiz_idx = 0;
     app.study.quiz_score = 0;
     app.study.quiz_selected = None;
     app.study.quiz_mode = true;
 }
 
-fn show_exam_quiz_runner(ui: &mut Ui, app: &mut NoteSysApp) {
+fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
+    let total = app.study.quiz_questions.len();
+    let at = app.study.quiz_idx;
+    let mut close = ui.input(|i| i.key_pressed(Key::Escape));
     ui.horizontal(|ui| {
-        if ui.button("<- Exit Exam Quiz").clicked() {
-            app.study.quiz_mode = false;
+        close |= action_button(ui, Some(IconKind::ChevronLeft), "Done", false).clicked();
+        if at < total {
+            ui.label(
+                RichText::new(format!("Question {} of {total}", at + 1)).color(text_secondary()),
+            );
         }
     });
-    ui.add_space(16.0);
-
-    let total = app.study.quiz_questions.len();
-    if app.study.quiz_idx >= total {
+    if close {
+        app.study.quiz_mode = false;
+        return;
+    }
+    ui.add_space(24.0);
+    if at >= total {
+        let score = app.study.quiz_score;
         ui.vertical_centered(|ui| {
+            ui.add_space(48.0);
+            let share = score as f32 / total.max(1) as f32;
+            progress_ring(ui, share, 72.0, accent_color());
+            ui.add_space(14.0);
             ui.label(
-                RichText::new(format!(
-                    "Exam Prep Complete: {} / {} ({:.0}%)",
-                    app.study.quiz_score,
-                    total,
-                    (app.study.quiz_score as f32 / total.max(1) as f32) * 100.0
-                ))
-                .size(22.0)
-                .strong()
-                .color(ACCENT_SUCCESS),
+                RichText::new(format!("{score} of {total} right"))
+                    .size(28.0)
+                    .family(semibold_family())
+                    .color(text_primary()),
             );
-            ui.add_space(12.0);
-            if ui.button("Done").clicked() {
+            ui.add_space(14.0);
+            if action_button(ui, None, "Back to the set", true).clicked() {
                 app.study.quiz_mode = false;
             }
         });
         return;
     }
-
-    let q = app.study.quiz_questions[app.study.quiz_idx].clone();
-    let correct = q.correct_idx;
-    ui.label(
-        RichText::new(format!("Question {} of {}", app.study.quiz_idx + 1, total))
-            .color(text_secondary()),
-    );
-    ui.add_space(8.0);
-    ui.label(RichText::new(&q.question).size(19.0).strong());
-    ui.add_space(14.0);
-
-    for (oi, opt) in q.options.iter().enumerate() {
-        let (fill, fg, stroke) = match app.study.quiz_selected {
-            Some(_) if oi == correct => (quiz_correct_fill(), Color32::WHITE, Stroke::NONE),
-            Some(sel) if oi == sel => (quiz_wrong_fill(), Color32::WHITE, Stroke::NONE),
-            _ => (card_fill(), text_primary(), Stroke::NONE),
-        };
-        if ui
-            .add_sized(
-                Vec2::new(560.0, 40.0),
-                egui::Button::new(RichText::new(opt).color(fg))
-                    .fill(fill)
-                    .stroke(stroke)
-                    .corner_radius(CornerRadius::same(8)),
-            )
-            .clicked()
-            && app.study.quiz_selected.is_none()
-        {
-            app.study.quiz_selected = Some(oi);
-            app.library.exam_stats.total_reviewed += 1;
-            if oi == correct {
-                app.study.quiz_score += 1;
-                app.library.exam_stats.total_correct += 1;
-            } else if let Some(sel_id) = app.study.selected_deck_id
-                && let Some(deck) = app
-                    .library
-                    .flashcard_decks
-                    .iter_mut()
-                    .find(|d| d.id == sel_id)
-                && let Some(card) = deck.cards.iter_mut().find(|c| c.id == q.card_id)
-            {
-                apply_wrong_quiz_answer(card);
+    let q = app.study.quiz_questions[at].clone();
+    let mut picked = None;
+    let mut next = false;
+    let mut source = false;
+    ui.vertical_centered(|ui| {
+        ui.set_max_width(ui.available_width().min(620.0));
+        ui.label(
+            RichText::new(&q.question)
+                .size(20.0)
+                .family(semibold_family())
+                .color(text_primary()),
+        );
+        ui.add_space(16.0);
+        for (i, opt) in q.options.iter().enumerate() {
+            let state = app
+                .study
+                .quiz_selected
+                .map(|sel| (sel == i, i == q.correct_idx));
+            let key = [Key::Num1, Key::Num2, Key::Num3, Key::Num4];
+            let typed = key.get(i).is_some_and(|k| ui.input(|s| s.key_pressed(*k)));
+            if super::study_tools::choice(ui, i, opt, state) || (typed && state.is_none()) {
+                picked = Some(i);
             }
-            app.persist_library();
-        }
-        ui.add_space(8.0);
-    }
-
-    let next_alpha = super::motion::tween(
-        ui.ctx(),
-        egui::Id::new(("quiz_next", app.study.quiz_idx)),
-        if app.study.quiz_selected.is_some() {
-            1.0
-        } else {
-            0.0
-        },
-        0.18,
-        super::motion::EASE_OUT,
-    );
-    if let Some(sel) = app.study.quiz_selected {
-        ui.scope(|ui| {
-            ui.set_opacity(next_alpha.clamp(0.0, 1.0));
             ui.add_space(8.0);
-            if sel != correct {
-                ui.label(
-                    RichText::new(format!("Correct answer: {}", q.answer))
-                        .size(13.5)
-                        .strong()
-                        .color(ACCENT_SUCCESS),
-                );
-                ui.add_space(4.0);
-            }
+        }
+        if let Some(sel) = app.study.quiz_selected {
+            ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Next Question ->").clicked() {
-                    app.study.quiz_idx += 1;
-                    app.study.quiz_selected = None;
-                }
-                if sel != correct
-                    && let (Some(nb_id), Some(page_idx)) = (q.source_notebook_id, q.source_page)
-                    && ui
-                        .add(
-                            egui::Button::new(
-                                RichText::new(format!("Review page {}", page_idx + 1))
-                                    .color(accent_color()),
-                            )
-                            .corner_radius(CornerRadius::same(8)),
-                        )
-                        .clicked()
-                {
-                    app.study.quiz_mode = false;
-                    app.open_notebook_by_id(nb_id, Some(page_idx));
-                }
+                next = action_button(ui, None, "Next", true).clicked()
+                    || ui.input(|i| i.key_pressed(Key::Enter) || i.key_pressed(Key::Space));
+                source = sel != q.correct_idx
+                    && q.source_page.is_some()
+                    && action_button(ui, Some(IconKind::Page), "Show where it is from", false)
+                        .clicked();
             });
-        });
+        }
+    });
+    if let Some(i) = picked {
+        app.study.quiz_selected = Some(i);
+        let right = i == q.correct_idx;
+        let today = Local::now().date_naive();
+        app.library.exam_stats.answered(right, today);
+        if right {
+            app.study.quiz_score += 1;
+        } else if let Some(deck) = app.study.selected_deck_id
+            && let Some(c) = card_of(&mut app.library.flashcard_decks, (deck, q.card_id))
+        {
+            // What was not known in the quiz comes up in the next review.
+            review_card_fsrs_v5(c, FsrsRating::Again, RETENTION);
+        }
+        app.persist_library();
+    } else if next {
+        app.study.quiz_idx += 1;
+        app.study.quiz_selected = None;
+    } else if source && let Some(nb) = q.source_notebook_id {
+        app.study.quiz_mode = false;
+        app.open_notebook_by_id(nb, q.source_page);
     }
 }
 
@@ -882,19 +1430,62 @@ mod tests {
     }
 
     #[test]
-    fn wrong_quiz_answer_lowers_card_sm2_schedule_and_keeps_backlink() {
-        let nb_id = uuid::Uuid::new_v4();
-        let mut card = Flashcard::new("Q", "A");
-        card.source_notebook_id = Some(nb_id);
-        card.source_page = Some(4);
-        card.grade(2);
-        card.grade(2);
-        assert!(card.repetitions >= 2 && card.interval_days >= 6.0);
+    fn only_cards_that_wait_come_up() {
+        let now = Utc::now();
+        let mut a = FlashcardDeck::new("A");
+        let card = |q: &str, days: i64| {
+            let mut c = Flashcard::new(q, "x");
+            c.last_reviewed_at = Some(now - chrono::Duration::days(9));
+            c.interval_days = 3.0;
+            c.repetitions = 3;
+            c.next_review = now + chrono::Duration::days(days);
+            c
+        };
+        a.cards = vec![card("later", 2), card("today", 0), card("late", -5)];
+        let mut paused = card("paused", -1);
+        paused.suspended = true;
+        a.cards.push(paused);
+        a.cards.push(Flashcard::new("new", "x"));
+        let mut b = FlashcardDeck::new("B");
+        for i in 0..40 {
+            b.cards.push(Flashcard::new(format!("n{i}"), "x"));
+        }
+        let decks = [a, b];
+        let names = |only| -> Vec<String> {
+            due(&decks, only, now + chrono::Duration::seconds(5))
+                .into_iter()
+                .map(|(d, c)| {
+                    let d = decks.iter().find(|x| x.id == d).unwrap();
+                    d.cards
+                        .iter()
+                        .find(|x| x.id == c)
+                        .unwrap()
+                        .question_text
+                        .clone()
+                })
+                .collect()
+        };
+        assert_eq!(names(Some(decks[0].id)), ["late", "today", "new"]);
+        let all = names(None);
+        assert_eq!(all.len(), 2 + NEW_A_DAY);
+        assert_eq!(all[..2], ["late", "today"]);
+    }
 
-        apply_wrong_quiz_answer(&mut card);
-        assert_eq!(card.repetitions, 0);
-        assert_eq!(card.interval_days, 0.0);
-        assert_eq!(card.source_notebook_id, Some(nb_id));
-        assert_eq!(card.source_page, Some(4));
+    #[test]
+    fn a_streak_counts_days_and_ends() {
+        use crate::model::library::ExamStats;
+        let day = |d| chrono::NaiveDate::from_ymd_opt(2026, 3, d).unwrap();
+        let mut s = ExamStats::default();
+        s.answered(true, day(1));
+        s.answered(false, day(1));
+        assert_eq!(
+            (s.streak(day(1)), s.streak(day(2)), s.streak(day(3))),
+            (1, 1, 0)
+        );
+        s.answered(true, day(2));
+        assert_eq!(s.streak(day(2)), 2);
+        s.answered(true, day(5));
+        assert_eq!(s.streak(day(5)), 1);
+        assert_eq!((s.total_reviewed, s.total_correct), (4, 3));
     }
 }

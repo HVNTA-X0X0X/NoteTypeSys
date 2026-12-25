@@ -41,10 +41,9 @@ impl<const N: usize> StackStr<N> {
 impl<const N: usize> Write for StackStr<N> {
     #[inline]
     fn write_str(&mut self, s: &str) -> core::fmt::Result {
-        let bytes = s.as_bytes();
         let avail = N.saturating_sub(self.len);
-        let n = bytes.len().min(avail);
-        self.buf[self.len..self.len + n].copy_from_slice(&bytes[..n]);
+        let n = s.floor_char_boundary(s.len().min(avail));
+        self.buf[self.len..self.len + n].copy_from_slice(&s.as_bytes()[..n]);
         self.len += n;
         Ok(())
     }
@@ -88,17 +87,6 @@ impl Spring1D {
 #[inline]
 pub fn lerp_f32(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * t
-}
-
-#[inline]
-pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
-    let t = t.clamp(0.0, 1.0);
-    Color32::from_rgba_unmultiplied(
-        lerp_f32(a.r() as f32, b.r() as f32, t) as u8,
-        lerp_f32(a.g() as f32, b.g() as f32, t) as u8,
-        lerp_f32(a.b() as f32, b.b() as f32, t) as u8,
-        lerp_f32(a.a() as f32, b.a() as f32, t) as u8,
-    )
 }
 
 /// Pushes a 2-triangle vertex-colored quad directly into an `egui::Mesh` (batched by `egui-wgpu`).
@@ -386,196 +374,6 @@ pub fn color_picker(ui: &mut Ui, hsva: &mut Hsva) -> bool {
 }
 
 // ============================================================================
-// 2. Hold to Delete (State-Safe Enum + Progress Fill + Shake on Cancel)
-// ============================================================================
-
-#[derive(Clone, Copy, Debug)]
-pub enum HoldState {
-    Idle { shake_timer: f32 },
-    Holding { progress: f32 },
-    Triggered { flash: f32 },
-}
-
-impl Default for HoldState {
-    fn default() -> Self {
-        Self::Idle { shake_timer: 0.0 }
-    }
-}
-
-/// Returns `true` on the exact frame the hold completes.
-pub fn hold_to_delete(
-    ui: &mut Ui,
-    state: &mut HoldState,
-    label: &str,
-    hold_duration_secs: f32,
-) -> bool {
-    let dt = ui.ctx().input(|i| i.stable_dt).clamp(0.0, 0.05);
-    let (base_rect, resp) = ui.allocate_exact_size(Vec2::new(180.0, 36.0), Sense::click_and_drag());
-    let held = resp.is_pointer_button_down_on();
-    let mut fired = false;
-    let mut needs_repaint = false;
-
-    *state = match *state {
-        HoldState::Idle { shake_timer } => {
-            if held {
-                needs_repaint = true;
-                HoldState::Holding {
-                    progress: (dt / hold_duration_secs.max(0.2)).min(1.0),
-                }
-            } else if shake_timer > 0.0 {
-                needs_repaint = true;
-                HoldState::Idle {
-                    shake_timer: (shake_timer - dt * 4.0).max(0.0),
-                }
-            } else {
-                HoldState::Idle { shake_timer: 0.0 }
-            }
-        }
-        HoldState::Holding { progress } => {
-            if held {
-                needs_repaint = true;
-                let next = progress + dt / hold_duration_secs.max(0.2);
-                if next >= 1.0 {
-                    fired = true;
-                    HoldState::Triggered { flash: 1.0 }
-                } else {
-                    HoldState::Holding { progress: next }
-                }
-            } else {
-                needs_repaint = true;
-                HoldState::Idle { shake_timer: 1.0 }
-            }
-        }
-        HoldState::Triggered { flash } => {
-            let next = (flash - dt * 2.5).max(0.0);
-            if next > 0.0 {
-                needs_repaint = true;
-                HoldState::Triggered { flash: next }
-            } else {
-                HoldState::Idle { shake_timer: 0.0 }
-            }
-        }
-    };
-
-    if needs_repaint {
-        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-    }
-
-    let danger = super::theme::ACCENT_DANGER;
-    let success = super::theme::ACCENT_SUCCESS;
-    let idle_bg = super::theme::fill_control();
-    let (offset_x, progress, bg, fill) = match *state {
-        HoldState::Idle { shake_timer } => {
-            let shake = (shake_timer * 32.0).sin() * shake_timer * 5.0;
-            (shake, 0.0, idle_bg, danger)
-        }
-        HoldState::Holding { progress } => (0.0, progress, idle_bg, danger),
-        HoldState::Triggered { flash } => (
-            0.0,
-            1.0,
-            super::theme::fill_soft(),
-            lerp_color(danger, success, 1.0 - flash),
-        ),
-    };
-
-    let rect = base_rect.translate(Vec2::new(offset_x, 0.0));
-    let painter = ui.painter();
-    let rounding = CornerRadius::same(8);
-    painter.rect_filled(rect, rounding, bg);
-
-    if progress > 0.0 {
-        let fill_rect = Rect::from_min_max(
-            rect.min,
-            Pos2::new(rect.left() + rect.width() * progress, rect.bottom()),
-        );
-        painter
-            .with_clip_rect(rect)
-            .rect_filled(fill_rect, rounding, fill);
-    }
-
-    painter.rect_stroke(
-        rect,
-        rounding,
-        Stroke::new(1.0_f32, danger.gamma_multiply(0.55)),
-        StrokeKind::Inside,
-    );
-    let text = if matches!(*state, HoldState::Triggered { .. }) {
-        "Deleted"
-    } else {
-        label
-    };
-    painter.text(
-        rect.center(),
-        Align2::CENTER_CENTER,
-        text,
-        FontId::proportional(13.0),
-        Color32::WHITE,
-    );
-
-    fired
-}
-
-// ============================================================================
-// 3. Switch Button (Spring-Animated Thumb + Velocity Squash)
-// ============================================================================
-
-#[derive(Clone, Copy, Debug)]
-pub struct SwitchState {
-    pub on: bool,
-    spring: Spring1D,
-}
-
-impl SwitchState {
-    pub const fn new(on: bool) -> Self {
-        Self {
-            on,
-            spring: Spring1D::new(if on { 1.0 } else { 0.0 }, 380.0, 26.0),
-        }
-    }
-}
-
-#[allow(dead_code)]
-pub fn switch_button(ui: &mut Ui, state: &mut SwitchState) -> Response {
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(50.0, 28.0), Sense::click());
-    if resp.clicked() {
-        state.on = !state.on;
-    }
-
-    let dt = ui.ctx().input(|i| i.stable_dt);
-    let target = if state.on { 1.0 } else { 0.0 };
-    if state.spring.step(target, dt) {
-        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
-    }
-
-    let t = state.spring.value.clamp(0.0, 1.0);
-    let stretch = (state.spring.velocity.abs() * 0.35).min(5.0);
-    let painter = ui.painter();
-
-    let track_color = lerp_color(
-        super::theme::fill_control(),
-        super::theme::ACCENT_SUCCESS,
-        t,
-    );
-    painter.rect_filled(rect, CornerRadius::same(16), track_color);
-
-    let pad = 3.0;
-    let thumb_h = rect.height() - pad * 2.0;
-    let thumb_w = thumb_h + stretch;
-    let travel = rect.width() - pad * 2.0 - thumb_w;
-    let thumb_rect = Rect::from_min_size(
-        Pos2::new(rect.left() + pad + travel * t, rect.top() + pad),
-        Vec2::new(thumb_w, thumb_h),
-    );
-    painter.rect_filled(
-        thumb_rect,
-        CornerRadius::same((thumb_h * 0.5).round() as u8),
-        Color32::WHITE,
-    );
-
-    resp
-}
-
-// ============================================================================
 // 4. Travelling Tooltip (Gliding Shared Overlay Pill)
 // ============================================================================
 
@@ -618,7 +416,7 @@ impl TravellingTooltip {
 
         if let Some((rect, label)) = self.target.take() {
             let est_w = (label.len() as f32 * 6.8 + 20.0).clamp(56.0, 260.0);
-            let screen = ctx.screen_rect();
+            let screen = ctx.content_rect();
             let tx = rect.center().x.clamp(
                 screen.left() + est_w * 0.5 + 8.0,
                 screen.right() - est_w * 0.5 - 8.0,
@@ -665,8 +463,10 @@ impl TravellingTooltip {
             Pos2::new(self.x.value, self.y.value),
             Vec2::new(self.w.value, 24.0),
         );
-        let painter =
-            ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("travelling_tooltip")));
+        let painter = ctx.layer_painter(LayerId::new(
+            Order::Tooltip,
+            Id::unique("travelling_tooltip"),
+        ));
         painter.rect_filled(
             pill,
             CornerRadius::same(8),
@@ -695,7 +495,7 @@ pub fn track_tooltip(resp: &Response, label: &str) {
     if !resp.hovered() || label.is_empty() {
         return;
     }
-    let id = Id::new("notesys_global_travelling_tooltip");
+    let id = Id::unique("notesys_global_travelling_tooltip");
     resp.ctx.data_mut(|d| {
         let tt = d
             .remove_temp::<std::sync::Arc<std::sync::Mutex<TravellingTooltip>>>(id)
@@ -711,7 +511,7 @@ pub fn track_tooltip(resp: &Response, label: &str) {
 
 /// Paint and step the global shared `TravellingTooltip` once per frame.
 pub fn finish_travelling_tooltip(ctx: &egui::Context) {
-    let id = Id::new("notesys_global_travelling_tooltip");
+    let id = Id::unique("notesys_global_travelling_tooltip");
     if let Some(tt) =
         ctx.data(|d| d.get_temp::<std::sync::Arc<std::sync::Mutex<TravellingTooltip>>>(id))
         && let Ok(mut g) = tt.lock()

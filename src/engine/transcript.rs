@@ -7,16 +7,19 @@ const MAX_CUES: usize = 10_000;
 const MAX_CUE_CHARS: usize = 2_000;
 const MAX_SEGMENTS: usize = 256;
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Cue {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub segments: Vec<Segment>,
+    /// Who says it, once the voices have been told apart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Segment {
     pub start_ms: u64,
     pub text: String,
@@ -107,6 +110,7 @@ fn cue_from_lines(lines: &[&str]) -> Option<Cue> {
         end_ms,
         text: text.trim().chars().take(MAX_CUE_CHARS).collect(),
         segments,
+        speaker: None,
     })
 }
 
@@ -136,7 +140,7 @@ pub fn parse(text: &str) -> Result<Vec<Cue>, &'static str> {
     if cues.is_empty() {
         return Err("No valid caption cues were found in this SRT or WebVTT file.");
     }
-    cues.sort_by_key(|cue| cue.start_ms);
+    cues.sort_unstable_by_key(|cue| cue.start_ms);
     Ok(cues)
 }
 

@@ -29,26 +29,50 @@ pub struct SearchHit {
     pub match_end: usize,
 }
 
-fn make_snippet(text: &str, char_start: usize, char_end: usize) -> String {
-    let s = char_start.saturating_sub(24);
-    let max_take = (char_end + 24).saturating_sub(s);
-    let mut out = String::with_capacity(max_take.min(96) + 6);
-    if s > 0 {
-        out.push('\u{2026}');
+/// Cuts the surroundings of hits out of a text. Hits come from front to back, so the text is walked
+/// through only once, however many there are.
+struct Snippets<'a> {
+    text: &'a str,
+    /// Where the walk is, in characters and in bytes.
+    chars: usize,
+    bytes: usize,
+}
+
+impl<'a> Snippets<'a> {
+    fn of(text: &'a str) -> Self {
+        Self {
+            text,
+            chars: 0,
+            bytes: 0,
+        }
     }
-    let mut it = text.chars().skip(s);
-    for _ in 0..max_take {
-        let Some(c) = it.next() else { break };
-        out.push(if c == '\n' || c == '\r' || c == '\t' {
-            ' '
-        } else {
-            c
-        });
+
+    fn around(&mut self, char_start: usize, char_end: usize) -> String {
+        let from = char_start.saturating_sub(24);
+        let mut it = self.text[self.bytes..].chars();
+        for _ in self.chars..from {
+            let Some(c) = it.next() else { break };
+            self.bytes += c.len_utf8();
+        }
+        self.chars = self.chars.max(from);
+        let take = (char_end + 24).saturating_sub(from);
+        let mut out = String::with_capacity(take.min(96) + 6);
+        if from > 0 {
+            out.push('\u{2026}');
+        }
+        let blank = |c| {
+            if matches!(c, '\n' | '\r' | '\t') {
+                ' '
+            } else {
+                c
+            }
+        };
+        out.extend(it.by_ref().take(take).map(blank));
+        if it.next().is_some() {
+            out.push('\u{2026}');
+        }
+        out
     }
-    if it.next().is_some() {
-        out.push('\u{2026}');
-    }
-    out
 }
 
 pub fn search_notebook(
@@ -79,10 +103,11 @@ pub fn search_notebook_limited(
                 .chain(b.rows.iter().flatten())
             {
                 compiled.find_into(text, &mut scratch);
+                let mut snippets = Snippets::of(text);
                 for &(start, end) in &scratch {
                     hits.push(SearchHit {
                         page_index,
-                        snippet: make_snippet(text, start, end),
+                        snippet: snippets.around(start, end),
                         rect_mm: None,
                         source: SearchSource::PageBlock,
                         match_start: start,
@@ -96,10 +121,11 @@ pub fn search_notebook_limited(
         }
         for tb in &page.text_boxes {
             compiled.find_into(&tb.text, &mut scratch);
+            let mut snippets = Snippets::of(&tb.text);
             for &(ms, me) in &scratch {
                 hits.push(SearchHit {
                     page_index,
-                    snippet: make_snippet(&tb.text, ms, me),
+                    snippet: snippets.around(ms, me),
                     rect_mm: Some([tb.x, tb.y, tb.x + tb.width, tb.y + tb.height]),
                     source: SearchSource::TextBox,
                     match_start: ms,
@@ -112,10 +138,11 @@ pub fn search_notebook_limited(
         }
         for sn in &page.sticky_notes {
             compiled.find_into(&sn.text, &mut scratch);
+            let mut snippets = Snippets::of(&sn.text);
             for &(ms, me) in &scratch {
                 hits.push(SearchHit {
                     page_index,
-                    snippet: make_snippet(&sn.text, ms, me),
+                    snippet: snippets.around(ms, me),
                     rect_mm: Some([sn.x, sn.y, sn.x + sn.width, sn.y + sn.height]),
                     source: SearchSource::StickyNote,
                     match_start: ms,
@@ -144,6 +171,7 @@ pub fn search_notebook_limited(
             } else {
                 (span.font_size_pt * 0.42).max(3.5)
             };
+            let mut snippets = Snippets::of(&span.text);
             for &(ms, me) in &scratch {
                 let (x0, x1) = if exact {
                     (
@@ -158,7 +186,7 @@ pub fn search_notebook_limited(
                 };
                 hits.push(SearchHit {
                     page_index,
-                    snippet: make_snippet(&span.text, ms, me),
+                    snippet: snippets.around(ms, me),
                     rect_mm: Some([x0, span.y_mm, x1.max(x0 + 2.0), span.y_mm + approx_h]),
                     source: SearchSource::PdfText,
                     match_start: ms,
@@ -176,12 +204,13 @@ pub fn search_notebook_limited(
             }
             let char_total = span.text.chars().count().max(1);
             let span_w = (span.bounds.max_x - span.bounds.min_x).max(2.0);
+            let mut snippets = Snippets::of(&span.text);
             for &(ms, me) in &scratch {
                 let x0 = span.bounds.min_x + span_w * (ms as f32 / char_total as f32);
                 let x1 = span.bounds.min_x + span_w * (me as f32 / char_total as f32);
                 hits.push(SearchHit {
                     page_index,
-                    snippet: make_snippet(&span.text, ms, me),
+                    snippet: snippets.around(ms, me),
                     rect_mm: Some([x0, span.bounds.min_y, x1.max(x0 + 2.0), span.bounds.max_y]),
                     source: SearchSource::OcrSpan,
                     match_start: ms,
@@ -199,12 +228,13 @@ pub fn search_notebook_limited(
             }
             let char_total = rec.text.chars().count().max(1);
             let span_w = (rec.bounds.max_x - rec.bounds.min_x).max(2.0);
+            let mut snippets = Snippets::of(&rec.text);
             for &(ms, me) in &scratch {
                 let x0 = rec.bounds.min_x + span_w * (ms as f32 / char_total as f32);
                 let x1 = rec.bounds.min_x + span_w * (me as f32 / char_total as f32);
                 hits.push(SearchHit {
                     page_index,
-                    snippet: make_snippet(&rec.text, ms, me),
+                    snippet: snippets.around(ms, me),
                     rect_mm: Some([x0, rec.bounds.min_y, x1.max(x0 + 2.0), rec.bounds.max_y]),
                     source: SearchSource::RecognizedInk,
                     match_start: ms,
@@ -219,10 +249,11 @@ pub fn search_notebook_limited(
 
     if hits.len() < max_hits && !nb.flow_text.is_empty() {
         compiled.find_into(&nb.flow_text, &mut scratch);
+        let mut snippets = Snippets::of(&nb.flow_text);
         for &(ms, me) in &scratch {
             hits.push(SearchHit {
                 page_index: 0,
-                snippet: make_snippet(&nb.flow_text, ms, me),
+                snippet: snippets.around(ms, me),
                 rect_mm: None,
                 source: SearchSource::FlowText,
                 match_start: ms,
@@ -245,6 +276,28 @@ mod tests {
     use crate::model::ink::{RgbaColor, StickyNote, TextBox};
     use std::sync::Arc;
     use uuid::Uuid;
+
+    #[test]
+    fn snippets_show_the_surroundings_of_every_hit() {
+        let text = "\u{e9}a\n".repeat(50);
+        let mut s = Snippets::of(&text);
+        assert_eq!(
+            s.around(0, 1),
+            format!("{}\u{e9}\u{2026}", "\u{e9}a ".repeat(8))
+        );
+        for at in [3usize, 30, 33, 149] {
+            let all: Vec<char> = text.replace('\n', " ").chars().collect();
+            let (a, b) = (at.saturating_sub(24), (at + 25).min(all.len()));
+            let mut want: String = all[a..b].iter().collect();
+            if a > 0 {
+                want.insert(0, '\u{2026}');
+            }
+            if b < all.len() {
+                want.push('\u{2026}');
+            }
+            assert_eq!(s.around(at, at + 1), want, "{at}");
+        }
+    }
 
     #[test]
     fn search_covers_boxes_stickies_pdf_and_regex() {
@@ -321,70 +374,4 @@ mod tests {
                 .is_empty()
         );
     }
-}
-
-/// Result returned by unified cross-notebook + attachment archive search (Evernote workflow).
-#[derive(Debug, Clone, PartialEq)]
-pub struct UnifiedArchiveHit {
-    pub notebook_id: uuid::Uuid,
-    pub notebook_title: String,
-    pub hit: SearchHit,
-}
-
-/// Search across multiple notebooks (notes, PDF text, OCR spans, recognized ink, blocks, flow text)
-/// through one query interface.
-pub fn unified_archive_search(
-    notebooks: &[&Notebook],
-    query: &str,
-    opts: SearchOpts,
-    max_hits: usize,
-) -> Result<Vec<UnifiedArchiveHit>, String> {
-    if query.is_empty() || max_hits == 0 {
-        return Ok(Vec::new());
-    }
-    if notebooks.len() >= 16 && max_hits > 32 {
-        use rayon::prelude::*;
-        let per_nb: Vec<Result<Vec<UnifiedArchiveHit>, String>> = notebooks
-            .par_iter()
-            .map(|&nb| {
-                search_notebook_limited(nb, query, opts, max_hits).map(|hits| {
-                    hits.into_iter()
-                        .map(|hit| UnifiedArchiveHit {
-                            notebook_id: nb.id,
-                            notebook_title: nb.title.clone(),
-                            hit,
-                        })
-                        .collect()
-                })
-            })
-            .collect();
-        let mut results = Vec::new();
-        for res in per_nb {
-            for item in res? {
-                results.push(item);
-                if results.len() >= max_hits {
-                    return Ok(results);
-                }
-            }
-        }
-        return Ok(results);
-    }
-    let mut results = Vec::new();
-    for &nb in notebooks {
-        let remaining = max_hits.saturating_sub(results.len());
-        if remaining == 0 {
-            break;
-        }
-        for hit in search_notebook_limited(nb, query, opts, remaining)? {
-            results.push(UnifiedArchiveHit {
-                notebook_id: nb.id,
-                notebook_title: nb.title.clone(),
-                hit,
-            });
-            if results.len() >= max_hits {
-                return Ok(results);
-            }
-        }
-    }
-    Ok(results)
 }

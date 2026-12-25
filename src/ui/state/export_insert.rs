@@ -16,6 +16,22 @@ use std::path::PathBuf;
 use std::time::Instant;
 use uuid::Uuid;
 
+/// The picture in the clipboard, as PNG.
+pub fn clipboard_png() -> Option<Vec<u8>> {
+    use image::ImageEncoder;
+    let img = arboard::Clipboard::new().ok()?.get_image().ok()?;
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(
+            img.bytes.as_ref(),
+            img.width as u32,
+            img.height as u32,
+            image::ExtendedColorType::Rgba8,
+        )
+        .ok()?;
+    Some(png)
+}
+
 impl NoteSysApp {
     pub fn create_and_open_notebook(&mut self, mut nb: Notebook, assets: NotebookAssets) {
         nb.workspace = self.library.active_workspace.clone();
@@ -144,13 +160,108 @@ impl NoteSysApp {
         self.import_file_from_path(path);
     }
 
-    /// Open the files a second launch forwarded and bring this window to the front.
+    fn show_knowledge(&mut self) {
+        self.screen = crate::ui::state::AppScreen::Library;
+        self.library_ui.section = crate::ui::state::LibrarySection::Knowledge;
+    }
+
+    fn show_knowledge_page(
+        &mut self,
+        ctx: Option<&egui::Context>,
+        page: Uuid,
+        block: Option<Uuid>,
+    ) {
+        let note = self.knowledge_space.notes.iter().find(|n| n.id == page);
+        match note {
+            None => return self.notify("This page does not exist any more"),
+            Some(n) if n.trashed => return self.notify("This page is in the Trash"),
+            Some(n) => {
+                if let Some(b) = block
+                    && !n.blocks.iter().any(|x| x.id == b)
+                {
+                    self.notify("The paragraph is gone. Here is its page");
+                }
+            }
+        }
+        self.show_knowledge();
+        crate::ui::knowledge_panes::open_page(&mut self.knowledge_space, page);
+        if let (Some(c), Some(b)) = (ctx, block) {
+            crate::ui::knowledge_panes::scroll_to_block(c, b);
+            crate::ui::knowledge_panes::flash_block(c, b);
+        }
+    }
+
+    /// Handle a `notesys://...` deep link URI or regular file path argument (startup or single-instance).
+    pub fn handle_uri_or_path_arg(&mut self, ctx: Option<&egui::Context>, raw: &str) {
+        use crate::engine::win_shell::{NoteSysUriTarget, parse_notesys_uri};
+        if let Some(target) = parse_notesys_uri(raw) {
+            match target {
+                NoteSysUriTarget::OpenNotebook {
+                    notebook_id,
+                    page_1based,
+                } => {
+                    self.open_notebook_by_id(notebook_id, None);
+                    if let Some(p1) = page_1based
+                        && let Some(doc) = self.active_doc_mut()
+                    {
+                        doc.jump_to_page_with_history(p1.saturating_sub(1));
+                    }
+                }
+                NoteSysUriTarget::QuickNote => {
+                    self.create_quick_scratchpad();
+                }
+                NoteSysUriTarget::Scratchpad => {
+                    if let Some(c) = ctx {
+                        crate::ui::studios::toggle_scratchpad(c);
+                    }
+                }
+                NoteSysUriTarget::GlobalSnip => {
+                    if let Some(c) = ctx {
+                        crate::ui::studios::open_global_snip_sheet(c);
+                    }
+                }
+                NoteSysUriTarget::KnowledgeNote { title } => {
+                    let link = crate::engine::knowledge_inline::LinkIndex::build(
+                        &self.knowledge_space.notes,
+                    );
+                    match link.titles.get(&title.trim().to_lowercase()) {
+                        Some(id) => self.show_knowledge_page(ctx, *id, None),
+                        None => self.notify(format!("There is no page \u{201c}{title}\u{201d}")),
+                    }
+                }
+                NoteSysUriTarget::KnowledgePage { page, block } => {
+                    self.show_knowledge_page(ctx, page, block);
+                }
+                NoteSysUriTarget::Today => {
+                    if let Some(c) = ctx {
+                        self.show_knowledge();
+                        let today = chrono::Local::now().date_naive();
+                        crate::ui::knowledge_journal::write_today(
+                            c,
+                            &mut self.knowledge_space,
+                            today,
+                        );
+                    }
+                }
+                // Any web page can call this, so it only fills in the address.
+                NoteSysUriTarget::Clip { url } => crate::ui::web_clip::open(self, Some(&url)),
+            }
+            return;
+        }
+        if let Ok(id) = Uuid::parse_str(raw.trim()) {
+            self.open_notebook_by_id(id, None);
+        } else {
+            self.open_file_argument(PathBuf::from(raw));
+        }
+    }
+
+    /// Open the files or `notesys://` URIs a second launch forwarded and bring this window to the front.
     pub fn poll_instance_requests(&mut self, ctx: &egui::Context) {
         if !self.receives_launch_requests {
             return;
         }
         let now = ctx.input(|i| i.time);
-        let key = egui::Id::new("instance_poll_at");
+        let key = egui::Id::unique("instance_poll_at");
         let last: f64 = ctx.data(|d| d.get_temp(key)).unwrap_or(0.0);
         if now - last < 0.4 {
             return;
@@ -161,7 +272,12 @@ impl NoteSysApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             for p in req.paths {
-                self.open_file_argument(p);
+                let s = p.to_string_lossy().into_owned();
+                if s == crate::engine::global_hotkey::CAPTURE_ARG {
+                    crate::engine::global_hotkey::request_capture();
+                    continue;
+                }
+                self.handle_uri_or_path_arg(Some(ctx), &s);
             }
         }
     }
@@ -274,6 +390,26 @@ impl NoteSysApp {
                     Err(e) => self.notify(e),
                 }
             }
+            "xopp" | "xoj" => {
+                let name = path.file_stem().unwrap_or_default().to_string_lossy();
+                match crate::engine::xopp::import_xopp_file(&path, &name) {
+                    Ok((mut nb, assets, missing)) => {
+                        nb.folder_id = self.library_ui.current_folder_id;
+                        nb.workspace = self.library.active_workspace.clone();
+                        let title = nb.title.clone();
+                        self.create_and_open_notebook(nb, assets);
+                        self.notify(if missing.is_empty() {
+                            format!("Imported {title}")
+                        } else {
+                            format!(
+                                "Imported {title}, but could not find {}",
+                                missing.join(", ")
+                            )
+                        });
+                    }
+                    Err(e) => self.notify(e),
+                }
+            }
             _ => {
                 match crate::engine::formats::import_any_document(
                     &path,
@@ -351,6 +487,44 @@ impl NoteSysApp {
     }
 
     /// Map a screen coordinate (e.g. from drag-and-drop) into `(page_index, x_mm, y_mm)` on the active canvas.
+    /// Where everything on a page of the open document is, for [`Self::dust_removed`].
+    pub fn page_areas(&self, page: usize) -> Vec<(Uuid, crate::model::ink::Aabb)> {
+        self.active_doc()
+            .and_then(|d| d.notebook.pages.get(page))
+            .map(|p| p.object_areas())
+            .unwrap_or_default()
+    }
+
+    /// Turn to dust whatever `page` held in `before` and holds no longer.
+    pub fn dust_removed(
+        &self,
+        ctx: &egui::Context,
+        page: usize,
+        before: &[(Uuid, crate::model::ink::Aabb)],
+    ) {
+        let Some(&(_, rect)) = self.last_page_rects.iter().find(|(i, _)| *i == page) else {
+            return;
+        };
+        let Some(p) = self.active_doc().and_then(|d| d.notebook.pages.get(page)) else {
+            return;
+        };
+        let left: std::collections::HashSet<Uuid> =
+            p.object_areas().into_iter().map(|(id, _)| id).collect();
+        let at = |x: f32, y: f32| rect.min + egui::vec2(x, y) * self.last_px_per_mm;
+        let gone: Vec<egui::Rect> = before
+            .iter()
+            .filter(|(id, _)| !left.contains(id))
+            .map(|(_, b)| {
+                egui::Rect::from_min_max(at(b.min_x, b.min_y), at(b.max_x, b.max_y)).expand(3.0)
+            })
+            .collect();
+        let Some(area) = gone.iter().copied().reduce(egui::Rect::union) else {
+            return;
+        };
+        let area = area.expand(2.0).intersect(rect);
+        crate::ui::dust::scatter_only(ctx, super::Undo::Edit.key(), area, gone);
+    }
+
     pub fn screen_pos_to_page_mm(&self, pos: egui::Pos2) -> Option<(usize, f32, f32)> {
         let ppm = self.last_px_per_mm;
         if ppm <= 0.0 {
@@ -555,25 +729,11 @@ impl NoteSysApp {
         let Ok(mut cb) = arboard::Clipboard::new() else {
             return false;
         };
-        if let Ok(img) = cb.get_image()
-            && img.width > 0
-            && img.height > 0
+        if let Some(png) = clipboard_png()
+            && self.insert_image_bytes_into_active_page(png, "png", None, 0)
         {
-            use image::ImageEncoder;
-            let mut png = Vec::new();
-            if image::codecs::png::PngEncoder::new(&mut png)
-                .write_image(
-                    img.bytes.as_ref(),
-                    img.width as u32,
-                    img.height as u32,
-                    image::ExtendedColorType::Rgba8,
-                )
-                .is_ok()
-                && self.insert_image_bytes_into_active_page(png, "png", None, 0)
-            {
-                self.notify("Pasted image — drag handles to scale, rotate, maximize, or minimize");
-                return true;
-            }
+            self.notify("Picture pasted. Drag its handles to size or turn it.");
+            return true;
         }
         if let Ok(txt) = cb.get_text()
             && !txt.trim().is_empty()
@@ -823,6 +983,11 @@ impl NoteSysApp {
         self.open_docs.get_mut(self.active_tab)
     }
 
+    /// Closes a tab as soon as this frame is over. The last one shrinks back into its card.
+    pub fn close_tab_softly(&mut self, idx: usize) {
+        self.closing_tab = self.open_docs.get(idx).map(|d| d.notebook.id);
+    }
+
     pub fn close_tab(&mut self, idx: usize) {
         if idx >= self.open_docs.len() {
             return;
@@ -874,6 +1039,7 @@ impl NoteSysApp {
             self.split_ui.split_view = false;
             self.split_ui.split_focus_secondary = false;
             self.split_ui.split_tab = None;
+            self.split_ui.popout_tab = None;
             self.active_tab = 0;
         } else {
             if idx < self.active_tab {
@@ -883,6 +1049,10 @@ impl NoteSysApp {
             self.split_ui.split_tab = self
                 .split_ui
                 .split_tab
+                .and_then(|i| (i != idx).then(|| i - usize::from(i > idx)));
+            self.split_ui.popout_tab = self
+                .split_ui
+                .popout_tab
                 .and_then(|i| (i != idx).then(|| i - usize::from(i > idx)));
             if self.split_ui.split_tab.is_none() {
                 self.split_ui.split_view = false;
@@ -935,7 +1105,7 @@ impl NoteSysApp {
         };
         self.spawn_export(&format!("Exporting {label}…"), move || {
             let result = (|| -> Result<(), String> {
-                use std::io::Write;
+                use std::io::Write as _;
                 let dir = path.parent().ok_or("Invalid output folder")?;
                 let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
                 if png {
@@ -946,7 +1116,10 @@ impl NoteSysApp {
                         tmp.write_all(&render(indices[0])?)
                             .map_err(|e| e.to_string())?;
                     } else {
-                        let mut archive = zip::ZipWriter::new(tmp.as_file_mut());
+                        let mut archive = zip::ZipWriter::new(std::io::BufWriter::with_capacity(
+                            64 * 1024,
+                            tmp.as_file_mut(),
+                        ));
                         for &i in &indices {
                             archive
                                 .start_file(
@@ -957,7 +1130,8 @@ impl NoteSysApp {
                                 .map_err(|e| e.to_string())?;
                             archive.write_all(&render(i)?).map_err(|e| e.to_string())?;
                         }
-                        archive.finish().map_err(|e| e.to_string())?;
+                        let mut bw = archive.finish().map_err(|e| e.to_string())?;
+                        bw.flush().map_err(|e| e.to_string())?;
                     }
                 } else {
                     crate::engine::pdf_io::export_pdf_layers(
@@ -1001,9 +1175,9 @@ impl NoteSysApp {
             return;
         }
         let base = doc.notebook.title.replace(['/', '\\', ':'], "_");
-        let write = |path: std::path::PathBuf, page: &crate::model::document::Page| {
-            std::fs::write(path, crate::engine::svg_io::page_to_svg(page, true))
-                .map_err(|e| e.to_string())
+        let write = |path: std::path::PathBuf, page: usize| {
+            crate::engine::svg_io::notebook_page_to_svg(&doc.notebook, &doc.assets, page)
+                .and_then(|svg| std::fs::write(path, svg).map_err(|e| e.to_string()))
         };
         if indices.len() == 1 {
             let Some(path) = rfd::FileDialog::new()
@@ -1013,7 +1187,7 @@ impl NoteSysApp {
             else {
                 return;
             };
-            match write(path, &doc.notebook.pages[indices[0]]) {
+            match write(path, indices[0]) {
                 Ok(()) => self.notify("Exported SVG"),
                 Err(e) => self.notify(format!("SVG export failed: {e}")),
             }
@@ -1023,12 +1197,7 @@ impl NoteSysApp {
             };
             let mut ok = 0;
             for &i in &indices {
-                if write(
-                    dir.join(format!("{base}_p{}.svg", i + 1)),
-                    &doc.notebook.pages[i],
-                )
-                .is_ok()
-                {
+                if write(dir.join(format!("{base}_p{}.svg", i + 1)), i).is_ok() {
                     ok += 1;
                 }
             }
@@ -1037,17 +1206,35 @@ impl NoteSysApp {
         }
     }
 
-    pub fn export_active_xopp(&mut self) {
+    /// Everything in the open notebook as files that other programs can open.
+    pub fn export_plain_files(&mut self) {
         let Some(doc) = self.active_doc() else {
             self.notify("Open a document first");
             return;
         };
-        let bytes = match crate::engine::xopp::export_notebook_to_xopp_bytes(&doc.notebook) {
-            Ok(b) => b,
-            Err(e) => {
-                self.notify(format!("Xournal++ export failed: {e}"));
-                return;
-            }
+        let name = format!("{}.md", doc.notebook.title.replace(['/', '\\', ':'], "_"));
+        let Some(dest) = rfd::FileDialog::new()
+            .set_file_name(&name)
+            .add_filter("Markdown", &["md"])
+            .save_file()
+        else {
+            return;
+        };
+        let Some(doc) = self.active_doc() else {
+            return;
+        };
+        let pages: Vec<usize> = (0..doc.notebook.pages.len()).collect();
+        let done = crate::engine::plain_copy::write(&dest, &doc.notebook, &doc.assets, &pages);
+        self.notify(match done {
+            Ok(files) => format!("Saved {} files at {}", files.len(), dest.display()),
+            Err(e) => format!("Could not save the files: {e}"),
+        });
+    }
+
+    pub fn export_active_xopp(&mut self) {
+        let Some(doc) = self.active_doc() else {
+            self.notify("Open a document first");
+            return;
         };
         let default_name = format!("{}.xopp", doc.notebook.title.replace(['/', '\\', ':'], "_"));
         let Some(dest) = rfd::FileDialog::new()
@@ -1057,8 +1244,18 @@ impl NoteSysApp {
         else {
             return;
         };
-        match crate::model::archive::write_file_atomically(&dest, &bytes) {
-            Ok(()) => self.notify(format!("Exported {}", dest.display())),
+        let Some(doc) = self.active_doc() else {
+            return;
+        };
+        match crate::engine::xopp::export_xopp_file(&doc.notebook, &doc.assets, &dest) {
+            Ok(left_out) if left_out.is_empty() => {
+                self.notify(format!("Exported {}", dest.display()));
+            }
+            Ok(left_out) => self.notify(format!(
+                "Exported {} without {}",
+                dest.display(),
+                left_out.join(", ")
+            )),
             Err(e) => self.notify(format!("Xournal++ export failed: {e}")),
         }
     }
@@ -1357,7 +1554,7 @@ impl NoteSysApp {
             return;
         };
         let default_name = format!(
-            "{}.notes",
+            "{}.notesysnote",
             doc.notebook.title.replace(['/', '\\', ':'], "_")
         );
         let Some(path) = rfd::FileDialog::new()

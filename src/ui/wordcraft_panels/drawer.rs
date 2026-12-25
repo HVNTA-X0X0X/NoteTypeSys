@@ -232,7 +232,8 @@ pub fn show_word_drawer(
                         if findings.is_empty() {
                             status_pill(ui, "WCAG AA Passed · 0 issues", status_success_text());
                         } else {
-                            status_pill(ui, &format!("{} findings", findings.len()), status_warning());
+                            let noun = if findings.len() == 1 { "finding" } else { "findings" };
+                            status_pill(ui, &format!("{} {noun}", findings.len()), status_warning());
                             ui.add_space(6.0);
                             for f in &findings {
                                 let col = match f.severity { A11ySeverity::Error => ACCENT_DANGER, A11ySeverity::Warning => status_warning(), A11ySeverity::Tip => accent_color() };
@@ -254,11 +255,11 @@ pub fn show_word_drawer(
                             }
                         });
                         ui.add_space(6.0);
-                        ui.add(egui::TextEdit::singleline(&mut wc.draft_src_author).hint_text("Author (Last, First)").desired_width(f32::INFINITY));
-                        ui.add(egui::TextEdit::singleline(&mut wc.draft_src_title).hint_text("Title").desired_width(f32::INFINITY));
+                        ui.add(crate::ui::theme::line_edit(&mut wc.draft_src_author).hint_text("Author (Last, First)").desired_width(f32::INFINITY));
+                        ui.add(crate::ui::theme::line_edit(&mut wc.draft_src_title).hint_text("Title").desired_width(f32::INFINITY));
                         ui.horizontal(|ui| {
-                            ui.add(egui::TextEdit::singleline(&mut wc.draft_src_year).hint_text("Year").desired_width(64.0));
-                            ui.add(egui::TextEdit::singleline(&mut wc.draft_src_pub).hint_text("Publisher").desired_width(172.0));
+                            ui.add(crate::ui::theme::line_edit(&mut wc.draft_src_year).hint_text("Year").desired_width(64.0));
+                            ui.add(crate::ui::theme::line_edit(&mut wc.draft_src_pub).hint_text("Publisher").desired_width(172.0));
                         });
                         ui.add_space(4.0);
                         ui.horizontal_wrapped(|ui| {
@@ -344,7 +345,7 @@ pub fn show_word_drawer(
                         });
                         ui.add_space(6.0);
                         ui.horizontal(|ui| {
-                            ui.add(egui::TextEdit::singleline(&mut wc.mail_filter_query).hint_text("Filter recipients…").desired_width(148.0));
+                            ui.add(crate::ui::theme::line_edit(&mut wc.mail_filter_query).hint_text("Filter recipients…").desired_width(148.0));
                             if tool_chip(ui, if wc.mail_sort_asc { "Sort A→Z" } else { "Sort Z→A" }, wc.mail_sort_col.is_some()).clicked() {
                                 if wc.mail_sort_col.is_none() { wc.mail_sort_col = Some(0); wc.mail_sort_asc = true; }
                                 else { wc.mail_sort_asc = !wc.mail_sort_asc; }
@@ -421,11 +422,17 @@ pub fn show_word_drawer(
                         if wc.thesaurus_word.is_empty() && !sel_excerpt.trim().is_empty() {
                             wc.thesaurus_word = sel_excerpt.split_whitespace().next().unwrap_or("").to_owned();
                         }
-                        ui.add(egui::TextEdit::singleline(&mut wc.thesaurus_word).hint_text("Look up synonyms…").desired_width(f32::INFINITY));
+                        ui.add(crate::ui::theme::line_edit(&mut wc.thesaurus_word).hint_text("Look up synonyms…").desired_width(f32::INFINITY));
                         ui.add_space(6.0);
                         let syns = lookup_synonyms(&wc.thesaurus_word);
                         if syns.is_empty() {
-                            ui.label(RichText::new("Type a common word (e.g. important, show, create, result, clear, fast).").size(11.5).color(text_muted()));
+                            let word = wc.thesaurus_word.trim();
+                            let msg = if word.is_empty() {
+                                "Type a word to see synonyms.".to_owned()
+                            } else {
+                                format!("No synonyms found for \u{201c}{word}\u{201d}.")
+                            };
+                            ui.label(RichText::new(msg).size(11.5).color(text_muted()));
                         } else {
                             ui.horizontal_wrapped(|ui| {
                                 for &syn in syns {
@@ -528,9 +535,9 @@ pub fn show_word_drawer(
                                 let lbl = wc.envelope_recipient.trim();
                                 let mut sheet = String::new();
                                 for _ in 0..3 {
-                                    sheet.push_str(&format!("{lbl}  |  {lbl}
-────────────────────────────
-"));
+                                    sheet.push_str(&format!(
+                                        "{lbl}  |  {lbl}\n────────────────────────────\n"
+                                    ));
                                 }
                                 *insert_out = Some(sheet);
                             }

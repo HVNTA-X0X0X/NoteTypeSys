@@ -5,7 +5,7 @@
 //! 4. The edge counts too: border thickness reduces inner radius; zero-edge shares space cleanly.
 //! 5. More tabs scroll: overflow `<` / `>` buttons grow smoothly in place while fading out clipped edge tabs.
 
-use egui::{Color32, CornerRadius, Painter, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2};
+use egui::{Color32, CornerRadius, Painter, Rect, Sense, Stroke, Ui, pos2};
 
 use super::{grid, motion, theme};
 
@@ -30,116 +30,10 @@ impl Default for FolderTabSpec {
 }
 
 impl FolderTabSpec {
-    /// Video 02/05 & 04/05: Tab top corner radius (`outer - pad - edge`), clamped cleanly.
-    pub fn tab_radius(self) -> f32 {
-        grid::nested_radius(self.outer_radius, self.pad, self.edge).clamp(4.0, 14.0)
-    }
-
-    /// Video 03/05 & 04/05: Leading indent before the first tab so the outer corner and the
-    /// first tab's concave bottom foot curve never collide.
-    pub fn first_tab_indent(self) -> f32 {
-        if self.edge > 0.0 {
-            self.foot_radius * 1.4
-        } else {
-            grid::shared_corner_radius(self.foot_radius * 2.0, self.foot_radius)
-        }
-    }
-
-    /// Effective concave foot radius honoring zero-edge corner sharing (Video 04/05).
-    pub fn effective_foot_radius(self) -> f32 {
-        if self.edge > 0.0 {
-            self.foot_radius
-        } else {
-            grid::shared_corner_radius(self.first_tab_indent() * 2.0, self.foot_radius)
-        }
-    }
-
     /// Concentric corner radius for overflow scroll buttons (`<` / `>`) inside the strip.
     pub fn scroll_button_radius(self) -> f32 {
         grid::nested_radius(self.outer_radius, self.pad + 2.0, self.edge).clamp(4.0, 12.0)
     }
-}
-
-/// Build the polygon points of a folder tab silhouette: rounded top-left & top-right corners and
-/// smooth concave inverted quarter-circle fillets at both bottom feet.
-pub fn folder_silhouette_points(rect: Rect, top_r: f32, foot_r: f32) -> Vec<Pos2> {
-    let r_top = top_r.clamp(2.0, (rect.width() * 0.4).min(rect.height() * 0.5));
-    let r_foot = foot_r.clamp(0.0, rect.height() * 0.45);
-    let mut pts = Vec::with_capacity(44);
-    const SEG: usize = 7;
-
-    // Left concave foot: sweeps from (left - r_foot, bottom) around center (left - r_foot, bottom - r_foot)
-    if r_foot > 0.5 {
-        let lc = pos2(rect.left() - r_foot, rect.bottom() - r_foot);
-        for i in 0..=SEG {
-            let a = std::f32::consts::FRAC_PI_2 * (1.0 - i as f32 / SEG as f32);
-            pts.push(pos2(lc.x + r_foot * a.cos(), lc.y + r_foot * a.sin()));
-        }
-    } else {
-        pts.push(pos2(rect.left(), rect.bottom()));
-    }
-
-    // Top-left convex corner: center (left + r_top, top + r_top), angle PI -> 3*PI/2
-    let tlc = pos2(rect.left() + r_top, rect.top() + r_top);
-    for i in 0..=SEG {
-        let a = std::f32::consts::PI + std::f32::consts::FRAC_PI_2 * (i as f32 / SEG as f32);
-        pts.push(pos2(tlc.x + r_top * a.cos(), tlc.y + r_top * a.sin()));
-    }
-
-    // Top-right convex corner: center (right - r_top, top + r_top), angle -PI/2 -> 0
-    let trc = pos2(rect.right() - r_top, rect.top() + r_top);
-    for i in 0..=SEG {
-        let a =
-            -std::f32::consts::FRAC_PI_2 + std::f32::consts::FRAC_PI_2 * (i as f32 / SEG as f32);
-        pts.push(pos2(trc.x + r_top * a.cos(), trc.y + r_top * a.sin()));
-    }
-
-    // Right concave foot: sweeps from (right, bottom - r_foot) around center (right + r_foot, bottom - r_foot)
-    if r_foot > 0.5 {
-        let rc = pos2(rect.right() + r_foot, rect.bottom() - r_foot);
-        for i in 0..=SEG {
-            let a = std::f32::consts::PI - std::f32::consts::FRAC_PI_2 * (i as f32 / SEG as f32);
-            pts.push(pos2(rc.x + r_foot * a.cos(), rc.y + r_foot * a.sin()));
-        }
-    } else {
-        pts.push(pos2(rect.right(), rect.bottom()));
-    }
-
-    pts
-}
-
-/// Paint the gliding connected folder silhouette behind the active tab.
-#[allow(dead_code)]
-pub fn paint_gliding_folder(
-    ui: &Ui,
-    id: egui::Id,
-    strip_rect: Rect,
-    target_tab_rect: Rect,
-    spec: FolderTabSpec,
-    fill: Color32,
-) {
-    let ctx = ui.ctx();
-    let gx = motion::tween_move(
-        ctx,
-        id.with("folder_x"),
-        target_tab_rect.left(),
-        0.20,
-        motion::EASE_OUT,
-    );
-    let gw = motion::tween_move(
-        ctx,
-        id.with("folder_w"),
-        target_tab_rect.width(),
-        0.20,
-        motion::EASE_OUT,
-    );
-    let anim_rect = Rect::from_min_max(
-        pos2(gx, target_tab_rect.top()),
-        pos2(gx + gw, strip_rect.bottom()),
-    );
-    let clipped = ui.painter_at(strip_rect);
-    let pts = folder_silhouette_points(anim_rect, spec.tab_radius(), spec.effective_foot_radius());
-    clipped.add(Shape::convex_polygon(pts, fill, Stroke::NONE));
 }
 
 /// Paint a flush GoodNotes-style connected active tab with top-only `8px` corners that
@@ -166,6 +60,19 @@ pub fn paint_gliding_connected_tab(
         motion::FEEL_GLIDE.response(),
         motion::FEEL_GLIDE.ratio(),
     );
+    if super::floating::on() {
+        let pill = Rect::from_min_max(
+            pos2(gx, strip_rect.top() + 8.0),
+            pos2(gx + gw, strip_rect.bottom() - 8.0),
+        );
+        let fill = super::theme::selected_on_glass();
+        ui.painter_at(strip_rect).rect_filled(
+            pill.shrink(f32::from(super::floating::PAD)),
+            super::floating::TOP_RADIUS,
+            fill,
+        );
+        return;
+    }
     let anim_rect = Rect::from_min_max(
         pos2(gx, target_tab_rect.top()),
         pos2(gx + gw, strip_rect.bottom() + 1.0),
@@ -281,41 +188,6 @@ pub fn smooth_tab_scroll(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn nested_folder_corners_track_padding_and_edge() {
-        let a = FolderTabSpec {
-            outer_radius: 20.0,
-            pad: 4.0,
-            edge: 2.0,
-            foot_radius: 12.0,
-        };
-        assert!((a.tab_radius() - 14.0).abs() < 1e-4);
-        let b = FolderTabSpec {
-            outer_radius: 20.0,
-            pad: 8.0,
-            edge: 2.0,
-            foot_radius: 12.0,
-        };
-        assert!((b.tab_radius() - 10.0).abs() < 1e-4);
-        let zero_edge = FolderTabSpec {
-            outer_radius: 16.0,
-            pad: 4.0,
-            edge: 0.0,
-            foot_radius: 12.0,
-        };
-        assert!(zero_edge.first_tab_indent() > 0.0);
-        assert!(zero_edge.effective_foot_radius() <= zero_edge.foot_radius);
-    }
-
-    #[test]
-    fn folder_silhouette_includes_concave_feet_and_rounded_top() {
-        let r = Rect::from_min_size(pos2(40.0, 6.0), egui::vec2(120.0, 32.0));
-        let pts = folder_silhouette_points(r, 10.0, 10.0);
-        assert!(pts.len() >= 28);
-        assert!(pts.first().unwrap().x < r.left());
-        assert!(pts.last().unwrap().x > r.right());
-    }
 
     #[test]
     fn overflow_metrics_report_both_directions() {

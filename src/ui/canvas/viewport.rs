@@ -59,7 +59,7 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
         (time, dt)
     });
 
-    let area = ctx.available_rect();
+    let area = ctx.content_rect();
     let sens = app.tools.palm_sensitivity.min(2);
     let palm_radius_mm = match sens {
         0 => 14.0,
@@ -125,11 +125,8 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
         app.input
             .process_with_meta(&guard.0, &guard.1, time, dt, cfg, &hit_ok)
     });
-    if out.gesture.is_some() {
-        ctx.request_repaint();
-    }
-    if out.animating {
-        ctx.request_repaint_after(std::time::Duration::from_millis(8));
+    if out.gesture.is_some() || out.animating {
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
     let taps = out.tap_fingers;
     app.frame_input = out;
@@ -137,6 +134,15 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
         match taps {
             2 => perform_undo(app),
             3 => perform_redo(app),
+            4 => {
+                app.tools.canvas_focus_mode = !app.tools.canvas_focus_mode;
+                let on = app.tools.canvas_focus_mode;
+                app.notify(if on {
+                    "Focus Mode ON (4-finger tap or Esc to exit)"
+                } else {
+                    "Focus Mode OFF"
+                });
+            }
             _ => {}
         }
     }
@@ -227,7 +233,7 @@ pub(super) fn settle_zoom(
         doc.zoom = 1.0;
     }
     let target = doc.zoom.clamp(0.25, 8.0);
-    let key = egui::Id::new(("zoom_spring", doc.notebook.id));
+    let key = egui::Id::unique(("zoom_spring", doc.notebook.id));
     if (doc.zoom - target).abs() < 1e-3 {
         ctx.data_mut(|d| d.remove::<crate::ui::motion::Spring>(key));
         return;
@@ -256,7 +262,7 @@ pub(super) fn settle_zoom(
         ctx.data_mut(|d| d.remove::<crate::ui::motion::Spring>(key));
     } else {
         ctx.data_mut(|d| d.insert_temp(key, sp));
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }
 
@@ -278,7 +284,7 @@ pub(super) fn scroll_limits(
 }
 
 fn bounds_key(doc: &crate::ui::state::OpenDocument) -> egui::Id {
-    egui::Id::new(("pan_bounds", doc.notebook.id))
+    egui::Id::unique(("pan_bounds", doc.notebook.id))
 }
 
 /// Pan with a rubber band: inside the limits it is 1:1, beyond them each extra pixel moves less
@@ -380,7 +386,7 @@ pub(super) fn settle_pan(ctx: &egui::Context, doc: &mut crate::ui::state::OpenDo
         d.insert_temp(id.with("sy"), sy);
     });
     if moving {
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 }
 
@@ -543,7 +549,13 @@ pub(super) fn render_document_viewport(
 
     // Allocate interactive canvas response
     let response = ui.allocate_rect(viewport_rect, Sense::click_and_drag());
-    let painter = ui.painter_at(viewport_rect);
+    // Pages can be seen further than they can be written on: under the bars.
+    let seen = if ui.clip_rect().contains_rect(viewport_rect) {
+        ui.clip_rect()
+    } else {
+        viewport_rect
+    };
+    let painter = ui.painter().with_clip_rect(seen.intersect(ui.clip_rect()));
 
     let top_margin = if app.split_ui.presentation_mode {
         18.0
@@ -552,7 +564,7 @@ pub(super) fn render_document_viewport(
     };
 
     if interactive_primary {
-        let rb_id = egui::Id::new(("palm_first_vp_snap", tab_idx));
+        let rb_id = egui::Id::unique(("palm_first_vp_snap", tab_idx));
         if app.frame_input.finger_gesture_started
             && let Some(doc) = app.open_docs.get(tab_idx)
         {
@@ -585,7 +597,7 @@ pub(super) fn render_document_viewport(
         && viewport_rect.contains(pc.center)
     {
         if let Some(doc) = app.open_docs.get_mut(tab_idx) {
-            if (pc.zoom - 1.0).abs() > 1e-4 {
+            if app.tools.allow_pinch_zoom && (pc.zoom - 1.0).abs() > 1e-4 {
                 zoom_about_ex(doc, pc.zoom, pc.center, viewport_rect, top_margin, true);
                 zoomed_this_frame = true;
             }
@@ -611,13 +623,8 @@ pub(super) fn render_document_viewport(
             })
         };
         let (scroll_delta, ctrl_down, zoom_delta, dt) = ctx.input(|i| {
-            let sd = if i.smooth_scroll_delta != Vec2::ZERO {
-                i.smooth_scroll_delta
-            } else {
-                i.raw_scroll_delta
-            };
             (
-                sd,
+                i.smooth_scroll_delta,
                 i.modifiers.ctrl || i.modifiers.command,
                 i.zoom_delta(),
                 i.stable_dt.clamp(0.001, 0.05),
@@ -628,7 +635,7 @@ pub(super) fn render_document_viewport(
             .or_else(|| ctx.input(|i| i.pointer.hover_pos()))
             .unwrap_or(viewport_rect.center());
         if let Some(doc) = app.open_docs.get_mut(tab_idx) {
-            let wheel_key = egui::Id::new(("canvas_wheel_target", doc.notebook.id));
+            let wheel_key = egui::Id::unique(("canvas_wheel_target", doc.notebook.id));
             if pointer_over_canvas && zoom_delta != 1.0 {
                 let bid = bounds_key(doc);
                 ctx.data_mut(|d| {
@@ -681,7 +688,7 @@ pub(super) fn render_document_viewport(
                         (target.x - doc.pan_x) * alpha,
                         (target.y - doc.pan_y) * alpha,
                     );
-                    ctx.request_repaint();
+                    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                 }
             } else if let Some(target) = ctx.data(|d| d.get_temp::<Vec2>(wheel_key)) {
                 let dx = target.x - doc.pan_x;
@@ -692,7 +699,7 @@ pub(super) fn render_document_viewport(
                 } else if dx.abs() > 0.35 || dy.abs() > 0.35 {
                     let alpha = 1.0 - (-20.0 * dt).exp();
                     apply_pan(ctx, doc, dx * alpha, dy * alpha);
-                    ctx.request_repaint();
+                    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                 } else {
                     ctx.data_mut(|d| d.remove::<Vec2>(wheel_key));
                 }
@@ -920,7 +927,7 @@ pub(super) fn render_document_viewport(
         let mut min_p = usize::MAX;
         let mut max_p = 0usize;
         for &(idx, r) in &page_rects {
-            if r.intersects(viewport_rect.expand(40.0)) {
+            if r.intersects(seen.expand(40.0)) {
                 min_p = min_p.min(idx);
                 max_p = max_p.max(idx);
             }
@@ -938,7 +945,7 @@ pub(super) fn render_document_viewport(
 
     for &(page_idx, page_rect) in &page_rects {
         let board = doc_kind == DocumentKind::Whiteboard;
-        if !board && !page_rect.intersects(viewport_rect.expand(40.0)) {
+        if !board && !page_rect.intersects(seen.expand(40.0)) {
             // Prefetch immediately adjacent pages (visible_pages ± 2) so scrolling stays tear-free without decoding far ahead.
             if offscreen_prefetch_budget > 0
                 && page_rect.intersects(viewport_rect.expand(viewport_rect.height() * 2.0))
@@ -1052,9 +1059,9 @@ pub(super) fn render_document_viewport(
 
         // Compute visible page-space AABB for culling
         let vis = if board {
-            viewport_rect
+            seen
         } else {
-            page_rect.intersect(viewport_rect)
+            page_rect.intersect(seen)
         };
         let cull_aabb = Aabb {
             min_x: (vis.left() - page_rect.left()) / px_per_mm - 8.0,
@@ -1081,14 +1088,13 @@ pub(super) fn render_document_viewport(
                 .process_rgb([base_bg.r(), base_bg.g(), base_bg.b()]);
         let paper_fill = Color32::from_rgb(proc_bg[0], proc_bg[1], proc_bg[2]);
         if !board {
-            // soft, layered Apple-style sheet shadow and paper fill
-            for (grow, dy, a) in [(14.0, 10.0, 10u8), (8.0, 6.0, 14), (3.0, 2.0, 22)] {
-                painter.rect_filled(
-                    page_rect.expand(grow * 0.5).translate(Vec2::new(0.0, dy)),
-                    CornerRadius::same((3.0 + grow) as u8),
-                    Color32::from_black_alpha(a),
-                );
-            }
+            let shadow = egui::Shadow {
+                offset: [0, 4],
+                blur: 20,
+                spread: 0,
+                color: crate::ui::surfaces::SHADOW,
+            };
+            painter.add(shadow.as_shape(page_rect, 2));
             painter.rect_filled(page_rect, CornerRadius::same(2), paper_fill);
         }
 
@@ -1096,8 +1102,8 @@ pub(super) fn render_document_viewport(
 
         // 1. Paper Template Lines
         if board {
-            painter.rect_filled(viewport_rect, 0., paper_fill);
-            paint_board_template(&page_painter, page, page_rect.min, viewport_rect, px_per_mm);
+            painter.rect_filled(seen, 0., paper_fill);
+            paint_board_template(&page_painter, page, page_rect.min, seen, px_per_mm);
         } else {
             paint_page_template(&page_painter, page, page_rect, px_per_mm);
         }
@@ -1173,7 +1179,48 @@ pub(super) fn render_document_viewport(
                     .crop_uv
                     .map(|u| Rect::from_min_max(Pos2::new(u[0], u[1]), Pos2::new(u[2], u[3])))
                     .unwrap_or_else(|| Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)));
-                if img.rotation_deg.abs() < 1e-3 {
+                if img.crop_polygon.len() >= 3 {
+                    // GPU fan-triangulated freehand polygon image crop (`PageImage::crop_polygon`).
+                    let mut mesh = egui::epaint::Mesh::with_texture(tex.id());
+                    let (mut cu, mut cv) = (0.0_f32, 0.0_f32);
+                    for &(u, v) in &img.crop_polygon {
+                        cu += u.clamp(0.0, 1.0);
+                        cv += v.clamp(0.0, 1.0);
+                    }
+                    let inv_n = 1.0 / img.crop_polygon.len() as f32;
+                    cu *= inv_n;
+                    cv *= inv_n;
+                    let map_pt = |u: f32, v: f32| -> (Pos2, Pos2) {
+                        let u = u.clamp(0.0, 1.0);
+                        let v = v.clamp(0.0, 1.0);
+                        let [tl, tr, _, bl] = corners_scr;
+                        let pos = tl + (tr - tl) * u + (bl - tl) * v;
+                        let tex_uv =
+                            Pos2::new(uv.left() + u * uv.width(), uv.top() + v * uv.height());
+                        (pos, tex_uv)
+                    };
+                    let (cpos, cuv) = map_pt(cu, cv);
+                    mesh.vertices.push(egui::epaint::Vertex {
+                        pos: cpos,
+                        uv: cuv,
+                        color: Color32::WHITE,
+                    });
+                    for &(u, v) in &img.crop_polygon {
+                        let (pos, tex_uv) = map_pt(u, v);
+                        mesh.vertices.push(egui::epaint::Vertex {
+                            pos,
+                            uv: tex_uv,
+                            color: Color32::WHITE,
+                        });
+                    }
+                    let m = img.crop_polygon.len() as u32;
+                    for i in 0..m {
+                        mesh.indices.push(0);
+                        mesh.indices.push(1 + i);
+                        mesh.indices.push(1 + ((i + 1) % m));
+                    }
+                    page_painter.add(EguiShape::mesh(mesh));
+                } else if img.rotation_deg.abs() < 1e-3 {
                     page_painter.image(tex.id(), r, uv, Color32::WHITE);
                 } else {
                     let mut mesh = egui::epaint::Mesh::with_texture(tex.id());
@@ -1350,12 +1397,32 @@ pub(super) fn render_document_viewport(
                         }
                     }
                     ink_layer::Drawn::Vector => {
-                        if let Some(qt) = doc.quadtrees.get(page_idx).and_then(|q| q.as_ref()) {
+                        if page.strokes.len() >= 250 {
+                            thread_local! {
+                                static LOD_PYRAMID_CACHE: std::cell::RefCell<
+                                    rustc_hash::FxHashMap<Uuid, crate::engine::spatial_lod::SpatialLodPyramid>,
+                                > = std::cell::RefCell::new(rustc_hash::FxHashMap::default());
+                            }
+                            let lvl =
+                                crate::engine::spatial_lod::LodLevel::from_px_per_mm(px_per_mm);
+                            LOD_PYRAMID_CACHE.with(|cell| {
+                                let mut map = cell.borrow_mut();
+                                if map.len() >= 16 && !map.contains_key(&page.id) {
+                                    map.clear();
+                                }
+                                let pyr = map.entry(page.id).or_default();
+                                if pyr.ink_rev != page.ink_rev {
+                                    pyr.rebuild(&page.strokes, page.ink_rev);
+                                }
+                                pyr.query_visible(&cull_aabb, lvl, &mut vis_stroke_scratch);
+                            });
+                        } else if let Some(qt) =
+                            doc.quadtrees.get(page_idx).and_then(|q| q.as_ref())
+                        {
                             qt.query(&cull_aabb, &mut vis_stroke_scratch);
                             vis_stroke_scratch.sort_unstable();
                             vis_stroke_scratch.dedup();
                         } else {
-                            // Build quadtree on demand on the next frame; cull by AABB in O(n) right now without reallocating a quadtree mid-zoom.
                             vis_stroke_scratch.extend(
                                 (0..page.strokes.len())
                                     .filter(|&i| page.strokes[i].aabb.intersects(&cull_aabb)),
@@ -1369,23 +1436,34 @@ pub(super) fn render_document_viewport(
                 && !ink_blocked
                 && px_per_mm < 2.2
                 && visible_stroke_indices.len() >= 150;
-            let selected_ids: Option<rustc_hash::FxHashSet<Uuid>> =
-                (!visible_stroke_indices.is_empty() && has_lasso_strokes)
+            // Avoid per-frame FxHashSet heap allocation when <= 8 strokes are lasso-selected.
+            let selected_set: Option<rustc_hash::FxHashSet<Uuid>> =
+                (!visible_stroke_indices.is_empty() && doc.lasso.stroke_ids.len() > 8)
                     .then(|| doc.lasso.stroke_ids.iter().copied().collect());
+            let is_stroke_selected = |id: Uuid| -> bool {
+                if !has_lasso_strokes {
+                    return false;
+                }
+                match &selected_set {
+                    Some(set) => set.contains(&id),
+                    None => doc.lasso.stroke_ids.contains(&id),
+                }
+            };
+            let layers_all_visible =
+                doc.notebook.layers.is_empty() && doc.notebook.focus_layer_id.is_none();
 
             // 4. HIGHLIGHTER UNDERLAY PASS (z_layer == 0, rendered BENEATH opaque ink!)
             for &si in visible_stroke_indices {
                 if let Some(stroke) = page.strokes.get(si)
                     && stroke.tool == PenTool::Highlighter
-                    && crate::model::layers::is_layer_visible(
-                        &doc.notebook.layers,
-                        doc.notebook.focus_layer_id,
-                        stroke.layer_id,
-                    )
+                    && (layers_all_visible
+                        || crate::model::layers::is_layer_visible(
+                            &doc.notebook.layers,
+                            doc.notebook.focus_layer_id,
+                            stroke.layer_id,
+                        ))
                 {
-                    let selected = selected_ids
-                        .as_ref()
-                        .is_some_and(|set| set.contains(&stroke.id));
+                    let selected = is_stroke_selected(stroke.id);
                     if use_lod && !selected {
                         crate::engine::smoothing::paint_stroke_lod(
                             &page_painter,
@@ -1417,15 +1495,14 @@ pub(super) fn render_document_viewport(
             for &si in visible_stroke_indices {
                 if let Some(stroke) = page.strokes.get(si)
                     && stroke.tool != PenTool::Highlighter
-                    && crate::model::layers::is_layer_visible(
-                        &doc.notebook.layers,
-                        doc.notebook.focus_layer_id,
-                        stroke.layer_id,
-                    )
+                    && (layers_all_visible
+                        || crate::model::layers::is_layer_visible(
+                            &doc.notebook.layers,
+                            doc.notebook.focus_layer_id,
+                            stroke.layer_id,
+                        ))
                 {
-                    let selected = selected_ids
-                        .as_ref()
-                        .is_some_and(|set| set.contains(&stroke.id));
+                    let selected = is_stroke_selected(stroke.id);
                     let synced_glow = active_audio_pos
                         .and_then(|(cid, pos)| {
                             if cid == stroke.audio_clip_id
@@ -1439,22 +1516,35 @@ pub(super) fn render_document_viewport(
                         .unwrap_or(false);
                     // While a recording plays, use the shared `smart_ink::replay_progress_at_ms` engine
                     // so ink written later in the recording smoothly reveals as the playhead reaches it.
-                    let replay_alpha = active_audio_pos.and_then(|(cid_opt, pos)| {
-                        let cid = cid_opt?;
-                        if stroke.audio_clip_id == Some(cid) {
-                            let frac =
-                                crate::engine::smart_ink::replay_progress_at_ms(stroke, cid, pos);
-                            if frac < 0.99 {
-                                let target_a = (48.0
-                                    + (f32::from(stroke.color.a) - 48.0).max(0.0) * frac)
-                                    .round()
-                                    .clamp(48.0, 255.0)
-                                    as u8;
-                                return Some(target_a);
+                    let replay_alpha = if app.tools.note_replay_progressive {
+                        active_audio_pos.and_then(|(cid_opt, pos)| {
+                            let cid = cid_opt?;
+                            if stroke.audio_clip_id == Some(cid) {
+                                let frac = crate::engine::smart_ink::replay_progress_at_ms(
+                                    stroke, cid, pos,
+                                );
+                                if frac < 0.99 {
+                                    let target_a = (48.0
+                                        + (f32::from(stroke.color.a) - 48.0).max(0.0) * frac)
+                                        .round()
+                                        .clamp(48.0, 255.0)
+                                        as u8;
+                                    return Some(target_a);
+                                }
                             }
-                        }
+                            None
+                        })
+                    } else {
                         None
-                    });
+                    };
+                    let paper_bg = page.theme.bg_color();
+                    let paper_luma = (77u32 * paper_bg.r as u32
+                        + 150u32 * paper_bg.g as u32
+                        + 29u32 * paper_bg.b as u32)
+                        >> 8;
+                    let dark_paper_adapt = paper_luma < 96
+                        || app.tools.page_color_mode
+                            == crate::model::settings::PageColorMode::InvertDark;
                     if let Some(alpha) = replay_alpha {
                         let mut faint = stroke.clone();
                         faint.color = faint.color.with_alpha(alpha);
@@ -1472,6 +1562,28 @@ pub(super) fn render_document_viewport(
                             page_rect.left_top(),
                             px_per_mm,
                         );
+                    } else if dark_paper_adapt {
+                        let adapted_col =
+                            crate::engine::pdf_outline_ops::adapt_ink_for_dark_paper(stroke.color);
+                        if adapted_col != stroke.color {
+                            let mut adapted = stroke.clone();
+                            adapted.color = adapted_col;
+                            paint_stroke_uncached(
+                                &page_painter,
+                                &adapted,
+                                page_rect.left_top(),
+                                px_per_mm,
+                                selected || synced_glow,
+                            );
+                        } else {
+                            paint_stroke(
+                                &page_painter,
+                                stroke,
+                                page_rect.left_top(),
+                                px_per_mm,
+                                selected || synced_glow,
+                            );
+                        }
                     } else {
                         paint_stroke(
                             &page_painter,
@@ -1604,7 +1716,7 @@ pub(super) fn render_document_viewport(
                     let mut body_top = r.top() + sn_pad;
                     if !sn.title.trim().is_empty() {
                         let title_px = (font_px * 1.05).clamp(2.0, 96.0);
-                        let t_galley = ui.fonts(|f| {
+                        let t_galley = ui.fonts_mut(|f| {
                             f.layout(
                                 sn.title.clone(),
                                 FontId::new(title_px, semibold_family()),
@@ -1621,7 +1733,7 @@ pub(super) fn render_document_viewport(
                             EguiStroke::new(0.8_f32, sn_col.gamma_multiply(0.22)),
                         );
                     }
-                    let galley = ui.fonts(|f| {
+                    let galley = ui.fonts_mut(|f| {
                         f.layout(
                             sn.text.clone(),
                             FontId::proportional(font_px),
@@ -1630,6 +1742,28 @@ pub(super) fn render_document_viewport(
                         )
                     });
                     sn_clip.galley(Pos2::new(r.left() + sn_pad, body_top), galley, sn_col);
+                    // Render clipped handwritten ink strokes inside the sticky note card.
+                    for s in &sn.strokes {
+                        if s.samples.len() >= 2 {
+                            let pts: Vec<Pos2> = s
+                                .samples
+                                .iter()
+                                .map(|pt| {
+                                    Pos2::new(
+                                        r.left() + pt.x * px_per_mm,
+                                        r.top() + pt.y * px_per_mm,
+                                    )
+                                })
+                                .collect();
+                            sn_clip.add(egui::Shape::line(
+                                pts,
+                                EguiStroke::new(
+                                    (s.base_width_mm * px_per_mm).max(1.0),
+                                    s.color.to_egui(),
+                                ),
+                            ));
+                        }
+                    }
                     if !sn.comments.is_empty() {
                         page_painter.circle_filled(
                             Pos2::new(
@@ -1667,18 +1801,127 @@ pub(super) fn render_document_viewport(
                     .collect();
                 let w_px = (strip.width_mm * px_per_mm).max(1.0);
                 if strip.revealed {
-                    // Translucent ghost outline when revealed
-                    let ghost = strip.color.with_alpha(55).to_egui();
-                    page_painter.add(EguiShape::line(pts, EguiStroke::new(w_px, ghost)));
+                    // Translucent ghost fill + crisp outline border so you can tap inside to re-cover
+                    let ghost = strip.color.with_alpha(42).to_egui();
+                    let outline = strip.color.with_alpha(190).to_egui();
+                    page_painter.add(EguiShape::line(pts.clone(), EguiStroke::new(w_px, ghost)));
+                    page_painter.add(EguiShape::line(pts, EguiStroke::new(1.5_f32, outline)));
                 } else {
-                    // Opaque removable occlusion strip
-                    page_painter.add(EguiShape::line(
-                        pts,
-                        EguiStroke::new(w_px, strip.color.to_egui()),
-                    ));
+                    let base = strip.color.to_egui();
+                    page_painter.add(EguiShape::line(pts.clone(), EguiStroke::new(w_px, base)));
+                    // Render decorative Study Tape pattern overlay (Dots, Waves, Checkers, Stars, Hearts)
+                    use crate::model::ink::TapePattern;
+                    if strip.pattern != TapePattern::Solid && pts.len() >= 2 {
+                        let accent = Color32::from_rgba_unmultiplied(255, 255, 255, 165);
+                        let step_px = (w_px * 1.15).max(8.0);
+                        let mut acc = 0.0_f32;
+                        for w in pts.windows(2) {
+                            let seg = w[1] - w[0];
+                            let len = seg.length();
+                            if len < 0.5 {
+                                continue;
+                            }
+                            let dir = seg / len;
+                            let nrm = Vec2::new(-dir.y, dir.x);
+                            let mut d = step_px - acc;
+                            while d <= len {
+                                let p = w[0] + dir * d;
+                                match strip.pattern {
+                                    TapePattern::Dots => {
+                                        page_painter.circle_filled(
+                                            p,
+                                            (w_px * 0.18).max(1.5),
+                                            accent,
+                                        );
+                                    }
+                                    TapePattern::Waves => {
+                                        let a = p - dir * (step_px * 0.35) + nrm * (w_px * 0.2);
+                                        let b = p + dir * (step_px * 0.35) - nrm * (w_px * 0.2);
+                                        page_painter
+                                            .line_segment([a, b], EguiStroke::new(1.4_f32, accent));
+                                    }
+                                    TapePattern::Checkers => {
+                                        let r = Rect::from_center_size(
+                                            p,
+                                            Vec2::splat((w_px * 0.42).max(3.0)),
+                                        );
+                                        page_painter.rect_filled(r, 0.0, accent);
+                                    }
+                                    TapePattern::Stars => {
+                                        page_painter.text(
+                                            p,
+                                            Align2::CENTER_CENTER,
+                                            "★",
+                                            FontId::proportional((w_px * 0.65).clamp(7.0, 18.0)),
+                                            accent,
+                                        );
+                                    }
+                                    TapePattern::Hearts => {
+                                        page_painter.text(
+                                            p,
+                                            Align2::CENTER_CENTER,
+                                            "♥",
+                                            FontId::proportional((w_px * 0.65).clamp(7.0, 18.0)),
+                                            accent,
+                                        );
+                                    }
+                                    TapePattern::Solid => {}
+                                }
+                                d += step_px;
+                            }
+                            acc = (acc + len) % step_px;
+                        }
+                    }
                 }
             }
         } // end show_annotations
+
+        // Render non-destructive visual page crop frame & dim cropped margin strips when set.
+        if let Some([cl, ct, cr, cb]) = page.crop_margins_mm {
+            let crop_r = Rect::from_min_max(
+                Pos2::new(
+                    (page_rect.left() + cl * px_per_mm).min(page_rect.right() - 8.0),
+                    (page_rect.top() + ct * px_per_mm).min(page_rect.bottom() - 8.0),
+                ),
+                Pos2::new(
+                    (page_rect.right() - cr * px_per_mm).max(page_rect.left() + 8.0),
+                    (page_rect.bottom() - cb * px_per_mm).max(page_rect.top() + 8.0),
+                ),
+            );
+            let dim = Color32::from_black_alpha(70);
+            page_painter.rect_filled(
+                Rect::from_min_max(page_rect.min, Pos2::new(page_rect.right(), crop_r.top())),
+                0.0,
+                dim,
+            );
+            page_painter.rect_filled(
+                Rect::from_min_max(Pos2::new(page_rect.left(), crop_r.bottom()), page_rect.max),
+                0.0,
+                dim,
+            );
+            page_painter.rect_filled(
+                Rect::from_min_max(
+                    Pos2::new(page_rect.left(), crop_r.top()),
+                    Pos2::new(crop_r.left(), crop_r.bottom()),
+                ),
+                0.0,
+                dim,
+            );
+            page_painter.rect_filled(
+                Rect::from_min_max(
+                    Pos2::new(crop_r.right(), crop_r.top()),
+                    Pos2::new(page_rect.right(), crop_r.bottom()),
+                ),
+                0.0,
+                dim,
+            );
+            page_painter.rect_stroke(
+                crop_r,
+                0.0,
+                EguiStroke::new(1.0_f32, accent_color().gamma_multiply(0.65)),
+                egui::StrokeKind::Inside,
+            );
+        }
 
         super::selection_tools::paint_page_markups_and_links(
             &page_painter,
@@ -1694,7 +1937,7 @@ pub(super) fn render_document_viewport(
             let ac = accent_color();
             let focus_pulse = super::super::motion::spring_to(
                 ctx,
-                egui::Id::new(("search_hit_pop", doc.notebook.id, doc.doc_search_idx)),
+                egui::Id::unique(("search_hit_pop", doc.notebook.id, doc.doc_search_idx)),
                 1.0,
                 0.24,
                 0.68,
@@ -1746,6 +1989,15 @@ pub(super) fn render_document_viewport(
             }
         }
 
+        super::spline::paint_draft(
+            &page_painter,
+            &app.tools,
+            page,
+            page_rect,
+            px_per_mm,
+            pointer_pos,
+        );
+
         // 10. Live In-Progress Stroke / Shape / Tape Preview
         if let Some(cap) = &app.active_capture
             && cap.page_index == page_idx
@@ -1759,6 +2011,7 @@ pub(super) fn render_document_viewport(
                     true,
                 );
             } else if app.tools.active_tool == ActiveTool::Shapes
+                && app.tools.shape_kind != ShapeKind::Spline
                 && cap.samples.len() >= 2
                 && let (Some(&first), Some(&last)) = (cap.samples.first(), cap.samples.last())
             {
@@ -1842,7 +2095,7 @@ pub(super) fn render_document_viewport(
                         },
                     )
                 } else {
-                    None
+                    crate::engine::stylus_predict::predict_next_sample(&cap.samples, 10.0)
                 };
                 let _t = crate::perf::scope(crate::perf::Metric::LivePreview);
                 let crate::ui::state::BrushChoice::Builtin(pencil_grade) = app.tools.brush_choice;
@@ -1850,18 +2103,38 @@ pub(super) fn render_document_viewport(
                     .then_some(app.tools.procreate_brush)
                     .flatten()
                     .filter(|id| crate::model::brushes::contains(*id));
-                crate::engine::smoothing::paint_live_samples_fast(
-                    &page_painter,
-                    &cap.samples,
-                    predicted,
-                    tool,
-                    color,
-                    width,
-                    pencil_grade,
-                    brush_id,
-                    page_rect.left_top(),
-                    px_per_mm,
-                );
+                let filled = app.tools.pen_fill && tool != PenTool::Highlighter;
+                let dashed = app.tools.pen_dash != crate::model::ink::DashStyle::Solid;
+                if filled || dashed {
+                    let mut live = crate::model::ink::Stroke::new(
+                        tool,
+                        color,
+                        width,
+                        cap.samples.iter().copied().chain(predicted).collect(),
+                    );
+                    live.dash = app.tools.pen_dash;
+                    live.fill = if filled { app.tools.pen_fill_alpha } else { 0 };
+                    crate::engine::smoothing::paint_live_style(
+                        &page_painter,
+                        &live,
+                        page_rect.left_top(),
+                        px_per_mm,
+                    );
+                }
+                if !dashed {
+                    crate::engine::smoothing::paint_live_samples_fast(
+                        &page_painter,
+                        &cap.samples,
+                        predicted,
+                        tool,
+                        color,
+                        width,
+                        pencil_grade,
+                        brush_id,
+                        page_rect.left_top(),
+                        px_per_mm,
+                    );
+                }
             }
         }
 
@@ -2421,15 +2694,14 @@ pub(super) fn render_document_viewport(
         }
     }
 
-    // Apply clicked PDF internal hyperlink jump!
+    // Apply clicked PDF internal hyperlink jump (with Alt+Left reading-position back stack!).
     if let Some(target_p) = clicked_pdf_link_target {
         let jumped = app.open_docs.get_mut(tab_idx).map(|doc| {
-            let max_p = doc.notebook.pages.len().saturating_sub(1);
-            doc.go_to_page(target_p.min(max_p));
+            doc.jump_to_page_with_history(target_p);
             doc.active_page + 1
         });
         if let Some(p_num) = jumped {
-            app.notify(format!("Jumped to Page {p_num}"));
+            app.notify(format!("Jumped to Page {p_num} (Alt+← to return)"));
         }
     }
 
@@ -2497,7 +2769,7 @@ pub(super) fn render_document_viewport(
     app.laser_trail
         .retain(|pt| now.duration_since(pt.time).as_secs_f32() < max_fade);
     if !app.laser_trail.is_empty() {
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
 
     // Render inline editors for active TextBox or StickyNote + Lasso Floating Action Menu

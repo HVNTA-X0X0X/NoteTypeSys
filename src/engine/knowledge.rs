@@ -10,7 +10,6 @@
 //!   with `Vec::swap_remove`.
 
 use rustc_hash::FxHashMap;
-use std::collections::HashMap;
 use uuid::Uuid;
 
 use crate::model::document::Notebook;
@@ -83,96 +82,6 @@ fn note_target(target: &str) -> &str {
     target.strip_suffix(".md").unwrap_or(target)
 }
 
-pub fn links_to(text: &str, title: &str) -> bool {
-    scan_links(text)
-        .iter()
-        .any(|link| note_target(link.target).eq_ignore_ascii_case(title))
-}
-
-pub fn update_notebook_links(notebook: &mut Notebook, old: &str, new: &str) -> bool {
-    use crate::engine::richtext::{decode_runs, encode_runs};
-
-    let replacement_ranges = |text: &str| {
-        use pulldown_cmark::{Event, Parser, Tag};
-        let excluded: Vec<_> = if text.contains(['`', '~']) {
-            Parser::new(text)
-                .into_offset_iter()
-                .filter_map(|(event, range)| {
-                    matches!(event, Event::Code(_) | Event::Start(Tag::CodeBlock(_)))
-                        .then_some(range)
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
-        scan_links(text)
-            .into_iter()
-            .filter_map(|link| {
-                let target = note_target(link.target);
-                if !target.eq_ignore_ascii_case(old) {
-                    return None;
-                }
-                // The parser returns borrowed substrings of this same input.
-                let start = target.as_ptr() as usize - text.as_ptr() as usize;
-                let end = start + target.len();
-                (!excluded.iter().any(|range| range.contains(&start))).then_some(start..end)
-            })
-            .collect::<Vec<_>>()
-    };
-    let rewrite = |text: &mut String| {
-        let ranges = replacement_ranges(text);
-        for range in ranges.iter().rev() {
-            text.replace_range(range.clone(), new);
-        }
-        !ranges.is_empty()
-    };
-
-    let ranges = replacement_ranges(&notebook.flow_text);
-    let mut changed = !ranges.is_empty();
-    if changed {
-        let mut attrs = decode_runs(&notebook.flow_attrs, notebook.flow_text.chars().count());
-        for range in ranges.into_iter().rev() {
-            let start = notebook.flow_text[..range.start].chars().count();
-            let end = start + notebook.flow_text[range.clone()].chars().count();
-            let style = attrs.get(start).copied().unwrap_or_default();
-            attrs.splice(start..end, std::iter::repeat_n(style, new.chars().count()));
-            notebook.flow_text.replace_range(range, new);
-        }
-        notebook.flow_attrs = encode_runs(&attrs);
-    }
-    for page in &mut notebook.pages {
-        for block in &mut page.blocks {
-            if block.kind == crate::model::document::BlockKind::Code {
-                continue;
-            }
-            if rewrite(&mut block.text) {
-                if let Some(primary) = block.spans.first_mut() {
-                    primary.text.clone_from(&block.text);
-                }
-                changed = true;
-            }
-            changed |= rewrite(&mut block.detail);
-            for value in block.rows.iter_mut().flatten() {
-                changed |= rewrite(value);
-            }
-        }
-        for text_box in &mut page.text_boxes {
-            changed |= rewrite(&mut text_box.text);
-        }
-        for sticky in &mut page.sticky_notes {
-            changed |= rewrite(&mut sticky.text);
-        }
-    }
-    for row in notebook
-        .databases
-        .iter_mut()
-        .flat_map(|database| &mut database.rows)
-    {
-        changed |= rewrite(&mut row.body);
-    }
-    changed
-}
-
 /// Zero-allocation single-pass extractor for `#tag` tokens.
 pub fn scan_tags(text: &str) -> Vec<&str> {
     let bytes = text.as_bytes();
@@ -205,11 +114,11 @@ pub fn scan_tags(text: &str) -> Vec<&str> {
 pub struct KnowledgeIndex {
     titles: Vec<String>,
     notebook_ids: Vec<Option<Uuid>>,
-    title_to_id: HashMap<String, NodeId>,
+    title_to_id: FxHashMap<String, NodeId>,
     nb_to_node: FxHashMap<Uuid, NodeId>,
     indexed_revs: FxHashMap<Uuid, u64>,
     tags: Vec<String>,
-    tag_to_id: HashMap<String, TagId>,
+    tag_to_id: FxHashMap<String, TagId>,
     outgoing: Vec<Vec<NodeId>>,
     incoming: Vec<Vec<NodeId>>,
     node_tags: Vec<Vec<TagId>>,
@@ -218,18 +127,6 @@ pub struct KnowledgeIndex {
 }
 
 impl KnowledgeIndex {
-    pub fn revision(&self) -> u64 {
-        self.revision
-    }
-
-    pub fn node_count(&self) -> usize {
-        self.titles.len()
-    }
-
-    pub fn tag_count(&self) -> usize {
-        self.tags.len()
-    }
-
     pub fn intern_node(&mut self, title: &str) -> NodeId {
         let trimmed = title.trim();
         let key = trimmed.to_ascii_lowercase();
@@ -262,12 +159,6 @@ impl KnowledgeIndex {
         self.notebook_ids[id.0 as usize] = Some(nb_id);
         self.nb_to_node.insert(nb_id, id);
         id
-    }
-
-    pub fn sync_saved_notebook(&mut self, notebook: Uuid, title: &str, corpus: &str) {
-        self.indexed_revs.remove(&notebook);
-        let id = self.register_library_notebook(notebook, title);
-        self.replace_node_edges(id, corpus);
     }
 
     /// Incrementally re-index a `Notebook` (all page blocks, text boxes, sticky notes,
@@ -350,13 +241,6 @@ impl KnowledgeIndex {
         id
     }
 
-    /// Incrementally re-index a single node's links & tags in place using O(1) `swap_remove`.
-    pub fn index_node_text(&mut self, title: &str, body: &str) -> NodeId {
-        let src = self.intern_node(title);
-        self.replace_node_edges(src, body);
-        src
-    }
-
     fn replace_node_edges(&mut self, src: NodeId, body: &str) {
         let si = src.0 as usize;
 
@@ -399,14 +283,6 @@ impl KnowledgeIndex {
         self.revision = self.revision.wrapping_add(1);
     }
 
-    pub fn node_for_notebook(&self, nb_id: Uuid) -> Option<NodeId> {
-        self.nb_to_node.get(&nb_id).copied()
-    }
-
-    pub fn notebook_id(&self, id: NodeId) -> Option<Uuid> {
-        self.notebook_ids.get(id.0 as usize).copied().flatten()
-    }
-
     pub fn outgoing(&self, id: NodeId) -> &[NodeId] {
         self.outgoing
             .get(id.0 as usize)
@@ -414,92 +290,10 @@ impl KnowledgeIndex {
             .unwrap_or(&[])
     }
 
-    pub fn backlinks(&self, id: NodeId) -> &[NodeId] {
-        self.incoming
-            .get(id.0 as usize)
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
-    }
-
-    pub fn tags_for_node(&self, id: NodeId) -> &[TagId] {
-        self.node_tags
-            .get(id.0 as usize)
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
-    }
-
-    pub fn nodes_with_tag(&self, tag: TagId) -> &[NodeId] {
-        self.tag_nodes
-            .get(tag.0 as usize)
-            .map(Vec::as_slice)
-            .unwrap_or(&[])
-    }
-
-    pub fn tag_name(&self, id: TagId) -> Option<&str> {
-        self.tags.get(id.0 as usize).map(String::as_str)
-    }
-
-    pub fn all_tags(&self) -> &[String] {
-        &self.tags
-    }
-
     pub fn all_nodes(&self) -> impl Iterator<Item = (NodeId, &str, Option<Uuid>)> {
         self.titles
             .iter()
             .enumerate()
             .map(|(i, t)| (NodeId(i as u32), t.as_str(), self.notebook_ids[i]))
-    }
-
-    pub fn title(&self, id: NodeId) -> Option<&str> {
-        self.titles.get(id.0 as usize).map(String::as_str)
-    }
-
-    pub fn total_edges(&self) -> usize {
-        self.outgoing.iter().map(Vec::len).sum()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rewriting_wikilinks_keeps_code_aliases_and_rich_text_intact() {
-        use crate::engine::richtext::{BOLD, CharStyle, decode_runs, encode_runs};
-        let mut note = Notebook::new_text_document("UTF-8", None);
-        note.flow_text = "Grüße [[März#Tag|Today]], ![[März.md#^one]], `[[März]]`, \\[[März]]\n\n~~~\n[[März]]\n~~~".into();
-        let mut attrs = vec![CharStyle::default(); note.flow_text.chars().count()];
-        attrs.last_mut().unwrap().flags = BOLD;
-        note.flow_attrs = encode_runs(&attrs);
-        assert!(update_notebook_links(&mut note, "März", "Frühling"));
-        assert_eq!(
-            note.flow_text,
-            "Grüße [[Frühling#Tag|Today]], ![[Frühling.md#^one]], `[[März]]`, \\[[März]]\n\n~~~\n[[März]]\n~~~"
-        );
-        assert_eq!(
-            decode_runs(&note.flow_attrs, note.flow_text.chars().count())
-                .last()
-                .unwrap()
-                .flags,
-            BOLD
-        );
-        assert!(!update_notebook_links(&mut note, "März", "Frühling"));
-    }
-
-    #[test]
-    fn knowledge_index_tracks_links_tags_and_updates_without_stale_edges() {
-        let mut idx = KnowledgeIndex::default();
-        let a = idx.index_node_text(
-            "Physics",
-            "See [[Optics|Light]] and ![[Waves#Harmonics]] #stem #physics",
-        );
-        let optics = idx.intern_node("Optics");
-        assert_eq!(idx.backlinks(optics), &[a]);
-        assert_eq!(idx.tag_count(), 2);
-
-        idx.index_node_text("Physics", "Now only [[Mechanics]] #stem");
-        assert!(idx.backlinks(optics).is_empty());
-        let mech = idx.intern_node("Mechanics");
-        assert_eq!(idx.backlinks(mech), &[a]);
     }
 }

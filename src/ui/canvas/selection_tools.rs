@@ -52,10 +52,13 @@ pub fn paint_page_markups_and_links(
             let op = tm.opacity.clamp(0.1, 1.0);
             let col = tm.color.to_egui().gamma_multiply(op);
             for &[x0, y0, x1, y1] in &tm.quads_mm {
-                let r = Rect::from_two_pos(to_scr(x0, y0), to_scr(x1, y1));
+                let mut r = Rect::from_two_pos(to_scr(x0, y0), to_scr(x1, y1));
+                if r.height() < 2.0 {
+                    r = r.expand2(egui::Vec2::new(0.0, 1.0));
+                }
                 match tm.kind {
                     TextMarkupKind::Highlight => {
-                        painter.rect_filled(r, CornerRadius::same(2), col.gamma_multiply(0.38));
+                        painter.rect_filled(r, CornerRadius::same(2), col.gamma_multiply(0.45));
                     }
                     TextMarkupKind::Underline => {
                         painter.line_segment(
@@ -714,11 +717,11 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
     if let Some((p_idx, rect_mm)) = app.text_select.rect {
         let mut close_sel = false;
         let mut add_markup: Option<TextMarkupKind> = None;
-        let area = egui::Area::new(egui::Id::new("step2b_text_select_bar"))
+        let area = egui::Area::new(egui::Id::unique("step2b_text_select_bar"))
             .pivot(egui::Align2::CENTER_BOTTOM)
             .fixed_pos(Pos2::new(
-                ctx.screen_rect().center().x,
-                ctx.screen_rect().bottom() - 72.0,
+                ctx.content_rect().center().x,
+                ctx.content_rect().bottom() - 72.0,
             ))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -797,10 +800,10 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
         crate::ui::motion::pop_layer(
             ctx,
             area.response.layer_id,
-            egui::Id::new("text_sel_bar_pop"),
+            egui::Id::unique("text_sel_bar_pop"),
             Pos2::new(
-                ctx.screen_rect().center().x,
-                ctx.screen_rect().bottom() - 72.0,
+                ctx.content_rect().center().x,
+                ctx.content_rect().bottom() - 72.0,
             ),
             0.94,
         );
@@ -924,7 +927,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                         );
                     });
                     row_icon(ui, false, Some(IconKind::TextBox), "Label", |ui| {
-                        ui.add(egui::TextEdit::singleline(&mut label).desired_width(220.0));
+                        ui.add(crate::ui::theme::line_edit(&mut label).desired_width(220.0));
                     });
                     row_icon(
                         ui,
@@ -932,7 +935,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                         Some(IconKind::Page),
                         if kind_idx == 0 { "Page (1..N)" } else { "URL" },
                         |ui| {
-                            ui.add(egui::TextEdit::singleline(&mut val).desired_width(220.0));
+                            ui.add(crate::ui::theme::line_edit(&mut val).desired_width(220.0));
                         },
                     );
                 });
@@ -1011,6 +1014,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
     // 5. LaTeX Equation Editor Sheet
     if app.media_modals.latex_open {
         let mut insert_eq = false;
+        let mut copy_page_tex = false;
         let out = settings_sheet(
             ctx,
             "latex_editor_sheet",
@@ -1057,11 +1061,32 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                 {
                     insert_eq = true;
                 }
+                ui.add_space(6.0);
+                if full_width_button(
+                    ui,
+                    Some(IconKind::Page),
+                    "Full Page notes2latex (.tex Review & Export)…",
+                    false,
+                    false,
+                )
+                .clicked()
+                {
+                    copy_page_tex = true;
+                }
             },
         );
+        if copy_page_tex {
+            app.media_modals.latex_open = false;
+            open_notes2latex_sheet(ctx, app);
+        }
         if insert_eq {
             let color = app.tools.active_pen_color();
-            match latex_svg::rasterize_latex_to_png(&app.media_modals.latex_input, color, 2.0) {
+            let repaired_res = latex_svg::repair_and_validate_latex(&app.media_modals.latex_input)
+                .and_then(|clean| {
+                    app.media_modals.latex_input = clean;
+                    latex_svg::rasterize_latex_to_png(&app.media_modals.latex_input, color, 2.0)
+                });
+            match repaired_res {
                 Ok((png, pw, ph)) => {
                     if let Some(doc) = app.open_docs.get_mut(app.active_tab) {
                         let p_idx = app
@@ -1133,7 +1158,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                 group(ui, "", "", |ui| {
                     row_icon(ui, true, Some(IconKind::FountainNib), "Preset Name", |ui| {
                         ui.add(
-                            egui::TextEdit::singleline(&mut app.signatures_ui.name)
+                            crate::ui::theme::line_edit(&mut app.signatures_ui.name)
                                 .desired_width(220.0),
                         );
                     });
@@ -1150,7 +1175,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                             width: f32,
                             held: bool,
                         }
-                        let sim_id = egui::Id::new("notesys_sig_spring_sim");
+                        let sim_id = egui::Id::unique("notesys_sig_spring_sim");
                         let mut sim = ui
                             .ctx()
                             .data(|d| d.get_temp::<SigSpring>(sim_id))
@@ -1276,7 +1301,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 }
                                 rem -= h;
                             }
-                            ui.ctx().request_repaint();
+                            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                         }
                         if resp.drag_stopped() {
                             sim.held = false;
@@ -1337,7 +1362,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                         group(ui, "", "", |ui| {
                             row_icon(ui, true, Some(IconKind::TextBox), "Text", |ui| {
                                 ui.add(
-                                    egui::TextEdit::singleline(&mut app.signatures_ui.text)
+                                    crate::ui::theme::line_edit(&mut app.signatures_ui.text)
                                         .desired_width(220.0),
                                 );
                             });
@@ -1550,7 +1575,9 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
     if let Some((p_idx, img_id, mut uv)) = app.crop_image_target {
         let mut apply_uv = false;
         let mut apply_destructive = false;
+        use crate::ui::cutout::What;
         let mut remove_background = false;
+        let mut improve = false;
         let mut reset_uv = false;
         let [u0, v0, u1, v1] = uv;
         let out = settings_sheet(
@@ -1561,27 +1588,27 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
             460.0,
             420.0,
             |ui| {
-                section_label(ui, "Crop Bounds");
+                section_label(ui, "Edges");
                 group(ui, "", "", |ui| {
-                    row_icon(ui, true, Some(IconKind::Image), "Left U", |ui| {
+                    row_icon(ui, true, Some(IconKind::Image), "Left", |ui| {
                         ui.add(crate::ui::widgets::LiquidSlider::new(
                             &mut uv[0],
                             0.0..=(u1 - 0.05).max(0.0),
                         ));
                     });
-                    row_icon(ui, false, Some(IconKind::Image), "Right U", |ui| {
+                    row_icon(ui, false, Some(IconKind::Image), "Right", |ui| {
                         ui.add(crate::ui::widgets::LiquidSlider::new(
                             &mut uv[2],
                             (u0 + 0.05).min(1.0)..=1.0,
                         ));
                     });
-                    row_icon(ui, false, Some(IconKind::Image), "Top V", |ui| {
+                    row_icon(ui, false, Some(IconKind::Image), "Top", |ui| {
                         ui.add(crate::ui::widgets::LiquidSlider::new(
                             &mut uv[1],
                             0.0..=(v1 - 0.05).max(0.0),
                         ));
                     });
-                    row_icon(ui, false, Some(IconKind::Image), "Bottom V", |ui| {
+                    row_icon(ui, false, Some(IconKind::Image), "Bottom", |ui| {
                         ui.add(crate::ui::widgets::LiquidSlider::new(
                             &mut uv[3],
                             (v0 + 0.05).min(1.0)..=1.0,
@@ -1591,22 +1618,42 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add_space(10.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    if action_button(ui, Some(IconKind::Check), "Apply Non-Destructive", true)
+                    if action_button(ui, Some(IconKind::Check), "Crop", true)
                         .clicked()
                     {
                         apply_uv = true;
                     }
+                    let idle = app.cutout_job.is_none() && !app.tools.read_only;
                     if ui
-                        .add_enabled(
-                            app.cutout_job.is_none() && !app.tools.read_only,
-                            egui::Button::new("Remove background"),
-                        )
+                        .add_enabled_ui(idle, |ui| {
+                            action_button(ui, Some(IconKind::Eraser), "Remove Background", false)
+                        })
+                        .inner
                         .on_hover_text("Remove a plain, edge-connected background locally")
                         .clicked()
                     {
                         remove_background = true;
                     }
-                    if action_button(ui, Some(IconKind::Cut), "Bake Crop PNG", false).clicked() {
+                    let running = app.cutout_job.as_ref().filter(|j| j.what == What::Enhance);
+                    let label = running.map_or_else(
+                        || "Enhance".to_owned(),
+                        |j| {
+                            let n = j.watch.percent.load(std::sync::atomic::Ordering::Relaxed);
+                            format!("Stop enhancing ({n} %)")
+                        },
+                    );
+                    let free = running.is_some() || app.cutout_job.is_none();
+                    if ui
+                        .add_enabled_ui(free && !app.tools.read_only, |ui| {
+                            action_button(ui, Some(IconKind::Sparkles), &label, false)
+                        })
+                        .inner
+                        .on_hover_text("Four times as large, sharper and with less noise. Works without the internet.")
+                        .clicked()
+                    {
+                        improve = true;
+                    }
+                    if action_button(ui, Some(IconKind::Cut), "Crop for Good", false).clicked() {
                         apply_destructive = true;
                     }
                     if action_button_colored(ui, Some(IconKind::Undo), "Reset", false, false)
@@ -1618,7 +1665,16 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
             },
         );
         if remove_background {
-            crate::ui::cutout::start(app, ctx, p_idx, img_id);
+            crate::ui::cutout::start(app, ctx, p_idx, img_id, What::RemoveBackground);
+            app.crop_image_target = None;
+        } else if improve {
+            match app.cutout_job.as_ref().filter(|j| j.what == What::Enhance) {
+                Some(job) => job
+                    .watch
+                    .stop
+                    .store(true, std::sync::atomic::Ordering::Relaxed),
+                None => crate::ui::cutout::start(app, ctx, p_idx, img_id, What::Enhance),
+            }
             app.crop_image_target = None;
         } else if apply_uv && let Some(doc) = app.open_docs.get_mut(app.active_tab) {
             doc.push_undo_snapshot(p_idx);
@@ -1669,5 +1725,601 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
         } else {
             app.crop_image_target = Some((p_idx, img_id, uv));
         }
+    }
+
+    show_lasso_convert_modal(ctx, app);
+    show_notes2latex_modal(ctx, app);
+}
+
+// =================================================================================================
+// NOTABILITY-STYLE ASYNC NEURAL OCR LASSO CONVERSION PREVIEW & PURE-RUST `notes2latex` SHEET
+// =================================================================================================
+
+#[derive(Clone)]
+struct LassoConvertModal {
+    tab_idx: usize,
+    page_idx: usize,
+    stroke_ids: Vec<Uuid>,
+    bounds: crate::model::ink::Aabb,
+    dom_color: RgbaColor,
+    preserve_color: bool,
+    math_mode: bool,
+    text: String,
+    status: String,
+    busy: bool,
+    rx: Option<std::sync::Arc<std::sync::Mutex<std::sync::mpsc::Receiver<Result<String, String>>>>>,
+}
+
+fn lasso_convert_id() -> egui::Id {
+    egui::Id::unique("notability_lasso_convert_modal")
+}
+
+/// Start async Notability-style Lasso Conversion (high-DPI crop -> FusionCore -> editable preview).
+pub fn start_lasso_convert(
+    ctx: &egui::Context,
+    app: &mut NoteSysApp,
+    tab_idx: usize,
+    p_idx: usize,
+    math_mode: bool,
+) {
+    let Some(doc) = app.open_docs.get(tab_idx) else {
+        return;
+    };
+    let Some(bounds) = doc.lasso.bounds else {
+        return;
+    };
+    if doc.lasso.stroke_ids.is_empty() {
+        app.notify("Select handwritten strokes with the Lasso first");
+        return;
+    }
+    let Some(pg) = doc.notebook.pages.get(p_idx) else {
+        return;
+    };
+
+    let mut sel_ids: Vec<Uuid> = doc.lasso.stroke_ids.clone();
+    sel_ids.sort_unstable();
+    let strokes: Vec<crate::model::ink::Stroke> = pg
+        .strokes
+        .iter()
+        .filter(|s| sel_ids.binary_search(&s.id).is_ok())
+        .cloned()
+        .collect();
+    let dom_color = strokes
+        .first()
+        .map(|s| s.color)
+        .unwrap_or_else(|| app.tools.active_pen_color());
+
+    // Instant cached/geometric seed so the user sees immediate output while neural OCR refines it off-thread
+    let mut cached_parts = Vec::new();
+    for rec in &pg.recognized_ink {
+        if rec
+            .stroke_ids
+            .iter()
+            .any(|id| sel_ids.binary_search(id).is_ok())
+            && !rec.text.trim().is_empty()
+        {
+            cached_parts.push(rec.text.trim().to_owned());
+        }
+    }
+    let initial_seed = if math_mode {
+        crate::engine::mathink::recognize_multiline_latex(&strokes)
+            .and_then(|r| latex_svg::repair_and_validate_latex(&r).ok())
+            .or_else(|| (!cached_parts.is_empty()).then(|| cached_parts.join(" ")))
+            .unwrap_or_default()
+    } else if !cached_parts.is_empty() {
+        cached_parts.join(" ")
+    } else {
+        crate::engine::mathink::recognize_line_text(&strokes).unwrap_or_default()
+    };
+
+    let mut shape_ids: Vec<Uuid> = doc.lasso.shape_ids.clone();
+    shape_ids.sort_unstable();
+    let sel_shapes: Vec<crate::model::ink::VectorShape> = pg
+        .shapes
+        .iter()
+        .filter(|sh| shape_ids.binary_search(&sh.id).is_ok())
+        .cloned()
+        .collect();
+    let strokes_for_math = strokes.clone();
+    let sel_clone = doc.lasso.clone();
+    let pg_clone = pg.clone();
+    let assets_clone = doc.assets.clone();
+    let lang = app.tools.recognition_language.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<Result<String, String>>();
+    let wake_ctx = ctx.clone();
+
+    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+        let direct_math = if math_mode {
+            crate::ocr::recognize_handwritten_math_strokes(&strokes_for_math, &sel_shapes)
+        } else {
+            None
+        };
+        let res = match direct_math {
+            Some(latex) => Ok(latex_svg::repair_and_validate_latex(&latex).unwrap_or(latex)),
+            None => lasso::capture_png(&sel_clone, &pg_clone, &assets_clone)
+                .and_then(|png| crate::ocr::recognize_selection_crop(&png, &lang, math_mode))
+                .map(|raw| {
+                    if math_mode {
+                        latex_svg::repair_and_validate_latex(&raw).unwrap_or(raw)
+                    } else {
+                        raw
+                    }
+                }),
+        };
+        let _ = tx.send(res);
+        wake_ctx.request_repaint();
+    });
+
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            lasso_convert_id(),
+            LassoConvertModal {
+                tab_idx,
+                page_idx: p_idx,
+                stroke_ids: sel_ids,
+                bounds,
+                dom_color,
+                preserve_color: true,
+                math_mode,
+                text: initial_seed,
+                status: "Refining with local neural OCR…".to_owned(),
+                busy: true,
+                rx: Some(std::sync::Arc::new(std::sync::Mutex::new(rx))),
+            },
+        );
+    });
+}
+
+fn show_lasso_convert_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some(mut st) = ctx.data(|d| d.get_temp::<LassoConvertModal>(lasso_convert_id())) else {
+        return;
+    };
+
+    if st.busy
+        && let Some(ref rx_arc) = st.rx
+        && let Ok(guard) = rx_arc.lock()
+        && let Ok(res) = guard.try_recv()
+    {
+        st.busy = false;
+        match res {
+            Ok(recognized) if !recognized.trim().is_empty() => {
+                st.text = recognized;
+                st.status = "Recognized with local OCR — edit below if needed.".to_owned();
+            }
+            Ok(_) | Err(_) => {
+                st.status = if st.text.trim().is_empty() {
+                    "Type or refine your text/LaTeX below.".to_owned()
+                } else {
+                    "Ready — review or edit before replacing ink.".to_owned()
+                };
+            }
+        }
+    }
+    if st.busy {
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::ClockOrSpinner);
+    } else {
+        st.rx = None;
+    }
+
+    let mut apply = false;
+    let mut cancel = false;
+    let mut auto_repair = false;
+
+    let out = crate::ui::widgets::settings_sheet(
+        ctx,
+        "lasso_convert_preview_sheet",
+        if st.math_mode {
+            "Convert Handwriting to Math"
+        } else {
+            "Convert Handwriting to Text"
+        },
+        "Replace Ink",
+        500.0,
+        360.0,
+        |ui| {
+            ui.horizontal(|ui| {
+                let _ = crate::ui::nsm::button_group(
+                    ui,
+                    "lcvt_mode_grp",
+                    &mut st.math_mode,
+                    &[(false, "Text"), (true, "Math (LaTeX)")],
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let _ = crate::ui::nsm::checkbox(
+                        ui,
+                        "lcvt_keep_col",
+                        &mut st.preserve_color,
+                        "Keep ink color",
+                    );
+                });
+            });
+            ui.add_space(8.0);
+            ui.label(RichText::new(&st.status).size(11.5).color(if st.busy {
+                accent_color()
+            } else {
+                text_muted()
+            }));
+            ui.add_space(6.0);
+            ui.add(
+                egui::TextEdit::multiline(&mut st.text)
+                    .desired_rows(4)
+                    .desired_width(ui.available_width())
+                    .hint_text(if st.math_mode {
+                        r"rac{-b \pm \sqrt{b^2 - 4ac}}{2a}"
+                    } else {
+                        "Recognized handwritten text…"
+                    }),
+            );
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                if st.math_mode
+                    && crate::ui::widgets::action_button(
+                        ui,
+                        Some(crate::ui::icons::IconKind::Sparkles),
+                        "Auto-Repair LaTeX",
+                        false,
+                    )
+                    .clicked()
+                {
+                    auto_repair = true;
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if crate::ui::widgets::action_button(
+                        ui,
+                        Some(crate::ui::icons::IconKind::Check),
+                        "Replace Ink",
+                        true,
+                    )
+                    .clicked()
+                    {
+                        apply = true;
+                    }
+                    if crate::ui::widgets::action_button(ui, None, "Cancel", false).clicked() {
+                        cancel = true;
+                    }
+                });
+            });
+        },
+    );
+
+    if auto_repair {
+        match latex_svg::repair_and_validate_latex(&st.text) {
+            Ok(clean) => {
+                st.text = clean;
+                st.status = "LaTeX repaired and validated cleanly.".to_owned();
+            }
+            Err(e) => {
+                st.status = format!("LaTeX check: {e}");
+            }
+        }
+    }
+
+    if apply || out.done {
+        let col = if st.preserve_color {
+            st.dom_color
+        } else {
+            app.tools.active_pen_color()
+        };
+        let mut sel_ids = st.stroke_ids.clone();
+        sel_ids.sort_unstable();
+        if st.math_mode {
+            let rendered = latex_svg::repair_and_validate_latex(&st.text).and_then(|clean| {
+                latex_svg::rasterize_latex_to_png(&clean, col, 2.5).map(|img| (clean, img))
+            });
+            match rendered {
+                Ok((clean, (png, pw, ph))) => {
+                    if let Some(doc) = app.open_docs.get_mut(st.tab_idx)
+                        && st.page_idx < doc.notebook.pages.len()
+                    {
+                        doc.push_undo_snapshot(st.page_idx);
+                        let key = format!("latex_{}.png", Uuid::new_v4());
+                        doc.assets.files.insert(key.clone(), png);
+                        let target_h = st.bounds.height().clamp(10.0, 72.0);
+                        let aspect = pw as f32 / ph.max(1) as f32;
+                        let w_mm = (target_h * aspect).clamp(16.0, 150.0);
+                        let h_mm = (w_mm / aspect.max(0.1)).max(8.0);
+                        let pg = &mut doc.notebook.pages[st.page_idx];
+                        pg.strokes.retain(|s| sel_ids.binary_search(&s.id).is_err());
+                        pg.images.push(PageImage {
+                            id: Uuid::new_v4(),
+                            asset_name: key,
+                            x: st.bounds.min_x,
+                            y: st.bounds.min_y,
+                            width: w_mm,
+                            height: h_mm,
+                            latex_source: Some(clean),
+                            ..Default::default()
+                        });
+                        pg.bump_dirty();
+                        doc.lasso = Default::default();
+                        doc.notebook.touch();
+                        doc.dirty = true;
+                        doc.invalidate_quadtree(st.page_idx);
+                    }
+                    app.notify(
+                        "Replaced handwriting with color-matched LaTeX Math (double-click to edit)",
+                    );
+                    ctx.data_mut(|d| d.remove::<LassoConvertModal>(lasso_convert_id()));
+                    return;
+                }
+                Err(e) => {
+                    st.status = format!("Cannot render LaTeX: {e}");
+                }
+            }
+        } else if !st.text.trim().is_empty() {
+            if let Some(doc) = app.open_docs.get_mut(st.tab_idx)
+                && st.page_idx < doc.notebook.pages.len()
+            {
+                doc.push_undo_snapshot(st.page_idx);
+                let pg = &mut doc.notebook.pages[st.page_idx];
+                pg.strokes.retain(|s| sel_ids.binary_search(&s.id).is_err());
+                let w_mm = (st.bounds.width() + 14.0)
+                    .clamp(36.0, (pg.width_mm - st.bounds.min_x - 4.0).max(36.0));
+                let h_mm = (st.bounds.height() + 8.0).clamp(14.0, 140.0);
+                let pt = ((st.bounds.height() / 0.3528) * 0.72).clamp(10.0, 36.0);
+                let tb_id = Uuid::new_v4();
+                pg.text_boxes.push(crate::model::ink::TextBox {
+                    id: tb_id,
+                    x: st.bounds.min_x,
+                    y: st.bounds.min_y,
+                    width: w_mm,
+                    height: h_mm,
+                    text: st.text.trim().to_owned(),
+                    font_size_pt: pt,
+                    color: col,
+                    ..Default::default()
+                });
+                pg.bump_dirty();
+                doc.lasso = Default::default();
+                doc.active_text_box_id = Some(tb_id);
+                doc.notebook.touch();
+                doc.dirty = true;
+                doc.invalidate_quadtree(st.page_idx);
+            }
+            app.notify("Replaced handwriting with editable TextBox");
+            ctx.data_mut(|d| d.remove::<LassoConvertModal>(lasso_convert_id()));
+            return;
+        } else {
+            st.status = "Enter text before replacing ink.".to_owned();
+        }
+    } else if cancel || out.cancel {
+        ctx.data_mut(|d| d.remove::<LassoConvertModal>(lasso_convert_id()));
+        return;
+    }
+
+    ctx.data_mut(|d| d.insert_temp(lasso_convert_id(), st));
+}
+
+#[derive(Clone)]
+struct Notes2LatexSheet {
+    title: String,
+    pkg_physics: bool,
+    pkg_tikz: bool,
+    tex_source: String,
+    text_blocks: Vec<String>,
+    equations: Vec<String>,
+    status: String,
+}
+
+fn notes2latex_id() -> egui::Id {
+    egui::Id::unique("notes2latex_side_by_side_sheet")
+}
+
+fn rebuild_notes2latex_source(st: &mut Notes2LatexSheet) {
+    let mut doc = latex_svg::page_to_latex_document(&st.title, &st.text_blocks, &st.equations);
+    let mut extra = String::new();
+    if st.pkg_physics {
+        extra.push_str("\\usepackage{physics}\n");
+    }
+    if st.pkg_tikz {
+        extra.push_str("\\usepackage{tikz}\n");
+    }
+    if !extra.is_empty() {
+        doc = doc.replace(
+            "\\usepackage{amsmath, amssymb, amsthm}\n",
+            &format!("\\usepackage{{amsmath, amssymb, amsthm}}\n{extra}"),
+        );
+    }
+    st.tex_source = doc;
+}
+
+/// Open the pure-Rust `notes2latex` side-by-side review & `.tex` export sheet for the active page.
+pub fn open_notes2latex_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some(doc) = app.open_docs.get(app.active_tab) else {
+        app.notify("Open a notebook first to convert a page to LaTeX");
+        return;
+    };
+    let Some(pg) = doc.notebook.pages.get(doc.active_page) else {
+        return;
+    };
+    let mut text_blocks = Vec::new();
+    for tb in &pg.text_boxes {
+        if !tb.text.trim().is_empty() {
+            text_blocks.push(tb.text.trim().to_owned());
+        }
+    }
+    for rec in &pg.recognized_ink {
+        if !rec.text.trim().is_empty() {
+            text_blocks.push(rec.text.trim().to_owned());
+        }
+    }
+    let mut equations = Vec::new();
+    for img in &pg.images {
+        if let Some(ref src) = img.latex_source {
+            equations.push(src.clone());
+        }
+    }
+    if equations.is_empty()
+        && !pg.strokes.is_empty()
+        && let Some(det) = crate::engine::mathink::recognize_multiline_latex(&pg.strokes)
+        && let Ok(repaired) = latex_svg::repair_and_validate_latex(&det)
+    {
+        equations.push(repaired);
+    }
+    let mut st = Notes2LatexSheet {
+        title: format!("{} — Page {}", doc.notebook.title, doc.active_page + 1),
+        pkg_physics: false,
+        pkg_tikz: false,
+        tex_source: String::new(),
+        text_blocks,
+        equations,
+        status: "Pure-Rust notes2latex ready — customize preamble or edit .tex live.".to_owned(),
+    };
+    rebuild_notes2latex_source(&mut st);
+    ctx.data_mut(|d| d.insert_temp(notes2latex_id(), st));
+}
+
+fn show_notes2latex_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let Some(mut st) = ctx.data(|d| d.get_temp::<Notes2LatexSheet>(notes2latex_id())) else {
+        return;
+    };
+    let mut copy_tex = false;
+    let mut save_tex = false;
+    let mut regen = false;
+
+    let out = crate::ui::widgets::settings_sheet(
+        ctx,
+        "notes2latex_review_sheet",
+        "Notes → LaTeX (notes2latex)",
+        "Done",
+        740.0,
+        480.0,
+        |ui| {
+            ui.columns(2, |cols| {
+                // Left pane: Page structure & customizable preamble
+                cols[0].label(
+                    RichText::new("PREAMBLE & PAGE SUMMARY")
+                        .size(10.5)
+                        .color(text_muted()),
+                );
+                cols[0].add_space(6.0);
+                cols[0].label(
+                    RichText::new("Document title")
+                        .size(12.0)
+                        .color(text_secondary()),
+                );
+                if cols[0]
+                    .add(
+                        crate::ui::theme::line_edit(&mut st.title)
+                            .desired_width(cols[0].available_width()),
+                    )
+                    .changed()
+                {
+                    regen = true;
+                }
+                cols[0].add_space(8.0);
+                if crate::ui::nsm::checkbox(
+                    &mut cols[0],
+                    "n2l_phys",
+                    &mut st.pkg_physics,
+                    "Include \\usepackage{physics}",
+                )
+                .changed()
+                {
+                    regen = true;
+                }
+                if crate::ui::nsm::checkbox(
+                    &mut cols[0],
+                    "n2l_tikz",
+                    &mut st.pkg_tikz,
+                    "Include \\usepackage{tikz}",
+                )
+                .changed()
+                {
+                    regen = true;
+                }
+                cols[0].add_space(10.0);
+                cols[0].label(
+                    RichText::new(format!(
+                        "Extracted {} text block(s) · {} equation(s)",
+                        st.text_blocks.len(),
+                        st.equations.len()
+                    ))
+                    .size(11.5)
+                    .color(text_secondary()),
+                );
+                cols[0].add_space(6.0);
+                cols[0].label(RichText::new(&st.status).size(11.0).color(text_muted()));
+                cols[0].add_space(12.0);
+                if crate::ui::widgets::full_width_button(
+                    &mut cols[0],
+                    Some(crate::ui::icons::IconKind::Copy),
+                    "Copy .tex to Clipboard",
+                    true,
+                    false,
+                )
+                .clicked()
+                {
+                    copy_tex = true;
+                }
+                cols[0].add_space(6.0);
+                if crate::ui::widgets::full_width_button(
+                    &mut cols[0],
+                    Some(crate::ui::icons::IconKind::Export),
+                    "Save .tex File…",
+                    false,
+                    false,
+                )
+                .clicked()
+                {
+                    save_tex = true;
+                }
+
+                // Right pane: Live editable LaTeX (.tex) output
+                cols[1].label(
+                    RichText::new("LIVE LATEX (.TEX) OUTPUT")
+                        .size(10.5)
+                        .color(text_muted()),
+                );
+                cols[1].add_space(6.0);
+                egui::ScrollArea::vertical()
+                    .id_salt("n2l_tex_scroll")
+                    .max_height(340.0)
+                    .show(&mut cols[1], |ui| {
+                        ui.add(
+                            egui::TextEdit::multiline(&mut st.tex_source)
+                                .code_editor()
+                                .desired_rows(18)
+                                .desired_width(ui.available_width()),
+                        );
+                    });
+            });
+        },
+    );
+
+    if regen {
+        rebuild_notes2latex_source(&mut st);
+    }
+    if copy_tex {
+        ctx.copy_text(st.tex_source.clone());
+        st.status = "Copied .tex document to clipboard.".to_owned();
+        app.notify("Copied compilable LaTeX (.tex) document");
+    }
+    if save_tex
+        && let Some(path) = rfd::FileDialog::new()
+            .set_file_name("notes.tex")
+            .add_filter("LaTeX Document", &["tex"])
+            .save_file()
+    {
+        match std::fs::File::create(&path).and_then(|f| {
+            use std::io::Write as _;
+            let mut bw = std::io::BufWriter::with_capacity(64 * 1024, f);
+            bw.write_all(st.tex_source.as_bytes())?;
+            bw.flush()
+        }) {
+            Ok(()) => {
+                st.status = format!("Saved to {}", path.display());
+                app.notify("Saved .tex document");
+            }
+            Err(e) => {
+                st.status = format!("Save failed: {e}");
+            }
+        }
+    }
+
+    if out.done || out.cancel {
+        ctx.data_mut(|d| d.remove::<Notes2LatexSheet>(notes2latex_id()));
+    } else {
+        ctx.data_mut(|d| d.insert_temp(notes2latex_id(), st));
     }
 }

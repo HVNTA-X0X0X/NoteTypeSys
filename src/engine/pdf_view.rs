@@ -47,8 +47,8 @@ pub fn validate_and_clamp_rgba(
 
 /// Validate non-zero dimensions, pixel count, and clamp any `ColorImage` exceeding `max_side`.
 pub fn try_prepare_gpu_image(img: egui::ColorImage, max_side: usize) -> Option<egui::ColorImage> {
-    let [w, h] = img.size;
-    if w == 0 || h == 0 || max_side == 0 || w.checked_mul(h) != Some(img.pixels.len()) {
+    let [w, h] = img.resolution();
+    if w == 0 || h == 0 || max_side == 0 || w.checked_mul(h) != Some(img.pixels().len()) {
         return None;
     }
     let (nw_u, nh_u) = validate_and_clamp_rgba(
@@ -65,13 +65,10 @@ pub fn try_prepare_gpu_image(img: egui::ColorImage, max_side: usize) -> Option<e
         let sy = (y * h / nh).min(h - 1);
         for x in 0..nw {
             let sx = (x * w / nw).min(w - 1);
-            pixels.push(img.pixels[sy * w + sx]);
+            pixels.push(img.pixels()[sy * w + sx]);
         }
     }
-    Some(egui::ColorImage {
-        size: [nw, nh],
-        pixels,
-    })
+    Some(egui::ColorImage::new([nw, nh], pixels))
 }
 
 /// Construct a validated, clamped `ColorImage` from raw unmultiplied RGBA bytes.
@@ -97,7 +94,7 @@ pub fn safe_load_texture(
 
 /// Downsample any `ColorImage` exceeding `max_side` on either axis before GPU texture upload.
 pub fn clamp_color_image(img: egui::ColorImage, max_side: usize) -> egui::ColorImage {
-    let [w, h] = img.size;
+    let [w, h] = img.resolution();
     if w <= max_side && h <= max_side || w == 0 || h == 0 || max_side == 0 {
         return img;
     }
@@ -109,13 +106,10 @@ pub fn clamp_color_image(img: egui::ColorImage, max_side: usize) -> egui::ColorI
         let sy = (y * h / nh).min(h - 1);
         for x in 0..nw {
             let sx = (x * w / nw).min(w - 1);
-            pixels.push(img.pixels[sy * w + sx]);
+            pixels.push(img.pixels()[sy * w + sx]);
         }
     }
-    egui::ColorImage {
-        size: [nw, nh],
-        pixels,
-    }
+    egui::ColorImage::new([nw, nh], pixels)
 }
 
 #[derive(Default)]
@@ -271,12 +265,6 @@ impl PdfView {
     #[inline]
     pub fn has_full_page_textures(&self) -> bool {
         !self.textures.is_empty()
-    }
-
-    #[inline]
-    #[allow(dead_code)]
-    pub fn has_any_textures(&self) -> bool {
-        !self.textures.is_empty() || !self.thumb_textures.is_empty()
     }
 
     /// Insert a fresh texture (counted as used in pass `last_used`) and evict least-recently-used
@@ -435,7 +423,7 @@ impl PdfView {
                     )
                 {
                     self.failed_pages.remove(&k);
-                    let [tw, th] = tex.size();
+                    let [tw, th] = tex.resolution();
                     let bytes = tw.saturating_mul(th).saturating_mul(4);
                     if pixels <= THUMB_BUCKET_MAX {
                         Self::insert_capped(
@@ -589,7 +577,7 @@ mod tests {
         let mk_tex = |name: &str, side: usize| {
             ctx.load_texture(
                 name,
-                egui::ColorImage::new([side, side], egui::Color32::WHITE),
+                egui::ColorImage::filled([side, side], egui::Color32::WHITE),
                 TextureOptions::LINEAR,
             )
         };
@@ -641,7 +629,7 @@ mod tests {
         let tex = |n: &str| {
             ctx.load_texture(
                 n,
-                egui::ColorImage::new([4, 4], egui::Color32::WHITE),
+                egui::ColorImage::filled([4, 4], egui::Color32::WHITE),
                 TextureOptions::LINEAR,
             )
         };
@@ -704,7 +692,7 @@ mod tests {
         let tex = |n: &str| {
             ctx.load_texture(
                 n,
-                egui::ColorImage::new([4, 4], egui::Color32::WHITE),
+                egui::ColorImage::filled([4, 4], egui::Color32::WHITE),
                 TextureOptions::LINEAR,
             )
         };
@@ -757,6 +745,6 @@ mod tests {
         assert!(safe_color_image_rgba([0, 10], &[]).is_none());
         assert!(safe_color_image_rgba([2, 2], &[0u8; 12]).is_none());
         let ok = safe_color_image_rgba([2, 2], &[255u8; 16]).expect("valid 2x2 RGBA");
-        assert_eq!(ok.size, [2, 2]);
+        assert_eq!(ok.resolution(), [2, 2]);
     }
 }

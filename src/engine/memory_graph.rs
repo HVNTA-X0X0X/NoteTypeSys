@@ -2,7 +2,6 @@
 //! CSR Graph (PageRank, clusters, shortest path), BM25 + RRF (K=60), and 256-bit BSC SimHash POPCNT.
 
 use rustc_hash::FxHashMap;
-use std::collections::VecDeque;
 
 pub const BM25_K1: f64 = 1.2;
 pub const BM25_B: f64 = 0.75;
@@ -169,37 +168,6 @@ impl CsrKnowledgeGraph {
         }
         rank
     }
-
-    pub fn shortest_path(&self, src: usize, dst: usize) -> Option<Vec<usize>> {
-        if src >= self.n_nodes || dst >= self.n_nodes {
-            return None;
-        }
-        if src == dst {
-            return Some(vec![src]);
-        }
-        let mut parent = vec![usize::MAX; self.n_nodes];
-        let mut q = VecDeque::new();
-        parent[src] = src;
-        q.push_back(src);
-        while let Some(u) = q.pop_front() {
-            for &v in self.neighbors(u) {
-                if parent[v] == usize::MAX {
-                    parent[v] = u;
-                    if v == dst {
-                        let (mut path, mut cur) = (vec![dst], dst);
-                        while cur != src {
-                            cur = parent[cur];
-                            path.push(cur);
-                        }
-                        path.reverse();
-                        return Some(path);
-                    }
-                    q.push_back(v);
-                }
-            }
-        }
-        None
-    }
 }
 
 #[inline]
@@ -216,47 +184,17 @@ pub fn rrf_merge(lanes: &[&[usize]], limit: usize) -> Vec<(usize, f64)> {
             *scores.entry(doc_id).or_insert(0.0) += 1.0 / (RRF_K + (rank_zero + 1) as f64);
         }
     }
+    if limit == 0 {
+        return Vec::new();
+    }
     let mut out: Vec<(usize, f64)> = scores.into_iter().collect();
-    out.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
-    out.truncate(limit);
+    let cmp = |a: &(usize, f64), b: &(usize, f64)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+    if out.len() > limit {
+        out.select_nth_unstable_by(limit, cmp);
+        out.truncate(limit);
+    }
+    out.sort_unstable_by(cmp);
     out
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MemoryTier {
-    Episodic,   // Daily notes, journals, meetings
-    Procedural, // Tasks, checklists, workflows, code/formulas
-    Semantic,   // Evergreen concepts, lectures, books
-}
-
-impl MemoryTier {
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Episodic => "Episodic",
-            Self::Procedural => "Procedural",
-            Self::Semantic => "Semantic",
-        }
-    }
-
-    pub fn classify(title: &str, body: &str) -> Self {
-        let lt = title.to_ascii_lowercase();
-        if lt.starts_with("daily")
-            || lt.contains("journal")
-            || lt.contains("meeting")
-            || lt.contains("log")
-        {
-            Self::Episodic
-        } else if body.contains("- [ ]")
-            || body.contains("```")
-            || lt.contains("task")
-            || lt.contains("workflow")
-        {
-            Self::Procedural
-        } else {
-            Self::Semantic
-        }
-    }
 }
 
 /// Hybrid BM25 + 256-bit BSC SimHash ranking fused via Reciprocal Rank Fusion (`RRF_K = 60.0`).
@@ -337,7 +275,7 @@ pub fn hybrid_search_notes(notes: &[(&str, &str)], query: &str, limit: usize) ->
             bm25_hits.push((idx, sc));
         }
     }
-    bm25_hits.sort_by(|a, b| b.1.total_cmp(&a.1));
+    bm25_hits.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
     let lane_bm25: Vec<usize> = bm25_hits.iter().map(|&(i, _)| i).collect();
 
     let q_hv = BscHypervec::from_text(query);
@@ -353,8 +291,19 @@ pub fn hybrid_search_notes(notes: &[(&str, &str)], query: &str, limit: usize) ->
         })
         .filter(|&(_, s)| s >= 0.56)
         .collect();
-    sem_hits.sort_by(|a, b| b.1.total_cmp(&a.1));
-    let lane_sem: Vec<usize> = sem_hits.iter().take(limit * 2).map(|&(i, _)| i).collect();
+    let sem_k = limit.saturating_mul(2);
+    if sem_k == 0 {
+        sem_hits.clear();
+    } else {
+        let cmp =
+            |a: &(usize, f32), b: &(usize, f32)| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0));
+        if sem_hits.len() > sem_k {
+            sem_hits.select_nth_unstable_by(sem_k, cmp);
+            sem_hits.truncate(sem_k);
+        }
+        sem_hits.sort_unstable_by(cmp);
+    }
+    let lane_sem: Vec<usize> = sem_hits.iter().map(|&(i, _)| i).collect();
 
     rrf_merge(&[&lane_bm25, &lane_sem], limit)
 }
@@ -377,8 +326,6 @@ mod tests {
     use super::*;
     #[test]
     fn csr_and_bsc_memory_kernel() {
-        let g = CsrKnowledgeGraph::from_edges(4, &[(0, 1), (1, 2), (2, 3), (0, 2)], true);
-        assert_eq!(g.shortest_path(0, 3), Some(vec![0, 2, 3]));
         let a = BscHypervec::from_text("Thermodynamics enthalpy entropy Gibbs free energy");
         let b = BscHypervec::from_text("Gibbs free energy and entropy in chemistry thermodynamics");
         let c = BscHypervec::from_text("Beethoven piano sonata harmony counterpoint");

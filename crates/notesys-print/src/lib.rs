@@ -12,7 +12,6 @@ pub const fn aligned_u64_words(bytes_needed: usize) -> usize {
     bytes_needed.div_ceil(std::mem::size_of::<u64>())
 }
 
-#[cfg(windows)]
 pub fn enumerate_printers() -> Result<Vec<PrinterEntry>, String> {
     use windows_sys::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, GetLastError};
     use windows_sys::Win32::Graphics::Printing::{
@@ -75,7 +74,10 @@ pub fn enumerate_printers() -> Result<Vec<PrinterEntry>, String> {
     let mut out = Vec::with_capacity(count);
     for info in infos {
         let address = info.pPrinterName as usize;
-        let Some(offset) = address.checked_sub(base).filter(|&n| n < len && n % 2 == 0) else {
+        let Some(offset) = address
+            .checked_sub(base)
+            .filter(|&n| n < len && n.is_multiple_of(2))
+        else {
             continue;
         };
         // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
@@ -96,63 +98,46 @@ pub fn enumerate_printers() -> Result<Vec<PrinterEntry>, String> {
     Ok(out)
 }
 
-#[cfg(not(windows))]
-pub fn enumerate_printers() -> Result<Vec<PrinterEntry>, String> {
-    Ok(Vec::new())
-}
-
 /// Submit a PDF to the platform's current print handler.
 pub fn print_pdf(path: &std::path::Path) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::ffi::OsStrExt;
-        use windows_sys::Win32::System::Com::{
-            COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
-        };
-        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::Com::{
+        COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
+    };
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
 
-        let path: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-        let verb: Vec<_> = "print".encode_utf16().chain(Some(0)).collect();
-        // ShellExecute may delegate to COM-based handlers, so the calling thread (a worker since
-        // printing moved off the UI thread) must have COM initialised, as Microsoft documents.
-        // SAFETY: plain Win32 calls with valid, NUL-terminated wide strings; the COM init is
-        // balanced below only when it succeeded on this thread.
+    let path: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let verb: Vec<_> = "print".encode_utf16().chain(Some(0)).collect();
+    // ShellExecute may delegate to COM-based handlers, so the calling thread (a worker since
+    // printing moved off the UI thread) must have COM initialised, as Microsoft documents.
+    // SAFETY: plain Win32 calls with valid, NUL-terminated wide strings; the COM init is
+    // balanced below only when it succeeded on this thread.
+    // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
+    let com = unsafe {
+        CoInitializeEx(
+            std::ptr::null(),
+            (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
+        )
+    };
+    // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
+    let code = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            path.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1,
+        )
+    } as isize;
+    if com >= 0 {
         // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
-        let com = unsafe {
-            CoInitializeEx(
-                std::ptr::null(),
-                (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
-            )
-        };
-        // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
-        let code = unsafe {
-            ShellExecuteW(
-                std::ptr::null_mut(),
-                verb.as_ptr(),
-                path.as_ptr(),
-                std::ptr::null(),
-                std::ptr::null(),
-                1,
-            )
-        } as isize;
-        if com >= 0 {
-            // SAFETY: Win32 EnumPrintersW/GetLastError/ShellExecuteW/COM calls pass valid aligned buffers and check return codes.
-            unsafe { CoUninitialize() };
-        }
-        if code <= 32 {
-            return Err("Windows could not find a PDF application supporting Print".into());
-        }
+        unsafe { CoUninitialize() };
     }
-    #[cfg(not(windows))]
-    {
-        let output = std::process::Command::new("lp")
-            .arg(path)
-            .output()
-            .map_err(|error| error.to_string())?;
-        if !output.status.success() {
-            return Err(String::from_utf8_lossy(&output.stderr).into_owned());
-        }
+    if code <= 32 {
+        return Err("Windows could not find a PDF application supporting Print".into());
     }
+
     Ok(())
 }
 

@@ -9,11 +9,7 @@ use std::path::{Component, Path, PathBuf};
 
 /// Hard ceiling for a single imported file (512 MiB).
 pub const MAX_IMPORT_FILE_BYTES: u64 = 512 * 1024 * 1024;
-/// Hard ceiling for a single decompressed archive entry (256 MiB).
-#[allow(dead_code)]
-pub const MAX_ARCHIVE_ENTRY_BYTES: u64 = 256 * 1024 * 1024;
 
-#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImportKind {
     ZipArchive,
@@ -23,11 +19,7 @@ pub enum ImportKind {
     Tiff,
     Bmp,
     Gif,
-    Webp,
-    Gzip,
-    Wav,
     Svg,
-    Ole2Doc,
 }
 
 fn is_windows_reserved_stem(component: &str) -> bool {
@@ -136,12 +128,6 @@ pub fn validate_magic_bytes(bytes: &[u8], kind: ImportKind) -> Result<(), String
         ImportKind::Tiff => bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*"),
         ImportKind::Bmp => bytes.starts_with(b"BM"),
         ImportKind::Gif => bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a"),
-        ImportKind::Webp => {
-            bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP"
-        }
-        ImportKind::Gzip => bytes.starts_with(&[0x1F, 0x8B]),
-        ImportKind::Wav => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
-        ImportKind::Ole2Doc => bytes.starts_with(&[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]),
         ImportKind::Svg => {
             let head =
                 String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]).to_ascii_lowercase();

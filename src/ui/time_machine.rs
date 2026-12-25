@@ -25,7 +25,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    let rev_idx_id = egui::Id::new("notesys_time_machine_rev_idx");
+    let rev_idx_id = egui::Id::unique("notesys_time_machine_rev_idx");
     let mut rev_idx: usize = ctx.data(|d| d.get_temp(rev_idx_id)).unwrap_or(0);
     let mut close = false;
     let mut restore_item: Option<ObjectDiffItem> = None;
@@ -49,7 +49,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         (0, 0, Vec::new())
     };
 
-    egui::Area::new(egui::Id::new("notesys_time_machine_modal"))
+    egui::Area::new(egui::Id::unique("notesys_time_machine_modal"))
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -77,11 +77,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 super::nsm::divider(ui, None);
                 ui.add_space(4.0);
                 if snap_count == 0 {
-                    super::nsm::empty_state(
+                    super::empty::show(
                         ui,
                         super::icons::IconKind::Clock,
                         "No snapshots yet",
-                        "Snapshots appear automatically as you edit this page.",
+                        "They are taken by themselves while you change this page.",
                         None,
                     );
                 } else {
@@ -109,7 +109,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     super::nsm::divider(ui, None);
                     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                         if diffs.is_empty() {
-                            super::nsm::empty_state(
+                            super::empty::show(
                                 ui,
                                 super::icons::IconKind::Check,
                                 "No differences",

@@ -241,7 +241,7 @@ pub fn merge3(
     notebook.revision = local.revision.max(remote.revision) + 1;
 
     let mut assets = local_assets.clone();
-    for (name, bytes) in remote_assets.files.iter() {
+    for (name, bytes) in &remote_assets.files {
         if !assets.files.contains_key(name) {
             assets.files.insert(name.clone(), bytes.clone());
         }

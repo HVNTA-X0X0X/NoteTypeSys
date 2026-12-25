@@ -14,12 +14,6 @@ pub enum Key {
     Documents = 0,
     /// Library sidebar nav & heading (brand workspace): Unified Notion + Obsidian Knowledge workspace.
     Knowledge = 1,
-    /// Library sidebar nav & heading (brand workspace): Document, Table, Present, Magazine, Software, Reader.
-    Studio = 2,
-    /// Reserved translation slot (kept for stable locale table indexing).
-    ProductivitySuite = 3,
-    /// Library sidebar nav & heading (noun): Converters, OCR & Delphi tools.
-    Utilities = 4,
     /// Library sidebar nav & heading (noun): Starred notebooks (`Favourites` in en-GB).
     Favorites = 5,
     /// Library sidebar nav & heading (adjective/noun): Notebooks shared with/by user.
@@ -54,7 +48,7 @@ pub enum Key {
     AppLanguage = 20,
     /// Settings row & page title (noun): Default handwriting / OCR language for notes.
     DocumentLanguage = 21,
-    /// Settings row & page title (noun): On-device Apex OCR & handwriting indexing.
+    /// Settings row & page title (noun): Text recognition & handwriting indexing.
     HandwritingRecognition = 22,
     /// Settings row & page title (noun): Performance, thumbnails & storage compaction.
     Troubleshooting = 23,
@@ -68,11 +62,9 @@ pub enum Key {
     Dark = 27,
     /// Button template with `{count}` placeholder: Return from Library to open workspace tabs.
     OpenTabsTemplate = 28,
-    /// Language picker top row: Automatically match OS system language.
-    SystemDefault = 29,
 }
 
-pub const KEY_COUNT: usize = 30;
+pub const KEY_COUNT: usize = 29;
 
 pub fn lookup(locale: Locale, key: Key) -> &'static str {
     let table: &[&'static str; KEY_COUNT] = match locale {
@@ -92,21 +84,20 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Done",
             "Back",
             "Appearance",
-            "Document Privacy",
-            "Stylus & Palm Rejection",
-            "Document Editing",
-            "Backup & Workspaces",
-            "Cloud & Sync",
-            "App Language",
-            "Document Language",
-            "Handwriting Recognition",
-            "Troubleshooting",
+            "Privacy",
+            "Pen & touch",
+            "Editing",
+            "Backup & workspaces",
+            "Sync & backup",
+            "App language",
+            "Handwriting language",
+            "Text recognition",
+            "Storage & speed",
             "Account",
             "Automatic",
             "Light",
             "Dark",
             "Return to Open Tabs ({count})",
-            "Automatic (System Language)",
         ],
         Locale::EnGb => &[
             "Documents",
@@ -124,21 +115,20 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Done",
             "Back",
             "Appearance",
-            "Document Privacy",
-            "Stylus & Palm Rejection",
-            "Document Editing",
-            "Backup & Workspaces",
-            "Cloud & Sync",
-            "App Language",
-            "Document Language",
-            "Handwriting Recognition",
-            "Troubleshooting",
+            "Privacy",
+            "Pen & touch",
+            "Editing",
+            "Backup & workspaces",
+            "Sync & backup",
+            "App language",
+            "Handwriting language",
+            "Text recognition",
+            "Storage & speed",
             "Account",
             "Automatic",
             "Light",
             "Dark",
             "Return to Open Tabs ({count})",
-            "Automatic (System Language)",
         ],
         Locale::ZhCn => &[
             "文档",
@@ -170,7 +160,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "浅色",
             "深色",
             "返回已打开的标签页（{count}）",
-            "自动（跟随系统语言）",
         ],
         Locale::ZhTw => &[
             "文件",
@@ -202,7 +191,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "淺色",
             "深色",
             "返回開啟的分頁（{count}）",
-            "自動（跟隨系統語言）",
         ],
         Locale::ZhHk => &[
             "檔案",
@@ -234,7 +222,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "淺色",
             "深色",
             "返回已開啟的分頁（{count}）",
-            "自動（跟隨系統語言）",
         ],
         Locale::EsEs => &[
             "Documentos",
@@ -266,7 +253,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Claro",
             "Oscuro",
             "Volver a pestañas abiertas ({count})",
-            "Automático (idioma del sistema)",
         ],
         Locale::EsMx => &[
             "Documentos",
@@ -298,7 +284,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Claro",
             "Oscuro",
             "Volver a pestañas abiertas ({count})",
-            "Automático (idioma del sistema)",
         ],
         Locale::Es419 => &[
             "Documentos",
@@ -330,7 +315,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Claro",
             "Oscuro",
             "Volver a pestañas abiertas ({count})",
-            "Automático (idioma del sistema)",
         ],
         Locale::Ar => &[
             "المستندات",
@@ -362,7 +346,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "فاتح",
             "داكن",
             "العودة إلى علامات التبويب المفتوحة ({count})",
-            "تلقائي (لغة النظام)",
         ],
         Locale::FrFr => &[
             "Documents",
@@ -394,7 +377,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Clair",
             "Sombre",
             "Revenir aux onglets ouverts ({count})",
-            "Automatique (langue du système)",
         ],
         Locale::FrCa => &[
             "Documents",
@@ -426,7 +408,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Clair",
             "Sombre",
             "Retourner aux onglets ouverts ({count})",
-            "Automatique (langue du système)",
         ],
         Locale::DeDe => &[
             "Dokumente",
@@ -458,7 +439,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Hell",
             "Dunkel",
             "Zurück zu offenen Tabs ({count})",
-            "Automatisch (Systemsprache)",
         ],
         Locale::DeCh => &[
             "Dokumente",
@@ -490,7 +470,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Hell",
             "Dunkel",
             "Zurück zu offenen Tabs ({count})",
-            "Automatisch (Systemsprache)",
         ],
         Locale::Ja => &[
             "書類",
@@ -522,7 +501,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "ライト",
             "ダーク",
             "開いているタブに戻る（{count}）",
-            "自動（システム言語）",
         ],
         Locale::Ko => &[
             "문서",
@@ -554,7 +532,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "라이트",
             "다크",
             "열린 탭으로 돌아가기 ({count})",
-            "자동 (시스템 언어)",
         ],
         Locale::PtBr => &[
             "Documentos",
@@ -586,7 +563,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Claro",
             "Escuro",
             "Voltar às abas abertas ({count})",
-            "Automático (idioma do sistema)",
         ],
         Locale::PtPt => &[
             "Documentos",
@@ -618,7 +594,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Claro",
             "Escuro",
             "Voltar aos separadores abertos ({count})",
-            "Automático (idioma do sistema)",
         ],
         Locale::Hi => &[
             "दस्तावेज़",
@@ -650,7 +625,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "हल्का",
             "गहरा",
             "खुले टैब पर लौटें ({count})",
-            "स्वचालित (सिस्टम भाषा)",
         ],
         Locale::Id => &[
             "Dokumen",
@@ -682,7 +656,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Terang",
             "Gelap",
             "Kembali ke Tab Terbuka ({count})",
-            "Otomatis (Bahasa Sistem)",
         ],
         Locale::Ru => &[
             "Документы",
@@ -714,7 +687,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Светлая",
             "Тёмная",
             "Вернуться к открытым вкладкам ({count})",
-            "Авто (язык системы)",
         ],
         Locale::Tr => &[
             "Belgeler",
@@ -746,7 +718,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Açık",
             "Koyu",
             "Açık Sekmelere Dön ({count})",
-            "Otomatik (Sistem Dili)",
         ],
         Locale::Vi => &[
             "Tài liệu",
@@ -778,7 +749,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Sáng",
             "Tối",
             "Quay lại các thẻ đang mở ({count})",
-            "Tự động (Ngôn ngữ hệ thống)",
         ],
         Locale::Th => &[
             "เอกสาร",
@@ -810,7 +780,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "สว่าง",
             "มืด",
             "กลับไปยังแท็บที่เปิดอยู่ ({count})",
-            "อัตโนมัติ (ภาษาของระบบ)",
         ],
         Locale::Bn => &[
             "নথি",
@@ -842,7 +811,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "হালকা",
             "গাঢ়",
             "খোলা ট্যাবে ফিরে যান ({count})",
-            "স্বয়ংক্রিয় (সিস্টেম ভাষা)",
         ],
         Locale::Ur => &[
             "دستاویزات",
@@ -874,7 +842,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "روشن",
             "تاریک",
             "کھلے ٹیبز پر واپس جائیں ({count})",
-            "خودکار (سسٹم کی زبان)",
         ],
         Locale::Ms => &[
             "Dokumen",
@@ -906,7 +873,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Cerah",
             "Gelap",
             "Kembali ke Tab Terbuka ({count})",
-            "Automatik (Bahasa Sistem)",
         ],
         Locale::Fil => &[
             "Mga Dokumento",
@@ -938,7 +904,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Maliwanag",
             "Madilim",
             "Bumalik sa Bukas na Tab ({count})",
-            "Awtomatiko (Wika ng System)",
         ],
         Locale::It => &[
             "Documenti",
@@ -970,7 +935,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Chiaro",
             "Scuro",
             "Torna alle schede aperte ({count})",
-            "Automatico (lingua di sistema)",
         ],
         Locale::Nl => &[
             "Documenten",
@@ -1002,7 +966,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Licht",
             "Donker",
             "Terug naar open tabbladen ({count})",
-            "Automatisch (systeemtaal)",
         ],
         Locale::Sv => &[
             "Dokument",
@@ -1034,7 +997,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Ljust",
             "Mörkt",
             "Tillbaka till öppna flikar ({count})",
-            "Automatiskt (systemspråk)",
         ],
         Locale::Nb => &[
             "Dokumenter",
@@ -1066,7 +1028,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Lys",
             "Mørk",
             "Tilbake til åpne faner ({count})",
-            "Automatisk (systemspråk)",
         ],
         Locale::Da => &[
             "Dokumenter",
@@ -1098,7 +1059,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Lys",
             "Mørk",
             "Tilbage til åbne faner ({count})",
-            "Automatisk (systemsprog)",
         ],
         Locale::Fi => &[
             "Asiakirjat",
@@ -1130,7 +1090,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Vaalea",
             "Tumma",
             "Palaa avoimiin välilehtiin ({count})",
-            "Automaattinen (järjestelmän kieli)",
         ],
         Locale::El => &[
             "Έγγραφα",
@@ -1162,7 +1121,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Ανοιχτό",
             "Σκούρο",
             "Επιστροφή στις ανοιχτές καρτέλες ({count})",
-            "Αυτόματο (γλώσσα συστήματος)",
         ],
         Locale::Ca => &[
             "Documents",
@@ -1194,7 +1152,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Clar",
             "Fosc",
             "Torna a les pestanyes obertes ({count})",
-            "Automàtic (idioma del sistema)",
         ],
         Locale::Pl => &[
             "Dokumenty",
@@ -1226,7 +1183,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Jasny",
             "Ciemny",
             "Wróć do otwartych kart ({count})",
-            "Automatyczny (język systemu)",
         ],
         Locale::Uk => &[
             "Документи",
@@ -1258,7 +1214,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Світла",
             "Темна",
             "Повернутися до відкритих вкладок ({count})",
-            "Автоматично (мова системи)",
         ],
         Locale::Ro => &[
             "Documente",
@@ -1290,7 +1245,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Luminos",
             "Întunecat",
             "Înapoi la filele deschise ({count})",
-            "Automat (limba sistemului)",
         ],
         Locale::Cs => &[
             "Dokumenty",
@@ -1322,7 +1276,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Světlý",
             "Tmavý",
             "Zpět na otevřené karty ({count})",
-            "Automaticky (jazyk systému)",
         ],
         Locale::Hu => &[
             "Dokumentumok",
@@ -1354,7 +1307,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Világos",
             "Sötét",
             "Vissza a nyitott lapokhoz ({count})",
-            "Automatikus (rendszer nyelve)",
         ],
         Locale::Bg => &[
             "Документи",
@@ -1386,7 +1338,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Светъл",
             "Тъмен",
             "Върни се към отворените раздели ({count})",
-            "Автоматично (език на системата)",
         ],
         Locale::Hr => &[
             "Dokumenti",
@@ -1418,7 +1369,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Svijetlo",
             "Tamno",
             "Natrag na otvorene kartice ({count})",
-            "Automatski (jezik sustava)",
         ],
         Locale::Sr => &[
             "Документи",
@@ -1450,7 +1400,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Светла",
             "Тамна",
             "Назад на отворене картице ({count})",
-            "Аутоматски (језик система)",
         ],
         Locale::Sk => &[
             "Dokumenty",
@@ -1482,7 +1431,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Svetlý",
             "Tmavý",
             "Späť na otvorené karty ({count})",
-            "Automaticky (jazyk systému)",
         ],
         Locale::Sl => &[
             "Dokumenti",
@@ -1514,7 +1462,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Svetlo",
             "Temno",
             "Nazaj na odprte zavihke ({count})",
-            "Samodejno (sistemski jezik)",
         ],
         Locale::Ta => &[
             "ஆவணங்கள்",
@@ -1546,7 +1493,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "ஒளி",
             "இருள்",
             "திறந்த தாவல்களுக்குத் திரும்பு ({count})",
-            "தானியங்கி (கணினி மொழி)",
         ],
         Locale::Te => &[
             "పత్రాలు",
@@ -1578,7 +1524,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "లైట్",
             "డార్క్",
             "తెరిచిన ట్యాబ్‌లకు తిరిగి వెళ్ళండి ({count})",
-            "స్వయంచాలకం (సిస్టమ్ భాష)",
         ],
         Locale::Mr => &[
             "दस्तऐवज",
@@ -1610,7 +1555,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "उजळ",
             "गडद",
             "उघडलेल्या टॅबवर परत जा ({count})",
-            "स्वयंचलित (सिस्टम भाषा)",
         ],
         Locale::Gu => &[
             "દસ્તાવેજો",
@@ -1642,7 +1586,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "આછું",
             "ઘાટું",
             "ખુલ્લા ટેબ પર પાછા જાઓ ({count})",
-            "આપોઆપ (સિસ્ટમ ભાષા)",
         ],
         Locale::Pa => &[
             "ਦਸਤਾਵੇਜ਼",
@@ -1674,7 +1617,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "ਹਲਕਾ",
             "ਗੂੜ੍ਹਾ",
             "ਖੁੱਲ੍ਹੇ ਟੈਬਾਂ ਤੇ ਵਾਪਸ ਜਾਓ ({count})",
-            "ਆਟੋਮੈਟਿਕ (ਸਿਸਟਮ ਭਾਸ਼ਾ)",
         ],
         Locale::Fa => &[
             "اسناد",
@@ -1706,7 +1648,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "روشن",
             "تیره",
             "بازگشت به زبانه‌های باز ({count})",
-            "خودکار (زبان سیستم)",
         ],
         Locale::He => &[
             "מסמכים",
@@ -1738,7 +1679,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "בהיר",
             "כהה",
             "חזרה ללשוניות הפתוחות ({count})",
-            "אוטומטי (שפת המערכת)",
         ],
         Locale::Sw => &[
             "Nyaraka",
@@ -1770,7 +1710,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Mwanga",
             "Giza",
             "Rudi kwenye Vichupo Vilivyo Wazi ({count})",
-            "Otomatiki (Lugha ya Mfumo)",
         ],
         Locale::Ha => &[
             "Takardu",
@@ -1802,7 +1741,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Haske",
             "Duhu",
             "Koma zuwa shafukan da aka buɗe ({count})",
-            "Ta atomatik (Harshen Na’ura)",
         ],
         Locale::Am => &[
             "ሰነዶች",
@@ -1834,7 +1772,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "ብሩህ",
             "ጨለማ",
             "ወደ ክፍት ትሮች ተመለስ ({count})",
-            "ራስ-ሰር (የስርዓት ቋንቋ)",
         ],
         Locale::Af => &[
             "Dokumente",
@@ -1866,7 +1803,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Lig",
             "Donker",
             "Keer terug na oop oortjies ({count})",
-            "Outomaties (Stelseltaal)",
         ],
         Locale::Kk => &[
             "Құжаттар",
@@ -1898,7 +1834,6 @@ pub fn lookup(locale: Locale, key: Key) -> &'static str {
             "Ашық",
             "Қараңғы",
             "Ашық қойындыларға оралу ({count})",
-            "Автоматты (жүйе тілі)",
         ],
     };
     table[key as usize]

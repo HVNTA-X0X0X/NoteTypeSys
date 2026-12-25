@@ -104,26 +104,7 @@ pub trait HttpClient: Send + Sync {
 /// The client for this platform. Redirects are followed by [`Following`], never by the system
 /// client, so the rules below (no secrets sent to another site, no https to http) always apply.
 pub fn default_client() -> std::sync::Arc<dyn HttpClient> {
-    #[cfg(windows)]
-    {
-        std::sync::Arc::new(Following(winhttp::WinHttpClient::new()))
-    }
-    #[cfg(all(not(windows), test))]
-    {
-        std::sync::Arc::new(Following(PlainClient))
-    }
-    #[cfg(all(not(windows), not(test)))]
-    {
-        struct UnsupportedClient;
-        impl HttpClient for UnsupportedClient {
-            fn send(&self, _request: &HttpRequest) -> Result<HttpResponse> {
-                Err(CloudError::Unsupported(
-                    "Cloud connections require Windows WinHTTP".into(),
-                ))
-            }
-        }
-        std::sync::Arc::new(UnsupportedClient)
-    }
+    std::sync::Arc::new(Following(winhttp::WinHttpClient::new()))
 }
 
 /// Follows redirects around a client that answers exactly one request at a time.
@@ -503,7 +484,6 @@ fn dechunk(mut b: &[u8]) -> Result<Vec<u8>> {
 
 // ---- WinHTTP -----------------------------------------------------------------------------------
 
-#[cfg(windows)]
 pub mod winhttp {
     use super::*;
     use std::ffi::c_void;

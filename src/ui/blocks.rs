@@ -86,7 +86,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 continue;
                             }
                             ui.push_id((page_id, block.id), |ui| {
-                                let jump = egui::Id::new("block_outline_jump");
+                                let jump = egui::Id::unique("block_outline_jump");
                                 if ui.data(|data| data.get_temp::<Uuid>(jump)) == Some(block.id) {
                                     ui.scroll_to_cursor(Some(egui::Align::TOP));
                                     ui.data_mut(|data| data.remove::<Uuid>(jump));
@@ -171,26 +171,26 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui.menu_button("⋯", |ui| {
                                         if i > 0 && ui.button("Move up").clicked() {
                                             edit = Some(Edit::Move(i, i - 1));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if i + 1 < blocks.len() && ui.button("Move down").clicked()
                                         {
                                             edit = Some(Edit::Move(i, i + 1));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if ui.button("Copy as Synced Block").clicked() {
                                             edit = Some(Edit::DuplicateSynced(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if block.sync_group_id.is_some()
                                             && ui.button("Unsync Block").clicked()
                                         {
                                             edit = Some(Edit::Unsync(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if ui.button("Remove block").clicked() {
                                             edit = Some(Edit::Remove(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                     });
                                 });
@@ -286,7 +286,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             }
                                             changed |= ui
                                                 .add(
-                                                    egui::TextEdit::singleline(&mut next.text)
+                                                    crate::ui::theme::line_edit(&mut next.text)
                                                         .font(egui::TextStyle::Heading),
                                                 )
                                                 .changed();
@@ -492,13 +492,14 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 }
 
 fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
-    let field = ui.id().with(("block_search", page));
+    let field = ui.scope_id().with(("block_search", page));
     let popup = field.with("popup");
     let cursor = field.with("selection");
     let mut query = ui
         .data(|data| data.get_temp::<String>(field))
         .unwrap_or_default();
-    let active = ui.memory(|memory| memory.has_focus(field) && memory.is_popup_open(popup));
+    let active =
+        ui.memory(|memory| memory.has_focus(field)) && egui::Popup::is_id_open(ui.ctx(), popup);
     let step = if active {
         ui.input_mut(|input| {
             let down = input.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown);
@@ -509,14 +510,14 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
         0
     };
     let response = ui.add(
-        egui::TextEdit::singleline(&mut query)
+        crate::ui::theme::line_edit(&mut query)
             .id(field)
             .hint_text("/  Find a block")
             .desired_width(ui.available_width().min(304.0)),
     );
     let enter = active && ui.input(|input| input.key_pressed(egui::Key::Enter));
     if response.has_focus() && (response.changed() || response.gained_focus()) {
-        ui.memory_mut(|memory| memory.open_popup(popup));
+        egui::Popup::open_id(ui.ctx(), popup);
     }
     let groups: [(&str, &[BlockKind]); 3] = [
         (
@@ -572,8 +573,8 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
                 BlockKind::Code => ("Code", "```"),
                 _ => (kind.label(), ""),
             };
-            (label.to_lowercase().contains(&needle)
-                || kind.label().to_lowercase().contains(&needle))
+            (crate::ui::nsm::contains_ascii_ci(label, &needle)
+                || crate::ui::nsm::contains_ascii_ci(kind.label(), &needle))
             .then_some((group, kind, label, hint))
         }));
     }
@@ -586,52 +587,67 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
     let mut selection = enter
         .then(|| entries.get(index).map(|entry| entry.1))
         .flatten();
-    egui::popup::popup_below_widget(
-        ui,
-        popup,
-        &response,
-        egui::popup::PopupCloseBehavior::CloseOnClickOutside,
-        |ui| {
-            egui::ScrollArea::vertical()
-                .max_height(304.0)
-                .show(ui, |ui| {
-                    let mut last = None;
-                    for (row, &(group, kind, label, hint)) in entries.iter().enumerate() {
-                        if last != Some(group) {
-                            ui.add_space(4.0);
-                            ui.weak(group);
-                            last = Some(group);
-                        }
-                        ui.horizontal(|ui| {
-                            let picked = super::widgets::tab(ui, label, index == row);
-                            if picked.clicked() {
-                                selection = Some(kind);
-                            }
-                            if step != 0 && index == row {
-                                picked.scroll_to_me(None);
-                            }
-                            if !hint.is_empty() {
-                                ui.with_layout(
-                                    egui::Layout::right_to_left(egui::Align::Center),
-                                    |ui| {
-                                        ui.label(
-                                            RichText::new(hint)
-                                                .monospace()
-                                                .color(super::theme::text_muted()),
-                                        );
-                                    },
-                                );
-                            }
-                        });
-                    }
-                    if entries.is_empty() {
-                        ui.weak("No matching blocks");
-                    }
-                });
-        },
-    );
+    if egui::Popup::is_id_open(ui.ctx(), popup) {
+        let pop = egui::Area::new(popup.with("area"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(response.rect.left_bottom() + egui::vec2(0.0, 4.0))
+            .constrain_to(ui.ctx().content_rect().shrink(8.0))
+            .show(ui.ctx(), |ui| {
+                super::surfaces::frame(
+                    ui,
+                    12,
+                    super::surfaces::Elevation::Popover,
+                    egui::Margin::same(8),
+                    |ui| {
+                        ui.set_min_width(240.0);
+                        egui::ScrollArea::vertical()
+                            .max_height(304.0)
+                            .show(ui, |ui| {
+                                let mut last = None;
+                                for (row, &(group, kind, label, hint)) in entries.iter().enumerate()
+                                {
+                                    if last != Some(group) {
+                                        ui.add_space(4.0);
+                                        ui.weak(group);
+                                        last = Some(group);
+                                    }
+                                    ui.horizontal(|ui| {
+                                        let picked = super::widgets::tab(ui, label, index == row);
+                                        if picked.clicked() {
+                                            selection = Some(kind);
+                                        }
+                                        if step != 0 && index == row {
+                                            picked.scroll_to_me(None);
+                                        }
+                                        if !hint.is_empty() {
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    ui.label(
+                                                        RichText::new(hint)
+                                                            .monospace()
+                                                            .color(super::theme::text_muted()),
+                                                    );
+                                                },
+                                            );
+                                        }
+                                    });
+                                }
+                                if entries.is_empty() {
+                                    ui.weak("No matching blocks");
+                                }
+                            });
+                    },
+                );
+            });
+        if ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+            || (pop.response.clicked_elsewhere() && !response.has_focus())
+        {
+            egui::Popup::close_all(ui.ctx());
+        }
+    }
     if selection.is_some() {
-        ui.memory_mut(|memory| memory.close_popup());
+        egui::Popup::close_all(ui.ctx());
         query.clear();
     }
     ui.data_mut(|data| {
@@ -665,7 +681,7 @@ fn inline_database(
                 block.linked_database = None;
                 block.database_id = Some(database.id);
                 change = true;
-                ui.close_menu();
+                ui.close();
             }
         }
         for (index, document) in app.open_docs.iter().enumerate() {
@@ -701,7 +717,7 @@ fn inline_database(
                             active_view: 0,
                         });
                         change = true;
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             });
@@ -863,7 +879,7 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
     }
     if !block.detail.is_empty() {
         changed |= ui
-            .add(egui::TextEdit::singleline(&mut block.text).hint_text("Display name"))
+            .add(crate::ui::theme::line_edit(&mut block.text).hint_text("Display name"))
             .changed();
         let existing = app
             .active_doc()
@@ -901,7 +917,7 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                 }
             }
             if image || pdf {
-                let id = egui::Id::new(("attachment_preview", &block.detail));
+                let id = egui::Id::unique(("attachment_preview", &block.detail));
                 // Cache failures as `None` too: a corrupt PDF/image must not be re-parsed every frame.
                 let texture = ui
                     .data(|data| data.get_temp::<Option<egui::TextureHandle>>(id))
@@ -928,7 +944,7 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                         texture
                     });
                 if let Some(texture) = texture {
-                    let size = texture.size_vec2();
+                    let size = texture.resolution_vec2();
                     let scale = (ui.available_width() / size.x).min(340.0 / size.y).min(1.0);
                     if scale > 0.0 {
                         ui.image((texture.id(), size * scale));
@@ -1060,7 +1076,7 @@ fn page_navigation_block(
                                 block.detail = page.id.to_string();
                                 block.text = title;
                                 changed = true;
-                                ui.close_menu();
+                                ui.close();
                             }
                         }
                     });
@@ -1103,10 +1119,10 @@ fn extra_block(
         }
         BlockKind::Bookmark => {
             let mut changed = ui
-                .add(egui::TextEdit::singleline(&mut block.text).hint_text("Bookmark title"))
+                .add(crate::ui::theme::line_edit(&mut block.text).hint_text("Bookmark title"))
                 .changed();
             changed |= ui
-                .add(egui::TextEdit::singleline(&mut block.detail).hint_text("https://…"))
+                .add(crate::ui::theme::line_edit(&mut block.detail).hint_text("https://…"))
                 .changed();
             if let Ok(url) = url::Url::parse(&block.detail)
                 && matches!(url.scheme(), "https" | "http")
@@ -1124,7 +1140,7 @@ fn extra_block(
         }
         BlockKind::Equation => {
             // TeXpile-style click-to-edit NSM math card: renders clean LaTeX at rest, edits inline on click.
-            let edit_id = egui::Id::new(("kb_eq_editing", block.id));
+            let edit_id = egui::Id::unique(("kb_eq_editing", block.id));
             let mut editing = ui
                 .data(|d| d.get_temp::<bool>(edit_id))
                 .unwrap_or(block.text.trim().is_empty());
@@ -1146,8 +1162,9 @@ fn extra_block(
                     ui.set_min_width((ui.available_width() - 8.0).max(160.0));
                     if !block.text.trim().is_empty() && block.text.len() <= 2048 {
                         let color = text_primary();
-                        let key = egui::Id::new(("block_equation", block.id, &block.text, color));
-                        let latest = egui::Id::new(("block_equation_current", block.id));
+                        let key =
+                            egui::Id::unique(("block_equation", block.id, &block.text, color));
+                        let latest = egui::Id::unique(("block_equation_current", block.id));
                         let texture = if let Some(result) =
                             ui.data(|data| data.get_temp::<Option<egui::TextureHandle>>(key))
                         {
@@ -1186,7 +1203,7 @@ fn extra_block(
                         };
                         ui.vertical_centered(|ui| {
                             if let Some(texture) = texture {
-                                let size = texture.size_vec2();
+                                let size = texture.resolution_vec2();
                                 let max_w = (ui.available_width() - 16.0).max(40.0);
                                 ui.image((texture.id(), size * (max_w / size.x.max(1.0)).min(1.0)));
                             } else {
@@ -1210,7 +1227,7 @@ fn extra_block(
                                     .color(accent_color()),
                             );
                             let te = ui.add(
-                                egui::TextEdit::singleline(&mut block.text)
+                                crate::ui::theme::line_edit(&mut block.text)
                                     .id(edit_id.with("te"))
                                     .hint_text("Enter LaTeX (e.g. \\frac{1}{2} a t^2)")
                                     .font(egui::TextStyle::Monospace)
@@ -1255,9 +1272,9 @@ fn extra_block(
                 any = true;
                 if ui.link(&heading.text).clicked() {
                     ui.data_mut(|data| {
-                        data.insert_temp(egui::Id::new("block_outline_jump"), heading.id)
+                        data.insert_temp(egui::Id::unique("block_outline_jump"), heading.id)
                     });
-                    ui.ctx().request_repaint();
+                    crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                 }
             }
             if !any {
@@ -1358,7 +1375,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
         return;
     };
     let page_id = page.id;
-    let snapshot_key = ui.id().with("embedded_blocks");
+    let snapshot_key = ui.scope_id().with("embedded_blocks");
     let revision = doc.notebook.revision;
     let snapshot = ui.data(|data| data.get_temp::<EmbeddedBlockSnapshot>(snapshot_key));
     let blocks = if let Some(hit) =
@@ -1454,13 +1471,13 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         doc.dirty = true;
                         doc.notebook.touch();
                         app.notify(format!("Inserted {} layout blocks", preset.label()));
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
             });
         });
         if idx > 0 { ui.weak(format!("Page {}", idx + 1)); }
-        let height_key = ui.id().with("embedded_block_heights");
+        let height_key = ui.scope_id().with("embedded_block_heights");
         let mut heights = ui.data_mut(|data| data.remove_temp::<std::sync::Arc<BlockHeights>>(height_key))
             .and_then(std::sync::Arc::into_inner).unwrap_or_default();
         let width = ui.available_width();
@@ -1472,7 +1489,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
         if heights.rows.len() > blocks.len() + 128 {
             heights.rows.clear();
         }
-        let focus = ui.data(|data| data.get_temp::<Uuid>(egui::Id::new("block_outline_jump")));
+        let focus = ui.data(|data| data.get_temp::<Uuid>(egui::Id::unique("block_outline_jump")));
         let estimated = |b: &PageBlock, heights: &BlockHeights| heights.rows.get(&b.id).copied().unwrap_or_else(|| estimated_height(b));
         let blocks_max_h = (ui.available_height() - 108.0).clamp(280.0, 960.0);
         let area = egui::ScrollArea::vertical().id_salt(("kb_blocks", page_id)).max_height(blocks_max_h);
@@ -1533,7 +1550,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 }
                 let top = ui.cursor().top();
                 ui.push_id(("kb_blk", page_id, block.id), |ui| {
-                    let jump = egui::Id::new("block_outline_jump");
+                    let jump = egui::Id::unique("block_outline_jump");
                     if ui.data(|data| data.get_temp::<Uuid>(jump)) == Some(block.id) {
                         ui.scroll_to_cursor(Some(egui::Align::TOP));
                         ui.data_mut(|data| data.remove::<Uuid>(jump));
@@ -1543,10 +1560,10 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
 
                     // Zero-jitter Notion/AppFlowy block row: fixed 46px left gutter slot + block body.
                     // Hovering reveals `⋮⋮ + ⋯` inside the reserved left slot with 0.0 px vertical shift.
-                    let row_rect_id = egui::Id::new(("kb_blk_rect", page_id, block.id));
+                    let row_rect_id = egui::Id::unique(("kb_blk_rect", page_id, block.id));
                     let prev_row_rect = ui.data(|d| d.get_temp::<egui::Rect>(row_rect_id));
                     let dragging_any = egui::DragAndDrop::has_payload_of_type::<usize>(ui.ctx());
-                    let menu_open_any = ui.ctx().memory(|m| m.any_popup_open());
+                    let menu_open_any = egui::Popup::is_any_open(ui.ctx());
                     let row_hovered = prev_row_rect.is_some_and(|r| ui.rect_contains_pointer(r.expand(6.0)));
                     let show_gutter = row_hovered || dragging_any || menu_open_any || block.sync_group_id.is_some();
 
@@ -1585,29 +1602,29 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                 if ui.selectable_label(active, label).clicked() {
                                                     set_primary_style(&mut next, toggle);
                                                     changed = true;
-                                                    ui.close_menu();
+                                                    ui.close();
                                                 }
                                             }
                                         }
                                         if i > 0 && ui.button("Move up").clicked() {
                                             edit = Some(Edit::Move(i, i - 1));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if i + 1 < blocks.len() && ui.button("Move down").clicked() {
                                             edit = Some(Edit::Move(i, i + 1));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if ui.button("Copy as synced block").clicked() {
                                             edit = Some(Edit::DuplicateSynced(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if block.sync_group_id.is_some() && ui.button("Unsync").clicked() {
                                             edit = Some(Edit::Unsync(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                         if ui.button("Remove block").clicked() {
                                             edit = Some(Edit::Remove(i));
-                                            ui.close_menu();
+                                            ui.close();
                                         }
                                     });
                                 } else {
@@ -1663,20 +1680,28 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 .inner_margin(egui::Margin::same(8))
                                 .show(ui, |ui| {
                                     ui.horizontal(|ui| {
-                                        egui::ComboBox::from_id_salt(("kb_code_lang", block.id))
-                                            .selected_text(RichText::new(&cur_lang).size(11.0).strong().color(accent_color()))
-                                            .width(92.0)
-                                            .show_ui(ui, |ui| {
-                                                for &lang in &["Rust", "Python", "TypeScript", "LaTeX", "SQL", "Shell", "JSON", "Plain"] {
-                                                    if ui.selectable_label(cur_lang.eq_ignore_ascii_case(lang), lang).clicked() {
-                                                        next.detail = lang.to_owned();
-                                                        changed = true;
-                                                    }
-                                                }
-                                            });
+                                        const LANGS: [(usize, &str); 8] = [
+                                            (0, "Rust"), (1, "Python"), (2, "TypeScript"), (3, "LaTeX"),
+                                            (4, "SQL"), (5, "Shell"), (6, "JSON"), (7, "Plain"),
+                                        ];
+                                        let mut lang_idx = LANGS
+                                            .iter()
+                                            .position(|&(_, l)| cur_lang.eq_ignore_ascii_case(l))
+                                            .unwrap_or(7);
+                                        if super::widgets::dropdown_sized(
+                                            ui,
+                                            ("kb_code_lang", block.id),
+                                            &cur_lang,
+                                            &mut lang_idx,
+                                            &LANGS,
+                                            104.0,
+                                        ) {
+                                            next.detail = LANGS[lang_idx].1.to_owned();
+                                            changed = true;
+                                        }
                                         ui.label(RichText::new(format!("{line_cnt} lines")).size(10.5).color(super::theme::text_muted()));
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            let _ = super::nsm::copy_button(ui, egui::Id::new(("kb_code_cp", block.id)), &next.text, "Copy");
+                                            let _ = super::nsm::copy_button(ui, egui::Id::unique(("kb_code_cp", block.id)), &next.text, "Copy");
                                         });
                                     });
                                     ui.separator();
@@ -1684,7 +1709,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         .add(
                                             egui::TextEdit::multiline(&mut next.text)
                                                 .code_editor()
-                                                .frame(false)
+                                                .frame(egui::Frame::NONE)
                                                 .desired_width(f32::INFINITY)
                                                 .desired_rows(line_cnt.clamp(3, 18)),
                                         )
@@ -1702,15 +1727,15 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         BlockKind::Heading | BlockKind::Callout | BlockKind::Bullet | BlockKind::Paragraph => {
                             let span = next.spans.first().cloned().unwrap_or_default();
                             let heading = next.kind == BlockKind::Heading;
-                            let mut layouter = |ui: &egui::Ui, text: &str, wrap_width: f32| {
-                                let mut job = layout_job_for(text, &span);
+                            let mut layouter = |ui: &egui::Ui, buf: &dyn egui::TextBuffer, wrap_width: f32| {
+                                let mut job = layout_job_for(buf.as_str(), &span);
                                 if heading {
                                     for section in &mut job.sections {
                                         section.format.font_id = egui::FontId::new(24.0, super::theme::semibold_family());
                                     }
                                 }
                                 job.wrap.max_width = wrap_width;
-                                ui.fonts(|f| f.layout_job(job))
+                                ui.fonts_mut(|f| f.layout_job(job))
                             };
                             if heading {
                                 ui.horizontal(|ui| {
@@ -1724,10 +1749,10 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         changed = true;
                                     }
                                     let te = egui::TextEdit::multiline(&mut next.text)
-                                        .desired_rows(1)
+                                        .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                         .desired_width(f32::INFINITY)
                                         .hint_text("Toggle Heading")
-                                        .frame(false)
+                                        .frame(egui::Frame::NONE)
                                         .layouter(&mut layouter);
                                     changed |= ui.add(te).changed();
                                 });
@@ -1739,10 +1764,10 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     .inner_margin(egui::Margin::symmetric(12, 8))
                                     .show(ui, |ui| {
                                         let te = egui::TextEdit::multiline(&mut next.text)
-                                            .desired_rows(1)
+                                            .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                             .desired_width(f32::INFINITY)
                                             .hint_text("Callout note…")
-                                            .frame(false)
+                                            .frame(egui::Frame::NONE)
                                             .layouter(&mut layouter);
                                         changed |= ui.add(te).changed();
                                     });
@@ -1755,16 +1780,16 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui.horizontal_top(|ui| {
                                     ui.label(RichText::new("•").size(15.0).color(super::theme::text_muted()));
                                     let te = egui::TextEdit::multiline(&mut next.text)
-                                        .desired_rows(1)
+                                        .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                         .desired_width(f32::INFINITY)
                                         .hint_text("List item…")
-                                        .frame(false)
+                                        .frame(egui::Frame::NONE)
                                         .layouter(&mut layouter);
                                     changed |= ui.add(te).changed();
                                 });
                             } else {
-                                let te = egui::TextEdit::multiline(&mut next.text).desired_rows(1).desired_width(f32::INFINITY)
-                                    .hint_text("Type '/' for commands…").frame(false).layouter(&mut layouter);
+                                let te = egui::TextEdit::multiline(&mut next.text).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY)
+                                    .hint_text("Type '/' for commands…").frame(egui::Frame::NONE).layouter(&mut layouter);
                                 changed |= ui.add(te).changed();
                             }
                             sync_text_into_spans(&mut next);
@@ -1972,7 +1997,7 @@ fn inline_slash_menu(ui: &mut egui::Ui, block: &mut PageBlock) -> bool {
                 for kind in BlockKind::ALL
                     .iter()
                     .copied()
-                    .filter(|k| query.is_empty() || k.label().to_ascii_lowercase().contains(&query))
+                    .filter(|k| crate::ui::nsm::contains_ascii_ci(k.label(), &query))
                     .take(10)
                 {
                     if ui.small_button(kind.label()).clicked() {
@@ -2056,7 +2081,7 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
         changed = true;
     }
     let eval = crate::engine::spreadsheet::evaluate_table(&next.rows);
-    let chart_id = ui.id().with(("tbl_chart", block_id));
+    let chart_id = ui.scope_id().with(("tbl_chart", block_id));
     let mut show_chart = ui.data(|d| d.get_temp::<bool>(chart_id)).unwrap_or(false);
 
     egui::ScrollArea::horizontal()
@@ -2070,7 +2095,7 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
                             let is_formula = cell.trim().starts_with('=');
                             ui.vertical(|ui| {
                                 changed |= ui
-                                    .add(egui::TextEdit::singleline(cell).desired_width(108.0))
+                                    .add(crate::ui::theme::line_edit(cell).desired_width(108.0))
                                     .changed();
                                 if is_formula
                                     && let Some(val) = eval.values.get(ri).and_then(|r| r.get(ci))
@@ -2156,7 +2181,9 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
                                     egui::CornerRadius::same(4),
                                     accent_color().gamma_multiply(0.14),
                                 );
-                                let fill_w = ((val / max_v) as f32 * track_w).clamp(4.0, track_w);
+                                let fill_w = ((val / max_v) as f32 * track_w)
+                                    .clamp(0.0, track_w.max(0.0))
+                                    .max(4.0_f32.min(track_w.max(0.0)));
                                 let fill_r = egui::Rect::from_min_size(
                                     bar_r.min,
                                     egui::Vec2::new(fill_w, 12.0),

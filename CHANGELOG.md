@@ -1,72 +1,108 @@
 # Changelog
 
+## [0.6.5] - 2026-12-25
+
+### Added
+
+**PDF**
+- Six new PDF tools: page numbers and text, room for notes, several pages per sheet and booklets, front and back sides of a scan, PDF to Word, and PDF to search.
+- One window for all PDF tools: combine, split, compress, pages, convert, clean and sign with a certificate.
+- PDF passwords use AES-256 and cover the whole notebook with your notes, with limits for printing, copying and changing.
+
+**Writing and documents**
+- Edit Together: several people write in one notebook at the same time, in the same local network, encrypted with a code.
+- Complete Xournal++ documents: pictures, formulas, backgrounds, layers, links, fills and dashes come in and go out again.
+- Fill for pen strokes, a curve placed point by point, and more paper templates.
+- Enhance makes a picture four times as large and sharper, on your computer.
+- Text documents have a ribbon with nine tabs, a status bar, endnotes, hyphenation, paragraph borders and reading aloud.
+- Text recognition with FusionCore: print, handwriting, formulas, tables and photos.
+- Dictation with Parakeet or Whisper, a recording editor with undo, clearer voices, separate speakers, and podcast export.
+
+**Knowledge**
+- Databases with nine views, 19 kinds of property, relations and rollups. Views over pages, too.
+- A Markdown folder that stays in step, daily notes, study cards from "Question :: Answer", live searches, web clipper and deep links.
+- Word, PowerPoint, Excel, PDF, EPUB, mail, web pages and Jupyter notebooks become pages.
+- A calendar with day, week, month and year, subscriptions and `.ics` files.
+
+**Everywhere**
+- Liquid Glass, an optional look, drawn live on the graphics card.
+- A new icon, NoteBro redrawn in your accent colour, icons that move, Home tiles you can arrange, and Settings with search.
+- End-to-end encryption for cloud copies, and working offline from the cloud button.
+- Export as plain files: Markdown, a drawing of every page and all attachments.
+- Lua plugins and simple text plugins.
+- On the command line: `--export`, `--inspect`, `--search`, `--markdown`, `--word`, `--searchable` and `--quick-capture`.
+
+### Changed
+- Allo is the only typeface, with weight and roundness in Settings. Icons have one style.
+- Handwriting on full pages needs a third to half of the work for the same picture.
+- The first save of a notebook with much ink is up to three times faster. Searching long texts with many hits takes about half the time.
+- Translate says that the text is sent to an online service.
+- Benchmarks are measured with the release build and published with how they were made.
+- All documentation is written anew and checked against the program. Old plans and reports are gone.
+
+### Fixed
+- Text boxes on a page can no longer turn into scrambled letters after a change of look or a long session.
+- PDFs from some programs, among them ReportLab, could not be saved by the PDF tools.
+- `--export` did not open `.notesysnote` files.
+- Pictures in Word files are no longer wider than the text.
+- Importing a `.goodnotes` file no longer deletes the original.
+- PDF, PNG and SVG export keep wrapping, turning, dashes, crops, opacity and all scripts.
+- Words of justified PDF text no longer stick together in search and copies.
+- Headings from a Word in another language are headings again.
+- An Excel file that claims billions of cells no longer closes the app.
+- If the graphics driver fails at the start, OpenGL is used.
+- Highlighter strokes are always visible, and quickly tapped shortcuts are not lost.
+- Focus Flight's clock moves without the pointer moving.
+
+### Removed
+- The chatbot. Summaries, quizzes and tasks still come from your own notes, on your computer.
+- Icon styles, and the choice of another interface font.
+- The commands `inspect`, `search` and `export-md` of `notesys-pack`. They are in `notesys` now.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added
-- **Native GoodNotes 6 Importer (`src/migrate/goodnotes.rs`):** Pure-Rust Apple `bv41` LZ4 decompressor, `tpl\0` vector stroke decoder, `index.events.pb` multi-PDF LexoRank page ordering, snapped shapes, typed text boxes, placed images, and CRDT tombstone filtering converting `.goodnotes` files into verified `.notesysnote` archives.
-- **3D Folder Peek (`src/ui/folder_3d_peek.rs`):** Single-mesh cubic Bézier S-curve backplate, 5 staggered pocket-contained notebook cards, supercritical zero-rebound close physics with 60 ms trailing flap close, and direct click-to-open from fanned cards.
-- **Apple macOS Finder UI & Folder Management (`src/ui/library_finder.rs`):** Icons / List / Miller Columns view switcher, right-hand Preview/Inspector pane, clickable bottom Path Bar, Edit Folder Name & Color modal, Move Folder / Move Out to Parent with cycle prevention, and off-thread recursive folder ZIP export (`.notesysnote` or `.pdf`).
-- **65% Notion / 35% Obsidian Knowledge & Collapsible Sections (`src/ui/knowledge.rs`, `src/ui/knowledge_embed.rs`, `src/ui/knowledge_reading.rs`, `src/ui/blocks.rs`):** Promoted the 23-block Notion canvas to the primary tab (`Notion | Live | Edit | Split | Reading`), added Notion Toggle Headings (`▸ / ▾`), collapsible Markdown heading sections, collapsible vault folder/sub-note trees, inline page properties, Obsidian callouts, striped Markdown tables, `![[Note#Heading]]` transclusion cards, and live interactive checkboxes.
-- **Ink Engine Precision Upgrades (`src/engine/smoothing_core.rs`, `src/engine/smoothing.rs`):** Zero-overshoot Midpoint Quadratic Bézier feel (`WritingFeel::MidpointBezier`), O(1) incremental live vector streaming (`TAIL = 4`), explicit `single_dot` and `long_dot` capsule rendering, and strict IEEE-754 finiteness guards.
-- **Text Document Zoom & Canvas Zoom Fix (`src/ui/canvas/viewport.rs`, `src/ui/text_editor.rs`):** Fixed cursor- and pinch-locked zoom on multi-page documents (eliminating downward drift from fixed inter-page gaps and stale `PanBounds`), and added `Ctrl+Wheel` / pinch zoom (`50%–200%`) + `Ctrl+0` reset in Text Documents.
-- **Serverless P2P Share Tickets (`src/engine/collab_lan.rs`):** Added `notesys://collab/<ip>:<port>#<pin>` share tickets and portable BYO-Cloud CRDT delta file export/import.
-- **Unified Dependency & Third-Party Updater (`scripts/update_deps.ps1`, `tools/sync_third_party.py`):** Safe updater orchestrating `winget`, `pip`, `npm`, and `cargo` with automatic `Cargo.lock` rollback and `THIRD_PARTY_NOTICES.md` synchronization.
-- **Structured Leveled Logging (`src/logging.rs`):** Zero-dependency `NOTESYS_LOG` logger replacing raw startup `eprintln!` calls.
+- GoodNotes 6 files open with their ink, shapes, text, pictures and PDFs.
+- The library can show icons, a list or columns, with a preview and a path bar. Folders have colours, can be moved, and export as ZIP.
+- Folders open slightly when you point at them and show what is inside.
+- Knowledge pages made of blocks, with headings that fold.
+- Text documents zoom with Ctrl and the mouse wheel, or by pinching.
+- A log with adjustable detail (`NOTESYS_LOG`).
 
-### Changed & Hardened
-- **Pure WGPU (`glow` Removed):** Removed legacy OpenGL (`glow`) backend from `Cargo.toml`, `crates/notesys-setup/Cargo.toml`, `src/main.rs`, and `crates/notesys-setup/src/main.rs`.
-- **Module Hygiene & Safety:** Renamed `step2b/c/d.rs` to `selection_tools.rs`, `measurement_tools.rs`, and `document_tools.rs`; split `library_finder.rs` and `knowledge_embed.rs`; eliminated all production `.unwrap()` / `.expect()` calls in `src/engine/wordcraft.rs` and `src/engine/formula.rs`; added `// SAFETY:` comments to all undocumented production `unsafe` blocks; unified single-source `0.6.0` versioning across `Cargo.toml`, `src/brand.rs`, `notesys.rc`, `setup.rc`, `setup.manifest`, `NoteTypeSys.iss`, `AGENTS.md`, `README.md`, `TERMS.md`, and `docs/`; tightened `design_check.rs` `Color32::from_rgb*` budget to `210`.
-- **Canvas, TextBox, GoodNotes & Knowledge Hardening:** Added `.constrain(false)` to zoomed canvas text-box & handle areas, keyed `TB_MESH_CACHE` on font atlas size and user/wide font readiness, fixed `polyline_to_gpu_capsules` `div_ceil` stride so long freehand highlighters never truncate, fixed GoodNotes rotated-PDF `effective_dimensions_mm()` double-swap and wrapped textbox height estimation, made WordCraft's Autocorrect bar single-row scrollable so the bottom status bar never clips, fixed `KnowledgeSpace` shutdown flush sequence tracking (`KS_SAVED_SEQ`), added `.ics` URL link import + UTC `Z` local conversion + deduplication, improved `DarkAmoled`/`Graphite`/`Midnight` border contrast & `Light`/`DARK` `text_muted` WCAG AA contrast, fixed `lib_thumbs` oldest-stamp eviction and `svg_icons` `1024×1024` atlas sizing, and fixed `fusion.rs` / `math.rs` OCR edge cases and `notesys-setup` monotonic uninstall progress.
+### Changed
+- Smoother ink that never overshoots, and dots that look like dots.
+
+### Fixed
+- Zooming long documents no longer drifts downwards.
+- Long highlighter strokes are no longer cut off.
+- Turned PDF pages from GoodNotes have the right size.
 
 ## [0.5.4] - 2026-12-09
 
-### Fixed — opening PDFs and notebooks froze the whole app
-- **Root cause: a re-entrant egui context lock (`src/ui/viewport.rs`).** On the first workspace frame after any open (sync or async), a context call ran inside another context closure while the pointer was over the page, and the UI thread deadlocked. The progressive opener itself was fine.
-- **PDF texture thrash (`src/engine/pdf_view.rs`).** On-screen pages could be evicted and re-rendered every frame (pages blinking blank, a full core busy). Visible pages are now pinned per frame, cancelled renders are flagged, and the render queue is trimmed by distance.
-- **Prefetch render/evict loop.** Prefetch no longer pushes out pages it just rendered (`prefetch_fits`).
-- **Image texture thrash (`src/engine/asyncload.rs`, `src/ui/state.rs`, `src/ui/sidebar_view.rs`).** Images are decoded at a bounded size, cached, and the sidebar no longer decodes full-size originals for thumbnails.
-- **Robustness:** the library writer can no longer wait forever (`saver.rs`); Export works right after an asynchronous open; the thumbnail rasterizer has a hard work limit (`archive.rs`).
+### Fixed
+- Opening a notebook or PDF could freeze the app.
+- PDF pages no longer blink while they are on screen, and pictures no longer load again and again.
+- Printing and exporting run in the background.
+- Damaged pictures, PDFs and formulas are no longer tried again in every frame.
 
-### Fixed — other freezes and wasted work
-- Printing and PDF / PNG / image export now render on a background thread with a progress toast instead of blocking the window (`src/ui/state.rs`). Only one export runs at a time.
-- Broken images, corrupt PDF attachments and invalid LaTeX equations are no longer re-decoded or re-rasterized on every frame (`src/ui/blocks.rs`, `src/ui/wordcraft_panels.rs`).
-- `print_pdf` initialises COM on its thread, as `ShellExecuteW` requires (`crates/notesys-print`).
-- PDF texture byte accounting no longer uses an API newer than the declared MSRV (1.92).
-
-### Changed — Focus Flight, more minimal
-- One shared route header (codes, cities, dotted path, plane) across setup, boarding pass and the live map.
-- Setup is a single clean column: route, swap, intent, duration presets with a suggested chip, goal, two toggles and a pinned "Choose seat" button. The overlapping card and the unclickable controls are fixed.
-- Seat picker, boarding pass and touchdown use the same pinned full-width button; the split-flap banner, tear gesture, drifting clouds and duplicate city labels are gone.
-- The live map and mini HUD both say "Pause" / "PAUSED" (no more "Hold" vs "Pause").
-- Touchdown shows the goal and passport totals instead of an empty half screen.
-- Seat map colours come from design tokens instead of hard-coded RGB.
-
-### Changed — icons
-- Every icon renders from the NoteTypeSys icon pack; mismatched glyphs were redrawn (Laser, Accessories).
-
-### Added — Flick Card in Settings
-- The Settings overview shows a profile pass built on an exact Rust port of Kokonut UI **Flick Card** v2.0.0 by @dorianbaffier (MIT, kokonutui.com): the same spring (170 / 20), drag rate, release projection, flick speed, slop, velocity window, six-half-turn cap, lift, hover tilt with its CSS easing, seven edge slices, light band, shade, blurred floor shadow and seeded QR code, under a true 1100 px perspective. Click, drag or Enter/Space to turn it; reduced motion lands instantly. "Edit profile" replaces the old double-click.
-- Physics: `FlickCardSim`, `FlickTilt`, `css_cubic_bezier` and `flick_qr_rows` in `notesys-design-system` (zero dependencies).
+### Changed
+- Focus Flight is simpler, with one clear column for setting up.
+- All icons come from one set.
 
 ## [0.5.3] - 2026-12-06
 
-### Fixed (Baseline & Reliability)
-- Resolved baseline workspace compilation issues in `notesys-core` (`wordcraft` / `wordcraft_formats` module exports), `src/engine/docx.rs`, `src/engine/wordcraft.rs`, `src/engine/knowledge3.rs`, `src/ui/wordcraft_panels.rs`, `src/ui/knowledge.rs`, `src/ui/text_editor.rs`, `src/ui/canvas/step2b.rs`, `src/ui/settings.rs`, and `src/engine/formats.rs` (`.doc` binary fallback to `legacy_doc_to_plain_text`).
-- Replaced crash-prone production `.unwrap()` / `.expect()` calls in `src/engine/wordcraft.rs`, `src/ui/wordcraft_panels.rs`, `src/engine/mathink.rs`, and `src/engine/strokefont.rs` with safe fallback handling.
-- Hardened Windows atomic file writes (`src/model/archive.rs::write_atomically`) with short sharing-violation retry backoff (`15 ms` / `30 ms` / `60 ms`) against transient antivirus/indexer locks.
-- Resolved `float_literal_f32_fallback` future-incompatibility warnings and unused import warnings.
+### Added
+- Buttons to sign out of all clouds and to clear temporary files.
+- The license, privacy policy, third-party notices and this changelog.
 
-### Performance & Smoothness
-- **Cloud HTTP compression & rate limiting (`src/cloud/http.rs`):** Added `Accept-Encoding: gzip, deflate` with bounded `flate2` decompression (`256 MiB` safety cap) and `429` / `503` `Retry-After` backoff (capped at `5 s`, max 2 retries for idempotent requests).
-- **Cloud metadata caching (`src/cloud/provider.rs`):** Added `ETag` / `If-None-Match` (`304 Not Modified`) list caching on `GoogleDrive` and `OneDrive`, invalidated on `upload` / `trash`.
-- **Search debouncing (`src/perf.rs`, `src/ui/library_view.rs`, `src/ui/state.rs`, `src/ui/toolbar_view.rs`):** Added `SearchDebouncer` (150 ms settle window, instant clear/Enter) for library and in-document search without adding any latency to stylus/pen drawing, canvas pan/zoom, or typing.
+### Changed
+- Cloud sync downloads less and waits when a service asks it to.
+- Search waits until you pause typing.
 
-### Security, Privacy & Data Hygiene
-- **Vault & secret hygiene (`src/cloud/vault.rs`, `src/cloud/oauth.rs`, `src/cloud/cloudkit.rs`, `src/cloud/provider.rs`, `src/cloud/manager.rs`):** Zeroized plaintext secret buffers and `Token` values on `Drop`; redacted `Debug` output on `Vault`, `OAuthApp`, and `CloudKitConfig`; migrated/scrubbed user-entered `google.client_secret` and `cloudkit.api_token` out of plaintext `config.json` into the DPAPI-encrypted `Vault`; added best-effort RFC 7009 token revocation on Google sign-out.
-- **Loopback auth hardening (`src/cloud/oauth.rs`, `src/cloud/cloudkit.rs`):** Added strict `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store` headers; HTML-escaped OAuth error output; enforced `Origin` checks on CloudKit `POST` requests.
-- **File import & archive safety (`src/model/import_safety.rs`, `src/engine/formats.rs`, `src/engine/xopp.rs`, `src/model/backup.rs`):** Added shared `sanitize_archive_entry_path` (Zip Slip, UNC/drive, and Windows reserved device-name protection), `read_bounded` (anti-decompression-bomb reader), and `validate_import_file` / `validate_magic_bytes` (file size + signature checks for ZIP, PDF, PNG, JPEG, TIFF, BMP, GIF, WebP, GZIP, WAV, OLE2, and `<script>`-free SVG).
-- **In-app privacy controls (`src/ui/cloud_page.rs`):** Added **Sign Out All & Clear Tokens** and **Clear Local Caches & Temp Files** buttons under Privacy & Local Data.
+### Security
+- Cloud keys are stored encrypted by Windows and removed from memory after use.
+- Imported files are checked for their real type, for unsafe paths and for unpacking to an enormous size.
+- The page for signing in accepts only what it should.
 
-### Accessibility, Documentation & Packaging
-- **Contrast verification (`crates/notesys-design-system/src/tokens.rs`):** Added automated WCAG AA contrast tests for composited `panel`, `toolbar`, and `surface_elevated` surfaces across all 5 theme modes.
-- **Documentation & release:** Added `LICENSE` (MIT), `PRIVACY.md`, `THIRD_PARTY_NOTICES.md`, `CHANGELOG.md`, and updated `README.md`, `WINDOWS.md`, `AGENTS.md`, and version metadata to `0.5.3`.
+### Fixed
+- Saving tries again when an antivirus program holds the file for a moment.

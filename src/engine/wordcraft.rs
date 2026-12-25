@@ -1,9 +1,23 @@
-//! Unified Pure-Rust WordCraft / MS Word 2026 Block-Flow Rich Document Engine for NoteTypeSys v0.6.
+//! Unified Pure-Rust WordCraft / MS Word 2026 Block-Flow Rich Document Engine for NoteTypeSys v0.6.5.
 //!
 //! Zero new external crate dependencies, single-pass low-allocation algorithms, full `.notesysnote`
 //! persistence via [`WordDocumentData`], unified rich `Vec<DocBlock>` flow, automatic overflow
 //! pagination with keep-with-next & page-bottom footnotes, OMML math export, native Vector PDF 1.4
 //! with embedded raster images & vector charts, and OpenDocument Text (`.odt`) export.
+
+#[path = "wordcraft/odt.rs"]
+mod odt;
+#[path = "wordcraft/pdf_export.rs"]
+mod pdf_export;
+#[path = "wordcraft/review.rs"]
+mod review;
+#[path = "wordcraft/table.rs"]
+mod table;
+
+pub(crate) use odt::*;
+pub(crate) use pdf_export::*;
+pub(crate) use review::*;
+pub(crate) use table::*;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -216,42 +230,14 @@ impl TabStop {
     }
 }
 
-/// Computes exact leader/space fill string so `after_seg` aligns pixel-accurately to `target_x_px`
-/// according to `align` (`0=Left, 1=Center, 2=Right, 3=Decimal`).
-pub fn compute_tab_fill_px(
-    before_w_px: f32,
-    after_w_px: f32,
-    decimal_prefix_w_px: Option<f32>,
-    target_x_px: f32,
-    align: u8,
-    leader: TabLeader,
-    glyph_w_px: f32,
-) -> String {
-    let desired_start = match align {
-        1 => target_x_px - after_w_px * 0.5,
-        2 => target_x_px - after_w_px,
-        3 => target_x_px - decimal_prefix_w_px.unwrap_or(after_w_px),
-        _ => target_x_px,
-    };
-    let gap_px = (desired_start - before_w_px).max(glyph_w_px.max(4.0));
-    let ch = match leader {
-        TabLeader::None => ' ',
-        TabLeader::Dots => '.',
-        TabLeader::Dashes => '-',
-        TabLeader::Underscore => '_',
-    };
-    let count = ((gap_px / glyph_w_px.max(2.5)).round() as usize).clamp(1, 140);
-    if leader == TabLeader::None || count <= 2 {
-        " ".repeat(count)
-    } else {
-        let mut s = String::with_capacity(count + 2);
-        s.push(' ');
-        for _ in 0..(count - 2) {
-            s.push(ch);
-        }
-        s.push(' ');
-        s
-    }
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde passes a reference
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)] // serde passes a reference
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -267,26 +253,16 @@ pub struct ParaProps {
     pub keep_with_next: bool,
     pub page_break_before: bool,
     pub quote_bar: bool,
+    /// Paragraph background as packed RGB, 0 = none.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub shade: u32,
+    /// Border sides: 1 top, 2 bottom, 4 left, 8 right.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub borders: u8,
     /// Heading level: 0 = Body/Normal, 1..=3 = Heading 1..3, 4 = Title, 5 = Code.
     pub heading_level: u8,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tab_stops: Vec<TabStop>,
-}
-
-impl ParaProps {
-    pub fn is_default(&self) -> bool {
-        self.align.is_none()
-            && self.space_before_pt == 0.0
-            && self.space_after_pt.is_none()
-            && self.indent_left_mm == 0.0
-            && self.indent_right_mm == 0.0
-            && self.first_line_mm == 0.0
-            && !self.keep_with_next
-            && !self.page_break_before
-            && !self.quote_bar
-            && self.heading_level == 0
-            && self.tab_stops.is_empty()
-    }
 }
 
 // ============================================================================
@@ -303,7 +279,6 @@ pub enum DocTableStyle {
 }
 
 impl DocTableStyle {
-    pub const ALL: [Self; 4] = [Self::Modern, Self::Grid, Self::Minimal, Self::Accent];
     #[inline]
     pub const fn label(self) -> &'static str {
         match self {
@@ -336,636 +311,6 @@ impl Default for DocTable {
     fn default() -> Self {
         Self::new(1, 3, 3)
     }
-}
-
-impl DocTable {
-    pub fn new(id: u32, r: usize, c: usize) -> Self {
-        let r = r.clamp(1, 32);
-        let c = c.clamp(1, 12);
-        let mut rows = Vec::with_capacity(r);
-        for ri in 0..r {
-            let mut row = Vec::with_capacity(c);
-            for ci in 0..c {
-                row.push(if ri == 0 {
-                    format!("Column {}", ci + 1)
-                } else {
-                    String::new()
-                });
-            }
-            rows.push(row);
-        }
-        Self {
-            id,
-            caption: format!("Table {id}"),
-            style: DocTableStyle::Modern,
-            header_row: true,
-            banded_rows: true,
-            rows,
-            col_spans: vec![vec![1u8; c]; r],
-            row_spans: vec![vec![1u8; c]; r],
-            col_weights: vec![1.0; c],
-        }
-    }
-
-    pub fn col_count(&self) -> usize {
-        self.rows.first().map_or(0, Vec::len)
-    }
-
-    pub fn ensure_grid_invariants(&mut self) {
-        let cols = self.col_count().max(1);
-        if self.col_weights.len() != cols {
-            self.col_weights.resize(cols, 1.0);
-        }
-        for w in &mut self.col_weights {
-            if !w.is_finite() || *w < 0.35 {
-                *w = 0.35;
-            } else if *w > 4.0 {
-                *w = 4.0;
-            }
-        }
-        if self.col_spans.len() != self.rows.len() {
-            self.col_spans
-                .resize_with(self.rows.len(), || vec![1u8; cols]);
-        }
-        for sr in &mut self.col_spans {
-            if sr.len() != cols {
-                sr.resize(cols, 1);
-            }
-        }
-        if self.row_spans.len() != self.rows.len() {
-            self.row_spans
-                .resize_with(self.rows.len(), || vec![1u8; cols]);
-        }
-        for sr in &mut self.row_spans {
-            if sr.len() != cols {
-                sr.resize(cols, 1);
-            }
-        }
-    }
-
-    #[inline]
-    pub fn span_at(&self, row: usize, col: usize) -> u8 {
-        self.col_spans
-            .get(row)
-            .and_then(|r| r.get(col))
-            .copied()
-            .unwrap_or(1)
-    }
-
-    #[inline]
-    pub fn row_span_at(&self, row: usize, col: usize) -> u8 {
-        self.row_spans
-            .get(row)
-            .and_then(|r| r.get(col))
-            .copied()
-            .unwrap_or(1)
-    }
-
-    pub fn add_row(&mut self) {
-        let cols = self.col_count().max(1);
-        if self.rows.len() < 48 {
-            self.rows.push(vec![String::new(); cols]);
-            self.col_spans.push(vec![1u8; cols]);
-            self.row_spans.push(vec![1u8; cols]);
-            self.ensure_grid_invariants();
-        }
-    }
-
-    pub fn delete_last_row(&mut self) {
-        if self.rows.len() > 1 {
-            self.rows.pop();
-            self.col_spans.pop();
-            self.row_spans.pop();
-            let nr = self.rows.len();
-            for (r, row_spans) in self.row_spans.iter_mut().enumerate() {
-                let max_rs = (nr - r) as u8;
-                for span in row_spans.iter_mut() {
-                    if *span > max_rs {
-                        *span = max_rs;
-                    }
-                }
-            }
-        }
-    }
-
-    pub fn add_col(&mut self) {
-        let cols = self.col_count();
-        if cols < 12 {
-            for (ri, row) in self.rows.iter_mut().enumerate() {
-                row.push(if ri == 0 {
-                    format!("Column {}", cols + 1)
-                } else {
-                    String::new()
-                });
-            }
-            self.ensure_grid_invariants();
-            for sr in &mut self.col_spans {
-                if sr.len() < cols + 1 {
-                    sr.push(1);
-                }
-            }
-            for sr in &mut self.row_spans {
-                if sr.len() < cols + 1 {
-                    sr.push(1);
-                }
-            }
-            if self.col_weights.len() < cols + 1 {
-                self.col_weights.push(1.0);
-            }
-        }
-    }
-
-    pub fn delete_last_col(&mut self) {
-        let cols = self.col_count();
-        if cols > 1 {
-            for row in &mut self.rows {
-                row.pop();
-            }
-            for sr in &mut self.col_spans {
-                sr.pop();
-                for ci in 0..sr.len() {
-                    let max_s = (sr.len() - ci) as u8;
-                    if sr[ci] > max_s {
-                        sr[ci] = max_s;
-                    }
-                }
-            }
-            for sr in &mut self.row_spans {
-                sr.pop();
-            }
-            self.col_weights.pop();
-        }
-    }
-
-    pub fn merge_right(&mut self, row: usize, col: usize) -> bool {
-        self.ensure_grid_invariants();
-        let cols = self.col_count();
-        if row >= self.rows.len() || col >= cols {
-            return false;
-        }
-        let s = self.col_spans[row][col] as usize;
-        if s == 0 || col + s >= cols {
-            return false;
-        }
-        let next_col = col + s;
-        let next_span = self.col_spans[row][next_col].max(1) as usize;
-        let absorbed = std::mem::take(&mut self.rows[row][next_col]);
-        if !absorbed.trim().is_empty() {
-            if !self.rows[row][col].trim().is_empty() {
-                self.rows[row][col].push(' ');
-            }
-            self.rows[row][col].push_str(absorbed.trim());
-        }
-        self.col_spans[row][col] = (s + next_span).min(cols - col) as u8;
-        self.col_spans[row][next_col..(next_col + next_span).min(cols)].fill(0);
-        true
-    }
-
-    /// Merges cell `(row, col)` vertically with the cell directly below it (OOXML `vMerge`).
-    pub fn merge_down(&mut self, row: usize, col: usize) -> bool {
-        self.ensure_grid_invariants();
-        let nr = self.rows.len();
-        let cols = self.col_count();
-        if row >= nr || col >= cols {
-            return false;
-        }
-        let rs = self.row_spans[row][col] as usize;
-        if rs == 0 || row + rs >= nr {
-            return false;
-        }
-        let next_row = row + rs;
-        let next_rs = self.row_spans[next_row][col].max(1) as usize;
-        let absorbed = std::mem::take(&mut self.rows[next_row][col]);
-        if !absorbed.trim().is_empty() {
-            if !self.rows[row][col].trim().is_empty() {
-                self.rows[row][col].push(' ');
-            }
-            self.rows[row][col].push_str(absorbed.trim());
-        }
-        self.row_spans[row][col] = (rs + next_rs).min(nr - row) as u8;
-        for row_spans in self
-            .row_spans
-            .iter_mut()
-            .take((next_row + next_rs).min(nr))
-            .skip(next_row)
-        {
-            row_spans[col] = 0;
-        }
-        true
-    }
-
-    pub fn split_cell(&mut self, row: usize, col: usize) -> bool {
-        self.ensure_grid_invariants();
-        let nr = self.rows.len();
-        let cols = self.col_count();
-        if row >= nr || col >= cols {
-            return false;
-        }
-        let cs = self.col_spans[row][col] as usize;
-        let rs = self.row_spans[row][col] as usize;
-        if cs <= 1 && rs <= 1 {
-            return false;
-        }
-        for r in row..(row + rs.max(1)).min(nr) {
-            for c in col..(col + cs.max(1)).min(cols) {
-                self.col_spans[r][c] = 1;
-                self.row_spans[r][c] = 1;
-            }
-        }
-        true
-    }
-
-    pub fn adjust_col_weight(&mut self, col: usize, delta: f32) {
-        self.ensure_grid_invariants();
-        if let Some(w) = self.col_weights.get_mut(col) {
-            *w = (*w + delta).clamp(0.4, 3.5);
-        }
-    }
-
-    pub fn display_cell(&self, row: usize, col: usize) -> String {
-        let raw = self
-            .rows
-            .get(row)
-            .and_then(|r| r.get(col))
-            .map(String::as_str)
-            .unwrap_or("");
-        let trimmed = raw.trim();
-        let Some(expr) = trimmed.strip_prefix('=') else {
-            return raw.to_owned();
-        };
-        match self.eval_formula(expr.trim(), row, col, 0) {
-            Some(v) => format_number(v),
-            None => raw.to_owned(),
-        }
-    }
-
-    fn cell_num(&self, row: usize, col: usize, depth: u8) -> Option<f64> {
-        if depth > 6 {
-            return None;
-        }
-        let raw = self.rows.get(row)?.get(col)?.trim();
-        if let Some(expr) = raw.strip_prefix('=') {
-            self.eval_formula(expr.trim(), row, col, depth + 1)
-        } else {
-            parse_cell_f64(raw)
-        }
-    }
-
-    fn eval_formula(&self, expr: &str, row: usize, col: usize, depth: u8) -> Option<f64> {
-        let up = expr.to_ascii_uppercase();
-        if let Some(open) = up.find('(')
-            && up.ends_with(')')
-        {
-            let func = up[..open].trim();
-            let arg = up[open + 1..up.len() - 1].trim();
-            let vals: Vec<f64> = match arg {
-                "ABOVE" => (0..row)
-                    .filter_map(|r| self.cell_num(r, col, depth))
-                    .collect(),
-                "LEFT" => (0..col)
-                    .filter_map(|c| self.cell_num(row, c, depth))
-                    .collect(),
-                "RIGHT" => ((col + 1)..self.col_count())
-                    .filter_map(|c| self.cell_num(row, c, depth))
-                    .collect(),
-                "BELOW" => ((row + 1)..self.rows.len())
-                    .filter_map(|r| self.cell_num(r, col, depth))
-                    .collect(),
-                range if range.contains(':') => {
-                    let (a, b) = range.split_once(':')?;
-                    let (r0, c0) = parse_a1(a.trim())?;
-                    let (r1, c1) = parse_a1(b.trim())?;
-                    let mut v = Vec::new();
-                    for r in r0.min(r1)..=r0.max(r1) {
-                        for c in c0.min(c1)..=c0.max(c1) {
-                            if let Some(n) = self.cell_num(r, c, depth) {
-                                v.push(n);
-                            }
-                        }
-                    }
-                    v
-                }
-                _ => arg
-                    .split(',')
-                    .filter_map(|tok| self.eval_atom(tok.trim(), depth))
-                    .collect(),
-            };
-            return match func {
-                "SUM" => Some(vals.iter().sum()),
-                "AVERAGE" | "AVG" => {
-                    (!vals.is_empty()).then(|| vals.iter().sum::<f64>() / vals.len() as f64)
-                }
-                "COUNT" => Some(vals.len() as f64),
-                "MIN" => vals.into_iter().reduce(f64::min),
-                "MAX" => vals.into_iter().reduce(f64::max),
-                "PRODUCT" => (!vals.is_empty()).then(|| vals.iter().product()),
-                _ => None,
-            };
-        }
-        for op in ['+', '-', '*', '/'] {
-            if let Some(pos) = up.rfind(op)
-                && pos > 0
-            {
-                let lhs = self.eval_atom(up[..pos].trim(), depth)?;
-                let rhs = self.eval_atom(up[pos + 1..].trim(), depth)?;
-                return match op {
-                    '+' => Some(lhs + rhs),
-                    '-' => Some(lhs - rhs),
-                    '*' => Some(lhs * rhs),
-                    '/' => (rhs.abs() > 1e-12).then_some(lhs / rhs),
-                    _ => None,
-                };
-            }
-        }
-        self.eval_atom(&up, depth)
-    }
-
-    fn eval_atom(&self, tok: &str, depth: u8) -> Option<f64> {
-        if let Some((r, c)) = parse_a1(tok) {
-            self.cell_num(r, c, depth)
-        } else {
-            parse_cell_f64(tok)
-        }
-    }
-}
-
-fn parse_cell_f64(raw: &str) -> Option<f64> {
-    let clean = raw
-        .trim()
-        .trim_start_matches(['$', '€', '£', 'C', 'H', 'F', ' '])
-        .trim_end_matches('%');
-    if clean.is_empty() {
-        return None;
-    }
-    if clean.contains(',') && !clean.contains('.') {
-        clean.replace(',', ".").parse::<f64>().ok()
-    } else {
-        clean.replace([',', '\'', ' '], "").parse::<f64>().ok()
-    }
-}
-
-fn parse_a1(s: &str) -> Option<(usize, usize)> {
-    let bytes = s.as_bytes();
-    let split = bytes.iter().position(|b| b.is_ascii_digit())?;
-    if split == 0 || split >= bytes.len() {
-        return None;
-    }
-    let mut col = 0usize;
-    for &b in &bytes[..split] {
-        if !b.is_ascii_alphabetic() {
-            return None;
-        }
-        let digit = (b.to_ascii_uppercase() - b'A') as usize + 1;
-        col = col.checked_mul(26)?.checked_add(digit)?;
-    }
-    let row = s[split..].parse::<usize>().ok()?;
-    if row == 0 || col == 0 {
-        return None;
-    }
-    Some((row - 1, col - 1))
-}
-
-fn format_number(v: f64) -> String {
-    if (v - v.round()).abs() < 1e-9 && v.abs() < 1e12 {
-        format!("{}", v.round() as i64)
-    } else {
-        let s = format!("{v:.2}");
-        s.trim_end_matches('0').trim_end_matches('.').to_owned()
-    }
-}
-
-// ============================================================================
-// 4. Native Charts, Form Content Controls, Image Wrap & Unified `DocBlock`
-// ============================================================================
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ImageWrap {
-    #[default]
-    Inline,
-    FloatLeft,
-    FloatRight,
-}
-
-impl ImageWrap {
-    pub const ALL: [Self; 3] = [Self::Inline, Self::FloatLeft, Self::FloatRight];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Inline => "Inline",
-            Self::FloatLeft => "Float Left",
-            Self::FloatRight => "Float Right",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum ChartKind {
-    #[default]
-    Bar,
-    Line,
-    Pie,
-}
-
-impl ChartKind {
-    pub const ALL: [Self; 3] = [Self::Bar, Self::Line, Self::Pie];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Bar => "Bar",
-            Self::Line => "Line",
-            Self::Pie => "Pie",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct DocChart {
-    pub id: u32,
-    pub kind: ChartKind,
-    pub title: String,
-    pub categories: Vec<String>,
-    pub values: Vec<f64>,
-}
-
-impl Default for DocChart {
-    fn default() -> Self {
-        Self::sample(1)
-    }
-}
-
-impl DocChart {
-    pub fn sample(id: u32) -> Self {
-        Self {
-            id,
-            kind: ChartKind::Bar,
-            title: "Quarterly Performance".to_owned(),
-            categories: vec!["Q1".into(), "Q2".into(), "Q3".into(), "Q4".into()],
-            values: vec![42.0, 68.0, 54.0, 89.0],
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum FormControlKind {
-    Checkbox {
-        checked: bool,
-    },
-    Dropdown {
-        options: Vec<String>,
-        selected: usize,
-    },
-    DatePicker {
-        iso_date: String,
-    },
-    TextField {
-        value: String,
-        placeholder: String,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct DocFormControl {
-    pub id: u32,
-    pub label: String,
-    pub kind: FormControlKind,
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub enum DocEmbeddedKind {
-    Image {
-        asset_key: String,
-        width_pct: f32,
-        caption: String,
-    },
-    Equation {
-        latex: String,
-        caption: String,
-        numbered: bool,
-    },
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct DocEmbeddedObject {
-    pub id: u32,
-    pub kind: DocEmbeddedKind,
-}
-
-/// First-class unified Block-Flow node. Every paragraph carries its own per-character `AttrRuns`!
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum SmartArtKind {
-    #[default]
-    Process,
-    Cycle,
-    Hierarchy,
-    Matrix,
-}
-
-impl SmartArtKind {
-    pub const ALL: [Self; 4] = [Self::Process, Self::Cycle, Self::Hierarchy, Self::Matrix];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Process => "Process",
-            Self::Cycle => "Cycle",
-            Self::Hierarchy => "Hierarchy",
-            Self::Matrix => "Matrix",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct DocSmartArt {
-    pub id: u32,
-    pub kind: SmartArtKind,
-    pub title: String,
-    pub nodes: Vec<String>,
-}
-
-impl Default for DocSmartArt {
-    fn default() -> Self {
-        Self::sample(1)
-    }
-}
-
-impl DocSmartArt {
-    pub fn sample(id: u32) -> Self {
-        Self {
-            id,
-            kind: SmartArtKind::Process,
-            title: "Workflow".to_owned(),
-            nodes: vec![
-                "Research".into(),
-                "Draft".into(),
-                "Review".into(),
-                "Publish".into(),
-            ],
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub enum WordArtStyle {
-    #[default]
-    Shadow,
-    Outline,
-    AccentBanner,
-    EditorialSerif,
-}
-
-impl WordArtStyle {
-    pub const ALL: [Self; 4] = [
-        Self::Shadow,
-        Self::Outline,
-        Self::AccentBanner,
-        Self::EditorialSerif,
-    ];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Shadow => "Shadow",
-            Self::Outline => "Outline",
-            Self::AccentBanner => "Banner",
-            Self::EditorialSerif => "Editorial",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct DocWordArt {
-    pub id: u32,
-    pub text: String,
-    pub style: WordArtStyle,
-    pub size_pt: u8,
-}
-
-impl Default for DocWordArt {
-    fn default() -> Self {
-        Self::sample(1)
-    }
-}
-
-impl DocWordArt {
-    pub fn sample(id: u32) -> Self {
-        Self {
-            id,
-            text: "Executive Summary".to_owned(),
-            style: WordArtStyle::Shadow,
-            size_pt: 28,
-        }
-    }
-}
-
-/// Character-level cross-paragraph selection spanning from `(anchor_block, anchor_char)`
-/// to `(focus_block, focus_char)`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct CrossBlockSelection {
-    pub anchor_block: usize,
-    pub anchor_char: usize,
-    pub focus_block: usize,
-    pub focus_char: usize,
 }
 
 impl CrossBlockSelection {
@@ -1143,6 +488,68 @@ impl DocBlock {
     }
 
     #[inline]
+    /// Appends this block's flat text, and one style per character, to `out` and `attrs`.
+    fn flatten_into(&self, out: &mut String, attrs: &mut Vec<CharStyle>) {
+        match self {
+            DocBlock::Paragraph { text, runs, .. } => {
+                let n = char_len(text);
+                out.push_str(text);
+                attrs.extend(decode_runs(runs, n));
+            }
+            DocBlock::PageBreak { .. }
+            | DocBlock::SectionBreak {
+                next_page: true, ..
+            } => {
+                out.push('\x0C');
+                attrs.push(CharStyle::default());
+            }
+            DocBlock::SectionBreak {
+                next_page: false, ..
+            } => {}
+            DocBlock::Table(t) => {
+                if !t.caption.trim().is_empty() {
+                    let n = char_len(&t.caption);
+                    out.push_str(&t.caption);
+                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+                }
+            }
+            DocBlock::Image { caption, .. } => {
+                if !caption.trim().is_empty() {
+                    let n = char_len(caption);
+                    out.push_str(caption);
+                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+                }
+            }
+            DocBlock::Equation { latex, .. } => {
+                let s = format!("$${latex}$$");
+                let n = char_len(&s);
+                out.push_str(&s);
+                attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+            }
+            DocBlock::Chart(ch) => {
+                let n = char_len(&ch.title);
+                out.push_str(&ch.title);
+                attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+            }
+            DocBlock::SmartArt(sa) => {
+                let s = format!("{}: {}", sa.title, sa.nodes.join(" → "));
+                let n = char_len(&s);
+                out.push_str(&s);
+                attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+            }
+            DocBlock::WordArt(wa) => {
+                let n = char_len(&wa.text);
+                out.push_str(&wa.text);
+                attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+            }
+            DocBlock::FormControl(fc) => {
+                let n = char_len(&fc.label);
+                out.push_str(&fc.label);
+                attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
+            }
+        }
+    }
+
     pub fn heading_level(&self) -> u8 {
         match self {
             Self::Paragraph { text, props, .. } => {
@@ -1981,301 +1388,6 @@ pub fn inline_word_diff<'a>(old: &'a str, new: &'a str) -> Vec<InlineDiffOp<'a>>
     out
 }
 
-pub fn compare_documents(
-    baseline: &str,
-    revised: &str,
-    author: &str,
-    timestamp: &str,
-) -> Vec<TrackedRevision> {
-    if baseline == revised {
-        return Vec::new();
-    }
-    let old_lines: Vec<&str> = baseline.lines().collect();
-    let new_lines: Vec<&str> = revised.lines().collect();
-    let mut pref = 0usize;
-    while pref < old_lines.len() && pref < new_lines.len() && old_lines[pref] == new_lines[pref] {
-        pref += 1;
-    }
-    let mut old_end = old_lines.len();
-    let mut new_end = new_lines.len();
-    while old_end > pref && new_end > pref && old_lines[old_end - 1] == new_lines[new_end - 1] {
-        old_end -= 1;
-        new_end -= 1;
-    }
-
-    let mid_old = &old_lines[pref..old_end];
-    let mid_new = &new_lines[pref..new_end];
-    let pairs = mid_old.len().max(mid_new.len());
-    let mut out = Vec::with_capacity(pairs.min(64));
-    let mut next_id = 1u32;
-
-    for k in 0..pairs {
-        let line_idx = pref + k;
-        match (mid_old.get(k).copied(), mid_new.get(k).copied()) {
-            (Some(a), Some(b)) if a != b => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Replace,
-                    before: a.to_owned(),
-                    after: b.to_owned(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            (None, Some(b)) if !b.is_empty() => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Insert,
-                    before: String::new(),
-                    after: b.to_owned(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            (Some(a), None) if !a.is_empty() => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Delete,
-                    before: a.to_owned(),
-                    after: String::new(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-pub fn accept_single_revision(baseline: &str, rev: &TrackedRevision) -> String {
-    let mut lines: Vec<String> = baseline.lines().map(str::to_owned).collect();
-    match rev.kind {
-        RevisionKind::Replace => {
-            if let Some(slot) = lines.get_mut(rev.line_idx) {
-                *slot = rev.after.clone();
-            }
-        }
-        RevisionKind::Insert => {
-            let at = rev.line_idx.min(lines.len());
-            lines.insert(at, rev.after.clone());
-        }
-        RevisionKind::Delete => {
-            if rev.line_idx < lines.len() {
-                lines.remove(rev.line_idx);
-            }
-        }
-    }
-    lines.join("\n")
-}
-
-pub fn reject_single_revision(current: &str, rev: &TrackedRevision) -> String {
-    let mut lines: Vec<String> = current.lines().map(str::to_owned).collect();
-    match rev.kind {
-        RevisionKind::Replace => {
-            if let Some(slot) = lines.get_mut(rev.line_idx) {
-                *slot = rev.before.clone();
-            }
-        }
-        RevisionKind::Insert => {
-            if rev.line_idx < lines.len() {
-                lines.remove(rev.line_idx);
-            }
-        }
-        RevisionKind::Delete => {
-            let at = rev.line_idx.min(lines.len());
-            lines.insert(at, rev.before.clone());
-        }
-    }
-    lines.join("\n")
-}
-
-// ============================================================================
-// 9. WCAG 2.1 Contrast & Structural Accessibility Checker
-// ============================================================================
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum A11ySeverity {
-    Error,
-    Warning,
-    Tip,
-}
-
-impl A11ySeverity {
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Error => "Error",
-            Self::Warning => "Warning",
-            Self::Tip => "Tip",
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct AccessibilityIssue {
-    pub severity: A11ySeverity,
-    pub rule: &'static str,
-    pub detail: String,
-    pub line_1based: usize,
-}
-
-#[inline]
-fn rel_luminance(rgb: [u8; 3]) -> f32 {
-    let ch = |c: u8| {
-        let s = c as f32 / 255.0;
-        if s <= 0.03928 {
-            s / 12.92
-        } else {
-            ((s + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    0.2126 * ch(rgb[0]) + 0.7152 * ch(rgb[1]) + 0.0722 * ch(rgb[2])
-}
-
-#[inline]
-pub fn wcag_contrast(fg: [u8; 3], bg: [u8; 3]) -> f32 {
-    let l1 = rel_luminance(fg);
-    let l2 = rel_luminance(bg);
-    let (hi, lo) = if l1 >= l2 { (l1, l2) } else { (l2, l1) };
-    (hi + 0.05) / (lo + 0.05)
-}
-
-pub fn check_accessibility(text: &str, title: &str) -> Vec<AccessibilityIssue> {
-    check_accessibility_with_runs(text, &[], [255, 255, 255], title)
-}
-
-pub fn check_accessibility_with_runs(
-    text: &str,
-    attrs: &[CharStyle],
-    paper_rgb: [u8; 3],
-    title: &str,
-) -> Vec<AccessibilityIssue> {
-    let mut issues = Vec::new();
-    if title.trim().is_empty() || title.trim().eq_ignore_ascii_case("untitled document") {
-        issues.push(AccessibilityIssue {
-            severity: A11ySeverity::Warning,
-            rule: "Missing Document Title",
-            detail: "Give the document a descriptive title for screen readers and PDF export."
-                .to_owned(),
-            line_1based: 1,
-        });
-    }
-    let mut low_contrast_reported = false;
-    for st in attrs {
-        if st.color != 0 && !low_contrast_reported {
-            let fg = u32_rgb(st.color);
-            let bg = if st.bg != 0 {
-                u32_rgb(st.bg)
-            } else {
-                paper_rgb
-            };
-            let min_ratio = if st.size_pt >= 18 { 3.0 } else { 4.5 };
-            let ratio = wcag_contrast(fg, bg);
-            if ratio < min_ratio {
-                issues.push(AccessibilityIssue { severity: A11ySeverity::Error, rule: "Low Text Contrast (WCAG AA)", detail: format!("Custom text color has contrast {ratio:.1}:1 against background (minimum {min_ratio:.1}:1)."), line_1based: 1 });
-                low_contrast_reported = true;
-            }
-        }
-    }
-    let mut blank_run = 0usize;
-    let mut has_heading = false;
-    let mut prev_h_level = 0usize;
-    let mut line_count = 0usize;
-    for (idx, line) in text.lines().enumerate() {
-        let ln = idx + 1;
-        line_count += 1;
-        let t = line.trim();
-        if t.is_empty() {
-            blank_run += 1;
-            if blank_run == 3 {
-                issues.push(AccessibilityIssue {
-                    severity: A11ySeverity::Warning,
-                    rule: "Repeated Blank Paragraphs",
-                    detail: format!(
-                        "3+ empty lines near line {ln}; use Paragraph Spacing instead of Enter."
-                    ),
-                    line_1based: ln,
-                });
-            }
-            continue;
-        }
-        blank_run = 0;
-        let h_level = t.bytes().take_while(|&b| b == b'#').count();
-        if h_level > 0 && h_level <= 6 && t.as_bytes().get(h_level) == Some(&b' ') {
-            has_heading = true;
-            if prev_h_level > 0 && h_level > prev_h_level + 1 {
-                issues.push(AccessibilityIssue {
-                    severity: A11ySeverity::Warning,
-                    rule: "Skipped Heading Level",
-                    detail: format!("Jumped from H{prev_h_level} to H{h_level} at line {ln}."),
-                    line_1based: ln,
-                });
-            }
-            prev_h_level = h_level;
-        }
-        let mut alpha_cnt = 0usize;
-        let mut all_upper = true;
-        for c in t.chars() {
-            if c.is_alphabetic() {
-                alpha_cnt += 1;
-                if !c.is_uppercase() {
-                    all_upper = false;
-                }
-            }
-        }
-        if alpha_cnt >= 28 && all_upper {
-            issues.push(AccessibilityIssue {
-                severity: A11ySeverity::Tip,
-                rule: "Long All-Caps Passage",
-                detail: format!(
-                    "Line {ln} is all uppercase ({alpha_cnt} letters); sentence case reads faster."
-                ),
-                line_1based: ln,
-            });
-        }
-        if (t.contains("https://") || t.contains("http://")) && !t.contains("](") {
-            issues.push(AccessibilityIssue {
-                severity: A11ySeverity::Tip,
-                rule: "Bare URL",
-                detail: format!(
-                    "Line {ln} contains a raw URL; consider adding descriptive link text."
-                ),
-                line_1based: ln,
-            });
-        }
-        if issues.len() >= 100 {
-            break;
-        }
-    }
-    if line_count >= 12 && !has_heading {
-        issues.push(AccessibilityIssue {
-            severity: A11ySeverity::Tip,
-            rule: "No Headings Found",
-            detail: "Long documents benefit from H1/H2 headings for Navigation Pane & TOC."
-                .to_owned(),
-            line_1based: 1,
-        });
-    }
-    issues
-}
-
-// ============================================================================
-// 10. Mail Merge Engine (CSV Recipients + «Field» Replacement + Batch Merge)
-// ============================================================================
-
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct MailMergeTable {
-    pub headers: Vec<String>,
-    pub rows: Vec<Vec<String>>,
-}
-
 impl MailMergeTable {
     pub fn sample() -> Self {
         Self::from_csv(
@@ -2333,23 +1445,29 @@ impl MailMergeTable {
         sort_col: Option<usize>,
         ascending: bool,
     ) -> Vec<usize> {
-        let q = filter_query.trim().to_ascii_lowercase();
+        let q_bytes = filter_query.trim().as_bytes();
+        let contains_icase = |hay: &str| -> bool {
+            let hb = hay.as_bytes();
+            if q_bytes.len() > hb.len() {
+                return false;
+            }
+            hb.windows(q_bytes.len())
+                .any(|w| w.eq_ignore_ascii_case(q_bytes))
+        };
         let mut idxs: Vec<usize> = (0..self.rows.len())
             .filter(|&ri| {
-                if q.is_empty() {
+                if q_bytes.is_empty() {
                     return true;
                 }
                 let row = &self.rows[ri];
                 match filter_col {
-                    Some(ci) => row
-                        .get(ci)
-                        .is_some_and(|v| v.to_ascii_lowercase().contains(&q)),
-                    None => row.iter().any(|v| v.to_ascii_lowercase().contains(&q)),
+                    Some(ci) => row.get(ci).is_some_and(|v| contains_icase(v)),
+                    None => row.iter().any(|v| contains_icase(v)),
                 }
             })
             .collect();
         if let Some(sc) = sort_col {
-            idxs.sort_by(|&a, &b| {
+            idxs.sort_unstable_by(|&a, &b| {
                 let va = self.rows[a].get(sc).map(String::as_str).unwrap_or("");
                 let vb = self.rows[b].get(sc).map(String::as_str).unwrap_or("");
                 let ord = cmp_ascii_icase(va, vb);
@@ -2366,20 +1484,6 @@ impl MailMergeTable {
         let mut out = String::with_capacity(template.len() * indices.len());
         for (k, &idx) in indices.iter().enumerate() {
             if k > 0 {
-                out.push_str("\n\x0C\n");
-            }
-            out.push_str(&self.render_record(template, idx));
-        }
-        out
-    }
-
-    pub fn merge_all(&self, template: &str) -> String {
-        if self.rows.is_empty() {
-            return template.to_owned();
-        }
-        let mut out = String::with_capacity(template.len() * self.rows.len());
-        for idx in 0..self.rows.len() {
-            if idx > 0 {
                 out.push_str("\n\x0C\n");
             }
             out.push_str(&self.render_record(template, idx));
@@ -2538,1205 +1642,6 @@ fn decode_rgb_for_pdf(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     enc.write_all(&rgb).ok()?;
     let compressed = enc.finish().ok()?;
     Some((w, h, compressed))
-}
-
-/// Generates a standards-compliant multi-page PDF 1.4 with WinAnsiEncoding (DE/FR/EN),
-/// real mid-line mixed per-run styling (Bold/Italic/Underline/Color), page-bottom footnotes,
-/// embedded RGB image XObjects, rasterized LaTeX equations, vector charts, tables & columns.
-pub fn export_text_document_pdf(
-    title: &str,
-    text: &str,
-    meta: &FlowMeta,
-    setup: &PageSetup,
-    word_data: &WordDocumentData,
-    assets: &NotebookAssets,
-) -> Vec<u8> {
-    let (w_mm, h_mm) = setup.paper_mm();
-    let pt = |mm: f32| mm * 72.0 / 25.4;
-    let pw = pt(w_mm);
-    let ph = pt(h_mm);
-    let mg = setup.safe_margins_mm();
-    let (m_top, m_right, m_bot, m_left) = (pt(mg[0]), pt(mg[1]), pt(mg[2]), pt(mg[3]));
-    let col_cnt = setup.columns() as usize;
-    let col_gap = 18.0_f32;
-    let body_w = (pw - m_left - m_right).max(120.0);
-    let col_w =
-        ((body_w - col_gap * (col_cnt.saturating_sub(1) as f32)) / col_cnt as f32).max(90.0);
-    let font_pt = f32::from(meta.default_size_pt.clamp(8, 24));
-    let lead_pt = (font_pt * 1.28 * meta.line_spacing.clamp(1.0, 2.4)).max(11.0);
-
-    let fn_defs = collect_footnote_defs(&word_data.blocks);
-    let mut images: Vec<PdfImageXObj> = Vec::new();
-    let mut pages_ops: Vec<String> = vec![String::with_capacity(2048)];
-    let mut page_fns: Vec<Vec<(String, String)>> = vec![Vec::new()];
-    let mut cur_col = 0usize;
-    let mut y = ph - m_top - font_pt;
-
-    let advance_slot = |pages: &mut Vec<String>,
-                        pfns: &mut Vec<Vec<(String, String)>>,
-                        cur_col: &mut usize,
-                        y: &mut f32,
-                        need_h: f32| {
-        let fn_reserve = pfns.last().map_or(0.0, |v| {
-            if v.is_empty() {
-                0.0
-            } else {
-                18.0 + v.len() as f32 * 12.0
-            }
-        });
-        if *y - need_h < m_bot + 10.0 + fn_reserve {
-            if *cur_col + 1 < col_cnt {
-                *cur_col += 1;
-                *y = ph - m_top - font_pt;
-            } else {
-                pages.push(String::with_capacity(2048));
-                pfns.push(Vec::new());
-                *cur_col = 0;
-                *y = ph - m_top - font_pt;
-            }
-        }
-    };
-
-    let emit_para = |pages: &mut Vec<String>,
-                     pfns: &mut Vec<Vec<(String, String)>>,
-                     cur_col: &mut usize,
-                     y: &mut f32,
-                     raw: &str,
-                     runs: &[(u32, CharStyle)],
-                     pp: &ParaProps| {
-        if pp.page_break_before && pages.last().is_some_and(|p| !p.is_empty()) {
-            pages.push(String::with_capacity(2048));
-            pfns.push(Vec::new());
-            *cur_col = 0;
-            *y = ph - m_top - font_pt;
-        }
-        // Track footnote references on the current page
-        if !fn_defs.is_empty() && !raw.trim_start().starts_with("[^") {
-            let mut rest = raw;
-            while let Some(pos) = rest.find("[^") {
-                let after = &rest[pos + 2..];
-                if let Some(end) = after.find(']') {
-                    let fid = after[..end].trim();
-                    if let Some(fbody) = fn_defs.get(fid)
-                        && let Some(slot) = pfns.last_mut()
-                        && !slot.iter().any(|(id, _)| id == fid)
-                    {
-                        slot.push((fid.to_owned(), fbody.clone()));
-                    }
-                    rest = &after[end + 1..];
-                } else {
-                    break;
-                }
-            }
-        }
-
-        *y -= pp.space_before_pt.clamp(0.0, 48.0);
-        let indent_l = pt(pp.indent_left_mm.clamp(0.0, 50.0));
-        let indent_r = pt(pp.indent_right_mm.clamp(0.0, 50.0));
-        let eff_w = (col_w - indent_l - indent_r).max(60.0);
-
-        let trimmed = raw.trim_start();
-        let (content, strip_chars, sz, force_bold) =
-            if pp.heading_level == 1 || trimmed.starts_with("# ") {
-                let c = trimmed.strip_prefix("# ").unwrap_or(trimmed);
-                (
-                    c,
-                    char_len(raw).saturating_sub(char_len(c)),
-                    (font_pt + 7.0).min(24.0),
-                    true,
-                )
-            } else if pp.heading_level == 2 || trimmed.starts_with("## ") {
-                let c = trimmed.strip_prefix("## ").unwrap_or(trimmed);
-                (
-                    c,
-                    char_len(raw).saturating_sub(char_len(c)),
-                    (font_pt + 4.0).min(20.0),
-                    true,
-                )
-            } else if pp.heading_level == 3 || trimmed.starts_with("### ") {
-                let c = trimmed.strip_prefix("### ").unwrap_or(trimmed);
-                (
-                    c,
-                    char_len(raw).saturating_sub(char_len(c)),
-                    (font_pt + 2.0).min(17.0),
-                    true,
-                )
-            } else if pp.heading_level == 4 {
-                (
-                    trimmed,
-                    char_len(raw).saturating_sub(char_len(trimmed)),
-                    (font_pt + 11.0).min(28.0),
-                    true,
-                )
-            } else {
-                (raw, 0, font_pt, false)
-            };
-
-        let leader = pp
-            .tab_stops
-            .first()
-            .map(|t| t.leader.glyph())
-            .unwrap_or("    ");
-        let full_attrs = decode_runs(runs, char_len(raw));
-        let step_h = (sz * 1.28 * meta.line_spacing.clamp(1.0, 2.4)).max(lead_pt);
-        if content.trim().is_empty() {
-            advance_slot(pages, pfns, cur_col, y, step_h);
-            *y -= step_h;
-            return;
-        }
-
-        // Build styled words so bold/italic/color/underline switch cleanly mid-line!
-        let mut styled_words: Vec<(String, CharStyle)> = Vec::new();
-        let mut cur_word = String::new();
-        let mut cur_style = CharStyle::default();
-        for (ci, ch) in content.chars().enumerate() {
-            let st = full_attrs
-                .get(strip_chars + ci)
-                .copied()
-                .unwrap_or_default();
-            if ch == '\t' {
-                if !cur_word.is_empty() {
-                    styled_words.push((std::mem::take(&mut cur_word), cur_style));
-                }
-                styled_words.push((leader.to_owned(), st));
-            } else if ch.is_whitespace() {
-                if !cur_word.is_empty() {
-                    styled_words.push((std::mem::take(&mut cur_word), cur_style));
-                }
-            } else {
-                if cur_word.is_empty() {
-                    cur_style = st;
-                }
-                cur_word.push(ch);
-            }
-        }
-        if !cur_word.is_empty() {
-            styled_words.push((cur_word, cur_style));
-        }
-
-        let align = pp.align.unwrap_or(meta.align);
-        let cpl = ((eff_w / (sz * 0.52)).floor() as usize).clamp(16, 160);
-        let mut lines: Vec<Vec<(String, CharStyle)>> = vec![Vec::new()];
-        let mut line_chars = 0usize;
-        for (w, st) in styled_words {
-            let wl = w.chars().count();
-            if line_chars > 0 && line_chars + 1 + wl > cpl {
-                lines.push(Vec::new());
-                line_chars = 0;
-            }
-            if line_chars > 0 {
-                line_chars += 1;
-            }
-            line_chars += wl;
-            if let Some(cur_line) = lines.last_mut() {
-                cur_line.push((w, st));
-            }
-        }
-
-        for line_words in lines {
-            advance_slot(pages, pfns, cur_col, y, step_h);
-            let x_col = m_left + (*cur_col as f32) * (col_w + col_gap) + indent_l;
-            let total_chars: usize = line_words
-                .iter()
-                .map(|(w, _)| w.chars().count())
-                .sum::<usize>()
-                + line_words.len().saturating_sub(1);
-            let est_w = (total_chars as f32) * sz * 0.50;
-            let mut x = match align {
-                1 => x_col + ((eff_w - est_w) * 0.5).max(0.0),
-                2 => x_col + (eff_w - est_w).max(0.0),
-                _ => x_col,
-            };
-            let Some(st_ops) = pages.last_mut() else {
-                return;
-            };
-            if pp.quote_bar {
-                let _ = writeln!(
-                    st_ops,
-                    "q 0.35 0.50 0.78 RG 2 w {:.2} {:.2} m {:.2} {:.2} l S Q",
-                    x_col - 6.0,
-                    *y - 2.0,
-                    x_col - 6.0,
-                    *y + sz
-                );
-            }
-            // Merge adjacent words with identical style into one PDF BT..ET segment
-            let mut wi = 0usize;
-            while wi < line_words.len() {
-                let run_st = line_words[wi].1;
-                let mut seg = String::new();
-                while wi < line_words.len() && line_words[wi].1 == run_st {
-                    if !seg.is_empty() {
-                        seg.push(' ');
-                    }
-                    seg.push_str(&line_words[wi].0);
-                    wi += 1;
-                }
-                if wi < line_words.len() {
-                    seg.push(' ');
-                }
-                let run_sz = if run_st.size_pt > 0 {
-                    f32::from(run_st.size_pt.clamp(7, 36))
-                } else {
-                    sz
-                };
-                let fkey = match (force_bold || run_st.has(BOLD), run_st.has(ITALIC)) {
-                    (true, true) => "/F4",
-                    (true, false) => "/F2",
-                    (false, true) => "/F3",
-                    (false, false) => "/F1",
-                };
-                let (cr, cg, cb) = if run_st.color != 0 {
-                    let c = u32_rgb(run_st.color);
-                    (
-                        c[0] as f32 / 255.0,
-                        c[1] as f32 / 255.0,
-                        c[2] as f32 / 255.0,
-                    )
-                } else {
-                    (0.1, 0.1, 0.12)
-                };
-                let seg_w = (seg.chars().count() as f32) * run_sz * 0.50;
-                if run_st.bg != 0 {
-                    let bg = u32_rgb(run_st.bg);
-                    let _ = writeln!(
-                        st_ops,
-                        "q {:.3} {:.3} {:.3} rg {:.2} {:.2} {:.2} {:.2} re f Q",
-                        bg[0] as f32 / 255.0,
-                        bg[1] as f32 / 255.0,
-                        bg[2] as f32 / 255.0,
-                        x,
-                        *y - 2.0,
-                        seg_w,
-                        run_sz + 3.0
-                    );
-                }
-                let _ = writeln!(
-                    st_ops,
-                    "q {cr:.3} {cg:.3} {cb:.3} rg BT {fkey} {run_sz:.1} Tf {:.2} {:.2} Td ({}) Tj ET Q",
-                    x,
-                    *y,
-                    pdf_escape(&seg)
-                );
-                if run_st.has(UNDERLINE) {
-                    let _ = writeln!(
-                        st_ops,
-                        "q {cr:.3} {cg:.3} {cb:.3} RG 0.7 w {:.2} {:.2} m {:.2} {:.2} l S Q",
-                        x,
-                        *y - 1.5,
-                        x + seg_w,
-                        *y - 1.5
-                    );
-                }
-                if run_st.has(STRIKE) {
-                    let _ = writeln!(
-                        st_ops,
-                        "q {cr:.3} {cg:.3} {cb:.3} RG 0.7 w {:.2} {:.2} m {:.2} {:.2} l S Q",
-                        x,
-                        *y + run_sz * 0.32,
-                        x + seg_w,
-                        *y + run_sz * 0.32
-                    );
-                }
-                x += seg_w;
-            }
-            *y -= step_h;
-        }
-        *y -= pp
-            .space_after_pt
-            .unwrap_or(setup.para_after_pt)
-            .clamp(0.0, 36.0)
-            * 0.5;
-    };
-
-    let emit_table = |pages: &mut Vec<String>,
-                      pfns: &mut Vec<Vec<(String, String)>>,
-                      cur_col: &mut usize,
-                      y: &mut f32,
-                      tbl: &DocTable| {
-        let row_h = (font_pt + 8.0).max(18.0);
-        let cols = tbl.col_count().max(1);
-        let w_sum: f32 = if tbl.col_weights.len() == cols {
-            tbl.col_weights.iter().sum::<f32>().max(0.1)
-        } else {
-            cols as f32
-        };
-        if !tbl.caption.trim().is_empty() {
-            emit_para(
-                pages,
-                pfns,
-                cur_col,
-                y,
-                &tbl.caption,
-                &[],
-                &ParaProps {
-                    heading_level: 3,
-                    ..Default::default()
-                },
-            );
-        }
-        for (ri, _row) in tbl.rows.iter().enumerate() {
-            advance_slot(pages, pfns, cur_col, y, row_h);
-            let x0 = m_left + (*cur_col as f32) * (col_w + col_gap);
-            let Some(st) = pages.last_mut() else { return };
-            if ri == 0 && tbl.header_row {
-                let _ = writeln!(
-                    st,
-                    "q 0.93 0.94 0.96 rg {:.2} {:.2} {:.2} {:.2} re f Q",
-                    x0,
-                    *y - 4.0,
-                    col_w,
-                    row_h
-                );
-            }
-            let _ = writeln!(
-                st,
-                "q 0.75 0.75 0.78 RG 0.6 w {:.2} {:.2} {:.2} {:.2} re S Q",
-                x0,
-                *y - 4.0,
-                col_w,
-                row_h
-            );
-            let mut cx = x0;
-            for ci in 0..cols {
-                let span = tbl.span_at(ri, ci);
-                let rspan = tbl.row_span_at(ri, ci);
-                let cw = col_w * (tbl.col_weights.get(ci).copied().unwrap_or(1.0) / w_sum);
-                if span == 0 || rspan == 0 {
-                    cx += cw;
-                    continue;
-                }
-                let val = tbl.display_cell(ri, ci);
-                let fkey = if ri == 0 && tbl.header_row {
-                    "/F2"
-                } else {
-                    "/F1"
-                };
-                let _ = writeln!(
-                    st,
-                    "BT {fkey} {:.1} Tf {:.2} {:.2} Td ({}) Tj ET",
-                    (font_pt - 1.0).max(8.5),
-                    cx + 4.0,
-                    *y + 1.0,
-                    pdf_escape(&val)
-                );
-                cx += cw;
-            }
-            *y -= row_h;
-        }
-        *y -= 8.0;
-    };
-
-    let emit_chart = |pages: &mut Vec<String>,
-                      pfns: &mut Vec<Vec<(String, String)>>,
-                      cur_col: &mut usize,
-                      y: &mut f32,
-                      ch: &DocChart| {
-        let ch_h = 128.0_f32;
-        advance_slot(pages, pfns, cur_col, y, ch_h + 24.0);
-        let x0 = m_left + (*cur_col as f32) * (col_w + col_gap);
-        let top_y = *y;
-        let Some(st) = pages.last_mut() else { return };
-        let _ = writeln!(
-            st,
-            "q 0.1 0.1 0.12 rg BT /F2 11 Tf {:.2} {:.2} Td ({}) Tj ET Q",
-            x0,
-            top_y,
-            pdf_escape(&ch.title)
-        );
-        let box_bot = top_y - ch_h;
-        let _ = writeln!(
-            st,
-            "q 0.97 0.97 0.98 rg {:.2} {:.2} {:.2} {:.2} re f 0.82 0.82 0.85 RG 0.6 w {:.2} {:.2} {:.2} {:.2} re S Q",
-            x0,
-            box_bot,
-            col_w,
-            ch_h - 16.0,
-            x0,
-            box_bot,
-            col_w,
-            ch_h - 16.0
-        );
-        let max_v = ch.values.iter().copied().fold(1.0_f64, f64::max).max(1e-6);
-        let n = ch.values.len().max(1);
-        let slot_w = (col_w - 24.0) / n as f32;
-        for (i, &val) in ch.values.iter().enumerate() {
-            let frac = (val.max(0.0) / max_v) as f32;
-            let bh = frac * (ch_h - 46.0);
-            let bx = x0 + 12.0 + i as f32 * slot_w + slot_w * 0.18;
-            let bw = (slot_w * 0.64).max(6.0);
-            let _ = writeln!(
-                st,
-                "q 0.18 0.44 0.82 rg {:.2} {:.2} {:.2} {:.2} re f Q",
-                bx,
-                box_bot + 16.0,
-                bw,
-                bh
-            );
-            if let Some(cat) = ch.categories.get(i) {
-                let _ = writeln!(
-                    st,
-                    "q 0.35 0.35 0.4 rg BT /F1 8 Tf {:.2} {:.2} Td ({}) Tj ET Q",
-                    bx,
-                    box_bot + 5.0,
-                    pdf_escape(cat)
-                );
-            }
-        }
-        *y = box_bot - 14.0;
-    };
-
-    let mut place_image_bytes = |pages: &mut Vec<String>,
-                                 pfns: &mut Vec<Vec<(String, String)>>,
-                                 cur_col: &mut usize,
-                                 y: &mut f32,
-                                 bytes: &[u8],
-                                 max_w: f32,
-                                 max_h: f32,
-                                 caption: &str| {
-        if let Some((iw, ih, comp)) = decode_rgb_for_pdf(bytes) {
-            let idx = images.len() + 1;
-            let name = format!("Im{idx}");
-            let scale = (max_w / iw as f32).min(max_h / ih as f32).min(1.0);
-            let dw = (iw as f32 * scale).max(24.0);
-            let dh = (ih as f32 * scale).max(16.0);
-            advance_slot(pages, pfns, cur_col, y, dh + 24.0);
-            let x0 = m_left + (*cur_col as f32) * (col_w + col_gap) + ((col_w - dw) * 0.5).max(0.0);
-            let by = *y - dh;
-            let Some(st) = pages.last_mut() else { return };
-            let _ = writeln!(st, "q {dw:.2} 0 0 {dh:.2} {x0:.2} {by:.2} cm /{name} Do Q");
-            images.push(PdfImageXObj {
-                name,
-                width: iw,
-                height: ih,
-                compressed_rgb: comp,
-            });
-            *y = by - 12.0;
-            if !caption.trim().is_empty() {
-                emit_para(
-                    pages,
-                    pfns,
-                    cur_col,
-                    y,
-                    caption,
-                    &[],
-                    &ParaProps {
-                        align: Some(1),
-                        ..Default::default()
-                    },
-                );
-            }
-        }
-    };
-
-    if !word_data.blocks.is_empty() {
-        for blk in &word_data.blocks {
-            match blk {
-                DocBlock::Paragraph {
-                    text: pt_str,
-                    runs,
-                    props,
-                    ..
-                } => {
-                    emit_para(
-                        &mut pages_ops,
-                        &mut page_fns,
-                        &mut cur_col,
-                        &mut y,
-                        pt_str,
-                        runs,
-                        props,
-                    );
-                }
-                DocBlock::Table(tbl) => {
-                    emit_table(&mut pages_ops, &mut page_fns, &mut cur_col, &mut y, tbl)
-                }
-                DocBlock::Image {
-                    asset_key,
-                    width_pct,
-                    caption,
-                    ..
-                } => {
-                    if let Some(arc_bytes) = assets.files.get(asset_key) {
-                        place_image_bytes(
-                            &mut pages_ops,
-                            &mut page_fns,
-                            &mut cur_col,
-                            &mut y,
-                            arc_bytes,
-                            col_w * width_pct.clamp(0.25, 1.0),
-                            320.0,
-                            caption,
-                        );
-                    } else if !caption.trim().is_empty() {
-                        emit_para(
-                            &mut pages_ops,
-                            &mut page_fns,
-                            &mut cur_col,
-                            &mut y,
-                            caption,
-                            &[],
-                            &ParaProps {
-                                align: Some(1),
-                                ..Default::default()
-                            },
-                        );
-                    }
-                }
-                DocBlock::Equation { latex, caption, .. } => {
-                    let ink_col = crate::model::ink::RgbaColor::rgb(26, 28, 34);
-                    if let Ok((png, _, _)) =
-                        crate::engine::latex_svg::rasterize_latex_to_png(latex, ink_col, 1.4)
-                    {
-                        place_image_bytes(
-                            &mut pages_ops,
-                            &mut page_fns,
-                            &mut cur_col,
-                            &mut y,
-                            &png,
-                            col_w * 0.78,
-                            96.0,
-                            caption,
-                        );
-                    } else {
-                        emit_para(
-                            &mut pages_ops,
-                            &mut page_fns,
-                            &mut cur_col,
-                            &mut y,
-                            &format!("Equation: {latex}"),
-                            &[],
-                            &ParaProps {
-                                align: Some(1),
-                                quote_bar: true,
-                                ..Default::default()
-                            },
-                        );
-                    }
-                }
-                DocBlock::Chart(ch) => {
-                    emit_chart(&mut pages_ops, &mut page_fns, &mut cur_col, &mut y, ch)
-                }
-                DocBlock::SmartArt(sa) => {
-                    let line = format!("{}: {}", sa.title, sa.nodes.join(" -> "));
-                    emit_para(
-                        &mut pages_ops,
-                        &mut page_fns,
-                        &mut cur_col,
-                        &mut y,
-                        &line,
-                        &[],
-                        &ParaProps {
-                            align: Some(1),
-                            quote_bar: true,
-                            ..Default::default()
-                        },
-                    );
-                }
-                DocBlock::WordArt(wa) => {
-                    emit_para(
-                        &mut pages_ops,
-                        &mut page_fns,
-                        &mut cur_col,
-                        &mut y,
-                        &wa.text,
-                        &[],
-                        &ParaProps {
-                            align: Some(1),
-                            heading_level: 4,
-                            ..Default::default()
-                        },
-                    );
-                }
-                DocBlock::FormControl(fc) => {
-                    let line = match &fc.kind {
-                        FormControlKind::Checkbox { checked } => {
-                            format!("[{}] {}", if *checked { "x" } else { " " }, fc.label)
-                        }
-                        FormControlKind::Dropdown { options, selected } => format!(
-                            "{}: {}",
-                            fc.label,
-                            options.get(*selected).map(String::as_str).unwrap_or("")
-                        ),
-                        FormControlKind::DatePicker { iso_date } => {
-                            format!("{}: {iso_date}", fc.label)
-                        }
-                        FormControlKind::TextField { value, placeholder } => format!(
-                            "{}: {}",
-                            fc.label,
-                            if value.is_empty() { placeholder } else { value }
-                        ),
-                    };
-                    emit_para(
-                        &mut pages_ops,
-                        &mut page_fns,
-                        &mut cur_col,
-                        &mut y,
-                        &line,
-                        &[],
-                        &ParaProps::default(),
-                    );
-                }
-                DocBlock::PageBreak { .. }
-                | DocBlock::SectionBreak {
-                    next_page: true, ..
-                } => {
-                    pages_ops.push(String::with_capacity(2048));
-                    page_fns.push(Vec::new());
-                    cur_col = 0;
-                    y = ph - m_top - font_pt;
-                }
-                DocBlock::SectionBreak {
-                    next_page: false, ..
-                } => {}
-            }
-        }
-    } else {
-        for (pi, raw_line) in text.split('\n').enumerate() {
-            if raw_line.contains('\x0C')
-                || raw_line.trim() == "────────────────────────────────────────"
-            {
-                pages_ops.push(String::with_capacity(2048));
-                page_fns.push(Vec::new());
-                cur_col = 0;
-                y = ph - m_top - font_pt;
-                continue;
-            }
-            let pp = word_data.para_props.get(&pi).cloned().unwrap_or_default();
-            emit_para(
-                &mut pages_ops,
-                &mut page_fns,
-                &mut cur_col,
-                &mut y,
-                raw_line,
-                &[],
-                &pp,
-            );
-        }
-        for tbl in &word_data.tables {
-            emit_table(&mut pages_ops, &mut page_fns, &mut cur_col, &mut y, tbl);
-        }
-    }
-
-    let total_pages = pages_ops.len().max(1);
-    let today = chrono::Local::now().format("%-d %B %Y").to_string();
-    let first_img_obj = 7usize;
-    let first_page_obj = first_img_obj + images.len();
-
-    let mut xobj_res = String::new();
-    for (idx, im) in images.iter().enumerate() {
-        let _ = write!(xobj_res, "/{} {} 0 R ", im.name, first_img_obj + idx);
-    }
-    let xobj_dict = if xobj_res.is_empty() {
-        String::new()
-    } else {
-        format!(" /XObject << {xobj_res}>>")
-    };
-
-    let mut pdf = Vec::with_capacity(16384);
-    pdf.extend_from_slice(b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
-    let mut offsets: Vec<usize> = vec![0];
-
-    let push_text_obj = |pdf: &mut Vec<u8>, offsets: &mut Vec<usize>, num: usize, body: &str| {
-        offsets.push(pdf.len());
-        let _ = write!(&mut VecWriter(pdf), "{num} 0 obj\n{body}\nendobj\n");
-    };
-
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        1,
-        "<< /Type /Catalog /Pages 2 0 R >>",
-    );
-    let kid_refs: Vec<String> = (0..total_pages)
-        .map(|pi| format!("{} 0 R", first_page_obj + pi * 2))
-        .collect();
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        2,
-        &format!(
-            "<< /Type /Pages /Count {total_pages} /Kids [{}] >>",
-            kid_refs.join(" ")
-        ),
-    );
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        3,
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    );
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        4,
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
-    );
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        5,
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>",
-    );
-    push_text_obj(
-        &mut pdf,
-        &mut offsets,
-        6,
-        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>",
-    );
-
-    for (idx, im) in images.iter().enumerate() {
-        let num = first_img_obj + idx;
-        offsets.push(pdf.len());
-        let hdr = format!(
-            "{num} 0 obj\n<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
-            im.width,
-            im.height,
-            im.compressed_rgb.len()
-        );
-        pdf.extend_from_slice(hdr.as_bytes());
-        pdf.extend_from_slice(&im.compressed_rgb);
-        pdf.extend_from_slice(b"\nendstream\nendobj\n");
-    }
-
-    for (pi, body_ops) in pages_ops.iter().enumerate() {
-        let page_num = first_page_obj + pi * 2;
-        let cont_num = page_num + 1;
-        push_text_obj(
-            &mut pdf,
-            &mut offsets,
-            page_num,
-            &format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {pw:.2} {ph:.2}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >>{xobj_dict} >> /Contents {cont_num} 0 R >>"
-            ),
-        );
-        let mut st = String::with_capacity(body_ops.len() + 512);
-        if setup.page_border > 0 {
-            let lw = if setup.page_border == 2 { 1.8 } else { 0.8 };
-            let _ = writeln!(
-                st,
-                "q 0.45 0.45 0.45 RG {lw} w 24 24 {:.2} {:.2} re S Q",
-                pw - 48.0,
-                ph - 48.0
-            );
-        }
-        if !setup.watermark.trim().is_empty() {
-            let _ = writeln!(
-                st,
-                "q 0.88 0.88 0.88 rg BT /F2 48 Tf {:.2} {:.2} Td ({}) Tj ET Q",
-                pw * 0.22,
-                ph * 0.48,
-                pdf_escape(setup.watermark.trim())
-            );
-        }
-        let hdr_tmpl = setup.header_for_page(pi + 1);
-        if !hdr_tmpl.trim().is_empty() {
-            let hdr = PageSetup::expand(hdr_tmpl, pi + 1, total_pages, title, &today);
-            let _ = writeln!(
-                st,
-                "q 0.45 0.45 0.45 rg BT /F1 9 Tf {:.2} {:.2} Td ({}) Tj ET Q",
-                m_left,
-                ph - m_top * 0.55,
-                pdf_escape(&hdr)
-            );
-        }
-        let ftr_tmpl = setup.footer_for_page(pi + 1);
-        if !ftr_tmpl.trim().is_empty() {
-            let ftr = PageSetup::expand(ftr_tmpl, pi + 1, total_pages, title, &today);
-            let _ = writeln!(
-                st,
-                "q 0.45 0.45 0.45 rg BT /F1 9 Tf {:.2} {:.2} Td ({}) Tj ET Q",
-                m_left,
-                m_bot * 0.45,
-                pdf_escape(&ftr)
-            );
-        }
-        // Page-bottom footnotes rendered above the footer margin
-        if let Some(fns) = page_fns.get(pi)
-            && !fns.is_empty()
-        {
-            let mut fy = m_bot + (fns.len() as f32) * 11.5 + 8.0;
-            let _ = writeln!(
-                st,
-                "q 0.55 0.55 0.58 RG 0.6 w {:.2} {:.2} m {:.2} {:.2} l S Q",
-                m_left,
-                fy + 6.0,
-                m_left + body_w * 0.35,
-                fy + 6.0
-            );
-            for (fid, fbody) in fns {
-                let _ = writeln!(
-                    st,
-                    "q 0.25 0.25 0.28 rg BT /F1 8.5 Tf {:.2} {:.2} Td ({}. {}) Tj ET Q",
-                    m_left,
-                    fy - 4.0,
-                    pdf_escape(fid),
-                    pdf_escape(fbody)
-                );
-                fy -= 11.5;
-            }
-        }
-        st.push_str(body_ops);
-        push_text_obj(
-            &mut pdf,
-            &mut offsets,
-            cont_num,
-            &format!("<< /Length {} >>\nstream\n{}endstream", st.len(), st),
-        );
-    }
-
-    let xref_pos = pdf.len();
-    let total_objs = offsets.len();
-    let mut tail = format!("xref\n0 {total_objs}\n0000000000 65535 f \n");
-    for &off in &offsets[1..] {
-        let _ = writeln!(tail, "{off:010} 00000 n ");
-    }
-    let _ = write!(
-        tail,
-        "trailer\n<< /Size {total_objs} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n"
-    );
-    pdf.extend_from_slice(tail.as_bytes());
-    pdf
-}
-
-struct VecWriter<'a>(&'a mut Vec<u8>);
-impl std::fmt::Write for VecWriter<'_> {
-    fn write_str(&mut self, s: &str) -> std::fmt::Result {
-        self.0.extend_from_slice(s.as_bytes());
-        Ok(())
-    }
-}
-
-// ============================================================================
-// 12. OpenDocument Text (`.odt`) Exporter (ODF 1.2 Pure Rust)
-// ============================================================================
-
-pub fn export_odt(
-    title: &str,
-    text: &str,
-    word_data: &WordDocumentData,
-) -> Result<Vec<u8>, String> {
-    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-    let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
-    let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-
-    // ODF spec requires `mimetype` as the first uncompressed entry
-    zip.start_file("mimetype", stored)
-        .map_err(|e| e.to_string())?;
-    zip.write_all(b"application/vnd.oasis.opendocument.text")
-        .map_err(|e| e.to_string())?;
-
-    let mut body = String::with_capacity(4096);
-    if !word_data.blocks.is_empty() {
-        for blk in &word_data.blocks {
-            match blk {
-                DocBlock::Paragraph {
-                    text: pt, props, ..
-                } => {
-                    let hl = blk.heading_level();
-                    if hl > 0 && hl <= 3 {
-                        let clean = pt.trim_start_matches('#').trim_start();
-                        let _ = write!(
-                            body,
-                            "<text:h text:outline-level=\"{hl}\">{}</text:h>",
-                            xml_esc_math(clean)
-                        );
-                    } else {
-                        let st = if props.quote_bar {
-                            " text:style-name=\"Quotations\""
-                        } else {
-                            ""
-                        };
-                        let _ = write!(body, "<text:p{st}>{}</text:p>", xml_esc_math(pt));
-                    }
-                }
-                DocBlock::Table(tbl) => {
-                    let cols = tbl.col_count().max(1);
-                    body.push_str("<table:table>");
-                    let _ = write!(
-                        body,
-                        "<table:table-column table:number-columns-repeated=\"{cols}\"/>"
-                    );
-                    for (ri, row) in tbl.rows.iter().enumerate() {
-                        body.push_str("<table:table-row>");
-                        for ci in 0..row.len() {
-                            if tbl.span_at(ri, ci) == 0 || tbl.row_span_at(ri, ci) == 0 {
-                                continue;
-                            }
-                            let val = tbl.display_cell(ri, ci);
-                            let _ = write!(
-                                body,
-                                "<table:table-cell office:value-type=\"string\"><text:p>{}</text:p></table:table-cell>",
-                                xml_esc_math(&val)
-                            );
-                        }
-                        body.push_str("</table:table-row>");
-                    }
-                    body.push_str("</table:table>");
-                }
-                DocBlock::Equation { latex, .. } => {
-                    let _ = write!(body, "<text:p>Equation: {}</text:p>", xml_esc_math(latex));
-                }
-                DocBlock::Image { caption, .. } => {
-                    let _ = write!(body, "<text:p>[Image: {}]</text:p>", xml_esc_math(caption));
-                }
-                DocBlock::Chart(ch) => {
-                    let _ = write!(
-                        body,
-                        "<text:p>[Chart: {}]</text:p>",
-                        xml_esc_math(&ch.title)
-                    );
-                }
-                DocBlock::SmartArt(sa) => {
-                    let _ = write!(
-                        body,
-                        "<text:p>{}: {}</text:p>",
-                        xml_esc_math(&sa.title),
-                        xml_esc_math(&sa.nodes.join(" → "))
-                    );
-                }
-                DocBlock::WordArt(wa) => {
-                    let _ = write!(
-                        body,
-                        "<text:h text:outline-level=\"1\">{}</text:h>",
-                        xml_esc_math(&wa.text)
-                    );
-                }
-                DocBlock::FormControl(fc) => {
-                    let _ = write!(
-                        body,
-                        "<text:p>[Field: {}]</text:p>",
-                        xml_esc_math(&fc.label)
-                    );
-                }
-                DocBlock::PageBreak { .. }
-                | DocBlock::SectionBreak {
-                    next_page: true, ..
-                } => {
-                    body.push_str("<text:p text:style-name=\"PageBreak\"/>");
-                }
-                DocBlock::SectionBreak {
-                    next_page: false, ..
-                } => {}
-            }
-        }
-    } else {
-        for line in text.lines() {
-            let _ = write!(body, "<text:p>{}</text:p>", xml_esc_math(line));
-        }
-    }
-
-    let content_xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <office:document-content xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" \
-         xmlns:text=\"urn:oasis:names:tc:opendocument:xmlns:text:1.0\" \
-         xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" \
-         xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" \
-         xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" office:version=\"1.2\">\
-         <office:automatic-styles><style:style style:name=\"PageBreak\" style:family=\"paragraph\"><style:paragraph-properties fo:break-before=\"page\"/></style:style></office:automatic-styles>\
-         <office:body><office:text>{body}</office:text></office:body></office:document-content>"
-    );
-    let meta_xml = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <office:document-meta xmlns:office=\"urn:oasis:names:tc:opendocument:xmlns:office:1.0\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" office:version=\"1.2\">\
-         <office:meta><dc:title>{}</dc:title></office:meta></office:document-meta>",
-        xml_esc_math(title)
-    );
-    let manifest_xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-        <manifest:manifest xmlns:manifest=\"urn:oasis:names:tc:opendocument:xmlns:manifest:1.0\" manifest:version=\"1.2\">\
-        <manifest:file-entry manifest:full-path=\"/\" manifest:media-type=\"application/vnd.oasis.opendocument.text\"/>\
-        <manifest:file-entry manifest:full-path=\"content.xml\" manifest:media-type=\"text/xml\"/>\
-        <manifest:file-entry manifest:full-path=\"meta.xml\" manifest:media-type=\"text/xml\"/>\
-        </manifest:manifest>";
-
-    for (name, xml) in [
-        ("content.xml", content_xml.as_str()),
-        ("meta.xml", meta_xml.as_str()),
-        ("META-INF/manifest.xml", manifest_xml),
-    ] {
-        zip.start_file(name, deflated).map_err(|e| e.to_string())?;
-        zip.write_all(xml.as_bytes()).map_err(|e| e.to_string())?;
-    }
-    Ok(zip.finish().map_err(|e| e.to_string())?.into_inner())
-}
-
-/// Pure-Rust OpenDocument Text (`.odt`) importer reading `<text:h>`, `<text:p>`, and `<table:table>`
-/// directly into unified `WordDocumentData.blocks` + `flow_text`.
-pub fn import_odt(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
-    use std::io::Read as _;
-    let mut zip = zip::ZipArchive::new(Cursor::new(bytes))
-        .map_err(|e| format!("Invalid ODT archive: {e}"))?;
-    let mut content_xml = String::new();
-    zip.by_name("content.xml")
-        .map_err(|_| "ODT archive missing content.xml".to_owned())?
-        .take(32 * 1024 * 1024)
-        .read_to_string(&mut content_xml)
-        .map_err(|e| e.to_string())?;
-    let doc =
-        roxmltree::Document::parse(&content_xml).map_err(|e| format!("ODT XML error: {e}"))?;
-    let mut wd = WordDocumentData::default();
-    if let Some(body_text) = doc
-        .descendants()
-        .find(|n| n.is_element() && n.tag_name().name() == "text")
-    {
-        for child in body_text.children().filter(|n| n.is_element()) {
-            match child.tag_name().name() {
-                "h" => {
-                    let lvl = child
-                        .attributes()
-                        .find(|a| a.name() == "outline-level")
-                        .and_then(|a| a.value().parse::<u8>().ok())
-                        .unwrap_or(1)
-                        .clamp(1, 3);
-                    let txt: String = child
-                        .descendants()
-                        .filter(|d| d.is_text())
-                        .filter_map(|d| d.text())
-                        .collect();
-                    let id = wd.alloc_id();
-                    wd.blocks.push(DocBlock::Paragraph {
-                        id,
-                        text: txt,
-                        runs: Vec::new(),
-                        props: ParaProps {
-                            heading_level: lvl,
-                            ..Default::default()
-                        },
-                    });
-                }
-                "p" => {
-                    let is_pb = child
-                        .attributes()
-                        .any(|a| a.name() == "style-name" && a.value() == "PageBreak");
-                    let txt: String = child
-                        .descendants()
-                        .filter(|d| d.is_text())
-                        .filter_map(|d| d.text())
-                        .collect();
-                    if is_pb && txt.trim().is_empty() {
-                        let id = wd.alloc_id();
-                        wd.blocks.push(DocBlock::PageBreak { id });
-                    } else {
-                        let id = wd.alloc_id();
-                        wd.blocks.push(DocBlock::Paragraph {
-                            id,
-                            text: txt,
-                            runs: Vec::new(),
-                            props: ParaProps::default(),
-                        });
-                    }
-                }
-                "table" => {
-                    let mut rows_out: Vec<Vec<String>> = Vec::new();
-                    for tr in child
-                        .children()
-                        .filter(|n| n.is_element() && n.tag_name().name() == "table-row")
-                    {
-                        let mut r = Vec::new();
-                        for tc in tr
-                            .children()
-                            .filter(|n| n.is_element() && n.tag_name().name() == "table-cell")
-                        {
-                            let cell_txt: String = tc
-                                .descendants()
-                                .filter(|d| d.is_text())
-                                .filter_map(|d| d.text())
-                                .collect();
-                            r.push(cell_txt);
-                        }
-                        if !r.is_empty() {
-                            rows_out.push(r);
-                        }
-                    }
-                    if !rows_out.is_empty() {
-                        let cols = rows_out
-                            .iter()
-                            .map(Vec::len)
-                            .max()
-                            .unwrap_or(1)
-                            .clamp(1, 12);
-                        for r in &mut rows_out {
-                            r.resize(cols, String::new());
-                        }
-                        let tid = wd.alloc_id();
-                        let mut tbl = DocTable::new(tid, rows_out.len(), cols);
-                        tbl.rows = rows_out;
-                        tbl.ensure_grid_invariants();
-                        wd.blocks.push(DocBlock::Table(tbl));
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    if wd.blocks.is_empty() {
-        let id = wd.alloc_id();
-        wd.blocks.push(DocBlock::Paragraph {
-            id,
-            text: String::new(),
-            runs: Vec::new(),
-            props: ParaProps::default(),
-        });
-    }
-    let flat = wd.flatten_blocks_to_flow();
-    Ok((flat, wd))
-}
-
-// ============================================================================
-// 12b. Multi-Level Hierarchical Lists, Cross-References, Table of Authorities & Envelopes
-// ============================================================================
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ListScheme {
-    #[default]
-    Decimal,
-    Hierarchical, // 1.1., 1.1.1.
-    LowerAlpha,   // a., b., c.
-    LowerRoman,   // i., ii., iii.
-}
-
-impl ListScheme {
-    pub const ALL: [Self; 4] = [
-        Self::Decimal,
-        Self::Hierarchical,
-        Self::LowerAlpha,
-        Self::LowerRoman,
-    ];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Decimal => "1. 2. 3.",
-            Self::Hierarchical => "1.1.1.",
-            Self::LowerAlpha => "a. b. c.",
-            Self::LowerRoman => "i. ii. iii.",
-        }
-    }
-}
-
-pub fn to_lower_roman(mut n: usize) -> String {
-    let table = [
-        (1000, "m"),
-        (900, "cm"),
-        (500, "d"),
-        (400, "cd"),
-        (100, "c"),
-        (90, "xc"),
-        (50, "l"),
-        (40, "xl"),
-        (10, "x"),
-        (9, "ix"),
-        (5, "v"),
-        (4, "iv"),
-        (1, "i"),
-    ];
-    let mut out = String::new();
-    for &(v, sym) in &table {
-        while n >= v {
-            out.push_str(sym);
-            n -= v;
-        }
-    }
-    out
 }
 
 /// Computes the next list prefix when pressing Enter or clicking Numbered List on block `prev_text`.
@@ -3927,26 +1832,6 @@ pub enum DocViewMode {
     Draft,
 }
 
-impl DocViewMode {
-    pub const ALL: [Self; 5] = [
-        Self::PrintLayout,
-        Self::WebLayout,
-        Self::ReadMode,
-        Self::Outline,
-        Self::Draft,
-    ];
-    #[inline]
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::PrintLayout => "Print Layout",
-            Self::WebLayout => "Web Layout",
-            Self::ReadMode => "Read Mode",
-            Self::Outline => "Outline",
-            Self::Draft => "Draft",
-        }
-    }
-}
-
 /// Curated MS Word 2026 Document Theme palettes (`Design > Themes / Colors`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum DocTheme {
@@ -3988,6 +1873,28 @@ impl DocTheme {
             Self::Botanical => ([38, 88, 62], [68, 138, 98]),
             Self::Slate => ([44, 62, 86], [76, 118, 168]),
             Self::Monochrome => ([24, 24, 28], [96, 96, 104]),
+        }
+    }
+
+    /// The colour a built-in style colour takes under this theme. Documents store the Office
+    /// colours, which is how styles are recognised, so themes are applied when drawing and
+    /// exporting. Colours picked by hand are returned unchanged.
+    pub fn tint(self, color: u32) -> u32 {
+        use crate::engine::styles::ParaStyle;
+        if self == Self::Office || color == 0 {
+            return color;
+        }
+        let is = |st: ParaStyle| color == st.signature().color;
+        let (head, accent) = self.colors();
+        if is(ParaStyle::Heading(1)) {
+            crate::engine::richtext::rgb_u32(head)
+        } else if is(ParaStyle::Heading(2)) {
+            crate::engine::richtext::rgb_u32(accent)
+        } else if [3, 4, 5].into_iter().any(|n| is(ParaStyle::Heading(n))) {
+            // Lower headings and the subtitle sit between the heading colour and grey.
+            crate::engine::richtext::rgb_u32(head.map(|c| ((u16::from(c) * 3 + 120 * 2) / 5) as u8))
+        } else {
+            color
         }
     }
 }
@@ -4345,70 +2252,113 @@ impl WordDocumentData {
                 attrs.push(CharStyle::default());
             }
             first = false;
-            match blk {
-                DocBlock::Paragraph { text, runs, .. } => {
-                    let n = char_len(text);
-                    out.push_str(text);
-                    attrs.extend(decode_runs(runs, n));
-                }
-                DocBlock::PageBreak { .. }
-                | DocBlock::SectionBreak {
-                    next_page: true, ..
-                } => {
-                    out.push('\x0C');
-                    attrs.push(CharStyle::default());
-                }
-                DocBlock::SectionBreak {
-                    next_page: false, ..
-                } => {}
-                DocBlock::Table(t) => {
-                    if !t.caption.trim().is_empty() {
-                        let n = char_len(&t.caption);
-                        out.push_str(&t.caption);
-                        attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                    }
-                }
-                DocBlock::Image { caption, .. } => {
-                    if !caption.trim().is_empty() {
-                        let n = char_len(caption);
-                        out.push_str(caption);
-                        attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                    }
-                }
-                DocBlock::Equation { latex, .. } => {
-                    let s = format!("$${latex}$$");
-                    let n = char_len(&s);
-                    out.push_str(&s);
-                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                }
-                DocBlock::Chart(ch) => {
-                    let n = char_len(&ch.title);
-                    out.push_str(&ch.title);
-                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                }
-                DocBlock::SmartArt(sa) => {
-                    let s = format!("{}: {}", sa.title, sa.nodes.join(" → "));
-                    let n = char_len(&s);
-                    out.push_str(&s);
-                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                }
-                DocBlock::WordArt(wa) => {
-                    let n = char_len(&wa.text);
-                    out.push_str(&wa.text);
-                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                }
-                DocBlock::FormControl(fc) => {
-                    let n = char_len(&fc.label);
-                    out.push_str(&fc.label);
-                    attrs.extend(std::iter::repeat_n(CharStyle::default(), n));
-                }
-            }
+            blk.flatten_into(&mut out, &mut attrs);
         }
         (out, attrs)
     }
 
+    /// The block holding character `pos` of the flattened text, and the offset inside it.
+    pub fn block_at_char(&self, pos: usize) -> Option<(usize, usize)> {
+        let (mut text, mut attrs) = (String::new(), Vec::new());
+        let mut start = 0usize;
+        for (bi, blk) in self.blocks.iter().enumerate() {
+            text.clear();
+            attrs.clear();
+            blk.flatten_into(&mut text, &mut attrs);
+            if pos <= start + attrs.len() {
+                return Some((bi, pos.saturating_sub(start)));
+            }
+            start += attrs.len() + 1;
+        }
+        None
+    }
+
+    /// Whether a paragraph is a generated listing (contents, figures, index, authorities).
+    pub fn is_listing(text: &str) -> bool {
+        text.split_once('\n').is_some_and(|(head, _)| {
+            matches!(
+                head,
+                "Table of Contents" | "Table of Figures" | "Index" | "Table of Authorities"
+            )
+        })
+    }
+
+    /// Applies corrections found in the flattened text to the paragraphs they came from, so
+    /// tables, pictures and formatting stay as they are. Each fix is a byte range, the text
+    /// expected there and its replacement. Returns how many were applied.
+    pub fn apply_text_fixes(
+        &mut self,
+        flow_text: &str,
+        fixes: &[(std::ops::Range<usize>, &str, &str)],
+    ) -> usize {
+        let mut order: Vec<_> = fixes.iter().collect();
+        order.sort_by_key(|f| std::cmp::Reverse(f.0.start));
+        let mut applied = 0;
+        for (range, original, replacement) in order {
+            if flow_text.get(range.clone()) != Some(*original) {
+                continue;
+            }
+            let Some((bi, a)) = self.block_at_char(char_len(&flow_text[..range.start])) else {
+                continue;
+            };
+            let Some(DocBlock::Paragraph { text, runs, .. }) = self.blocks.get_mut(bi) else {
+                continue;
+            };
+            let n = char_len(original);
+            if !text.chars().skip(a).take(n).eq(original.chars()) {
+                continue;
+            }
+            let mut attrs = decode_runs(runs, char_len(text));
+            let style = attrs.get(a).copied().unwrap_or_default();
+            crate::engine::richtext::replace_range(text, &mut attrs, a, a + n, replacement, style);
+            *runs = encode_runs(&attrs);
+            applied += 1;
+        }
+        applied
+    }
+
     pub fn flatten_blocks_to_flow(&self) -> String {
         self.flatten_blocks_with_attrs().0
+    }
+
+    /// Inserts a generated listing (contents, figures, index, authorities), or refreshes the one that
+    /// already starts with the same heading line. Returns the listing's block index.
+    pub fn upsert_listing(&mut self, after_idx: usize, body: &str) -> usize {
+        let header = body.lines().next().unwrap_or_default();
+        if let Some(bi) = self.listing_index(header)
+            && let DocBlock::Paragraph { text, runs, .. } = &mut self.blocks[bi]
+        {
+            *text = body.to_owned();
+            runs.clear();
+            return bi;
+        }
+        let id = self.alloc_id();
+        self.insert_block_after(
+            after_idx,
+            DocBlock::Paragraph {
+                id,
+                text: body.to_owned(),
+                runs: Vec::new(),
+                props: ParaProps::default(),
+            },
+        )
+    }
+
+    fn listing_index(&self, header: &str) -> Option<usize> {
+        self.blocks.iter().position(|b| {
+            matches!(b, DocBlock::Paragraph { text, .. }
+                if text.split_once('\n').is_some_and(|(head, _)| head == header))
+        })
+    }
+
+    /// `flow_text` with an existing listing blanked out, so refreshing it does not list itself.
+    pub fn text_without_listing(&self, flow_text: &str, header: &str) -> String {
+        match self.listing_index(header).map(|bi| &self.blocks[bi]) {
+            Some(DocBlock::Paragraph { text, .. }) => {
+                flow_text.replacen(text.as_str(), &"\n".repeat(text.matches('\n').count()), 1)
+            }
+            _ => flow_text.to_owned(),
+        }
     }
 
     pub fn insert_block_after(&mut self, after_idx: usize, block: DocBlock) -> usize {
@@ -4487,7 +2437,6 @@ pub struct WordCraftState {
     pub draft_comment: String,
     pub compare_text: String,
     pub mail_table: MailMergeTable,
-    pub mail_table_sig: u64,
     pub mail_preview: bool,
     pub mail_record: usize,
     pub hf_editor_open: bool,
@@ -4540,7 +2489,6 @@ impl Default for WordCraftState {
             draft_comment: String::new(),
             compare_text: String::new(),
             mail_table: MailMergeTable::sample(),
-            mail_table_sig: 0,
             mail_preview: false,
             mail_record: 0,
             hf_editor_open: false,
@@ -4579,6 +2527,92 @@ impl WordCraftState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn para(id: u32, text: &str) -> DocBlock {
+        DocBlock::Paragraph {
+            id,
+            text: text.into(),
+            runs: Vec::new(),
+            props: ParaProps::default(),
+        }
+    }
+
+    #[test]
+    fn themes_recolour_styles_but_not_hand_picked_colours() {
+        use crate::engine::richtext::rgb_u32;
+        use crate::engine::styles::ParaStyle;
+        let h1 = ParaStyle::Heading(1).signature().color;
+        let custom = rgb_u32([1, 200, 3]);
+        for theme in DocTheme::ALL {
+            assert_eq!(theme.tint(custom), custom);
+            assert_eq!(theme.tint(0), 0);
+            if theme == DocTheme::Office {
+                assert_eq!(theme.tint(h1), h1);
+            } else {
+                assert_eq!(theme.tint(h1), rgb_u32(theme.colors().0));
+            }
+        }
+    }
+
+    #[test]
+    fn text_fixes_keep_tables_and_formatting() {
+        let bold = CharStyle {
+            flags: BOLD,
+            ..Default::default()
+        };
+        let mut wd = WordDocumentData::default();
+        wd.blocks.push(DocBlock::Table(DocTable::new(1, 2, 2)));
+        wd.blocks.push(para(2, "caf\u{e9} teh END"));
+        if let DocBlock::Paragraph { runs, props, .. } = &mut wd.blocks[1] {
+            let mut a = vec![CharStyle::default(); 12];
+            a[9..].fill(bold);
+            *runs = encode_runs(&a);
+            props.shade = 0x00FF_0000;
+        }
+        let flow = wd.flatten_blocks_to_flow();
+        let at = flow.find("teh").unwrap();
+        let fix = (at..at + 3, "teh", "the big");
+        assert_eq!(wd.apply_text_fixes(&flow, std::slice::from_ref(&fix)), 1);
+        assert!(matches!(wd.blocks[0], DocBlock::Table(_)));
+        let DocBlock::Paragraph {
+            text, runs, props, ..
+        } = &wd.blocks[1]
+        else {
+            panic!("paragraph was lost");
+        };
+        assert_eq!(text, "caf\u{e9} the big END");
+        assert_eq!(props.shade, 0x00FF_0000);
+        let a = decode_runs(runs, char_len(text));
+        assert!(!a[12].has(BOLD) && a[13].has(BOLD) && a[15].has(BOLD));
+        // A stale fix no longer matches the text and is ignored.
+        let flow = wd.flatten_blocks_to_flow();
+        assert_eq!(wd.apply_text_fixes(&flow, &[fix]), 0);
+    }
+
+    #[test]
+    fn styled_headings_count_as_headings() {
+        let text = format!("Intro{}", "\nBody text here.".repeat(14));
+        let mut attrs = vec![CharStyle::default(); char_len(&text)];
+        let missing = |a: &[CharStyle]| {
+            check_accessibility_with_runs(&text, a, [255; 3], "T")
+                .iter()
+                .any(|i| i.rule == "No Headings Found")
+        };
+        assert!(missing(&attrs));
+        attrs[..5].fill(crate::engine::styles::ParaStyle::Heading(1).signature());
+        assert!(!missing(&attrs));
+    }
+
+    #[test]
+    fn listings_refresh_in_place() {
+        let mut wd = WordDocumentData::default();
+        wd.blocks.push(para(1, "Body"));
+        let first = wd.upsert_listing(0, "Index\nalpha  1");
+        let again = wd.upsert_listing(0, "Index\nbeta  2");
+        assert_eq!((first, again, wd.blocks.len()), (1, 1, 2));
+        assert!(WordDocumentData::is_listing("Index\nbeta  2"));
+        assert!(!WordDocumentData::is_listing("Index"));
+    }
 
     #[test]
     fn unified_blocks_preserve_rich_runs_and_auto_paginate_with_footnotes() {
@@ -4685,8 +2719,5 @@ mod tests {
         if let DocBlock::Paragraph { text, .. } = &blks[0] {
             assert_eq!(text, "Hello  world");
         }
-
-        let fill = compute_tab_fill_px(40.0, 30.0, None, 200.0, 2, TabLeader::Dots, 5.0);
-        assert!(fill.contains('.') && fill.len() >= 10);
     }
 }

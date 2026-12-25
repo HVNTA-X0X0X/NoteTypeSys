@@ -1,28 +1,34 @@
-# NoteTypeSys Localization Architecture & Style Guide
+# Translations
 
-NoteTypeSys supports **57 BCP-47 regional locales across 50 languages** with automatic OS system language detection, CLDR cardinal plural rules, regional number/date formatting, RTL layout mirroring, and `.notesysnote` language metadata.
+The interface knows 57 regional versions of 50 languages. It takes the language of Windows, or the one chosen under **Settings › App language**.
 
-## 1. Brand Tone & Register Guide
-- **Tone:** Calm, modern, direct, and purposeful.
-- **Formality:**
-  - German (`de-DE`, `de-CH`), French (`fr-FR`, `fr-CA`), Spanish (`es-ES`, `es-MX`, `es-419`): neutral infinitives for actions (`Speichern`, `Enregistrer`, `Guardar`) and clear helper copy.
-  - Swiss German (`de-CH`): **strictly zero `ß`** (`ss` everywhere; unit-tested in `src/i18n/mod.rs`), Swiss apostrophe thousands separator (`1'000.50`), `DD.MM.YYYY`.
-  - Japanese (`ja`) & Korean (`ko`): polite desktop UI conventions.
-  - Chinese: distinct Mainland Simplified (`zh-CN`), Taiwan Traditional (`zh-TW`), and Hong Kong Traditional (`zh-HK`) terminology.
-  - English: `en-US` (`Favorites`, `Trash`, `MM/DD/YYYY`) vs `en-GB` (`Favourites`, `Bin`, `DD/MM/YYYY`).
+**What is translated:** the texts in `src/i18n/catalog.rs`, which are the main names and commands. Many longer texts, among them most settings and help, are still only in English. Corrections by people who speak a language are very welcome.
 
-## 2. Locked Glossary (Termbase)
-- **NoteTypeSys / Notesy / `.notesysnote` / `.notes`:** Never translate product or file-extension names.
-- **Library / Documents / Knowledge / Study Decks / Focus Flight / Settings:** Keep top-level workspace names concise and consistent across sidebar, Command Palette, and Settings.
-- **No string concatenation:** Define full-sentence templates with named placeholders (`{count}`, `{title}`) in `src/i18n/catalog.rs`.
+Dates, numbers and plurals follow the region everywhere.
 
-## 3. RTL & Tall-Script Layout Rules
-- RTL locales (`ar`, `he`, `ur`, `fa`) automatically mirror the Library sidebar to the right edge and flip directional navigation chevrons while keeping numbers and media playback controls LTR.
-- Non-Latin locales load native Windows 11 / Linux fallback fonts on demand.
+## Changing or adding a text
 
-## 4. Testing Any Locale Instantly (LQA)
+1. Add it to `src/i18n/catalog.rs` for every language. A test fails if one is missing.
+2. Use it with `t(Key::…)`.
+3. Write whole sentences with named places such as `{count}`. Do not join pieces: word order differs.
+
+## Style
+
+- Calm and direct, as in the English text.
+- German, French and Spanish use the infinitive on buttons: Speichern, Enregistrer, Guardar.
+- Swiss German has no ß, and writes 1'000.50.
+- British and American English differ: Favourites and Favorites, Bin and Trash.
+- Chinese for the mainland, Taiwan and Hong Kong are three texts, not one converted.
+- Never translate NoteTypeSys, NoteBro or file endings.
+
+## Right to left
+
+In Arabic, Hebrew, Persian and Urdu the sidebar stands at the right and arrows turn around. Numbers and player controls do not.
+
+## Trying a language
+
 ```powershell
 $env:NOTESYS_LANG = "de-CH"; cargo run --release
-$env:NOTESYS_LANG = "ar";    cargo run --release
-$env:NOTESYS_LANG = "ja";    cargo run --release
 ```
+
+Look for cut-off words, above all in German, and for lines too close together in Thai or Hindi.

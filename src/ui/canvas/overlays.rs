@@ -7,68 +7,39 @@ pub(super) fn show_floating_undo_redo_pill(
     app: &mut NoteSysApp,
     canvas_rect: Rect,
 ) {
-    let can_undo = app.active_doc().map(|d| d.undo.can_undo()).unwrap_or(false);
-    let can_redo = app.active_doc().map(|d| d.undo.can_redo()).unwrap_or(false);
-
     let (pivot, pos) = if app.tools.undo_redo_right {
         (
             egui::Align2::RIGHT_TOP,
-            Pos2::new(canvas_rect.right() - 12.0, canvas_rect.top() + 8.0),
+            Pos2::new(
+                canvas_rect.right() - 8.0,
+                canvas_rect.top() + crate::ui::floating::below_bars(),
+            ),
         )
     } else {
         (
             egui::Align2::LEFT_TOP,
-            Pos2::new(canvas_rect.left() + 12.0, canvas_rect.top() + 8.0),
+            Pos2::new(
+                canvas_rect.left() + 8.0,
+                canvas_rect.top() + crate::ui::floating::below_bars(),
+            ),
         )
     };
 
-    egui::Area::new(egui::Id::new("floating_undo_redo"))
-        .pivot(pivot)
-        .fixed_pos(pos)
-        .order(egui::Order::Foreground)
-        .show(ctx, |ui| {
-            crate::ui::surfaces::frame(
-                ui,
-                12,
-                crate::ui::surfaces::Elevation::Pill,
-                Margin::same(4),
-                |ui| {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
-                        if ui
-                            .add_enabled_ui(can_undo, |ui| {
-                                dark_icon_button(
-                                    ui,
-                                    IconKind::Undo,
-                                    false,
-                                    "Undo (Ctrl+Z)",
-                                    crate::ui::grid::COMPACT,
-                                )
-                            })
-                            .inner
-                            .clicked()
-                        {
-                            perform_undo(app);
-                        }
-                        if ui
-                            .add_enabled_ui(can_redo, |ui| {
-                                dark_icon_button(
-                                    ui,
-                                    IconKind::Redo,
-                                    false,
-                                    "Redo (Ctrl+Y)",
-                                    crate::ui::grid::COMPACT,
-                                )
-                            })
-                            .inner
-                            .clicked()
-                        {
-                            perform_redo(app);
-                        }
-                    });
-                },
-            );
-        });
+    if !crate::ui::toolbar_view::undo_on_top(ctx) {
+        egui::Area::new(egui::Id::unique("floating_undo_redo"))
+            .pivot(pivot)
+            .fixed_pos(pos)
+            .order(egui::Order::Middle)
+            .show(ctx, |ui| {
+                let (bar, pad) = (
+                    crate::ui::surfaces::Elevation::Pill,
+                    crate::ui::floating::PAD,
+                );
+                crate::ui::surfaces::frame(ui, 12, bar, Margin::same(pad), |ui| {
+                    crate::ui::toolbar_view::undo_buttons(ui, app);
+                });
+            });
+    }
 
     // Live Audio Recording HUD pill (GoodNotes Editor/IMG_0202.PNG)
     if app.audio.is_recording() {
@@ -78,24 +49,30 @@ pub(super) fn show_floating_undo_redo_pill(
         let rec_pos = if app.tools.undo_redo_right {
             (
                 egui::Align2::LEFT_TOP,
-                Pos2::new(canvas_rect.left() + 12.0, canvas_rect.top() + 8.0),
+                Pos2::new(
+                    canvas_rect.left() + 8.0,
+                    canvas_rect.top() + crate::ui::floating::below_bars(),
+                ),
             )
         } else {
             (
                 egui::Align2::RIGHT_TOP,
-                Pos2::new(canvas_rect.right() - 12.0, canvas_rect.top() + 8.0),
+                Pos2::new(
+                    canvas_rect.right() - 8.0,
+                    canvas_rect.top() + crate::ui::floating::below_bars(),
+                ),
             )
         };
-        egui::Area::new(egui::Id::new("floating_audio_rec_hud"))
+        egui::Area::new(egui::Id::unique("floating_audio_rec_hud"))
             .pivot(rec_pos.0)
             .fixed_pos(rec_pos.1)
-            .order(egui::Order::Foreground)
+            .order(egui::Order::Middle)
             .show(ctx, |ui| {
                 crate::ui::surfaces::frame(
                     ui,
                     12,
                     crate::ui::surfaces::Elevation::Pill,
-                    Margin::symmetric(8, 4),
+                    Margin::same(crate::ui::floating::PAD),
                     |ui| {
                         ui.horizontal(|ui| {
                             let (dot, _) =
@@ -111,7 +88,7 @@ pub(super) fn show_floating_undo_redo_pill(
                                 IconKind::Stop,
                                 false,
                                 "Stop Recording",
-                                crate::ui::grid::COMPACT,
+                                crate::ui::floating::BUTTON,
                             )
                             .clicked()
                             {
@@ -125,7 +102,7 @@ pub(super) fn show_floating_undo_redo_pill(
     }
 
     if app.translate_ui.pick_mode {
-        egui::Area::new(egui::Id::new("translate_pick_banner"))
+        egui::Area::new(egui::Id::unique("translate_pick_banner"))
             .pivot(egui::Align2::CENTER_TOP)
             .fixed_pos(Pos2::new(canvas_rect.center().x, canvas_rect.top() + 10.0))
             .order(egui::Order::Foreground)
@@ -182,22 +159,25 @@ pub(super) fn show_floating_page_and_zoom_pills(
 
     // Bottom-Left Page Counter + Manual OCR Status Pill (pivoted at LEFT_BOTTOM so it never clips)
     if app.tools.show_page_number || app.ocr_ui.coordinator.is_busy() {
-        egui::Area::new(egui::Id::new("floating_page_counter"))
+        egui::Area::new(egui::Id::unique("floating_page_counter"))
             .pivot(egui::Align2::LEFT_BOTTOM)
             .fixed_pos(Pos2::new(
-                canvas_rect.left() + 12.0,
+                canvas_rect.left() + 8.0,
                 canvas_rect.bottom() - 8.0,
             ))
-            .order(egui::Order::Foreground)
+            .order(egui::Order::Middle)
             .show(ctx, |ui| {
                 crate::ui::surfaces::frame(
                     ui,
                     12,
                     crate::ui::surfaces::Elevation::Pill,
-                    Margin::symmetric(8, 4),
+                    Margin::same(crate::ui::floating::PAD),
                     |ui| {
                         ui.horizontal(|ui| {
+                            ui.set_height(crate::ui::floating::BUTTON);
                             ui.spacing_mut().item_spacing.x = 6.0;
+                            let words = if is_horiz { 0.0 } else { 12.0 };
+                            ui.add_space(words);
                             if app.tools.show_page_number {
                                 if is_horiz
                                     && dark_icon_button(
@@ -205,25 +185,44 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                         IconKind::ChevronLeft,
                                         false,
                                         "Previous page",
-                                        crate::ui::grid::COMPACT,
+                                        crate::ui::floating::BUTTON,
                                     )
                                     .clicked()
                                     && let Some(d) = app.active_doc_mut()
                                 {
                                     d.active_page = d.active_page.saturating_sub(1);
                                 }
-                                if ui
-                                    .add(
-                                        egui::Button::new(
-                                            RichText::new(format!("{cur} of {total}"))
-                                                .size(12.0)
-                                                .color(text_primary()),
-                                        )
-                                        .frame(false),
+                                let mut page_lbl = crate::ui::kit_widgets::StackStr::<24>::new();
+                                let _ = core::fmt::Write::write_fmt(
+                                    &mut page_lbl,
+                                    format_args!("{cur} of {total}"),
+                                );
+                                let page_btn = ui.add(
+                                    egui::Button::new(
+                                        RichText::new(page_lbl.as_str())
+                                            .size(12.0)
+                                            .family(semibold_family())
+                                            .color(text_primary()),
                                     )
-                                    .on_hover_text("Go to Page (Ctrl+G)")
-                                    .clicked()
-                                {
+                                    .corner_radius(CornerRadius::same(8))
+                                    .frame(false),
+                                );
+                                if page_btn.hovered() {
+                                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                    ui.painter().rect_filled(
+                                        page_btn.rect.expand2(Vec2::new(8.0, 6.0)),
+                                        CornerRadius::same(16),
+                                        fill_soft(),
+                                    );
+                                }
+                                page_btn.widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::Role::Button,
+                                        true,
+                                        format!("Page {cur} of {total}, open Go to Page"),
+                                    )
+                                });
+                                if page_btn.on_hover_text("Go to Page (Ctrl+G)").clicked() {
                                     app.drawer_tools.goto_dialog_open =
                                         !app.drawer_tools.goto_dialog_open;
                                 }
@@ -233,7 +232,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                         IconKind::ChevronRight,
                                         false,
                                         "Next page",
-                                        crate::ui::grid::COMPACT,
+                                        crate::ui::floating::BUTTON,
                                     )
                                     .clicked()
                                     && let Some(d) = app.active_doc_mut()
@@ -254,16 +253,14 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                 };
                                 let c = spin_r.center();
                                 let rad = 4.5_f32;
-                                let pts: Vec<Pos2> = (0..=10)
-                                    .map(|k| {
-                                        let a = t + (k as f32 / 10.0) * std::f32::consts::PI * 1.35;
-                                        Pos2::new(c.x + a.cos() * rad, c.y + a.sin() * rad)
-                                    })
-                                    .collect();
-                                ui.painter().add(egui::Shape::line(
-                                    pts,
-                                    egui::Stroke::new(1.4_f32, text_muted()),
-                                ));
+                                let mut prev = Pos2::new(c.x + t.cos() * rad, c.y + t.sin() * rad);
+                                let stroke = egui::Stroke::new(1.5_f32, accent_color());
+                                for k in 1..=10 {
+                                    let a = t + (k as f32 / 10.0) * std::f32::consts::PI * 1.35;
+                                    let next = Pos2::new(c.x + a.cos() * rad, c.y + a.sin() * rad);
+                                    ui.painter().line_segment([prev, next], stroke);
+                                    prev = next;
+                                }
                                 ui.label(
                                     RichText::new("Indexing PDF\u{2026}")
                                         .size(11.0)
@@ -275,6 +272,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     );
                                 }
                             }
+                            ui.add_space(words - 6.0 * f32::from(words > 0.0));
                         });
                     },
                 );
@@ -284,28 +282,30 @@ pub(super) fn show_floating_page_and_zoom_pills(
     // Bottom smaller tool dock removed so the bottom canvas stays clean.
 
     // Bottom-Right Zoom % Pill (25% - 800%), pivoted at RIGHT_BOTTOM so it never clips
-    egui::Area::new(egui::Id::new("floating_zoom_pill"))
+    egui::Area::new(egui::Id::unique("floating_zoom_pill"))
         .pivot(egui::Align2::RIGHT_BOTTOM)
         .fixed_pos(Pos2::new(
-            canvas_rect.right() - 12.0,
+            canvas_rect.right() - 8.0,
             canvas_rect.bottom() - 8.0,
         ))
-        .order(egui::Order::Foreground)
+        // Below Foreground so side panels and menus cover it.
+        .order(egui::Order::Middle)
         .show(ctx, |ui| {
             crate::ui::surfaces::frame(
                 ui,
                 12,
                 crate::ui::surfaces::Elevation::Pill,
-                Margin::symmetric(8, 4),
+                Margin::same(crate::ui::floating::PAD),
                 |ui| {
                     ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 2.0;
+                        ui.set_height(crate::ui::floating::BUTTON);
+                        ui.spacing_mut().item_spacing.x = 4.0;
                         if dark_icon_button(
                             ui,
                             IconKind::Minus,
                             false,
                             "Zoom out",
-                            crate::ui::grid::COMPACT,
+                            crate::ui::floating::BUTTON,
                         )
                         .clicked()
                             && let Some(d) = app.active_doc_mut()
@@ -321,13 +321,35 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     .width(84.0),
                             );
                         }
-                        if ui
-                            .add(
-                                egui::Button::new(RichText::new(format!("{zoom_pct}%")).size(11.5))
-                                    .frame(false),
+                        let mut z_lbl = crate::ui::kit_widgets::StackStr::<12>::new();
+                        let _ =
+                            core::fmt::Write::write_fmt(&mut z_lbl, format_args!("{zoom_pct}%"));
+                        let z_btn = ui.add(
+                            egui::Button::new(
+                                RichText::new(z_lbl.as_str())
+                                    .size(11.5)
+                                    .family(semibold_family())
+                                    .color(text_primary()),
                             )
-                            .on_hover_text("Reset zoom to 100%")
-                            .clicked()
+                            .corner_radius(CornerRadius::same(8))
+                            .frame(false),
+                        );
+                        if z_btn.hovered() {
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                            ui.painter().rect_filled(
+                                z_btn.rect.expand2(Vec2::new(4.0, 4.0)),
+                                CornerRadius::same(16),
+                                fill_soft(),
+                            );
+                        }
+                        z_btn.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::Role::Button,
+                                true,
+                                format!("Zoom {zoom_pct} percent, reset to 100 percent"),
+                            )
+                        });
+                        if z_btn.on_hover_text("Reset zoom to 100%").clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
                             d.zoom = 1.0;
@@ -338,7 +360,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                             IconKind::Plus,
                             false,
                             "Zoom in",
-                            crate::ui::grid::COMPACT,
+                            crate::ui::floating::BUTTON,
                         )
                         .clicked()
                             && let Some(d) = app.active_doc_mut()
@@ -356,7 +378,7 @@ pub(super) fn show_presentation_exit_pill(
     app: &mut NoteSysApp,
     canvas_rect: Rect,
 ) {
-    egui::Area::new(egui::Id::new("presentation_exit_pill"))
+    egui::Area::new(egui::Id::unique("presentation_exit_pill"))
         .fixed_pos(Pos2::new(
             canvas_rect.right() - 210.0,
             canvas_rect.bottom() - 44.0,
@@ -388,6 +410,8 @@ pub(super) fn show_presentation_exit_pill(
                             .clicked()
                         {
                             app.split_ui.presentation_mode = false;
+                            ui.ctx()
+                                .send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
                         }
                     });
                 },
@@ -411,7 +435,7 @@ pub(super) fn show_scrub_card(
     idx: usize,
     total: usize,
 ) {
-    egui::Area::new(egui::Id::new("page_scrub_card"))
+    egui::Area::new(egui::Id::unique("page_scrub_card"))
         .pivot(egui::Align2::RIGHT_CENTER)
         .fixed_pos(anchor)
         .order(egui::Order::Tooltip)
@@ -500,9 +524,9 @@ pub(super) fn show_page_scrubber(ctx: &egui::Context, app: &mut NoteSysApp, canv
     let mut new_pan: Option<f32> = None;
     let mut peek: Option<(usize, Pos2)> = None;
     let dark = crate::ui::theme::is_dark();
-    egui::Area::new(egui::Id::new("page_scrubber"))
+    egui::Area::new(egui::Id::unique("page_scrubber"))
         .fixed_pos(track.min)
-        .order(egui::Order::Foreground)
+        .order(egui::Order::Middle)
         .show(ctx, |ui| {
             let (rect, resp) = ui.allocate_exact_size(track.size(), Sense::click_and_drag());
             let engaged = resp.hovered() || resp.dragged();
@@ -519,14 +543,14 @@ pub(super) fn show_page_scrubber(ctx: &egui::Context, app: &mut NoteSysApp, canv
                 Pos2::new(rect.right() - 10.0, rect.center().y),
                 Vec2::new(4.0 + 2.0 * t, rect.height()),
             );
-            p.rect_filled(rail, 3, ink.gamma_multiply((20.0 + 30.0 * t) / 255.0));
+            p.rect_filled(rail, 3, ink.gamma_multiply(30.0 * t / 255.0));
             let travel = (rect.height() - thumb_h).max(1.0);
             let thumb_center = rect.top() + thumb_h * 0.5 + frac_now * travel;
             let thumb = Rect::from_center_size(
                 Pos2::new(rect.right() - 10.0, thumb_center),
-                Vec2::new(8.0 + 4.0 * t, thumb_h),
+                Vec2::new(6.0 + 4.0 * t, thumb_h),
             );
-            p.rect_filled(thumb, 6, accent_color().gamma_multiply(0.7 + 0.3 * t));
+            p.rect_filled(thumb, 6, ink.gamma_multiply(0.35 + 0.2 * t));
             if let Some(ptr) = resp.interact_pointer_pos().or(resp.hover_pos()) {
                 let f = ((ptr.y - rect.top() - thumb_h * 0.5) / travel).clamp(0.0, 1.0);
                 if resp.dragged() || resp.clicked() || resp.is_pointer_button_down_on() {
@@ -542,7 +566,7 @@ pub(super) fn show_page_scrubber(ctx: &egui::Context, app: &mut NoteSysApp, canv
         && let Some(d) = app.active_doc_mut()
     {
         d.pan_y = y;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
     if let Some((i, anchor)) = peek
         && let Some(doc) = app.open_docs.get(app.active_tab)
@@ -567,7 +591,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
         if let Some(doc) = app.active_doc_mut() {
             doc.refresh_search();
         }
-        egui::Area::new(egui::Id::new("floating_doc_search_bar"))
+        egui::Area::new(egui::Id::unique("floating_doc_search_bar"))
             .pivot(egui::Align2::RIGHT_TOP)
             .fixed_pos(Pos2::new(
                 canvas_rect.right() - 16.0,
@@ -587,7 +611,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 6.0;
                             let r = ui.add(
-                                egui::TextEdit::singleline(&mut doc.doc_search_query)
+                                crate::ui::theme::line_edit(&mut doc.doc_search_query)
                                     .hint_text("Search document\u{2026}")
                                     .desired_width(170.0),
                             );
@@ -650,7 +674,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
             .unwrap_or(1);
         let mut close_goto = false;
         let mut go_page: Option<usize> = None;
-        egui::Area::new(egui::Id::new("floating_goto_dialog"))
+        egui::Area::new(egui::Id::unique("floating_goto_dialog"))
             .pivot(egui::Align2::CENTER_TOP)
             .fixed_pos(Pos2::new(canvas_rect.center().x, canvas_rect.top() + 56.0))
             .order(egui::Order::Foreground)
@@ -668,7 +692,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                                     .color(text_primary()),
                             );
                             let ed = ui.add(
-                                egui::TextEdit::singleline(&mut app.drawer_tools.goto_page_text)
+                                crate::ui::theme::line_edit(&mut app.drawer_tools.goto_page_text)
                                     .desired_width(64.0),
                             );
                             ed.request_focus();
@@ -707,9 +731,10 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
     // 3. Offline Dictionary Lookup Popover (Ctrl+Shift+D or menu)
     if app.drawer_tools.dict_lookup_open {
         let mut close_dict = false;
-        egui::Area::new(egui::Id::new("floating_dictionary_popover"))
+        egui::Area::new(egui::Id::unique("floating_dictionary_popover"))
             .pivot(egui::Align2::LEFT_BOTTOM)
             .fixed_pos(Pos2::new(canvas_rect.left() + 14.0, canvas_rect.bottom() - 48.0))
+            .constrain_to(ctx.content_rect().shrink(8.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 crate::ui::surfaces::frame(ui, 16, crate::ui::surfaces::Elevation::Popover, Margin::same(12), |ui| {
@@ -725,7 +750,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                         });
                     });
                     ui.add_space(6.0);
-                    ui.add(egui::TextEdit::singleline(&mut app.drawer_tools.dict_lookup_query).hint_text("Type a word (e.g. calibrated)\u{2026}").desired_width(276.0));
+                    ui.add(crate::ui::theme::line_edit(&mut app.drawer_tools.dict_lookup_query).hint_text("Type a word (e.g. calibrated)\u{2026}").desired_width(276.0));
                     ui.add_space(8.0);
                     let q = app.drawer_tools.dict_lookup_query.trim().to_owned();
                     if let Some(entry) = crate::engine::dictionary::lookup(&q) {
@@ -839,7 +864,7 @@ pub(super) fn show_pen_reticle(ctx: &egui::Context, app: &NoteSysApp, canvas_rec
     let ppm = BASE_PX_PER_MM * doc.zoom;
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("pen_reticle"),
+        egui::Id::unique("pen_reticle"),
     ));
     let ink = EguiStroke::new(1.5_f32, accent_color());
     let live_p = if app.pen_input.session.in_range {
@@ -847,7 +872,8 @@ pub(super) fn show_pen_reticle(ctx: &egui::Context, app: &NoteSysApp, canvas_rec
     } else {
         0.55
     };
-    let pulse = crate::ui::motion::pressure_pulse(ctx, egui::Id::new("pen_reticle_pulse"), live_p);
+    let pulse =
+        crate::ui::motion::pressure_pulse(ctx, egui::Id::unique("pen_reticle_pulse"), live_p);
     match kind {
         "pen" => {
             let color = app.tools.active_pen_color().to_egui();

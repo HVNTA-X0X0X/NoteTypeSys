@@ -353,7 +353,7 @@ fn build_regex(needle: &str, o: FindOpts) -> Result<regex::Regex, String> {
                     .to_owned()
             });
         if list.len() >= 16 {
-            let _ = list.remove(0);
+            let _ = list.swap_remove(0);
         }
         list.push((key, res.clone()));
         res
@@ -384,26 +384,118 @@ impl<'a> CharOffsetCursor<'a> {
 /// Char-range matches of `needle`, plain, whole-word or regex. An invalid pattern is an error
 /// (shown beside the find box); an empty needle matches nothing; empty regex matches are skipped.
 /// Precompiled search matcher reused across thousands of spans with zero per-span allocations.
+/// Expand Latin typographic ligatures (U+FB00..=U+FB06) and strip invisible soft hyphens (U+00AD)
+/// so searching `"office"` finds `"o\u{FB03}ce"` and `"example"` finds `"ex\u{00AD}ample"`.
+#[inline]
+pub fn expand_ligature(c: char) -> Option<&'static str> {
+    match c {
+        '\u{FB00}' => Some("ff"),
+        '\u{FB01}' => Some("fi"),
+        '\u{FB02}' => Some("fl"),
+        '\u{FB03}' => Some("ffi"),
+        '\u{FB04}' => Some("ffl"),
+        '\u{FB05}' | '\u{FB06}' => Some("st"),
+        _ => None,
+    }
+}
+
+#[inline]
+fn needs_search_normalization(text: &str) -> bool {
+    !text.is_ascii()
+        && text
+            .chars()
+            .any(|c| c == '\u{00AD}' || ('\u{FB00}'..='\u{FB06}').contains(&c))
+}
+
+fn normalize_query_for_search(needle: &str) -> std::borrow::Cow<'_, str> {
+    if !needs_search_normalization(needle) {
+        return std::borrow::Cow::Borrowed(needle);
+    }
+    let mut out = String::with_capacity(needle.len() + 8);
+    for c in needle.chars() {
+        if c == '\u{00AD}' {
+            continue;
+        }
+        if let Some(exp) = expand_ligature(c) {
+            out.push_str(exp);
+        } else {
+            out.push(c);
+        }
+    }
+    std::borrow::Cow::Owned(out)
+}
+
 pub struct CompiledQuery {
     re: regex::Regex,
     min_bytes: usize,
+    is_regex: bool,
 }
 
 impl CompiledQuery {
     pub fn compile(needle: &str, o: FindOpts) -> Result<Self, String> {
-        let re = build_regex(needle, o)?;
-        let min_bytes = if !o.regex && needle.is_ascii() {
-            needle.len()
+        let norm = if o.regex {
+            std::borrow::Cow::Borrowed(needle)
+        } else {
+            normalize_query_for_search(needle)
+        };
+        let re = build_regex(&norm, o)?;
+        let min_bytes = if !o.regex && norm.is_ascii() {
+            norm.len()
         } else {
             1
         };
-        Ok(Self { re, min_bytes })
+        Ok(Self {
+            re,
+            min_bytes,
+            is_regex: o.regex,
+        })
     }
 
     /// Populate `out` (cleared first) with `(char_start, char_end)` matches in `text`.
-    /// Relies directly on `regex::Regex`'s internal SIMD prefilter (single pass, no double scan).
+    /// Uses a zero-allocation SIMD fast path for normal text, and automatically maps matches back
+    /// through ligature expansion (U+FB00..=U+FB06) and soft hyphens (U+00AD) when present.
     pub fn find_into(&self, text: &str, out: &mut Vec<(usize, usize)>) {
         out.clear();
+        if text.is_empty() {
+            return;
+        }
+        if !self.is_regex && needs_search_normalization(text) {
+            let mut folded = String::with_capacity(text.len() + 16);
+            // Maps each byte offset in `folded` back to its owning original char index in `text`.
+            let mut byte_to_char: Vec<usize> = Vec::with_capacity(text.len() + 16);
+            let mut orig_total_chars = 0usize;
+            for (ci, c) in text.chars().enumerate() {
+                orig_total_chars = ci + 1;
+                if c == '\u{00AD}' {
+                    continue;
+                }
+                if let Some(exp) = expand_ligature(c) {
+                    folded.push_str(exp);
+                    for _ in 0..exp.len() {
+                        byte_to_char.push(ci);
+                    }
+                } else {
+                    let mut buf = [0u8; 4];
+                    let enc = c.encode_utf8(&mut buf);
+                    folded.push_str(enc);
+                    for _ in 0..enc.len() {
+                        byte_to_char.push(ci);
+                    }
+                }
+            }
+            if folded.len() < self.min_bytes {
+                return;
+            }
+            for m in self.re.find_iter(&folded) {
+                if m.start() < m.end()
+                    && let (Some(&s), Some(&e_last)) =
+                        (byte_to_char.get(m.start()), byte_to_char.get(m.end() - 1))
+                {
+                    out.push((s, (e_last + 1).min(orig_total_chars)));
+                }
+            }
+            return;
+        }
         if text.len() < self.min_bytes {
             return;
         }
@@ -445,7 +537,9 @@ pub fn replace_matches(
     {
         let mut cur = CharOffsetCursor::new(text.as_str());
         for caps in re.captures_iter(text.as_str()) {
-            let m = caps.get(0).unwrap();
+            let Some(m) = caps.get(0) else {
+                continue;
+            };
             if m.start() == m.end() {
                 continue;
             }
@@ -543,71 +637,87 @@ pub fn font_name(id: u8) -> &'static str {
     }
 }
 
-pub fn to_html(title: &str, text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
-    let esc = |s: &str| {
-        s.replace('&', "&amp;")
-            .replace('<', "&lt;")
-            .replace('>', "&gt;")
+pub fn to_html(
+    title: &str,
+    text: &str,
+    attrs: &[CharStyle],
+    meta: &FlowMeta,
+    hyphenate: bool,
+) -> String {
+    use std::fmt::Write as _;
+    let write_esc = |out: &mut String, s: &str, convert_ws: bool| {
+        for c in s.chars() {
+            match c {
+                '&' => out.push_str("&amp;"),
+                '<' => out.push_str("&lt;"),
+                '>' => out.push_str("&gt;"),
+                '\n' if convert_ws => out.push_str("</p><p>"),
+                '\t' if convert_ws => out.push_str("&emsp;"),
+                _ => out.push(c),
+            }
+        }
     };
     let align = ["left", "center", "right", "justify"][meta.align.min(3) as usize];
-    let mut h = format!(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{}</title></head><body style=\"font-family:'{}';font-size:{}pt;line-height:{};text-align:{};max-width:780px;margin:40px auto\">",
-        esc(title),
+    let mut h = String::with_capacity(text.len().saturating_mul(2) + 256);
+    h.push_str("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>");
+    write_esc(&mut h, title, false);
+    let _ = write!(
+        h,
+        "</title></head><body style=\"font-family:'{}';font-size:{}pt;line-height:{};text-align:{};max-width:780px;margin:40px auto{}\"><p>",
         font_name(meta.default_font),
         meta.default_size_pt,
         meta.line_spacing,
-        align
+        align,
+        if hyphenate { ";hyphens:auto" } else { "" }
     );
-    h.push_str("<p>");
+    let mut css = String::with_capacity(96);
     for (s, st) in runs_of(text, attrs) {
-        let mut css = String::new();
+        css.clear();
         if st.size_pt != 0 {
-            css += &format!("font-size:{}pt;", st.size_pt);
+            let _ = write!(css, "font-size:{}pt;", st.size_pt);
         }
         if st.font != 0 {
-            css += &format!("font-family:'{}';", font_name(st.font));
+            let _ = write!(css, "font-family:'{}';", font_name(st.font));
         }
         if st.color != 0 {
             let c = u32_rgb(st.color);
-            css += &format!("color:#{:02x}{:02x}{:02x};", c[0], c[1], c[2]);
+            let _ = write!(css, "color:#{:02x}{:02x}{:02x};", c[0], c[1], c[2]);
         }
         if st.bg != 0 {
             let c = u32_rgb(st.bg);
-            css += &format!("background:#{:02x}{:02x}{:02x};", c[0], c[1], c[2]);
-        }
-        let mut deco = Vec::new();
-        if st.has(UNDERLINE) {
-            deco.push("underline");
-        }
-        if st.has(STRIKE) {
-            deco.push("line-through");
+            let _ = write!(css, "background:#{:02x}{:02x}{:02x};", c[0], c[1], c[2]);
         }
         if st.spacing != 0 {
-            css += &format!("letter-spacing:{}pt;", st.spacing as f32 / 10.0);
+            let _ = write!(css, "letter-spacing:{}pt;", st.spacing as f32 / 10.0);
         }
         if st.has(SUPER) {
-            css += "vertical-align:super;font-size:0.65em;";
+            css.push_str("vertical-align:super;font-size:0.65em;");
         }
         if st.has(SUB) {
-            css += "vertical-align:sub;font-size:0.65em;";
+            css.push_str("vertical-align:sub;font-size:0.65em;");
         }
-        if !deco.is_empty() {
-            css += &format!("text-decoration:{};", deco.join(" "));
+        match (st.has(UNDERLINE), st.has(STRIKE)) {
+            (true, true) => css.push_str("text-decoration:underline line-through;"),
+            (true, false) => css.push_str("text-decoration:underline;"),
+            (false, true) => css.push_str("text-decoration:line-through;"),
+            (false, false) => {}
         }
         if st.has(BOLD) {
-            css += "font-weight:bold;";
+            css.push_str("font-weight:bold;");
         }
         if st.has(ITALIC) {
-            css += "font-style:italic;";
+            css.push_str("font-style:italic;");
         }
-        let body = esc(&s).replace('\n', "</p><p>").replace('\t', "&emsp;");
-        h.push_str(&format!("<span style=\"{css}\">{body}</span>"));
+        let _ = write!(h, "<span style=\"{css}\">");
+        write_esc(&mut h, &s, true);
+        h.push_str("</span>");
     }
     h.push_str("</p></body></html>");
     h
 }
 
 pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
+    use std::fmt::Write as _;
     let mut colors: Vec<u32> = Vec::new();
     let color_idx = |c: u32, colors: &mut Vec<u32>| -> usize {
         if let Some(i) = colors.iter().position(|x| *x == c) {
@@ -617,12 +727,13 @@ pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
             colors.len()
         }
     };
-    let mut body = String::new();
+    let mut body = String::with_capacity(text.len().saturating_mul(2) + 64);
     let align = ["\\ql", "\\qc", "\\qr", "\\qj"][meta.align.min(3) as usize];
-    body.push_str(&format!(
+    let _ = write!(
+        body,
         "\\pard{align}\\sl{} \\slmult1 ",
         (meta.line_spacing * 240.0) as i32
-    ));
+    );
     for (s, st) in runs_of(text, attrs) {
         let fid = if st.font == 0 {
             meta.default_font
@@ -634,7 +745,7 @@ pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
         } else {
             st.size_pt
         };
-        body.push_str(&format!("{{\\f{fid}\\fs{}", size as u32 * 2));
+        let _ = write!(body, "{{\\f{fid}\\fs{}", size as u32 * 2);
         if st.has(BOLD) {
             body.push_str("\\b");
         }
@@ -654,15 +765,15 @@ pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
             body.push_str("\\sub");
         }
         if st.spacing != 0 {
-            body.push_str(&format!("\\expndtw{}", st.spacing as i32 * 2));
+            let _ = write!(body, "\\expndtw{}", st.spacing as i32 * 2);
         }
         if st.color != 0 {
             let i = color_idx(st.color, &mut colors);
-            body.push_str(&format!("\\cf{i}"));
+            let _ = write!(body, "\\cf{i}");
         }
         if st.bg != 0 {
             let i = color_idx(st.bg, &mut colors);
-            body.push_str(&format!("\\highlight{i}"));
+            let _ = write!(body, "\\highlight{i}");
         }
         body.push(' ');
         for c in s.chars() {
@@ -676,21 +787,22 @@ pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
                 c => {
                     let mut buf = [0u16; 2];
                     for u in c.encode_utf16(&mut buf) {
-                        body.push_str(&format!("\\u{}?", *u as i16));
+                        let _ = write!(body, "\\u{}?", *u as i16);
                     }
                 }
             }
         }
         body.push('}');
     }
-    let mut rtf = String::from("{\\rtf1\\ansi\\deff2{\\fonttbl");
+    let mut rtf = String::with_capacity(body.len() + 256);
+    rtf.push_str("{\\rtf1\\ansi\\deff2{\\fonttbl");
     for id in 0..8u8 {
-        rtf.push_str(&format!("{{\\f{id}\\fnil {};}}", font_name(id)));
+        let _ = write!(rtf, "{{\\f{id}\\fnil {};}}", font_name(id));
     }
     rtf.push_str("}{\\colortbl;");
     for c in &colors {
         let c = u32_rgb(*c);
-        rtf.push_str(&format!("\\red{}\\green{}\\blue{};", c[0], c[1], c[2]));
+        let _ = write!(rtf, "\\red{}\\green{}\\blue{};", c[0], c[1], c[2]);
     }
     rtf.push('}');
     rtf.push_str(&body);
@@ -709,6 +821,9 @@ pub fn clean_extracted_text(raw: &str) -> String {
         .replace('\u{fb02}', "fl")
         .replace('\u{fb03}', "ffi")
         .replace('\u{fb04}', "ffl")
+        .replace(['\u{fb05}', '\u{fb06}'], "st")
+        .replace('\u{00ad}', "")
+        .replace(['\u{f0b7}', '\u{f0a7}'], "\u{2022} ")
         .replace('\u{00a0}', " ")
         .replace(['\u{2018}', '\u{2019}'], "'")
         .replace(['\u{201c}', '\u{201d}'], "\"");
@@ -750,7 +865,13 @@ pub fn clean_extracted_text(raw: &str) -> String {
             para_buf.push_str(&t);
         } else {
             if !para_buf.is_empty() {
-                para_buf.push(' ');
+                let last_c = para_buf.chars().next_back().unwrap_or(' ');
+                let first_c = t.chars().next().unwrap_or(' ');
+                if !(super::styles::is_cjk_ideograph(last_c)
+                    && super::styles::is_cjk_ideograph(first_c))
+                {
+                    para_buf.push(' ');
+                }
             }
             para_buf.push_str(&t);
         }
@@ -825,7 +946,7 @@ mod tests {
         let a = vec![bold(); char_len(t)];
         let m = FlowMeta::default();
         assert!(to_rtf(t, &a, &m).contains("\\b"));
-        assert!(to_html("T", t, &a, &m).contains("font-weight:bold"));
+        assert!(to_html("T", t, &a, &m, false).contains("font-weight:bold"));
         assert_eq!(stats("a b  c").0, 3);
     }
 
@@ -990,5 +1111,35 @@ mod find_tests {
             cleaned,
             "A fine example with \"smart quotes\" and soft wrap.\n\n- Bullet item continued here"
         );
+    }
+}
+
+#[cfg(test)]
+mod pdfcraft_inspired_tests {
+    use super::*;
+
+    #[test]
+    fn search_matches_across_ligatures_and_soft_hyphens() {
+        let txt = "The o\u{FB03}ce has an ex\u{00AD}ample of \u{FB02}ow.";
+        let hits = find_matches(txt, "office", FindOpts::default()).expect("compile");
+        assert_eq!(hits.len(), 1);
+        let slice: String = txt
+            .chars()
+            .skip(hits[0].0)
+            .take(hits[0].1 - hits[0].0)
+            .collect();
+        assert_eq!(slice, "o\u{FB03}ce");
+
+        let hits2 = find_matches(txt, "example", FindOpts::default()).expect("compile");
+        assert_eq!(hits2.len(), 1);
+        let slice2: String = txt
+            .chars()
+            .skip(hits2[0].0)
+            .take(hits2[0].1 - hits2[0].0)
+            .collect();
+        assert_eq!(slice2, "ex\u{00AD}ample");
+
+        let hits3 = find_matches(txt, "flow", FindOpts::default()).expect("compile");
+        assert_eq!(hits3.len(), 1);
     }
 }

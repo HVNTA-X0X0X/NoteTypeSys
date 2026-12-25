@@ -1,7 +1,7 @@
 //! PDF Operations: Permanent Area/Text Redaction, Annotation Flattening,
 //! Stream Optimization / Compression, and Visual + Text Revision Comparison / Diff.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet as HashSet;
 use std::sync::Arc;
 
 use image::ImageEncoder as _;
@@ -153,6 +153,7 @@ pub fn flatten_page_annotations(
             annotations: true,
             searchable_ink: false,
             quality: PdfQuality::Original,
+            reveal_layers: false,
         },
     )?;
     if page_idx >= nb.pages.len() {
@@ -183,18 +184,6 @@ pub fn flatten_page_annotations(
     Ok(())
 }
 
-/// Optimize & compress raw PDF bytes using `lopdf` object pruning, stream removal, and deflate compression.
-pub fn compress_pdf_bytes(raw: &[u8]) -> Result<Vec<u8>, String> {
-    let mut doc = lopdf::Document::load_mem(raw).map_err(|e| e.to_string())?;
-    doc.prune_objects();
-    doc.delete_zero_length_streams();
-    doc.compress();
-    doc.renumber_objects();
-    let mut out = Vec::new();
-    doc.save_to(&mut out).map_err(|e| e.to_string())?;
-    Ok(out)
-}
-
 #[derive(Debug, Clone)]
 pub struct PageDiff {
     pub page_index: usize,
@@ -217,30 +206,34 @@ pub fn compare_notebooks(
     let cmp_w = 480u32;
 
     for i in 0..total {
-        let a_lines: HashSet<String> = a
+        let a_text = a
             .pages
             .get(i)
-            .map(|p| {
-                p.searchable_text()
-                    .lines()
-                    .map(|l| l.trim().to_string())
-                    .filter(|l| !l.is_empty())
-                    .collect()
-            })
+            .map(|p| p.searchable_text())
             .unwrap_or_default();
-        let b_lines: HashSet<String> = b
+        let b_text = b
             .pages
             .get(i)
-            .map(|p| {
-                p.searchable_text()
-                    .lines()
-                    .map(|l| l.trim().to_string())
-                    .filter(|l| !l.is_empty())
-                    .collect()
-            })
+            .map(|p| p.searchable_text())
             .unwrap_or_default();
-        let mut added_text: Vec<String> = b_lines.difference(&a_lines).cloned().collect();
-        let mut removed_text: Vec<String> = a_lines.difference(&b_lines).cloned().collect();
+        let a_lines: HashSet<&str> = a_text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect();
+        let b_lines: HashSet<&str> = b_text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .collect();
+        let mut added_text: Vec<String> = b_lines
+            .difference(&a_lines)
+            .map(|s| (*s).to_owned())
+            .collect();
+        let mut removed_text: Vec<String> = a_lines
+            .difference(&b_lines)
+            .map(|s| (*s).to_owned())
+            .collect();
         added_text.sort_unstable();
         removed_text.sort_unstable();
 
@@ -444,13 +437,5 @@ mod tests {
         assert!(nb2.pages[0].strokes.is_empty());
         assert!(nb2.pages[0].text_boxes.is_empty());
         assert_eq!(nb2.pages[0].images.len(), 1);
-
-        let dir = tempfile::tempdir().unwrap();
-        let pdf = dir.path().join("flat.pdf");
-        crate::engine::pdf_io::export_notebook_to_pdf(&pdf, &nb2, &assets, &[0]).unwrap();
-        let raw = std::fs::read(&pdf).unwrap();
-        let compact = compress_pdf_bytes(&raw).unwrap();
-        assert!(!compact.is_empty());
-        assert!(lopdf::Document::load_mem(&compact).is_ok());
     }
 }

@@ -39,7 +39,7 @@ fn segments(curve: Curve, width: f32, height: f32, center: (f32, f32)) -> Vec<Ve
 
 pub fn menu(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     ui.menu_button("Math curve", |ui| {
-        let id = ui.id().with("curve-size");
+        let id = ui.scope_id().with("curve-size");
         let (mut width, mut height) = ui
             .data(|d| d.get_temp::<(f32, f32)>(id))
             .unwrap_or((75., 30.));
@@ -98,7 +98,7 @@ pub fn menu(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     doc.notebook.pages[idx].shapes.push(shape);
                 }
                 doc.notebook.pages[idx].bump_shape();
-                ui.close_menu();
+                ui.close();
             }
         }
     });

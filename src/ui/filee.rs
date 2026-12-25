@@ -1,5 +1,5 @@
 //! Native Rust File Converter for NoteTypeSys.
-//! Runs image transcoding (`image`), LZX compaction (`lzxc`), Markdown/Text -> HTML,
+//! Runs image transcoding (`image`), archive compaction (`lzxc`), Markdown/Text -> HTML,
 //! CSV -> JSON, and PDF text extraction (`lopdf`) 100% natively in Rust without external CLIs.
 
 use std::ffi::OsStr;
@@ -18,12 +18,13 @@ enum Operation {
     TextToHtml,
     CsvToJson,
     PdfToText,
+    ToMarkdown,
 }
 
 use Operation::*;
 
 impl Operation {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         CompactNsn,
         ImageToPng,
         ImageToJpeg,
@@ -31,17 +32,19 @@ impl Operation {
         TextToHtml,
         CsvToJson,
         PdfToText,
+        ToMarkdown,
     ];
 
     fn label(self) -> &'static str {
         match self {
-            CompactNsn => "Compact NoteTypeSys Archive (Native LZX)",
-            ImageToPng => "Convert Image to PNG (Native Rust)",
-            ImageToJpeg => "Convert Image to JPEG (Native Rust)",
-            ImageToTiff => "Convert Image to TIFF (Native Rust)",
-            TextToHtml => "Export Markdown / Text to HTML (Native Rust)",
-            CsvToJson => "Convert CSV to JSON (Native Rust)",
-            PdfToText => "Extract PDF Text (Native Rust)",
+            CompactNsn => "Compact NoteTypeSys Archive",
+            ImageToPng => "Convert Image to PNG",
+            ImageToJpeg => "Convert Image to JPEG",
+            ImageToTiff => "Convert Image to TIFF",
+            TextToHtml => "Export Markdown / Text to HTML",
+            CsvToJson => "Convert CSV to JSON",
+            PdfToText => "Extract PDF Text",
+            ToMarkdown => "Convert to Markdown",
         }
     }
 
@@ -54,6 +57,7 @@ impl Operation {
             TextToHtml => "html",
             CsvToJson => "json",
             PdfToText => "txt",
+            ToMarkdown => "md",
         }
     }
 
@@ -66,6 +70,10 @@ impl Operation {
             TextToHtml => matches!(ext, "md" | "markdown" | "txt"),
             CsvToJson => matches!(ext, "csv" | "tsv"),
             PdfToText => ext == "pdf",
+            ToMarkdown => {
+                !matches!(ext, "md" | "markdown" | "txt")
+                    && crate::engine::to_markdown::TYPES.contains(&ext)
+            }
         }
     }
 }
@@ -108,7 +116,7 @@ impl Filee {
                 if self.job.is_some() {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Converting natively in Rust…");
+                        ui.label("Converting…");
                     });
                     return;
                 }
@@ -128,7 +136,7 @@ impl Filee {
                         self.input = Some(input);
                         self.status.clear();
                     }
-                    status_pill(ui, "100% Native Rust · Offline", status_success_text());
+                    status_pill(ui, "On this computer", status_success_text());
                 });
                 ui.add_space(8.0);
                 if let Some(source) = &self.input {
@@ -137,7 +145,7 @@ impl Filee {
                         ui.strong(source.file_name().unwrap_or_default().to_string_lossy());
                         ui.add_space(4.0);
                         if self.choices.is_empty() {
-                            ui.label("No native conversion available for this file extension.");
+                            ui.label("This kind of file cannot be converted here.");
                         }
                         for &op in &self.choices {
                             if ui.button(op.label()).clicked() {
@@ -179,10 +187,19 @@ impl Filee {
 fn convert_native(op: Operation, source: &Path, dest: &Path) -> Result<(), String> {
     let io_err = |e: std::io::Error| e.to_string();
     match op {
+        ToMarkdown => {
+            let name = source.file_name().unwrap_or_default().to_string_lossy();
+            let bytes = std::fs::read(source).map_err(io_err)?;
+            let done = crate::engine::to_markdown::convert(&name, &bytes)?;
+            std::fs::write(dest, done.markdown).map_err(io_err)?;
+        }
         CompactNsn => {
             let note =
                 crate::model::nsn::NsnArchive::parse(std::fs::read(source).map_err(io_err)?)?;
-            note.compact(std::fs::File::create(dest).map_err(io_err)?)?;
+            note.compact(std::io::BufWriter::with_capacity(
+                64 * 1024,
+                std::fs::File::create(dest).map_err(io_err)?,
+            ))?;
         }
         ImageToPng | ImageToJpeg | ImageToTiff => {
             let img = image::open(source).map_err(|e| format!("Decode error: {e}"))?;
@@ -190,7 +207,7 @@ fn convert_native(op: Operation, source: &Path, dest: &Path) -> Result<(), Strin
                 ImageToPng => image::ImageFormat::Png,
                 ImageToJpeg => image::ImageFormat::Jpeg,
                 ImageToTiff => image::ImageFormat::Tiff,
-                _ => unreachable!(),
+                _ => return Err("Unsupported image conversion target.".to_owned()),
             };
             img.save_with_format(dest, fmt)
                 .map_err(|e| format!("Encode error: {e}"))?;

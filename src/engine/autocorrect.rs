@@ -1,4 +1,4 @@
-//! Native Rust real-time local Autocorrect Engine for NoteTypeSys v0.6 (Meboki Deep Parity).
+//! Native Rust real-time local Autocorrect Engine for NoteTypeSys v0.6.5 (Meboki Deep Parity).
 //!
 //! Architecture fused from Meboki's precision-first proofreading pipeline and re-engineered for
 //! zero-allocation hot-path Rust execution:
@@ -33,9 +33,7 @@ pub enum CheckLevel {
 pub enum FixCategory {
     Spelling,
     Grammar,
-    Clarity,
     Punctuation,
-    Rewrite,
 }
 
 impl FixCategory {
@@ -44,9 +42,7 @@ impl FixCategory {
         match self {
             Self::Spelling => "Spelling",
             Self::Grammar => "Grammar",
-            Self::Clarity => "Clarity",
             Self::Punctuation => "Punctuation",
-            Self::Rewrite => "Rewrite",
         }
     }
 }
@@ -283,7 +279,7 @@ pub fn protected_ranges(text: &str) -> Vec<Range<usize>> {
     {
         ranges.push(s..n);
     }
-    ranges.sort_by_key(|r| r.start);
+    ranges.sort_unstable_by_key(|r| r.start);
     ranges
 }
 
@@ -665,7 +661,7 @@ fn suggest_fuzzy(low: &str) -> Option<&'static str> {
         return None;
     }
     let dict = fuzzy_dict();
-    if dict.known.contains(low) {
+    if dict.known.contains(low) || is_inflection(low, |w| dict.known.contains(w)) {
         return None;
     }
     let sx = soundex_code(low);
@@ -682,6 +678,30 @@ fn suggest_fuzzy(low: &str) -> Option<&'static str> {
         }
     }
     best.map(|(w, _)| w)
+}
+
+/// Whether `low` is a regular plural, tense or adverb of a known word ("sentences", "planned",
+/// "carries"). The dictionary lists base forms, so without this they get "corrected" to the base.
+fn is_inflection(low: &str, known: impl Fn(&str) -> bool) -> bool {
+    if ["s", "es", "d", "ed", "r", "er", "ing", "ly"]
+        .iter()
+        .any(|suffix| low.strip_suffix(suffix).is_some_and(&known))
+    {
+        return true;
+    }
+    if ["ies", "ied"]
+        .iter()
+        .any(|s| low.strip_suffix(s).is_some_and(|b| known(&format!("{b}y"))))
+    {
+        return true;
+    }
+    ["ed", "ing", "er"].iter().any(|suffix| {
+        low.strip_suffix(suffix).is_some_and(|stem| {
+            let b = stem.as_bytes();
+            let doubled = b.len() > 1 && b[b.len() - 1] == b[b.len() - 2];
+            (doubled && known(&stem[..stem.len() - 1])) || known(&format!("{stem}e"))
+        })
+    })
 }
 
 fn match_case(orig: &str, repl: &str) -> String {
@@ -727,11 +747,6 @@ impl Default for AutocorrectPipeline {
 }
 
 impl AutocorrectPipeline {
-    pub fn ignore_word(&mut self, word: &str) {
-        self.ignored.insert(word.to_ascii_lowercase());
-        self.sentence_cache.clear();
-    }
-
     #[inline]
     pub fn fingerprint(text: &str) -> u64 {
         Self::hash_str(text) ^ ((text.len() as u64).rotate_left(23))
@@ -1007,31 +1022,6 @@ impl AutocorrectPipeline {
 
         *prev_word = Some((range, word));
     }
-
-    pub fn apply_fix(text: &mut String, fix: &TextFix) -> bool {
-        if fix.range.end <= text.len()
-            && text.is_char_boundary(fix.range.start)
-            && text.is_char_boundary(fix.range.end)
-            && text[fix.range.clone()] == fix.original
-        {
-            text.replace_range(fix.range.clone(), &fix.replacement);
-            return true;
-        }
-        false
-    }
-
-    pub fn apply_all(text: &mut String, fixes: &[TextFix]) -> usize {
-        let mut sorted: Vec<&TextFix> = fixes.iter().collect();
-        sorted.sort_by_key(|f| std::cmp::Reverse(f.range.start));
-        let (mut last_start, mut applied) = (usize::MAX, 0);
-        for f in sorted {
-            if f.range.end <= last_start && Self::apply_fix(text, f) {
-                last_start = f.range.start;
-                applied += 1;
-            }
-        }
-        applied
-    }
 }
 
 #[cfg(test)]
@@ -1039,9 +1029,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn regular_inflections_are_not_corrected_to_the_base_word() {
+        let known = |w: &str| ["sentence", "plan", "carry", "make", "quick"].contains(&w);
+        for ok in ["sentences", "planned", "carries", "making", "quickly"] {
+            assert!(is_inflection(ok, known), "{ok}");
+        }
+        assert!(!is_inflection("sentense", known));
+        let fixes = AutocorrectPipeline::default().check("It has three sentences.");
+        assert!(fixes.is_empty(), "{fixes:?}");
+    }
+
+    #[test]
     fn catches_typos_grammar_and_fuzzy_dictionary_while_protecting_code_and_variants() {
         let mut pipe = AutocorrectPipeline::default();
-        let mut text = "I recieve a apple and teh teh colour with informatoin https://teh.dev/recieve `teh` [[teh]].".to_owned();
+        let text = "I recieve a apple and teh teh colour with informatoin https://teh.dev/recieve `teh` [[teh]].".to_owned();
         let fixes = pipe.check(&text);
         assert!(
             fixes
@@ -1059,8 +1060,9 @@ mod tests {
                 .any(|f| f.original == "informatoin" && f.replacement == "information")
         );
         assert!(!fixes.iter().any(|f| f.original.contains("colour")));
-        assert!(AutocorrectPipeline::apply_all(&mut text, &fixes) >= 3);
-        assert!(text.contains("https://teh.dev/recieve") && text.contains("[[teh]]"));
+        for f in &fixes {
+            assert!(!f.original.contains("teh.dev"), "links are left alone");
+        }
     }
 
     #[test]

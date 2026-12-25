@@ -1,7 +1,7 @@
 //! Per-tab open document state, image/PDF texture caches, and page navigation.
 
 use super::types::SaveStatus;
-use super::{SAVE_LONGEST, SAVE_QUIET};
+use super::{SAVE_LONGEST, SAVE_QUIET, SAVE_RETRY};
 use crate::engine::lasso::LassoSelection;
 use crate::engine::spatial::StrokeQuadtree;
 use crate::engine::undo::UndoStack;
@@ -67,14 +67,10 @@ pub struct OpenDocument {
     pub markups_cache_rows: Vec<crate::engine::markup_io::MarkupRow>,
     /// Cached on open and refreshed on lock/unlock so `tick_auto_lock` never probes disk per frame.
     pub is_protected: bool,
-    /// Reversible viewport canvas rotation in degrees (C006/F143 — never mutates stored coordinates).
-    pub view_rotation_deg: f32,
     /// When `Some(y_mm)`, renders the interactive draggable Insert/Remove Vertical Space divider (C005).
     pub insert_space_divider_y: Option<f32>,
     /// When true, selecting a single stroke shows draggable centerline control-point handles (C006).
     pub stroke_node_edit: bool,
-    /// Monotonic open generation for rejecting stale async completions in O(1).
-    pub open_generation: u64,
     /// Page IDs still waiting for background hydration after an editable-first open.
     pub unhydrated_pages: HashSet<Uuid>,
     /// Pages explicitly modified while background hydration is in progress.
@@ -83,11 +79,14 @@ pub struct OpenDocument {
     pub layout_version: u64,
     /// Cached O(log N) vertical page layout for large notebooks & PDFs.
     pub virtual_layout: crate::ui::canvas::viewport::VirtualPageLayout,
+    /// Reading-position back/forward history `(page_idx, pan_x, pan_y, zoom)` for `Alt + Left` / `Alt + Right`.
+    pub nav_back_stack: Vec<(usize, f32, f32, f32)>,
+    pub nav_forward_stack: Vec<(usize, f32, f32, f32)>,
 }
 
 impl OpenDocument {
     pub fn refresh_search_debounced(&mut self, ctx: &egui::Context, immediate: bool) {
-        let deb_id = egui::Id::new(("doc_search_debouncer", self.notebook.id));
+        let deb_id = egui::Id::unique(("doc_search_debouncer", self.notebook.id));
         let query_snapshot = self.doc_search_query.clone();
         let (settled, wait) = ctx.data_mut(|d| {
             let deb = d.get_temp_mut_or_default::<crate::perf::SearchDebouncer>(deb_id);
@@ -226,9 +225,14 @@ impl OpenDocument {
         self.dirty_since.get_or_insert(now);
     }
 
-    /// Save once the content has been quiet for [`SAVE_QUIET`], and in any case within
-    /// [`SAVE_LONGEST`] of the first unsaved change.
+    /// Unsaved changes have waited long enough: the writing paused, or it has gone on for a while.
+    /// After a failed save (a full disk, a missing drive) the next try waits.
     pub fn save_due(&self, now: Instant) -> bool {
+        if matches!(self.save_status, SaveStatus::Failed { .. })
+            && now.duration_since(self.last_saved) < SAVE_RETRY
+        {
+            return false;
+        }
         now.duration_since(self.edit_changed) >= SAVE_QUIET
             || self
                 .dirty_since
@@ -282,28 +286,59 @@ impl OpenDocument {
             markups_cache_rev: u64::MAX,
             markups_cache_rows: Vec::new(),
             is_protected,
-            view_rotation_deg: 0.0,
             insert_space_divider_y: None,
             stroke_node_edit: false,
-            open_generation: {
-                static NEXT_GEN: std::sync::atomic::AtomicU64 =
-                    std::sync::atomic::AtomicU64::new(1);
-                NEXT_GEN.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
-            },
             unhydrated_pages: HashSet::default(),
             locally_edited_pages: HashSet::default(),
             layout_version: 0,
             virtual_layout: Default::default(),
+            nav_back_stack: Vec::new(),
+            nav_forward_stack: Vec::new(),
         }
     }
 
-    /// Generation-bound request key for background decode and tile installation.
-    pub fn request_key(&self) -> notesys_design_system::pending_work::RequestKey {
-        notesys_design_system::pending_work::RequestKey {
-            document: self.notebook.id.as_u128(),
-            revision: self.notebook.revision,
-            generation: self.open_generation,
+    /// The sound of a recording, read from the notebook file if that has not happened yet.
+    pub fn sound_of(&mut self, clip: uuid::Uuid) -> Option<std::sync::Arc<Vec<u8>>> {
+        let clip = self.notebook.audio_clips.iter().find(|c| c.id == clip)?;
+        self.assets.files.materialize_lazy(&clip.asset_name)
+    }
+
+    pub fn jump_to_page_with_history(&mut self, target_page: usize) {
+        let max_p = self.notebook.pages.len().saturating_sub(1);
+        let dest = target_page.min(max_p);
+        if dest != self.active_page {
+            self.nav_back_stack
+                .push((self.active_page, self.pan_x, self.pan_y, self.zoom));
+            if self.nav_back_stack.len() > 64 {
+                self.nav_back_stack.remove(0);
+            }
+            self.nav_forward_stack.clear();
+            self.go_to_page(dest);
         }
+    }
+
+    pub fn navigate_back(&mut self) -> Option<usize> {
+        let (page, px, py, z) = self.nav_back_stack.pop()?;
+        self.nav_forward_stack
+            .push((self.active_page, self.pan_x, self.pan_y, self.zoom));
+        let max_p = self.notebook.pages.len().saturating_sub(1);
+        self.go_to_page(page.min(max_p));
+        self.pan_x = px;
+        self.pan_y = py;
+        self.zoom = z.clamp(0.25, 6.0);
+        Some(self.active_page + 1)
+    }
+
+    pub fn navigate_forward(&mut self) -> Option<usize> {
+        let (page, px, py, z) = self.nav_forward_stack.pop()?;
+        self.nav_back_stack
+            .push((self.active_page, self.pan_x, self.pan_y, self.zoom));
+        let max_p = self.notebook.pages.len().saturating_sub(1);
+        self.go_to_page(page.min(max_p));
+        self.pan_x = px;
+        self.pan_y = py;
+        self.zoom = z.clamp(0.25, 6.0);
+        Some(self.active_page + 1)
     }
 
     pub fn trash_page(&mut self, index: usize) {
@@ -540,7 +575,9 @@ impl OpenDocument {
                     image,
                     crate::engine::pdf_view::MAX_GPU_TEXTURE_SIDE,
                 );
-                let new_bytes = img.size[0].saturating_mul(img.size[1]).saturating_mul(4);
+                let new_bytes = img.resolution()[0]
+                    .saturating_mul(img.resolution()[1])
+                    .saturating_mul(4);
                 self.evict_image_textures(asset_name, new_bytes, now);
                 let Some(handle) = crate::engine::pdf_view::safe_load_texture(
                     ctx,
@@ -559,7 +596,7 @@ impl OpenDocument {
                     asset_name.to_owned(),
                     if draw { now } else { now.saturating_sub(2) },
                 );
-                ctx.data_mut(|d| d.insert_temp(egui::Id::new("image_uploads"), (now, used + 1)));
+                ctx.data_mut(|d| d.insert_temp(egui::Id::unique("image_uploads"), (now, used + 1)));
                 return Some(handle);
             }
         } else {
@@ -672,7 +709,7 @@ impl OpenDocument {
                 self.thumb_images
                     .insert(asset_name.to_owned(), (handle, now));
                 ctx.data_mut(|d| {
-                    d.insert_temp(egui::Id::new("thumb_image_uploads"), (now, used + 1))
+                    d.insert_temp(egui::Id::unique("thumb_image_uploads"), (now, used + 1))
                 });
                 return Some(tex_id);
             }
@@ -730,13 +767,13 @@ const IMAGE_RESUBMIT_AFTER: std::time::Duration = std::time::Duration::from_secs
 const IMAGE_RETRY_AFTER: std::time::Duration = std::time::Duration::from_secs(20);
 
 fn texture_bytes(h: &TextureHandle) -> usize {
-    let s = h.size();
+    let s = h.resolution();
     s[0].saturating_mul(s[1]).saturating_mul(4)
 }
 
 /// Per-frame upload budget shared by every document: `Some(used so far)` while a slot is free.
 fn upload_slot(ctx: &egui::Context, key: &str, max: u8, now: u64) -> Option<u8> {
-    let id = egui::Id::new(key);
+    let id = egui::Id::unique(key);
     let (frame, used): (u64, u8) = ctx.data(|d| d.get_temp(id)).unwrap_or((0, 0));
     let used = if frame == now { used } else { 0 };
     (used < max).then_some(used)

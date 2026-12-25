@@ -4,15 +4,15 @@
 //! Command line: `--silent` (or `/S`) runs without a window, `--uninstall`, `--dir <folder>`,
 //! `--no-shell` (skip shortcuts and the Windows registry entry, for portable copies).
 
-#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[allow(dead_code)]
 #[path = "../../../src/brand.rs"]
+#[allow(dead_code)] // The app uses the rest.
 mod brand;
 mod install;
+#[allow(dead_code)] // `notesys-pack` uses the rest.
 mod payload;
 mod platform;
-#[allow(dead_code)]
 #[path = "../../../src/cloud/services.rs"]
 mod services;
 
@@ -52,6 +52,8 @@ enum Mode {
     Uninstall,
 }
 
+/// The accent colour of NoteTypeSys at the start.
+const BLUE: egui::Color32 = egui::Color32::from_rgb(0, 122, 255);
 const PRIVACY_MD: &str = include_str!("../../../PRIVACY.md");
 const TERMS_MD: &str = include_str!("../../../TERMS.md");
 
@@ -187,8 +189,6 @@ fn main() -> eframe::Result<()> {
         Mode::Uninstall => format!("Uninstall {}", brand::APP_DISPLAY_TITLE),
     };
     let make_native = |wgpu_backends: eframe::wgpu::Backends| {
-        #[cfg(not(target_os = "windows"))]
-        let _ = wgpu_backends;
         #[allow(unused_mut)]
         let mut opts = eframe::NativeOptions {
             renderer: eframe::Renderer::Wgpu,
@@ -202,28 +202,14 @@ fn main() -> eframe::Result<()> {
             centered: true,
             ..Default::default()
         };
-        #[cfg(target_os = "windows")]
-        {
-            opts.wgpu_options = eframe::egui_wgpu::WgpuConfiguration {
-                present_mode: eframe::wgpu::PresentMode::AutoVsync,
-                desired_maximum_frame_latency: None,
-                on_surface_error: std::sync::Arc::new(|err| match err {
-                    eframe::wgpu::SurfaceError::Lost | eframe::wgpu::SurfaceError::Outdated => {
-                        eframe::egui_wgpu::SurfaceErrorAction::RecreateSurface
-                    }
-                    _ => eframe::egui_wgpu::SurfaceErrorAction::SkipFrame,
-                }),
-                wgpu_setup: eframe::egui_wgpu::WgpuSetup::CreateNew(
-                    eframe::egui_wgpu::WgpuSetupCreateNew {
-                        instance_descriptor: eframe::wgpu::InstanceDescriptor {
-                            backends: wgpu_backends,
-                            ..Default::default()
-                        },
-                        ..Default::default()
-                    },
-                ),
-            };
-        }
+
+        let mut setup = eframe::egui_wgpu::WgpuSetupCreateNew::without_display_handle();
+        setup.instance_descriptor.backends = wgpu_backends;
+        opts.wgpu_options = eframe::egui_wgpu::WgpuConfiguration {
+            wgpu_setup: eframe::egui_wgpu::WgpuSetup::CreateNew(setup),
+            ..Default::default()
+        };
+
         opts
     };
     let run_setup = |wgpu_backends: eframe::wgpu::Backends| {
@@ -235,14 +221,14 @@ fn main() -> eframe::Result<()> {
             make_native(wgpu_backends),
             Box::new(move |cc| {
                 install_fonts(&cc.egui_ctx);
-                let mut style = (*cc.egui_ctx.style()).clone();
+                let mut style = (*cc.egui_ctx.global_style()).clone();
                 style.visuals = egui::Visuals::light();
                 style.visuals.override_text_color = Some(TEXT);
                 style.visuals.selection.bg_fill = ACCENT;
                 style.visuals.widgets.inactive.corner_radius = 10.into();
                 style.visuals.widgets.hovered.corner_radius = 10.into();
                 style.visuals.widgets.active.corner_radius = 10.into();
-                cc.egui_ctx.set_style(style);
+                cc.egui_ctx.set_global_style(style);
                 Ok(Box::new(Setup {
                     mode,
                     page: if mode == Mode::Install {
@@ -267,19 +253,13 @@ fn main() -> eframe::Result<()> {
             }),
         )
     };
-    #[cfg(target_os = "windows")]
-    {
-        let primary_backends =
-            eframe::wgpu::Backends::from_env().unwrap_or(eframe::wgpu::Backends::DX12);
-        match run_setup(primary_backends) {
-            Ok(()) => Ok(()),
-            Err(_) => run_setup(eframe::wgpu::Backends::all()),
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        run_setup(eframe::wgpu::Backends::all())
-    }
+
+    let primary_backends =
+        eframe::wgpu::Backends::from_env().unwrap_or(eframe::wgpu::Backends::DX12);
+    // OpenGL alone comes last: with all backends allowed the broken driver can be picked again.
+    run_setup(primary_backends)
+        .or_else(|_| run_setup(eframe::wgpu::Backends::all()))
+        .or_else(|_| run_setup(eframe::wgpu::Backends::GL))
 }
 
 fn install_fonts(ctx: &egui::Context) {
@@ -399,14 +379,15 @@ fn step_index(s: Step, uninstall: bool) -> usize {
 }
 
 impl eframe::App for Setup {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
         self.poll();
         if self.rx.is_some() {
             ctx.request_repaint_after(Duration::from_millis(16));
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(Color32::WHITE))
-            .show(ctx, |ui| {
+            .show(ui, |ui| {
                 let full = ui.max_rect();
                 self.title_bar(ui, full);
                 let side = Rect::from_min_max(
@@ -433,7 +414,7 @@ impl Setup {
         ui.painter().rect_filled(bar, 0, INK);
         let drag = ui.interact(
             Rect::from_min_max(bar.min, Pos2::new(bar.right() - 96.0, bar.bottom())),
-            ui.id().with("drag"),
+            ui.scope_id().with("drag"),
             Sense::click_and_drag(),
         );
         if drag.drag_started() {
@@ -445,6 +426,7 @@ impl Setup {
                 Pos2::new(bar.left() + 20.0, bar.center().y),
                 Vec2::splat(18.0),
             ),
+            BLUE,
         );
         let title = if self.mode == Mode::Install {
             "NoteTypeSys Setup"
@@ -467,7 +449,7 @@ impl Setup {
             let disabled = busy && i == 1;
             let resp = ui.interact(
                 r,
-                ui.id().with(("tb", i)),
+                ui.scope_id().with(("tb", i)),
                 if disabled {
                     Sense::hover()
                 } else {
@@ -534,13 +516,14 @@ impl Setup {
         brand::paint_emblem(
             p,
             Rect::from_center_size(Pos2::new(cx, r.top() + 92.0), Vec2::splat(104.0)),
+            BLUE,
         );
         p.text(
             Pos2::new(cx, r.top() + 176.0),
             Align2::CENTER_CENTER,
             "NoteTypeSys",
             FontId::new(30.0, semibold()),
-            brand::tokens::IVORY,
+            Color32::from_rgb(247, 244, 236),
         );
         p.text(
             Pos2::new(cx, r.top() + 204.0),
@@ -699,7 +682,7 @@ impl Setup {
                         .show(ui, |ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut self.dir_text)
-                                    .frame(false)
+                                    .frame(egui::Frame::NONE)
                                     .desired_width(w - 24.0)
                                     .font(FontId::proportional(14.5))
                                     .margin(egui::Margin::symmetric(0, 6)),
@@ -1042,7 +1025,7 @@ fn buttons(
         );
         let resp = ui.interact(
             r,
-            ui.id().with(("primary", label)),
+            ui.scope_id().with(("primary", label)),
             if enabled {
                 Sense::click()
             } else {
@@ -1076,7 +1059,7 @@ fn buttons(
             Pos2::new(right - 100.0, row.bottom() - 40.0),
             Vec2::new(100.0, 40.0),
         );
-        let resp = ui.interact(r, ui.id().with(("secondary", label)), Sense::click());
+        let resp = ui.interact(r, ui.scope_id().with(("secondary", label)), Sense::click());
         if resp.hovered() {
             ui.painter()
                 .rect_filled(r, 20, Color32::from_rgb(0xEE, 0xF0, 0xF5));

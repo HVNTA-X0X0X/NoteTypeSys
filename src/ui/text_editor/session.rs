@@ -7,10 +7,8 @@ use egui::epaint::text::FontFamily;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
-use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Instant;
 
 pub(super) type FontFiles = [&'static [&'static str]; 4];
 
@@ -282,16 +280,7 @@ impl FontBook {
 // Session state
 // ------------------------------------------------------------------------------------------
 
-#[derive(Clone)]
-#[allow(dead_code)]
-pub(super) struct Snapshot {
-    pub(super) text: String,
-    pub(super) attrs: Vec<CharStyle>,
-    pub(super) cursor: (usize, usize),
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
 pub(super) struct GalleyCacheKey {
     pub(super) text_sig: u64,
     pub(super) text_len: usize,
@@ -311,18 +300,12 @@ pub(super) struct GalleyCacheKey {
     pub(super) dark: bool,
 }
 
-#[allow(dead_code)]
 pub struct EditorSession {
     pub(super) attrs: Vec<CharStyle>,
     pub(super) attrs_rev: u64,
     pub(super) attrs_dirty: bool,
     pub(super) prev_text: String,
-    pub(super) typing: Option<CharStyle>,
-    pub(super) sel: (usize, usize),
     pub(super) last_caret: usize,
-    pub(super) undo: VecDeque<Snapshot>,
-    pub(super) redo: Vec<Snapshot>,
-    pub(super) last_snap: Instant,
     pub(super) panel_open: bool,
     pub(super) ribbon_tab: usize,
     pub(super) ribbon_collapsed: bool,
@@ -412,12 +395,7 @@ impl EditorSession {
             attrs_rev: 1,
             attrs_dirty: false,
             prev_text: String::new(),
-            typing: None,
-            sel: (0, 0),
             last_caret: 0,
-            undo: VecDeque::new(),
-            redo: Vec::new(),
-            last_snap: Instant::now(),
             panel_open: std::env::var("NOTESYS_PANEL").is_ok(),
             ribbon_tab: 1,
             ribbon_collapsed: false,
@@ -511,62 +489,5 @@ impl EditorSession {
         self.attrs_dirty = false;
         self.cached_counts_key = (0, 0);
         nb.touch();
-    }
-
-    pub fn replace_document_range(
-        &mut self,
-        nb: &mut crate::model::document::Notebook,
-        range: std::ops::Range<usize>,
-        insert: &str,
-    ) {
-        let len = char_len(&nb.flow_text);
-        if !self.initialised {
-            self.attrs = decode_runs(&nb.flow_attrs, len);
-            self.initialised = true;
-        }
-        self.attrs.resize(len, CharStyle::default());
-        let style = self.style_at(len);
-        self.undo.push_back(Snapshot {
-            text: nb.flow_text.clone(),
-            attrs: self.attrs.clone(),
-            cursor: self.sel,
-        });
-        while self.undo.len() > 80 {
-            let _ = self.undo.pop_front();
-        }
-        self.redo.clear();
-        replace_range(
-            &mut nb.flow_text,
-            &mut self.attrs,
-            range.start,
-            range.end,
-            insert,
-            style,
-        );
-        let new_pos = range.start + char_len(insert);
-        self.last_caret = new_pos;
-        self.sel = (new_pos, new_pos);
-        self.jump = Some((new_pos, new_pos));
-        self.prev_text = nb.flow_text.clone();
-        self.attrs_rev = self.attrs_rev.wrapping_add(1);
-        self.attrs_dirty = true;
-    }
-
-    pub(super) fn style_at(&self, text_len: usize) -> CharStyle {
-        if let Some(t) = self.typing {
-            return t;
-        }
-        let (a, b) = self.sel;
-        let idx = if a != b {
-            a.min(b)
-        } else if a > 0 {
-            a - 1
-        } else {
-            0
-        };
-        self.attrs
-            .get(idx.min(text_len.saturating_sub(1)))
-            .copied()
-            .unwrap_or_default()
     }
 }

@@ -9,7 +9,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use super::document::PaperTemplate;
+use super::document::{PaperTemplate, PaperTheme};
+use super::ink::RgbaColor;
 
 /// One drawable element of a template.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,51 +31,229 @@ pub enum Prim {
     },
     /// Label text with its left-baseline-ish anchor at `p` (left, vertically centred), `size` mm tall.
     Text { p: (f32, f32), s: String, size: f32 },
+    /// A thin line in its own tone.
+    Rule {
+        a: (f32, f32),
+        b: (f32, f32),
+        tone: Tone,
+    },
+    /// A box with round corners; with `round` at half its size it is a circle.
+    Panel {
+        min: (f32, f32),
+        max: (f32, f32),
+        round: f32,
+        fill: Option<Tone>,
+        edge: Option<Tone>,
+    },
+    /// Text of `size` mm (the height of the font), centred on `p.1`.
+    Label {
+        p: (f32, f32),
+        s: String,
+        size: f32,
+        align: Align,
+        tone: Tone,
+        bold: bool,
+    },
+}
+
+impl Prim {
+    fn scale(&mut self, k: f32) {
+        let on = |p: &mut (f32, f32)| *p = (p.0 * k, p.1 * k);
+        match self {
+            Prim::Line { a, b, .. } | Prim::Rule { a, b, .. } => {
+                on(a);
+                on(b);
+            }
+            Prim::Rect { min, max, .. } => {
+                on(min);
+                on(max);
+            }
+            Prim::Panel {
+                min, max, round, ..
+            } => {
+                on(min);
+                on(max);
+                *round *= k;
+            }
+            Prim::Dot { p, r } => {
+                on(p);
+                *r *= k;
+            }
+            Prim::Text { p, size, .. } | Prim::Label { p, size, .. } => {
+                on(p);
+                *size *= k;
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Align {
+    Left,
+    Center,
+    Right,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hue {
+    /// The paper itself, to cut a clear field out of a tinted card.
+    Paper,
+    /// What one writes with on this paper: dark on light, light on dark.
+    Ink,
+    Gray,
+    Blue,
+    Indigo,
+    Purple,
+    Pink,
+    Red,
+    Orange,
+    Yellow,
+    Green,
+    Teal,
+}
+
+/// A colour as a share of a hue laid over the paper, in percent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Tone(pub Hue, pub u8);
+
+impl Tone {
+    pub fn on(self, theme: PaperTheme) -> RgbaColor {
+        let paper = theme.bg_color();
+        let dark = theme.dark_paper();
+        let pick = |light: [u8; 3], night: [u8; 3]| {
+            let c = if dark { night } else { light };
+            RgbaColor::rgb(c[0], c[1], c[2])
+        };
+        let hue = match self.0 {
+            Hue::Paper => return paper,
+            Hue::Ink | Hue::Gray => match theme {
+                // Lines take the line colour that was chosen for the paper, which is a light one
+                // already; words stay as dark as elsewhere.
+                PaperTheme::Custom { foreground, .. } if self.1 < 50 => {
+                    let share = (f32::from(self.1) * 0.04).min(1.0);
+                    return blend(paper, foreground, share);
+                }
+                _ => pick([28, 32, 44], [236, 239, 246]),
+            },
+            Hue::Blue => pick([24, 104, 219], [104, 168, 255]),
+            Hue::Indigo => pick([78, 80, 200], [146, 150, 255]),
+            Hue::Purple => pick([130, 76, 204], [192, 148, 255]),
+            Hue::Pink => pick([208, 52, 120], [255, 134, 184]),
+            Hue::Red => pick([208, 56, 50], [255, 128, 120]),
+            Hue::Orange => pick([206, 102, 10], [255, 172, 88]),
+            Hue::Yellow => pick([168, 122, 0], [240, 204, 92]),
+            Hue::Green => pick([38, 134, 66], [112, 212, 140]),
+            Hue::Teal => pick([10, 128, 146], [92, 208, 222]),
+        };
+        // A light tint needs a little more colour to be seen on dark paper.
+        let share = f32::from(self.1) / 100.0;
+        let share = if dark && self.1 < 30 {
+            share * 1.35
+        } else {
+            share
+        };
+        blend(paper, hue, share)
+    }
+}
+
+/// Colour of the stronger lines: the margin of a writing paper is red as in any notebook, the main
+/// lines of graph, character and music papers are a deeper shade of the fine ones.
+pub fn strong_line(t: PaperTemplate, look: u8, theme: PaperTheme) -> RgbaColor {
+    use TemplateCategory as C;
+    let tinted = look > 0
+        && matches!(t.category(), C::Math | C::Languages | C::Music)
+        && !matches!(theme, PaperTheme::Custom { .. });
+    if tinted {
+        Tone(Hue::Blue, 48).on(theme)
+    } else {
+        theme.margin_color()
+    }
+}
+
+/// `over` laid on `paper` with `share` between 0 and 1.
+fn blend(paper: RgbaColor, over: RgbaColor, share: f32) -> RgbaColor {
+    let mix = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * share).round() as u8;
+    RgbaColor::rgb(
+        mix(paper.r, over.r),
+        mix(paper.g, over.g),
+        mix(paper.b, over.b),
+    )
+}
+
+/// Width of `s` in mm when set in Helvetica at `size` mm. Every renderer uses a face of about these
+/// proportions, so this is what decides whether a label fits.
+pub fn text_width(s: &str, size: f32, bold: bool) -> f32 {
+    /// Advance widths of the characters from space to tilde, in thousandths of the size.
+    const W: [u16; 95] = [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556,
+        556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722,
+        722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722,
+        667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556,
+        556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500,
+        500, 334, 260, 334, 584,
+    ];
+    let sum: f32 = s
+        .chars()
+        .map(|c| f32::from(*W.get((c as usize).wrapping_sub(32)).unwrap_or(&556)))
+        .sum();
+    sum / 1000.0 * size * if bold { 1.06 } else { 1.0 }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TemplateCategory {
     Essentials,
     WritingPapers,
+    Study,
     Planner,
-    Music,
-    MoreTemplates,
+    Home,
     Trackers,
+    Work,
     Whiteboard,
     Math,
     Languages,
+    Music,
 }
 
 impl TemplateCategory {
-    pub const ALL: [TemplateCategory; 9] = [
+    pub const ALL: [TemplateCategory; 11] = [
         Self::Essentials,
         Self::WritingPapers,
+        Self::Study,
         Self::Planner,
         Self::Trackers,
+        Self::Home,
+        Self::Work,
         Self::Whiteboard,
         Self::Math,
         Self::Languages,
         Self::Music,
-        Self::MoreTemplates,
     ];
 
     pub fn label(self) -> &'static str {
         match self {
             Self::Essentials => "Essentials",
-            Self::WritingPapers => "Writing Papers",
-            Self::Planner => "Planner",
+            Self::WritingPapers => "Writing",
+            Self::Study => "Study",
+            Self::Planner => "Planners",
+            Self::Home => "Home and money",
+            Self::Trackers => "Journals and trackers",
+            Self::Work => "Work",
+            Self::Whiteboard => "Whiteboard",
+            Self::Math => "Maths and graphs",
+            Self::Languages => "Languages",
             Self::Music => "Music",
-            Self::MoreTemplates => "More templates",
-            Self::Trackers => "Trackers & Journals",
-            Self::Whiteboard => "Whiteboard Frameworks",
-            Self::Math => "Graphs & Math",
-            Self::Languages => "Handwriting & Languages",
         }
     }
 }
 
+#[path = "templates_catalog.rs"]
+mod catalog;
 #[path = "templates_extra.rs"]
 mod extra;
+#[path = "templates_sheets.rs"]
+mod sheets;
+#[path = "templates_v0.rs"]
+mod v0;
 
 struct G {
     w: f32,
@@ -107,6 +286,26 @@ impl G {
             p,
             s: s.to_owned(),
             size,
+        });
+    }
+    /// A small heading on a writing paper.
+    fn name(&mut self, p: (f32, f32), s: &str) {
+        self.out.push(Prim::Label {
+            p,
+            s: s.to_owned(),
+            size: 3.0,
+            align: Align::Left,
+            tone: Tone(Hue::Ink, 50),
+            bold: true,
+        });
+    }
+    fn shade(&mut self, min: (f32, f32), max: (f32, f32), tone: Tone) {
+        self.out.push(Prim::Panel {
+            min,
+            max,
+            round: 0.0,
+            fill: Some(tone),
+            edge: None,
         });
     }
     fn dot(&mut self, p: (f32, f32), r: f32) {
@@ -269,9 +468,29 @@ fn draw_hex_grid(g: &mut G, s: f32) {
     }
 }
 
+/// Which generation of drawings a page uses. Pages made before the sheets were redrawn have 0 and
+/// keep their old layout, so that nothing written on them ends up beside its box.
+pub const LOOK: u8 = 1;
+
 /// Build the geometry of `t` for a page of `w` x `h` mm.
-pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
+fn build(t: PaperTemplate, look: u8, w: f32, h: f32) -> Vec<Prim> {
     use PaperTemplate as T;
+    if look == 0 {
+        let mut g = G::new(w, h);
+        if v0::build(t, &mut g) {
+            return g.out;
+        }
+    } else {
+        // On a whiteboard, which is metres wide, a sheet is drawn larger instead of finer.
+        let k = (w.max(h) / 420.0).max(1.0);
+        let mut g = G::new(w / k, h / k);
+        if sheets::build(t, &mut g) {
+            if k > 1.0 {
+                g.out.iter_mut().for_each(|p| p.scale(k));
+            }
+            return g.out;
+        }
+    }
     let mut g = G::new(w, h);
     match t {
         T::Blank => {}
@@ -377,13 +596,15 @@ pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
         }
         T::Cornell => {
             let (cue_x, sum_y) = (w * 0.28, h * 0.80);
+            g.shade((0.0, 22.0), (cue_x, sum_y), Tone(Hue::Blue, 5));
+            g.shade((0.0, sum_y), (w, h), Tone(Hue::Ink, 3));
             g.rules(28.0, sum_y, 8.0, cue_x + 4.0, w - 10.0);
             g.hline(22.0, 0.0, w, true);
             g.vline(cue_x, 22.0, sum_y, true);
             g.hline(sum_y, 0.0, w, true);
-            g.text((8.0, 15.0), "TOPIC / DATE", 3.5);
-            g.text((8.0, 28.0), "CUES", 3.5);
-            g.text((8.0, sum_y + 6.0), "SUMMARY", 3.5);
+            g.name((8.0, 15.0), "Topic and date");
+            g.name((8.0, 28.0), "Cues");
+            g.name((8.0, sum_y + 6.0), "Summary");
         }
         T::TwoColumn => {
             let mid = w * 0.5;
@@ -391,127 +612,9 @@ pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
             g.vline(mid, 24.0, h - 10.0, true);
             g.rules(32.0, h - 12.0, 8.0, 10.0, mid - 5.0);
             g.rules(32.0, h - 12.0, 8.0, mid + 5.0, w - 10.0);
-            g.text((10.0, 15.0), "LECTURE / DATE", 3.5);
-            g.text((mid + 5.0, 29.0), "NOTES", 3.0);
-            g.text((10.0, 29.0), "TERMS", 3.0);
-        }
-        T::FlashcardGrid => {
-            let (cols, rows, gap, m) = (2, 5, 5.0, 10.0);
-            let cw = (w - 2.0 * m - gap * (cols as f32 - 1.0)) / cols as f32;
-            let ch = (h - 2.0 * m - gap * (rows as f32 - 1.0)) / rows as f32;
-            for r in 0..rows {
-                for c in 0..cols {
-                    let (x, y) = (m + c as f32 * (cw + gap), m + r as f32 * (ch + gap));
-                    g.rect((x, y), (x + cw, y + ch), true);
-                    g.hline(y + ch * 0.5, x + 4.0, x + cw - 4.0, false);
-                    g.text((x + 3.0, y + 5.0), "Q", 3.0);
-                    g.text((x + 3.0, y + ch * 0.5 + 5.0), "A", 3.0);
-                }
-            }
-        }
-        T::WeeklyPlanner => {
-            let days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
-            let (top, row_h) = (20.0, (h - 20.0 - 14.0) / 7.0);
-            for (i, day) in days.iter().enumerate() {
-                let y = top + i as f32 * row_h;
-                g.hline(y, 12.0, w - 12.0, true);
-                g.text((16.0, y + 6.0), day, 3.6);
-            }
-            g.hline(top + 7.0 * row_h, 12.0, w - 12.0, true);
-            g.vline(40.0, top, h - 14.0, true);
-        }
-        T::DailyTimeBlock => {
-            g.text((10.0, 12.0), "DATE", 3.5);
-            g.hline(18.0, 10.0, w - 10.0, true);
-            g.rect((10.0, 22.0), (w - 10.0, 52.0), true);
-            g.text((13.0, 27.0), "TOP PRIORITIES", 3.0);
-            let (top, bottom) = (58.0, h - 12.0);
-            let hours = ((bottom - top) / 9.0).floor().max(1.0) as usize;
-            for i in 0..=hours {
-                let y = top + i as f32 * 9.0;
-                g.hline(y, 10.0, w - 10.0, i == 0 || i == hours);
-                if i < hours {
-                    g.text((12.0, y + 4.5), &format!("{:02}:00", 6 + i), 3.0);
-                }
-            }
-            g.vline(28.0, top, top + hours as f32 * 9.0, true);
-        }
-        T::MonthlyCalendar => {
-            let (m, top) = (8.0, 34.0);
-            let (cw, ch) = ((w - 2.0 * m) / 7.0, (h - top - m) / 6.0);
-            g.text((m, 16.0), "MONTH / YEAR", 5.0);
-            for (i, d) in ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
-                .iter()
-                .enumerate()
-            {
-                g.text((m + i as f32 * cw + 2.0, top - 4.0), d, 3.0);
-            }
-            g.rect((m, top), (w - m, top + 6.0 * ch), true);
-            for c in 1..7 {
-                g.vline(m + c as f32 * cw, top, top + 6.0 * ch, false);
-            }
-            for r in 1..6 {
-                g.hline(top + r as f32 * ch, m, w - m, false);
-            }
-        }
-        T::HabitTracker => {
-            let (m, top, label_w) = (10.0, 30.0, (w * 0.28).max(30.0));
-            let days = 31usize;
-            let cw = (w - 2.0 * m - label_w) / days as f32;
-            let rows = 12usize;
-            let rh = ((h - top - m) / rows as f32).min(12.0);
-            g.text((m, 14.0), "HABIT TRACKER", 5.0);
-            g.rect((m, top), (w - m, top + rows as f32 * rh), true);
-            g.vline(m + label_w, top, top + rows as f32 * rh, true);
-            for d in 1..days {
-                g.vline(
-                    m + label_w + d as f32 * cw,
-                    top,
-                    top + rows as f32 * rh,
-                    false,
-                );
-            }
-            for r in 1..rows {
-                g.hline(top + r as f32 * rh, m, w - m, false);
-            }
-            for d in 0..days {
-                if d % 5 == 0 || d == days - 1 {
-                    g.text(
-                        (m + label_w + d as f32 * cw + 0.3, top - 3.0),
-                        &format!("{}", d + 1),
-                        2.2,
-                    );
-                }
-            }
-        }
-        T::Kanban => {
-            let (m, gap, top) = (10.0, 6.0, 30.0);
-            let cw = (w - 2.0 * m - 2.0 * gap) / 3.0;
-            g.text((m, 15.0), "PROJECT", 5.0);
-            for (i, name) in ["TO DO", "DOING", "DONE"].iter().enumerate() {
-                let x = m + i as f32 * (cw + gap);
-                g.rect((x, top), (x + cw, h - m), true);
-                g.hline(top + 10.0, x, x + cw, true);
-                g.text((x + 3.0, top + 5.0), name, 3.6);
-            }
-        }
-        T::Ledger => {
-            let m = 10.0;
-            let cols = [0.0, 0.14, 0.52, 0.68, 0.84, 1.0];
-            let names = ["DATE", "DESCRIPTION", "DEBIT", "CREDIT", "BALANCE"];
-            let inner = w - 2.0 * m;
-            g.text((m, 14.0), "LEDGER", 5.0);
-            g.rect((m, 24.0), (w - m, h - m), true);
-            g.hline(34.0, m, w - m, true);
-            for (i, c) in cols.iter().enumerate() {
-                if i > 0 && i < cols.len() - 1 {
-                    g.vline(m + c * inner, 24.0, h - m, true);
-                }
-                if i < names.len() {
-                    g.text((m + c * inner + 2.0, 29.0), names[i], 3.0);
-                }
-            }
-            g.rules(41.0, h - m - 1.0, 7.0, m, w - m);
+            g.name((10.0, 15.0), "Lecture and date");
+            g.name((mid + 5.0, 28.0), "Notes");
+            g.name((10.0, 28.0), "Terms");
         }
         T::MusicStaff => {
             let mut y = 22.0;
@@ -539,7 +642,7 @@ pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
                 let end = g.staff(y, 6, 2.6, x0, x1);
                 g.vline(x0, y, end, true);
                 g.vline(x1, y, end, false);
-                g.text((10.0, y + 6.5), "TAB", 4.0);
+                g.name((10.0, y + 6.5), "TAB");
                 y += 24.0;
             }
         }
@@ -551,27 +654,8 @@ pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
                 let tab_start = staff_end + 9.0;
                 let tab_end = g.staff(tab_start, 6, 2.4, x0, x1);
                 g.vline(x0, y, tab_end, true);
-                g.text((10.0, tab_start + 6.0), "TAB", 3.5);
+                g.name((10.0, tab_start + 6.0), "TAB");
                 y += 46.0;
-            }
-        }
-        T::Storyboard => {
-            let (cols, rows, gap, m) = (2, 3, 8.0, 10.0);
-            let cw = (w - 2.0 * m - gap) / cols as f32;
-            let fh = (cw * 9.0 / 16.0)
-                .min((h - 2.0 * m - gap * 2.0) / rows as f32 - 14.0)
-                .max(10.0);
-            let block = fh + 14.0;
-            for r in 0..rows {
-                for c in 0..cols {
-                    let (x, y) = (m + c as f32 * (cw + gap), m + r as f32 * (block + gap));
-                    if y + block > h - 4.0 {
-                        continue;
-                    }
-                    g.rect((x, y), (x + cw, y + fh), true);
-                    g.hline(y + fh + 5.0, x, x + cw, false);
-                    g.hline(y + fh + 10.0, x, x + cw, false);
-                }
             }
         }
         T::SingleColumnMix => {
@@ -599,117 +683,29 @@ pub fn build(t: PaperTemplate, w: f32, h: f32) -> Vec<Prim> {
             g.vline(x2, top, h - m, true);
             g.rules(top + 7.5, h - m, 7.5, m, w - m);
         }
-        T::Todos => {
-            let m = (w * 0.06).clamp(4.0, 14.0);
-            let top = (h * 0.10).clamp(8.0, 20.0);
-            let split = (m + 9.0).min(w - m - 10.0);
-            g.text((m, (top - 3.0).max(3.5)), "TO-DO", 3.5);
-            g.hline(top, m, w - m, true);
-            g.vline(split, top, h - m, true);
-            let mut y = top + 8.5;
-            while y <= h - m + 1e-3 {
-                g.hline(y, m, w - m, false);
-                let bx = m + ((split - m) - 3.6) * 0.5;
-                let by = y - 5.8;
-                if by > top + 0.5 {
-                    g.rect((bx, by), (bx + 3.6, by + 3.6), false);
-                }
-                y += 8.5;
-            }
-        }
-        T::MeetingAgenda => {
-            let m = (w * 0.06).clamp(4.0, 14.0);
-            let top = (h * 0.10).clamp(8.0, 20.0);
-            let split_x = m + (w - 2.0 * m) * 0.34;
-            g.text((m, (top - 3.0).max(3.5)), "MEETING AGENDA", 3.2);
-            g.hline(top, m, w - m, true);
-            g.vline(split_x, top, h - m, true);
-            g.rules(top + 8.0, h - m, 8.0, m, w - m);
-        }
-        T::ProductLaunchPlan => {
-            let m = (w * 0.06).clamp(4.0, 14.0);
-            let top = (h * 0.10).clamp(8.0, 20.0);
-            g.text((m, (top - 3.0).max(3.5)), "PRODUCT LAUNCH PLAN", 3.2);
-            g.hline(top, m, w - m, true);
-            // Goal band, then four phase columns, then a milestone checklist.
-            let goal_b = top + 16.0;
-            g.rect((m, top + 3.0), (w - m, goal_b), false);
-            g.text((m + 2.0, top + 7.5), "GOAL", 2.8);
-            let cols_top = goal_b + 4.0;
-            let cols_bot = cols_top + (h - cols_top - m) * 0.55;
-            let cw = (w - 2.0 * m) / 4.0;
-            for (i, name) in ["PLAN", "BUILD", "LAUNCH", "REVIEW"].iter().enumerate() {
-                let x = m + cw * i as f32;
-                g.rect((x, cols_top), (x + cw, cols_bot), false);
-                g.text((x + 1.5, cols_top + 4.0), name, 2.6);
-                g.rules(cols_top + 9.0, cols_bot - 1.0, 8.0, x + 1.0, x + cw - 1.0);
-            }
-            g.text((m, cols_bot + 6.0), "MILESTONES", 2.8);
-            let mut y = cols_bot + 13.0;
-            while y <= h - m + 1e-3 {
-                g.hline(y, m, w - m, false);
-                g.rect((m, y - 5.6), (m + 3.6, y - 2.0), false);
-                y += 8.0;
-            }
-        }
-        T::DailyActionItems => {
-            let m = (w * 0.06).clamp(4.0, 14.0);
-            let top = (h * 0.10).clamp(8.0, 20.0);
-            g.text((m, (top - 3.0).max(3.5)), "DAILY ACTION ITEMS", 3.2);
-            g.text((w - m - 28.0, (top - 3.0).max(3.5)), "DATE", 2.6);
-            g.hline(top, m, w - m, true);
-            g.text((m, top + 7.0), "TOP 3", 2.8);
-            for i in 0..3 {
-                let y = top + 14.0 + i as f32 * 9.0;
-                g.rect((m, y - 5.4), (m + 4.0, y - 1.4), false);
-                g.hline(y, m + 7.0, w - m, false);
-            }
-            let list_top = top + 14.0 + 3.0 * 9.0 + 6.0;
-            g.hline(list_top, m, w - m, true);
-            g.text((m, list_top + 6.0), "TASKS", 2.8);
-            let mut y = list_top + 14.0;
-            let notes_h = (h - m - list_top) * 0.22;
-            while y <= h - m - notes_h + 1e-3 {
-                g.hline(y, m + 7.0, w - m, false);
-                g.rect((m, y - 5.4), (m + 3.6, y - 1.8), false);
-                y += 8.0;
-            }
-            g.hline(h - m - notes_h, m, w - m, true);
-            g.text((m, h - m - notes_h + 5.5), "NOTES", 2.8);
-        }
-        T::SwotAnalysis => {
-            let m = (w * 0.06).clamp(4.0, 14.0);
-            let top = (h * 0.10).clamp(8.0, 20.0);
-            let mid_x = w * 0.5;
-            let mid_y = (top + (h - m)) * 0.5;
-            g.hline(top, m, w - m, true);
-            g.vline(mid_x, top, h - m, true);
-            g.hline(mid_y, m, w - m, true);
-            g.text((m + 2.0, top + 4.5), "S", 3.4);
-            g.text((mid_x + 2.0, top + 4.5), "W", 3.4);
-            g.text((m + 2.0, mid_y + 4.5), "O", 3.4);
-            g.text((mid_x + 2.0, mid_y + 4.5), "T", 3.4);
-            g.rules(top + 8.0, mid_y - 2.0, 8.0, m, w - m);
-            g.rules(mid_y + 8.0, h - m, 8.0, m, w - m);
-        }
         other => extra::build(other, &mut g),
     }
     g.out
 }
 
-type CacheKey = (PaperTemplate, i32, i32);
+type CacheKey = (PaperTemplate, u8, i32, i32);
 
 /// `build`, memoised: pages are redrawn every frame and some templates (hexagons) are not free.
-pub fn geometry(t: PaperTemplate, w: f32, h: f32) -> Arc<Vec<Prim>> {
+pub fn geometry(t: PaperTemplate, look: u8, w: f32, h: f32) -> Arc<Vec<Prim>> {
     static CACHE: Mutex<Option<HashMap<CacheKey, Arc<Vec<Prim>>>>> = Mutex::new(None);
-    let key = (t, (w * 10.0).round() as i32, (h * 10.0).round() as i32);
+    let key = (
+        t,
+        look,
+        (w * 10.0).round() as i32,
+        (h * 10.0).round() as i32,
+    );
     let mut guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = guard.get_or_insert_with(HashMap::new);
     if map.len() > 64 {
         map.clear();
     }
     map.entry(key)
-        .or_insert_with(|| Arc::new(build(t, w, h)))
+        .or_insert_with(|| Arc::new(build(t, look, w, h)))
         .clone()
 }
 
@@ -731,14 +727,91 @@ mod tests {
             Prim::Dot { p, r } => vec![(p.0 - r, p.1 - r), (p.0 + r, p.1 + r)],
             Prim::Rect { min, max, .. } => vec![*min, *max],
             Prim::Text { p, size, .. } => vec![(p.0, p.1 - size * 0.5)],
+            Prim::Rule { a, b, .. } => vec![*a, *b],
+            Prim::Panel { min, max, .. } => vec![*min, *max],
+            Prim::Label { .. } => label_box(p).into(),
         }
+    }
+
+    /// Corners of a label: top left and bottom right.
+    fn label_box(p: &Prim) -> [(f32, f32); 2] {
+        let Prim::Label {
+            p,
+            s,
+            size,
+            align,
+            bold,
+            ..
+        } = p
+        else {
+            return [(0.0, 0.0); 2];
+        };
+        let w = text_width(s, *size, *bold);
+        let x = match align {
+            Align::Left => p.0,
+            Align::Center => p.0 - w * 0.5,
+            Align::Right => p.0 - w,
+        };
+        [(x, p.1 - size * 0.36), (x + w, p.1 + size * 0.36)]
+    }
+
+    #[test]
+    fn labels_never_run_into_each_other() {
+        for t in PaperTemplate::ALL {
+            for (w, h) in SIZES {
+                let g = build(t, LOOK, w, h);
+                let l: Vec<_> = g
+                    .iter()
+                    .filter(|p| matches!(p, Prim::Label { .. }))
+                    .map(|p| (label_box(p), p))
+                    .collect();
+                for (i, (a, pa)) in l.iter().enumerate() {
+                    for (b, pb) in &l[i + 1..] {
+                        let apart = a[1].0 <= b[0].0 + 0.01
+                            || b[1].0 <= a[0].0 + 0.01
+                            || a[1].1 <= b[0].1 + 0.01
+                            || b[1].1 <= a[0].1 + 0.01;
+                        assert!(apart, "{t:?} {w}x{h}: {pa:?} and {pb:?}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn pages_from_before_the_sheets_were_redrawn_keep_their_boxes() {
+        let old = build(PaperTemplate::Kanban, 0, 210.0, 297.0);
+        assert!(old.contains(&Prim::Rect {
+            min: (10.0, 30.0),
+            max: (10.0 + (210.0 - 32.0) / 3.0, 287.0),
+            heavy: true,
+        }));
+        assert_ne!(old, build(PaperTemplate::Kanban, LOOK, 210.0, 297.0));
+        // Papers that are written on line by line are the same in both.
+        for t in [
+            PaperTemplate::RuledNarrow,
+            PaperTemplate::Grid,
+            PaperTemplate::Cornell,
+        ] {
+            assert_eq!(build(t, 0, 210.0, 297.0), build(t, LOOK, 210.0, 297.0));
+        }
+    }
+
+    #[test]
+    fn sheets_grow_with_a_whiteboard() {
+        let g = build(PaperTemplate::Kanban, LOOK, 2400.0, 1600.0);
+        let biggest = g.iter().filter_map(|p| match p {
+            Prim::Label { size, .. } => Some(*size),
+            _ => None,
+        });
+        assert!(biggest.fold(0.0, f32::max) > 20.0);
     }
 
     #[test]
     fn every_template_stays_inside_every_page_in_both_orientations() {
         for t in PaperTemplate::ALL {
             for (w, h) in SIZES {
-                for p in build(t, w, h) {
+                for p in build(t, LOOK, w, h) {
                     for (x, y) in bounds(&p) {
                         assert!(
                             x >= -0.01 && y >= -0.01 && x <= w + 0.01 && y <= h + 0.01,
@@ -753,7 +826,7 @@ mod tests {
     #[test]
     fn blank_is_empty_and_everything_else_draws() {
         for t in PaperTemplate::ALL {
-            let n = build(t, 210.0, 297.0).len();
+            let n = build(t, LOOK, 210.0, 297.0).len();
             assert_eq!(
                 n == 0,
                 t == PaperTemplate::Blank,
@@ -766,7 +839,7 @@ mod tests {
     fn no_two_templates_produce_the_same_drawing() {
         let all: Vec<(PaperTemplate, Vec<Prim>)> = PaperTemplate::ALL
             .iter()
-            .map(|t| (*t, build(*t, 210.0, 297.0)))
+            .map(|t| (*t, build(*t, LOOK, 210.0, 297.0)))
             .collect();
         for (i, (a, ga)) in all.iter().enumerate() {
             for (b, gb) in &all[i + 1..] {
@@ -798,7 +871,7 @@ mod tests {
 
     #[test]
     fn hexagons_share_edges_without_drawing_them_twice() {
-        let g = build(PaperTemplate::Hexagonal, 210.0, 297.0);
+        let g = build(PaperTemplate::Hexagonal, LOOK, 210.0, 297.0);
         let mut seen = HashSet::new();
         for p in &g {
             if let Prim::Line { a, b, .. } = p {
@@ -822,7 +895,7 @@ mod tests {
 
     #[test]
     fn isometric_paper_has_three_line_directions_at_sixty_degrees() {
-        let g = build(PaperTemplate::Isometric, 210.0, 297.0);
+        let g = build(PaperTemplate::Isometric, LOOK, 210.0, 297.0);
         let mut dirs = HashSet::new();
         for p in &g {
             if let Prim::Line { a, b, .. } = p {
@@ -837,7 +910,7 @@ mod tests {
     #[test]
     fn dotted_densities_follow_their_spacing() {
         let count = |t| {
-            build(t, 210.0, 297.0)
+            build(t, LOOK, 210.0, 297.0)
                 .iter()
                 .filter(|p| matches!(p, Prim::Dot { .. }))
                 .count()
@@ -853,19 +926,19 @@ mod tests {
     #[test]
     fn music_and_tab_templates_have_the_right_line_counts() {
         let lines = |t: PaperTemplate| {
-            build(t, 210.0, 297.0)
+            build(t, LOOK, 210.0, 297.0)
                 .iter()
                 .filter(|p| matches!(p, Prim::Line { .. }))
                 .count()
         };
         // Staves are five lines, tab staves six, so per-system counts are multiples of those.
-        let g = build(PaperTemplate::GuitarTab, 210.0, 297.0);
+        let g = build(PaperTemplate::GuitarTab, LOOK, 210.0, 297.0);
         let horizontal = g
             .iter()
             .filter(|p| matches!(p, Prim::Line { a, b, .. } if (a.1 - b.1).abs() < 1e-3))
             .count();
         assert_eq!(horizontal % 6, 0, "tab systems are six lines");
-        let grand = build(PaperTemplate::GrandStaff, 210.0, 297.0);
+        let grand = build(PaperTemplate::GrandStaff, LOOK, 210.0, 297.0);
         let h = grand
             .iter()
             .filter(|p| matches!(p, Prim::Line { a, b, .. } if (a.1 - b.1).abs() < 1e-3))
@@ -884,9 +957,9 @@ mod tests {
 
     #[test]
     fn the_memoised_geometry_matches_a_fresh_build() {
-        let a = geometry(PaperTemplate::Kanban, 210.0, 297.0);
-        let b = geometry(PaperTemplate::Kanban, 210.0, 297.0);
+        let a = geometry(PaperTemplate::Kanban, LOOK, 210.0, 297.0);
+        let b = geometry(PaperTemplate::Kanban, LOOK, 210.0, 297.0);
         assert!(Arc::ptr_eq(&a, &b));
-        assert_eq!(*a, build(PaperTemplate::Kanban, 210.0, 297.0));
+        assert_eq!(*a, build(PaperTemplate::Kanban, LOOK, 210.0, 297.0));
     }
 }

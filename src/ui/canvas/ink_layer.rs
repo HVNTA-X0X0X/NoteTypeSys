@@ -34,11 +34,13 @@ const MAX_TILES: usize = 128;
 
 /// Quantize scale into ~12% logarithmic buckets during active zoom gestures so pinch/wheel ticks
 /// reuse cached tiles smoothly, while snapping to exact native scale once the gesture settles.
+/// Quantize scale into logarithmic buckets during active zoom gestures (wider 25% LOD steps when
+/// zoomed out below 2.4 px/mm so multi-page overviews stay on cached GPU tiles without thrashing).
 #[inline]
 fn zoom_bucket_scale(scale: f32) -> f32 {
-    const STEP: f32 = 1.12;
-    let k = (scale.max(0.05).ln() / STEP.ln()).round();
-    STEP.powf(k)
+    let step: f32 = if scale < 2.4 { 1.25 } else { 1.12 };
+    let k = (scale.max(0.05).ln() / step.ln()).round();
+    step.powf(k)
 }
 
 #[derive(Default, Clone, Copy, Debug)]
@@ -368,12 +370,15 @@ impl InkCache {
     ) -> Drawn {
         let ppp = ctx.pixels_per_point();
         let strokes = &page.strokes;
-        if !self.enabled || blocked || strokes.len() < self.min_strokes {
+        let scale = px_per_mm * ppp;
+        // When zoomed out across multiple pages (`scale < 2.4`), a single GPU tile covers the whole
+        // page cheaply: drop the caching threshold from 80 -> 12 strokes to eliminate CPU vector lag!
+        let effective_min = if scale < 2.4 { 12 } else { self.min_strokes };
+        if !self.enabled || blocked || strokes.len() < effective_min {
             self.stats.vector_frames += 1;
             return Drawn::Vector;
         }
         let now = ctx.input(|i| i.time);
-        let scale = px_per_mm * ppp;
         let bits = scale.to_bits();
         let page_mm = page.effective_dimensions_mm();
         let qsig = page.quick_sig();
@@ -562,8 +567,8 @@ impl InkCache {
                 for tx in tx0..tx1 {
                     let slot = &mut r.tiles[row + tx];
                     let tile_bytes = match slot {
-                        Slot::Pending(img) => img.pixels.len() * 4,
-                        Slot::Updating { next, .. } => next.pixels.len() * 4,
+                        Slot::Pending(img) => img.pixels().len() * 4,
+                        Slot::Updating { next, .. } => next.pixels().len() * 4,
                         _ => continue,
                     };
                     if !rect_of(tx, ty).intersects(visible) {
@@ -576,7 +581,7 @@ impl InkCache {
                         batch_start.elapsed(),
                     );
                     if admit != notesys_design_system::pending_work::Admission::Install {
-                        ctx.request_repaint();
+                        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                         has_deferred_update = true;
                         continue;
                     }

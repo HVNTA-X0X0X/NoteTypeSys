@@ -82,14 +82,16 @@ fn vs_main(@builtin(vertex_index) vid: u32) -> @builtin(position) vec4<f32> {
     return vec4<f32>(corners[vid], 0.0, 1.0);
 }
 
-fn seg_dist(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
+fn seg_dist_sq(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 {
+    let pa = p - a;
     let ab = b - a;
     let len_sq = dot(ab, ab);
     if (len_sq <= 1e-6) {
-        return length(p - a);
+        return dot(pa, pa);
     }
-    let t = clamp(dot(p - a, ab) / len_sq, 0.0, 1.0);
-    return length(p - (a + ab * t));
+    let t = clamp(dot(pa, ab) / len_sq, 0.0, 1.0);
+    let diff = pa - ab * t;
+    return dot(diff, diff);
 }
 
 fn hash21(p: vec2<f32>) -> f32 {
@@ -118,17 +120,24 @@ fn paper_tooth(p: vec2<f32>, scale: f32, seed: f32) -> f32 {
 
 @fragment
 fn fs_main(@builtin(position) frag_pos: vec4<f32>) -> @location(0) vec4<f32> {
-    var min_d: f32 = 1e9;
+    let r = max(u_ink.radius_px, 0.75);
+    let aa = max(u_ink.feather_px, 0.75);
+    let mode = u_ink.brush_mode;
+
+    var min_d_sq: f32 = 1e18;
     let p = frag_pos.xy;
     let count = u_ink.capsule_count;
     for (var i: u32 = 0u; i < count; i = i + 1u) {
         let cap = s_capsules[i];
-        min_d = min(min_d, seg_dist(p, cap.a, cap.b));
+        min_d_sq = min(min_d_sq, seg_dist_sq(p, cap.a, cap.b));
     }
 
-    let r = max(u_ink.radius_px, 0.75);
-    let aa = max(u_ink.feather_px, 0.75);
-    let mode = u_ink.brush_mode;
+    // Fast squared-distance early discard before sqrt & 2-octave paper-tooth noise!
+    let bound = r + aa * 2.0 + select(r * 0.45 + 3.0, 0.0, mode == 0u);
+    if (min_d_sq > bound * bound) {
+        discard;
+    }
+    let min_d = sqrt(min_d_sq);
 
     if (mode == 0u) {
         let cov = 1.0 - smoothstep(r - aa, r + aa, min_d);

@@ -1,9 +1,41 @@
 //! Incremental paragraph layout cache & automatic page pagination.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use std::hash::{BuildHasher, Hasher};
 
 use crate::document::{Paragraph, ParagraphKind, TextDocument};
 use crate::grapheme::grapheme_count;
+
+#[derive(Clone, Copy, Debug, Default)]
+struct U64FxBuildHasher;
+
+#[derive(Clone, Copy, Debug, Default)]
+struct U64FxHasher(u64);
+
+impl Hasher for U64FxHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    #[inline]
+    fn write(&mut self, bytes: &[u8]) {
+        for &b in bytes {
+            self.0 = (self.0.rotate_left(5) ^ b as u64).wrapping_mul(0x517c_c1b7_2722_0a95);
+        }
+    }
+    #[inline]
+    fn write_u64(&mut self, i: u64) {
+        self.0 = (self.0.rotate_left(5) ^ i).wrapping_mul(0x517c_c1b7_2722_0a95);
+    }
+}
+
+impl BuildHasher for U64FxBuildHasher {
+    type Hasher = U64FxHasher;
+    #[inline]
+    fn build_hasher(&self) -> Self::Hasher {
+        U64FxHasher::default()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PageMetrics {
@@ -45,7 +77,7 @@ pub struct PaginatedPage {
 #[derive(Debug, Default)]
 pub struct PaginationEngine {
     last_metrics: Option<PageMetrics>,
-    cache: HashMap<u64, CachedLayout>,
+    cache: HashMap<u64, CachedLayout, U64FxBuildHasher>,
     pub last_recomputed_paragraphs: usize,
 }
 
@@ -101,6 +133,13 @@ impl PaginationEngine {
                 current.line_count += measured.lines;
                 current.used_height_pt += height_pt;
             }
+        }
+        // Prune deleted paragraph IDs so long editing sessions never grow cache unboundedly.
+        if self.cache.len() > doc.paragraphs.len().saturating_mul(2).max(64) {
+            let mut live: HashSet<u64, U64FxBuildHasher> =
+                HashSet::with_capacity_and_hasher(doc.paragraphs.len(), U64FxBuildHasher);
+            live.extend(doc.paragraphs.iter().map(|p| p.id));
+            self.cache.retain(|id, _| live.contains(id));
         }
         self.last_recomputed_paragraphs = recomputed;
         pages

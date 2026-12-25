@@ -34,10 +34,6 @@ impl CancelToken {
         }
     }
 
-    pub fn from_arc(flag: Arc<AtomicBool>) -> Self {
-        Self { flag }
-    }
-
     #[inline]
     pub fn cancel(&self) {
         self.flag.store(true, Ordering::Relaxed);
@@ -48,7 +44,6 @@ impl CancelToken {
         self.flag.load(Ordering::Relaxed)
     }
 
-    #[allow(dead_code)]
     pub fn as_arc(&self) -> Arc<AtomicBool> {
         Arc::clone(&self.flag)
     }

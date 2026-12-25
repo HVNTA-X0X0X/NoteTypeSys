@@ -8,8 +8,6 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use uuid::Uuid;
-
 use crate::engine::job_pool::CancelToken;
 use crate::model::archive::NotebookAssets;
 use crate::model::document::Notebook;
@@ -17,11 +15,7 @@ use crate::model::document::Notebook;
 /// What QuickLook is previewing: either a NoteTypeSys library item or an arbitrary local filesystem path.
 #[derive(Clone, Debug)]
 pub enum QuickLookTarget {
-    Notebook {
-        id: Uuid,
-        title: String,
-        path: PathBuf,
-    },
+    Notebook { title: String, path: PathBuf },
     FilePath(PathBuf),
 }
 
@@ -51,7 +45,6 @@ pub struct QuickLookContext {
     pub title: String,
     pub viewer_name: &'static str,
     pub preferred_size: [f32; 2],
-    pub can_resize: bool,
     pub is_busy: bool,
     pub subtitle: String,
 }
@@ -62,7 +55,6 @@ impl Default for QuickLookContext {
             title: "Quick Look".to_owned(),
             viewer_name: "Metadata",
             preferred_size: [760.0, 640.0],
-            can_resize: true,
             is_busy: true,
             subtitle: String::new(),
         }
@@ -146,7 +138,7 @@ impl QuickLookRegistry {
             Box::new(BinaryHexViewer),
             Box::new(GenericMetadataViewer),
         ];
-        viewers.sort_by_key(|v| std::cmp::Reverse(v.priority()));
+        viewers.sort_unstable_by_key(|v| std::cmp::Reverse(v.priority()));
         Self { viewers }
     }
 

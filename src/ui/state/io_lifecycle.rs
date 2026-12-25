@@ -2,8 +2,7 @@
 
 use super::{AppScreen, LockMode, LockPrompt, NoteSysApp, OpenDocument, SaveStatus};
 use crate::model::archive::{NotebookAssets, notebook_archive_path};
-use crate::model::document::{Notebook, Page};
-use rustc_hash::FxHashMap as HashMap;
+use crate::model::document::Notebook;
 use std::time::Instant;
 use uuid::Uuid;
 
@@ -21,8 +20,6 @@ impl NoteSysApp {
         }
     }
 
-    /// Start a background save of every open document that has unsaved changes and has waited long
-    /// enough. Never while a stroke is being drawn. Costs the UI thread one snapshot per document.
     /// Release decoded image textures, full-page PDF textures, and quadtrees from inactive tabs
     /// to keep OneNote-grade RAM even with multiple PDFs/notebooks open.
     pub fn evict_inactive_tab_textures(&mut self) {
@@ -88,7 +85,6 @@ impl NoteSysApp {
             self.ink_cache.clear();
             crate::engine::ink_chunks::clear();
             crate::engine::smoothing::stroke_cache_clear();
-            crate::ui::glass_controls::clear_lens_cache();
             crate::ui::svg_icons::clear_cache();
             crate::ui::canvas::clear_canvas_caches();
             crate::ui::wordcraft_panels::clear_caches();
@@ -106,11 +102,27 @@ impl NoteSysApp {
         crate::perf::trim_working_set_throttled();
     }
 
-    pub fn autosave_tick(&mut self, now: Instant) {
+    /// Start a background save of every open document that has unsaved changes and has waited long
+    /// enough. Never while a stroke is being drawn. Costs the UI thread one snapshot per document.
+    /// Returns whether something is still waiting to be saved.
+    pub fn autosave_tick(&mut self, now: Instant) -> bool {
         self.evict_inactive_tab_textures();
         for d in self.open_docs.iter_mut() {
             d.track_edits(now);
         }
+        let writing = self.active_capture.is_some() || self.pen_input.session.in_contact;
+        for i in 0..self.open_docs.len() {
+            let d = &self.open_docs[i];
+            if d.dirty
+                && !writing
+                && d.unhydrated_pages.is_empty()
+                && d.save_due(now)
+                && !self.saver.is_busy(d.notebook.id)
+            {
+                self.begin_background_save(i);
+            }
+        }
+        self.open_docs.iter().any(|d| d.dirty)
     }
 
     /// Toggle Exam Mode (C012/F321): hides all Answer/Explanation layers and re-conceals study tape
@@ -341,6 +353,14 @@ impl NoteSysApp {
             .saver
             .wait_for_doc(id, std::time::Duration::from_secs(60));
         self.poll_saves();
+        if settled && let Some(doc) = self.open_docs.get(tab_idx) {
+            let _ = crate::engine::snapshots::capture_snapshot(
+                &crate::model::archive::app_data_dir(),
+                &doc.notebook,
+                &doc.assets,
+                "auto-save",
+            );
+        }
         if !settled {
             if let Some(doc) = self.open_docs.get_mut(tab_idx) {
                 doc.dirty = true;
@@ -376,10 +396,7 @@ impl NoteSysApp {
                 doc.notebook.touch();
                 doc.dirty = true;
             }
-            self.notify(format!(
-                "Saved Audio-Synced Recording ({:.1}s) — tap synced strokes to seek!",
-                duration_ms as f32 / 1000.0
-            ));
+            self.notify("Recording saved. Tap your ink to hear its moment.");
         }
         self.recording_doc = None;
     }
@@ -422,6 +439,15 @@ impl NoteSysApp {
         self.open_notebook_inner(id, jump_to_page, false, true);
     }
 
+    /// Like [`Self::open_notebook_by_id`]. The notebook grows out of `small`, where it was clicked.
+    pub fn open_notebook_from(&mut self, ctx: &egui::Context, id: Uuid, small: egui::Rect) {
+        crate::ui::zoom::open_when_it_arrives(ctx, small, ctx.content_rect());
+        self.open_notebook_by_id(id, None);
+        if self.screen != AppScreen::Workspace && !self.import_ui.notebook_opener.is_busy() {
+            crate::ui::zoom::cancel();
+        }
+    }
+
     pub fn open_notebook_queued(
         &mut self,
         id: Uuid,
@@ -452,7 +478,6 @@ impl NoteSysApp {
                 self.open_docs[pos].go_to_page(target);
                 self.import_ui.notebook_opener.remember_page(id, target);
             }
-            self.flush_pending_inbox_captures(id);
             return;
         }
 
@@ -516,7 +541,6 @@ impl NoteSysApp {
                 self.active_tab = existing_pos;
                 self.screen = AppScreen::Workspace;
             }
-            self.flush_pending_inbox_captures(id);
             return;
         }
         let target =
@@ -552,81 +576,8 @@ impl NoteSysApp {
             self.split_ui.split_tab = Some(new_pos);
             self.import_ui.notebook_opener.clear_pending_split();
         }
-        self.flush_pending_inbox_captures(id);
         self.cloud.local.touch_recent(id, chrono::Utc::now());
         self.cloud.save_local();
-    }
-
-    pub(super) fn flush_pending_inbox_captures(&mut self, id: Uuid) {
-        let pending = self.import_ui.notebook_opener.take_inbox_captures(id);
-        if pending.is_empty() {
-            return;
-        }
-        if let Some(doc) = self.open_docs.iter_mut().find(|d| d.notebook.id == id) {
-            for cap in &pending {
-                doc.notebook.flow_text = crate::engine::lydie::append_quick_capture(
-                    &doc.notebook.flow_text,
-                    &cap.text,
-                    &cap.hh_mm,
-                );
-            }
-            doc.notebook.touch();
-            doc.dirty = true;
-            self.notify("Captured to Inbox");
-        }
-    }
-
-    pub(super) fn merge_hydrated_batch(
-        &mut self,
-        id: Uuid,
-        pages: Vec<Page>,
-        assets: NotebookAssets,
-        is_final: bool,
-    ) {
-        let Some(doc) = self.open_docs.iter_mut().find(|d| d.notebook.id == id) else {
-            return;
-        };
-        if !pages.is_empty() {
-            let mut by_id: HashMap<Uuid, Page> = pages.into_iter().map(|p| (p.id, p)).collect();
-            for (idx, page) in doc.notebook.pages.iter_mut().enumerate() {
-                let Some(hydrated) = by_id.remove(&page.id) else {
-                    continue;
-                };
-                doc.unhydrated_pages.remove(&page.id);
-                let locally_edited = doc.locally_edited_pages.contains(&page.id)
-                    || !page.strokes.is_empty()
-                    || !page.text_boxes.is_empty()
-                    || !page.shapes.is_empty()
-                    || !page.images.is_empty()
-                    || !page.sticky_notes.is_empty()
-                    || !page.tape_strips.is_empty()
-                    || !page.blocks.is_empty();
-                if !locally_edited {
-                    *page = hydrated;
-                    if let Some(slot) = doc.quadtrees.get_mut(idx) {
-                        *slot = None;
-                    }
-                }
-            }
-            doc.layout_version = doc.layout_version.wrapping_add(1);
-        }
-        for (k, v) in assets.files.into_iter() {
-            if !doc.assets.files.contains_key(&k) {
-                doc.assets.files.insert(k, v);
-            }
-        }
-        if is_final {
-            doc.unhydrated_pages.clear();
-        }
-    }
-
-    pub(super) fn merge_hydrated_notebook(
-        &mut self,
-        id: Uuid,
-        full_nb: Notebook,
-        full_assets: NotebookAssets,
-    ) {
-        self.merge_hydrated_batch(id, full_nb.pages, full_assets, true);
     }
 
     pub fn poll_notebook_open(&mut self, ctx: &egui::Context) {
@@ -639,7 +590,6 @@ impl NoteSysApp {
         for outcome in self.import_ui.notebook_opener.poll() {
             match outcome {
                 crate::ui::notebook_open::OpenOutcome::Ready {
-                    expected_id: _,
                     target_page,
                     notebook,
                     assets,
@@ -681,18 +631,10 @@ impl NoteSysApp {
                     if self.overlays_ui.export_after_open == Some(id) {
                         self.overlays_ui.export_after_open = None;
                     }
-                    let dropped = self.import_ui.notebook_opener.take_inbox_captures(id);
-                    if !dropped.is_empty() {
-                        self.notify(format!(
-                            "Could not open {title} for Quick Capture ([{}]): {error}",
-                            stage.as_str()
-                        ));
-                    } else {
-                        self.notify(format!(
-                            "Could not open {title} ([{}]): {error}",
-                            stage.as_str()
-                        ));
-                    }
+                    self.notify(format!(
+                        "Could not open {title} ([{}]): {error}",
+                        stage.as_str()
+                    ));
                 }
             }
         }

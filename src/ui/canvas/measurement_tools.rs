@@ -424,9 +424,9 @@ pub(super) fn paint_protractor(
         );
         painter.line_segment(
             [center, tip],
-            Stroke::new(2.0_f32, Color32::from_rgb(220, 65, 35)),
+            Stroke::new(2.0_f32, crate::ui::theme::VERMILION),
         );
-        painter.circle_filled(tip, 5.0, Color32::from_rgb(220, 65, 35));
+        painter.circle_filled(tip, 5.0, crate::ui::theme::VERMILION);
         painter.text(
             center + Vec2::new(0.0, rad + 12.0),
             Align2::CENTER_TOP,
@@ -885,7 +885,7 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                         }
                         ui.add_space(6.0);
                         ui.add(
-                            egui::TextEdit::singleline(&mut app.new_viewport_name)
+                            crate::ui::theme::line_edit(&mut app.new_viewport_name)
                                 .hint_text("Name\u{2026}")
                                 .desired_width(140.0),
                         );

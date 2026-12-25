@@ -49,7 +49,6 @@ use egui::Margin;
 use egui::Rect;
 use egui::RichText;
 use egui::Sense;
-use egui::Shadow;
 use egui::Stroke;
 use egui::Ui;
 use egui::Vec2;
@@ -72,11 +71,16 @@ pub(crate) fn clear_caches() {
     PAGINATE_CACHE.with(|c| *c.borrow_mut() = None);
     BASELINE_CACHE.with(|c| *c.borrow_mut() = None);
     PAGE_HEIGHTS.with(|c| c.borrow_mut().clear());
+    forget_kept_text();
+}
+
+/// Only the text that was laid out.
+pub(crate) fn forget_kept_text() {
     FLOW_CACHE_EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
 }
 
 pub fn block_edit_id(doc_id: uuid::Uuid, blk_id: u32) -> egui::Id {
-    egui::Id::new(("wc_blk_p", doc_id, blk_id))
+    egui::Id::unique(("wc_blk_p", doc_id, blk_id))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -101,6 +105,17 @@ pub(super) fn fast_hash_bytes(bytes: &[u8]) -> u64 {
         h = h.wrapping_mul(0x1000_0000_01b3);
     }
     h
+}
+
+/// Runs `add` with colours that suit the paper, whatever the app theme is.
+fn on_paper<R>(ui: &mut Ui, paper: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let look = crate::appearance::SurfaceLook {
+        background: Some([paper.r(), paper.g(), paper.b()]),
+        accent: None,
+        corners: None,
+        density: None,
+    };
+    ui.scope(|ui| with_surface(ui, look, add)).inner
 }
 
 #[inline]
@@ -200,6 +215,8 @@ pub fn show_block_flow_document(
                     props.space_before_pt.to_bits().hash(&mut h);
                     props.space_after_pt.map(f32::to_bits).hash(&mut h);
                     props.heading_level.hash(&mut h);
+                    props.shade.hash(&mut h);
+                    props.borders.hash(&mut h);
                     props.page_break_before.hash(&mut h);
                     props.keep_with_next.hash(&mut h);
                 }
@@ -337,6 +354,8 @@ pub fn show_block_flow_document(
     let mut dup_idx: Option<usize> = None;
     let mut toggle_fmt_req: Option<(usize, u8)> = None;
     let mut cut_req: Option<(usize, usize, usize)> = None;
+    let mut paste_req: Option<(usize, usize, usize, String, bool)> = None;
+    let mut size_delta_req: Option<(usize, i8)> = None;
     let mut split_req: Option<(usize, usize)> = None;
     let mut merge_prev_req: Option<usize> = None;
     let mut nav_focus_delta: Option<(usize, isize)> = None;
@@ -476,11 +495,17 @@ pub fn show_block_flow_document(
         let ftr_tmpl = setup.footer_for_page(page_idx + 1);
         let _ = (has_header, has_footer);
 
+        let page_edge = if is_dark() {
+            Color32::from_white_alpha(22)
+        } else {
+            Color32::from_rgb(210, 210, 214)
+        };
         let page_frame = Frame::new()
             .fill(paper)
-            .corner_radius(CornerRadius::same(8))
+            .corner_radius(CornerRadius::same(if web_or_draft { 8 } else { 3 }))
+            .stroke(Stroke::new(1.0_f32, page_edge))
             .inner_margin(Margin { left: m_left, right: m_right, top: m_top, bottom: m_bottom })
-            .shadow(Shadow { offset: [0, 8], blur: 28, spread: 2, color: Color32::from_black_alpha(72) })
+            .shadow(crate::ui::surfaces::Elevation::Pill.shadow())
             .show(ui, |ui| {
                 ui.set_width(this_inner_w);
                 if !web_or_draft { ui.set_min_height(this_body_h); }
@@ -562,7 +587,7 @@ pub fn show_block_flow_document(
                                 if has_focus_before && !read_only {
                                     let cur_range = egui::TextEdit::load_state(ui.ctx(), eid).and_then(|st| st.cursor.char_range());
                                     if let Some(cr) = cur_range && cr.primary.index == cr.secondary.index {
-                                        let cpos = cr.primary.index;
+                                        let cpos: usize = cr.primary.index.0;
                                         let p_len = char_len(text);
                                         if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
                                             split_req = Some((bi, cpos));
@@ -576,6 +601,8 @@ pub fn show_block_flow_document(
                                     }
                                 }
 
+                                // Filled in below, once the paragraph's height is known.
+                                let shade_shape = ui.painter().add(egui::Shape::Noop);
                                 let p_frame = ui.horizontal(|ui| {
                                     if ind_l > 0.5 { ui.add_space(ind_l); }
                                     let avail = (ui.available_width() - ind_r).max(80.0);
@@ -601,7 +628,8 @@ pub fn show_block_flow_document(
                                                 ^ ts_bits.rotate_left(13)
                                                 ^ meta.line_spacing.to_bits().rotate_left(7);
 
-                                            let mut layouter = |ui: &Ui, s: &str, wrap_w: f32| -> std::sync::Arc<egui::Galley> {
+                                            let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap_w: f32| -> std::sync::Arc<egui::Galley> {
+                                                let s = buf.as_str();
                                                 let gkey = ParaGalleyKey {
                                                     blk_id,
                                                     text_hash: fast_hash_bytes(s.as_bytes()),
@@ -629,43 +657,11 @@ pub fn show_block_flow_document(
                                                 }) {
                                                     return hit;
                                                 }
-                                                let decoded = decode_runs(runs, char_len(s));
                                                 let mut job = egui::text::LayoutJob::default();
                                                 job.wrap.max_width = wrap_w.min(avail);
                                                 job.halign = halign;
                                                 job.justify = eff_align == 3;
-                                                let q_len = find_query.chars().count();
-                                                let chars: Vec<char> = s.chars().collect();
-                                                let mut match_mask = if q_len > 0 { vec![false; chars.len()] } else { Vec::new() };
-                                                if q_len > 0 && !s.is_empty() {
-                                                    if find_match_case {
-                                                        for (b_idx, _) in s.match_indices(find_query) {
-                                                            let c0 = s[..b_idx].chars().count();
-                                                            for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
-                                                        }
-                                                    } else {
-                                                        let low = s.to_ascii_lowercase();
-                                                        for (b_idx, _) in low.match_indices(&find_low) {
-                                                            let c0 = low[..b_idx].chars().count();
-                                                            for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
-                                                        }
-                                                    }
-                                                }
-                                                if chars.is_empty() {
-                                                    job.append("", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ink, line_height: Some(pt_px * 1.26 * meta.line_spacing), ..Default::default() });
-                                                }
-                                                let mut i = 0usize;
-                                                while i < chars.len() {
-                                                    let st = decoded.get(i).copied().unwrap_or_default();
-                                                    let m_on = match_mask.get(i).copied().unwrap_or(false);
-                                                    let mut j = i + 1;
-                                                    while j < chars.len()
-                                                        && decoded.get(j).copied().unwrap_or_default() == st
-                                                        && match_mask.get(j).copied().unwrap_or(false) == m_on
-                                                    {
-                                                        j += 1;
-                                                    }
-                                                    let seg: String = chars[i..j].iter().collect();
+                                                let make_fmt = |st: CharStyle, m_on: bool| -> egui::TextFormat {
                                                     let eff_font = if st.font == 0 { meta.default_font } else { st.font };
                                                     let eff_flags = if hl > 0 { st.flags | BOLD } else { st.flags };
                                                     let eff_sz = if st.size_pt > 0 { st.size_pt as f32 * 1.333 * zoom } else { pt_px };
@@ -673,7 +669,7 @@ pub fn show_block_flow_document(
                                                     let fpx = eff_sz * if script { 0.68 } else { 1.0 };
                                                     let fam = fb.family(eff_font, eff_flags);
                                                     let col = if st.color != 0 {
-                                                        let c = u32_rgb(st.color);
+                                                        let c = u32_rgb(word_data.theme.tint(st.color));
                                                         Color32::from_rgba_unmultiplied(c[0], c[1], c[2], 255)
                                                     } else if hl > 0 && meta.paper != 2 {
                                                         theme_hdr_col
@@ -689,30 +685,96 @@ pub fn show_block_flow_document(
                                                         Color32::TRANSPARENT
                                                     };
                                                     let line_s = Stroke::new((fpx / 14.0).max(1.0), col);
-                                                    let fmt = egui::TextFormat {
+                                                    egui::TextFormat {
                                                         font_id: FontId::new(fpx, fam),
                                                         color: col,
                                                         background: bg,
                                                         italics: st.has(ITALIC) && !fb.is_loaded(eff_font),
                                                         underline: if st.has(UNDERLINE) { line_s } else { Stroke::NONE },
                                                         strikethrough: if st.has(STRIKE) { line_s } else { Stroke::NONE },
-                                                        line_height: Some(eff_sz * 1.26 * meta.line_spacing),
+                                                        line_height: if (meta.line_spacing - 1.0).abs() < 0.08 {
+                                                            None
+                                                        } else {
+                                                            Some(eff_sz * 1.12 * meta.line_spacing)
+                                                        },
                                                         extra_letter_spacing: st.spacing as f32 / 10.0 * 1.333 * zoom,
                                                         valign: if st.has(SUPER) { Align::TOP } else if st.has(SUB) { Align::BOTTOM } else { Align::Center },
-                                                    };
-                                                    // Keep exact 1:1 character count with `text` so TextEdit CCursor never drifts!
-                                                    let display = if show_inv {
-                                                        seg.replace(' ', "·").replace('\t', "→")
+                                                        ..Default::default()
+                                                    }
+                                                };
+                                                let append_seg = |job: &mut egui::text::LayoutJob, seg: &str, fmt: egui::TextFormat| {
+                                                    if show_inv && seg.contains([' ', '\t']) {
+                                                        let display = seg.replace(' ', "·").replace('\t', "→");
+                                                        job.append(&display, 0.0, fmt);
                                                     } else {
-                                                        seg
-                                                    };
-                                                    job.append(&display, 0.0, fmt);
-                                                    i = j;
+                                                        job.append(seg, 0.0, fmt);
+                                                    }
+                                                };
+                                                if s.is_empty() {
+                                                    job.append("", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ink, line_height: Some(pt_px * 1.26 * meta.line_spacing), ..Default::default() });
+                                                } else if find_query.is_empty() {
+                                                    // Zero-allocation fast path: stream RLE runs directly as `&str` slices (no `decode_runs`, no `Vec<char>`, no per-run `String`!)
+                                                    if runs.is_empty() {
+                                                        append_seg(&mut job, s, make_fmt(CharStyle::default(), false));
+                                                    } else {
+                                                        let mut ci = s.char_indices();
+                                                        let mut cur_byte = 0usize;
+                                                        for &(count, st) in runs.iter() {
+                                                            if count == 0 || cur_byte >= s.len() {
+                                                                continue;
+                                                            }
+                                                            let mut end_byte = s.len();
+                                                            let mut taken = 0u32;
+                                                            for (b, ch) in ci.by_ref() {
+                                                                taken += 1;
+                                                                if taken == count {
+                                                                    end_byte = b + ch.len_utf8();
+                                                                    break;
+                                                                }
+                                                            }
+                                                            if end_byte > cur_byte {
+                                                                append_seg(&mut job, &s[cur_byte..end_byte], make_fmt(st, false));
+                                                                cur_byte = end_byte;
+                                                            }
+                                                        }
+                                                        if cur_byte < s.len() {
+                                                            append_seg(&mut job, &s[cur_byte..], make_fmt(CharStyle::default(), false));
+                                                        }
+                                                    }
+                                                } else {
+                                                    let n_chars = char_len(s);
+                                                    let decoded = decode_runs(runs, n_chars);
+                                                    let q_len = find_query.chars().count();
+                                                    let mut match_mask = vec![false; n_chars];
+                                                    if find_match_case {
+                                                        for (b_idx, _) in s.match_indices(find_query) {
+                                                            let c0 = s[..b_idx].chars().count();
+                                                            for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
+                                                        }
+                                                    } else {
+                                                        let low = s.to_ascii_lowercase();
+                                                        for (b_idx, _) in low.match_indices(&find_low) {
+                                                            let c0 = low[..b_idx].chars().count();
+                                                            for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
+                                                        }
+                                                    }
+                                                    let char_bytes: Vec<usize> = s.char_indices().map(|(b, _)| b).chain(std::iter::once(s.len())).collect();
+                                                    let mut i = 0usize;
+                                                    while i < n_chars {
+                                                        let st = decoded.get(i).copied().unwrap_or_default();
+                                                        let m_on = match_mask[i];
+                                                        let mut j = i + 1;
+                                                        while j < n_chars && decoded.get(j).copied().unwrap_or_default() == st && match_mask[j] == m_on {
+                                                            j += 1;
+                                                        }
+                                                        append_seg(&mut job, &s[char_bytes[i]..char_bytes[j]], make_fmt(st, m_on));
+                                                        i = j;
+                                                    }
                                                 }
                                                 if show_inv {
                                                     job.append(" ¶", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ac_col.gamma_multiply(0.55), ..Default::default() });
                                                 }
-                                                let g = ui.fonts(|f| f.layout_job(job));
+                                                let g = ui.fonts_mut(|f| f.layout_job(job));
                                                 GALLEY_CACHE.with(|c| {
                                                     let mut guard = c.borrow_mut();
                                                     let m = &mut guard.1;
@@ -735,11 +797,11 @@ pub fn show_block_flow_document(
                                                     if has_focus_before {
                                                         ui.label(RichText::new("↳ editing full paragraph on previous page…").size(9.5).italics().color(text_muted()));
                                                     } else {
-                                                        let full_g = layouter(ui, text, avail);
+                                                        let full_g = layouter(ui, &*text, avail);
                                                         let end_r = l1.min(full_g.rows.len());
                                                         if l0 < end_r {
-                                                            let y0 = full_g.rows[l0].rect.top();
-                                                            let y1 = full_g.rows[end_r - 1].rect.bottom();
+                                                            let y0 = full_g.rows[l0].rect().top();
+                                                            let y1 = full_g.rows[end_r - 1].rect().bottom();
                                                             let h = (y1 - y0).max(16.0);
                                                             ui.label(RichText::new("↳ continued from previous page").size(9.5).italics().color(text_muted()));
                                                             let (clip_r, resp) = ui.allocate_exact_size(vec2(avail, h), Sense::click());
@@ -751,10 +813,10 @@ pub fn show_block_flow_document(
                                                     }
                                                     return;
                                                 } else if !has_focus_before {
-                                                    let full_g = layouter(ui, text, avail);
+                                                    let full_g = layouter(ui, &*text, avail);
                                                     let end_r = l1.min(full_g.rows.len());
                                                     if end_r > 0 && end_r < full_g.rows.len() {
-                                                        let h = full_g.rows[end_r - 1].rect.bottom().max(16.0);
+                                                        let h = full_g.rows[end_r - 1].rect().bottom().max(16.0);
                                                         let (clip_r, resp) = ui.allocate_exact_size(vec2(avail, h), Sense::click());
                                                         ui.painter().with_clip_rect(clip_r).galley(clip_r.min, full_g, ink);
                                                         if resp.clicked() {
@@ -766,11 +828,11 @@ pub fn show_block_flow_document(
                                             }
                                             let mut out = egui::TextEdit::multiline(text)
                                                 .id(eid)
-                                                .frame(false)
+                                                .frame(egui::Frame::NONE)
                                                 .interactive(!read_only)
                                                 .layouter(&mut layouter)
                                                 .desired_width(avail)
-                                                .desired_rows(1)
+                                                .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                                 .hint_text(if bi == 0 { "Start writing…" } else { "" })
                                                 .show(ui);
 
@@ -784,8 +846,8 @@ pub fn show_block_flow_document(
                                                 let ldr_col = ink.gamma_multiply(0.42);
                                                 for (cidx, ch) in text.chars().enumerate() {
                                                     if ch == '\t' {
-                                                        let ra = out.galley.pos_from_ccursor(egui::text::CCursor::new(cidx)).translate(off);
-                                                        let rb = out.galley.pos_from_ccursor(egui::text::CCursor::new(cidx + 1)).translate(off);
+                                                        let ra = out.galley.pos_from_cursor(egui::text::CCursor::new(cidx)).translate(off);
+                                                        let rb = out.galley.pos_from_cursor(egui::text::CCursor::new(cidx + 1)).translate(off);
                                                         let x0 = ra.left() + 2.0;
                                                         let x1 = rb.left() - 2.0;
                                                         let y = ra.bottom() - 3.5;
@@ -816,7 +878,7 @@ pub fn show_block_flow_document(
                                             }
 
                                             if let Some(ptr) = ui.ctx().pointer_latest_pos() && out.response.rect.expand(4.0).contains(ptr) {
-                                                let c_at_ptr = out.galley.cursor_from_pos(ptr - out.galley_pos).ccursor.index;
+                                                let c_at_ptr: usize = out.galley.cursor_from_pos(ptr - out.galley_pos).index.0;
                                                 if ui.input(|i| i.pointer.primary_pressed()) {
                                                     wc.drag_origin = Some((bi, c_at_ptr));
                                                     wc.cross_sel = None;
@@ -840,8 +902,8 @@ pub fn show_block_flow_document(
                                                     let sb = if bi == b1 { c1.min(plen) } else { plen };
                                                     if sa < sb {
                                                         let off = out.galley_pos.to_vec2();
-                                                        let ra = out.galley.pos_from_ccursor(egui::text::CCursor::new(sa)).translate(off);
-                                                        let rb = out.galley.pos_from_ccursor(egui::text::CCursor::new(sb)).translate(off);
+                                                        let ra = out.galley.pos_from_cursor(egui::text::CCursor::new(sa)).translate(off);
+                                                        let rb = out.galley.pos_from_cursor(egui::text::CCursor::new(sb)).translate(off);
                                                         ui.painter().rect_filled(ra.union(rb), CornerRadius::same(2), ac_col.gamma_multiply(0.24));
                                                     }
                                                 }
@@ -859,8 +921,8 @@ pub fn show_block_flow_document(
                                                     wc.typing_style = None;
                                                 }
                                                 if let Some(cr) = out.cursor_range {
-                                                    let a = cr.primary.ccursor.index;
-                                                    let b = cr.secondary.ccursor.index;
+                                                    let a: usize = cr.primary.index.0;
+                                                    let b: usize = cr.secondary.index.0;
                                                     if (a.min(b), a.max(b)) != wc.active_sel && !out.response.changed() {
                                                         wc.typing_style = None;
                                                     }
@@ -869,51 +931,90 @@ pub fn show_block_flow_document(
                                             }
                                             if !read_only {
                                                 crate::ui::widgets::clean_context_menu(&out.response, ("wc_ctx", bi), |ui| {
-                                                    ui.set_min_width(162.0);
+                                                    ui.set_min_width(236.0);
+                                                    // Authentic Microsoft Word Floating Mini-Toolbar strip (B / I / U / S + Comment + Duplicate)
+                                                    let bar_stroke = if is_dark() {
+                                                        Color32::from_white_alpha(16)
+                                                    } else {
+                                                        Color32::from_black_alpha(16)
+                                                    };
                                                     egui::Frame::new()
                                                         .fill(fill_soft())
-                                                        .corner_radius(CornerRadius::same(4))
+                                                        .corner_radius(CornerRadius::same(8))
                                                         .inner_margin(Margin::symmetric(4, 4))
-                                                        .stroke(Stroke::new(1.0_f32, border_subtle()))
+                                                        .stroke(Stroke::new(1.0_f32, bar_stroke))
                                                         .show(ui, |ui| {
                                                             ui.horizontal(|ui| {
-                                                                ui.spacing_mut().item_spacing.x = 2.5;
-                                                                if ui.add(egui::Button::new(RichText::new("B").strong().size(10.5)).min_size(Vec2::splat(19.0)).corner_radius(CornerRadius::same(4))).on_hover_text("Bold (Ctrl+B)").clicked() {
-                                                                    toggle_fmt_req = Some((bi, BOLD));
-                                                                    ui.close_menu();
+                                                                ui.spacing_mut().item_spacing.x = 4.0;
+                                                                for (lbl, flag, tip, kind) in [
+                                                                    ("B", BOLD, "Bold (Ctrl+B)", 0u8),
+                                                                    ("I", ITALIC, "Italic (Ctrl+I)", 1u8),
+                                                                    ("U", UNDERLINE, "Underline (Ctrl+U)", 2u8),
+                                                                    ("S", STRIKE, "Strikethrough", 3u8),
+                                                                ] {
+                                                                    let rt = match kind {
+                                                                        0 => RichText::new(lbl).strong().size(12.0),
+                                                                        1 => RichText::new(lbl).italics().size(12.0),
+                                                                        2 => RichText::new(lbl).underline().size(12.0),
+                                                                        _ => RichText::new(lbl).strikethrough().size(12.0),
+                                                                    };
+                                                                    if ui.add(
+                                                                        egui::Button::new(rt)
+                                                                            .fill(fill_control())
+                                                                            .stroke(Stroke::NONE)
+                                                                            .min_size(Vec2::splat(26.0))
+                                                                            .corner_radius(CornerRadius::same(4))
+                                                                    ).on_hover_text(tip).clicked() {
+                                                                        toggle_fmt_req = Some((bi, flag));
+                                                                        ui.close();
+                                                                    }
                                                                 }
-                                                                if ui.add(egui::Button::new(RichText::new("I").italics().size(10.5)).min_size(Vec2::splat(19.0)).corner_radius(CornerRadius::same(4))).on_hover_text("Italic (Ctrl+I)").clicked() {
-                                                                    toggle_fmt_req = Some((bi, ITALIC));
-                                                                    ui.close_menu();
+                                                                ui.add_space(2.0);
+                                                                if ui.add(
+                                                                    egui::Button::new(RichText::new("A-").size(10.5).strong())
+                                                                        .fill(fill_control())
+                                                                        .stroke(Stroke::NONE)
+                                                                        .min_size(Vec2::splat(26.0))
+                                                                        .corner_radius(CornerRadius::same(4))
+                                                                ).on_hover_text("Decrease Font Size").clicked() {
+                                                                    size_delta_req = Some((bi, -2));
+                                                                    ui.close();
                                                                 }
-                                                                if ui.add(egui::Button::new(RichText::new("U").underline().size(10.5)).min_size(Vec2::splat(19.0)).corner_radius(CornerRadius::same(4))).on_hover_text("Underline (Ctrl+U)").clicked() {
-                                                                    toggle_fmt_req = Some((bi, UNDERLINE));
-                                                                    ui.close_menu();
+                                                                if ui.add(
+                                                                    egui::Button::new(RichText::new("A+").size(10.5).strong())
+                                                                        .fill(fill_control())
+                                                                        .stroke(Stroke::NONE)
+                                                                        .min_size(Vec2::splat(26.0))
+                                                                        .corner_radius(CornerRadius::same(4))
+                                                                ).on_hover_text("Increase Font Size").clicked() {
+                                                                    size_delta_req = Some((bi, 2));
+                                                                    ui.close();
                                                                 }
-                                                                if ui.add(egui::Button::new(RichText::new("S").strikethrough().size(10.5)).min_size(Vec2::splat(19.0)).corner_radius(CornerRadius::same(4))).on_hover_text("Strikethrough").clicked() {
-                                                                    toggle_fmt_req = Some((bi, STRIKE));
-                                                                    ui.close_menu();
-                                                                }
-                                                                ui.separator();
-                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::StickyNote, false, "Add Comment", 19.0).clicked() {
+                                                                ui.add_space(2.0);
+                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::StickyNote, false, "New Comment", 26.0).clicked() {
                                                                     wc.active_block_idx = bi;
                                                                     wc.drawer = WordDrawer::Comments;
-                                                                    ui.close_menu();
+                                                                    ui.close();
                                                                 }
-                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::Copy, false, "Copy", 19.0).clicked() {
-                                                                    let sel_text = {
-                                                                        let (a, b) = wc.active_sel;
-                                                                        let chars: Vec<char> = text.chars().collect();
-                                                                        if a < b && b <= chars.len() { chars[a..b].iter().collect() } else { text.clone() }
-                                                                    };
-                                                                    ui.ctx().copy_text(sel_text);
-                                                                    ui.close_menu();
+                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::Duplicate, false, "Duplicate Paragraph", 26.0).clicked() {
+                                                                    dup_idx = Some(bi);
+                                                                    ui.close();
                                                                 }
                                                             });
                                                         });
                                                     ui.add_space(4.0);
-                                                    crate::ui::widgets::menu_title(ui, "Paragraph");
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Copy, "Copy", false).clicked() {
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Cut, "Cut", "Ctrl+X", false).clicked() {
+                                                        let (a, b) = wc.active_sel;
+                                                        let chars: Vec<char> = text.chars().collect();
+                                                        let (lo, hi) = if a < b && b <= chars.len() { (a, b) } else { (0, chars.len()) };
+                                                        let cut_s: String = chars[lo..hi].iter().collect();
+                                                        ui.ctx().copy_text(cut_s);
+                                                        if lo < hi {
+                                                            cut_req = Some((bi, lo, hi));
+                                                        }
+                                                        ui.close();
+                                                    }
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Copy, "Copy", "Ctrl+C", false).clicked() {
                                                         let sel_text = {
                                                             let (a, b) = wc.active_sel;
                                                             let chars: Vec<char> = text.chars().collect();
@@ -924,81 +1025,86 @@ pub fn show_block_flow_document(
                                                             }
                                                         };
                                                         ui.ctx().copy_text(sel_text);
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Cut, "Cut", false).clicked() {
-                                                        let (a, b) = wc.active_sel;
-                                                        let chars: Vec<char> = text.chars().collect();
-                                                        let (lo, hi) = if a < b && b <= chars.len() { (a, b) } else { (0, chars.len()) };
-                                                        let cut_s: String = chars[lo..hi].iter().collect();
-                                                        ui.ctx().copy_text(cut_s);
-                                                        if lo < hi {
-                                                            cut_req = Some((bi, lo, hi));
-                                                        }
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Paste, "Paste", false).clicked() {
-                                                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
-                                                        wc.focus_block_req = Some((bi, wc.active_sel.0));
-                                                        ui.ctx().memory_mut(|m| m.request_focus(eid));
-                                                        ui.close_menu();
-                                                    }
-                                                    ui.separator();
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::TextBox, "Bold  (Ctrl+B)", false).clicked() {
-                                                        toggle_fmt_req = Some((bi, BOLD));
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::TextBox, "Italic  (Ctrl+I)", false).clicked() {
-                                                        toggle_fmt_req = Some((bi, ITALIC));
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::TextBox, "Underline  (Ctrl+U)", false).clicked() {
-                                                        toggle_fmt_req = Some((bi, UNDERLINE));
-                                                        ui.close_menu();
-                                                    }
-                                                    ui.separator();
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Plus, "Insert Paragraph Above", false).clicked() {
-                                                        add_para_before = Some(bi);
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Plus, "Insert Paragraph Below", false).clicked() {
-                                                        add_para_after = Some(bi);
-                                                        ui.close_menu();
-                                                    }
-                                                    if bi > 0 && crate::ui::widgets::cmd_row(ui, IconKind::ChevronUp, "Move Up", false).clicked() {
-                                                        move_req = Some((bi, -1));
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::ChevronDown, "Move Down", false).clicked() {
-                                                        move_req = Some((bi, 1));
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Duplicate, "Duplicate Block", false).clicked() {
-                                                        dup_idx = Some(bi);
-                                                        ui.close_menu();
-                                                    }
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::StickyNote, "Add Comment", false).clicked() {
+                                                    ui.horizontal(|ui| {
+                                                        ui.add_space(10.0);
+                                                        ui.label(RichText::new("Paste Options:").size(11.5).color(text_muted()));
+                                                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                                            ui.spacing_mut().item_spacing.x = 4.0;
+                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::TextBox, false, "Keep Text Only (Ctrl+Shift+V)", 24.0).clicked() {
+                                                                if let Ok(mut cb) = arboard::Clipboard::new()
+                                                                    && let Ok(clip) = cb.get_text()
+                                                                    && !clip.is_empty()
+                                                                {
+                                                                    let (a, b) = wc.active_sel;
+                                                                    let plen = char_len(text);
+                                                                    let (lo, hi) = if a <= b && b <= plen { (a, b) } else { (plen, plen) };
+                                                                    paste_req = Some((bi, lo, hi, clip, false));
+                                                                }
+                                                                ui.close();
+                                                            }
+                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::Paste, false, "Keep Source Formatting (Ctrl+V)", 24.0).clicked() {
+                                                                if let Ok(mut cb) = arboard::Clipboard::new()
+                                                                    && let Ok(clip) = cb.get_text()
+                                                                    && !clip.is_empty()
+                                                                {
+                                                                    let (a, b) = wc.active_sel;
+                                                                    let plen = char_len(text);
+                                                                    let (lo, hi) = if a <= b && b <= plen { (a, b) } else { (plen, plen) };
+                                                                    paste_req = Some((bi, lo, hi, clip, true));
+                                                                }
+                                                                ui.close();
+                                                            }
+                                                        });
+                                                    });
+                                                    crate::ui::widgets::menu_divider(ui);
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::StickyNote, "New Comment", "", false).clicked() {
                                                         wc.active_block_idx = bi;
                                                         wc.drawer = WordDrawer::Comments;
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
-                                                    ui.separator();
-                                                    if crate::ui::widgets::cmd_row(ui, IconKind::Trash, "Delete Block", true).clicked() {
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Plus, "Insert Paragraph Above", "", false).clicked() {
+                                                        add_para_before = Some(bi);
+                                                        ui.close();
+                                                    }
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Plus, "Insert Paragraph Below", "", false).clicked() {
+                                                        add_para_after = Some(bi);
+                                                        ui.close();
+                                                    }
+                                                    if bi > 0 && crate::ui::widgets::cmd_row_shortcut(ui, IconKind::ChevronUp, "Move Paragraph Up", "", false).clicked() {
+                                                        move_req = Some((bi, -1));
+                                                        ui.close();
+                                                    }
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::ChevronDown, "Move Paragraph Down", "", false).clicked() {
+                                                        move_req = Some((bi, 1));
+                                                        ui.close();
+                                                    }
+                                                    crate::ui::widgets::menu_divider(ui);
+                                                    if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Trash, "Delete Paragraph", "Del", true).clicked() {
                                                         delete_idx = Some(bi);
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                 });
                                             }
                                             if setup.line_numbers {
+                                                use core::fmt::Write as _;
                                                 let ln_col = ink.gamma_multiply(0.38);
+                                                let ln_font = FontId::monospace(9.0 * zoom.max(0.8));
                                                 for row in &out.galley.rows {
                                                     line_counter += 1;
-                                                    let y = out.galley_pos.y + row.rect.center().y;
-                                                    ui.painter().text(pos2(out.galley_pos.x - 10.0, y), Align2::RIGHT_CENTER, format!("{line_counter}"), FontId::monospace(9.0 * zoom.max(0.8)), ln_col);
+                                                    let mut lbuf = crate::ui::kit_widgets::StackStr::<16>::new();
+                                                    let _ = write!(lbuf, "{line_counter}");
+                                                    let y = out.galley_pos.y + row.rect().center().y;
+                                                    ui.painter().text(pos2(out.galley_pos.x - 10.0, y), Align2::RIGHT_CENTER, lbuf.as_str(), ln_font.clone(), ln_col);
                                                 }
                                             }
                                             // Memoized per-paragraph wavy proofreading underlines (0 work on unchanged frames!)
-                                            if ac_opts.enabled && !text.trim().is_empty() && !show_inv {
+                                            if ac_opts.enabled
+                                                && !text.trim().is_empty()
+                                                && !show_inv
+                                                && !crate::engine::wordcraft::WordDocumentData::is_listing(text)
+                                            {
                                                 thread_local! {
                                                     static BLK_AC: std::cell::RefCell<(u64, AutocorrectPipeline, rustc_hash::FxHashMap<(u32, u64, crate::engine::autocorrect::CheckOptions), Vec<TextFix>>)> =
                                                         std::cell::RefCell::new((0, AutocorrectPipeline::default(), rustc_hash::FxHashMap::default()));
@@ -1040,9 +1146,9 @@ pub fn show_block_flow_document(
                                                 // Caret-safe local AutoFormat (only replaces punctuation immediately before caret & shifts CCursor!)
                                                 if wc.smart_autoformat
                                                     && let Some(cr) = out.cursor_range
-                                                    && cr.primary.ccursor.index == cr.secondary.ccursor.index
+                                                    && cr.primary.index == cr.secondary.index
                                                 {
-                                                    let caret = cr.primary.ccursor.index;
+                                                    let caret: usize = cr.primary.index.0;
                                                     if caret > 0 {
                                                         let c_byte = text.char_indices().nth(caret).map(|(b, _)| b).unwrap_or(text.len());
                                                         let just = &text[..c_byte];
@@ -1074,6 +1180,22 @@ pub fn show_block_flow_document(
                                 });
 
                                 let pr = p_frame.response.rect;
+                                if props.shade != 0 || props.borders != 0 {
+                                    let mut box_r = pr.expand2(Vec2::new(4.0, 2.0));
+                                    box_r.min.x += ind_l;
+                                    if props.shade != 0 {
+                                        let [r, g, b] = u32_rgb(props.shade);
+                                        ui.painter().set(
+                                            shade_shape,
+                                            egui::Shape::rect_filled(box_r, CornerRadius::ZERO, Color32::from_rgb(r, g, b)),
+                                        );
+                                    }
+                                    let line = Stroke::new(1.0_f32, ink.gamma_multiply(0.7));
+                                    if props.borders & 1 != 0 { ui.painter().hline(box_r.x_range(), box_r.top(), line); }
+                                    if props.borders & 2 != 0 { ui.painter().hline(box_r.x_range(), box_r.bottom(), line); }
+                                    if props.borders & 4 != 0 { ui.painter().vline(box_r.left(), box_r.y_range(), line); }
+                                    if props.borders & 8 != 0 { ui.painter().vline(box_r.right(), box_r.y_range(), line); }
+                                }
                                 if in_range_sel {
                                     ui.painter().rect_filled(pr.expand2(vec2(4.0, 1.0)), CornerRadius::same(4), ac_col.gamma_multiply(0.14));
                                 }
@@ -1085,16 +1207,18 @@ pub fn show_block_flow_document(
                                 }
                                 if let Some(c) = word_data.comments.iter().find(|c| !c.resolved && c.block_id == blk_id) {
                                     let badge = Rect::from_center_size(pos2(pr.right() + 10.0, pr.center().y), vec2(18.0, 18.0));
-                                    let r = ui.interact(badge, ui.id().with(("wc_bm_c", c.id)), Sense::click());
+                                    let r = ui.interact(badge, ui.scope_id().with(("wc_bm_c", c.id)), Sense::click());
                                     ui.painter().rect_filled(badge, CornerRadius::same(4), ac_col);
-                                    ui.painter().text(badge.center(), Align2::CENTER_CENTER, format!("{}", c.id), FontId::monospace(9.5), Color32::WHITE);
+                                    let mut cid = crate::ui::kit_widgets::StackStr::<16>::new();
+                                    let _ = core::fmt::Write::write_fmt(&mut cid, format_args!("{}", c.id));
+                                    ui.painter().text(badge.center(), Align2::CENTER_CENTER, cid.as_str(), FontId::monospace(9.5), Color32::WHITE);
                                     if r.on_hover_text(format!("{}: {}", c.author, c.body)).clicked() { wc.drawer = WordDrawer::Comments; }
                                 }
                                 ui.add_space(props.space_after_pt.unwrap_or(setup.para_after_pt).clamp(2.0, 36.0) * 0.65);
                             }
                             DocBlock::Table(tbl) => {
                                 let mut del_tbl = false;
-                                if render_inline_table(ui, tbl, bslice.row_range, read_only, &mut del_tbl) { dirty = true; }
+                                if on_paper(ui, paper, |ui| render_inline_table(ui, tbl, bslice.row_range, read_only, &mut del_tbl)) { dirty = true; }
                                 if del_tbl { delete_idx = Some(bi); }
                                 ui.add_space(8.0);
                             }
@@ -1106,7 +1230,7 @@ pub fn show_block_flow_document(
                                     .inner_margin(Margin::same(12))
                                     .stroke(Stroke::new(1.0_f32, border_subtle()))
                                     .show(ui, |ui| {
-                                        let tex_id = egui::Id::new(("wc_blk_img", obj_id, asset_key.as_str()));
+                                        let tex_id = egui::Id::unique(("wc_blk_img", obj_id, asset_key.as_str()));
                                         // `Some(None)` remembers an undecodable image so it is not re-decoded every frame.
                                         let tex = ui.ctx().data(|d| d.get_temp::<Option<egui::TextureHandle>>(tex_id)).unwrap_or_else(|| {
                                             let bytes = assets.files.materialize_lazy(asset_key)?;
@@ -1119,7 +1243,7 @@ pub fn show_block_flow_document(
                                         });
                                         let paint_pic = |ui: &mut Ui, max_w: f32| {
                                             if let Some(th) = &tex {
-                                                let sz = th.size_vec2();
+                                                let sz = th.resolution_vec2();
                                                 let w = max_w.max(84.0);
                                                 let h = w * (sz.y / sz.x.max(1.0));
                                                 ui.image(egui::load::SizedTexture::new(th.id(), vec2(w, h)));
@@ -1131,12 +1255,12 @@ pub fn show_block_flow_document(
                                                 ui.columns(2, |cs| {
                                                     let w = cs[0].available_width() * width_pct.clamp(0.4, 1.0);
                                                     paint_pic(&mut cs[0], w);
-                                                    if cs[1].add(egui::TextEdit::multiline(side_note).frame(false).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
+                                                    if cs[1].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
                                                 });
                                             }
                                             ImageWrap::FloatRight => {
                                                 ui.columns(2, |cs| {
-                                                    if cs[0].add(egui::TextEdit::multiline(side_note).frame(false).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
+                                                    if cs[0].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
                                                     let w = cs[1].available_width() * width_pct.clamp(0.4, 1.0);
                                                     paint_pic(&mut cs[1], w);
                                                 });
@@ -1147,7 +1271,7 @@ pub fn show_block_flow_document(
                                             if read_only {
                                                 ui.label(RichText::new(caption.as_str()).size(11.5).italics().color(text_secondary()));
                                             } else {
-                                                if ui.add(egui::TextEdit::singleline(caption).frame(false).hint_text("Figure caption…").desired_width(180.0)).changed() { dirty = true; }
+                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).hint_text("Figure caption…").desired_width(180.0)).changed() { dirty = true; }
                                                 for w_opt in ImageWrap::ALL {
                                                     if tool_chip(ui, w_opt.label(), *wrap == w_opt).clicked() { *wrap = w_opt; dirty = true; }
                                                 }
@@ -1164,17 +1288,12 @@ pub fn show_block_flow_document(
                                 if *numbered { eq_counter += 1; }
                                 let eq_n = eq_counter;
                                 let obj_id = *id;
-                                Frame::new()
-                                    .fill(fill_soft())
-                                    .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::same(12))
-                                    .stroke(Stroke::new(1.0_f32, border_subtle()))
-                                    .show(ui, |ui| {
+                                on_paper(ui, paper, |ui| super::inline_objects::page_object(ui, ("equation", obj_id), read_only, Margin::same(4), |ui, active| {
                                         let fg = text_primary();
-                                        let cache_key = egui::Id::new(("wc_blk_eq", obj_id));
-                                        let sig = (latex.clone(), dark_now);
+                                        let cache_key = egui::Id::unique(("wc_blk_eq", obj_id));
+                                        let sig = (latex.clone(), text_primary());
                                         // Failures are cached per source too, so an invalid equation is not re-rasterized every frame.
-                                        let tex = ui.ctx().data(|d| d.get_temp::<((String, bool), Option<egui::TextureHandle>)>(cache_key))
+                                        let tex = ui.ctx().data(|d| d.get_temp::<((String, Color32), Option<egui::TextureHandle>)>(cache_key))
                                             .filter(|(k, _)| *k == sig)
                                             .map(|(_, t)| t)
                                             .unwrap_or_else(|| {
@@ -1191,7 +1310,7 @@ pub fn show_block_flow_document(
                                             });
                                         ui.horizontal(|ui| {
                                             if let Some(th) = tex {
-                                                let sz = th.size_vec2();
+                                                let sz = th.resolution_vec2();
                                                 let sc = (ui.available_width() * 0.78 / sz.x.max(1.0)).min(0.65);
                                                 ui.image(egui::load::SizedTexture::new(th.id(), sz * sc));
                                             } else {
@@ -1203,40 +1322,40 @@ pub fn show_block_flow_document(
                                                 });
                                             }
                                         });
-                                        if !read_only {
+                                        if active {
                                             ui.add_space(4.0);
                                             ui.horizontal(|ui| {
-                                                if ui.add(egui::TextEdit::singleline(latex).desired_width(220.0).font(FontId::monospace(11.5))).changed() { dirty = true; }
-                                                if ui.add(egui::TextEdit::singleline(caption).frame(false).desired_width(120.0).hint_text("Caption…")).changed() { dirty = true; }
+                                                if ui.add(crate::ui::theme::line_edit(latex).desired_width(220.0).font(FontId::monospace(11.5))).changed() { dirty = true; }
+                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).desired_width(120.0).hint_text("Caption…")).changed() { dirty = true; }
                                                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                                                     if dark_icon_button(ui, IconKind::Trash, false, "Delete equation", 22.0).clicked() { delete_idx = Some(bi); }
                                                 });
                                             });
                                         }
-                                    });
+                                    }));
                                 ui.add_space(8.0);
                             }
                             DocBlock::Chart(ch) => {
                                 let mut del_ch = false;
-                                if render_inline_chart(ui, ch, read_only, &mut del_ch) { dirty = true; }
+                                if on_paper(ui, paper, |ui| render_inline_chart(ui, ch, read_only, &mut del_ch)) { dirty = true; }
                                 if del_ch { delete_idx = Some(bi); }
                                 ui.add_space(8.0);
                             }
                             DocBlock::SmartArt(sa) => {
                                 let mut del_sa = false;
-                                if render_inline_smartart(ui, sa, read_only, &mut del_sa) { dirty = true; }
+                                if on_paper(ui, paper, |ui| render_inline_smartart(ui, sa, read_only, &mut del_sa)) { dirty = true; }
                                 if del_sa { delete_idx = Some(bi); }
                                 ui.add_space(8.0);
                             }
                             DocBlock::WordArt(wa) => {
                                 let mut del_wa = false;
-                                if render_inline_wordart(ui, wa, read_only, &mut del_wa) { dirty = true; }
+                                if on_paper(ui, paper, |ui| render_inline_wordart(ui, wa, read_only, &mut del_wa)) { dirty = true; }
                                 if del_wa { delete_idx = Some(bi); }
                                 ui.add_space(8.0);
                             }
                             DocBlock::FormControl(fc) => {
                                 let mut del_fc = false;
-                                if render_inline_form_control(ui, fc, read_only, &mut del_fc) { dirty = true; }
+                                if on_paper(ui, paper, |ui| render_inline_form_control(ui, fc, read_only, &mut del_fc)) { dirty = true; }
                                 if del_fc { delete_idx = Some(bi); }
                                 ui.add_space(6.0);
                             }
@@ -1602,6 +1721,58 @@ pub fn show_block_flow_document(
                 wc.push_block_undo(&before);
                 dirty = true;
             }
+        }
+    } else if let Some((bi, lo, hi, clip_text, keep_style)) = paste_req
+        && bi < word_data.blocks.len()
+    {
+        let before = word_data.blocks.clone();
+        if let Some(DocBlock::Paragraph { text, runs, .. }) = word_data.blocks.get_mut(bi) {
+            let plen = char_len(text);
+            let lo = lo.min(plen);
+            let hi = hi.min(plen).max(lo);
+            let mut attrs_mut = decode_runs(runs, plen);
+            let style = if keep_style {
+                attrs_mut
+                    .get(lo.saturating_sub(1))
+                    .copied()
+                    .unwrap_or_default()
+            } else {
+                CharStyle::default()
+            };
+            let clean = clip_text.replace("\r\n", "\n").replace('\r', "\n");
+            let ins_len = char_len(&clean);
+            crate::engine::richtext::replace_range(text, &mut attrs_mut, lo, hi, &clean, style);
+            *runs = encode_runs(&attrs_mut);
+            let new_c = lo + ins_len;
+            wc.active_sel = (new_c, new_c);
+            wc.focus_block_req = Some((bi, new_c));
+            wc.push_block_undo(&before);
+            dirty = true;
+        }
+    } else if let Some((bi, delta)) = size_delta_req
+        && bi < word_data.blocks.len()
+    {
+        let before = word_data.blocks.clone();
+        if let Some(DocBlock::Paragraph { text, runs, .. }) = word_data.blocks.get_mut(bi) {
+            let plen = char_len(text);
+            let (a, b) = wc.active_sel;
+            let (lo, hi) = if a < b && b <= plen {
+                (a, b)
+            } else {
+                (0, plen)
+            };
+            let mut pa = decode_runs(runs, plen);
+            for ch in pa.iter_mut().skip(lo).take(hi.saturating_sub(lo)) {
+                let cur_pt = if ch.size_pt == 0 {
+                    meta.default_size_pt
+                } else {
+                    ch.size_pt
+                } as i16;
+                ch.size_pt = (cur_pt + i16::from(delta)).clamp(8, 72) as u8;
+            }
+            *runs = encode_runs(&pa);
+            wc.push_block_undo(&before);
+            dirty = true;
         }
     } else if let Some((bi, flag)) = toggle_fmt_req
         && bi < word_data.blocks.len()

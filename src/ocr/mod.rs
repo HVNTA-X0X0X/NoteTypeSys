@@ -1,29 +1,32 @@
-//! Local on-device OCR powered by `apex-ocr-core` (hybrid DirectML/CPU ONNX detection,
-//! recognition, layout reconstruction, and optional offline math/handwriting escalation).
+//! Reading text on this computer with FusionCore: PP-OCRv6 and script packs for print, TrOCR for
+//! handwriting, TexTeller for formulas. Without its models, what Windows has built in reads instead.
 //!
-//! Designed around a clean [`OcrBackend`] trait boundary and an RAII [`OcrCoordinator`] worker
-//! with cooperative [`CancelToken`] cancellation, wall-clock timeouts, and idle session unloading.
+//! [`OcrCoordinator`] runs it in the background, one page at a time, and can stop it.
 
-use std::path::{Path, PathBuf};
+mod engine;
+mod models;
+mod windows_ocr;
+
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::{Arc, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use apex_ocr_core::ApexOcr;
-use apex_ocr_core::error::OcrError;
-use apex_ocr_core::export::page_to_markdown;
-use apex_ocr_core::models::{
-    canonical_ocr_pack, default_model_dir, list_installed_ocr_packs, resolve_model_paths,
-};
-use apex_ocr_core::types::{CancelToken, DetTier, HardwareBackend, MemoryBudget, OcrConfig};
-use image::{DynamicImage, GenericImageView};
+pub use engine::{recognize_handwritten_math_strokes, recognize_selection_crop};
+use fusion_ocr_core::{CancellationToken, OcrError};
+use image::DynamicImage;
+#[cfg(test)]
+use image::GenericImageView;
+pub use models::{Pack, folder};
 use thiserror::Error;
 use uuid::Uuid;
 
 use crate::model::archive::NotebookAssets;
 use crate::model::document::Notebook;
-use crate::model::ink::{Aabb, OcrSpan};
+#[cfg(test)]
+use crate::model::ink::Aabb;
+use crate::model::ink::OcrSpan;
 
 /// Default wall-clock timeout for a single-page OCR job.
 pub const DEFAULT_OCR_TIMEOUT: Duration = Duration::from_secs(30);
@@ -48,17 +51,14 @@ pub enum OcrServiceError {
     #[error("failed to render page for OCR: {0}")]
     Render(String),
 
-    #[error("failed to decode page image: {0}")]
-    Image(String),
-
     #[error("OCR background worker is unavailable")]
     WorkerDisconnected,
 
-    #[error("Apex OCR engine error: {0}")]
+    #[error("{0}")]
     Core(#[from] OcrError),
 }
 
-/// Complete page recognition output mapped to NoteTypeSys coordinates and Markdown.
+/// What was read on a page, in the page's own coordinates.
 #[derive(Debug, Clone)]
 pub struct OcrPageOutput {
     pub spans: Vec<OcrSpan>,
@@ -67,782 +67,36 @@ pub struct OcrPageOutput {
     pub total_ms: f64,
 }
 
-/// Pluggable OCR backend boundary for real Apex OCR inference and deterministic test doubles.
+/// How to read a page.
+pub struct Reading {
+    /// As shown in the settings, for example "Deutsch".
+    pub language: String,
+    pub budget_mb: usize,
+    /// Only the fastest reader, for making notes searchable in the background.
+    pub fast: bool,
+    /// Text the page or its notebook already has. Its words are preferred over similar ones.
+    pub words: String,
+}
+
+/// What reads pages. Tests have their own.
 pub trait OcrBackend: Send + Sync {
     fn recognize_page(
         &self,
         image: &DynamicImage,
         page_size_mm: (f32, f32),
-        language: &str,
-        budget: MemoryBudget,
-        cancel: &CancelToken,
+        how: &Reading,
+        cancel: &CancellationToken,
     ) -> Result<OcrPageOutput, OcrServiceError>;
 
-    /// Extended recognition entry point allowing silent background indexing to prefer the
-    /// ultra-fast native OS OCR tier (~15–40 ms, ~10 MB RAM) before waking heavy ONNX sessions.
-    fn recognize_page_ex(
-        &self,
-        image: &DynamicImage,
-        page_size_mm: (f32, f32),
-        language: &str,
-        budget: MemoryBudget,
-        cancel: &CancelToken,
-        _prefer_fast_native: bool,
-    ) -> Result<OcrPageOutput, OcrServiceError> {
-        self.recognize_page(image, page_size_mm, language, budget, cancel)
-    }
-
+    /// Gives the memory back when nothing was read for `max_idle`.
     fn unload_if_idle(&self, max_idle: Duration) -> bool;
 
     fn unload(&self);
 }
 
-fn has_any_ocr_models(dir: &Path) -> bool {
-    !list_installed_ocr_packs(dir).is_empty()
-        || dir.join("det_v6.onnx").is_file()
-        || dir.join("det_mobile.onnx").is_file()
-        || dir.join("det_v5.onnx").is_file()
-        || dir.join("det.onnx").is_file()
-        || apex_ocr_core::fusion::resolve_vlm_model_paths(dir).is_some()
-}
-
-/// Resolve the directory holding Apex OCR ONNX models.
-///
-/// Precedence:
-/// 1. `NOTESYS_OCR_MODEL_DIR` environment variable (if set and non-empty).
-/// 2. `<app_data_dir>/ocr/models` if models already exist there.
-/// 3. `apex_ocr_core::models::default_model_dir()` if models already exist there.
-/// 4. `<app_data_dir>/ocr/models` as the default install location.
-pub fn ocr_dir() -> PathBuf {
-    if let Some(raw) = std::env::var_os("NOTESYS_OCR_MODEL_DIR") {
-        let p = PathBuf::from(raw);
-        if !p.as_os_str().is_empty() {
-            return p;
-        }
-    }
-    let app_dir = crate::model::archive::app_data_dir()
-        .join("ocr")
-        .join("models");
-    if has_any_ocr_models(&app_dir) {
-        return app_dir;
-    }
-    let shared_dir = default_model_dir();
-    if has_any_ocr_models(&shared_dir) {
-        return shared_dir;
-    }
-    app_dir
-}
-
-/// Map a NoteTypeSys UI language setting (e.g. `"Auto Detect"`, `"English (US)"`, `"Deutsch"`) to the
-/// canonical `apex-ocr-core` recognition pack name (`"english"`, `"latin"`, etc.).
-pub fn map_notesys_language(language: &str) -> String {
-    let trimmed = language.trim();
-    if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto detect") {
-        return "english".to_string();
-    }
-    let lower = trimmed.to_ascii_lowercase();
-    if lower.starts_with("all installed") {
-        return "auto".to_string();
-    }
-    if lower.starts_with("english") {
-        return "english".to_string();
-    }
-    if let Some((_, inside)) = trimmed.split_once('(') {
-        let candidate = inside.trim_end_matches(')').trim();
-        let mapped = canonical_ocr_pack(candidate);
-        if matches!(
-            mapped.as_str(),
-            "english"
-                | "latin"
-                | "chinese"
-                | "korean"
-                | "eslav"
-                | "greek"
-                | "thai"
-                | "arabic"
-                | "hindi"
-                | "tamil"
-                | "telugu"
-        ) {
-            return mapped;
-        }
-    }
-    if lower.starts_with("portugu")
-        || lower.starts_with("fran")
-        || lower.starts_with("espa")
-        || lower.starts_with("türk")
-        || lower.starts_with("turk")
-        || lower.starts_with("deut")
-        || lower.starts_with("ital")
-        || lower.starts_with("neder")
-        || lower.starts_with("pols")
-        || lower.starts_with("sven")
-        || lower.starts_with("dansk")
-        || lower.starts_with("suomi")
-        || lower.starts_with("norsk")
-        || lower.starts_with("češt")
-        || lower.starts_with("român")
-        || lower.starts_with("magyar")
-        || lower.starts_with("tiếng")
-        || lower.starts_with("bahasa")
-    {
-        return "latin".to_string();
-    }
-    canonical_ocr_pack(trimmed)
-}
-
-/// Inspect installed OCR packs and detector models in `model_dir`.
-pub fn model_pack_status(model_dir: &Path, language: &str) -> (bool, Vec<String>, String) {
-    let pack = map_notesys_language(language);
-    let installed = list_installed_ocr_packs(model_dir);
-    let paths = resolve_model_paths(model_dir, &pack, DetTier::Mobile);
-    let ready = paths.det_onnx.is_file() && paths.rec_onnx.is_file() && paths.dict_txt.is_file();
-    (ready, installed, pack)
-}
-
-/// Summary of installed Apex Fusion OCR tiers for Settings diagnostics.
-#[derive(Debug, Clone)]
-pub struct FusionStatus {
-    pub has_native_winocr: bool,
-    pub has_ppocrv6: bool,
-    pub has_vlm_gguf: bool,
-    pub vlm_profile_label: Option<&'static str>,
-    pub has_vlm_endpoint: bool,
-}
-
-pub fn fusion_status(model_dir: &Path) -> FusionStatus {
-    let vlm = apex_ocr_core::fusion::resolve_vlm_model_paths(model_dir);
-    let has_vlm_endpoint = std::env::var("NOTESYS_VLM_ENDPOINT")
-        .ok()
-        .is_some_and(|s| !s.trim().is_empty());
-    FusionStatus {
-        has_native_winocr: cfg!(windows),
-        has_ppocrv6: apex_ocr_core::models::has_ppocrv6_models(model_dir),
-        has_vlm_gguf: vlm.is_some(),
-        vlm_profile_label: vlm.map(|p| p.profile.label()),
-        has_vlm_endpoint,
-    }
-}
-
-/// Production [`OcrBackend`] backed by [`ApexOcr`].
-pub struct ApexOcrBackend {
-    model_dir: PathBuf,
-    shared_escalator: Arc<apex_ocr_core::fusion::CompositeEscalator>,
-    engine: Mutex<Option<(String, MemoryBudget, ApexOcr)>>,
-}
-
-impl ApexOcrBackend {
-    pub fn new(model_dir: PathBuf) -> Self {
-        let shared_escalator = Arc::new(apex_ocr_core::fusion::CompositeEscalator::new(
-            model_dir.clone(),
-            2,
-            true,
-            true,
-        ));
-        Self::with_escalator(model_dir, shared_escalator)
-    }
-
-    pub fn with_escalator(
-        model_dir: PathBuf,
-        shared_escalator: Arc<apex_ocr_core::fusion::CompositeEscalator>,
-    ) -> Self {
-        Self {
-            model_dir,
-            shared_escalator,
-            engine: Mutex::new(None),
-        }
-    }
-
-    fn build_config(&self, pack: &str, budget: MemoryBudget) -> OcrConfig {
-        let mut cfg = OcrConfig::with_budget(budget);
-        cfg.model_dir = self.model_dir.clone();
-        cfg.language = pack.to_string();
-        cfg.det_tier = DetTier::Mobile;
-        cfg.backend = HardwareBackend::Auto;
-        cfg.enable_spellcheck = false;
-        cfg.enable_offline_math = true;
-        cfg.enable_offline_handwriting = true;
-        cfg
-    }
-}
-
-impl OcrBackend for ApexOcrBackend {
-    fn recognize_page(
-        &self,
-        image: &DynamicImage,
-        page_size_mm: (f32, f32),
-        language: &str,
-        budget: MemoryBudget,
-        cancel: &CancelToken,
-    ) -> Result<OcrPageOutput, OcrServiceError> {
-        if cancel.is_cancelled() {
-            return Err(OcrServiceError::Cancelled);
-        }
-        let (img_w, img_h) = image.dimensions();
-        if img_w == 0 || img_h == 0 {
-            return Err(OcrServiceError::EmptyInput);
-        }
-
-        let mut pack = map_notesys_language(language);
-        let auto_multi = pack == "auto"
-            || language.trim().is_empty()
-            || language.trim().eq_ignore_ascii_case("auto detect");
-        if auto_multi {
-            let installed = list_installed_ocr_packs(&self.model_dir);
-            if installed.len() > 1 {
-                pack = "auto".to_string();
-            } else if let Some(only) = installed.first() {
-                pack = only.clone();
-            } else {
-                pack = "english".to_string();
-            }
-        }
-        let check_pack = if pack == "auto" {
-            "latin"
-        } else {
-            pack.as_str()
-        };
-        let paths = resolve_model_paths(&self.model_dir, check_pack, DetTier::Mobile);
-        if !paths.det_onnx.is_file() || !paths.rec_onnx.is_file() || !paths.dict_txt.is_file() {
-            return Err(OcrServiceError::MissingModels {
-                model_dir: self.model_dir.clone(),
-                hint: format!(
-                    "Open Settings > Handwriting Recognition to download the '{pack}' OCR pack"
-                ),
-            });
-        }
-        if !has_visible_ink_or_text(image) {
-            return Ok(OcrPageOutput {
-                spans: Vec::new(),
-                markdown: String::new(),
-                backend: "fast-blank-skip".to_string(),
-                total_ms: 0.2,
-            });
-        }
-
-        let mut guard = self.engine.lock().unwrap_or_else(|e| e.into_inner());
-        let needs_rebuild = match &*guard {
-            Some((cur_pack, cur_budget, _)) => cur_pack != &pack || *cur_budget != budget,
-            None => true,
-        };
-        if needs_rebuild {
-            let cfg = self.build_config(&pack, budget);
-            let esc: Arc<dyn apex_ocr_core::escalate::Tier2Escalator> =
-                Arc::clone(&self.shared_escalator)
-                    as Arc<dyn apex_ocr_core::escalate::Tier2Escalator>;
-            *guard = Some((pack.clone(), budget, ApexOcr::new(cfg).with_escalator(esc)));
-        }
-        let Some((_, _, ocr)) = guard.as_ref() else {
-            return Err(OcrServiceError::WorkerDisconnected);
-        };
-
-        let page = match ocr.recognize_image_cancellable(image, Some(cancel)) {
-            Ok(p) => p,
-            Err(OcrError::Cancelled) => return Err(OcrServiceError::Cancelled),
-            Err(OcrError::MissingModel { path }) => {
-                return Err(OcrServiceError::MissingModels {
-                    model_dir: PathBuf::from(path),
-                    hint: format!(
-                        "Open Settings > Handwriting Recognition to download the '{pack}' OCR pack"
-                    ),
-                });
-            }
-            Err(e) => return Err(OcrServiceError::Core(e)),
-        };
-
-        let sx = page_size_mm.0 / img_w.max(1) as f32;
-        let sy = page_size_mm.1 / img_h.max(1) as f32;
-        let mut spans = Vec::with_capacity(page.raw_lines.len());
-        for line in &page.raw_lines {
-            if line.bbox.width < 4.0 || line.bbox.height < 4.0 {
-                continue;
-            }
-            let cleaned = sanitize_ocr_line(&line.text);
-            if !is_plausible_ocr_line(&cleaned, line.confidence) {
-                continue;
-            }
-            let min_x = (line.bbox.x * sx).clamp(0.0, page_size_mm.0);
-            let min_y = (line.bbox.y * sy).clamp(0.0, page_size_mm.1);
-            let max_x = ((line.bbox.x + line.bbox.width) * sx).clamp(min_x, page_size_mm.0);
-            let max_y = ((line.bbox.y + line.bbox.height) * sy).clamp(min_y, page_size_mm.1);
-            spans.push(OcrSpan {
-                text: cleaned,
-                bounds: Aabb {
-                    min_x,
-                    min_y,
-                    max_x,
-                    max_y,
-                },
-                confidence: line.confidence,
-            });
-        }
-        dedup_overlapping_spans(&mut spans);
-
-        let markdown = page_to_markdown(&page);
-
-        Ok(OcrPageOutput {
-            spans,
-            markdown,
-            backend: ocr.active_backend(),
-            total_ms: page.timing.total_ms,
-        })
-    }
-
-    fn unload_if_idle(&self, max_idle: Duration) -> bool {
-        if let Ok(guard) = self.engine.lock()
-            && let Some((_, _, ocr)) = guard.as_ref()
-        {
-            return ocr.unload_if_idle(max_idle);
-        }
-        false
-    }
-
-    fn unload(&self) {
-        if let Ok(mut guard) = self.engine.lock()
-            && let Some((_, _, ocr)) = guard.take()
-        {
-            ocr.unload_models();
-        }
-    }
-}
-
-/// NoteTypeSys-exclusive dark-mode OCR normalizer: if a rendered page/crop has a dark background
-/// (median border luminance < 96), automatically invert it to crisp dark-on-white so every
-/// OCR tier (Windows OCR, PP-OCRv6/v5, FormulaNet, 0.9B VLM) reads dark-theme notes accurately.
-pub fn normalize_dark_page_for_ocr(image: &DynamicImage) -> DynamicImage {
-    let rgb = image.to_rgb8();
-    let (w, h) = rgb.dimensions();
-    if w < 8 || h < 8 {
-        return image.clone();
-    }
-    let mut sum: u64 = 0;
-    let mut cnt: u64 = 0;
-    let step_x = (w / 32).max(1);
-    let step_y = (h / 32).max(1);
-    for x in (0..w).step_by(step_x as usize) {
-        for &y in &[0, h - 1] {
-            let p = rgb.get_pixel(x, y);
-            sum += (p[0] as u64 * 299 + p[1] as u64 * 587 + p[2] as u64 * 114) / 1000;
-            cnt += 1;
-        }
-    }
-    for y in (0..h).step_by(step_y as usize) {
-        for &x in &[0, w - 1] {
-            let p = rgb.get_pixel(x, y);
-            sum += (p[0] as u64 * 299 + p[1] as u64 * 587 + p[2] as u64 * 114) / 1000;
-            cnt += 1;
-        }
-    }
-    let avg_border = sum / cnt.max(1);
-    if avg_border >= 96 {
-        return image.clone();
-    }
-    let mut inverted = rgb;
-    for px in inverted.pixels_mut() {
-        px[0] = 255 - px[0];
-        px[1] = 255 - px[1];
-        px[2] = 255 - px[2];
-    }
-    DynamicImage::ImageRgb8(inverted)
-}
-
-/// Zero-setup native Windows 10/11 OCR (`Windows.Media.Ocr.OcrEngine`) returning raw `TextLine`s
-/// with exact pixel bounding boxes in ~15–40 ms and ~10 MB RAM (no model downloads required).
-#[cfg(windows)]
-pub fn run_windows_native_ocr_lines(
-    image: &DynamicImage,
-    language: &str,
-) -> Result<Vec<apex_ocr_core::TextLine>, String> {
-    use windows::Globalization::Language;
-    use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapPixelFormat, SoftwareBitmap};
-    use windows::Media::Ocr::OcrEngine;
-    use windows::Storage::Streams::DataWriter;
-    use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize};
-    use windows::core::HSTRING;
-
-    // SAFETY: Balanced per-call WinRT multithreaded apartment init/uninit on worker thread.
-    let init_hr = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
-    let need_uninit = init_hr.is_ok();
-
-    let run = || -> windows::core::Result<Vec<apex_ocr_core::TextLine>> {
-        let max_dim = OcrEngine::MaxImageDimension()?.max(512);
-        let (orig_w, orig_h) = image.dimensions();
-        let scale = if orig_w.max(orig_h) > max_dim {
-            max_dim as f32 / orig_w.max(orig_h) as f32
-        } else {
-            1.0
-        };
-        let work_img = if scale < 0.999 {
-            image.resize(
-                ((orig_w as f32 * scale).round() as u32).max(1),
-                ((orig_h as f32 * scale).round() as u32).max(1),
-                image::imageops::FilterType::Triangle,
-            )
-        } else {
-            image.clone()
-        };
-        let mut rgba = work_img.to_rgba8();
-        let (bw, bh) = rgba.dimensions();
-        // Convert RGBA -> BGRA premultiplied in-place for `BitmapPixelFormat::Bgra8`.
-        for px in rgba.pixels_mut() {
-            px.0.swap(0, 2);
-        }
-        let writer = DataWriter::new()?;
-        writer.WriteBytes(rgba.as_raw())?;
-        let ibuf = writer.DetachBuffer()?;
-        let bitmap = SoftwareBitmap::CreateCopyWithAlphaFromBuffer(
-            &ibuf,
-            BitmapPixelFormat::Bgra8,
-            bw as i32,
-            bh as i32,
-            BitmapAlphaMode::Premultiplied,
-        )?;
-
-        let bcp47 = match apex_ocr_core::models::canonical_iso2(language).as_str() {
-            "de" => Some("de-DE"),
-            "fr" => Some("fr-FR"),
-            "es" => Some("es-ES"),
-            "it" => Some("it-IT"),
-            "ja" => Some("ja-JP"),
-            "zh" => Some("zh-Hans-CN"),
-            "ko" => Some("ko-KR"),
-            "en" => Some("en-US"),
-            _ => None,
-        };
-        let engine = if let Some(tag) = bcp47
-            && let Ok(lang) = Language::CreateLanguage(&HSTRING::from(tag))
-            && OcrEngine::IsLanguageSupported(&lang).unwrap_or(false)
-        {
-            OcrEngine::TryCreateFromLanguage(&lang)?
-        } else {
-            OcrEngine::TryCreateFromUserProfileLanguages()?
-        };
-
-        let result = engine.RecognizeAsync(&bitmap)?.get()?;
-        let win_lines = result.Lines()?;
-        let inv_scale = if scale > 0.0 { 1.0 / scale } else { 1.0 };
-        let mut out = Vec::with_capacity(win_lines.Size()? as usize);
-
-        for i in 0..win_lines.Size()? {
-            let line = win_lines.GetAt(i)?;
-            let text = line.Text()?.to_string_lossy();
-            if text.trim().is_empty() {
-                continue;
-            }
-            let words = line.Words()?;
-            let mut min_x = f32::INFINITY;
-            let mut min_y = f32::INFINITY;
-            let mut max_x = f32::NEG_INFINITY;
-            let mut max_y = f32::NEG_INFINITY;
-            for j in 0..words.Size()? {
-                let r = words.GetAt(j)?.BoundingRect()?;
-                min_x = min_x.min(r.X);
-                min_y = min_y.min(r.Y);
-                max_x = max_x.max(r.X + r.Width);
-                max_y = max_y.max(r.Y + r.Height);
-            }
-            if !min_x.is_finite() || max_x <= min_x || max_y <= min_y {
-                continue;
-            }
-            let x1 = min_x * inv_scale;
-            let y1 = min_y * inv_scale;
-            let x2 = max_x * inv_scale;
-            let y2 = max_y * inv_scale;
-            let bbox = apex_ocr_core::BBox::from_xyxy(x1, y1, x2, y2);
-            let is_math = apex_ocr_core::math::is_formula_text(&text);
-            out.push(apex_ocr_core::TextLine {
-                text,
-                confidence: 0.89,
-                bbox,
-                quad: apex_ocr_core::Quad([[x1, y1], [x2, y1], [x2, y2], [x1, y2]]),
-                angle_deg: 0.0,
-                escalated: false,
-                is_formula_candidate: is_math,
-            });
-        }
-        Ok(out)
-    };
-
-    let res = run().map_err(|e| format!("Windows.Media.Ocr failed: {e}"));
-    if need_uninit {
-        // SAFETY: Paired with successful `RoInitialize` above.
-        unsafe { RoUninitialize() };
-    }
-    res
-}
-
-/// **Apex Fusion OCR Backend** — combines the best parts of every local OCR engine:
-/// 1. Dark-mode ink normalization + sub-millisecond blank-page skipping.
-/// 2. Zero-setup native `Windows.Media.Ocr` fast pass (works out of the box with 0 MB downloads).
-/// 3. `PP-OCRv6 / PP-OCRv5` ONNX via `ApexOcr` when installed, cross-checked against Windows OCR
-///    with CE-OCR **Consensus-Entropy Fusion** (`fusion::fuse_text_lines`).
-/// 4. Targeted Tier-2 specialist escalation (`PP-FormulaNet_plus-M`, `TrOCR`, and ephemeral
-///    `<1B` VLM sidecars: `PaddleOCR-VL-1.8/1.6`, `OvisOCR2`, `LightOnOCR`, `GLM-OCR`).
-pub struct HybridFusionOcrBackend {
-    apex: ApexOcrBackend,
-    escalator: Arc<apex_ocr_core::fusion::CompositeEscalator>,
-}
-
-impl HybridFusionOcrBackend {
-    pub fn new(model_dir: PathBuf) -> Self {
-        let escalator = Arc::new(apex_ocr_core::fusion::CompositeEscalator::new(
-            model_dir.clone(),
-            2,
-            true,
-            true,
-        ));
-        let apex = ApexOcrBackend::with_escalator(model_dir, Arc::clone(&escalator));
-        Self { apex, escalator }
-    }
-
-    fn lines_to_page_output(
-        &self,
-        image: &DynamicImage,
-        mut lines: Vec<apex_ocr_core::TextLine>,
-        page_size_mm: (f32, f32),
-        backend_label: String,
-        started: Instant,
-        cancel: &CancelToken,
-    ) -> Result<OcrPageOutput, OcrServiceError> {
-        use apex_ocr_core::escalate::Tier2Escalator;
-        let (img_w, img_h) = image.dimensions();
-        let gray = image.to_luma8();
-        let rgb = image.to_rgb8();
-        let (mut blocks, cands) =
-            apex_ocr_core::layout::reconstruct_page_layout(lines.clone(), &gray, 0.80);
-
-        if self.escalator.has_any_specialist() {
-            for cand in &cands {
-                if cancel.is_cancelled() {
-                    return Err(OcrServiceError::Cancelled);
-                }
-                let x0 = (cand.bbox.x.floor().max(0.0) as u32).min(img_w.saturating_sub(1));
-                let y0 = (cand.bbox.y.floor().max(0.0) as u32).min(img_h.saturating_sub(1));
-                let cw = (cand.bbox.width.ceil().max(1.0) as u32).min(img_w.saturating_sub(x0));
-                let ch = (cand.bbox.height.ceil().max(1.0) as u32).min(img_h.saturating_sub(y0));
-                if cw < 6 || ch < 6 {
-                    continue;
-                }
-                let crop = image::imageops::crop_imm(&rgb, x0, y0, cw, ch).to_image();
-                if let Ok(updated) =
-                    self.escalator
-                        .escalate_rgb(&crop, cand.reason, &cand.hint_text)
-                    && !updated.trim().is_empty()
-                    && updated.trim() != cand.hint_text.trim()
-                {
-                    if let Some(blk) = blocks.get_mut(cand.block_index) {
-                        if let apex_ocr_core::types::BlockKind::Formula { latex } = &mut blk.kind {
-                            *latex = Some(updated.clone());
-                        }
-                        blk.text = updated.clone();
-                        blk.needs_escalation = false;
-                    }
-                    for l in &mut lines {
-                        if l.bbox.intersection_area(&cand.bbox) > l.bbox.area() * 0.5 {
-                            l.text = updated.clone();
-                            l.confidence = l.confidence.max(0.93);
-                            l.escalated = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        let sx = page_size_mm.0 / img_w.max(1) as f32;
-        let sy = page_size_mm.1 / img_h.max(1) as f32;
-        let mut spans = Vec::with_capacity(lines.len());
-        for line in &lines {
-            if line.bbox.width < 4.0 || line.bbox.height < 4.0 {
-                continue;
-            }
-            let cleaned = sanitize_ocr_line(&line.text);
-            if !is_plausible_ocr_line(&cleaned, line.confidence) {
-                continue;
-            }
-            let min_x = (line.bbox.x * sx).clamp(0.0, page_size_mm.0);
-            let min_y = (line.bbox.y * sy).clamp(0.0, page_size_mm.1);
-            let max_x = ((line.bbox.x + line.bbox.width) * sx).clamp(min_x, page_size_mm.0);
-            let max_y = ((line.bbox.y + line.bbox.height) * sy).clamp(min_y, page_size_mm.1);
-            spans.push(OcrSpan {
-                text: cleaned,
-                bounds: Aabb {
-                    min_x,
-                    min_y,
-                    max_x,
-                    max_y,
-                },
-                confidence: line.confidence,
-            });
-        }
-        dedup_overlapping_spans(&mut spans);
-
-        let ocr_page = apex_ocr_core::types::OcrPage {
-            page_index: 0,
-            width: img_w,
-            height: img_h,
-            skew_angle_deg: 0.0,
-            detected_preset: apex_ocr_core::types::OcrPreset::Auto,
-            blocks,
-            raw_lines: lines,
-            escalation_candidates: Vec::new(),
-            timing: apex_ocr_core::types::TimingReport::default(),
-        };
-        let markdown = page_to_markdown(&ocr_page);
-        Ok(OcrPageOutput {
-            spans,
-            markdown,
-            backend: backend_label,
-            total_ms: started.elapsed().as_secs_f64() * 1000.0,
-        })
-    }
-}
-
-impl OcrBackend for HybridFusionOcrBackend {
-    fn recognize_page(
-        &self,
-        image: &DynamicImage,
-        page_size_mm: (f32, f32),
-        language: &str,
-        budget: MemoryBudget,
-        cancel: &CancelToken,
-    ) -> Result<OcrPageOutput, OcrServiceError> {
-        self.recognize_page_ex(image, page_size_mm, language, budget, cancel, false)
-    }
-
-    fn recognize_page_ex(
-        &self,
-        image: &DynamicImage,
-        page_size_mm: (f32, f32),
-        language: &str,
-        budget: MemoryBudget,
-        cancel: &CancelToken,
-        prefer_fast_native: bool,
-    ) -> Result<OcrPageOutput, OcrServiceError> {
-        if cancel.is_cancelled() {
-            return Err(OcrServiceError::Cancelled);
-        }
-        let (img_w, img_h) = image.dimensions();
-        if img_w == 0 || img_h == 0 {
-            return Err(OcrServiceError::EmptyInput);
-        }
-        if !has_visible_ink_or_text(image) {
-            return Ok(OcrPageOutput {
-                spans: Vec::new(),
-                markdown: String::new(),
-                backend: "fast-blank-skip".to_string(),
-                total_ms: 0.2,
-            });
-        }
-
-        let started = Instant::now();
-        let norm_img = normalize_dark_page_for_ocr(image);
-
-        // Silent background indexing fast path: on Windows, use native Windows.Media.Ocr
-        // (~15–40 ms, ~10 MB RAM) first so background indexing never spikes RAM or wakes ONNX.
-        #[cfg(windows)]
-        if prefer_fast_native
-            && let Ok(win_lines) = run_windows_native_ocr_lines(&norm_img, language)
-            && !win_lines.is_empty()
-        {
-            return self.lines_to_page_output(
-                &norm_img,
-                win_lines,
-                page_size_mm,
-                "winocr-fast-index".to_string(),
-                started,
-                cancel,
-            );
-        }
-        let _ = prefer_fast_native;
-
-        // Manual / high-accuracy path: run Apex ONNX (PP-OCRv6 / PP-OCRv5 + shared CompositeEscalator).
-        match self
-            .apex
-            .recognize_page(&norm_img, page_size_mm, language, budget, cancel)
-        {
-            Ok(mut out) => {
-                // On Windows, if any spans had low confidence (< 0.85), cross-check with instant
-                // native Windows.Media.Ocr and apply CE-OCR Consensus-Entropy Fusion!
-                #[cfg(windows)]
-                if out.spans.iter().any(|s| s.confidence < 0.85)
-                    && !cancel.is_cancelled()
-                    && let Ok(win_lines) = run_windows_native_ocr_lines(&norm_img, language)
-                    && !win_lines.is_empty()
-                {
-                    let sx = page_size_mm.0 / img_w.max(1) as f32;
-                    let sy = page_size_mm.1 / img_h.max(1) as f32;
-                    let primary_lines: Vec<apex_ocr_core::TextLine> = out
-                        .spans
-                        .iter()
-                        .map(|s| {
-                            let x1 = s.bounds.min_x / sx.max(1e-4);
-                            let y1 = s.bounds.min_y / sy.max(1e-4);
-                            let x2 = s.bounds.max_x / sx.max(1e-4);
-                            let y2 = s.bounds.max_y / sy.max(1e-4);
-                            apex_ocr_core::TextLine {
-                                text: s.text.clone(),
-                                confidence: s.confidence,
-                                bbox: apex_ocr_core::BBox::from_xyxy(x1, y1, x2, y2),
-                                quad: apex_ocr_core::Quad([[x1, y1], [x2, y1], [x2, y2], [x1, y2]]),
-                                angle_deg: 0.0,
-                                escalated: false,
-                                is_formula_candidate: apex_ocr_core::math::is_formula_text(&s.text),
-                            }
-                        })
-                        .collect();
-                    let fused = apex_ocr_core::fusion::fuse_text_lines(primary_lines, &win_lines);
-                    let fused_out = self.lines_to_page_output(
-                        &norm_img,
-                        fused,
-                        page_size_mm,
-                        format!("{}+winocr-fusion", out.backend),
-                        started,
-                        cancel,
-                    )?;
-                    out = fused_out;
-                }
-                Ok(out)
-            }
-            Err(OcrServiceError::MissingModels { model_dir, hint }) => {
-                // Zero-setup Windows.Media.Ocr + Apex Layout + Specialist Fusion fallback!
-                #[cfg(windows)]
-                {
-                    if let Ok(win_lines) = run_windows_native_ocr_lines(&norm_img, language) {
-                        let tag = if self.escalator.has_any_specialist() {
-                            "winocr+apex-fusion"
-                        } else {
-                            "winocr-native"
-                        };
-                        return self.lines_to_page_output(
-                            &norm_img,
-                            win_lines,
-                            page_size_mm,
-                            tag.to_string(),
-                            started,
-                            cancel,
-                        );
-                    }
-                }
-                Err(OcrServiceError::MissingModels { model_dir, hint })
-            }
-            Err(other) => Err(other),
-        }
-    }
-
-    fn unload_if_idle(&self, max_idle: Duration) -> bool {
-        use apex_ocr_core::escalate::Tier2Escalator;
-        let unloaded = self.apex.unload_if_idle(max_idle);
-        if unloaded {
-            self.escalator.unload();
-        }
-        unloaded
-    }
-
-    fn unload(&self) {
-        use apex_ocr_core::escalate::Tier2Escalator;
-        self.apex.unload();
-        self.escalator.unload();
-    }
+/// What reads pages in this app.
+pub fn engine() -> Arc<dyn OcrBackend> {
+    engine::shared()
 }
 
 /// Input payload handed to the background OCR worker.
@@ -863,7 +117,7 @@ pub struct OcrRequest {
     pub page_id: Uuid,
     pub page_size_mm: (f32, f32),
     pub language: String,
-    pub budget: MemoryBudget,
+    pub budget_mb: usize,
     pub timeout: Duration,
     pub prefer_fast_native: bool,
     pub input: OcrInput,
@@ -881,7 +135,7 @@ enum WorkerMsg {
     Run {
         job_id: u64,
         req: OcrRequest,
-        cancel: CancelToken,
+        cancel: CancellationToken,
         timed_out: Arc<AtomicBool>,
     },
     Shutdown,
@@ -889,7 +143,7 @@ enum WorkerMsg {
 
 struct InFlight {
     job_id: u64,
-    cancel: CancelToken,
+    cancel: CancellationToken,
     timed_out: Arc<AtomicBool>,
     started: Instant,
     timeout: Duration,
@@ -913,10 +167,8 @@ struct OcrOutcomeWithId {
 }
 
 impl OcrCoordinator {
-    /// Create a coordinator backed by the unified [`HybridFusionOcrBackend`]
-    /// (Windows native OCR + PP-OCRv6/v5 ONNX + Consensus-Entropy Fusion + FormulaNet/TrOCR/0.9B VLM).
     pub fn new(wake: Option<Arc<dyn Fn() + Send + Sync>>) -> Self {
-        Self::with_backend(Arc::new(HybridFusionOcrBackend::new(ocr_dir())), wake)
+        Self::with_backend(engine::shared(), wake)
     }
 
     /// Create a coordinator with a custom [`OcrBackend`] (useful for testing).
@@ -930,7 +182,7 @@ impl OcrCoordinator {
         let worker_wake = wake.clone();
 
         let worker = std::thread::Builder::new()
-            .name("notesys-apex-ocr".to_string())
+            .name("notesys-ocr".to_string())
             .stack_size(4 * 1024 * 1024)
             .spawn(move || {
                 loop {
@@ -990,7 +242,7 @@ impl OcrCoordinator {
         };
         let job_id = self.next_job_id;
         self.next_job_id = self.next_job_id.wrapping_add(1).max(1);
-        let cancel = CancelToken::new();
+        let cancel = CancellationToken::new();
         let timed_out = Arc::new(AtomicBool::new(false));
         let timeout = req.timeout;
 
@@ -1071,7 +323,7 @@ impl Drop for OcrCoordinator {
 fn run_single_job(
     backend: &dyn OcrBackend,
     req: &OcrRequest,
-    cancel: &CancelToken,
+    cancel: &CancellationToken,
     timed_out: &AtomicBool,
 ) -> Result<OcrPageOutput, OcrServiceError> {
     let started = Instant::now();
@@ -1083,7 +335,7 @@ fn run_single_job(
             cancel.cancel();
             return Err(OcrServiceError::TimedOut(req.timeout));
         }
-        if cancel.is_cancelled() {
+        if cancel.is_canceled() {
             return Err(OcrServiceError::Cancelled);
         }
         Ok(())
@@ -1114,45 +366,41 @@ fn run_single_job(
     };
 
     check_abort()?;
-    let mut res = backend.recognize_page_ex(
-        &img,
-        req.page_size_mm,
-        &req.language,
-        req.budget,
-        cancel,
-        req.prefer_fast_native,
-    );
+    let how = Reading {
+        language: req.language.clone(),
+        budget_mb: req.budget_mb,
+        fast: req.prefer_fast_native,
+        words: known_words(&req.input),
+    };
+    let res = backend.recognize_page(&img, req.page_size_mm, &how, cancel);
     if timed_out.load(Ordering::Acquire) && matches!(res, Err(OcrServiceError::Cancelled)) {
         return Err(OcrServiceError::TimedOut(req.timeout));
     }
-    // Domain vocabulary reconciliation using active notebook title, PDF text layer, and text boxes
-    if let Ok(ref mut out) = res
-        && let OcrInput::RenderNotebookPage {
+    res
+}
+
+/// The title of the notebook and what is typed or printed on the page.
+fn known_words(input: &OcrInput) -> String {
+    let (notebook, page_index) = match input {
+        #[cfg(test)]
+        OcrInput::Image(_) => return String::new(),
+        OcrInput::RenderNotebookPage {
             notebook,
             page_index,
             ..
-        } = &req.input
-    {
-        let mut ctx_strs: Vec<&str> = Vec::new();
-        ctx_strs.push(notebook.title.as_str());
-        if let Some(pg) = notebook.pages.get(*page_index) {
-            for sp in pg.pdf_text_spans.iter().take(512) {
-                ctx_strs.push(sp.text.as_str());
-            }
-            for tb in &pg.text_boxes {
-                ctx_strs.push(tb.text.as_str());
-            }
-        }
-        let vocab = apex_ocr_core::fusion::VocabReconciler::from_context_texts(ctx_strs);
-        if !vocab.is_empty() {
-            for sp in &mut out.spans {
-                if sp.confidence < 0.82 {
-                    sp.text = vocab.reconcile_line(&sp.text, sp.confidence);
-                }
-            }
-        }
+        } => (notebook, *page_index),
+    };
+    let mut words = vec![notebook.title.as_str()];
+    if let Some(page) = notebook.pages.get(page_index) {
+        words.extend(
+            page.pdf_text_spans
+                .iter()
+                .take(512)
+                .map(|s| s.text.as_str()),
+        );
+        words.extend(page.text_boxes.iter().map(|b| b.text.as_str()));
     }
-    res
+    words.join("\n")
 }
 
 /// Fast subsampled contrast check: returns `false` on blank/uniform pages so ONNX is skipped in <1 ms.
@@ -1517,21 +765,20 @@ mod tests {
             &self,
             image: &DynamicImage,
             page_size_mm: (f32, f32),
-            _language: &str,
-            _budget: MemoryBudget,
-            cancel: &CancelToken,
+            _how: &Reading,
+            cancel: &CancellationToken,
         ) -> Result<OcrPageOutput, OcrServiceError> {
             let steps = 20;
             let step = self.delay / steps;
             for _ in 0..steps {
-                if cancel.is_cancelled() {
+                if cancel.is_canceled() {
                     return Err(OcrServiceError::Cancelled);
                 }
                 if !step.is_zero() {
                     std::thread::sleep(step);
                 }
             }
-            if cancel.is_cancelled() {
+            if cancel.is_canceled() {
                 return Err(OcrServiceError::Cancelled);
             }
             let (w, h) = image.dimensions();
@@ -1564,7 +811,7 @@ mod tests {
             Ok(OcrPageOutput {
                 spans,
                 markdown: "# Project Roadmap Q4\n\nMigration of the notebook completed\n".into(),
-                backend: "MockApexOcr".into(),
+                backend: "Mock".into(),
                 total_ms: 4.2,
             })
         }
@@ -1576,36 +823,6 @@ mod tests {
         fn unload(&self) {
             self.unloads.fetch_add(1, Ordering::SeqCst);
         }
-    }
-
-    #[test]
-    fn language_mapping_covers_notesys_labels() {
-        assert_eq!(map_notesys_language("Auto Detect"), "english");
-        assert_eq!(map_notesys_language("English (US)"), "english");
-        assert_eq!(map_notesys_language("English (UK)"), "english");
-        assert_eq!(map_notesys_language("Deutsch"), "latin");
-        assert_eq!(map_notesys_language("Français"), "latin");
-        assert_eq!(map_notesys_language("Türkçe"), "latin");
-    }
-
-    #[test]
-    fn missing_models_error_is_explicit_and_non_panicking() {
-        let dir = tempfile::tempdir().unwrap();
-        let backend = ApexOcrBackend::new(dir.path().to_path_buf());
-        let img = DynamicImage::new_rgb8(64, 64);
-        let err = backend
-            .recognize_page(
-                &img,
-                (210.0, 297.0),
-                "English (US)",
-                MemoryBudget::IGpu512MB,
-                &CancelToken::new(),
-            )
-            .unwrap_err();
-        assert!(
-            matches!(err, OcrServiceError::MissingModels { .. }),
-            "{err:?}"
-        );
     }
 
     #[test]
@@ -1626,7 +843,7 @@ mod tests {
                 page_id: pg_id,
                 page_size_mm: (210.0, 297.0),
                 language: "English (US)".into(),
-                budget: MemoryBudget::IGpu512MB,
+                budget_mb: 560,
                 timeout: Duration::from_millis(25),
                 prefer_fast_native: false,
                 input: OcrInput::Image(DynamicImage::new_rgb8(200, 200)),
@@ -1653,7 +870,7 @@ mod tests {
                 page_id: pg_id,
                 page_size_mm: (210.0, 297.0),
                 language: "English (US)".into(),
-                budget: MemoryBudget::IGpu512MB,
+                budget_mb: 560,
                 timeout: Duration::from_secs(5),
                 prefer_fast_native: false,
                 input: OcrInput::Image(DynamicImage::new_rgb8(200, 200)),
@@ -1702,7 +919,7 @@ mod tests {
         let (pw, ph) = (nb.pages[0].width_mm, nb.pages[0].height_mm);
         let mut assets = NotebookAssets::default();
         let fixture_png = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/fixtures/apex_ocr/note_screenshot.png");
+            .join("tests/fixtures/ocr/note_screenshot.png");
         let png_bytes = std::fs::read(&fixture_png).unwrap();
         assets.files.insert("scan.png".into(), png_bytes);
         nb.pages[0].images.push(PageImage {
@@ -1720,7 +937,7 @@ mod tests {
                 page_id: nb.pages[0].id,
                 page_size_mm: (pw, ph),
                 language: "Auto Detect".into(),
-                budget: MemoryBudget::IGpu512MB,
+                budget_mb: 560,
                 timeout: Duration::from_secs(10),
                 prefer_fast_native: false,
                 input: OcrInput::RenderNotebookPage {

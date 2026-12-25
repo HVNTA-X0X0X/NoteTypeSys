@@ -1,56 +1,44 @@
-# NoteTypeSys pen pipeline
+# Pen input
 
-How pen input gets from a Wacom AES 2.0 digitizer (for example the Lenovo Precision Pen 2) to ink,
-and how to check it on a real machine.
+How a movement of the pen becomes ink, and how to check it on a real computer.
 
-## Path
+## The way of a point
 
-```
-digitizer -> WM_POINTER* (window subclass, engine/pen_native.rs)
-          -> PenPacket queue -> PenSession (engine/pen.rs): range, contact, buttons, telemetry
-          -> touch events + tilt + hardware time -> InputTracker (engine/input.rs)
-          -> stroke tools (ui/canvas/tools.rs) -> ink
-```
+1. Windows reports the pen through `WM_POINTER` messages. `engine/pen_native.rs` reads them together with their history, so no report is lost between two frames.
+2. `engine/pen.rs` works out whether the pen hovers, touches or has a button pressed.
+3. `engine/input.rs` separates pen, fingers and palm.
+4. `ui/canvas/tools.rs` hands the points to the tool, and `engine/smoothing.rs` makes them a stroke.
 
-* **Coalesced reports.** Each `WM_POINTERUPDATE` reads the pointer history, so every digitizer
-  report between two messages becomes a sample, not one per frame.
-* **Pressure.** The digitizer's HID "Tip Pressure" property is read with `GetRawPointerDeviceData`
-  (4095 maximum on AES 2.0 = 4096 levels). If the device does not expose it, Windows' own value
-  (0..1024) is used and the calibration page says so. It never claims 4096 levels it does not have.
-* **Tilt** is `tiltX`/`tiltY` in degrees (up to about 60) and now changes stroke width for Pencil,
-  Brush and Fountain pens. Tilt shading in Settings scales it.
-* **Hover.** `POINTER_FLAG_INRANGE` without `INCONTACT` is hover: it shows the reticle and
-  suppresses touch (Strict palm mode) without drawing.
-* **Prediction.** A damped extrapolation (default 8 ms) is drawn as one extra sample at the live
-  end of the stroke and is never stored.
+**Pressure** comes straight from the pen where possible, with up to 4096 levels. Otherwise the 1024 levels of Windows are used. The settings page shows which of the two you have.
+
+**Tilt** changes the width of pencil, brush and fountain pen.
+
+**Hovering** shows where the pen will land and makes the app ignore fingers and palm.
+
+**Prediction** draws the end of a stroke a little ahead, 8 milliseconds unless changed. The guess is never saved.
 
 ## Side buttons
 
-Windows reports the two side switches differently depending on the pen, so each logical button
-reads a configurable source: Barrel switch, Eraser switch, Right-click or Middle-click. The
-defaults (Button 1 = Barrel, Button 2 = Eraser switch) match most AES pens. If a button does
-nothing, open **Settings > Stylus > Calibration**, press it, and look at which lamp lights; then use
-**Detect** on that button to learn it.
+Pens report their buttons in different ways: as barrel switch, eraser switch, right-click or middle-click. At the start:
 
-Defaults: Button 1 hold = momentary point eraser. Button 2 hold = smart lasso, click = radial
-palette. The eraser end = momentary stroke eraser.
+| Button | Held | Clicked |
+| :--- | :--- | :--- |
+| 1 | Eraser | |
+| 2 | Lasso | Menu around the tip |
+| Eraser end | Erases whole strokes | |
 
-## Checklist for the first run on real hardware
+If a button does nothing, open **Settings › Pen buttons & pressure**, press it and watch which lamp lights. **Detect** then learns it.
 
-1. Calibration page: bring the pen near the screen. **In range** lights; the resolution line should
-   read "4096 levels (Wacom AES 2.0 class)". If it says 1024, the HID properties were not exposed
-   (note which pen and driver).
-2. Press hard and release: "Highest level reached" should climb to 4095 or close to it.
-3. Tilt the pen: the dial dot moves and Tilt X/Y change. Report rate should be well above 100 Hz.
-4. Press each side button: the matching lamp lights. Note which lamps light for which button.
-5. Draw on the test pad with a side button held: the eraser/lasso should not interfere with the
-   pad, and the lamp stays lit.
-6. In a notebook: hover (reticle appears, touch is ignored), hold Button 1 over ink (erases, and the
-   previous pen returns on release), click Button 2 while hovering (radial palette opens at the
-   nib), rest a palm beside the hovering pen (nothing happens), pinch with two fingers (works).
-7. Mica: Settings > Appearance > Window Material. Needs Windows 11 22H2 or newer.
+## Check a new device
 
-## Not verified without hardware
+1. Hold the pen close to the screen: **In range** lights up, and a line says how many levels there are.
+2. Press firmly: the highest level climbs close to that number.
+3. Tilt it: the dot in the dial follows.
+4. Press each button: a lamp lights.
+5. In a notebook, hold button 1 over ink. It erases, and your pen is back when you let go.
+6. Rest your palm beside the hovering pen. Nothing may happen.
+7. Zoom with two fingers. It must still work.
 
-Everything above is unit-tested on synthetic packets, and the Windows layer compiles for
-x86_64-pc-windows-gnu, but no test here can prove the real `WM_POINTER` values on a device.
+## Not tested yet
+
+The steps above are tested with made-up pen data, not with real devices. If yours behaves differently, a [report](TROUBLESHOOTING.md#reporting-a-problem) with the name of the pen and computer helps a lot.

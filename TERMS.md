@@ -1,23 +1,29 @@
-# Terms of Service — NoteTypeSys v0.6.0
+# Terms of Service
 
-**Effective Date:** 2026-12-07
+NoteTypeSys v0.6.5 · Effective December 25, 2026
 
-Welcome to **NoteTypeSys**, a native, offline-first desktop note-taking and study application for Windows, distributed under the **MIT License** (see `LICENSE`).
+## The program
 
-## 1. Acceptance of Terms
-By installing, launching, or using NoteTypeSys ("the Software"), you agree to these Terms of Service and our [Privacy Policy](PRIVACY.md). If you do not agree, do not install or use the Software.
+NoteTypeSys is free, open-source software under the MIT License. You may use, change and share it as that license allows. There is no subscription, and no account is needed.
 
-## 2. License & Ownership of Your Content
-- **Software License:** NoteTypeSys is open-source software licensed under the MIT License. You may use, copy, modify, and distribute the Software in accordance with `LICENSE`.
-- **Your Content:** You retain 100% ownership and all intellectual property rights to every notebook, `.notes` / `.notesysnote` archive, PDF annotation, Markdown vault note, calendar `.ics` file, and recording you create or import in NoteTypeSys.
+## Your content
 
-## 3. Local-First Operation & Third-Party Cloud Sync
-- NoteTypeSys operates locally on your computer. There is no NoteTypeSys account server, telemetry endpoint, or remote content host.
-- If you choose to store or sync notebooks using a third-party cloud folder (such as iCloud Drive, Google Drive, OneDrive, Dropbox, or Proton Drive), your use of that cloud service is governed solely by your agreement with that provider.
+Everything you make or import belongs to you. The file format is documented, and you can export your notebooks as Markdown, drawings and attachments at any time.
 
-## 4. Acceptable Use & Responsibility
-- You are solely responsible for maintaining backups of your notebooks and passwords. Password-locked notebooks use strong local encryption (`Argon2id` + `XChaCha20-Poly1305`); lost passwords cannot be recovered by NoteTypeSys.
-- You agree not to use the Software to infringe the rights of others or violate applicable law.
+You are responsible for having the right to use what you import, such as PDFs, recordings, web pages and fonts. Ask before you record other people.
 
-## 5. Disclaimer of Warranty & Limitation of Liability
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+## Things made by others
+
+Fonts, libraries and downloadable models have their own licenses, listed in the third-party notices. Online services that you choose to use, such as a cloud or Translate, have their own terms.
+
+## No warranty
+
+NoteTypeSys is provided "as is", without warranty of any kind, express or implied, including the warranties of merchantability, fitness for a particular purpose and non-infringement. Text recognition, dictation, translation and conversions make mistakes: check important results. Keep backups of work you cannot replace, and keep your passwords safe, because lost ones cannot be recovered.
+
+## Liability
+
+As the MIT License says, the authors and copyright holders are not liable for any claim, damages or other liability arising from the software or its use.
+
+## Changes
+
+New terms come with new versions and are named in the changelog.

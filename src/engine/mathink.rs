@@ -259,8 +259,9 @@ fn median(mut v: Vec<f32>) -> Option<f32> {
     if v.is_empty() {
         return None;
     }
-    v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    Some(v[v.len() / 2])
+    let mid = v.len() / 2;
+    let (_, val, _) = v.select_nth_unstable_by(mid, f32::total_cmp);
+    Some(*val)
 }
 
 /// One written character: its strokes and their joint box.
@@ -271,13 +272,7 @@ struct Blob {
 
 fn group(items: &[Item], est_h: f32) -> Vec<Blob> {
     let mut order: Vec<usize> = (0..items.len()).collect();
-    order.sort_by(|a, c| {
-        items[*a]
-            .b
-            .min_x
-            .partial_cmp(&items[*c].b.min_x)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    order.sort_unstable_by(|a, c| items[*a].b.min_x.total_cmp(&items[*c].b.min_x));
     let mut blobs: Vec<Blob> = Vec::new();
     for i in order {
         let it = &items[i];
@@ -367,11 +362,12 @@ pub fn detect(
     // Upper quartile, so the short strokes of = + and x-height letters do not shrink the estimate.
     let est_h = {
         let mut v = near;
-        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
         if v.is_empty() {
             8.0
         } else {
-            v[(v.len() * 3 / 4).min(v.len() - 1)]
+            let q3 = (v.len() * 3 / 4).min(v.len() - 1);
+            let (_, val, _) = v.select_nth_unstable_by(q3, f32::total_cmp);
+            *val
         }
         .clamp(3.0, 30.0)
     };
@@ -380,13 +376,7 @@ pub fn detect(
         .collect();
     // The run of strokes around the last one, broken at a wide gap.
     let mut run = band.clone();
-    run.sort_by(|a, b| {
-        items[*a]
-            .b
-            .min_x
-            .partial_cmp(&items[*b].b.min_x)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    run.sort_unstable_by(|a, b| items[*a].b.min_x.total_cmp(&items[*b].b.min_x));
     let pos = run.iter().position(|i| *i == li)?;
     let gap = 1.6 * est_h;
     let (mut lo, mut hi) = (pos, pos);
@@ -418,11 +408,7 @@ pub fn detect(
     }
     let blobs = blob_list;
     let mut blobs: Vec<&Blob> = blobs.iter().collect();
-    blobs.sort_by(|a, b| {
-        a.b.min_x
-            .partial_cmp(&b.b.min_x)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    blobs.sort_unstable_by(|a, b| a.b.min_x.total_cmp(&b.b.min_x));
 
     // Typical character height and centre line, from the tall characters.
     let heights: Vec<f32> = blobs.iter().map(|b| h(&b.b)).collect();
@@ -861,12 +847,7 @@ pub fn recognize_line_text(strokes: &[Stroke]) -> Option<String> {
         return None;
     }
     let mut sorted: Vec<&Stroke> = strokes.iter().collect();
-    sorted.sort_by(|a, b| {
-        a.aabb
-            .min_x
-            .partial_cmp(&b.aabb.min_x)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    sorted.sort_unstable_by(|a, b| a.aabb.min_x.total_cmp(&b.aabb.min_x));
     let mut out = String::new();
     for s in sorted {
         let paths: Vec<Vec<Pt>> = vec![s.samples.iter().map(|p| (p.x, p.y)).collect()];
@@ -880,7 +861,6 @@ pub fn recognize_line_text(strokes: &[Stroke]) -> Option<String> {
 }
 
 /// Multi-line / fraction / superscript handwritten math -> LaTeX string.
-#[allow(dead_code)]
 pub fn recognize_multiline_latex(strokes: &[Stroke]) -> Option<String> {
     if strokes.is_empty() {
         return None;
@@ -917,7 +897,7 @@ pub fn recognize_multiline_latex(strokes: &[Stroke]) -> Option<String> {
             bands.push((cy, vec![s.clone()]));
         }
     }
-    bands.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+    bands.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
     let lines: Vec<String> = bands
         .into_iter()
         .filter_map(|(_, grp)| recognize_line_text(&grp))
@@ -927,16 +907,6 @@ pub fn recognize_multiline_latex(strokes: &[Stroke]) -> Option<String> {
     } else {
         Some(lines.join(" \\\\ "))
     }
-}
-
-/// Rasterize LaTeX expression to crisp zoom-matched PNG bytes via `latex_svg` + `resvg`.
-#[allow(dead_code)]
-pub fn render_latex_equation_png(
-    latex: &str,
-    dpi_scale: f32,
-    color: RgbaColor,
-) -> Option<(Vec<u8>, u32, u32)> {
-    crate::engine::latex_svg::rasterize_latex_to_png(latex, color, dpi_scale).ok()
 }
 
 #[cfg(test)]
@@ -1360,7 +1330,5 @@ mod tests {
         strokes.extend(den);
         let tex = recognize_multiline_latex(&strokes).unwrap();
         assert!(tex.contains("\\frac"), "expected fraction tex, got {tex}");
-        let (png, w, h) = render_latex_equation_png(&tex, 1.5, RgbaColor::rgb(0, 0, 0)).unwrap();
-        assert!(!png.is_empty() && w > 0 && h > 0);
     }
 }

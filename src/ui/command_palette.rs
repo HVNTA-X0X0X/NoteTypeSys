@@ -22,12 +22,13 @@ pub fn toggle(ctx: &egui::Context) {
     let was = PALETTE_OPEN.fetch_xor(true, Ordering::Relaxed);
     if !was {
         PALETTE_JUST_OPENED.store(true, Ordering::Relaxed);
-        ctx.data_mut(|d| d.insert_temp(egui::Id::new(QUERY_KEY), String::new()));
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(QUERY_KEY), String::new()));
     }
 }
 
 #[derive(Clone, Copy)]
 enum Action {
+    Plugin(u16, u16),
     OpenNotebook(uuid::Uuid),
     QuickNote,
     DraftsCapture,
@@ -35,6 +36,7 @@ enum Action {
     Knowledge(KnowledgeSection),
     FocusFlight(u16),
     OpenFocusFlightTheater,
+    EditTogether,
     ToggleAudioRecording,
     ToggleDictation,
     NewCalendarEvent,
@@ -47,6 +49,7 @@ enum Action {
     ToggleSidebar,
     FindInDocument,
     ToggleSplit,
+    TogglePopout,
     PasteInkside,
     ToggleLowPower,
     ToggleExamMode,
@@ -60,22 +63,63 @@ enum Action {
     PageReformat,
     InsertSpaceDivider,
     ToggleStrokeNodeEdit,
-    RotateCanvasView(f32),
-    OcclusionRubric,
+    PictureCards,
+    WriteToday,
     PdfCompare,
+    PdfFiles,
+    CompressPdf,
+    PdfToWord,
+    PdfSearchable,
+    PdfPages,
     WebClipper,
-    LanCollab,
     InsertSmartField(u8),
     ResetNotesy,
     ToggleBorderlessFullscreen,
+    ToggleMatrixBg,
+    OpenWorkspaceLinks,
+    OpenNotes2Latex,
     ToggleDarkMode,
     LibraryHome,
     SavedForLater,
+    ToggleScratchpadOverlay,
+    OpenGrapherCas,
+    ToggleSnapshotMarquee,
+    OpenPageCropDialog,
+    OpenRevisionSnapshots,
+    OpenPdfFormsAndEncrypt,
+    OpenCoverInscription,
+    OpenToolbarProfiles,
+    OpenPortableUpdater,
+    ToggleTimeKeeper,
+    ToggleFocusMode,
+    OpenAnkiFsrs,
+    StudyThis,
+    CourseOutline,
+    VideoNotes,
+    OpenStemLab,
+    OpenMermaidStudio,
+    OpenBibtexManager,
+    OpenPdfOutlineEditor,
+    OpenExcerptMindMap,
+    OpenAudioStudio,
+    OpenGlobalSnip,
+    OpenSemanticSearch,
+    OpenReactiveCells,
+    OpenMusicSynth,
+    OpenEpubReader,
+    OpenMacros,
+    RunMacro(uuid::Uuid),
+    OpenWinShell,
     Settings,
     HelpFaqs,
 }
 
 const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
+    (
+        "Share",
+        "Edit Together in This Network",
+        Action::EditTogether,
+    ),
     (
         "Focus",
         "Open Focus Flight Theater",
@@ -103,7 +147,7 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
     ),
     (
         "Calendar",
-        "Knowledge · Notion Calendar (.ics)",
+        "Go to calendar",
         Action::Knowledge(KnowledgeSection::Calendar),
     ),
     ("Calendar", "New Calendar Event", Action::NewCalendarEvent),
@@ -124,44 +168,45 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         "Paste .inkside as Editable Handwriting",
         Action::PasteInkside,
     ),
+    ("Knowledge", "Write on today's page", Action::WriteToday),
     (
         "Knowledge",
-        "Knowledge · Today Planner & Habits",
+        "Go to Knowledge home",
         Action::Knowledge(KnowledgeSection::Today),
     ),
     (
         "Knowledge",
-        "Knowledge · Chronological Daily Journal",
+        "Go to the journal",
         Action::Knowledge(KnowledgeSection::Journal),
     ),
     (
         "Knowledge",
-        "Knowledge · Visual Tile Boards (xTiles)",
+        "Go to boards",
         Action::Knowledge(KnowledgeSection::Tiles),
     ),
     (
         "Knowledge",
-        "Knowledge · Standalone Notes & Sheets",
+        "Go to pages",
         Action::Knowledge(KnowledgeSection::Notes),
     ),
     (
         "Knowledge",
-        "Knowledge · Tasks & Habits",
+        "Go to tasks",
         Action::Knowledge(KnowledgeSection::Tasks),
     ),
     (
         "Knowledge",
-        "Knowledge · Notion Databases (9 Views: Table/Board/Timeline/Chart/Form/Feed)",
+        "Go to databases",
         Action::Knowledge(KnowledgeSection::Bases),
     ),
     (
         "Knowledge",
-        "Knowledge · Spatial Canvas",
+        "Go to canvas",
         Action::Knowledge(KnowledgeSection::Canvas),
     ),
     (
         "Knowledge",
-        "Knowledge · Standalone Graph",
+        "Go to graph",
         Action::Knowledge(KnowledgeSection::Graph),
     ),
     ("Knowledge", "Open Today's Planner", Action::DailyKnowledge),
@@ -177,36 +222,143 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         Action::ToggleSplit,
     ),
     (
-        "Notation",
-        "Academic Notation · MathML, Chemistry & Music Staff",
-        Action::AcademicNotation,
+        "Workspace",
+        "Pop Out Active Notebook to Second Window",
+        Action::TogglePopout,
     ),
     (
-        "History",
-        "Page History · Restore Single Stroke, Text, or Image",
-        Action::TimeMachine,
+        "Canvas",
+        "Show or hide the scratchpad (N)",
+        Action::ToggleScratchpadOverlay,
     ),
+    (
+        "Math",
+        "Graph a function or solve algebra",
+        Action::OpenGrapherCas,
+    ),
+    (
+        "Canvas",
+        "Copy part of the page as a picture",
+        Action::ToggleSnapshotMarquee,
+    ),
+    ("PDF", "Crop pages", Action::OpenPageCropDialog),
+    (
+        "History",
+        "Saved versions of this notebook",
+        Action::OpenRevisionSnapshots,
+    ),
+    (
+        "PDF",
+        "Fill in a form or export with a password",
+        Action::OpenPdfFormsAndEncrypt,
+    ),
+    (
+        "Library",
+        "Edit the cover text and symbol",
+        Action::OpenCoverInscription,
+    ),
+    ("Toolbar", "Toolbar profiles", Action::OpenToolbarProfiles),
+    (
+        "System",
+        "Desktop shortcut and background sync",
+        Action::OpenPortableUpdater,
+    ),
+    (
+        "Study",
+        "Show or hide the study timer",
+        Action::ToggleTimeKeeper,
+    ),
+    (
+        "Workspace",
+        "Focus mode (four-finger tap)",
+        Action::ToggleFocusMode,
+    ),
+    (
+        "Study",
+        "Summary, quiz, cards and questions for this notebook or page",
+        Action::StudyThis,
+    ),
+    (
+        "Calendar",
+        "Course outline to calendar (syllabus)",
+        Action::CourseOutline,
+    ),
+    (
+        "Knowledge",
+        "Page from a video's transcript (YouTube)",
+        Action::VideoNotes,
+    ),
+    (
+        "Study",
+        "Review the cards that are due",
+        Action::OpenAnkiFsrs,
+    ),
+    ("STEM", "Chemistry, units and solids", Action::OpenStemLab),
+    (
+        "Diagrams",
+        "Draw a diagram from text (Mermaid)",
+        Action::OpenMermaidStudio,
+    ),
+    (
+        "Citations",
+        "Citations (BibTeX, APA, IEEE, MLA, Chicago)",
+        Action::OpenBibtexManager,
+    ),
+    (
+        "PDF",
+        "Edit the PDF outline or split by chapter",
+        Action::OpenPdfOutlineEditor,
+    ),
+    (
+        "Knowledge",
+        "Mind map of excerpts",
+        Action::OpenExcerptMindMap,
+    ),
+    ("Audio", "Edit a recording", Action::OpenAudioStudio),
+    (
+        "Capture",
+        "Read text or maths from the screen (Ctrl+Alt+S)",
+        Action::OpenGlobalSnip,
+    ),
+    (
+        "Search",
+        "Search open notes by meaning",
+        Action::OpenSemanticSearch,
+    ),
+    (
+        "STEM",
+        "Calculation cells and Jupyter files",
+        Action::OpenReactiveCells,
+    ),
+    (
+        "Music",
+        "Play notation and metronome",
+        Action::OpenMusicSynth,
+    ),
+    ("Reading", "Read an EPUB book", Action::OpenEpubReader),
+    ("Automation", "Macros", Action::OpenMacros),
+    (
+        "System",
+        "Links to notes and file types in Windows",
+        Action::OpenWinShell,
+    ),
+    (
+        "Notation",
+        "Insert maths, chemistry or music notation",
+        Action::AcademicNotation,
+    ),
+    ("History", "Page history", Action::TimeMachine),
     ("History", "Undo on Active Page Only", Action::PageLocalUndo),
     ("History", "Redo on Active Page Only", Action::PageLocalRedo),
     (
         "Ink",
-        "Toggle Draggable Insert / Remove Vertical Space Divider",
+        "Make or remove space on the page",
         Action::InsertSpaceDivider,
     ),
     (
         "Ink",
-        "Toggle Vector Stroke Control-Point Node Editing",
+        "Edit the points of a stroke",
         Action::ToggleStrokeNodeEdit,
-    ),
-    (
-        "Canvas",
-        "Rotate Canvas View +15° (Non-Destructive)",
-        Action::RotateCanvasView(15.0),
-    ),
-    (
-        "Canvas",
-        "Reset Canvas View Rotation (0°)",
-        Action::RotateCanvasView(0.0),
     ),
     (
         "Page",
@@ -223,22 +375,23 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         "Insert Smart Paper Study Timer Field",
         Action::InsertSmartField(1),
     ),
+    ("Study", "Cards from a picture", Action::PictureCards),
+    ("PDF", "Combine or split PDF files", Action::PdfFiles),
+    ("PDF", "Compress a PDF file", Action::CompressPdf),
+    ("PDF", "Turn a PDF into a Word document", Action::PdfToWord),
     (
-        "Study",
-        "Image Occlusion & Rubric Builder",
-        Action::OcclusionRubric,
+        "PDF",
+        "Make a scanned PDF searchable",
+        Action::PdfSearchable,
     ),
+    ("PDF", "Page numbers, note space, booklet", Action::PdfPages),
+    ("PDF", "Check, clean or sign a PDF file", Action::PdfFiles),
     (
         "Research",
         "Side-by-Side Document Compare",
         Action::PdfCompare,
     ),
-    ("Capture", "Offline Web Clipper", Action::WebClipper),
-    (
-        "Collab",
-        "Local Network Collaboration Room",
-        Action::LanCollab,
-    ),
+    ("Capture", "Save a web page", Action::WebClipper),
     ("System", "Keyboard Shortcuts", Action::Keybindings),
     (
         "Workspace",
@@ -249,6 +402,21 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         "Window",
         "Toggle Borderless Fullscreen (F11 / Alt+Enter)",
         Action::ToggleBorderlessFullscreen,
+    ),
+    (
+        "Appearance",
+        "Toggle Matrix Trail Background",
+        Action::ToggleMatrixBg,
+    ),
+    (
+        "Knowledge",
+        "Open Workspace Links, Backlinks & JSON Canvas",
+        Action::OpenWorkspaceLinks,
+    ),
+    (
+        "LaTeX",
+        "Convert Active Page to LaTeX (notes2latex)",
+        Action::OpenNotes2Latex,
     ),
     (
         "Appearance",
@@ -272,23 +440,8 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
 
 #[inline]
 fn matches_needle_ascii_ci(haystack: &str, needle_lower: &str) -> bool {
-    if needle_lower.is_empty() {
-        return true;
-    }
-    if haystack.is_ascii() && needle_lower.is_ascii() {
-        let hb = haystack.as_bytes();
-        let nb = needle_lower.as_bytes();
-        if nb.len() <= hb.len()
-            && hb
-                .windows(nb.len())
-                .any(|w| w.iter().zip(nb).all(|(&a, &b)| a.to_ascii_lowercase() == b))
-        {
-            return true;
-        }
-    } else if haystack.to_ascii_lowercase().contains(needle_lower) {
-        return true;
-    }
-    crate::engine::fuzzy::fuzzy_match(needle_lower, haystack).is_some()
+    crate::ui::nsm::contains_ascii_ci(haystack, needle_lower)
+        || crate::engine::fuzzy::fuzzy_match(needle_lower, haystack).is_some()
 }
 
 type PaletteResults<'a> = smallvec::SmallVec<[(&'static str, Cow<'a, str>, Action); MAX_RESULTS]>;
@@ -317,7 +470,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    let query_id = egui::Id::new(QUERY_KEY);
+    let query_id = egui::Id::unique(QUERY_KEY);
     let mut query = ctx
         .data(|d| d.get_temp::<String>(query_id))
         .unwrap_or_default();
@@ -350,6 +503,17 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         Action::ToggleLowPower,
         &needle,
     );
+
+    if !needle.is_empty() && app.screen == AppScreen::Workspace {
+        for (plugin, command, label) in super::plugins::commands() {
+            let action = Action::Plugin(plugin, command);
+            push_if_match(&mut results, "Plugin", Cow::Owned(label), action, &needle);
+        }
+        for (id, name) in super::macros::list() {
+            let action = Action::RunMacro(id);
+            push_if_match(&mut results, "Macro", Cow::Owned(name), action, &needle);
+        }
+    }
 
     for &(cat, title, action) in STATIC_COMMANDS {
         if results.len() >= MAX_RESULTS {
@@ -428,7 +592,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 
     let mut chosen_action: Option<Action> = None;
     let mut pending_thumbnail = None;
-    let sel_id = egui::Id::new("notesys_cmd_palette_sel");
+    let sel_id = egui::Id::unique("notesys_cmd_palette_sel");
     let mut sel_pos = ctx.data(|d| d.get_temp::<usize>(sel_id)).unwrap_or(0);
     let mut nav_moved = false;
     if !results.is_empty() {
@@ -446,32 +610,34 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         sel_pos = 0;
     }
 
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let palette_w = (screen.width() - 48.0).clamp(320.0, 544.0);
+    // The click that opened the palette lands outside it and must not close it again.
+    let just_opened = PALETTE_JUST_OPENED.load(Ordering::Relaxed);
     let list_max_h = (screen.height() * 0.44).clamp(160.0, 320.0);
     let top_y = (screen.height() * 0.10).clamp(48.0, 88.0);
 
-    let area = egui::Area::new(egui::Id::new("notesys_cmd_palette_area"))
+    let area = egui::Area::new(egui::Id::unique("notesys_cmd_palette_area"))
         .anchor(Align2::CENTER_TOP, Vec2::new(0.0, top_y))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
-            super::surfaces::frame(ui, 24, super::surfaces::Elevation::Sheet, Margin::same(16), |ui| {
+            super::surfaces::frame(ui, 16, super::surfaces::Elevation::Sheet, Margin::same(16), |ui| {
                 ui.set_width(palette_w);
                 ui.horizontal(|ui| {
+                    let (icon, _) = ui.allocate_exact_size(Vec2::splat(16.0), egui::Sense::hover());
                     super::icons::paint_icon(
                         ui.painter(),
-                        egui::Rect::from_min_size(ui.cursor().min + Vec2::new(0.0, 4.0), Vec2::splat(16.0)),
+                        icon,
                         super::icons::IconKind::Search,
                         text_muted(),
                     );
-                    ui.add_space(22.0);
                     let resp = ui.add(
-                        egui::TextEdit::singleline(&mut query)
-                            .frame(false)
+                        crate::ui::theme::line_edit(&mut query)
+                            .frame(egui::Frame::NONE)
                             .hint_text("Search notebooks, Knowledge, Pages, Settings…")
                             .desired_width((ui.available_width() - 96.0).max(120.0)),
                     );
-                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, "Command Palette search"));
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Command Palette search"));
                     if PALETTE_JUST_OPENED.swap(false, Ordering::Relaxed) {
                         resp.request_focus();
                     }
@@ -486,7 +652,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     .unwrap_or(0);
                 if super::nsm::tabs(
                     ui,
-                    egui::Id::new("cmd_palette_scope_tabs"),
+                    egui::Id::unique("cmd_palette_scope_tabs"),
                     &mut scope_idx,
                     &["All", "Pages", "Knowledge", "Focus", "System"],
                 ) {
@@ -524,7 +690,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 let mut hovered_notebook = None;
                 egui::ScrollArea::vertical().max_height(list_max_h).show(ui, |ui| {
                     if results.is_empty()
-                        && super::nsm::empty_state(
+                        && super::empty::show(
                             ui,
                             super::icons::IconKind::Search,
                             "No matching commands",
@@ -548,18 +714,23 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
                                 ui.horizontal(|ui| {
-                                    Frame::new()
-                                        .fill(accent_color().gamma_multiply(0.14))
-                                        .corner_radius(CornerRadius::same(8))
-                                        .inner_margin(Margin::symmetric(8, 2))
-                                        .show(ui, |ui| {
-                                            ui.label(
-                                                RichText::new(*cat)
-                                                    .size(10.5)
-                                                    .family(mono_family())
-                                                    .color(accent_color()),
-                                            );
-                                        });
+                                    // One column width for every category, so the titles line up.
+                                    let (tag, _) = ui.allocate_exact_size(
+                                        Vec2::new(80.0, 20.0),
+                                        egui::Sense::hover(),
+                                    );
+                                    ui.painter().rect_filled(
+                                        tag,
+                                        CornerRadius::same(8),
+                                        accent_color().gamma_multiply(0.14),
+                                    );
+                                    ui.painter().text(
+                                        tag.center(),
+                                        Align2::CENTER_CENTER,
+                                        *cat,
+                                        egui::FontId::new(10.5, mono_family()),
+                                        accent_color(),
+                                    );
                                     ui.add_space(6.0);
                                     ui.label(
                                         RichText::new(title.as_ref())
@@ -629,11 +800,12 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     super::motion::pop_layer(
         ctx,
         area.response.layer_id,
-        egui::Id::new("cmd_palette_bouncy_enter"),
+        egui::Id::unique("cmd_palette_bouncy_enter"),
         egui::Pos2::new(screen.center().x, top_y + 40.0),
         0.90,
     );
-    if ctx.input(|i| i.pointer.any_pressed())
+    if !just_opened
+        && ctx.input(|i| i.pointer.any_pressed())
         && ctx
             .pointer_interact_pos()
             .is_some_and(|p| !area.response.rect.contains(p))
@@ -646,252 +818,344 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         app.request_thumbnail(ctx, id, stamp);
     }
     if let Some(action) = chosen_action {
-        match action {
-            Action::OpenNotebook(id) => app.open_notebook_by_id(id, None),
-            Action::QuickNote => app.create_quick_scratchpad(),
-            Action::DraftsCapture => super::drafts_capture::open(ctx),
-            Action::DailyKnowledge => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Knowledge;
-                app.knowledge_space.active_section = KnowledgeSection::Today;
-            }
-            Action::Knowledge(sec) => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Knowledge;
-                app.knowledge_space.active_section = sec;
-            }
-            Action::FocusFlight(mins) => {
-                app.study.flight.quick_start(mins);
-                app.notify(format!("Focus Flight started ({mins} min)"));
-            }
-            Action::OpenFocusFlightTheater => {
-                app.study.flight.open_theater();
-            }
-            Action::ToggleAudioRecording => {
-                if app.screen == AppScreen::Workspace && !app.open_docs.is_empty() {
-                    app.split_ui.right_drawer =
-                        if app.split_ui.right_drawer == super::state::RightDrawer::Audio {
-                            super::state::RightDrawer::None
-                        } else {
-                            super::state::RightDrawer::Audio
-                        };
-                } else {
-                    app.toggle_dictation();
-                }
-            }
-            Action::ToggleDictation => app.toggle_dictation(),
-            Action::NewCalendarEvent => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Knowledge;
-                app.knowledge_space.active_section = KnowledgeSection::Calendar;
-                super::knowledge_standalone::open_new_event_dialog(ctx, &app.knowledge_space);
-            }
-            Action::ImportIcs => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Knowledge;
-                app.knowledge_space.active_section = KnowledgeSection::Calendar;
-                let n =
-                    super::knowledge_standalone::import_ics_via_dialog(&mut app.knowledge_space);
-                if n > 0 {
-                    app.notify(format!("Imported {n} calendar event(s)"));
-                }
-            }
-            Action::ExportIcs => {
-                super::knowledge_standalone::export_ics_via_dialog(&app.knowledge_space);
-                app.notify("Exporting standalone Knowledge calendar (.ics)…");
-            }
-            Action::NewTextDocument => {
-                let nb = crate::model::document::Notebook::new_text_document(
-                    "Untitled Text Document",
-                    app.library_ui.current_folder_id,
-                );
-                app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
-            }
-            Action::NewNotebook => {
-                let nb = crate::model::document::Notebook::new(
-                    "Untitled Notebook",
-                    app.library_ui.current_folder_id,
-                    crate::model::document::CoverStyle::Navy,
-                    crate::model::document::PaperSize::A4,
-                    crate::model::document::PaperTemplate::RuledNarrow,
-                    crate::model::document::PaperTheme::White,
-                );
-                app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
-            }
-            Action::NewWhiteboard => {
-                let mut nb = crate::model::document::Notebook::new(
-                    "Untitled Whiteboard",
-                    app.library_ui.current_folder_id,
-                    crate::model::document::CoverStyle::Navy,
-                    crate::model::document::PaperSize::A4,
-                    crate::model::document::PaperTemplate::Dotted,
-                    crate::model::document::PaperTheme::White,
-                );
-                nb.kind = crate::model::document::DocumentKind::Whiteboard;
-                app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
-            }
-            Action::NewKnowledgeNote => {
-                let mut n = crate::engine::knowledge_standalone::KnowledgeNote::default();
-                n.title = format!("Note {}", chrono::Local::now().format("%H:%M"));
-                let id = n.id;
-                app.knowledge_space.notes.insert(0, n);
-                app.knowledge_space.active_note_id = Some(id);
-                app.knowledge_space.active_section = KnowledgeSection::Notes;
-                app.knowledge_space.dirty = true;
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Knowledge;
-            }
-            Action::ToggleSidebar => {
-                app.split_ui.sidebar_open = !app.split_ui.sidebar_open;
-            }
-            Action::FindInDocument => {
-                if let Some(doc) = app.active_doc_mut() {
-                    doc.doc_search_open = !doc.doc_search_open;
-                }
-            }
-            Action::ToggleSplit => {
-                if !app.open_docs.is_empty() {
-                    app.split_ui.split_view = !app.split_ui.split_view;
-                    app.screen = AppScreen::Workspace;
-                }
-            }
-            Action::PasteInkside => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Documents;
-                ctx.data_mut(|d| d.insert_temp(egui::Id::new("inkside_paste_open"), true));
-            }
-            Action::ToggleLowPower => {
-                app.tools.low_power = !app.tools.low_power;
-                crate::perf::set_low_power(app.tools.low_power);
-                app.ink_cache.clear();
-                app.notify(if app.tools.low_power {
-                    "Low-Power Mode enabled"
-                } else {
-                    "Standard Performance Mode enabled"
-                });
-            }
-            Action::ToggleExamMode => app.toggle_exam_mode(),
-            Action::SaveSubjectWorkspace => {
-                let name = app
-                    .active_doc()
-                    .map(|d| d.notebook.title.clone())
-                    .unwrap_or_else(|| "Study Workspace".into());
-                app.save_subject_workspace(name);
-            }
-            Action::RestoreSubjectWorkspace(id) => app.restore_subject_workspace(id),
-            Action::AcademicNotation => super::notation_sheet::open(),
-            Action::PageLocalUndo => super::toolbar_view::perform_page_local_undo(app),
-            Action::PageLocalRedo => super::toolbar_view::perform_page_local_redo(app),
-            Action::TimeMachine => super::time_machine::open(),
-            Action::Keybindings => super::advanced_modals::open_keybindings(),
-            Action::PageReformat => super::advanced_modals::open_page_reformat(),
-            Action::InsertSpaceDivider => {
-                if let Some(doc) = app.active_doc_mut()
-                    && let Some(pg) = doc.notebook.pages.get(doc.active_page)
-                {
-                    let mid = pg.effective_dimensions_mm().1 * 0.5;
-                    doc.insert_space_divider_y = if doc.insert_space_divider_y.is_some() {
-                        None
-                    } else {
-                        Some(mid)
-                    };
-                }
-            }
-            Action::ToggleStrokeNodeEdit => {
-                if let Some(doc) = app.active_doc_mut() {
-                    doc.stroke_node_edit = !doc.stroke_node_edit;
-                    let on = doc.stroke_node_edit;
-                    app.notify(if on {
-                        "Stroke Control-Point Editing ON — select 1 stroke with Lasso to drag nodes"
-                    } else {
-                        "Stroke Control-Point Editing OFF"
-                    });
-                }
-            }
-            Action::RotateCanvasView(deg) => {
-                if let Some(doc) = app.active_doc_mut() {
-                    doc.view_rotation_deg = if deg == 0.0 {
-                        0.0
-                    } else {
-                        (doc.view_rotation_deg + deg).rem_euclid(360.0)
-                    };
-                }
-            }
-            Action::OcclusionRubric => super::advanced_modals::open_occlusion_rubric(),
-            Action::PdfCompare => super::advanced_modals::open_pdf_compare(),
-            Action::WebClipper => super::advanced_modals::open_web_clipper(),
-            Action::LanCollab => super::advanced_modals::open_lan_collab(),
-            Action::InsertSmartField(kind) => {
-                if let Some(doc) = app.active_doc_mut()
-                    && doc.active_page < doc.notebook.pages.len()
-                {
-                    let p = doc.active_page;
-                    doc.push_undo_snapshot(p);
-                    let f = if kind == 0 {
-                        crate::model::document::SmartPaperField {
-                            id: uuid::Uuid::new_v4(),
-                            label: "Review Concept".into(),
-                            x: 20.0,
-                            y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
-                            width: 68.0,
-                            height: 11.0,
-                            kind: crate::model::document::SmartFieldKind::Checkbox {
-                                checked: false,
-                            },
-                        }
-                    } else {
-                        crate::model::document::SmartPaperField {
-                            id: uuid::Uuid::new_v4(),
-                            label: "Study Timer".into(),
-                            x: 110.0,
-                            y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
-                            width: 68.0,
-                            height: 11.0,
-                            kind: crate::model::document::SmartFieldKind::StudyTimer {
-                                target_secs: 1500,
-                                elapsed_secs: 0,
-                                running: false,
-                            },
-                        }
-                    };
-                    doc.notebook.pages[p].smart_fields.push(f);
-                    doc.notebook.touch();
-                    doc.dirty = true;
-                    app.notify("Inserted interactive Smart Paper field on page");
-                }
-            }
-            Action::ResetNotesy => app.notesy.reset_position(),
-            Action::ToggleBorderlessFullscreen => super::chrome::toggle_fullscreen(ctx),
-            Action::ToggleDarkMode => {
-                let dark_now = super::theme::is_dark();
-                let next_mode = if dark_now { 1 } else { 2 };
-                super::magic_ui::request_animated_theme_toggle(
-                    ctx,
-                    ctx.screen_rect().center(),
-                    next_mode,
-                );
-                app.notify(if next_mode == 2 {
-                    "Dark mode enabled"
-                } else {
-                    "Light mode enabled"
-                });
-            }
-            Action::LibraryHome => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Documents;
-            }
-            Action::SavedForLater => {
-                app.screen = AppScreen::Library;
-                app.library_ui.section = LibrarySection::Favorites;
-            }
-            Action::Settings => app.overlays_ui.settings_open = true,
-            Action::HelpFaqs => super::help_faqs::open(),
-        }
+        run(ctx, app, action);
         close = true;
     }
 
     ctx.data_mut(|d| d.insert_temp(query_id, query));
     if close {
         PALETTE_OPEN.store(false, Ordering::Relaxed);
+    }
+}
+
+/// Do what a command says.
+fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
+    match action {
+        Action::OpenNotebook(id) => app.open_notebook_by_id(id, None),
+        Action::QuickNote => app.create_quick_scratchpad(),
+        Action::DraftsCapture => super::drafts_capture::open(ctx),
+        Action::DailyKnowledge => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+            app.knowledge_space.active_section = KnowledgeSection::Today;
+        }
+        Action::Knowledge(sec) => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+            app.knowledge_space.active_section = sec;
+        }
+        Action::FocusFlight(mins) => {
+            app.study.flight.quick_start(mins);
+            app.notify(format!("Focus Flight started ({mins} min)"));
+        }
+        Action::EditTogether => app.live.show(),
+        Action::OpenFocusFlightTheater => {
+            app.study.flight.open_theater();
+        }
+        Action::ToggleAudioRecording => {
+            if app.screen == AppScreen::Workspace && !app.open_docs.is_empty() {
+                app.split_ui.right_drawer =
+                    if app.split_ui.right_drawer == super::state::RightDrawer::Audio {
+                        super::state::RightDrawer::None
+                    } else {
+                        super::state::RightDrawer::Audio
+                    };
+            } else {
+                app.toggle_dictation();
+            }
+        }
+        Action::ToggleDictation => app.toggle_dictation(),
+        Action::NewCalendarEvent => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+            app.knowledge_space.active_section = KnowledgeSection::Calendar;
+            super::calendar::open_new(ctx, &app.knowledge_space);
+        }
+        Action::ImportIcs => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+            app.knowledge_space.active_section = KnowledgeSection::Calendar;
+            super::calendar::import_dialog(&mut app.knowledge_space);
+            if let Some(text) = app.knowledge_space.import_status.clone() {
+                app.notify(text);
+            }
+        }
+        Action::ExportIcs => {
+            super::calendar::export_dialog(&app.knowledge_space, None);
+        }
+        Action::NewTextDocument => {
+            let nb = crate::model::document::Notebook::new_text_document(
+                "Untitled Text Document",
+                app.library_ui.current_folder_id,
+            );
+            app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
+        }
+        Action::NewNotebook => {
+            let nb = crate::model::document::Notebook::new(
+                "Untitled Notebook",
+                app.library_ui.current_folder_id,
+                crate::model::document::CoverStyle::Navy,
+                crate::model::document::PaperSize::A4,
+                crate::model::document::PaperTemplate::RuledNarrow,
+                crate::model::document::PaperTheme::White,
+            );
+            app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
+        }
+        Action::NewWhiteboard => {
+            let mut nb = crate::model::document::Notebook::new(
+                "Untitled Whiteboard",
+                app.library_ui.current_folder_id,
+                crate::model::document::CoverStyle::Navy,
+                crate::model::document::PaperSize::A4,
+                crate::model::document::PaperTemplate::Dotted,
+                crate::model::document::PaperTheme::White,
+            );
+            nb.kind = crate::model::document::DocumentKind::Whiteboard;
+            app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
+        }
+        Action::NewKnowledgeNote => {
+            let mut n = crate::engine::knowledge_standalone::KnowledgeNote::default();
+            n.title = format!("Note {}", chrono::Local::now().format("%H:%M"));
+            let id = n.id;
+            app.knowledge_space.notes.insert(0, n);
+            app.knowledge_space.active_note_id = Some(id);
+            app.knowledge_space.active_section = KnowledgeSection::Notes;
+            app.knowledge_space.dirty = true;
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+        }
+        Action::ToggleSidebar => {
+            app.split_ui.sidebar_open = !app.split_ui.sidebar_open;
+        }
+        Action::FindInDocument => {
+            if let Some(doc) = app.active_doc_mut() {
+                doc.doc_search_open = !doc.doc_search_open;
+            }
+        }
+        Action::ToggleSplit => {
+            if app.open_docs.len() >= 2 {
+                app.split_ui.split_view = !app.split_ui.split_view;
+                app.screen = AppScreen::Workspace;
+            } else {
+                app.split_ui.split_view = false;
+                app.notify("Open another document to use Split View.");
+            }
+        }
+        Action::TogglePopout => {
+            if !app.open_docs.is_empty() {
+                if app.split_ui.popout_tab == Some(app.active_tab) {
+                    app.split_ui.popout_tab = None;
+                } else {
+                    app.split_ui.popout_tab = Some(app.active_tab);
+                    app.split_ui.popout_page = app
+                        .open_docs
+                        .get(app.active_tab)
+                        .map_or(0, |d| d.active_page);
+                    app.split_ui.popout_zoom = 1.0;
+                }
+                app.screen = AppScreen::Workspace;
+            }
+        }
+        Action::PasteInkside => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Documents;
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique("inkside_paste_open"), true));
+        }
+        Action::ToggleLowPower => {
+            app.tools.low_power = !app.tools.low_power;
+            crate::perf::set_low_power(app.tools.low_power);
+            app.ink_cache.clear();
+            app.notify(if app.tools.low_power {
+                "Low-Power Mode enabled"
+            } else {
+                "Standard Performance Mode enabled"
+            });
+        }
+        Action::ToggleExamMode => app.toggle_exam_mode(),
+        Action::SaveSubjectWorkspace => {
+            let name = app
+                .active_doc()
+                .map(|d| d.notebook.title.clone())
+                .unwrap_or_else(|| "Study Workspace".into());
+            app.save_subject_workspace(name);
+        }
+        Action::RestoreSubjectWorkspace(id) => app.restore_subject_workspace(id),
+        Action::AcademicNotation => super::notation_sheet::open(),
+        Action::PageLocalUndo => super::toolbar_view::perform_page_local_undo(app),
+        Action::PageLocalRedo => super::toolbar_view::perform_page_local_redo(app),
+        Action::TimeMachine => super::time_machine::open(),
+        Action::Keybindings => super::shortcuts::open(ctx),
+        Action::Plugin(plugin, command) => super::plugins::run_command(app, plugin, command),
+        Action::PageReformat => super::advanced_modals::open_page_reformat(),
+        Action::InsertSpaceDivider => {
+            if let Some(doc) = app.active_doc_mut()
+                && let Some(pg) = doc.notebook.pages.get(doc.active_page)
+            {
+                let mid = pg.effective_dimensions_mm().1 * 0.5;
+                doc.insert_space_divider_y = if doc.insert_space_divider_y.is_some() {
+                    None
+                } else {
+                    Some(mid)
+                };
+            }
+        }
+        Action::ToggleStrokeNodeEdit => {
+            if let Some(doc) = app.active_doc_mut() {
+                doc.stroke_node_edit = !doc.stroke_node_edit;
+                let on = doc.stroke_node_edit;
+                app.notify(if on {
+                    "Stroke Control-Point Editing ON — select 1 stroke with Lasso to drag nodes"
+                } else {
+                    "Stroke Control-Point Editing OFF"
+                });
+            }
+        }
+        Action::WriteToday => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Knowledge;
+            let today = chrono::Local::now().date_naive();
+            super::knowledge_journal::write_today(ctx, &mut app.knowledge_space, today);
+        }
+        Action::PictureCards => super::picture_cards::open(app),
+        Action::PdfFiles => super::pdf_files::open(ctx),
+        Action::CompressPdf => super::pdf_files::open_compress(),
+        Action::PdfToWord => super::pdf_files::open_to_word(),
+        Action::PdfSearchable => super::pdf_files::open_searchable(),
+        Action::PdfPages => super::pdf_files::open_arrange(),
+        Action::PdfCompare => super::advanced_modals::open_pdf_compare(),
+        Action::WebClipper => super::web_clip::open(app, None),
+        Action::InsertSmartField(kind) => {
+            if let Some(doc) = app.active_doc_mut()
+                && doc.active_page < doc.notebook.pages.len()
+            {
+                let p = doc.active_page;
+                doc.push_undo_snapshot(p);
+                let f = if kind == 0 {
+                    crate::model::document::SmartPaperField {
+                        id: uuid::Uuid::new_v4(),
+                        label: "Review Concept".into(),
+                        x: 20.0,
+                        y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
+                        width: 68.0,
+                        height: 11.0,
+                        kind: crate::model::document::SmartFieldKind::Checkbox { checked: false },
+                    }
+                } else {
+                    crate::model::document::SmartPaperField {
+                        id: uuid::Uuid::new_v4(),
+                        label: "Study Timer".into(),
+                        x: 110.0,
+                        y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
+                        width: 68.0,
+                        height: 11.0,
+                        kind: crate::model::document::SmartFieldKind::StudyTimer {
+                            target_secs: 1500,
+                            elapsed_secs: 0,
+                            running: false,
+                        },
+                    }
+                };
+                doc.notebook.pages[p].smart_fields.push(f);
+                doc.notebook.touch();
+                doc.dirty = true;
+                app.notify("Inserted interactive Smart Paper field on page");
+            }
+        }
+        Action::ResetNotesy => app.notesy.reset_position(),
+        Action::ToggleBorderlessFullscreen => super::chrome::toggle_fullscreen(ctx),
+        Action::ToggleMatrixBg => {
+            let mut a = crate::appearance::get();
+            a.show_matrix_bg = !a.show_matrix_bg;
+            let on = a.show_matrix_bg;
+            crate::appearance::set(a);
+            app.notify(if on {
+                "Matrix trail background enabled"
+            } else {
+                "Matrix trail background disabled"
+            });
+        }
+        Action::OpenWorkspaceLinks => {
+            super::links::Links::rebuild(app);
+        }
+        Action::OpenNotes2Latex => {
+            super::canvas::selection_tools::open_notes2latex_sheet(ctx, app);
+        }
+        Action::ToggleDarkMode => {
+            let dark_now = super::theme::is_dark();
+            let next_mode = if dark_now { 1 } else { 2 };
+            super::magic_ui::request_animated_theme_toggle(
+                ctx,
+                ctx.content_rect().center(),
+                next_mode,
+            );
+            app.notify(if next_mode == 2 {
+                "Dark mode enabled"
+            } else {
+                "Light mode enabled"
+            });
+        }
+        Action::LibraryHome => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Documents;
+        }
+        Action::SavedForLater => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::Favorites;
+        }
+        Action::ToggleScratchpadOverlay => super::studios::toggle_scratchpad(ctx),
+        Action::OpenGrapherCas => super::studios::open_grapher_cas(ctx),
+        Action::ToggleSnapshotMarquee => super::studios::toggle_snapshot_marquee(ctx),
+        Action::OpenPageCropDialog => super::studios::open_crop_dialog(ctx),
+        Action::OpenRevisionSnapshots => super::studios::open_snapshots_sheet(ctx),
+        Action::OpenPdfFormsAndEncrypt => super::studios::open_pdf_tools_sheet(ctx),
+        Action::OpenCoverInscription => super::studios::open_cover_inscription_sheet(ctx),
+        Action::OpenToolbarProfiles => super::studios::open_toolbar_profiles_sheet(ctx),
+        Action::OpenPortableUpdater => super::studios::open_updater_syncd_sheet(ctx),
+        Action::ToggleTimeKeeper => super::studios::toggle_time_keeper(ctx),
+        Action::StudyThis => crate::ui::study_tools::open(app),
+        Action::CourseOutline => crate::ui::study_import::open_outline(app),
+        Action::VideoNotes => crate::ui::study_import::open_video(app),
+        Action::OpenAnkiFsrs => super::study_view::review_due(app),
+        Action::OpenStemLab => super::studios::open_stem_lab_sheet(ctx),
+        Action::OpenMermaidStudio => super::studios::open_mermaid_studio_sheet(ctx),
+        Action::OpenBibtexManager => super::studios::open_bibtex_sheet(ctx),
+        Action::OpenPdfOutlineEditor => super::studios::open_outline_editor_sheet(ctx),
+        Action::OpenExcerptMindMap => super::studios::open_excerpt_mindmap_sheet(ctx),
+        Action::OpenAudioStudio => super::recording_edit::open(ctx),
+        Action::OpenGlobalSnip => super::studios::open_global_snip_sheet(ctx),
+        Action::OpenSemanticSearch => super::studios::open_semantic_search_sheet(ctx),
+        Action::OpenReactiveCells => super::studios::open_reactive_cells_sheet(ctx),
+        Action::OpenMusicSynth => super::studios::open_music_synth_sheet(ctx),
+        Action::OpenEpubReader => super::studios::open_epub_reader_sheet(ctx),
+        Action::RunMacro(id) => super::macros::run(app, id),
+        Action::OpenMacros => super::macros::open(ctx),
+        Action::OpenWinShell => super::studios::open_win_shell_sheet(ctx),
+        Action::ToggleFocusMode => {
+            app.tools.canvas_focus_mode = !app.tools.canvas_focus_mode;
+            app.notify(if app.tools.canvas_focus_mode {
+                "Focus Mode ON"
+            } else {
+                "Focus Mode OFF"
+            });
+        }
+        Action::Settings => app.overlays_ui.settings_open = true,
+        Action::HelpFaqs => super::help_faqs::open(),
+    }
+}
+
+/// The commands whose name has all of `words` in it, for the search in Knowledge.
+pub fn commands(words: &[String]) -> impl Iterator<Item = (usize, &'static str)> + '_ {
+    let all = STATIC_COMMANDS.iter().enumerate();
+    all.filter(move |(_, (_, name, action))| {
+        let low = name.to_lowercase();
+        // Places in Knowledge are found there already.
+        !matches!(action, Action::Knowledge(_)) && words.iter().all(|w| low.contains(w))
+    })
+    .map(|(i, (_, name, _))| (i, *name))
+}
+
+pub fn run_command(ctx: &egui::Context, app: &mut NoteSysApp, index: usize) {
+    if let Some((_, _, action)) = STATIC_COMMANDS.get(index) {
+        run(ctx, app, *action);
     }
 }

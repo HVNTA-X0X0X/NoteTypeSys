@@ -96,13 +96,11 @@ fn surface_options(ui: &mut Ui, title: &str, look: &mut ap::SurfaceLook, default
                 );
             });
             row(ui, false, "Use app appearance", |ui| {
-                if ui
-                    .add_enabled(
-                        *look != ap::SurfaceLook::default(),
-                        egui::Button::new("Reset"),
-                    )
-                    .clicked()
-                {
+                let changed = *look != ap::SurfaceLook::default();
+                let reset = ui.add_enabled_ui(changed, |ui| {
+                    super::widgets::action_button(ui, None, "Reset", false)
+                });
+                if reset.inner.clicked() {
                     *look = ap::SurfaceLook::default();
                 }
             });
@@ -114,6 +112,29 @@ fn surface_options(ui: &mut Ui, title: &str, look: &mut ap::SurfaceLook, default
 pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     let mut a = ap::get();
     let before = a.clone();
+
+    group(
+        ui,
+        "Material",
+        "Liquid Glass bends and blurs what is behind bars, menus and sheets, live. Low power mode \
+         keeps them solid.",
+        |ui| {
+            row(ui, true, "Bars, menus and sheets", |ui| {
+                segmented(
+                    ui,
+                    &mut a.material,
+                    &[
+                        (ap::Material::Standard, "Standard"),
+                        (ap::Material::Glass, "Liquid Glass"),
+                        (ap::Material::Clear, "Clear Glass"),
+                    ],
+                )
+            });
+            if a.material != ap::Material::Standard {
+                slider_row(ui, false, "Tint", &mut a.glass_tint, 0.0..=1.0, "%", 100.0);
+            }
+        },
+    );
 
     group(
         ui,
@@ -152,7 +173,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                         (ap::DarkFlavour::Amoled, "AMOLED"),
                         (ap::DarkFlavour::Soft, "Graphite"),
                         (ap::DarkFlavour::Midnight, "Midnight"),
-                        (ap::DarkFlavour::HighContrast, "High Contrast"),
+                        (ap::DarkFlavour::HighContrast, "High contrast"),
                     ],
                 )
             });
@@ -185,13 +206,8 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
 
     let menu = super::surfaces::default_surface_fill(super::theme::app_is_dark());
     let default_surface = [menu.r(), menu.g(), menu.b()];
-    surface_options(ui, "Menus & Popovers", &mut a.menus, default_surface);
-    surface_options(
-        ui,
-        "Settings & Tool Panels",
-        &mut a.settings,
-        default_surface,
-    );
+    surface_options(ui, "Menus", &mut a.menus, default_surface);
+    surface_options(ui, "Sheets", &mut a.settings, default_surface);
 
     group(
         ui,
@@ -217,10 +233,10 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
 
     group(
         ui,
-        "Homescreen & Surfaces",
-        "Customise the homescreen colours, card surfaces, grid layout, and Notesy companion across the entire app.",
+        "Library",
+        "Notebro is the small companion in the corner.",
         |ui| {
-            row(ui, true, "Homescreen background", |ui| {
+            row(ui, true, "Library background", |ui| {
                 optional_colour(
                     ui,
                     &mut a.home_bg,
@@ -253,7 +269,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     },
                 );
             });
-            row(ui, false, "Homescreen card size", |ui| {
+            row(ui, false, "Card size", |ui| {
                 segmented(
                     ui,
                     &mut a.home_grid,
@@ -271,63 +287,36 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     &[(0, "Auto"), (3, "3"), (4, "4"), (5, "5"), (6, "6")],
                 )
             });
-            row(ui, false, "Show Notebro mascot", |ui| {
+            row(ui, false, "Show Notebro", |ui| {
                 switch(ui, &mut a.show_notesy_mascot);
+            });
+            if a.show_notesy_mascot {
+                row(ui, false, "Notebro as a small icon", |ui| {
+                    switch(ui, &mut a.notesy_small);
+                });
+                row(ui, false, "Notebro stays silent", |ui| {
+                    switch(ui, &mut a.notesy_quiet);
+                });
+            }
+            row(ui, false, "Falling letters behind the library", |ui| {
+                switch(ui, &mut a.show_matrix_bg);
             });
         },
     );
 
-    group(
-        ui,
-        "Shape and icons",
-        "Customize corner geometry and icon stroke styling.",
-        |ui| {
-            row(ui, true, "Corners", |ui| {
-                segmented(
-                    ui,
-                    &mut a.corners,
-                    &[
-                        (ap::Corners::Sharp, "Sharp"),
-                        (ap::Corners::Soft, "Soft"),
-                        (ap::Corners::Pill, "Round"),
-                    ],
-                )
-            });
-            row(ui, false, "NoteTypeSys icons", |ui| {
-                segmented(
-                    ui,
-                    &mut a.icon_pack_style,
-                    &[
-                        (ap::IconPackStyle::Outline, "Outline"),
-                        (ap::IconPackStyle::Duotone, "Duotone"),
-                        (ap::IconPackStyle::Soft, "Soft"),
-                        (ap::IconPackStyle::Contrast, "Contrast"),
-                    ],
-                )
-            });
-            row(ui, false, "Legacy corner style", |ui| {
-                segmented(
-                    ui,
-                    &mut a.icon_shape,
-                    &[
-                        (ap::IconShape::Sharp, "Sharp"),
-                        (ap::IconShape::Soft, "Rounded"),
-                    ],
-                )
-            });
-            row(ui, false, "Icon weight", |ui| {
-                segmented(
-                    ui,
-                    &mut a.icon_weight,
-                    &[
-                        (ap::IconWeight::Light, "Light"),
-                        (ap::IconWeight::Regular, "Regular"),
-                        (ap::IconWeight::Bold, "Bold"),
-                    ],
-                )
-            });
-        },
-    );
+    group(ui, "Shape", "", |ui| {
+        row(ui, true, "Corners", |ui| {
+            segmented(
+                ui,
+                &mut a.corners,
+                &[
+                    (ap::Corners::Sharp, "Sharp"),
+                    (ap::Corners::Soft, "Soft"),
+                    (ap::Corners::Pill, "Round"),
+                ],
+            )
+        });
+    });
 
     group(
         ui,
@@ -335,15 +324,24 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Reduced: no slides or bounces, only short fades. Off: everything snaps. The Windows animation setting is always respected.",
         |ui| {
             row(ui, true, "Animations", |ui| {
-                segmented(
+                // Windows, or an older version, may have asked for less.
+                let mut shown = a.motion;
+                if app.tools.reduce_motion && shown == ap::MotionLevel::Full {
+                    shown = ap::MotionLevel::Reduced;
+                }
+                let chosen = segmented(
                     ui,
-                    &mut a.motion,
+                    &mut shown,
                     &[
                         (ap::MotionLevel::Full, "Full"),
                         (ap::MotionLevel::Reduced, "Reduced"),
                         (ap::MotionLevel::Off, "Off"),
                     ],
-                )
+                );
+                if chosen {
+                    a.motion = shown;
+                    app.tools.reduce_motion = shown != ap::MotionLevel::Full;
+                }
             });
             slider_row(
                 ui,
@@ -354,6 +352,14 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                 "\u{d7}",
                 1.0,
             );
+            row(ui, false, "Switching light and dark", |ui| {
+                let shapes = &ap::ThemeReveal::ALL;
+                let name = shapes
+                    .iter()
+                    .find(|s| s.0 == a.theme_reveal)
+                    .map_or("", |s| s.1);
+                super::widgets::dropdown(ui, "look_reveal", name, &mut a.theme_reveal, shapes);
+            });
             row(ui, false, "Save indicator on tabs", |ui| {
                 switch(ui, &mut a.save_orb);
             });
@@ -371,8 +377,6 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         },
     );
 
-    // Liquid Glass style slider (Liquid <-> Tinted) lives directly in Settings -> Appearance.
-
     saved_looks(ui, app, &mut a);
 
     if a != before {
@@ -383,7 +387,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
 /// Named looks, export / import, reset.
 fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appearance) {
     let dir = ap::dir();
-    let id = egui::Id::new("looks_state");
+    let id = egui::Id::unique("looks_state");
     let mut looks: ap::Looks = ui
         .data(|d| d.get_temp(id))
         .unwrap_or_else(|| ap::Looks::load(&dir));
@@ -395,16 +399,17 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
         "Keep a look for studying, meetings or drawing, and switch with one click. A look is everything on this page and the splash screen.",
         |ui| {
             row(ui, true, "Save this look as", |ui| {
-                if ui
-                    .add_enabled(!name.trim().is_empty(), egui::Button::new("Save"))
-                    .clicked()
-                {
+                let ready = !name.trim().is_empty();
+                let save = ui.add_enabled_ui(ready, |ui| {
+                    super::widgets::action_button(ui, None, "Save", false)
+                });
+                if save.inner.clicked() {
                     looks.put(&name, a.clone());
                     name.clear();
                     dirty = true;
                 }
                 ui.add(
-                    egui::TextEdit::singleline(&mut name)
+                    crate::ui::theme::line_edit(&mut name)
                         .desired_width(204.0)
                         .hint_text("Study, Meeting, Drawing\u{2026}"),
                 );
@@ -412,28 +417,11 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
             let items: Vec<String> = looks.items.iter().map(|(n, _)| n.clone()).collect();
             for n in items {
                 row(ui, false, &n, |ui| {
-                    if super::nsm::button(
-                        ui,
-                        ("look_del", &n),
-                        None,
-                        "Delete",
-                        super::nsm::ButtonVariant::Danger,
-                        26.0,
-                    )
-                    .clicked()
-                    {
+                    if super::widgets::action_button(ui, None, "Delete", false).clicked() {
                         looks.remove(&n);
                         dirty = true;
                     }
-                    if super::nsm::button(
-                        ui,
-                        ("look_use", &n),
-                        None,
-                        "Apply",
-                        super::nsm::ButtonVariant::Secondary,
-                        26.0,
-                    )
-                    .clicked()
+                    if super::widgets::action_button(ui, None, "Apply", false).clicked()
                         && let Some(l) = looks.get(&n)
                     {
                         *a = l;
@@ -442,15 +430,7 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                 });
             }
             row(ui, false, "Share", |ui| {
-                if super::nsm::button(
-                    ui,
-                    "look_import",
-                    Some(super::icons::IconKind::Import),
-                    "Import",
-                    super::nsm::ButtonVariant::Secondary,
-                    26.0,
-                )
-                .clicked()
+                if super::widgets::action_button(ui, None, "Import", false).clicked()
                     && let Some(p) = rfd::FileDialog::new()
                         .add_filter("NoteTypeSys look", &["json"])
                         .pick_file()
@@ -466,15 +446,7 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                         Err(e) => app.notify(format!("Could not import: {e}")),
                     }
                 }
-                if super::nsm::button(
-                    ui,
-                    "look_export",
-                    Some(super::icons::IconKind::Export),
-                    "Export",
-                    super::nsm::ButtonVariant::Secondary,
-                    26.0,
-                )
-                .clicked()
+                if super::widgets::action_button(ui, None, "Export", false).clicked()
                     && let Some(p) = rfd::FileDialog::new()
                         .set_file_name("my-look.json")
                         .save_file()
@@ -490,10 +462,10 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                     app.notify("Exporting look\u{2026}");
                 }
             });
-            row(ui, false, "Everything", |ui| {
+            row(ui, false, "Original look", |ui| {
                 if super::nsm::hold_button(
                     ui,
-                    egui::Id::new("look_hold_reset"),
+                    egui::Id::unique("look_hold_reset"),
                     "Hold to reset look",
                     super::theme::token_color(super::theme::design_palette().danger),
                 ) {
@@ -503,13 +475,6 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
             });
         },
     );
-    ui.add_space(8.0);
-    egui::CollapsingHeader::new("NSM UI Live Component Studio")
-        .id_salt("nsminimal_live_gallery")
-        .default_open(false)
-        .show(ui, |ui| {
-            show_nsminimal_gallery(ui);
-        });
     if dirty {
         let _ = looks.save(&dir);
     }
@@ -561,6 +526,7 @@ fn splash_mini_preview(ui: &mut Ui, s: &ap::SplashLook) {
             egui::Pos2::new(card.center().x, card.center().y - 26.0),
             egui::vec2(46.0, 46.0),
         ),
+        crate::ui::theme::accent_color(),
     );
     if !s.title.is_empty() {
         p.text(
@@ -616,7 +582,7 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
             if super::widgets::action_button(
                 ui,
                 Some(super::icons::IconKind::Present),
-                "Play Splash",
+                "Play",
                 true,
             )
             .clicked()
@@ -699,14 +665,14 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         |ui| {
             row(ui, true, "Title", |ui| {
                 ui.add(
-                    egui::TextEdit::singleline(&mut s.title)
+                    crate::ui::theme::line_edit(&mut s.title)
                         .desired_width(220.0)
                         .char_limit(40),
                 );
             });
             row(ui, false, "Tagline", |ui| {
                 ui.add(
-                    egui::TextEdit::singleline(&mut s.tagline)
+                    crate::ui::theme::line_edit(&mut s.tagline)
                         .desired_width(220.0)
                         .char_limit(80),
                 );
@@ -736,17 +702,8 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     );
 
     group(ui, "", "", |ui| {
-        row(ui, true, "Splash only", |ui| {
-            if super::nsm::button(
-                ui,
-                "splash_reset",
-                None,
-                "Reset splash",
-                super::nsm::ButtonVariant::Ghost,
-                26.0,
-            )
-            .clicked()
-            {
+        row(ui, true, "Original splash screen", |ui| {
+            if super::widgets::action_button(ui, None, "Reset", false).clicked() {
                 *s = ap::SplashLook::default();
             }
         });
@@ -758,7 +715,7 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     }
 
     // Kokonut Unsaved-Changes Bar connected to real Appearance session baseline
-    let base_id = egui::Id::new("look_page_session_baseline");
+    let base_id = egui::Id::unique("look_page_session_baseline");
     let baseline = ui.ctx().data_mut(|d| {
         if let Some(b) = d.get_temp::<Appearance>(base_id) {
             b
@@ -778,566 +735,4 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
             app.notify("Reverted appearance changes");
         }
     }
-}
-
-/// Live interactive component gallery rendering the actual Rust NSM UI primitives used in NoteTypeSys.
-fn show_nsminimal_gallery(ui: &mut Ui) {
-    use super::icons::IconKind;
-    use super::nsm;
-    use notesys_design_system::nsm::{ButtonSize, ControlStatus, FieldValidity};
-
-    let gid = egui::Id::new("nsm_gallery_state");
-    let mut seg_val = ui
-        .ctx()
-        .data(|d| d.get_temp::<u8>(gid.with("seg")))
-        .unwrap_or(0);
-    let mut slosh_val = ui
-        .ctx()
-        .data(|d| d.get_temp::<f32>(gid.with("slosh")))
-        .unwrap_or(0.62);
-    let mut dock_sel = ui
-        .ctx()
-        .data(|d| d.get_temp::<usize>(gid.with("dock")))
-        .unwrap_or(0);
-    let mut sample_field = ui
-        .ctx()
-        .data(|d| d.get_temp::<String>(gid.with("field")))
-        .unwrap_or_else(|| "Physics Lecture 04".to_owned());
-    let mut unsaved = ui
-        .ctx()
-        .data(|d| d.get_temp::<usize>(gid.with("unsaved")))
-        .unwrap_or(2);
-
-    nsm::card(
-        ui,
-        Some("Interactive Primitives"),
-        Some("Every control below runs on live Rust tokens and springs."),
-        |ui| {
-            let _ = nsm::breadcrumb(ui, &["Library", "Physics", "Thermodynamics"]);
-            ui.add_space(6.0);
-
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                let _ = nsm::button(
-                    ui,
-                    "gal_pri",
-                    Some(IconKind::Check),
-                    "Primary",
-                    nsm::ButtonVariant::Primary,
-                    32.0,
-                );
-                let _ = nsm::button(
-                    ui,
-                    "gal_sec",
-                    Some(IconKind::Pen),
-                    "Secondary",
-                    nsm::ButtonVariant::Secondary,
-                    32.0,
-                );
-                let _ = nsm::button(ui, "gal_gh", None, "Ghost", nsm::ButtonVariant::Ghost, 32.0);
-                let _ = nsm::icon_button(
-                    ui,
-                    "gal_ic",
-                    IconKind::Sparkles,
-                    true,
-                    ButtonSize::Md,
-                    "Active icon button",
-                );
-                nsm::status_badge(ui, ControlStatus::Success, "Synced");
-                nsm::status_badge(ui, ControlStatus::Loading, "Indexing");
-            });
-            ui.add_space(8.0);
-
-            nsm::button_group(
-                ui,
-                "gal_grp",
-                &mut seg_val,
-                &[(0u8, "Compact"), (1, "Default"), (2, "Spacious")],
-            );
-            ui.add_space(8.0);
-
-            nsm::field(
-                ui,
-                "Notebook title",
-                Some("Used for archive metadata and local search"),
-                if sample_field.trim().is_empty() {
-                    FieldValidity::Invalid
-                } else {
-                    FieldValidity::Valid
-                },
-                if sample_field.trim().is_empty() {
-                    Some("Enter a title before saving.")
-                } else {
-                    None
-                },
-                |ui| {
-                    ui.add(
-                        egui::TextEdit::singleline(&mut sample_field)
-                            .frame(false)
-                            .desired_width(ui.available_width()),
-                    );
-                },
-            );
-            ui.add_space(8.0);
-
-            nsm::slosh_slider_demo(ui, gid.with("slosh_w"), &mut slosh_val, 0.0..=1.0);
-            ui.add_space(6.0);
-            nsm::liquid_progress(ui, gid.with("liq_w"), "Local cache budget", slosh_val);
-            ui.add_space(6.0);
-            nsm::meter(ui, "Storage headroom", "42% used", 0.42);
-            ui.add_space(6.0);
-            nsm::stage_bar(
-                ui,
-                &[
-                    (0.55, accent_color()),
-                    (
-                        0.25,
-                        super::theme::token_color(super::theme::design_palette().success),
-                    ),
-                    (0.20, super::theme::border_subtle()),
-                ],
-                6.0,
-            );
-            ui.add_space(6.0);
-            nsm::checklist_ring(ui, gid.with("chk_w"), "Onboarding readiness", 3, 4);
-            ui.add_space(6.0);
-            let _ = nsm::task_row(
-                ui,
-                "gal_task_ok",
-                "Index 120 handwritten pages",
-                ControlStatus::Success,
-                Some("42 ms"),
-            );
-            ui.add_space(4.0);
-            let _ = nsm::task_row(
-                ui,
-                "gal_task_err",
-                "Export offline PDF bundle",
-                ControlStatus::Error,
-                Some("Disk full"),
-            );
-            ui.add_space(8.0);
-
-            ui.horizontal(|ui| {
-                nsm::odometer(ui, gid.with("odo_w"), 1500, false, 16.0);
-                ui.add_space(12.0);
-                if let Some(picked) = nsm::tool_dock(
-                    ui,
-                    gid.with("dock_w"),
-                    &[
-                        (IconKind::Pen, "Pen", dock_sel == 0),
-                        (IconKind::Highlighter, "Highlighter", dock_sel == 1),
-                        (IconKind::Eraser, "Eraser", dock_sel == 2),
-                        (IconKind::Lasso, "Lasso", dock_sel == 3),
-                    ],
-                ) {
-                    dock_sel = picked;
-                }
-            });
-            ui.add_space(8.0);
-            let _ = nsm::dropzone(
-                ui,
-                "gal_drop",
-                "Drop PDFs or .notes files here",
-                "Local-first · stays on this PC",
-                false,
-            );
-            ui.add_space(8.0);
-            if let Some(save) = nsm::unsaved_bar(ui, "gal_unsaved", unsaved) {
-                unsaved = if save { 0 } else { 2 };
-            }
-            ui.add_space(8.0);
-            nsm::divider(ui, Some("Controls, Analytics & Motion"));
-            ui.add_space(6.0);
-            let mut g_tab = ui
-                .ctx()
-                .data(|d| d.get_temp::<usize>(gid.with("gtab")))
-                .unwrap_or(0);
-            nsm::tabs(
-                ui,
-                gid.with("gtab_bar"),
-                &mut g_tab,
-                &["Inputs", "Charts", "Motion & Media"],
-            );
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(gid.with("gtab"), g_tab));
-            ui.add_space(8.0);
-            match g_tab {
-                0 => {
-                    let mut g_chk = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<bool>(gid.with("gchk")))
-                        .unwrap_or(true);
-                    let mut g_rad = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<u8>(gid.with("grad")))
-                        .unwrap_or(0);
-                    let mut g_num = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gnum")))
-                        .unwrap_or(25.0);
-                    let mut g_otp = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<String>(gid.with("gotp")))
-                        .unwrap_or_else(|| "4821".to_owned());
-                    let mut g_hr = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<u8>(gid.with("ghr")))
-                        .unwrap_or(9);
-                    let mut g_min = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<u8>(gid.with("gmin")))
-                        .unwrap_or(30);
-                    let mut g_tags = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<Vec<String>>(gid.with("gtags")))
-                        .unwrap_or_else(|| vec!["Physics".into(), "Exam".into()]);
-                    let mut g_tdraft = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<String>(gid.with("gtd")))
-                        .unwrap_or_default();
-                    let mut g_ac = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<String>(gid.with("gac")))
-                        .unwrap_or_default();
-                    let mut g_star = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<u8>(gid.with("gstar")))
-                        .unwrap_or(4);
-                    let mut g_sw = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<usize>(gid.with("gsw")))
-                        .unwrap_or(0);
-                    let mut g_dial = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gdial")))
-                        .unwrap_or(15.0);
-                    let _ = nsm::alert_banner(
-                        ui,
-                        "gal_alert",
-                        ControlStatus::Success,
-                        "Offline-first workspace",
-                        "All controls run natively in Rust.",
-                        false,
-                    );
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        let _ = nsm::checkbox(ui, "gal_chk", &mut g_chk, "Sync local vault");
-                        nsm::number_field(ui, "gal_num", &mut g_num, 5.0..=180.0, 5.0, "m");
-                        nsm::time_field(ui, "gal_time", &mut g_hr, &mut g_min);
-                        nsm::star_rating(ui, "gal_star", &mut g_star, 5);
-                        let _ = nsm::copy_button(ui, gid.with("gcp"), "NoteTypeSys NSM UI", "Copy");
-                        nsm::avatar_group(ui, &['N', 'S', 'M'], 12.0);
-                    });
-                    ui.add_space(6.0);
-                    nsm::radio_group(
-                        ui,
-                        "gal_rad",
-                        &mut g_rad,
-                        &[
-                            (0u8, "Standard PDF", "Vector strokes preserved"),
-                            (1, "Flattened", "Maximum compatibility"),
-                        ],
-                    );
-                    ui.add_space(6.0);
-                    nsm::token_input(ui, "gal_toks", &mut g_tags, &mut g_tdraft, "Add tag…");
-                    ui.add_space(6.0);
-                    nsm::autocomplete(
-                        ui,
-                        "gal_ac",
-                        &mut g_ac,
-                        &["Chemistry", "Physics", "Calculus", "French"],
-                        "Autocomplete subject…",
-                    );
-                    ui.add_space(6.0);
-                    nsm::otp_field(ui, gid.with("gotp_f"), &mut g_otp, 6);
-                    ui.add_space(6.0);
-                    nsm::password_strength(ui, &sample_field);
-                    ui.add_space(6.0);
-                    let pal = super::theme::design_palette();
-                    nsm::swatch_fan(
-                        ui,
-                        "gal_sw",
-                        &[
-                            super::theme::accent_color(),
-                            super::theme::token_color(pal.success),
-                            super::theme::token_color(pal.warning),
-                            super::theme::token_color(pal.danger),
-                        ],
-                        &mut g_sw,
-                    );
-                    ui.add_space(6.0);
-                    nsm::detent_dial(ui, gid.with("gdial_w"), &mut g_dial, -45.0..=45.0, "°");
-                    ui.add_space(6.0);
-                    let _ = nsm::slide_to_confirm(
-                        ui,
-                        gid.with("gslide"),
-                        "Slide to confirm action",
-                        super::theme::token_color(pal.danger),
-                    );
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        nsm::spinner(ui, 18.0);
-                        nsm::skeleton(ui, egui::vec2(140.0, 16.0), 4);
-                        let _ =
-                            nsm::link_button(ui, "gal_lnk", Some(IconKind::Page), "Documentation");
-                    });
-                    ui.add_space(6.0);
-                    let _ = nsm::tree_view(
-                        ui,
-                        gid.with("gtree"),
-                        &[(0, "Semester 5", true), (1, "Physics.notes", false)],
-                        Some(1),
-                    );
-                    ui.add_space(6.0);
-                    nsm::notification_center(
-                        ui,
-                        &[
-                            (ControlStatus::Success, "Saved Physics.notes", "12 ms"),
-                            (ControlStatus::Idle, "Vault indexed", "42 notes"),
-                        ],
-                    );
-                    ui.ctx().data_mut(|d| {
-                        d.insert_temp(gid.with("gchk"), g_chk);
-                        d.insert_temp(gid.with("grad"), g_rad);
-                        d.insert_temp(gid.with("gnum"), g_num);
-                        d.insert_temp(gid.with("gotp"), g_otp);
-                        d.insert_temp(gid.with("ghr"), g_hr);
-                        d.insert_temp(gid.with("gmin"), g_min);
-                        d.insert_temp(gid.with("gtags"), g_tags);
-                        d.insert_temp(gid.with("gtd"), g_tdraft);
-                        d.insert_temp(gid.with("gac"), g_ac);
-                        d.insert_temp(gid.with("gstar"), g_star);
-                        d.insert_temp(gid.with("gsw"), g_sw);
-                        d.insert_temp(gid.with("gdial"), g_dial);
-                    });
-                }
-                1 => {
-                    use super::nsm::charts as ch;
-                    ch::area_chart_card(
-                        ui,
-                        gid.with("ch_a"),
-                        "Weekly Study Minutes",
-                        Some("+18%"),
-                        &[25.0, 40.0, 35.0, 60.0, 55.0, 75.0, 68.0],
-                        &["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
-                    );
-                    ui.add_space(6.0);
-                    ch::line_chart_card(
-                        ui,
-                        "Recall vs Target",
-                        None,
-                        ("Recall", &[62.0, 70.0, 78.0, 84.0, 91.0]),
-                        Some(("Target", &[75.0, 75.0, 80.0, 85.0, 90.0])),
-                    );
-                    ui.add_space(6.0);
-                    ch::bar_list_card(
-                        ui,
-                        "Pages by Subject",
-                        None,
-                        &[
-                            ("Physics", 42.0),
-                            ("Chemistry", 31.0),
-                            ("Math", 28.0),
-                            ("French", 19.0),
-                        ],
-                    );
-                    ui.add_space(6.0);
-                    ch::combo_chart_card(
-                        ui,
-                        "Sessions & Retention",
-                        None,
-                        &[4.0, 6.0, 5.0, 8.0, 7.0],
-                        &[5.0, 5.8, 6.2, 7.1, 7.6],
-                    );
-                    ui.add_space(6.0);
-                    ch::sankey_chart_card(
-                        ui,
-                        "Knowledge Flow",
-                        None,
-                        &[
-                            ("Lectures", "Notes", 24.0),
-                            ("Notes", "Flashcards", 18.0),
-                            ("Flashcards", "Mastered", 14.0),
-                        ],
-                    );
-                }
-                _ => {
-                    use super::nsm::motion as mm;
-                    let mut g_flip = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<bool>(gid.with("gflip")))
-                        .unwrap_or(false);
-                    let mut g_stack = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<usize>(gid.with("gstack")))
-                        .unwrap_or(0);
-                    let mut g_ws = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gws")))
-                        .unwrap_or(0.15);
-                    let mut g_we = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gwe")))
-                        .unwrap_or(0.85);
-                    let mut g_wp = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gwp")))
-                        .unwrap_or(0.45);
-                    let mut g_foc = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<(f32, f32)>(gid.with("gfoc")))
-                        .unwrap_or((0.5, 0.5));
-                    let mut g_ang = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<f32>(gid.with("gang")))
-                        .unwrap_or(0.0);
-                    // Magic UI Animated Theme Toggler (7 clip-path shapes) & Shine Border live controls
-                    let mut tcfg = super::magic_ui::theme_transition_config(ui.ctx());
-                    let mut scfg = super::magic_ui::shine_border_config(ui.ctx());
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(
-                            RichText::new("Theme Reveal:")
-                                .size(11.5)
-                                .color(text_secondary()),
-                        );
-                        for v in super::magic_ui::TransitionVariant::ALL {
-                            if super::widgets::tool_chip(ui, v.label(), tcfg.variant == v).clicked()
-                            {
-                                tcfg.variant = v;
-                                super::magic_ui::set_theme_transition_config(ui.ctx(), tcfg);
-                            }
-                        }
-                        if ui.checkbox(&mut tcfg.from_center, "From center").changed() {
-                            super::magic_ui::set_theme_transition_config(ui.ctx(), tcfg);
-                        }
-                    });
-                    ui.add_space(4.0);
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(
-                            RichText::new("Shine Border:")
-                                .size(11.5)
-                                .color(text_secondary()),
-                        );
-                        for p_opt in super::magic_ui::ShinePreset::ALL {
-                            if super::widgets::tool_chip(ui, p_opt.label(), scfg.preset == p_opt)
-                                .clicked()
-                            {
-                                scfg.preset = p_opt;
-                                super::magic_ui::set_shine_border_config(ui.ctx(), scfg);
-                            }
-                        }
-                    });
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        mm::kinetic_text(
-                            ui,
-                            gid.with("kt_sf"),
-                            "ZRH NRT",
-                            mm::KineticTextStyle::SplitFlap,
-                            14.0,
-                        );
-                        mm::kinetic_text(
-                            ui,
-                            gid.with("kt_sp"),
-                            "E = mc^2",
-                            mm::KineticTextStyle::Spoiler,
-                            13.0,
-                        );
-                        mm::kinetic_text(
-                            ui,
-                            gid.with("kt_enc"),
-                            "Encrypted preview",
-                            mm::KineticTextStyle::Encrypted,
-                            12.0,
-                        );
-                        mm::kinetic_text(
-                            ui,
-                            gid.with("kt_sq"),
-                            "Handwritten underline",
-                            mm::KineticTextStyle::Squiggly,
-                            13.0,
-                        );
-                    });
-                    ui.add_space(6.0);
-                    nsm::aspect_ratio(ui, ui.available_width().min(280.0), 3.2, |ui, r| {
-                        mm::paint_ambient_backdrop(
-                            ui.painter(),
-                            r,
-                            mm::BackdropStyle::TopoContours,
-                            ui.ctx().input(|i| i.time) as f32,
-                            super::motion::reduced(ui.ctx()),
-                        );
-                    });
-                    ui.add_space(6.0);
-                    mm::flip_card(
-                        ui,
-                        gid.with("gflip_c"),
-                        &mut g_flip,
-                        |ui| {
-                            ui.label(RichText::new("Front — Click to flip").strong());
-                        },
-                        |ui| {
-                            ui.label(
-                                RichText::new("Back — Active Recall Answer")
-                                    .color(super::theme::accent_color()),
-                            );
-                        },
-                    );
-                    ui.add_space(6.0);
-                    mm::card_stack(ui, gid.with("gstack_c"), &mut g_stack, 3, |ui, idx| {
-                        ui.label(RichText::new(format!("Card {} in stack", idx + 1)).size(12.5));
-                    });
-                    ui.add_space(6.0);
-                    mm::wave_trimmer(
-                        ui,
-                        gid.with("gwave"),
-                        &[0.3, 0.7, 0.5, 0.9, 0.4, 0.8, 0.6, 0.2, 0.7, 0.95, 0.5, 0.3],
-                        &mut g_ws,
-                        &mut g_we,
-                        &mut g_wp,
-                    );
-                    ui.add_space(6.0);
-                    mm::photo_adjuster(ui, gid.with("gphoto"), &mut g_foc, &mut g_ang);
-                    ui.add_space(6.0);
-                    nsm::carousel(ui, gid.with("gcar"), 4, 110.0, |ui, idx| {
-                        nsm::card(ui, Some(&format!("Slide {}", idx + 1)), None, |ui| {
-                            ui.label(
-                                RichText::new("Template")
-                                    .size(11.0)
-                                    .color(super::theme::text_muted()),
-                            );
-                        });
-                    });
-                    ui.add_space(6.0);
-                    mm::console_log_view(
-                        ui,
-                        gid.with("glog"),
-                        &[
-                            "+ Synced 12 pages locally",
-                            "  0 GPU idle wakeups",
-                            "- Removed 2 stale cache tiles",
-                        ],
-                    );
-                    ui.ctx().data_mut(|d| {
-                        d.insert_temp(gid.with("gflip"), g_flip);
-                        d.insert_temp(gid.with("gstack"), g_stack);
-                        d.insert_temp(gid.with("gws"), g_ws);
-                        d.insert_temp(gid.with("gwe"), g_we);
-                        d.insert_temp(gid.with("gwp"), g_wp);
-                        d.insert_temp(gid.with("gfoc"), g_foc);
-                        d.insert_temp(gid.with("gang"), g_ang);
-                    });
-                }
-            }
-            ui.ctx().data_mut(|d| {
-                d.insert_temp(gid.with("seg"), seg_val);
-                d.insert_temp(gid.with("slosh"), slosh_val);
-                d.insert_temp(gid.with("dock"), dock_sel);
-                d.insert_temp(gid.with("field"), sample_field);
-                d.insert_temp(gid.with("unsaved"), unsaved);
-            });
-        },
-    );
-    ui.add_space(28.0);
 }

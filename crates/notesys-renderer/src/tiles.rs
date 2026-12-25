@@ -131,11 +131,8 @@ impl<T> TileCache<T> {
     }
 
     pub fn insert(&mut self, key: TileKey, bounds_page: Rect2D, bytes: usize, payload: T) {
-        if let Some(old) = self.entries.remove(&key) {
-            self.used_bytes = self.used_bytes.saturating_sub(old.bytes);
-        }
         self.clock = self.clock.wrapping_add(1);
-        self.entries.insert(
+        if let Some(old) = self.entries.insert(
             key,
             TileEntry {
                 bounds_page,
@@ -143,7 +140,9 @@ impl<T> TileCache<T> {
                 last_used: self.clock,
                 payload,
             },
-        );
+        ) {
+            self.used_bytes = self.used_bytes.saturating_sub(old.bytes);
+        }
         self.used_bytes = self.used_bytes.saturating_add(bytes);
         self.evict_over_budget();
     }
@@ -185,11 +184,27 @@ impl<T> TileCache<T> {
         if self.used_bytes <= self.max_bytes || self.entries.is_empty() {
             return;
         }
-        let mut order: Vec<(TileKey, u64)> = self
-            .entries
-            .iter()
-            .map(|(&k, e)| (k, e.last_used))
-            .collect();
+        // Fast zero-allocation eviction path for typical 1-2 tile overflows in bounded caches.
+        if self.entries.len() <= 64 {
+            while self.used_bytes > self.max_bytes {
+                let Some(oldest_key) = self
+                    .entries
+                    .iter()
+                    .min_by_key(|(_, e)| e.last_used)
+                    .map(|(&k, _)| k)
+                else {
+                    break;
+                };
+                if let Some(removed) = self.entries.remove(&oldest_key) {
+                    self.used_bytes = self.used_bytes.saturating_sub(removed.bytes);
+                } else {
+                    break;
+                }
+            }
+            return;
+        }
+        let mut order: Vec<(TileKey, u64)> = Vec::with_capacity(self.entries.len());
+        order.extend(self.entries.iter().map(|(&k, e)| (k, e.last_used)));
         order.sort_unstable_by_key(|&(_, last_used)| last_used);
         for (key, _) in order {
             if self.used_bytes <= self.max_bytes {

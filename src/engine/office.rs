@@ -59,9 +59,6 @@ fn resolve_part(target: &str) -> Option<String> {
     }
     Some(result.to_string_lossy().replace('\\', "/"))
 }
-pub fn import(path: &Path, is_word: bool, folder: Option<Uuid>) -> Result<Notebook, String> {
-    import_with_assets(path, is_word, folder).map(|(nb, _)| nb)
-}
 
 pub fn import_with_assets(
     path: &Path,
@@ -174,6 +171,11 @@ pub fn import_with_assets(
         return Err("Presentation contains no slides".into());
     }
     Ok((nb, crate::model::archive::NotebookAssets::default()))
+}
+
+#[cfg(test)]
+pub fn import(path: &Path, is_word: bool, folder: Option<Uuid>) -> Result<Notebook, String> {
+    import_with_assets(path, is_word, folder).map(|(nb, _)| nb)
 }
 
 #[cfg(test)]

@@ -1,8 +1,8 @@
 [package]
 name = "notesys-core"
-version = "0.6.0"
+version = "0.6.5"
 edition = "2024"
-rust-version = "1.92"
+rust-version = "1.95"
 description = "NoteTypeSys document model and engine (UI-independent)"
 
 [features]
@@ -17,6 +17,8 @@ chrono = { version = "0.4", features = ["serde"] }
 zip = { version = "2.4", default-features = false, features = ["deflate"] }
 crc32fast = "1"
 sha2 = "0.10"
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
 flate2 = "1.1"
 lzxc = "=0.2.0"
 lzxd = "=0.2.7"
@@ -26,6 +28,8 @@ lopdf = "0.35"
 hayro = "=0.7.1"
 resvg = { version = "0.45", default-features = false }
 ttf-parser = "0.25"
+harfrust = "0.15"
+skrifa = "0.49"
 tempfile = "3"
 roxmltree = "0.20"
 argon2 = "0.5"
@@ -40,6 +44,8 @@ rayon = "1.12"
 rustc-hash = "2.1"
 serde_yaml = "0.9.34"
 smallvec = "1.16"
+egui = "0.38.1"
+url = "2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Input_Pointer", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Input_Pointer", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Registry"] }

@@ -1,4 +1,4 @@
-//! Clean-room pure-Rust specialty document formats & citation importers for NoteTypeSys v0.6:
+//! Clean-room pure-Rust specialty document formats & citation importers for NoteTypeSys v0.6.5:
 //! - EPUB 3.0 export & import (`export_epub`, `import_epub`)
 //! - Microsoft WordML 2003 (`.xml`) export & import (`export_wordml2003`, `import_wordml2003`)
 //! - Binary Word 97–2003 (`.doc`) OLE2 / CFB reader with strict bounds guards (`import_doc_binary`)
@@ -37,6 +37,7 @@ pub fn export_epub(
     title: &str,
     text: &str,
     word_data: &WordDocumentData,
+    hyphenate: bool,
 ) -> Result<Vec<u8>, String> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
@@ -171,10 +172,11 @@ pub fn export_epub(
 
     let ch1_xhtml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
-         <html xmlns=\"http://www.w3.org/1999/xhtml\">\
-         <head><title>{}</title><style>body{{font-family:sans-serif;line-height:1.5;max-width:42em;margin:auto;}}table{{border-collapse:collapse;width:100%;}}td,th{{border:1px solid #ccc;padding:6px;}}</style></head>\
+         <html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"en\">\
+         <head><title>{}</title><style>body{{font-family:sans-serif;line-height:1.5;max-width:42em;margin:auto;{}}}table{{border-collapse:collapse;width:100%;}}td,th{{border:1px solid #ccc;padding:6px;}}</style></head>\
          <body>\n{body}</body></html>",
-        esc_xml(title)
+        esc_xml(title),
+        if hyphenate { "hyphens:auto;" } else { "" }
     );
 
     for (name, data) in [
@@ -928,7 +930,7 @@ mod tests {
     fn epub_wordml_bibtex_and_csl_roundtrip() {
         let mut wd = WordDocumentData::default();
         wd.ensure_blocks("# Chapter One\nHello EPUB and WordML");
-        let epub = export_epub("Book", "", &wd).unwrap();
+        let epub = export_epub("Book", "", &wd, true).unwrap();
         assert!(epub.starts_with(b"PK"));
         let (ep_txt, ep_wd) = import_epub(&epub).unwrap();
         assert!(ep_txt.contains("Chapter One") && ep_wd.blocks.len() >= 2);

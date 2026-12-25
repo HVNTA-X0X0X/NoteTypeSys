@@ -1,7 +1,6 @@
 //! Pure-Rust workspace utilities replacing legacy shell/Python scripts
-//! (`--soften-icons`, `--set-registrations`, `--make-demo`).
+//! (`--set-registrations`, `--make-demo`).
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -11,299 +10,17 @@ use regex::Regex;
 pub fn try_run_cli(args: &[String]) -> Option<i32> {
     let first = args.first()?.as_str();
     match first {
-        "--soften-icons" => Some(cmd_soften_icons()),
         "--set-registrations" => Some(cmd_set_registrations(&args[1..])),
         "--make-demo" => Some(cmd_make_demo(&args[1..])),
         _ => None,
     }
 }
 
-// ============================================================================
-// --soften-icons (replaces tools/soften_icons.py)
-// ============================================================================
-
-const CORNER_RADIUS: f64 = 2.2;
-
-fn fmt_num(v: f64) -> String {
-    let mut s = format!("{v:.2}");
-    while s.ends_with('0') {
-        s.pop();
-    }
-    if s.ends_with('.') {
-        s.pop();
-    }
-    if s == "-0" || s.is_empty() {
-        "0".to_string()
-    } else {
-        s
-    }
-}
-
-fn dist2(a: (f64, f64), b: (f64, f64)) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
-}
-
-type Point2 = (f64, f64);
-type PolySubpath = (Vec<Point2>, bool);
-type RoundedCorner = (Point2, Point2, Point2);
-
-fn parse_poly_path(d: &str) -> Option<Vec<PolySubpath>> {
-    if d.contains(['C', 'c', 'S', 's', 'Q', 'q', 'T', 't', 'A', 'a']) {
-        return None;
-    }
-    let tok_re = Regex::new(r"([MmLlHhVvZz])|(-?\d*\.?\d+(?:e-?\d+)?)").ok()?;
-    let toks: Vec<(Option<&str>, Option<f64>)> = tok_re
-        .captures_iter(d)
-        .filter_map(|c| {
-            if let Some(cmd) = c.get(1) {
-                Some((Some(cmd.as_str()), None))
-            } else {
-                let v: f64 = c.get(2)?.as_str().parse().ok()?;
-                Some((None, Some(v)))
-            }
-        })
-        .collect();
-
-    let mut subs: Vec<(Vec<(f64, f64)>, bool)> = Vec::new();
-    let mut cur: Vec<(f64, f64)> = Vec::new();
-    let (mut x, mut y) = (0.0f64, 0.0f64);
-    let mut i = 0usize;
-    let mut cmd = "";
-
-    let flush =
-        |cur: &mut Vec<(f64, f64)>, subs: &mut Vec<(Vec<(f64, f64)>, bool)>, closed: bool| {
-            if cur.len() >= 2 {
-                subs.push((std::mem::take(cur), closed));
-            } else {
-                cur.clear();
-            }
-        };
-
-    while i < toks.len() {
-        if let Some(c) = toks[i].0 {
-            cmd = c;
-            i += 1;
-            if matches!(cmd, "Z" | "z") {
-                flush(&mut cur, &mut subs, true);
-                if let Some(last_sub) = subs.last()
-                    && let Some(&p0) = last_sub.0.first()
-                {
-                    (x, y) = p0;
-                }
-            } else if matches!(cmd, "M" | "m") {
-                flush(&mut cur, &mut subs, false);
-            }
-            continue;
-        }
-        let next_num = |idx: &mut usize| -> Option<f64> {
-            let v = toks.get(*idx)?.1?;
-            *idx += 1;
-            Some(v)
-        };
-        match cmd {
-            "M" | "m" => {
-                let (nx, ny) = (next_num(&mut i)?, next_num(&mut i)?);
-                (x, y) = if cmd == "m" {
-                    (x + nx, y + ny)
-                } else {
-                    (nx, ny)
-                };
-                cur.clear();
-                cur.push((x, y));
-                cmd = if cmd == "m" { "l" } else { "L" };
-            }
-            "L" | "l" => {
-                let (nx, ny) = (next_num(&mut i)?, next_num(&mut i)?);
-                (x, y) = if cmd == "l" {
-                    (x + nx, y + ny)
-                } else {
-                    (nx, ny)
-                };
-                cur.push((x, y));
-            }
-            "H" | "h" => {
-                let nx = next_num(&mut i)?;
-                x = if cmd == "h" { x + nx } else { nx };
-                cur.push((x, y));
-            }
-            "V" | "v" => {
-                let ny = next_num(&mut i)?;
-                y = if cmd == "v" { y + ny } else { ny };
-                cur.push((x, y));
-            }
-            _ => return None,
-        }
-    }
-    flush(&mut cur, &mut subs, false);
-    Some(subs)
-}
-
-fn round_poly(pts: &[(f64, f64)], closed: bool, r: f64) -> String {
-    if pts.is_empty() {
-        return String::new();
-    }
-    let mut p = vec![pts[0]];
-    for &q in &pts[1..] {
-        if dist2(q, *p.last().expect("non-empty")) > 1e-6 {
-            p.push(q);
-        }
-    }
-    if closed && p.len() > 1 && dist2(p[0], *p.last().expect("non-empty")) < 1e-6 {
-        p.pop();
-    }
-    let n = p.len();
-    if n < 3 {
-        let mut s = String::from("M");
-        for (idx, &(ax, ay)) in p.iter().enumerate() {
-            if idx > 0 {
-                s.push(' ');
-            }
-            s.push_str(&format!("{} {}", fmt_num(ax), fmt_num(ay)));
-        }
-        if closed {
-            s.push('z');
-        }
-        return s;
-    }
-
-    let mut corners: BTreeMap<usize, RoundedCorner> = BTreeMap::new();
-    let range: Box<dyn Iterator<Item = usize>> = if closed {
-        Box::new(0..n)
-    } else {
-        Box::new(1..n - 1)
-    };
-    for k in range {
-        let a = p[(k + n - 1) % n];
-        let b = p[k];
-        let c = p[(k + 1) % n];
-        let la = dist2(a, b);
-        let lc = dist2(b, c);
-        if la <= 1e-9 || lc <= 1e-9 {
-            continue;
-        }
-        let v1 = ((a.0 - b.0) / la, (a.1 - b.1) / la);
-        let v2 = ((c.0 - b.0) / lc, (c.1 - b.1) / lc);
-        if v1.0 * v2.0 + v1.1 * v2.1 < -0.999 {
-            continue;
-        }
-        let rr = r.min(la * 0.5).min(lc * 0.5);
-        corners.insert(
-            k,
-            (
-                (b.0 + v1.0 * rr, b.1 + v1.1 * rr),
-                b,
-                (b.0 + v2.0 * rr, b.1 + v2.1 * rr),
-            ),
-        );
-    }
-
-    let mut out = String::new();
-    for (k, &pt) in p.iter().enumerate() {
-        let cmd = if k == 0 { "M" } else { "L" };
-        if let Some(&(s, b, e)) = corners.get(&k) {
-            out.push_str(&format!(
-                "{cmd}{} {}Q{} {} {} {}",
-                fmt_num(s.0),
-                fmt_num(s.1),
-                fmt_num(b.0),
-                fmt_num(b.1),
-                fmt_num(e.0),
-                fmt_num(e.1)
-            ));
-        } else {
-            out.push_str(&format!("{cmd}{} {}", fmt_num(pt.0), fmt_num(pt.1)));
-        }
-    }
-    if closed {
-        out.push('z');
-    }
-    out
-}
-
-pub fn soften_svg(svg: &str) -> String {
-    let path_re = Regex::new(r#"\bd="([^"]*)""#).expect("valid regex");
-    let step1 = path_re.replace_all(svg, |caps: &regex::Captures<'_>| {
-        let d = &caps[1];
-        if let Some(subs) = parse_poly_path(d) {
-            let joined: String = subs
-                .iter()
-                .map(|(pts, closed)| round_poly(pts, *closed, CORNER_RADIUS))
-                .collect();
-            format!(r#"d="{joined}""#)
-        } else {
-            caps[0].to_string()
-        }
-    });
-
-    let poly_re = Regex::new(r#"<(polygon|polyline) points="([^"]*)""#).expect("valid regex");
-    let num_re = Regex::new(r"-?\d*\.?\d+").expect("valid regex");
-    let step2 = poly_re.replace_all(&step1, |caps: &regex::Captures<'_>| {
-        let nums: Vec<f64> = num_re
-            .find_iter(&caps[2])
-            .filter_map(|m| m.as_str().parse().ok())
-            .collect();
-        let pts: Vec<Point2> = nums
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|c| (c[0], c[1]))
-            .collect();
-        let closed = &caps[1] == "polygon";
-        format!(r#"<path d="{}""#, round_poly(&pts, closed, CORNER_RADIUS))
-    });
-
-    let rect_re = Regex::new(r"<rect([^>]*?)/>").expect("valid regex");
-    rect_re
-        .replace_all(&step2, |caps: &regex::Captures<'_>| {
-            let attrs = &caps[1];
-            if attrs.contains("rx=") {
-                caps[0].to_string()
-            } else {
-                format!(r#"<rect{attrs} rx="{CORNER_RADIUS}"/>"#)
-            }
-        })
-        .into_owned()
-}
-
-fn cmd_soften_icons() -> i32 {
-    let src = Path::new("assets/icons");
-    let dst = Path::new("assets/icons_soft");
-    if let Err(e) = std::fs::create_dir_all(dst) {
-        eprintln!("failed creating {}: {e}", dst.display());
-        return 1;
-    }
-    let mut entries: Vec<PathBuf> = match std::fs::read_dir(src) {
-        Ok(rd) => rd
-            .filter_map(|e| e.ok().map(|x| x.path()))
-            .filter(|p| p.extension().is_some_and(|e| e == "svg"))
-            .collect(),
-        Err(e) => {
-            eprintln!("failed reading {}: {e}", src.display());
-            return 1;
-        }
-    };
-    entries.sort();
-    let mut changed = 0usize;
-    for path in &entries {
-        let Ok(raw) = std::fs::read_to_string(path) else {
-            continue;
-        };
-        let soft = soften_svg(&raw);
-        if soft != raw {
-            changed += 1;
-        }
-        if let Some(name) = path.file_name()
-            && let Err(e) = std::fs::write(dst.join(name), soft)
-        {
-            eprintln!(
-                "failed writing softened icon {}: {e}",
-                name.to_string_lossy()
-            );
-            return 1;
-        }
-    }
-    println!("{} icons, {changed} with softened corners", entries.len());
-    0
+fn cached_regex(
+    slot: &'static std::sync::OnceLock<Option<Regex>>,
+    pattern: &str,
+) -> Option<&'static Regex> {
+    slot.get_or_init(|| Regex::new(pattern).ok()).as_ref()
 }
 
 // ============================================================================
@@ -312,10 +29,13 @@ fn cmd_soften_icons() -> i32 {
 
 pub fn validate_registrations(doc: &serde_json::Value) -> Vec<String> {
     let mut problems = Vec::new();
-    let guid_re = Regex::new(
+    static GUID_RE: std::sync::OnceLock<Option<Regex>> = std::sync::OnceLock::new();
+    let Some(guid_re) = cached_regex(
+        &GUID_RE,
         r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
-    )
-    .expect("valid guid regex");
+    ) else {
+        return problems;
+    };
 
     if let Some(g) = doc.get("google") {
         let gid = g
@@ -449,7 +169,7 @@ fn cmd_set_registrations(args: &[String]) -> i32 {
 }
 
 // ============================================================================
-// --make-demo (replaces tools/make_demo.sh)
+// --make-demo
 // ============================================================================
 
 fn cmd_make_demo(args: &[String]) -> i32 {
@@ -535,14 +255,6 @@ fn cmd_make_demo(args: &[String]) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn soften_svg_rounds_sharp_corners_and_rects() {
-        let raw = r#"<svg viewBox="0 0 24 24"><path d="M4 4L20 4L20 20L4 20Z"/><rect x="2" y="2" width="10" height="10"/></svg>"#;
-        let out = soften_svg(raw);
-        assert!(out.contains("Q20 4"), "expected quadratic corner: {out}");
-        assert!(out.contains(r#"rx="2.2""#), "expected rounded rect: {out}");
-    }
 
     #[test]
     fn validate_registrations_rejects_bad_guid() {

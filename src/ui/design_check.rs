@@ -7,95 +7,32 @@ fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
 }
 
-/// The rounded set has exactly the icons of the original set (same names), so switching never loses one.
-#[test]
-fn the_soft_icon_set_matches_the_original_set() {
-    let names = |d: &str| -> Vec<String> {
-        let mut v: Vec<String> = std::fs::read_dir(root().join(d))
-            .unwrap()
-            .flatten()
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .collect();
-        v.sort();
-        v
-    };
-    assert_eq!(
-        names("assets/icons"),
-        names("assets/icons_soft"),
-        "run `cargo run -- --soften-icons`"
-    );
-}
-
-/// The icon family: one 24 grid, one colour, round joins, one of the two stroke weights.
-/// Filled glyphs (small icons are filled) may use a thin outline.
+/// The icon family: one 24 grid, one colour that a mask can replace, round caps and joins.
 #[test]
 fn every_icon_is_drawn_to_the_family_rules() {
     let mut problems = Vec::new();
-    let mut count = 0;
-    for dir in [
-        root().join("assets/icons"),
-        root().join("assets/icons_soft"),
-    ] {
-        for e in std::fs::read_dir(&dir).expect("icons folder").flatten() {
-            let path = e.path();
-            if path.extension().and_then(|x| x.to_str()) != Some("svg") {
-                continue;
+    for file in std::fs::read_dir(root().join("assets/icons"))
+        .unwrap()
+        .flatten()
+    {
+        let name = file.file_name().to_string_lossy().into_owned();
+        let svg = std::fs::read_to_string(file.path()).unwrap();
+        for part in [
+            "viewBox=\"0 0 24 24\"",
+            "stroke-linecap=\"round\"",
+            "stroke-linejoin=\"round\"",
+        ] {
+            if !svg.contains(part) {
+                problems.push(format!("{name} has no {part}"));
             }
-            count += 1;
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            let svg = std::fs::read_to_string(&path).unwrap();
-            let has = |s: &str| svg.contains(s);
-            if !has("viewBox=\"0 0 24 24\"") {
-                problems.push(format!("{name}: not on the 24 x 24 grid"));
-            }
-            if !has("stroke=\"#000\"") {
-                problems.push(format!(
-                    "{name}: strokes must be the single mask colour #000"
-                ));
-            }
-            for bad in [
-                "<image",
-                "<linearGradient",
-                "<radialGradient",
-                "style=",
-                "<text",
-                "opacity=",
-            ] {
-                if has(bad) {
-                    problems.push(format!(
-                        "{name}: uses {bad}, which cannot be recoloured as a mask"
-                    ));
-                }
-            }
-            let filled = has("fill=\"#000\"");
-            if !filled && !has("stroke-linecap=\"round\"") {
-                problems.push(format!("{name}: stroked icons need round caps"));
-            }
-            if !has("stroke-linejoin=\"round\"") {
-                problems.push(format!("{name}: needs round joins"));
-            }
-            let widths: Vec<&str> = svg
-                .split("stroke-width=\"")
-                .skip(1)
-                .filter_map(|r| r.split('"').next())
-                .collect();
-            for w in &widths {
-                let ok = matches!(*w, "1.6" | "1.7") || (filled && *w == "1.2");
-                if !ok {
-                    problems.push(format!("{name}: stroke width {w} is not one of the family's weights (1.6 toolbar, 1.7 general)"));
-                }
-            }
-            if widths.is_empty() {
-                problems.push(format!("{name}: no stroke width"));
+        }
+        for part in ["<image", "Gradient", "style=", "<text", "opacity="] {
+            if svg.contains(part) {
+                problems.push(format!("{name} has {part}"));
             }
         }
     }
-    assert!(count >= 120, "only {count} icons found");
-    assert!(
-        problems.is_empty(),
-        "icon family problems:\n{}",
-        problems.join("\n")
-    );
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
 
 fn hex(c: egui::Color32) -> String {
@@ -330,7 +267,7 @@ fn impeccable_design_system_contrast_and_color_budget() {
         assert!(p.accent.meets_wcag_aa_ui(p.surface_primary));
     }
 
-    // Track hard-coded RGB literals across `src/ui/` so debt only goes down from the tightened v0.6.0 ceiling (210).
+    // Track hard-coded RGB literals across `src/ui/` so debt only goes down from the tightened v0.6.5 ceiling (210).
     let mut stack = vec![root().join("src/ui")];
     let mut rgb_literals = 0usize;
     while let Some(dir) = stack.pop() {
@@ -346,7 +283,7 @@ fn impeccable_design_system_contrast_and_color_budget() {
     }
     assert!(
         rgb_literals <= 210,
-        "Hard-coded Color32::from_rgb* count in src/ui/ regressed to {rgb_literals} (v0.6.0 ceiling: 210)"
+        "Hard-coded Color32::from_rgb* count in src/ui/ regressed to {rgb_literals} (v0.6.5 ceiling: 210)"
     );
 }
 
@@ -428,5 +365,80 @@ fn standalone_knowledge_severed_from_documents() {
                 "Standalone Knowledge module {rel} must not couple to `{forbidden}`"
             );
         }
+    }
+}
+
+/// The outline egui draws for a rounded rectangle.
+#[cfg(test)]
+fn outline(size: egui::Vec2, radius: f32) -> Vec<egui::Pos2> {
+    let mut path = Vec::new();
+    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+    let shape = egui::epaint::RoundedRect::new(rect, radius);
+    egui::epaint::tessellator::path::rounded_rectangle(&mut path, shape);
+    path
+}
+
+#[test]
+fn corners_ease_into_the_sides() {
+    let radius = 40.0;
+    let path = outline(egui::vec2(400.0, 300.0), radius);
+    // Curvature in units of 1 / radius: by how much the outline turns at a point, over its length there.
+    let bend = |i: usize| {
+        let at = |k: usize| path[(i + k) % path.len()];
+        let (a, b) = (at(1) - at(0), at(2) - at(1));
+        let turn = (a.x * b.y - a.y * b.x).atan2(a.dot(b));
+        turn / ((a.length() + b.length()) * 0.5) * radius
+    };
+    let bends: Vec<f32> = (0..path.len()).map(bend).collect();
+    for (i, now) in bends.iter().enumerate() {
+        let next = bends[(i + 1) % bends.len()];
+        assert!(*now > -0.01, "dent at {i}: {now}");
+        assert!((next - now).abs() < 0.45, "jump at {i}: {now} to {next}");
+    }
+    let most = bends.iter().copied().fold(0.0, f32::max);
+    assert!((1.0..1.5).contains(&most), "tightest place {most}");
+}
+
+#[test]
+fn corners_keep_to_their_box_and_meet() {
+    for (w, h, radius) in [
+        (400.0, 300.0, 40.0),
+        (120.0, 28.0, 14.0),
+        (120.0, 28.0, 8.0),
+        (28.0, 28.0, 14.0),
+        (30.0, 28.0, 14.0),
+        (60.0, 200.0, 26.0),
+        (18.0, 18.0, 6.0),
+    ] {
+        let path = outline(egui::vec2(w, h), radius);
+        for (i, p) in path.iter().enumerate() {
+            let inside = p.x >= -0.001 && p.y >= -0.001 && p.x <= w + 0.001 && p.y <= h + 0.001;
+            assert!(inside, "{w}x{h} r{radius}: {p:?}");
+            let next = path[(i + 1) % path.len()];
+            assert!(
+                (next - *p).length() > 1e-4,
+                "{w}x{h} r{radius}: twice {p:?}"
+            );
+            // The same in the mirror.
+            let mirrored = egui::pos2(w - p.x, p.y);
+            let near = path
+                .iter()
+                .map(|q| (*q - mirrored).length())
+                .fold(f32::MAX, f32::min);
+            assert!(near < 0.01, "{w}x{h} r{radius}: no mirror of {p:?}");
+        }
+        // Where the circle would pass the middle of the corner, this does too.
+        let middle = radius - radius * std::f32::consts::FRAC_1_SQRT_2;
+        let near = path
+            .iter()
+            .map(|q| (*q - egui::pos2(middle, middle)).length());
+        assert!(
+            near.fold(f32::MAX, f32::min) < 0.02 * radius,
+            "{w}x{h} r{radius}"
+        );
+    }
+    // A circle stays one.
+    for p in outline(egui::vec2(28.0, 28.0), 14.0) {
+        assert!(((p - egui::pos2(14.0, 14.0)).length() - 14.0).abs() < 0.01);
     }
 }

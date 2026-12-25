@@ -1,40 +1,64 @@
-# Building & Running NoteTypeSys v0.6.0 on Windows 11
+# Building on Windows
 
-## Requirements
+## You need
 
-- **OS:** Windows 11 (x64, Per-Monitor High-DPI aware)
-- **GPU:** Any DirectX 12 or Vulkan capable GPU (pure `wgpu`; legacy OpenGL/`glow` has been removed)
-- **Toolchain:** Rust `1.92+` (`x86_64-pc-windows-msvc`), Visual Studio 2022 C++ Build Tools, Python `3.11+`
+- Windows 10 21H2 or Windows 11, 64-bit
+- [Rust](https://rustup.rs) 1.95 or newer
+- Visual Studio 2022 Build Tools with **Desktop development with C++**
+- A graphics driver with DirectX 12. OpenGL is the fallback
 
-## Quick Start
+## Build and run
 
 ```powershell
-# Full audit, lockfile check, workspace tests, release build, and native installer
-.\scripts\build_v38.ps1
-
-# Optional: bundle ONNX Runtime + DirectML DLLs for hardware-accelerated local OCR
-.\scripts\build_v38.ps1 -RuntimeDir "C:\path\to\onnxruntime-win-x64"
-
-# Optional: also build Inno Setup installer
-.\scripts\build_v38.ps1 -Inno
+cargo build --release --bin notesys
 ```
 
-## Updating Toolchains & Dependencies
-
-Run the unified dependency & third-party updater (uses `winget`, `pip`, `npm`, and `cargo` with automatic rollback on failure):
-
 ```powershell
-.\scripts\update_deps.ps1
-```
-
-Skip individual package managers if desired (`-SkipWinget`, `-SkipPip`, `-SkipNpm`, or `-OfflineOnly`).
-
-## Diagnostics & Logging
-
-NoteTypeSys uses a leveled logger (`src/logging.rs`) controlled via environment variables:
-
-```powershell
-$env:NOTESYS_LOG = "info"           # off | error | warn | info | debug
-$env:NOTESYS_TRACE_STARTUP = "1"    # log WGPU adapter & startup frame timings
 .\target\release\notesys.exe
 ```
+
+A smaller app without the flight, matrix and orb extras:
+
+```powershell
+cargo build --release --bin notesys --no-default-features --features egui
+```
+
+To try it without touching your own notes, set another data folder first:
+
+```powershell
+$env:NOTESYS_DATA_DIR = "$PWD\try-out"
+```
+
+## Check your changes
+
+These are what the automatic checks on GitHub run:
+
+```powershell
+cargo fmt --all -- --check
+```
+
+```powershell
+cargo clippy --workspace --all-targets
+```
+
+```powershell
+cargo test --workspace
+```
+
+Tests marked `ignored` need downloaded models or measure speed.
+
+## Installer
+
+With [Inno Setup](https://jrsoftware.org/isinfo.php) installed:
+
+```powershell
+.\scripts\build.ps1 -Inno
+```
+
+`scripts\sign_release.ps1` signs the result if you have a certificate. The Scoop and winget files in `packaging` are drafts: they need the address and checksum of a real release before they work.
+
+## Good to know
+
+- If an antivirus program slows the build, exclude the `target` folder.
+- The first build compiles several hundred packages. Later ones are much faster.
+- Speech recognition of Windows is used through a hidden PowerShell process when no dictation model is installed.

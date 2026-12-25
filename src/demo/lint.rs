@@ -42,7 +42,7 @@ pub fn controls(ctx: &Context, layer: LayerId) -> Vec<Control> {
 
 /// The layer of a named `egui::Area`.
 pub fn area_layer(id: &'static str) -> LayerId {
-    LayerId::new(Order::Foreground, Id::new(id))
+    LayerId::new(Order::Foreground, Id::unique(id))
 }
 
 /// Check a horizontal row of controls inside `bar`. `name` says which bar in the messages.
@@ -92,7 +92,7 @@ fn overshoot(r: Rect, bar: Rect) -> f32 {
 /// Check the floating tool bar (the pill under the toolbar), if it is on screen this pass.
 pub fn check_tool_pill(ctx: &Context) -> Vec<String> {
     let id = "floating_tool_properties_pill";
-    let Some(bar) = ctx.memory(|m| m.area_rect(Id::new(id))) else {
+    let Some(bar) = ctx.memory(|m| m.area_rect(Id::unique(id))) else {
         return Vec::new();
     };
     // The pill's own frame has a few points of margin; controls must sit inside the bar's rectangle.
@@ -101,8 +101,8 @@ pub fn check_tool_pill(ctx: &Context) -> Vec<String> {
 
 /// Check the main toolbar's single row of tool buttons.
 pub fn check_toolbar(ctx: &Context) -> Vec<String> {
-    let layer = LayerId::new(Order::Middle, Id::new("primary_toolbar"));
-    let Some(bar) = ctx.memory(|m| m.area_rect(Id::new("primary_toolbar"))) else {
+    let layer = LayerId::new(Order::Middle, Id::unique("primary_toolbar"));
+    let Some(bar) = ctx.memory(|m| m.area_rect(Id::unique("primary_toolbar"))) else {
         return Vec::new();
     };
     check_row("toolbar", &controls(ctx, layer), bar)
@@ -259,14 +259,17 @@ mod tests {
                         ..Default::default()
                     };
                     let app = &mut app;
-                    let _ = ctx.run(raw, |ctx| {
-                        crate::ui::toolbar_view::show_document_tab_bar(ctx, app);
-                        crate::ui::toolbar_view::show_primary_toolbar(ctx, app);
-                        crate::ui::sidebar_view::show_workspace_sidebar(ctx, app);
-                        crate::ui::toolbar_view::show_workspace_right_drawer(ctx, app);
-                        crate::ui::canvas::show_workspace_canvas(ctx, app);
-                        found = check_frame(ctx);
-                    });
+                    ctx.run_ui(raw, |ui| {
+                        let ctx = ui.ctx().clone();
+                        crate::ui::toolbar_view::show_document_tab_bar(ui, app);
+                        crate::ui::toolbar_view::show_primary_toolbar(ui, app);
+                        crate::ui::sidebar_view::show_workspace_sidebar(ui, app);
+                        crate::ui::toolbar_view::show_workspace_right_drawer(&ctx, app);
+                        crate::ui::canvas::show_workspace_canvas(ui, app);
+                        found = check_frame(&ctx);
+                    })
+                    .textures_delta
+                    .clear();
                 }
                 for f in found {
                     problems.push(format!(

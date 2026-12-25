@@ -29,10 +29,10 @@ pub fn fullscreen_chrome_revealed(ctx: &egui::Context) -> bool {
     if !is_fullscreen(ctx) {
         return true;
     }
-    let id = Id::new("notesys_fs_chrome_reveal");
+    let id = Id::unique("notesys_fs_chrome_reveal");
     let was_open = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let hover_y = ctx.input(|i| i.pointer.hover_pos().map(|p| p.y));
-    let top = ctx.screen_rect().top();
+    let top = ctx.content_rect().top();
     let now_open = match hover_y {
         Some(y) if y <= top + 6.0 => true,
         Some(y) if was_open && y <= top + 46.0 => true,
@@ -61,20 +61,14 @@ enum ModalPointerAction {
 const TOP_RESIZE_STRIP_PX: f32 = 3.0;
 
 pub(crate) fn primary_button_down(ctx: &egui::Context) -> bool {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
-        // SAFETY: Win32 GetAsyncKeyState / DwmSetWindowAttribute called with valid HWND and 4-byte i32 attribute buffer.
-        let mouse_down = unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 };
-        mouse_down || (super::motion::touch(ctx) && ctx.input(|i| i.pointer.primary_down()))
-    }
-    #[cfg(not(windows))]
-    ctx.input(|i| i.pointer.primary_down())
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+    // SAFETY: Win32 GetAsyncKeyState / DwmSetWindowAttribute called with valid HWND and 4-byte i32 attribute buffer.
+    let mouse_down = unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON)) < 0 };
+    mouse_down || (super::motion::touch(ctx) && ctx.input(|i| i.pointer.primary_down()))
 }
 
 pub(crate) fn restore_arrow_cursor(ctx: &egui::Context) {
     ctx.set_cursor_icon(CursorIcon::Default);
-    #[cfg(windows)]
     // SAFETY: Win32 GetAsyncKeyState / DwmSetWindowAttribute called with valid HWND and 4-byte i32 attribute buffer.
     unsafe {
         use windows_sys::Win32::UI::WindowsAndMessaging::{IDC_ARROW, LoadCursorW, SetCursor};
@@ -96,10 +90,27 @@ fn begin_modal_pointer_action(
 }
 
 fn modal_pointer_id() -> Id {
-    Id::new("notesys_modal_pointer")
+    Id::unique("notesys_modal_pointer")
 }
 
-#[cfg(windows)]
+/// The main window, for asking Windows about it outside eframe's callbacks.
+static WINDOW: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+
+/// Where the mouse is inside the window right now. egui's own position stands still while another
+/// program drags something over the window.
+pub fn cursor_in_window(ctx: &egui::Context) -> Option<Pos2> {
+    use windows_sys::Win32::Foundation::{HWND, POINT};
+    use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    let hwnd = WINDOW.load(std::sync::atomic::Ordering::Relaxed);
+    let mut at = POINT { x: 0, y: 0 };
+    // SAFETY: both calls only write to `at`, and a stale window handle makes them fail, not misbehave.
+    let ok = hwnd != 0
+        && unsafe { GetCursorPos(&mut at) != 0 && ScreenToClient(hwnd as HWND, &mut at) != 0 };
+    ok.then(|| Pos2::new(at.x as f32, at.y as f32) / ctx.pixels_per_point())
+}
+
 pub fn apply_window_style(frame: &eframe::Frame, dark: bool, fullscreen: bool) {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
@@ -111,6 +122,7 @@ pub fn apply_window_style(frame: &eframe::Frame, dark: bool, fullscreen: bool) {
         return;
     };
     let hwnd = handle.hwnd.get() as windows_sys::Win32::Foundation::HWND;
+    WINDOW.store(handle.hwnd.get(), std::sync::atomic::Ordering::Relaxed);
     let set = |attribute, value: i32| {
         // SAFETY: Win32 DwmSetWindowAttribute called with valid HWND and 4-byte i32 attribute buffer.
         unsafe { DwmSetWindowAttribute(hwnd, attribute, (&value as *const i32).cast(), 4) };
@@ -121,15 +133,14 @@ pub fn apply_window_style(frame: &eframe::Frame, dark: bool, fullscreen: bool) {
     set(38, 1); // DWMWA_SYSTEMBACKDROP_TYPE, DWMSBT_NONE
 }
 
-#[cfg(not(windows))]
-pub fn apply_window_style(_frame: &eframe::Frame, _dark: bool, _fullscreen: bool) {}
-
 /// Make the whole of `rect` a window drag handle. Call *before* adding widgets inside it so
 /// buttons and tabs placed afterwards keep priority over the drag area.
 pub fn drag_region(ui: &mut Ui, rect: Rect) {
     let r = ui.interact(
         rect,
-        Id::new("window_drag_region").with(rect.min.x as i32),
+        ui.scope_id()
+            .with("window_drag_region")
+            .with(rect.min.x as i32),
         Sense::click_and_drag(),
     );
     if r.double_clicked() {
@@ -141,6 +152,13 @@ pub fn drag_region(ui: &mut Ui, rect: Rect) {
             ViewportCommand::StartDrag,
         );
     }
+}
+
+/// The free parts of the row at the top of the window move it. Call it before what else is there.
+pub fn drag_top_row(ui: &mut Ui) {
+    let window = ui.ctx().content_rect();
+    let row = window.with_max_y(window.top() + super::floating::TOP);
+    drag_region(ui, row);
 }
 
 enum Glyph {
@@ -161,6 +179,7 @@ fn caption_button(
 ) -> egui::Response {
     // Native Windows 11 Fluent caption button proportions (46x32, sharp hover fill, 1px strokes)
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(46.0, 32.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tip));
     let resp = resp.on_hover_text(tip);
     let hovered = resp.hovered();
     if hovered {
@@ -315,24 +334,52 @@ fn window_controls_inner(ui: &mut Ui, fg: Option<Color32>) {
 pub fn library_emblem_rect(screen: Rect) -> Rect {
     // `library_titlebar` is 32 pt tall with `inner_margin(Margin::symmetric(8, 0))`, so
     // `bar.left() == screen.left() + 8.0`, placing the emblem center at `screen.left() + 28.0`.
+    if super::floating::on() {
+        // In the first row of the sidebar, above the icons of its other rows.
+        let center = Pos2::new(
+            screen.left() + 40.0,
+            screen.top() + 0.5 * super::floating::TOP,
+        );
+        return Rect::from_center_size(center, Vec2::splat(22.0));
+    }
     let center = Pos2::new(screen.left() + 28.0, screen.top() + 16.0);
     Rect::from_center_size(center, Vec2::splat(18.0))
 }
 
 /// Slim title strip for the library screen (the workspace puts the controls in its tab bar).
-pub fn show_library_titlebar(ctx: &egui::Context) {
-    if !fullscreen_chrome_revealed(ctx) {
+pub fn show_library_titlebar(ui: &mut egui::Ui) {
+    let ctx = ui.ctx().clone();
+    if !fullscreen_chrome_revealed(&ctx) {
         return;
     }
-    let screen = ctx.screen_rect();
-    egui::TopBottomPanel::top("library_titlebar")
-        .exact_height(32.0)
-        .frame(
-            egui::Frame::new()
-                .fill(bg_library_sidebar())
-                .inner_margin(egui::Margin::symmetric(8, 0)),
-        )
-        .show(ctx, |ui| {
+    let screen = ctx.content_rect();
+    if super::floating::on() {
+        drag_top_row(ui);
+        let width = super::floating::window_buttons(ui, screen.top());
+        let row = screen.with_max_y(screen.top() + super::floating::TOP);
+        super::floating::on_top(
+            ui,
+            "window_buttons",
+            row.with_min_x(row.max.x - width),
+            |ui| {
+                let layout = egui::Layout::right_to_left(egui::Align::Center);
+                ui.with_layout(layout, |ui| {
+                    ui.add_space(8.0);
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    window_controls(ui);
+                });
+            },
+        );
+        return;
+    }
+    let look = (bg_library_sidebar(), Stroke::NONE);
+    super::floating::top_bar(
+        ui,
+        "library_titlebar",
+        32.0,
+        look,
+        egui::Margin::symmetric(8, 0),
+        |ui| {
             let bar = ui.max_rect();
             drag_region(ui, bar);
             ui.scope_builder(UiBuilder::new().max_rect(bar), |ui| {
@@ -343,22 +390,23 @@ pub fn show_library_titlebar(ctx: &egui::Context) {
             // Brand mark on the left (exact shared rect with splash landing)
             let p = ui.painter();
             let emblem_rect = library_emblem_rect(screen);
-            ctx.data_mut(|d| d.insert_temp(Id::new("titlebar_emblem_rect"), emblem_rect));
+            ctx.data_mut(|d| d.insert_temp(Id::unique("titlebar_emblem_rect"), emblem_rect));
             let c = emblem_rect.center();
-            crate::brand::paint_emblem(p, emblem_rect);
+            crate::brand::paint_emblem(p, emblem_rect, crate::ui::theme::accent_color());
             p.text(
                 Pos2::new(c.x + 16.0, c.y),
                 egui::Align2::LEFT_CENTER,
                 crate::brand::APP_NAME,
-                egui::FontId::proportional(12.5),
-                text_secondary(),
+                egui::FontId::new(12.5, semibold_family()),
+                text_primary().gamma_multiply(0.85),
             );
             p.hline(
                 bar.left()..=bar.right(),
                 bar.bottom() - 0.5,
                 Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.65)),
             );
-        });
+        },
+    );
 }
 
 /// Edge / corner resizing for the undecorated window.
@@ -379,7 +427,7 @@ pub fn handle_window_resize(ctx: &egui::Context, interactive_hot: bool) {
     if interactive_hot || is_maximized(ctx) || is_fullscreen(ctx) {
         return;
     }
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let Some(pos) = ctx.input(|i| i.pointer.hover_pos()) else {
         return;
     };

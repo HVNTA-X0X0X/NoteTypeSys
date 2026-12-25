@@ -7,6 +7,31 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{OnceLock, RwLock};
 
+/// Forgets kept text whenever egui has emptied its picture of all letters, which it does when the
+/// picture is full or its options change. Text laid out before then points at the wrong letters.
+///
+/// egui does not report this. But it forgets its own texts at the same moment, so a text that is
+/// asked for in every pass is the same object until then.
+pub fn watch_letters(ctx: &egui::Context) {
+    ctx.on_begin_pass(
+        "letters",
+        std::sync::Arc::new(|ui: &mut egui::Ui| {
+            let ctx = ui.ctx();
+            let now = ctx.fonts_mut(|f| {
+                f.layout_no_wrap("a".into(), egui::FontId::default(), egui::Color32::WHITE)
+            });
+            let id = egui::Id::unique("letters").with(ctx.viewport_id());
+            let before: Option<std::sync::Arc<egui::Galley>> = ctx.data_mut(|d| d.get_temp(id));
+            if before.is_some_and(|b| std::sync::Arc::ptr_eq(&b, &now)) {
+                return;
+            }
+            ctx.data_mut(|d| d.insert_temp(id, now));
+            super::canvas::forget_kept_text();
+            super::wordcraft_panels::forget_kept_text();
+        }),
+    );
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SysFont {
     pub family: String,
@@ -21,37 +46,19 @@ fn store() -> &'static RwLock<Vec<SysFont>> {
 /// Directories that hold fonts on this platform.
 pub fn font_dirs() -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = Vec::new();
-    #[cfg(windows)]
-    {
-        if let Some(root) = std::env::var_os("WINDIR").or_else(|| std::env::var_os("SystemRoot")) {
-            v.push(PathBuf::from(root).join("Fonts"));
-        }
-        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            v.push(
-                PathBuf::from(local)
-                    .join("Microsoft")
-                    .join("Windows")
-                    .join("Fonts"),
-            );
-        }
+
+    if let Some(root) = std::env::var_os("WINDIR").or_else(|| std::env::var_os("SystemRoot")) {
+        v.push(PathBuf::from(root).join("Fonts"));
     }
-    #[cfg(target_os = "macos")]
-    {
-        v.push("/System/Library/Fonts".into());
-        v.push("/Library/Fonts".into());
-        if let Some(h) = dirs::home_dir() {
-            v.push(h.join("Library/Fonts"));
-        }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        v.push(
+            PathBuf::from(local)
+                .join("Microsoft")
+                .join("Windows")
+                .join("Fonts"),
+        );
     }
-    #[cfg(all(unix, not(target_os = "macos")))]
-    {
-        v.push("/usr/share/fonts".into());
-        v.push("/usr/local/share/fonts".into());
-        if let Some(h) = dirs::home_dir() {
-            v.push(h.join(".fonts"));
-            v.push(h.join(".local/share/fonts"));
-        }
-    }
+
     v
 }
 
@@ -304,9 +311,21 @@ pub fn start_scan() {
     }
 }
 
+/// Find the fonts right here, for a command-line run.
+pub fn scan_now() {
+    scan();
+}
+
 /// The fonts found so far (empty until the scan finishes), sorted by family.
 pub fn list() -> Vec<SysFont> {
     store().read().map(|l| l.clone()).unwrap_or_default()
+}
+
+/// The file of an installed font, for exports. Waits for nothing: before the first scan is done the
+/// app's own font stands in.
+pub fn font_file(family: &str) -> Option<crate::engine::text_outline::FontFile> {
+    let bytes = std::fs::read(path_of(family)?).ok()?;
+    Some((std::sync::Arc::new(bytes), 0))
 }
 
 pub fn path_of(family: &str) -> Option<PathBuf> {
@@ -326,10 +345,8 @@ mod tests {
     fn the_bundled_font_describes_itself() {
         let bytes = crate::ui::theme::NOTESYS_SANS_TTF;
         let (family, regular) = describe(bytes).expect("name table");
-        assert!(family.contains("NoteSys"), "{family}");
+        assert!(family.contains("Allo"), "{family}");
         assert!(regular);
-        let semi = crate::ui::theme::NOTESYS_SANS_SEMI_TTF;
-        assert!(describe(semi).is_some());
     }
 
     #[test]

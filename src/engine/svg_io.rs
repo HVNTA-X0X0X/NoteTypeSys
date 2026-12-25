@@ -2,9 +2,13 @@
 //! The page-to-SVG idea comes from nebo-rs' exporter (MIT); the pen outlines reuse NoteTypeSys'
 //! own variable-width ink geometry so exported strokes look like the on-screen ones.
 
-use crate::engine::smoothing::{catmull_rom_adaptive, compute_sample_radius_mm};
-use crate::model::document::Page;
-use crate::model::ink::{PenTool, RgbaColor, Stroke};
+use std::fmt::Write as _;
+
+use crate::engine::smoothing::{catmull_rom_adaptive, centre_line, compute_sample_radius_mm};
+use crate::model::archive::NotebookAssets;
+use crate::model::document::{Notebook, Page};
+use crate::model::ink::{DashStyle, HatchPattern, PageImage, PenTool, RgbaColor, Stroke};
+use crate::model::shapes::apply_dash;
 
 fn css(c: RgbaColor) -> String {
     format!("rgb({},{},{})", c.r, c.g, c.b)
@@ -52,7 +56,156 @@ fn stroke_outline(stroke: &Stroke) -> Option<StrokeOutline> {
     ))
 }
 
-pub fn page_to_svg(page: &Page, include_background: bool) -> String {
+/// `M x y L x y ...` through the points.
+fn path_data(pts: &[(f32, f32)]) -> String {
+    pts.iter()
+        .enumerate()
+        .map(|(i, p)| format!("{}{:.2} {:.2}", if i == 0 { "M" } else { " L" }, p.0, p.1))
+        .collect()
+}
+
+/// A picture with its rotation and crop, stored inside the file.
+fn draw_text_box(s: &mut String, tb: &crate::model::ink::TextBox, color: &str) {
+    use super::text_outline::{PAD_MM, Style, layout};
+    let _ = write!(
+        s,
+        "  <g fill=\"{color}\" fill-opacity=\"{:.3}\" font-family=\"{}Allo, Segoe UI, Arial, sans-serif\" font-size=\"{:.3}\"{}{}{} transform=\"rotate({:.3} {:.2} {:.2})\">",
+        f32::from(tb.color.a) / 255.0,
+        tb.font
+            .as_ref()
+            .map_or(String::new(), |f| format!("{}, ", esc(f))),
+        tb.font_size_pt * 25.4 / 72.0,
+        if tb.bold { " font-weight=\"600\"" } else { "" },
+        if tb.italic {
+            " font-style=\"italic\""
+        } else {
+            ""
+        },
+        if tb.underline {
+            " text-decoration=\"underline\""
+        } else {
+            ""
+        },
+        tb.rotation_deg,
+        tb.x + tb.width / 2.0,
+        tb.y + tb.height / 2.0,
+    );
+    if let Some(c) = tb.background.filter(|c| c.a > 0) {
+        let _ = write!(
+            s,
+            "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"1\" fill=\"{}\" fill-opacity=\"{:.3}\"/>",
+            tb.x,
+            tb.y,
+            tb.width,
+            tb.height,
+            css(c),
+            f32::from(c.a) / 255.0
+        );
+    }
+    for line in layout(&tb.text, &Style::of(tb)) {
+        if !line.text.is_empty() {
+            // The length keeps lines in place where another font has to stand in.
+            let _ = write!(
+                s,
+                "<text x=\"{:.2}\" y=\"{:.2}\" textLength=\"{:.2}\" xml:space=\"preserve\">{}</text>",
+                tb.x + PAD_MM + line.x,
+                tb.y + PAD_MM + line.baseline,
+                line.width,
+                esc(&line.text)
+            );
+        }
+    }
+    s.push_str("</g>\n");
+}
+
+fn image_tag(img: &PageImage, bytes: &[u8], clip_id: usize) -> Option<String> {
+    let mime = match image::guess_format(bytes).ok()? {
+        image::ImageFormat::Png => "image/png",
+        image::ImageFormat::Jpeg => "image/jpeg",
+        _ => return None,
+    };
+    let [u0, v0, u1, v1] = img.crop_uv.unwrap_or([0.0, 0.0, 1.0, 1.0]);
+    let (w, h) = (
+        img.width / (u1 - u0).max(1e-4),
+        img.height / (v1 - v0).max(1e-4),
+    );
+    let outline: Vec<(f32, f32)> = if img.crop_polygon.len() >= 3 {
+        img.crop_polygon.clone()
+    } else {
+        vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+    };
+    let outline: Vec<(f32, f32)> = outline
+        .iter()
+        .map(|&(u, v)| {
+            (
+                img.x + u.clamp(0.0, 1.0) * img.width,
+                img.y + v.clamp(0.0, 1.0) * img.height,
+            )
+        })
+        .collect();
+    let (clip, clip_ref) = if img.crop_uv.is_some() || img.crop_polygon.len() >= 3 {
+        (
+            format!(
+                "<clipPath id=\"crop{clip_id}\"><path d=\"{} Z\"/></clipPath>",
+                path_data(&outline)
+            ),
+            format!(" clip-path=\"url(#crop{clip_id})\""),
+        )
+    } else {
+        (String::new(), String::new())
+    };
+    Some(format!(
+        "  <g transform=\"rotate({:.3} {:.2} {:.2})\">{clip}<g{clip_ref}><image x=\"{:.2}\" y=\"{:.2}\" width=\"{w:.2}\" height=\"{h:.2}\" preserveAspectRatio=\"none\" href=\"data:{mime};base64,{}\"/></g></g>\n",
+        img.rotation_deg,
+        img.x + img.width / 2.0,
+        img.y + img.height / 2.0,
+        img.x - u0 * w,
+        img.y - v0 * h,
+        super::base64::encode(bytes)
+    ))
+}
+
+/// One page of a notebook with its pictures and, for an annotated PDF, the PDF page underneath.
+/// Hidden layers are left out.
+pub fn notebook_page_to_svg(
+    nb: &Notebook,
+    assets: &NotebookAssets,
+    index: usize,
+) -> Result<String, String> {
+    use crate::model::layers::{is_layer_visible, retain_layers};
+    let mut page = nb.pages.get(index).ok_or("No such page")?.clone();
+    retain_layers(&mut page, |id| {
+        is_layer_visible(&nb.layers, nb.focus_layer_id, id)
+    });
+    let (w, h) = page.effective_dimensions_mm();
+    let mut under = String::new();
+    if page.pdf_page_index.is_some() || page.background_asset.is_some() {
+        let paper = super::pdf_io::render_page_png(
+            nb,
+            assets,
+            index,
+            2000,
+            super::pdf_io::ExportLayers {
+                annotations: false,
+                ..Default::default()
+            },
+        )?;
+        let full = PageImage {
+            width: w,
+            height: h,
+            ..Default::default()
+        };
+        under.extend(image_tag(&full, &paper, 0));
+    }
+    for (i, img) in page.images.iter().enumerate() {
+        if let Some(bytes) = assets.files.get(&img.asset_name) {
+            under.extend(image_tag(img, bytes, i + 1));
+        }
+    }
+    Ok(draw_page(&page, true, &under))
+}
+
+fn draw_page(page: &Page, include_background: bool, under_ink: &str) -> String {
     let (w, h) = page.effective_dimensions_mm();
     let dark = page.theme.dark_paper();
     let mut s = format!(
@@ -64,9 +217,13 @@ pub fn page_to_svg(page: &Page, include_background: bool) -> String {
             css(page.theme.bg_color())
         ));
         let light = css(page.theme.line_color());
-        let heavy = css(page.theme.margin_color());
-        for prim in crate::model::templates::geometry(page.template, w, h).iter() {
-            use crate::model::templates::Prim;
+        let heavy = css(crate::model::templates::strong_line(
+            page.template,
+            page.paper_look,
+            page.theme,
+        ));
+        for prim in crate::model::templates::geometry(page.template, page.paper_look, w, h).iter() {
+            use crate::model::templates::{Align, Prim};
             match prim {
                 Prim::Line { a, b, heavy: hv } => s.push_str(&format!(
                     "  <line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"0.16\"/>\n",
@@ -81,9 +238,29 @@ pub fn page_to_svg(page: &Page, include_background: bool) -> String {
                     "  <text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{:.2}\" font-family=\"Helvetica, Arial, sans-serif\" dominant-baseline=\"middle\" fill=\"{}\">{}</text>\n",
                     p.0, p.1, size * 1.4, heavy, text.replace('&', "&amp;").replace('<', "&lt;")
                 )),
+                Prim::Rule { a, b, tone } => s.push_str(&format!(
+                    "  <line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" stroke=\"{}\" stroke-width=\"0.16\"/>\n",
+                    a.0, a.1, b.0, b.1, css(tone.on(page.theme))
+                )),
+                Prim::Panel { min, max, round, fill, edge } => s.push_str(&format!(
+                    "  <rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" rx=\"{round:.2}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"0.16\"/>\n",
+                    min.0, min.1, max.0 - min.0, max.1 - min.1,
+                    fill.map_or_else(|| "none".to_owned(), |t| css(t.on(page.theme))),
+                    edge.map_or_else(|| "none".to_owned(), |t| css(t.on(page.theme))),
+                )),
+                Prim::Label { p, s: text, size, align, tone, bold } => s.push_str(&format!(
+                    "  <text x=\"{:.2}\" y=\"{:.2}\" font-size=\"{size:.2}\" font-family=\"Helvetica, Arial, sans-serif\" font-weight=\"{}\" text-anchor=\"{}\" fill=\"{}\">{}</text>\n",
+                    p.0, p.1 + size * 0.36,
+                    if *bold { 700 } else { 400 },
+                    match align { Align::Left => "start", Align::Center => "middle", Align::Right => "end" },
+                    css(tone.on(page.theme)),
+                    text.replace('&', "&amp;").replace('<', "&lt;")
+                )),
             }
         }
     }
+
+    s.push_str(under_ink);
 
     // Highlighters underneath, then pens.
     let mut order: Vec<&Stroke> = page
@@ -98,17 +275,24 @@ pub fn page_to_svg(page: &Page, include_background: bool) -> String {
     );
     for st in order {
         let col = ink(st.color, dark);
-        if st.tool == PenTool::Highlighter {
-            let d: String = st
-                .samples
+        let alpha = |a: u8| f32::from(a) / 255.0;
+        if let Some(fill) = st.fill_color() {
+            s.push_str(&format!(
+                "  <path d=\"{} Z\" fill=\"{}\" fill-opacity=\"{:.3}\"/>\n",
+                path_data(&centre_line(st)),
+                css(col),
+                alpha(fill.a)
+            ));
+        }
+        if st.tool == PenTool::Highlighter || st.dash != DashStyle::Solid {
+            let d: String = apply_dash(&centre_line(st), false, st.dash, st.base_width_mm)
                 .iter()
-                .enumerate()
-                .map(|(i, p)| format!("{}{:.2} {:.2}", if i == 0 { "M" } else { " L" }, p.x, p.y))
+                .map(|dash| path_data(dash))
                 .collect();
             s.push_str(&format!(
                 "  <path d=\"{d}\" fill=\"none\" stroke=\"{}\" stroke-opacity=\"{:.2}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n",
                 css(col),
-                col.a as f32 / 255.0,
+                alpha(col.a),
                 st.base_width_mm
             ));
         } else if let Some((poly, caps)) = stroke_outline(st) {
@@ -137,38 +321,51 @@ pub fn page_to_svg(page: &Page, include_background: bool) -> String {
             .map(|c| css(ink(c, dark)))
             .unwrap_or_else(|| "none".into());
         let sw = sh.stroke_width_mm;
-        for path in crate::model::shapes::outline(sh) {
-            let pts: String = path
-                .pts
-                .iter()
-                .map(|p| format!("{:.2},{:.2} ", p.0, p.1))
-                .collect();
-            let f = if path.fill && path.closed {
-                &fill
+        let opacity = |a: u8| f32::from(a) / 255.0 * sh.opacity.clamp(0.0, 1.0);
+        let line = opacity(sh.stroke_color.a);
+        for (i, path) in crate::model::shapes::outline(sh).into_iter().enumerate() {
+            if let Some(c) = sh.fill_color.filter(|_| path.fill && path.closed) {
+                s.push_str(&format!(
+                    "  <path d=\"{} Z\" fill=\"{fill}\" fill-opacity=\"{:.3}\"/>\n",
+                    path_data(&path.pts),
+                    opacity(c.a)
+                ));
+            }
+            if sh.hatch != HatchPattern::None && path.closed && path.pts.len() >= 3 {
+                let d: String = crate::model::shapes::hatch_lines(&path.pts, sh.hatch, 2.8)
+                    .iter()
+                    .map(|&(a, b)| path_data(&[a, b]))
+                    .collect();
+                s.push_str(&format!(
+                    "  <path d=\"{d}\" fill=\"none\" stroke=\"{col}\" stroke-opacity=\"{:.3}\" stroke-width=\"{:.2}\"/>\n",
+                    line * 0.7,
+                    sw * 0.55
+                ));
+            }
+            let d = if i == 0 && sh.dash != DashStyle::Solid {
+                apply_dash(&path.pts, path.closed, sh.dash, sw)
+                    .iter()
+                    .map(|dash| path_data(dash))
+                    .collect()
+            } else if path.closed {
+                path_data(&path.pts) + " Z"
             } else {
-                "none"
+                path_data(&path.pts)
             };
-            let tag = if path.closed { "polygon" } else { "polyline" };
-            s.push_str(&format!("  <{tag} points=\"{pts}\" fill=\"{f}\"{} stroke=\"{col}\" stroke-width=\"{sw:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n", if f != "none" && sh.fill_color.is_some() { " fill-opacity=\"0.19\"" } else { "" }));
+            s.push_str(&format!("  <path d=\"{d}\" fill=\"none\" stroke=\"{col}\" stroke-opacity=\"{line:.3}\" stroke-width=\"{sw:.2}\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n"));
         }
     }
 
     for tb in &page.text_boxes {
-        let fs = tb.font_size_pt * 0.3528;
-        let col = css(ink(tb.color, dark));
-        for (i, line) in tb.text.lines().enumerate() {
-            s.push_str(&format!(
-                "  <text x=\"{:.2}\" y=\"{:.2}\" font-family=\"Segoe UI, SF Pro Text, Arial, sans-serif\" font-size=\"{fs:.2}\" fill=\"{col}\"{}{}>{}</text>\n",
-                tb.x + 1.0,
-                tb.y + fs * (1.1 + i as f32 * 1.25),
-                if tb.bold { " font-weight=\"bold\"" } else { "" },
-                if tb.italic { " font-style=\"italic\"" } else { "" },
-                esc(line)
-            ));
-        }
+        draw_text_box(&mut s, tb, &css(ink(tb.color, dark)));
     }
     s.push_str("</svg>\n");
     s
+}
+
+#[cfg(test)]
+pub fn page_to_svg(page: &Page, include_background: bool) -> String {
+    draw_page(page, include_background, "")
 }
 
 #[cfg(test)]

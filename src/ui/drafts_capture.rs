@@ -27,13 +27,13 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    let text_id = egui::Id::new(TEXT_ID);
+    let text_id = egui::Id::unique(TEXT_ID);
     let mut text = ctx
         .data(|d| d.get_temp::<String>(text_id))
         .unwrap_or_default();
     let mut close = false;
 
-    egui::Area::new(egui::Id::new("notesys_drafts_capture_area"))
+    egui::Area::new(egui::Id::unique("notesys_drafts_capture_area"))
         .anchor(Align2::CENTER_TOP, Vec2::new(0.0, 92.0))
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -73,7 +73,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         .show(ui, |ui| {
                             ui.add(
                                 egui::TextEdit::multiline(&mut text)
-                                    .frame(false)
+                                    .frame(egui::Frame::NONE)
                                     .desired_rows(6)
                                     .desired_width(f32::INFINITY)
                                     .hint_text("Capture a thought, quote, task, or [[wikilink]]…"),

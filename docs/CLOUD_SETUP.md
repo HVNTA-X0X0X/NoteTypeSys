@@ -1,39 +1,57 @@
-# Setup checklist
+# Cloud sync
 
-NoteTypeSys ships no cloud keys: each service needs an app registration that only you can make.
+Sync is optional and goes straight from your computer to your own cloud. Choose it under **Settings › Cloud**. The cloud button at the top pauses it, and changes are sent when you go online again.
 
-## Google Drive
-1. console.cloud.google.com: create a project, enable the **Google Drive API**.
-2. OAuth consent screen: add yourself as a test user (scope `drive.file`).
-3. Credentials > Create credentials > OAuth client ID > **Desktop app**. Copy the client ID (and the
-   secret, which Google issues for desktop clients).
-4. NoteTypeSys > Settings > Cloud & Sync > Google Drive: paste them, then **Connect Google Drive**.
+## Which way is easiest
 
-## OneDrive
-1. entra.microsoft.com > App registrations > New registration, "Accounts in any organizational
-   directory and personal Microsoft accounts".
-2. Authentication > add a **Mobile and desktop** platform, redirect URI `http://localhost`; allow public client flows.
-3. API permissions > Microsoft Graph > delegated **Files.ReadWrite** and **offline_access**.
-4. Paste the Application (client) ID into NoteTypeSys, then **Connect OneDrive**.
+**The desktop app of your cloud.** If iCloud, Google Drive, OneDrive, Dropbox or Proton Drive is installed, NoteTypeSys saves notebooks into its folder and that app uploads them. No keys are needed. Start here.
 
-## iCloud (CloudKit JS)
-1. developer.apple.com (paid account) > Certificates, Identifiers & Profiles > Identifiers > iCloud Containers:
-   create `iCloud.com.<you>.notesys`.
-2. icloud.developer.apple.com/dashboard > the container:
-   * Schema > Record Types > new **NoteSysNote** with fields `name` (String), `size` (Int64),
-     `modified` (Timestamp), `data` (Asset);
-   * Indexes: **Queryable** on `recordName` (and `name`); Metadata index on `modified`;
-   * API Access > API Tokens > new token. Sign-in callback: **postMessage**; allowed origin
-     `http://127.0.0.1:17420` (the port shown in NoteTypeSys; the default can be changed in the config file);
-   * deploy the schema to Production when you move off the Development environment.
-3. NoteTypeSys > Settings > Cloud & Sync > iCloud (CloudKit): container, API token, environment; then
-   **Connect iCloud**. A browser tab opens, sign in with your Apple ID and leave the tab open.
+**WebDAV,** for Nextcloud and similar servers. Type the server's address, your name and an app password.
 
-## Where things are checked
-`docs/PHASE2E.md` for what each test proves; CloudKit's page script is tested against a fake CloudKit with
-Node, never against Apple's servers.
+**A direct sign-in** to Google Drive, OneDrive or iCloud. This version comes without registered keys, so you have to register your own as described below.
 
+## Encryption
 
-## Desktop apps (no sign-in inside NoteTypeSys)
+**Encrypt cloud copies** encrypts notebooks and their names on your computer before they are uploaded. You choose a password and get a recovery code.
 
-Dropbox, Proton Drive, Google Drive for desktop and OneDrive keep a normal folder in step with the cloud. NoteTypeSys writes each saved notebook into `<that folder>\NoteTypeSys` using the same merge engine as the other providers (conflicts become a "(Conflict Copy)" file), and the service's own app uploads it. Setup can install the apps with winget; see `src/cloud/services.rs` for the package ids and the places each app's folder is looked for (OneDrive: `%OneDrive%`, Dropbox: `info.json`, Google Drive: `~\My Drive` or `X:\My Drive`, Proton Drive: `~\Proton Drive`, iCloud: `~\iCloudDrive`). Not verified on a real Windows PC: the winget package ids for Proton Drive and the exact folder names Proton Drive and Google Drive use.
+> Without the password and the recovery code, the copies in the cloud cannot be read by anyone, including you.
+
+The service can still see how many files there are, how large they are and when they change.
+
+## When both computers changed a notebook
+
+NoteTypeSys merges what it can. Otherwise it keeps both, and one is called "(Conflict Copy)".
+
+## Your own keys
+
+Paste them under **Settings › Cloud › Own keys, folders & tags**. The websites of these companies change, so names may differ slightly.
+
+### Google Drive
+
+1. On console.cloud.google.com, make a project and enable the **Google Drive API**.
+2. On the OAuth consent screen, add yourself as a test user with the scope `drive.file`.
+3. Under Credentials, create an OAuth client ID of the type **Desktop app**.
+4. Paste the client ID and secret, then connect.
+
+### OneDrive
+
+1. On entra.microsoft.com, open App registrations and make a new one for any directory and personal Microsoft accounts.
+2. Under Authentication, add the platform **Mobile and desktop** with the redirect address `http://localhost`, and allow public client flows.
+3. Under API permissions, add the delegated Microsoft Graph permissions **Files.ReadWrite** and **offline_access**.
+4. Paste the application (client) ID, then connect.
+
+### iCloud
+
+This needs an Apple developer account. The folder of the iCloud app is much simpler.
+
+1. On developer.apple.com, make an iCloud container such as `iCloud.com.yourname.notesys`.
+2. On icloud.developer.apple.com, open the container and add the record type **NoteSysNote** with `name` (String), `size` (Int64), `modified` (Timestamp) and `data` (Asset).
+3. Make `recordName` and `name` queryable, and add a metadata index on `modified`.
+4. Make an API token with the sign-in callback **postMessage** and the allowed address that NoteTypeSys shows, normally `http://127.0.0.1:17420`.
+5. Paste the container and token, then connect. A browser tab opens. iCloud syncs while it stays open.
+
+Deploy the schema to Production before you switch the environment.
+
+## What has been tested
+
+Merging, encryption and the services' interfaces are tested against stand-ins. The real services were not used in tests, and neither were the folder names of every desktop app. Try it with an unimportant notebook first.

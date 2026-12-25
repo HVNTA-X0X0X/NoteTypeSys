@@ -3,21 +3,21 @@
 use super::*;
 
 /// Docked Zoom Window (Precision Writing Box) with 2.5x–4x magnification & Auto-Advance Zone!
-pub(super) fn show_zoom_window_panel(ctx: &egui::Context, app: &mut NoteSysApp) {
+pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     let tab_idx = app.active_tab;
     if tab_idx >= app.open_docs.len() {
         return;
     }
 
-    egui::TopBottomPanel::bottom("precision_zoom_window")
-        .exact_height(215.0)
+    egui::Panel::bottom("precision_zoom_window")
+        .exact_size(215.0)
         .frame(
             Frame::new()
                 .fill(card_fill())
                 .stroke(EguiStroke::new(1.5_f32, accent_color()))
                 .inner_margin(Margin::symmetric(12, 8)),
         )
-        .show(ctx, |ui| {
+        .show(ui, |ui| {
             let p_idx = app.zoom_window.page_index.min(
                 app.open_docs[tab_idx]
                     .notebook
@@ -292,8 +292,9 @@ pub(super) fn show_zoom_window_panel(ctx: &egui::Context, app: &mut NoteSysApp) 
                         match cap.samples.last().copied() {
                             None => cap.samples.push(raw),
                             Some(last) => {
-                                let d = ((x_mm - last.x).powi(2) + (y_mm - last.y).powi(2)).sqrt();
-                                if d > 0.05 {
+                                let dx = x_mm - last.x;
+                                let dy = y_mm - last.y;
+                                if dx * dx + dy * dy > 0.0025 {
                                     let s = stab;
                                     cap.samples.push(ema_smooth_point(&last, &raw, s));
                                 }
@@ -308,7 +309,7 @@ pub(super) fn show_zoom_window_panel(ctx: &egui::Context, app: &mut NoteSysApp) 
                 if reached_right {
                     app.zoom_window.show_auto_advance_zone = true;
                 }
-                ctx.request_repaint();
+                crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
 
                 if g.ended
                     && let Some(cap) = app.active_capture.take()

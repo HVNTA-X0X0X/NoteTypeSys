@@ -24,8 +24,6 @@ pub const EASE_IN_OUT: Curve = Curve(0.77, 0.0, 0.175, 1.0);
 pub const DRAWER: Curve = Curve(0.32, 0.72, 0.0, 1.0);
 /// Hover / colour changes.
 pub const EASE: Curve = Curve(0.25, 0.1, 0.25, 1.0);
-/// Springy ease that overshoots slightly past 1.0 then settles back cleanly.
-pub const OVERSHOOT: Curve = Curve(0.34, 1.56, 0.64, 1.0);
 
 impl Curve {
     /// Evaluate the curve: progress `t` (0..1) -> eased value (Horner FMA polynomial form).
@@ -80,25 +78,20 @@ impl Curve {
 /// Windows "Show animations in Windows" setting (Settings > Accessibility > Visual effects).
 /// True when the user has turned animations OFF, i.e. prefers reduced motion.
 pub fn os_prefers_reduced_motion() -> bool {
-    #[cfg(windows)]
-    {
-        use windows_sys::Win32::UI::WindowsAndMessaging::{
-            SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
-        };
-        let mut on: i32 = 1;
-        // SAFETY: SPI_GETCLIENTAREAANIMATION writes a BOOL through pvParam.
-        let ok = unsafe {
-            SystemParametersInfoW(
-                SPI_GETCLIENTAREAANIMATION,
-                0,
-                &mut on as *mut i32 as *mut _,
-                0,
-            )
-        };
-        ok != 0 && on == 0
-    }
-    #[cfg(not(windows))]
-    false
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+    let mut on: i32 = 1;
+    // SAFETY: SPI_GETCLIENTAREAANIMATION writes a BOOL through pvParam.
+    let ok = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            &mut on as *mut i32 as *mut _,
+            0,
+        )
+    };
+    ok != 0 && on == 0
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -106,47 +99,28 @@ pub fn os_prefers_reduced_motion() -> bool {
 // ---------------------------------------------------------------------------------------------
 
 pub fn set_reduced(ctx: &Context, on: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new("notesys_reduce_motion"), on));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("notesys_reduce_motion"), on));
 }
 
 pub fn reduced(ctx: &Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(Id::new("notesys_reduce_motion")))
+    ctx.data(|d| d.get_temp::<bool>(Id::unique("notesys_reduce_motion")))
         .unwrap_or(false)
 }
 
 /// True while the user is working by touch/pen: hover effects are gated off (phantom hovers) and
 /// hit targets grow to at least 40 px.
 pub fn set_touch(ctx: &Context, on: bool) {
-    ctx.data_mut(|d| d.insert_temp(Id::new("notesys_touch_mode"), on));
+    ctx.data_mut(|d| d.insert_temp(Id::unique("notesys_touch_mode"), on));
 }
 
 pub fn touch(ctx: &Context) -> bool {
-    ctx.data(|d| d.get_temp::<bool>(Id::new("notesys_touch_mode")))
+    ctx.data(|d| d.get_temp::<bool>(Id::unique("notesys_touch_mode")))
         .unwrap_or(false)
 }
 
 // ---------------------------------------------------------------------------------------------
 // Interruptible tween (a "CSS transition"): retargets from the value currently on screen.
 // ---------------------------------------------------------------------------------------------
-
-#[allow(dead_code)]
-#[derive(Clone, Copy)]
-struct Tween {
-    from: f32,
-    to: f32,
-    start: f64,
-    dur: f32,
-    curve: Curve,
-}
-
-#[allow(dead_code)]
-fn present(t: &Tween, now: f64) -> f32 {
-    if t.dur <= 0.0 {
-        return t.to;
-    }
-    let p = ((now - t.start) as f32 / t.dur).clamp(0.0, 1.0);
-    t.from + (t.to - t.from) * t.curve.at(p)
-}
 
 /// Animate `id` toward `target` over `dur` seconds. Calling again with a new target mid-flight
 /// restarts from the current on-screen value (no jump, no restart from zero).
@@ -158,7 +132,12 @@ pub fn tween(ctx: &Context, id: Id, target: f32, dur: f32, _curve: Curve) -> f32
     let dur = if reduced(ctx) { dur.min(0.12) } else { dur };
     // Gentle opacity cross-fade remains active under Reduced Motion; spatial moves use `tween_move`.
     let key = id.with("notesys_tween");
-    let mut m: Motion = ctx.data(|d| d.get_temp(key)).unwrap_or(Motion::at(target));
+    let pass = ctx.cumulative_pass_nr();
+    // Something that was off screen has nothing to finish: it comes back as it should be.
+    let mut m = ctx
+        .data(|d| d.get_temp::<(Motion, u64)>(key))
+        .filter(|(_, seen)| pass <= seen.saturating_add(2))
+        .map_or(Motion::at(target), |(m, _)| m);
     if !m.settled(target) {
         let dt = ctx.input(|i| i.stable_dt).clamp(0.001, 1.0 / 24.0);
         m.step(
@@ -178,7 +157,7 @@ pub fn tween(ctx: &Context, id: Id, target: f32, dur: f32, _curve: Curve) -> f32
         m.x = target;
         m.v = 0.0;
     }
-    ctx.data_mut(|d| d.insert_temp(key, m));
+    ctx.data_mut(|d| d.insert_temp(key, (m, pass)));
     m.x
 }
 
@@ -253,10 +232,9 @@ const QUICK: SpringSpec = SpringSpec::new(0.2, 0.15);
 const STANDARD: SpringSpec = SpringSpec::new(0.35, 0.1);
 #[cfg(test)]
 const NAVIGATION: SpringSpec = SpringSpec::new(0.45, 0.12);
-pub const PLAYFUL: SpringSpec = SpringSpec::new(0.5, 0.35); // celebration: the save check, a burst
+// celebration: the save check, a burst
 pub const SPRING_SNAPPY: SpringSpec = SpringSpec::new(0.22, 0.16);
 pub const SPRING_PRESS: SpringSpec = SpringSpec::new(0.15, 0.18);
-pub const SPRING_OVERSHOOT: SpringSpec = SpringSpec::new(0.28, 0.22);
 
 /// Position and velocity of a spring-driven value.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -513,6 +491,9 @@ pub fn pressure_pulse(ctx: &Context, id: Id, pressure: f32) -> f32 {
 /// Apple-style entrance for a layer that was just shown: scale it up from `from` (0.9..1.0) around
 /// `anchor` with a subtle contextual vertical lift (`+8px -> 0px`) on a spring. Visual only, input is untouched.
 pub fn pop_layer(ctx: &Context, layer: egui::LayerId, key: Id, anchor: egui::Pos2, from: f32) {
+    let own = own_motion_id(layer);
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(own, pass));
     let p = enter_progress(ctx, key);
     if (p - 1.0).abs() < 1e-3 {
         return;
@@ -521,6 +502,90 @@ pub fn pop_layer(ctx: &Context, layer: egui::LayerId, key: Id, anchor: egui::Pos
     let lift_y = (1.0 - p) * 8.0;
     let trans = anchor.to_vec2() * (1.0 - s) + egui::Vec2::new(0.0, lift_y);
     ctx.transform_layer_shapes(layer, egui::emath::TSTransform::new(trans, s));
+}
+
+/// True when the pointer pressed somewhere outside an open menu. The press that opened it does not
+/// count, even when a quick tap presses and releases within a single frame.
+pub fn pressed_outside(ctx: &Context, menu: &egui::Response) -> bool {
+    let known = ctx.memory(|m| m.areas().visible_last_frame(&menu.layer_id));
+    known
+        && ctx.input(|i| {
+            let at = i.pointer.interact_pos();
+            i.pointer.any_pressed() && at.is_some_and(|p| !menu.rect.contains(p))
+        })
+}
+
+fn own_motion_id(layer: egui::LayerId) -> Id {
+    layer.id.with("own_motion")
+}
+
+/// What was on the screen a frame ago, and where the pointer last pressed.
+#[derive(Clone, Default)]
+struct Menus {
+    open: Vec<(egui::LayerId, Option<egui::Pos2>)>,
+    pressed: Option<(egui::Pos2, f64)>,
+}
+
+/// Lets every menu grow out of the button that opened it, and every submenu out of its row. Call
+/// once at the end of a frame. Surfaces that move by themselves ([`pop_layer`]) are left alone.
+pub fn grow_menus(ctx: &Context) {
+    /// A menu further away than this was not opened by the last press.
+    const REACH: f32 = 56.0;
+    let id = Id::unique("grow_menus");
+    let mut menus: Menus = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+    let (now, press, pointer) = ctx.input(|i| {
+        let pressed = i.pointer.any_pressed() || i.pointer.any_released();
+        (
+            i.time,
+            pressed.then(|| i.pointer.interact_pos()).flatten(),
+            i.pointer.hover_pos(),
+        )
+    });
+    if let Some(at) = press {
+        menus.pressed = Some((at, now));
+    }
+    let shown: Vec<egui::LayerId> = ctx.memory(|m| {
+        m.areas()
+            .visible_layer_ids()
+            .into_iter()
+            .filter(|l| l.order == egui::Order::Foreground)
+            .collect()
+    });
+    let pass = ctx.cumulative_pass_nr();
+    let submenu = menus.open.iter().any(|m| m.1.is_some());
+    let mut open = Vec::with_capacity(shown.len());
+    for layer in shown {
+        let known = menus.open.iter().find(|m| m.0 == layer).map(|m| m.1);
+        let own = ctx.data(|d| d.get_temp::<u64>(own_motion_id(layer)));
+        let moves_itself = own.is_some_and(|p| p + 2 >= pass);
+        let origin = known.unwrap_or_else(|| {
+            let area = ctx.memory(|m| m.area_rect(layer.id))?;
+            let near = |p: &egui::Pos2| area.expand(REACH).contains(*p);
+            let recent = menus.pressed.filter(|p| now - p.1 < 0.4).map(|p| p.0);
+            if let Some(p) = recent.filter(near) {
+                return Some(area.expand(8.0).clamp(p));
+            }
+            let p = pointer.filter(|_| submenu).filter(near)?;
+            let side = if p.x < area.center().x {
+                area.left()
+            } else {
+                area.right()
+            };
+            Some(egui::pos2(side, p.y.clamp(area.top(), area.bottom())))
+        });
+        let origin = origin.filter(|_| !moves_itself);
+        if let Some(at) = origin {
+            let t = enter_progress(ctx, layer.id.with("grow"));
+            if (t - 1.0).abs() > 1e-3 {
+                let s = 0.82 + 0.18 * t;
+                let shift = at.to_vec2() * (1.0 - s);
+                ctx.transform_layer_shapes(layer, egui::emath::TSTransform::new(shift, s));
+            }
+        }
+        open.push((layer, origin));
+    }
+    menus.open = open;
+    ctx.data_mut(|d| d.insert_temp(id, menus));
 }
 
 /// Horizontal damped error-shake offset in points. Increment `trigger` on each validation failure
@@ -550,43 +615,43 @@ pub fn shake_offset(ctx: &Context, id: Id, trigger: u64) -> f32 {
 
 /// Side panel that slides open / closed with a critically damped spring (response 0.36 s), content
 /// anchored so it travels with the panel edge and fades with it; enter and exit share one path.
+/// Native `egui 0.38.1` collapsible & drag-to-open side panel (`show_collapsible` + `drag_to_open`).
+/// Users can drag the resize edge past `min_size` to collapse, double-click the edge to toggle,
+/// or drag inward from the collapsed screen edge to reopen smoothly.
 pub fn animated_side_panel(
-    ctx: &Context,
+    ui: &mut egui::Ui,
     id: &'static str,
-    panel_cfg: (bool, f32, bool),
+    left: bool,
+    default_w: f32,
+    open: &mut bool,
     fill: egui::Color32,
     margin: egui::Margin,
     add: impl FnOnce(&mut egui::Ui),
 ) {
-    let (left, full_w, open) = panel_cfg;
-    let t = spring_to(ctx, Id::new(id).with("slide"), open as u8 as f32, 0.36, 1.0);
-    if t < 0.004 && !open {
-        return;
-    }
-    let w = (full_w * t.clamp(0.0, 1.0)).max(1.0);
     let panel = if left {
-        egui::SidePanel::left(id)
+        egui::Panel::left(id)
     } else {
-        egui::SidePanel::right(id)
+        egui::Panel::right(id)
     };
+    let min_w = (default_w * 0.65).clamp(150.0, default_w);
+    let max_w = (default_w * 1.65).max(default_w + 80.0);
     panel
-        .exact_width(w)
-        .resizable(false)
-        .frame(egui::Frame::new().fill(fill))
-        .show(ctx, |ui| {
-            let r = ui.max_rect();
-            let x = if left { r.right() - full_w } else { r.left() };
-            let content =
-                egui::Rect::from_min_size(egui::pos2(x, r.top()), egui::vec2(full_w, r.height()));
-            let clip = ui.clip_rect().intersect(r);
-            ui.scope_builder(egui::UiBuilder::new().max_rect(content), |ui| {
-                ui.set_clip_rect(clip);
-                ui.set_opacity(t.clamp(0.0, 1.0).powf(0.6));
-                egui::Frame::new().inner_margin(margin).show(ui, |ui| {
-                    ui.set_width(full_w - (margin.left + margin.right) as f32);
-                    add(ui);
-                });
-            });
+        .default_size(default_w)
+        .min_size(min_w)
+        .max_size(max_w)
+        .resizable(true)
+        .drag_to_open(true)
+        .frame(if super::floating::on() {
+            egui::Frame::NONE
+        } else {
+            egui::Frame::new().fill(fill).inner_margin(margin)
+        })
+        .show_collapsible(ui, open, |ui| {
+            if super::floating::on() {
+                super::floating::sidebar(ui, id, (ui.max_rect(), left), fill, margin, |ui| add(ui));
+            } else {
+                add(ui);
+            }
         });
 }
 
@@ -610,34 +675,10 @@ impl Feel {
     }
 }
 
-/// Critically-damped fast slide (DockSide `FEEL_SLIDE`).
-#[allow(dead_code)]
-pub const FEEL_SLIDE: Feel = Feel {
-    stiffness: 320.0,
-    damping: 2.0 * 17.888_544,
-};
-/// Soft ambient reveal (DockSide `FEEL_SMOOTH`).
-#[allow(dead_code)]
-pub const FEEL_SMOOTH: Feel = Feel {
-    stiffness: 200.0,
-    damping: 28.284_271,
-};
-/// Brisk snap-back after drag release (DockSide `FEEL_LET_GO`).
-#[allow(dead_code)]
-pub const FEEL_LET_GO: Feel = Feel {
-    stiffness: 620.0,
-    damping: 42.0,
-};
 /// Pill selection / indicator glide between items (DockSide `FEEL_GLIDE`).
 pub const FEEL_GLIDE: Feel = Feel {
     stiffness: 460.0,
     damping: 37.5,
-};
-/// Active tab / tool chip pop (DockSide `FEEL_SELECTION`).
-#[allow(dead_code)]
-pub const FEEL_SELECTION: Feel = Feel {
-    stiffness: 520.0,
-    damping: 36.0,
 };
 
 /// Apple-style rapid hover attack / slower exponential release (`DockSide::hover_fade`).
@@ -662,125 +703,6 @@ pub fn hover_fade(ctx: &Context, id: Id, hovered: bool) -> f32 {
     }
     ctx.data_mut(|d| d.insert_temp(key, cur));
     cur
-}
-
-/// Persistent gliding highlight rect (`DockSide::GlideState`) so pill indicators slide seamlessly.
-#[derive(Debug, Clone, Copy)]
-pub struct GlideState {
-    pub x: Spring,
-    pub y: Spring,
-    pub w: Spring,
-    pub h: Spring,
-    pub opacity: f32,
-}
-
-/// Smoothly step a floating indicator rectangle toward `target` using `FEEL_GLIDE` at 240 Hz substeps.
-pub fn glide_highlight(
-    ctx: &Context,
-    id: Id,
-    target: Option<egui::Rect>,
-) -> Option<(egui::Rect, f32)> {
-    let key = id.with("dockside_glide");
-    let dt = ctx.input(|i| i.unstable_dt).clamp(0.0, 0.05);
-    let mut st: Option<GlideState> = ctx.data(|d| d.get_temp(key));
-    match (target, st.as_mut()) {
-        (Some(tr), Some(g)) => {
-            if reduced(ctx)
-                || crate::appearance::motion_level() == crate::appearance::MotionLevel::Off
-            {
-                *g = GlideState {
-                    x: Spring::new(tr.min.x),
-                    y: Spring::new(tr.min.y),
-                    w: Spring::new(tr.width()),
-                    h: Spring::new(tr.height()),
-                    opacity: 1.0,
-                };
-            } else {
-                let (resp, rat) = (FEEL_GLIDE.response(), FEEL_GLIDE.ratio());
-                g.x.step(tr.min.x, resp, rat, dt);
-                g.y.step(tr.min.y, resp, rat, dt);
-                g.w.step(tr.width(), resp, rat, dt);
-                g.h.step(tr.height(), resp, rat, dt);
-                g.opacity = (g.opacity + dt * 14.0).min(1.0);
-                if !g.x.settled(tr.min.x, 0.25)
-                    || !g.y.settled(tr.min.y, 0.25)
-                    || !g.w.settled(tr.width(), 0.25)
-                    || !g.h.settled(tr.height(), 0.25)
-                    || g.opacity < 0.99
-                {
-                    ctx.request_repaint();
-                }
-            }
-        }
-        (Some(tr), None) => {
-            st = Some(GlideState {
-                x: Spring::new(tr.min.x),
-                y: Spring::new(tr.min.y),
-                w: Spring::new(tr.width()),
-                h: Spring::new(tr.height()),
-                opacity: if reduced(ctx) { 1.0 } else { 0.0 },
-            });
-            if !reduced(ctx) {
-                ctx.request_repaint();
-            }
-        }
-        (None, Some(g)) => {
-            if reduced(ctx) {
-                st = None;
-            } else {
-                g.opacity = (g.opacity - dt * 10.0).max(0.0);
-                if g.opacity > 0.005 {
-                    ctx.request_repaint();
-                } else {
-                    st = None;
-                }
-            }
-        }
-        (None, None) => {}
-    }
-    if let Some(g) = st {
-        ctx.data_mut(|d| d.insert_temp(key, g));
-        let r = egui::Rect::from_min_size(
-            egui::pos2(g.x.value, g.y.value),
-            egui::vec2(g.w.value.max(1.0), g.h.value.max(1.0)),
-        );
-        Some((r, g.opacity))
-    } else {
-        ctx.data_mut(|d| d.remove::<GlideState>(key));
-        None
-    }
-}
-
-/// Critically damped smooth scroll / zoom accumulator (`DockSide::SmoothScroll`).
-#[allow(dead_code)]
-#[derive(Debug, Clone, Copy, Default)]
-pub struct SmoothScroll {
-    pub value: f32,
-    pub target: f32,
-    pub velocity: f32,
-}
-
-#[allow(dead_code)]
-impl SmoothScroll {
-    pub fn impulse(&mut self, delta: f32) {
-        self.target += delta;
-    }
-
-    pub fn step(&mut self, dt: f32) -> f32 {
-        let mut sp = Spring {
-            value: self.value,
-            velocity: self.velocity,
-        };
-        sp.step(self.target, FEEL_SLIDE.response(), 1.0, dt);
-        let applied = sp.value - self.value;
-        self.value = sp.value;
-        self.velocity = sp.velocity;
-        applied
-    }
-
-    pub fn settled(&self) -> bool {
-        (self.value - self.target).abs() < 0.05 && self.velocity.abs() < 0.5
-    }
 }
 
 /// Apple-inspired tactile press detent & hover lift spring (0.97 on press, 1.015 on hover, 1.0 at rest).
@@ -810,9 +732,7 @@ pub fn tactile_scale(ctx: &Context, id: Id, hovered: bool, pressed: bool) -> f32
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        BOUNCY, INTERACTIVE, Motion, NAVIGATION, PLAYFUL, QUICK, SMOOTH, STANDARD, SpringSpec,
-    };
+    use super::{BOUNCY, INTERACTIVE, Motion, NAVIGATION, QUICK, SMOOTH, STANDARD, SpringSpec};
 
     fn run(spec: SpringSpec, target: f32, secs: f32, fps: f32) -> (Motion, f32) {
         let mut m = Motion::at(0.0);
@@ -837,16 +757,15 @@ mod tests {
     #[test]
     fn bounce_overshoots_in_proportion_and_still_settles() {
         let (_, small) = run(QUICK, 1.0, 1.0, 120.0);
-        let (_, big) = run(PLAYFUL, 1.0, 1.0, 120.0);
-        let (settled, _) = run(BOUNCY, 1.0, 2.0, 120.0);
+        let (settled, big) = run(BOUNCY, 1.0, 2.0, 120.0);
         assert!(small > 1.0 && big > small, "{small} {big}");
-        assert!(big < 1.4, "a playful spring stays tasteful: {big}");
+        assert!(big < 1.4, "a bouncy spring stays tasteful: {big}");
         assert!((settled.x - 1.0).abs() < 1e-3 && settled.v.abs() < 1e-2);
     }
 
     #[test]
     fn the_motion_is_the_same_at_any_frame_rate() {
-        for spec in [STANDARD, NAVIGATION, PLAYFUL] {
+        for spec in [STANDARD, NAVIGATION, BOUNCY] {
             let a = run(spec, 1.0, 0.3, 30.0).0.x;
             let b = run(spec, 1.0, 0.3, 240.0).0.x;
             assert!((a - b).abs() < 1e-3, "{spec:?}: {a} vs {b}");
@@ -887,17 +806,6 @@ mod tests {
                 "{spec:?}: {m:?}"
             );
         }
-    }
-
-    #[test]
-    fn the_preset_vocabulary_is_small_and_ordered_by_purpose() {
-        let [q, st, nav, pl] = std::hint::black_box([QUICK, STANDARD, NAVIGATION, PLAYFUL]);
-        assert!(
-            q.duration < st.duration && st.duration < nav.duration && nav.duration <= pl.duration
-        );
-        assert!(q.duration <= 0.25, "micro-interactions are brief");
-        assert!(nav.duration <= 0.5);
-        assert!(pl.bounce > q.bounce);
     }
 
     use super::*;
@@ -995,131 +903,37 @@ mod tests {
     #[test]
     fn error_shake_decays_cleanly() {
         let ctx = egui::Context::default();
-        assert_eq!(shake_offset(&ctx, Id::new("s"), 0), 0.0);
-        let _ = ctx.run(
+        assert_eq!(shake_offset(&ctx, Id::unique("s"), 0), 0.0);
+        ctx.run_pass(
             egui::RawInput {
                 time: Some(1.0),
                 ..Default::default()
             },
             |ctx| {
-                let off = shake_offset(ctx, Id::new("s"), 1);
+                let off = shake_offset(ctx, Id::unique("s"), 1);
                 assert!(off.abs() <= 8.0);
             },
-        );
-        let _ = ctx.run(
+        )
+        .textures_delta
+        .clear();
+        ctx.run_pass(
             egui::RawInput {
                 time: Some(1.5),
                 ..Default::default()
             },
             |ctx| {
-                assert_eq!(shake_offset(ctx, Id::new("s"), 1), 0.0);
+                assert_eq!(shake_offset(ctx, Id::unique("s"), 1), 0.0);
             },
-        );
-    }
-
-    #[test]
-    fn dockside_glide_and_smooth_scroll_settle_cleanly() {
-        let mut sc = SmoothScroll::default();
-        sc.impulse(120.0);
-        for _ in 0..180 {
-            sc.step(1.0 / 120.0);
-        }
-        assert!(
-            sc.settled() && (sc.value - 120.0).abs() < 0.2,
-            "smooth scroll: {:?}",
-            sc
-        );
-        const {
-            assert!(
-                FEEL_LET_GO.stiffness > FEEL_GLIDE.stiffness
-                    && FEEL_GLIDE.stiffness > FEEL_SMOOTH.stiffness
-            );
-        }
-    }
-}
-
-/// Scroll-linked motion telemetry for collapsing headers, parallax backgrounds, and sticky indicators.
-#[derive(Debug, Clone, Copy, Default)]
-pub struct ScrollLinkMetrics {
-    pub progress: f32,
-    pub collapse_t: f32,
-    pub parallax_px: f32,
-}
-
-impl ScrollLinkMetrics {
-    pub fn from_offset(scroll_y: f32, collapse_distance: f32) -> Self {
-        let progress = (scroll_y / collapse_distance.max(1.0)).clamp(0.0, 1.0);
-        let collapse_t = EASE_OUT.at(progress);
-        Self {
-            progress,
-            collapse_t,
-            parallax_px: scroll_y.clamp(0.0, collapse_distance) * 0.18,
-        }
-    }
-}
-
-/// Exits should finish 20% faster than their corresponding entrance (clamped to 100..=500 ms).
-pub fn exit_duration(enter_dur_s: f32) -> f32 {
-    notesys_design_system::motion::exit_duration(enter_dur_s)
-}
-
-/// 30 ms per-row stagger delay for list entrances, capped at 12 rows (360 ms) so long lists stay crisp.
-pub fn stagger_delay(index: usize) -> f32 {
-    notesys_design_system::motion::stagger_delay(index)
-}
-
-/// Staggered entrance progress (0..=1) for list row `index` using `EASE_OUT`.
-pub fn stagger_progress(ctx: &Context, id: Id, index: usize) -> f32 {
-    if reduced(ctx) || theme_switching(ctx) {
-        return 1.0;
-    }
-    let key = id.with(("stagger_start", index));
-    let now = ctx.input(|i| i.time);
-    let pass_nr = ctx.cumulative_pass_nr();
-    let (start_t, seen_pass): (f64, u64) = ctx.data(|d| d.get_temp(key)).unwrap_or((now, 0));
-    let start_t = if pass_nr > seen_pass.saturating_add(2) {
-        now
-    } else {
-        start_t
-    };
-    ctx.data_mut(|d| d.insert_temp(key, (start_t, pass_nr)));
-    let elapsed = (now - start_t) as f32 - stagger_delay(index);
-    if elapsed <= 0.0 {
-        ctx.request_repaint();
-        return 0.0;
-    }
-    let dur = 0.22;
-    if elapsed >= dur {
-        1.0
-    } else {
-        ctx.request_repaint();
-        EASE_OUT.at((elapsed / dur).clamp(0.0, 1.0))
+        )
+        .textures_delta
+        .clear();
     }
 }
 
 /// Suppress UI transitions for 2 passes during a light/dark or accent theme switch.
 pub fn begin_theme_switch(ctx: &Context) {
     let until_pass = ctx.cumulative_pass_nr().saturating_add(2);
-    ctx.data_mut(|d| d.insert_temp(Id::new("notesys_theme_switch_until"), until_pass));
-}
-
-/// Returns `true` while a theme switch is active so callers can snap colors/layouts without flashing.
-pub fn theme_switching(ctx: &Context) -> bool {
-    let pass = ctx.cumulative_pass_nr();
-    ctx.data(|d| d.get_temp::<u64>(Id::new("notesys_theme_switch_until")))
-        .is_some_and(|until| pass <= until)
-}
-
-/// Adaptive tooltip delay: wait 450 ms before opening the first tooltip in a hover sequence,
-/// then open subsequent tooltips immediately (0 ms) while warm within 350 ms of the last hover.
-pub fn tooltip_delay_s(ctx: &Context, hovered: bool) -> f32 {
-    let key = Id::new("notesys_tooltip_warm_until");
-    let now = ctx.input(|i| i.time);
-    let warm_until = ctx.data(|d| d.get_temp::<f64>(key)).unwrap_or(-10.0);
-    if hovered {
-        ctx.data_mut(|d| d.insert_temp(key, now + 0.35));
-    }
-    if now <= warm_until { 0.0 } else { 0.45 }
+    ctx.data_mut(|d| d.insert_temp(Id::unique("notesys_theme_switch_until"), until_pass));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1183,42 +997,6 @@ pub fn typewriter_str(text: &str, progress: f32) -> &str {
         Some((byte_idx, _)) => &text[..byte_idx],
         None => text,
     }
-}
-
-/// Streaming token progress (`0.0..=total_units`), smoothly catching up as new units arrive.
-pub fn streaming_progress(ctx: &Context, id: Id, total_units: usize) -> f32 {
-    let target = total_units as f32;
-    if reduced(ctx) {
-        return target;
-    }
-    let cur = spring_spec_to(
-        ctx,
-        id.with("streaming_prog"),
-        target,
-        SpringSpec::new(0.18, 0.0),
-    );
-    cur.clamp(0.0, target)
-}
-
-/// Per-character kinetic typography motion (`(char, y_offset_px, flip_scale_x, alpha)`) for titles/codes.
-pub fn kinetic_char_offsets(text: &str, progress: f32) -> Vec<(char, f32, f32, f32)> {
-    let chars: Vec<char> = text.chars().collect();
-    let n = chars.len().max(1);
-    let p = progress.clamp(0.0, 1.0);
-    let mut out = Vec::with_capacity(chars.len());
-    for (idx, ch) in chars.into_iter().enumerate() {
-        let start = (idx as f32 / n as f32) * 0.45;
-        let local = ((p - start) / 0.55).clamp(0.0, 1.0);
-        let eased = OVERSHOOT.at(local);
-        let dy = (1.0 - eased) * 10.0;
-        let flip_cos = (std::f32::consts::FRAC_PI_2 * (1.0 - local))
-            .cos()
-            .abs()
-            .max(0.2);
-        let alpha = EASE_OUT.at(local).clamp(0.0, 1.0);
-        out.push((ch, dy, flip_cos, alpha));
-    }
-    out
 }
 
 /// Split-flap departure board transition: flips intermediate glyphs cleanly into `target` over `0.0..=1.0`.
@@ -1363,24 +1141,6 @@ pub fn light_sweep_band(
     clipped.add(egui::Shape::convex_polygon(quad, color, egui::Stroke::NONE));
 }
 
-/// Skeleton shimmer card/placeholder (`reduced` draws flat solid placeholder with zero repaints).
-pub fn paint_skeleton_shimmer(
-    ctx: &Context,
-    painter: &egui::Painter,
-    rect: egui::Rect,
-    corner_r: u8,
-    base: egui::Color32,
-    highlight: egui::Color32,
-) {
-    painter.rect_filled(rect, egui::CornerRadius::same(corner_r), base);
-    if reduced(ctx) || crate::perf::is_low_power() {
-        return;
-    }
-    let t = (ctx.input(|i| i.time) as f32 * 0.72).fract();
-    ctx.request_repaint();
-    light_sweep_band(painter, rect, corner_r as f32, t, highlight);
-}
-
 /// Progressive line-draw stroke along a polyline (`progress` in `0.0..=1.0`).
 pub fn paint_line_draw(
     painter: &egui::Painter,
@@ -1441,36 +1201,6 @@ pub fn paint_drawn_checkmark(
     );
 }
 
-/// Three-dot wave typing / live-activity indicator (freezes evenly when `!active` or reduced motion).
-pub fn paint_typing_dots(
-    ctx: &Context,
-    painter: &egui::Painter,
-    center: egui::Pos2,
-    radius: f32,
-    color: egui::Color32,
-    active: bool,
-) {
-    let r = radius.clamp(1.5, 5.0);
-    let gap = r * 2.9;
-    let t = if active && !reduced(ctx) {
-        ctx.request_repaint();
-        ctx.input(|i| i.time) as f32 * 5.2
-    } else {
-        0.0
-    };
-    for idx in 0..3 {
-        let wave = if active && !reduced(ctx) {
-            ((t - (idx as f32) * 0.85).sin()).max(0.0)
-        } else {
-            0.0
-        };
-        let dy = -wave * (r * 1.15);
-        let alpha = 0.45 + 0.55 * wave;
-        let x = center.x + ((idx as f32) - 1.0) * gap;
-        painter.circle_filled(egui::pos2(x, center.y + dy), r, color.gamma_multiply(alpha));
-    }
-}
-
 /// Radial celebratory burst of particles & rays emitting from `origin` on `trigger`.
 pub fn paint_particle_burst(
     ctx: &Context,
@@ -1483,7 +1213,7 @@ pub fn paint_particle_burst(
     if trigger == 0 || count == 0 || reduced(ctx) {
         return;
     }
-    let key = Id::new(("particle_burst", trigger));
+    let key = Id::unique(("particle_burst", trigger));
     let now = ctx.input(|i| i.time);
     let stored: Option<(u64, f64)> = ctx.data(|d| d.get_temp(key));
     let t0 = match stored {
@@ -1558,32 +1288,6 @@ pub fn paint_scroll_progress(
     painter.rect_filled(fill_rect, 0.0_f32, color);
 }
 
-/// Magnetic scroll-snap spring detent pulling `raw_val` toward nearest snap point once drag ends.
-pub fn scroll_snap_value(
-    ctx: &Context,
-    id: Id,
-    raw_val: f32,
-    snap_points: &[f32],
-    dragging: bool,
-) -> f32 {
-    if snap_points.is_empty() {
-        return raw_val;
-    }
-    let target = if dragging {
-        raw_val
-    } else {
-        snap_points
-            .iter()
-            .copied()
-            .min_by(|a, b| (a - raw_val).abs().total_cmp(&(b - raw_val).abs()))
-            .unwrap_or(raw_val)
-    };
-    if dragging || reduced(ctx) {
-        return target;
-    }
-    spring_spec_to(ctx, id.with("scroll_snap"), target, SPRING_SNAPPY)
-}
-
 /// Directional horizontal slide `(x_offset_px, alpha)` triggered whenever `page_key` changes.
 pub fn directional_slide_offset(
     ctx: &Context,
@@ -1626,27 +1330,6 @@ pub fn zoom_through_transform(progress: f32) -> (f32, f32) {
     (scale, alpha)
 }
 
-/// Expanding circular mask transition over `rect` around `origin` (`progress` `0.0..=1.0`).
-pub fn mask_reveal_paint(
-    painter: &egui::Painter,
-    rect: egui::Rect,
-    origin: egui::Pos2,
-    progress: f32,
-    fill: egui::Color32,
-) {
-    let p = EASE_OUT.at(progress.clamp(0.0, 1.0));
-    if p <= 0.005 || fill.a() == 0 {
-        return;
-    }
-    let max_r = rect
-        .min
-        .distance(rect.max)
-        .max(rect.width())
-        .max(rect.height());
-    let clipped = painter.with_clip_rect(rect);
-    clipped.circle_filled(origin, max_r * p, fill);
-}
-
 /// Sweeping wedge/band shape transition across `rect` (`progress` `0.0..=1.0`).
 pub fn shape_transition_paint(
     painter: &egui::Painter,
@@ -1670,133 +1353,11 @@ pub fn shape_transition_paint(
     clipped.add(egui::Shape::convex_polygon(poly, fill, egui::Stroke::NONE));
 }
 
-/// Liquid squash-and-stretch interpolation between `from` and `to` at `t` in `0.0..=1.0`.
-pub fn liquid_blob_rect(from: egui::Rect, to: egui::Rect, t: f32) -> egui::Rect {
-    let p = t.clamp(0.0, 1.0);
-    let lead = EASE_OUT.at(p);
-    let trail = EASE.at((p * p).clamp(0.0, 1.0));
-    let moving_right = to.center().x >= from.center().x;
-    let (l_t, r_t) = if moving_right {
-        (trail, lead)
-    } else {
-        (lead, trail)
-    };
-    let left = from.left() + (to.left() - from.left()) * l_t;
-    let right = from.right() + (to.right() - from.right()) * r_t;
-    let top = from.top() + (to.top() - from.top()) * lead;
-    let bottom = from.bottom() + (to.bottom() - from.bottom()) * lead;
-    let mid_squash = (p * std::f32::consts::PI).sin() * ((from.height() * 0.10).min(2.5));
-    egui::Rect::from_min_max(
-        egui::pos2(left, top + mid_squash),
-        egui::pos2(
-            right.max(left + 2.0),
-            (bottom - mid_squash).max(top + mid_squash + 2.0),
-        ),
-    )
-}
-
 /// 3D card flip horizontal scale factor `(scale_x, show_back_face)` across `progress` `0.0..=1.0`.
 pub fn card_flip_scale_x(progress: f32) -> (f32, bool) {
     let p = progress.clamp(0.0, 1.0);
     let angle = p * std::f32::consts::PI;
     (angle.cos().abs().max(0.04), p >= 0.5)
-}
-
-/// Supported two-state geometric morphing icons.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MorphIconKind {
-    PlusToCheck,
-    MenuToClose,
-    SunToMoon,
-}
-
-/// Morph smoothly between two clean vector icons at `progress` (`0.0` start -> `1.0` end).
-pub fn paint_morph_icon(
-    painter: &egui::Painter,
-    center: egui::Pos2,
-    size: f32,
-    progress: f32,
-    kind: MorphIconKind,
-    color: egui::Color32,
-) {
-    let p = EASE_OUT.at(progress.clamp(0.0, 1.0));
-    let stroke = egui::Stroke::new((size * 0.13).clamp(1.3, 2.2), color);
-    let r = size * 0.36;
-    let lerp_pos = |a: egui::Pos2, b: egui::Pos2, t: f32| -> egui::Pos2 {
-        egui::pos2(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
-    };
-    match kind {
-        MorphIconKind::PlusToCheck => {
-            let a0 = egui::pos2(center.x - r, center.y);
-            let a1 = egui::pos2(center.x + r, center.y);
-            let b0 = egui::pos2(center.x, center.y - r);
-            let b1 = egui::pos2(center.x, center.y + r);
-            let mid = egui::pos2(center.x - r * 0.18, center.y + r * 0.68);
-            let c0 = egui::pos2(center.x - r * 0.86, center.y + r * 0.04);
-            let c2 = egui::pos2(center.x + r * 0.90, center.y - r * 0.62);
-            painter.line_segment([lerp_pos(a0, c0, p), lerp_pos(a1, mid, p)], stroke);
-            painter.line_segment([lerp_pos(b0, mid, p), lerp_pos(b1, c2, p)], stroke);
-        }
-        MorphIconKind::MenuToClose => {
-            let dy = r * 0.65;
-            let top_l = lerp_pos(
-                egui::pos2(center.x - r, center.y - dy),
-                egui::pos2(center.x - r * 0.78, center.y - r * 0.78),
-                p,
-            );
-            let top_r = lerp_pos(
-                egui::pos2(center.x + r, center.y - dy),
-                egui::pos2(center.x + r * 0.78, center.y + r * 0.78),
-                p,
-            );
-            let bot_l = lerp_pos(
-                egui::pos2(center.x - r, center.y + dy),
-                egui::pos2(center.x - r * 0.78, center.y + r * 0.78),
-                p,
-            );
-            let bot_r = lerp_pos(
-                egui::pos2(center.x + r, center.y + dy),
-                egui::pos2(center.x + r * 0.78, center.y - r * 0.78),
-                p,
-            );
-            painter.line_segment([top_l, top_r], stroke);
-            painter.line_segment([bot_l, bot_r], stroke);
-            let mid_alpha = (1.0 - p * 1.4).clamp(0.0, 1.0);
-            if mid_alpha > 0.02 {
-                painter.line_segment(
-                    [
-                        egui::pos2(center.x - r, center.y),
-                        egui::pos2(center.x + r, center.y),
-                    ],
-                    egui::Stroke::new(stroke.width, color.gamma_multiply(mid_alpha)),
-                );
-            }
-        }
-        MorphIconKind::SunToMoon => {
-            let core_r = r * (0.48 + 0.34 * p);
-            painter.circle_stroke(center, core_r, stroke);
-            let ray_alpha = (1.0 - p * 1.6).clamp(0.0, 1.0);
-            if ray_alpha > 0.02 {
-                for i in 0..8 {
-                    let ang = (i as f32) * std::f32::consts::FRAC_PI_4;
-                    let dir = egui::vec2(ang.cos(), ang.sin());
-                    painter.line_segment(
-                        [center + dir * (r * 0.72), center + dir * (r * 1.02)],
-                        egui::Stroke::new(stroke.width * 0.85, color.gamma_multiply(ray_alpha)),
-                    );
-                }
-            }
-            if p > 0.15 {
-                let crescent = (p - 0.15) / 0.85;
-                let cut_offset = egui::vec2(core_r * (1.2 - 0.52 * crescent), -core_r * 0.32);
-                painter.circle_filled(
-                    center + cut_offset,
-                    core_r * 0.72 * crescent,
-                    color.gamma_multiply(0.28 * crescent),
-                );
-            }
-        }
-    }
 }
 
 #[cfg(test)]
@@ -1805,24 +1366,8 @@ mod polish_motion_tests {
 
     #[test]
     fn exit_stagger_and_theme_suppression_rules_hold() {
-        assert!((exit_duration(0.25) - 0.20).abs() < 1e-5);
-        assert!((stagger_delay(0) - 0.0).abs() < 1e-5);
-        assert!((stagger_delay(3) - 0.09).abs() < 1e-5);
-        assert!((stagger_delay(50) - 0.36).abs() < 1e-5);
-
         let ctx = egui::Context::default();
-        assert!(!theme_switching(&ctx));
         begin_theme_switch(&ctx);
-        assert!(theme_switching(&ctx));
-
-        // Overshoot curve peaks > 1.0 and settles cleanly to 1.0.
-        let peak = (0..=20)
-            .map(|i| OVERSHOOT.at(i as f32 / 20.0))
-            .fold(0.0_f32, f32::max);
-        assert!(
-            peak > 1.02 && (OVERSHOOT.at(1.0) - 1.0).abs() < 1e-4,
-            "peak {peak}"
-        );
 
         // UTF-8 safe typewriter slicing (including multi-byte glyphs).
         let sample = "NoteTypeSys ✈ Focus";
@@ -1839,12 +1384,6 @@ mod polish_motion_tests {
         assert!(mid_s <= 0.05);
         assert!(back_s > 0.99 && is_back);
 
-        // Liquid blob matches exact endpoints.
-        let r0 = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(40.0, 24.0));
-        let r1 = egui::Rect::from_min_size(egui::pos2(80.0, 0.0), egui::vec2(60.0, 24.0));
-        assert_eq!(liquid_blob_rect(r0, r1, 0.0), r0);
-        assert!((liquid_blob_rect(r0, r1, 1.0).center().x - r1.center().x).abs() < 1e-3);
-
         // Zoom-through and split-flap bounds.
         assert_eq!(zoom_through_transform(0.0), (1.0, 1.0));
         assert_eq!(zoom_through_transform(1.0).1, 0.0);
@@ -1854,10 +1393,10 @@ mod polish_motion_tests {
         // Reduced motion zeroes shake & glitch and snaps counts.
         set_reduced(&ctx, true);
         assert_eq!(
-            impact_shake_offset(&ctx, Id::new("imp"), 1, 10.0),
+            impact_shake_offset(&ctx, Id::unique("imp"), 1, 10.0),
             egui::Vec2::ZERO
         );
-        assert!(glitch_slices(&ctx, Id::new("gl"), 1, r1).is_empty());
-        assert_eq!(count_up_u32(&ctx, Id::new("cu"), 42, 0.4), 42);
+        assert!(glitch_slices(&ctx, Id::unique("gl"), 1, egui::Rect::NOTHING).is_empty());
+        assert_eq!(count_up_u32(&ctx, Id::unique("cu"), 42, 0.4), 42);
     }
 }

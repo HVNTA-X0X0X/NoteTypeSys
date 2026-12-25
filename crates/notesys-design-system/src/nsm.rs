@@ -170,6 +170,7 @@ impl<const N: usize> MagnifyDockState<N> {
     ) -> bool {
         let spec = SpringSpec::new(0.20, 0.14);
         let mut active = false;
+        #[allow(clippy::needless_range_loop)] // the index addresses parallel arrays
         for i in 0..N {
             let target = self.target_scale_for(item_centers_x[i], pointer_x);
             active |= self.scales[i].step(target, spec, dt, pref);
@@ -430,6 +431,7 @@ impl OdometerClockState {
         let targets = Self::split_digits(total_secs);
         let spec = SpringSpec::new(0.18, 0.08);
         let mut active = false;
+        #[allow(clippy::needless_range_loop)] // the index addresses parallel arrays
         for i in 0..6 {
             active |= self.digits[i].step(targets[i], spec, dt, pref);
         }

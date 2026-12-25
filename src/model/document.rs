@@ -88,7 +88,7 @@ impl PaperSize {
 
     pub fn label(self) -> &'static str {
         match self {
-            PaperSize::GoodNotesStandard => "GoodNotes Standard",
+            PaperSize::GoodNotesStandard => "Standard",
             PaperSize::A3 => "A3 (297 x 420 mm)",
             PaperSize::A4 => "A4 (210 x 297 mm)",
             PaperSize::A5 => "A5 (148 x 210 mm)",
@@ -239,208 +239,77 @@ pub enum PaperTemplate {
     HexQuarterIn,
     HexHalfIn,
     HexOneIn,
+    LinedTitle,
+    CornellGrid,
+    CornellDotted,
+    SideNotes,
+    OutlineNotes,
+    LinesAndGrid,
+    SlideNotes,
+    ClassSchedule,
+    AssignmentTracker,
+    GradeTracker,
+    SemesterOverview,
+    TenMinutePlanner,
+    PomodoroPlanner,
+    VocabularyList,
+    MistakeLog,
+    ProblemSet,
+    FormulaSheet,
+    KwlChart,
+    FrayerModel,
+    LabReport,
+    EssayPlanner,
+    BookNotes,
+    TodoPriority,
+    BrainDump,
+    WeeklyColumns,
+    WeeklyHours,
+    WeeklyReview,
+    MonthlyLog,
+    QuarterPlanner,
+    FutureLog,
+    YearInPixels,
+    WaterTracker,
+    SelfCare,
+    MedicationLog,
+    CycleTracker,
+    RunningLog,
+    WeightChart,
+    FiveMinuteJournal,
+    TravelJournal,
+    MovieLog,
+    RecipeCard,
+    SubscriptionTracker,
+    SavingsTracker,
+    DebtPayoff,
+    PackingList,
+    CleaningPlanner,
+    EventPlanner,
+    MeetingNotes,
+    ProjectBrief,
+    SmartGoals,
+    DecisionMatrix,
+    ProsCons,
+    TimeSheet,
+    ContactList,
+    ComicPanels,
+    PhoneWireframe,
+    BrowserWireframe,
+    LeanCanvas,
+    EmpathyMap,
+    FiveWhys,
+    FourGraphs,
+    UnitCircle,
+    SemiLog,
+    LogLog,
+    HangulGrid,
+    LyricsChords,
+    ChordCharts,
+    DrumTab,
 }
 
 impl PaperTemplate {
-    pub fn label(self) -> &'static str {
-        match self {
-            PaperTemplate::Blank => "Blank",
-            PaperTemplate::RuledNarrow => "Ruled Narrow",
-            PaperTemplate::RuledWide => "Ruled Wide",
-            PaperTemplate::Grid => "Squared Paper",
-            PaperTemplate::Dotted => "Dotted Paper",
-            PaperTemplate::DottedFive => "Dotted 5 mm",
-            PaperTemplate::DottedSeven => "Dotted 7 mm",
-            PaperTemplate::Isometric => "Isometric Grid",
-            PaperTemplate::Hexagonal => "Hexagonal",
-            PaperTemplate::LegalPad => "Legal",
-            PaperTemplate::Cornell => "Cornell",
-            PaperTemplate::TwoColumn => "Two-Column Lecture",
-            PaperTemplate::SingleColumnMix => "Single Column Mix",
-            PaperTemplate::SingleColumn => "Single Column",
-            PaperTemplate::ThreeColumn => "Three Column",
-            PaperTemplate::FlashcardGrid => "Flashcard Grid",
-            PaperTemplate::DailyTimeBlock => "Daily Time-Blocking",
-            PaperTemplate::WeeklyPlanner => "Weekly Spread",
-            PaperTemplate::MonthlyCalendar => "Monthly Planner (Mon start)",
-            PaperTemplate::HabitTracker => "Habit Tracker",
-            PaperTemplate::Kanban => "Kanban Task Tracker",
-            PaperTemplate::Todos => "Todos",
-            PaperTemplate::MeetingAgenda => "Smart Meeting Agenda",
-            PaperTemplate::SwotAnalysis => "SWOT Analysis Sheet",
-            PaperTemplate::ProductLaunchPlan => "Product Launch Plan",
-            PaperTemplate::DailyActionItems => "Daily Action Items",
-            PaperTemplate::Ledger => "Accounting Ledger",
-            PaperTemplate::MusicStaff => "Music Paper",
-            PaperTemplate::GrandStaff => "Grand Staff",
-            PaperTemplate::GuitarTab => "Guitar Tablature",
-            PaperTemplate::GuitarScore => "Guitar Score",
-            PaperTemplate::Storyboard => "Storyboard",
-            PaperTemplate::DailyPlanner => "Daily Planner",
-            PaperTemplate::WeeklyPlannerMon => "Weekly Planner (Mon start)",
-            PaperTemplate::WeeklyPlannerSun => "Weekly Planner (Sun start)",
-            PaperTemplate::MonthlyPlannerSun => "Monthly Planner (Sun start)",
-            PaperTemplate::AllInOnePlanner => "All-in-One Planner",
-            PaperTemplate::YearOverview => "Year at a Glance",
-            PaperTemplate::AdhdFocus => "ADHD Daily Focus",
-            PaperTemplate::StudyPlanner => "Study Planner",
-            PaperTemplate::ExamPrep => "Exam Prep",
-            PaperTemplate::DissertationPlanner => "Dissertation Milestones",
-            PaperTemplate::MealPlanner => "Weekly Meal Planner",
-            PaperTemplate::GroceryList => "Grocery List",
-            PaperTemplate::BudgetPlanner => "Monthly Budget",
-            PaperTemplate::ExpenseTracker => "Expense Tracker",
-            PaperTemplate::BillTracker => "Bill Tracker",
-            PaperTemplate::WorkoutLog => "Workout Log",
-            PaperTemplate::TravelItinerary => "Travel Itinerary",
-            PaperTemplate::BakingLog => "Baking Log",
-            PaperTemplate::MoodTracker => "Mood Tracker",
-            PaperTemplate::FoodDiary => "Food Diary",
-            PaperTemplate::SleepTracker => "Sleep Tracker",
-            PaperTemplate::DreamJournal => "Dream Journal",
-            PaperTemplate::GratitudeJournal => "Gratitude Journal",
-            PaperTemplate::ReadingLog => "Reading Log",
-            PaperTemplate::GoalSetting => "Goal Setting",
-            PaperTemplate::Fishbone => "Fishbone Diagram",
-            PaperTemplate::VennDiagram => "Venn Diagram",
-            PaperTemplate::SipocMap => "SIPOC Map",
-            PaperTemplate::MarketingFunnel => "Marketing Funnel",
-            PaperTemplate::Retrospective => "Retrospective Board",
-            PaperTemplate::RoadmapTimeline => "Roadmap Timeline",
-            PaperTemplate::OkrBoard => "OKR Board",
-            PaperTemplate::EisenhowerMatrix => "Priority Matrix",
-            PaperTemplate::BusinessModelCanvas => "Business Model Canvas",
-            PaperTemplate::MindMapStarter => "Mind Map",
-            PaperTemplate::FlowchartStarter => "Flowchart",
-            PaperTemplate::GanttChart => "Gantt Chart",
-            PaperTemplate::UserJourneyMap => "User Journey Map",
-            PaperTemplate::CoordinatePlane => "Coordinate Plane",
-            PaperTemplate::PolarGraph => "Polar Graph",
-            PaperTemplate::NumberLine => "Number Lines",
-            PaperTemplate::HandwritingPractice => "Handwriting Practice",
-            PaperTemplate::HanziGrid => "Chinese Character Grid",
-            PaperTemplate::GenkouYoushi => "Japanese Manuscript (Genkoyoshi)",
-            PaperTemplate::CalligraphySlant => "Calligraphy Guides",
-            PaperTemplate::RuledMedium => "Notebook (Medium 7 mm)",
-            PaperTemplate::RuledMini => "Notebook (Mini 5 mm)",
-            PaperTemplate::GreggRuled => "Gregg Shorthand Ruled",
-            PaperTemplate::PitmanRuled => "Pitman Shorthand Ruled",
-            PaperTemplate::EngineeringGrid => "Engineering Grid",
-            PaperTemplate::Graph1mm => "Graph Paper (1 mm)",
-            PaperTemplate::Graph5mm => "Graph Paper (5 mm / 0.5 cm)",
-            PaperTemplate::Graph10mm => "Graph Paper (1 cm)",
-            PaperTemplate::GraphEighthIn => "Graph Paper (1/8 in)",
-            PaperTemplate::GraphQuarterIn => "Graph Paper (1/4 in)",
-            PaperTemplate::Dotted10mm => "Dotted (1 cm)",
-            PaperTemplate::IsometricDotted => "Isometric Dotted",
-            PaperTemplate::HexEighthIn => "Hexagonal Grid (1/8 in)",
-            PaperTemplate::HexQuarterIn => "Hexagonal Grid (1/4 in)",
-            PaperTemplate::HexHalfIn => "Hexagonal Grid (1/2 in)",
-            PaperTemplate::HexOneIn => "Hexagonal Grid (1 in)",
-        }
-    }
-
-    pub fn category(self) -> super::templates::TemplateCategory {
-        use super::templates::TemplateCategory as C;
-        // The groups the Goodnotes template sheet shows: Essentials, Writing Papers, Planner, Music,
-        // and "More templates" (the downloadable layouts).
-        match self {
-            PaperTemplate::Blank
-            | PaperTemplate::Dotted
-            | PaperTemplate::DottedFive
-            | PaperTemplate::DottedSeven
-            | PaperTemplate::Dotted10mm
-            | PaperTemplate::Grid
-            | PaperTemplate::Isometric
-            | PaperTemplate::IsometricDotted
-            | PaperTemplate::Hexagonal
-            | PaperTemplate::HexEighthIn
-            | PaperTemplate::HexQuarterIn
-            | PaperTemplate::HexHalfIn
-            | PaperTemplate::HexOneIn
-            | PaperTemplate::RuledNarrow
-            | PaperTemplate::RuledWide
-            | PaperTemplate::RuledMedium
-            | PaperTemplate::RuledMini => C::Essentials,
-            PaperTemplate::LegalPad
-            | PaperTemplate::Cornell
-            | PaperTemplate::GreggRuled
-            | PaperTemplate::PitmanRuled
-            | PaperTemplate::SingleColumnMix
-            | PaperTemplate::SingleColumn
-            | PaperTemplate::TwoColumn
-            | PaperTemplate::ThreeColumn
-            | PaperTemplate::FlashcardGrid => C::WritingPapers,
-            PaperTemplate::Todos
-            | PaperTemplate::WeeklyPlanner
-            | PaperTemplate::MonthlyCalendar
-            | PaperTemplate::DailyTimeBlock
-            | PaperTemplate::HabitTracker
-            | PaperTemplate::Ledger => C::Planner,
-            PaperTemplate::MusicStaff
-            | PaperTemplate::GrandStaff
-            | PaperTemplate::GuitarTab
-            | PaperTemplate::GuitarScore => C::Music,
-            PaperTemplate::DailyPlanner
-            | PaperTemplate::WeeklyPlannerMon
-            | PaperTemplate::WeeklyPlannerSun
-            | PaperTemplate::MonthlyPlannerSun
-            | PaperTemplate::AllInOnePlanner
-            | PaperTemplate::YearOverview
-            | PaperTemplate::AdhdFocus
-            | PaperTemplate::StudyPlanner
-            | PaperTemplate::ExamPrep
-            | PaperTemplate::DissertationPlanner
-            | PaperTemplate::MealPlanner
-            | PaperTemplate::GroceryList
-            | PaperTemplate::BudgetPlanner
-            | PaperTemplate::ExpenseTracker
-            | PaperTemplate::BillTracker
-            | PaperTemplate::WorkoutLog
-            | PaperTemplate::TravelItinerary
-            | PaperTemplate::BakingLog => C::Planner,
-            PaperTemplate::MoodTracker
-            | PaperTemplate::FoodDiary
-            | PaperTemplate::SleepTracker
-            | PaperTemplate::DreamJournal
-            | PaperTemplate::GratitudeJournal
-            | PaperTemplate::ReadingLog
-            | PaperTemplate::GoalSetting => C::Trackers,
-            PaperTemplate::Fishbone
-            | PaperTemplate::VennDiagram
-            | PaperTemplate::SipocMap
-            | PaperTemplate::MarketingFunnel
-            | PaperTemplate::Retrospective
-            | PaperTemplate::RoadmapTimeline
-            | PaperTemplate::OkrBoard
-            | PaperTemplate::EisenhowerMatrix
-            | PaperTemplate::BusinessModelCanvas
-            | PaperTemplate::MindMapStarter
-            | PaperTemplate::FlowchartStarter
-            | PaperTemplate::GanttChart
-            | PaperTemplate::UserJourneyMap => C::Whiteboard,
-            PaperTemplate::CoordinatePlane
-            | PaperTemplate::PolarGraph
-            | PaperTemplate::NumberLine
-            | PaperTemplate::EngineeringGrid
-            | PaperTemplate::Graph1mm
-            | PaperTemplate::Graph5mm
-            | PaperTemplate::Graph10mm
-            | PaperTemplate::GraphEighthIn
-            | PaperTemplate::GraphQuarterIn => C::Math,
-            PaperTemplate::HandwritingPractice
-            | PaperTemplate::HanziGrid
-            | PaperTemplate::GenkouYoushi
-            | PaperTemplate::CalligraphySlant => C::Languages,
-            PaperTemplate::Kanban
-            | PaperTemplate::MeetingAgenda
-            | PaperTemplate::SwotAnalysis
-            | PaperTemplate::ProductLaunchPlan
-            | PaperTemplate::DailyActionItems
-            | PaperTemplate::Storyboard => C::MoreTemplates,
-        }
-    }
-
     pub fn line_spacing_mm(self) -> f32 {
         match self {
             PaperTemplate::RuledNarrow | PaperTemplate::RuledMedium => 7.0,
@@ -473,251 +342,6 @@ impl PaperTemplate {
             _ => 8.0,
         }
     }
-
-    /// One line describing the geometry, shown in the zoomed template preview.
-    pub fn details(self) -> String {
-        match self {
-            PaperTemplate::Blank => "No ruling".to_owned(),
-            PaperTemplate::RuledNarrow | PaperTemplate::RuledWide => format!(
-                "{:.0} mm line spacing, 28 mm margin rule",
-                self.line_spacing_mm()
-            ),
-            PaperTemplate::LegalPad => {
-                "8.7 mm rules, double margin line and header rule".to_owned()
-            }
-            PaperTemplate::Grid => "5 mm squares".to_owned(),
-            PaperTemplate::Dotted => "6 mm dot grid".to_owned(),
-            PaperTemplate::DottedFive => "5 mm dot grid".to_owned(),
-            PaperTemplate::DottedSeven => "7 mm dot grid".to_owned(),
-            PaperTemplate::Isometric => "6 mm triangular grid at 30, 90 and 150 degrees".to_owned(),
-            PaperTemplate::Hexagonal => "7 mm hexagons for organic chemistry".to_owned(),
-            PaperTemplate::Cornell => "Cue column, notes area and summary band".to_owned(),
-            PaperTemplate::TwoColumn => {
-                "Two columns under a header, for terms and notes".to_owned()
-            }
-            PaperTemplate::SingleColumnMix => {
-                "Blank top sketch half above a ruled notes column".to_owned()
-            }
-            PaperTemplate::SingleColumn => {
-                "Full-width clean 8 mm rules with left and right margins".to_owned()
-            }
-            PaperTemplate::ThreeColumn => {
-                "Three equal ruled columns under a header band".to_owned()
-            }
-            PaperTemplate::FlashcardGrid => "Ten question and answer cards per page".to_owned(),
-            PaperTemplate::DailyTimeBlock => {
-                "Hourly blocks from 06:00 with a priorities box".to_owned()
-            }
-            PaperTemplate::WeeklyPlanner => "Seven day rows with a label column".to_owned(),
-            PaperTemplate::MonthlyCalendar => "Seven columns by six weeks".to_owned(),
-            PaperTemplate::HabitTracker => "Twelve habits across 31 days".to_owned(),
-            PaperTemplate::Kanban => "To do, doing and done columns".to_owned(),
-            PaperTemplate::ProductLaunchPlan => {
-                "Goal band over four phase columns and a milestone checklist".to_owned()
-            }
-            PaperTemplate::DailyActionItems => {
-                "Date line, three priorities and a checkbox task list".to_owned()
-            }
-            PaperTemplate::Todos => "Checkboxes down a clean 8.5 mm ruled task sheet".to_owned(),
-            PaperTemplate::MeetingAgenda => {
-                "Topics and notes columns under a meeting agenda header".to_owned()
-            }
-            PaperTemplate::SwotAnalysis => {
-                "Four Strengths, Weaknesses, Opportunities and Threats quadrants".to_owned()
-            }
-            PaperTemplate::Ledger => "Date, description, debit, credit and balance".to_owned(),
-            PaperTemplate::MusicStaff => "Five-line staves, 2.2 mm line gap".to_owned(),
-            PaperTemplate::GrandStaff => "Treble and bass staves joined by a brace line".to_owned(),
-            PaperTemplate::GuitarTab => "Six-line tablature systems".to_owned(),
-            PaperTemplate::GuitarScore => "A staff above its tablature, in pairs".to_owned(),
-            PaperTemplate::Storyboard => "Six 16:9 frames with caption lines".to_owned(),
-            PaperTemplate::DailyPlanner => {
-                "Schedule from 06:00, top three priorities, to-do list and notes".to_owned()
-            }
-            PaperTemplate::WeeklyPlannerMon => {
-                "Seven day boxes starting Monday, week goals".to_owned()
-            }
-            PaperTemplate::WeeklyPlannerSun => {
-                "Seven day boxes starting Sunday, week goals".to_owned()
-            }
-            PaperTemplate::MonthlyPlannerSun => {
-                "Month grid starting Sunday with a notes area".to_owned()
-            }
-            PaperTemplate::AllInOnePlanner => "Month, week, to-do and notes on one page".to_owned(),
-            PaperTemplate::YearOverview => "Twelve mini month grids".to_owned(),
-            PaperTemplate::AdhdFocus => {
-                "Brain dump, top three, time blocks, breaks and wins".to_owned()
-            }
-            PaperTemplate::StudyPlanner => "Subject, topic, due date and done columns".to_owned(),
-            PaperTemplate::ExamPrep => "Topic checklist and a revision schedule".to_owned(),
-            PaperTemplate::DissertationPlanner => {
-                "Chapter milestones with deadlines and a word-count tracker".to_owned()
-            }
-            PaperTemplate::MealPlanner => {
-                "Seven days of breakfast, lunch, dinner and snacks".to_owned()
-            }
-            PaperTemplate::GroceryList => "Two columns of checkboxes".to_owned(),
-            PaperTemplate::BudgetPlanner => {
-                "Income, savings goals and budget versus actual".to_owned()
-            }
-            PaperTemplate::ExpenseTracker => "Date, category, description and amount".to_owned(),
-            PaperTemplate::BillTracker => "Bill, due date, amount and paid".to_owned(),
-            PaperTemplate::WorkoutLog => "Exercises with four sets each".to_owned(),
-            PaperTemplate::TravelItinerary => "Day-by-day plan and a packing list".to_owned(),
-            PaperTemplate::BakingLog => "Ingredients, steps, result and changes".to_owned(),
-            PaperTemplate::MoodTracker => "Thirty-one days by five moods".to_owned(),
-            PaperTemplate::FoodDiary => "Meals, times, feelings and a water counter".to_owned(),
-            PaperTemplate::SleepTracker => "Thirty-one days across 24 hours".to_owned(),
-            PaperTemplate::DreamJournal => "Date, mood, the dream and recurring symbols".to_owned(),
-            PaperTemplate::GratitudeJournal => {
-                "Three gratitudes, a highlight and an affirmation".to_owned()
-            }
-            PaperTemplate::ReadingLog => "Title, author, pages, finish date and rating".to_owned(),
-            PaperTemplate::GoalSetting => "Goal, why it matters, steps with deadlines".to_owned(),
-            PaperTemplate::Fishbone => "Cause-and-effect spine with six ribs".to_owned(),
-            PaperTemplate::VennDiagram => "Three overlapping circles".to_owned(),
-            PaperTemplate::SipocMap => "Suppliers, inputs, process, outputs, customers".to_owned(),
-            PaperTemplate::MarketingFunnel => {
-                "Five funnel stages from awareness to loyalty".to_owned()
-            }
-            PaperTemplate::Retrospective => "Start, stop, continue and kudos columns".to_owned(),
-            PaperTemplate::RoadmapTimeline => "Quarters across five swim lanes".to_owned(),
-            PaperTemplate::OkrBoard => "One objective with three key results".to_owned(),
-            PaperTemplate::EisenhowerMatrix => "Urgent and important quadrants".to_owned(),
-            PaperTemplate::BusinessModelCanvas => "The nine building blocks".to_owned(),
-            PaperTemplate::MindMapStarter => "A central idea with six branches".to_owned(),
-            PaperTemplate::FlowchartStarter => {
-                "Dot grid with a legend of flowchart shapes".to_owned()
-            }
-            PaperTemplate::GanttChart => "Tasks against twelve weeks".to_owned(),
-            PaperTemplate::UserJourneyMap => {
-                "Five stages by doing, thinking, feeling, pain points, ideas".to_owned()
-            }
-            PaperTemplate::CoordinatePlane => "Labelled x and y axes on a 5 mm grid".to_owned(),
-            PaperTemplate::PolarGraph => "Concentric circles with 30 degree rays".to_owned(),
-            PaperTemplate::NumberLine => "Rows of ticked number lines".to_owned(),
-            PaperTemplate::HandwritingPractice => "Three-line guides for letters".to_owned(),
-            PaperTemplate::HanziGrid => "14 mm squares with cross and diagonal guides".to_owned(),
-            PaperTemplate::GenkouYoushi => "Square manuscript grid".to_owned(),
-            PaperTemplate::CalligraphySlant => {
-                "Slanted guides with ascender and descender lines".to_owned()
-            }
-            PaperTemplate::RuledMedium => "7 mm horizontal rules with margin line".to_owned(),
-            PaperTemplate::RuledMini => "5 mm compact ruled paper with margin line".to_owned(),
-            PaperTemplate::GreggRuled => "Two-column Gregg shorthand ruled sheet".to_owned(),
-            PaperTemplate::PitmanRuled => "Three-column Pitman shorthand ruled sheet".to_owned(),
-            PaperTemplate::EngineeringGrid => {
-                "5 mm bordered engineering pad with 25 mm major rules and header".to_owned()
-            }
-            PaperTemplate::Graph1mm => "1 mm fine graph grid with 10 mm major rules".to_owned(),
-            PaperTemplate::Graph5mm => "5 mm framed graph grid with 25 mm major rules".to_owned(),
-            PaperTemplate::Graph10mm => "10 mm (1 cm) graph paper".to_owned(),
-            PaperTemplate::GraphEighthIn => "1/8 in graph grid with 1 in major lines".to_owned(),
-            PaperTemplate::GraphQuarterIn => "1/4 in graph grid with 1 in major lines".to_owned(),
-            PaperTemplate::Dotted10mm => "1 cm dot grid".to_owned(),
-            PaperTemplate::IsometricDotted => "Triangular isometric dot lattice".to_owned(),
-            PaperTemplate::HexEighthIn => "1/8 in hexagonal grid".to_owned(),
-            PaperTemplate::HexQuarterIn => "1/4 in hexagonal grid".to_owned(),
-            PaperTemplate::HexHalfIn => "1/2 in hexagonal grid".to_owned(),
-            PaperTemplate::HexOneIn => "1 in hexagonal grid".to_owned(),
-        }
-    }
-
-    pub const ALL: [PaperTemplate; 93] = [
-        PaperTemplate::Blank,
-        PaperTemplate::Dotted,
-        PaperTemplate::DottedFive,
-        PaperTemplate::DottedSeven,
-        PaperTemplate::Grid,
-        PaperTemplate::Isometric,
-        PaperTemplate::Hexagonal,
-        PaperTemplate::RuledNarrow,
-        PaperTemplate::RuledWide,
-        PaperTemplate::LegalPad,
-        PaperTemplate::Cornell,
-        PaperTemplate::SingleColumnMix,
-        PaperTemplate::SingleColumn,
-        PaperTemplate::TwoColumn,
-        PaperTemplate::ThreeColumn,
-        PaperTemplate::FlashcardGrid,
-        PaperTemplate::DailyTimeBlock,
-        PaperTemplate::WeeklyPlanner,
-        PaperTemplate::MonthlyCalendar,
-        PaperTemplate::HabitTracker,
-        PaperTemplate::Kanban,
-        PaperTemplate::Todos,
-        PaperTemplate::MeetingAgenda,
-        PaperTemplate::SwotAnalysis,
-        PaperTemplate::ProductLaunchPlan,
-        PaperTemplate::DailyActionItems,
-        PaperTemplate::Ledger,
-        PaperTemplate::MusicStaff,
-        PaperTemplate::GrandStaff,
-        PaperTemplate::GuitarTab,
-        PaperTemplate::GuitarScore,
-        PaperTemplate::Storyboard,
-        PaperTemplate::DailyPlanner,
-        PaperTemplate::WeeklyPlannerMon,
-        PaperTemplate::WeeklyPlannerSun,
-        PaperTemplate::MonthlyPlannerSun,
-        PaperTemplate::AllInOnePlanner,
-        PaperTemplate::YearOverview,
-        PaperTemplate::AdhdFocus,
-        PaperTemplate::StudyPlanner,
-        PaperTemplate::ExamPrep,
-        PaperTemplate::DissertationPlanner,
-        PaperTemplate::MealPlanner,
-        PaperTemplate::GroceryList,
-        PaperTemplate::BudgetPlanner,
-        PaperTemplate::ExpenseTracker,
-        PaperTemplate::BillTracker,
-        PaperTemplate::WorkoutLog,
-        PaperTemplate::TravelItinerary,
-        PaperTemplate::BakingLog,
-        PaperTemplate::MoodTracker,
-        PaperTemplate::FoodDiary,
-        PaperTemplate::SleepTracker,
-        PaperTemplate::DreamJournal,
-        PaperTemplate::GratitudeJournal,
-        PaperTemplate::ReadingLog,
-        PaperTemplate::GoalSetting,
-        PaperTemplate::Fishbone,
-        PaperTemplate::VennDiagram,
-        PaperTemplate::SipocMap,
-        PaperTemplate::MarketingFunnel,
-        PaperTemplate::Retrospective,
-        PaperTemplate::RoadmapTimeline,
-        PaperTemplate::OkrBoard,
-        PaperTemplate::EisenhowerMatrix,
-        PaperTemplate::BusinessModelCanvas,
-        PaperTemplate::MindMapStarter,
-        PaperTemplate::FlowchartStarter,
-        PaperTemplate::GanttChart,
-        PaperTemplate::UserJourneyMap,
-        PaperTemplate::CoordinatePlane,
-        PaperTemplate::PolarGraph,
-        PaperTemplate::NumberLine,
-        PaperTemplate::HandwritingPractice,
-        PaperTemplate::HanziGrid,
-        PaperTemplate::GenkouYoushi,
-        PaperTemplate::CalligraphySlant,
-        PaperTemplate::RuledMedium,
-        PaperTemplate::RuledMini,
-        PaperTemplate::GreggRuled,
-        PaperTemplate::PitmanRuled,
-        PaperTemplate::EngineeringGrid,
-        PaperTemplate::Graph1mm,
-        PaperTemplate::Graph5mm,
-        PaperTemplate::Graph10mm,
-        PaperTemplate::GraphEighthIn,
-        PaperTemplate::GraphQuarterIn,
-        PaperTemplate::Dotted10mm,
-        PaperTemplate::IsometricDotted,
-        PaperTemplate::HexEighthIn,
-        PaperTemplate::HexQuarterIn,
-        PaperTemplate::HexHalfIn,
-        PaperTemplate::HexOneIn,
-    ];
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -1520,24 +1144,6 @@ pub struct SavedView {
     pub hidden_properties: Vec<Uuid>,
 }
 
-impl SavedView {
-    pub fn new(name: impl Into<String>, kind: DatabaseViewKind) -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            name: name.into(),
-            kind,
-            filters: Vec::new(),
-            match_any_filter: false,
-            filter_groups: Vec::new(),
-            sorts: Vec::new(),
-            group_by: None,
-            chart_value: None,
-            date_prop: None,
-            hidden_properties: Vec::new(),
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum RowButtonAction {
     ToggleCheckbox(Uuid),
@@ -2209,6 +1815,10 @@ fn is_false(b: &bool) -> bool {
 fn is_zero_u16(v: &u16) -> bool {
     *v == 0
 }
+
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
+}
 fn arc_vec_is_empty<T>(v: &std::sync::Arc<Vec<T>>) -> bool {
     v.is_empty()
 }
@@ -2299,6 +1909,9 @@ pub struct Page {
     #[serde(default, skip_serializing_if = "is_zero_u16")]
     pub rotation_deg: u16, // 0, 90, 180, 270
     pub template: PaperTemplate,
+    /// Which generation of drawings `template` means; see [`super::templates::LOOK`].
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub paper_look: u8,
     pub theme: PaperTheme,
     #[serde(default, skip_serializing_if = "is_false")]
     pub bookmarked: bool,
@@ -2359,6 +1972,9 @@ pub struct Page {
     pub measurements: Vec<crate::model::measurements::Measurement>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub margin_fill: Option<RgbaColor>,
+    /// Non-destructive crop margins `[left, top, right, bottom]` in millimeters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub crop_margins_mm: Option<[f32; 4]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub watermarks: Vec<WatermarkSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -2510,6 +2126,7 @@ impl Page {
             height_mm: h,
             rotation_deg: 0,
             template,
+            paper_look: super::templates::LOOK,
             theme,
             bookmarked: false,
             pdf_page_index: None,
@@ -2534,6 +2151,7 @@ impl Page {
             scale_viewports: Vec::new(),
             measurements: Vec::new(),
             margin_fill: None,
+            crop_margins_mm: None,
             watermarks: Vec::new(),
             redactions: Vec::new(),
             canvas_notations: Vec::new(),
@@ -2547,6 +2165,12 @@ impl Page {
         }
     }
 
+    /// Change the paper to `template` as it is drawn today.
+    pub fn set_template(&mut self, template: PaperTemplate) {
+        self.template = template;
+        self.paper_look = super::templates::LOOK;
+    }
+
     pub fn new_whiteboard(template: PaperTemplate, theme: PaperTheme) -> Self {
         Self {
             id: Uuid::new_v4(),
@@ -2554,6 +2178,7 @@ impl Page {
             height_mm: 1600.0,
             rotation_deg: 0,
             template,
+            paper_look: super::templates::LOOK,
             theme,
             bookmarked: false,
             pdf_page_index: None,
@@ -2578,6 +2203,7 @@ impl Page {
             scale_viewports: Vec::new(),
             measurements: Vec::new(),
             margin_fill: None,
+            crop_margins_mm: None,
             watermarks: Vec::new(),
             redactions: Vec::new(),
             canvas_notations: Vec::new(),
@@ -2602,6 +2228,18 @@ impl Page {
     /// A clockwise quarter turn of the whole page (see `model::pageops`).
     pub fn rotate_90(&mut self) {
         self.rotate_cw();
+    }
+
+    /// Every object on the page with the area it covers, in millimetres.
+    pub fn object_areas(&self) -> Vec<(Uuid, crate::model::ink::Aabb)> {
+        let mut out = Vec::new();
+        out.extend(self.strokes.iter().map(|o| (o.id, o.aabb)));
+        out.extend(self.shapes.iter().map(|o| (o.id, o.aabb())));
+        out.extend(self.text_boxes.iter().map(|o| (o.id, o.aabb())));
+        out.extend(self.sticky_notes.iter().map(|o| (o.id, o.aabb())));
+        out.extend(self.images.iter().map(|o| (o.id, o.aabb())));
+        out.extend(self.tape_strips.iter().map(|o| (o.id, o.aabb())));
+        out
     }
 
     pub fn clear_annotations(&mut self) {
@@ -2639,8 +2277,26 @@ impl Page {
             out.push('\n');
         }
         for sn in &self.sticky_notes {
+            if !sn.title.is_empty() {
+                out.push_str(&sn.title);
+                out.push(' ');
+            }
             out.push_str(&sn.text);
             out.push('\n');
+        }
+        for im in &self.images {
+            if let Some(ref txt) = im.ocr_text
+                && !txt.is_empty()
+            {
+                out.push_str(txt);
+                out.push('\n');
+            }
+            if let Some(ref tex) = im.latex_source
+                && !tex.is_empty()
+            {
+                out.push_str(tex);
+                out.push('\n');
+            }
         }
         for tm in &self.text_markups {
             if !tm.note.is_empty() {
@@ -2710,6 +2366,49 @@ pub struct DeletedPage {
 }
 
 /// Complete notebook, whiteboard, text document, or annotated PDF document.
+/// Custom cover inscription & symbol badge rendered on library cards and exported PDF covers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CoverInscription {
+    #[serde(default)]
+    pub text: String,
+    #[serde(default = "default_inscription_pos")]
+    pub position: String,
+    #[serde(default = "default_inscription_size")]
+    pub size: String,
+    #[serde(default = "default_inscription_color")]
+    pub color: RgbaColor,
+    #[serde(default = "default_true_val")]
+    pub backdrop: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub symbol: Option<String>,
+}
+
+fn default_inscription_pos() -> String {
+    "middle".to_owned()
+}
+fn default_inscription_size() -> String {
+    "medium".to_owned()
+}
+fn default_inscription_color() -> RgbaColor {
+    RgbaColor::rgb(28, 30, 38)
+}
+fn default_true_val() -> bool {
+    true
+}
+
+impl Default for CoverInscription {
+    fn default() -> Self {
+        Self {
+            text: String::new(),
+            position: default_inscription_pos(),
+            size: default_inscription_size(),
+            color: default_inscription_color(),
+            backdrop: true,
+            symbol: None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Notebook {
@@ -2778,6 +2477,10 @@ pub struct Notebook {
         skip_serializing_if = "crate::engine::wordcraft::WordDocumentData::is_default"
     )]
     pub word_data: crate::engine::wordcraft::WordDocumentData,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cover_inscription: Option<CoverInscription>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub pdf_form_values: std::collections::BTreeMap<String, String>,
 }
 
 fn default_workspace_name() -> String {
@@ -2844,6 +2547,8 @@ impl Notebook {
             page_cover: None,
             page_subtitle: None,
             word_data: crate::engine::wordcraft::WordDocumentData::default(),
+            cover_inscription: None,
+            pdf_form_values: std::collections::BTreeMap::new(),
             pages: vec![Page::new(size, template, theme)],
         }
     }
@@ -2935,65 +2640,4 @@ impl Notebook {
 }
 
 #[cfg(test)]
-mod step2a_tests {
-    use super::*;
-
-    #[test]
-    fn layout_rows_group_pages_per_mode() {
-        assert_eq!(
-            PageLayoutMode::Single.layout_rows(4),
-            vec![vec![0], vec![1], vec![2], vec![3]]
-        );
-        assert_eq!(
-            PageLayoutMode::TwoPage.layout_rows(5),
-            vec![vec![0, 1], vec![2, 3], vec![4]]
-        );
-        assert_eq!(
-            PageLayoutMode::CoverPage.layout_rows(4),
-            vec![vec![0], vec![1, 2], vec![3]]
-        );
-        assert!(PageLayoutMode::CoverPage.layout_rows(0).is_empty());
-    }
-
-    #[test]
-    fn nested_outline_crud_operations() {
-        let mut items = Vec::new();
-        assert!(add_outline_child(&mut items, None, "Ch 1".into(), 0));
-        assert!(add_outline_child(&mut items, None, "Ch 2".into(), 4));
-        assert!(add_outline_child(
-            &mut items,
-            Some(&[0]),
-            "Sec 1.1".into(),
-            1
-        ));
-        assert!(rename_outline_at(&mut items, &[0, 0], "Section 1.1"));
-        assert_eq!(items[0].children[0].title, "Section 1.1");
-
-        // Indent Ch 2 under Ch 1, then move it up before Section 1.1, then outdent back
-        assert!(indent_outline_at(&mut items, &[1]));
-        assert_eq!(items.len(), 1);
-        assert_eq!(items[0].children.len(), 2);
-        assert!(move_outline_at(&mut items, &[0, 1], -1));
-        assert_eq!(items[0].children[0].title, "Ch 2");
-        assert!(outdent_outline_at(&mut items, &[0, 0]));
-        assert_eq!(items.len(), 2);
-        assert_eq!(items[1].title, "Ch 2");
-
-        let flat = flatten_outline_paths(&items);
-        assert_eq!(flat.len(), 3);
-        let removed = remove_outline_at(&mut items, &[1]).unwrap();
-        assert_eq!(removed.title, "Ch 2");
-        assert_eq!(items.len(), 1);
-    }
-
-    #[test]
-    fn page_searchable_text_includes_ocr_spans() {
-        let mut page = Page::new(PaperSize::A4, PaperTemplate::Blank, PaperTheme::White);
-        page.ocr_spans.push(super::super::ink::OcrSpan {
-            text: "Scanned lecture theorem 7".into(),
-            bounds: Aabb::from_rect(10.0, 10.0, 50.0, 8.0),
-            confidence: 0.94,
-        });
-        assert!(page.searchable_text().contains("Scanned lecture theorem 7"));
-    }
-}
+mod step2a_tests;

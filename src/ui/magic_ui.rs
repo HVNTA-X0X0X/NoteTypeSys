@@ -9,39 +9,16 @@
 use std::f32::consts::PI;
 
 use egui::{
-    Align2, Color32, CornerRadius, FontId, Id, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2,
-    pos2, vec2,
+    Align2, Color32, CornerRadius, FontId, Id, Mesh, Pos2, Rect, Sense, Shape, Stroke, Ui, pos2,
+    vec2,
 };
 use notesys_design_system::kokonut::Spring1D;
-use notesys_design_system::kokonut_extra::CardFlipState;
-use notesys_design_system::motion::MotionPreference;
 
-use super::icons::{IconKind, paint_icon};
-use super::theme::{
-    accent_color, design_palette, mono_family, semibold_family, text_muted, text_primary,
-    text_secondary, token_color,
-};
+use super::theme::{accent_color, design_palette, semibold_family, text_primary, token_color};
+use crate::appearance::ThemeReveal;
 use crate::perf::{RepaintTier, request_repaint_tier};
 
-#[inline]
-fn motion_pref(ui: &Ui) -> MotionPreference {
-    if super::motion::reduced(ui.ctx()) {
-        MotionPreference::Reduced
-    } else {
-        MotionPreference::Full
-    }
-}
-
-#[inline]
-fn frame_dt(ui: &Ui) -> f32 {
-    ui.input(|i| i.stable_dt).clamp(0.001, 0.033)
-}
-
-#[inline]
-fn ease_out_cubic(t: f32) -> f32 {
-    let r = 1.0 - t.clamp(0.0, 1.0);
-    1.0 - r * r * r
-}
+use super::nsm::{frame_dt, motion_pref};
 
 #[inline]
 fn ease_in_out_cubic(t: f32) -> f32 {
@@ -60,9 +37,6 @@ fn ease_in_out_cubic(t: f32) -> f32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BlurEdge {
     Top,
-    Bottom,
-    Left,
-    Right,
 }
 
 /// Paint a 6-band cubic-eased progressive blur/fade scrim along one edge of a scroll container.
@@ -93,24 +67,6 @@ pub fn paint_progressive_blur(
                     viewport.right(),
                     (viewport.top() + d1).min(viewport.bottom()),
                 ),
-            ),
-            BlurEdge::Bottom => Rect::from_min_max(
-                pos2(
-                    viewport.left(),
-                    (viewport.bottom() - d1).max(viewport.top()),
-                ),
-                pos2(viewport.right(), viewport.bottom() - d0),
-            ),
-            BlurEdge::Left => Rect::from_min_max(
-                pos2(viewport.left() + d0, viewport.top()),
-                pos2(
-                    (viewport.left() + d1).min(viewport.right()),
-                    viewport.bottom(),
-                ),
-            ),
-            BlurEdge::Right => Rect::from_min_max(
-                pos2((viewport.right() - d1).max(viewport.left()), viewport.top()),
-                pos2(viewport.right() - d0, viewport.bottom()),
             ),
         };
         if band_rect.is_positive() {
@@ -240,7 +196,7 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
     };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::WidgetType::Button, true, is_dark_now, "Toggle theme")
+        egui::WidgetInfo::selected(egui::Role::Button, true, is_dark_now, "Toggle theme")
     });
 
     let mut st = ui
@@ -263,14 +219,20 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
     }
 
     let pal = design_palette();
-    let bg = if resp.is_pointer_button_down_on() {
+    // On a bar it is one button among others, and only shows itself under the pointer.
+    let plain = crate::ui::theme::control_radius(0) > 0;
+    let bg = if plain && !resp.hovered() {
+        Color32::TRANSPARENT
+    } else if resp.is_pointer_button_down_on() {
         token_color(pal.surface_secondary)
     } else if resp.hovered() {
         token_color(pal.surface_secondary).gamma_multiply(0.95)
     } else {
         token_color(pal.surface_elevated)
     };
-    let border_col = if resp.hovered() {
+    let border_col = if plain {
+        Color32::TRANSPARENT
+    } else if resp.hovered() {
         accent_color().gamma_multiply(0.75)
     } else {
         token_color(pal.border_subtle)
@@ -358,81 +320,13 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
     toggled
 }
 
-/// All 7 Magic UI Animated Theme Toggler reveal shapes (`magicui.design/docs/components/animated-theme-toggler`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum TransitionVariant {
-    #[default]
-    Circle,
-    Square,
-    Diamond,
-    Triangle,
-    Rectangle,
-    Hexagon,
-    Star,
-}
-
-impl TransitionVariant {
-    pub const ALL: [Self; 7] = [
-        Self::Circle,
-        Self::Square,
-        Self::Diamond,
-        Self::Triangle,
-        Self::Rectangle,
-        Self::Hexagon,
-        Self::Star,
-    ];
-
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Circle => "Circle",
-            Self::Square => "Square",
-            Self::Diamond => "Diamond",
-            Self::Triangle => "Triangle",
-            Self::Rectangle => "Rectangle",
-            Self::Hexagon => "Hexagon",
-            Self::Star => "Star",
-        }
-    }
-}
-
-/// Configurable Magic UI Animated Theme Toggler parameters (shape, duration, origin).
-#[derive(Clone, Copy, Debug)]
-pub struct ThemeTransitionConfig {
-    pub variant: TransitionVariant,
-    pub duration_s: f32,
-    pub from_center: bool,
-}
-
-impl Default for ThemeTransitionConfig {
-    fn default() -> Self {
-        Self {
-            variant: TransitionVariant::Circle,
-            duration_s: 0.45,
-            from_center: false,
-        }
-    }
-}
-
-fn theme_cfg_id() -> Id {
-    Id::new("notesys_theme_transition_cfg")
-}
-
-/// Read the active Animated Theme Toggler configuration for this context.
-pub fn theme_transition_config(ctx: &egui::Context) -> ThemeTransitionConfig {
-    ctx.data(|d| d.get_temp::<ThemeTransitionConfig>(theme_cfg_id()))
-        .unwrap_or_default()
-}
-
-/// Update the active Animated Theme Toggler configuration (shape, duration, origin).
-pub fn set_theme_transition_config(ctx: &egui::Context, cfg: ThemeTransitionConfig) {
-    ctx.data_mut(|d| d.insert_temp(theme_cfg_id(), cfg));
-}
+/// How long the new theme takes to cover the window.
+const REVEAL_SECONDS: f32 = 0.45;
 
 struct PendingThemeToggle {
     origin: Pos2,
     target_mode: u8,
     wait_frames: u8,
-    cfg: ThemeTransitionConfig,
 }
 
 struct ActiveThemeReveal {
@@ -442,8 +336,7 @@ struct ActiveThemeReveal {
     max_r: f32,
     aspect: f32,
     to_dark: bool,
-    variant: TransitionVariant,
-    duration_s: f32,
+    variant: ThemeReveal,
 }
 
 #[derive(Default)]
@@ -454,12 +347,6 @@ struct ThemeTransitionHost {
 
 thread_local! {
     static THEME_HOST: RefCell<ThemeTransitionHost> = RefCell::new(ThemeTransitionHost::default());
-}
-
-/// Returns `true` while an old-theme framebuffer screenshot is in flight for the theme toggle,
-/// so `backdrop_blur` does not steal that frame's `Event::Screenshot`.
-pub fn is_theme_capture_pending() -> bool {
-    THEME_HOST.with(|h| h.borrow().pending.is_some())
 }
 
 /// Returns `true` while a theme capture or animated View-Transition reveal is active.
@@ -476,7 +363,11 @@ pub fn is_theme_transition_active() -> bool {
 ///    clears dark surface overrides when entering Light mode, and expands the real NEW theme
 ///    outward through the chosen clip-path shape.
 pub fn request_animated_theme_toggle(ctx: &egui::Context, origin: Pos2, target_mode: u8) {
-    let cfg = theme_transition_config(ctx);
+    // Ignore rapid re-clicks while a theme transition is already pending or animating
+    // so multiple reveal circles can never overlap on screen.
+    if is_theme_transition_active() {
+        return;
+    }
     let reduced = super::motion::reduced(ctx);
     THEME_HOST.with(|h| {
         let mut host = h.borrow_mut();
@@ -484,72 +375,35 @@ pub fn request_animated_theme_toggle(ctx: &egui::Context, origin: Pos2, target_m
             origin,
             target_mode: target_mode.min(2),
             wait_frames: if reduced { 10 } else { 0 },
-            cfg,
         });
     });
     if !reduced {
-        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(egui::UserData::default()));
+        let wake = ctx.clone();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(
+            egui::ScreenshotCallback::new(move |img| {
+                if let Ok(mut g) = PENDING_THEME_SHOT.lock() {
+                    *g = Some(img);
+                }
+                wake.request_repaint();
+            }),
+        ));
     }
     ctx.request_repaint();
 }
 
-/// Legacy trigger helper retained for callers & tests that want to start a reveal overlay directly.
-pub fn trigger_theme_reveal(ctx: &egui::Context, origin: Pos2, to_dark: bool) {
-    let cfg = theme_transition_config(ctx);
-    trigger_theme_reveal_ex(ctx, origin, to_dark, cfg);
-}
-
-/// Start a theme reveal animation with explicit [`ThemeTransitionConfig`] (without waiting for capture).
-pub fn trigger_theme_reveal_ex(
-    ctx: &egui::Context,
-    origin: Pos2,
-    to_dark: bool,
-    cfg: ThemeTransitionConfig,
-) {
-    if super::motion::reduced(ctx) {
-        return;
-    }
-    let screen = ctx.screen_rect();
-    let eff_origin = if cfg.from_center {
-        screen.center()
-    } else {
-        origin
-    };
-    let max_r = (eff_origin.x - screen.left())
-        .max(screen.right() - eff_origin.x)
-        .hypot((eff_origin.y - screen.top()).max(screen.bottom() - eff_origin.y))
-        .max(64.0);
-    let aspect = (screen.width() / screen.height().max(1.0)).clamp(0.5, 3.0);
-    THEME_HOST.with(|h| {
-        h.borrow_mut().active = Some(ActiveThemeReveal {
-            snapshot: None,
-            t: 0.0,
-            origin: eff_origin,
-            max_r,
-            aspect,
-            to_dark,
-            variant: cfg.variant,
-            duration_s: cfg.duration_s.clamp(0.18, 1.20),
-        });
-    });
-    request_repaint_tier(RepaintTier::Continuous);
-}
-
-/// Call near the top of `NoteSysApp::update` BEFORE `backdrop_blur::begin_frame` and `sync_theme`.
+/// Call near the top of `NoteSysApp::update` BEFORE `sync_theme`.
 /// Consumes the captured old-theme framebuffer, flips `theme_mode` cleanly, and launches the
 /// pixel-exact inverted-hole clip-path reveal.
+static PENDING_THEME_SHOT: std::sync::Mutex<Option<std::sync::Arc<egui::ColorImage>>> =
+    std::sync::Mutex::new(None);
+
 pub fn poll_theme_reveal_capture(ctx: &egui::Context, theme_mode: &mut u8, os_dark: bool) {
     let pending_check = THEME_HOST.with(|h| h.borrow().pending.is_some());
     if !pending_check {
         return;
     }
 
-    let shot = ctx.input(|i| {
-        i.events.iter().rev().find_map(|e| match e {
-            egui::Event::Screenshot { image, .. } => Some(image.clone()),
-            _ => None,
-        })
-    });
+    let shot = PENDING_THEME_SHOT.lock().ok().and_then(|mut g| g.take());
 
     let commit: Option<(PendingThemeToggle, Option<egui::TextureHandle>)> = THEME_HOST.with(|h| {
         let mut host = h.borrow_mut();
@@ -602,12 +456,8 @@ pub fn poll_theme_reveal_capture(ctx: &egui::Context, theme_mode: &mut u8, os_da
     super::motion::begin_theme_switch(ctx);
 
     if !super::motion::reduced(ctx) && snapshot.is_some() {
-        let screen = ctx.screen_rect();
-        let eff_origin = if pend.cfg.from_center {
-            screen.center()
-        } else {
-            pend.origin
-        };
+        let screen = ctx.content_rect();
+        let eff_origin = pend.origin;
         let max_r = (eff_origin.x - screen.left())
             .max(screen.right() - eff_origin.x)
             .hypot((eff_origin.y - screen.top()).max(screen.bottom() - eff_origin.y))
@@ -621,19 +471,17 @@ pub fn poll_theme_reveal_capture(ctx: &egui::Context, theme_mode: &mut u8, os_da
                 max_r,
                 aspect,
                 to_dark: want_dark,
-                variant: pend.cfg.variant,
-                duration_s: pend.cfg.duration_s.clamp(0.18, 1.20),
+                variant: crate::appearance::get().theme_reveal,
             });
         });
         request_repaint_tier(RepaintTier::Continuous);
     }
-    ctx.request_repaint();
 }
 
-/// Build the inner reveal polygon around `c` for any of the 7 Magic UI `TransitionVariant` shapes.
-fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) -> Vec<Pos2> {
+/// Build the inner reveal polygon around `c` for a [`ThemeReveal`] shape.
+fn reveal_polygon_pts(variant: ThemeReveal, c: Pos2, r: f32, aspect: f32) -> Vec<Pos2> {
     match variant {
-        TransitionVariant::Circle => {
+        ThemeReveal::Circle => {
             const N: usize = 64;
             (0..N)
                 .map(|i| {
@@ -642,7 +490,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 })
                 .collect()
         }
-        TransitionVariant::Square => {
+        ThemeReveal::Square => {
             let s = r * 1.15;
             vec![
                 pos2(c.x - s, c.y - s),
@@ -651,7 +499,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 pos2(c.x - s, c.y + s),
             ]
         }
-        TransitionVariant::Rectangle => {
+        ThemeReveal::Rectangle => {
             let hw = r * aspect.sqrt();
             let hh = r / aspect.sqrt();
             vec![
@@ -661,7 +509,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 pos2(c.x - hw, c.y + hh),
             ]
         }
-        TransitionVariant::Diamond => {
+        ThemeReveal::Diamond => {
             let s = r * 1.45;
             vec![
                 pos2(c.x, c.y - s),
@@ -670,7 +518,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 pos2(c.x - s, c.y),
             ]
         }
-        TransitionVariant::Triangle => {
+        ThemeReveal::Triangle => {
             let s = r * 2.05;
             (0..3)
                 .map(|i| {
@@ -679,7 +527,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 })
                 .collect()
         }
-        TransitionVariant::Hexagon => {
+        ThemeReveal::Hexagon => {
             let s = r * 1.25;
             (0..6)
                 .map(|i| {
@@ -688,7 +536,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
                 })
                 .collect()
         }
-        TransitionVariant::Star => {
+        ThemeReveal::Star => {
             let outer = r * 2.35;
             let inner = outer * 0.44;
             (0..10)
@@ -708,7 +556,7 @@ fn reveal_polygon_pts(variant: TransitionVariant, c: Pos2, r: f32, aspect: f32) 
 /// shines through inside; drops GPU texture immediately on settle (0% idle CPU, 0 B idle VRAM).
 pub fn paint_theme_reveal_overlay(ctx: &egui::Context) {
     let dt = ctx.input(|i| i.stable_dt).clamp(0.001, 0.05);
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     if screen.width() < 2.0 || screen.height() < 2.0 {
         return;
     }
@@ -719,14 +567,14 @@ pub fn paint_theme_reveal_overlay(ctx: &egui::Context) {
         let Some(ref mut st) = host.active else {
             return;
         };
-        st.t = (st.t + dt / st.duration_s.max(0.18)).min(1.0);
+        st.t = (st.t + dt / REVEAL_SECONDS).min(1.0);
         let e = ease_in_out_cubic(st.t);
         let r = (st.max_r * e).max(1.0);
         let fade = (1.0 - st.t).powf(1.25);
 
         let overlay = ctx.layer_painter(egui::LayerId::new(
             egui::Order::Tooltip,
-            Id::new("notesys_theme_reveal_layer"),
+            Id::unique("notesys_theme_reveal_layer"),
         ));
 
         let inner_pts = reveal_polygon_pts(st.variant, st.origin, r, st.aspect);
@@ -800,852 +648,42 @@ pub fn paint_theme_reveal_overlay(ctx: &egui::Context) {
 }
 
 // ================================================================================================
-// 2b. Shine Border (`magicui.design/docs/components/shine-border`)
-// ================================================================================================
-
-/// Preset palettes for Magic UI Shine Border (zero `Color32::from_rgb` budget usage).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum ShinePreset {
-    #[default]
-    Ember,
-    Prism,
-    Monotone,
-    Off,
-}
-
-impl ShinePreset {
-    pub const ALL: [Self; 4] = [Self::Ember, Self::Prism, Self::Monotone, Self::Off];
-
-    pub const fn label(self) -> &'static str {
-        match self {
-            Self::Ember => "NoteTypeSys Ember",
-            Self::Prism => "Magic Prism",
-            Self::Monotone => "Monotone",
-            Self::Off => "Off",
-        }
-    }
-}
-
-/// Configuration for [`paint_shine_border`].
-#[derive(Clone, Copy, Debug)]
-pub struct ShineBorderConfig {
-    pub preset: ShinePreset,
-    pub border_width: f32,
-    pub duration_s: f32,
-}
-
-impl Default for ShineBorderConfig {
-    fn default() -> Self {
-        Self {
-            preset: ShinePreset::Ember,
-            border_width: 1.5,
-            duration_s: 10.0,
-        }
-    }
-}
-
-fn shine_cfg_id() -> Id {
-    Id::new("notesys_shine_border_cfg")
-}
-
-pub fn shine_border_config(ctx: &egui::Context) -> ShineBorderConfig {
-    ctx.data(|d| d.get_temp::<ShineBorderConfig>(shine_cfg_id()))
-        .unwrap_or_default()
-}
-
-pub fn set_shine_border_config(ctx: &egui::Context, cfg: ShineBorderConfig) {
-    ctx.data_mut(|d| d.insert_temp(shine_cfg_id(), cfg));
-}
-
-#[inline]
-fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
-    Color32::from_rgba_unmultiplied(r, g, b, a)
-}
-
-#[inline]
-fn lerp_rgba(a: Color32, b: Color32, t: f32) -> Color32 {
-    let t = t.clamp(0.0, 1.0);
-    let mix = |x: u8, y: u8| -> u8 {
-        (x as f32 + (y as f32 - x as f32) * t)
-            .round()
-            .clamp(0.0, 255.0) as u8
-    };
-    rgba(
-        mix(a.r(), b.r()),
-        mix(a.g(), b.g()),
-        mix(a.b(), b.b()),
-        mix(a.a(), b.a()),
-    )
-}
-
-/// Pure-Rust, zero-allocation Magic UI Shine Border rendered as a single batched rounded-rect
-/// perimeter ribbon `egui::Mesh`. Automatically falls back to static border in Reduced Motion.
-pub fn paint_shine_border(ui: &Ui, rect: Rect, corner_radius: f32, cfg: ShineBorderConfig) {
-    if cfg.preset == ShinePreset::Off || rect.width() < 8.0 || rect.height() < 8.0 {
-        return;
-    }
-    let pal = design_palette();
-    let dark = super::theme::is_dark();
-    let reduced = matches!(motion_pref(ui), MotionPreference::Reduced);
-
-    let (c0, c1, c2) = match cfg.preset {
-        ShinePreset::Ember => (
-            accent_color(),
-            rgba(251, 146, 60, 255),
-            token_color(pal.success),
-        ),
-        ShinePreset::Prism => (
-            rgba(160, 124, 254, 255),
-            rgba(254, 143, 181, 255),
-            rgba(255, 190, 123, 255),
-        ),
-        ShinePreset::Monotone => {
-            let hi = if dark {
-                Color32::from_white_alpha(220)
-            } else {
-                Color32::from_black_alpha(190)
-            };
-            let mid = if dark {
-                Color32::from_white_alpha(80)
-            } else {
-                Color32::from_black_alpha(65)
-            };
-            (hi, mid, hi)
-        }
-        ShinePreset::Off => return,
-    };
-
-    if reduced {
-        ui.painter().rect_stroke(
-            rect,
-            CornerRadius::same(corner_radius.round().clamp(0.0, 255.0) as u8),
-            Stroke::new(cfg.border_width.clamp(1.0, 3.0), c0.gamma_multiply(0.35)),
-            egui::StrokeKind::Inside,
-        );
-        return;
-    }
-
-    // Trace exact rounded-rectangle perimeter into a fixed 64-point stack array (zero heap alloc!)
-    const SEG_PER_CORNER: usize = 8;
-    const N: usize = SEG_PER_CORNER * 4;
-    let r = corner_radius
-        .min(rect.width() * 0.5)
-        .min(rect.height() * 0.5)
-        .max(1.0);
-    let centers = [
-        pos2(rect.right() - r, rect.top() + r),    // TR
-        pos2(rect.right() - r, rect.bottom() - r), // BR
-        pos2(rect.left() + r, rect.bottom() - r),  // BL
-        pos2(rect.left() + r, rect.top() + r),     // TL
-    ];
-    let start_angles = [
-        -std::f32::consts::FRAC_PI_2,
-        0.0,
-        std::f32::consts::FRAC_PI_2,
-        std::f32::consts::PI,
-    ];
-
-    let mut outer = [Pos2::ZERO; N];
-    let mut inner = [Pos2::ZERO; N];
-    let bw = cfg.border_width.clamp(1.0, 3.5);
-    let r_in = (r - bw).max(0.0);
-
-    for corner in 0..4 {
-        let cc = centers[corner];
-        let a0 = start_angles[corner];
-        for step in 0..SEG_PER_CORNER {
-            let frac = step as f32 / (SEG_PER_CORNER - 1) as f32;
-            let ang = a0 + frac * std::f32::consts::FRAC_PI_2;
-            let (s, cs) = ang.sin_cos();
-            let idx = corner * SEG_PER_CORNER + step;
-            outer[idx] = pos2(cc.x + cs * r, cc.y + s * r);
-            inner[idx] = pos2(cc.x + cs * r_in, cc.y + s * r_in);
-        }
-    }
-
-    let now = ui.ctx().input(|i| i.time) as f32;
-    let dur = cfg.duration_s.clamp(2.0, 30.0);
-    let phase = (now / dur).fract();
-
-    let mut mesh = egui::Mesh::default();
-    mesh.vertices.reserve(N * 2);
-    mesh.indices.reserve(N * 6);
-
-    for i in 0..N {
-        let u = i as f32 / N as f32;
-        // Two counter-balanced luminous lobes sweeping smoothly around the card perimeter
-        let d1 = ((u - phase).rem_euclid(1.0) - 0.5).abs() * 2.0; // 0 at peak, 1 opposite
-        let lobe1 = (1.0 - (1.0 - d1) * 1.9).clamp(0.0, 1.0);
-        let d2 = ((u - phase - 0.5).rem_euclid(1.0) - 0.5).abs() * 2.0;
-        let lobe2 = (1.0 - (1.0 - d2) * 2.4).clamp(0.0, 1.0) * 0.55;
-        let intensity = (lobe1 * lobe1 + lobe2 * lobe2).clamp(0.0, 1.0);
-
-        let grad_t = (u + phase).fract();
-        let base_rgb = if grad_t < 0.5 {
-            lerp_rgba(c0, c1, grad_t * 2.0)
-        } else {
-            lerp_rgba(c1, c2, (grad_t - 0.5) * 2.0)
-        };
-        let col = base_rgb.gamma_multiply(intensity * 0.92);
-        mesh.vertices.push(egui::epaint::Vertex {
-            pos: outer[i],
-            uv: egui::epaint::WHITE_UV,
-            color: col,
-        });
-        mesh.vertices.push(egui::epaint::Vertex {
-            pos: inner[i],
-            uv: egui::epaint::WHITE_UV,
-            color: col,
-        });
-    }
-    for i in 0..N {
-        let next = (i + 1) % N;
-        let a = (i * 2) as u32;
-        let b = a + 1;
-        let c_i = (next * 2) as u32;
-        let d = c_i + 1;
-        mesh.indices.extend_from_slice(&[a, c_i, b, b, c_i, d]);
-    }
-    ui.painter().add(egui::Shape::mesh(mesh));
-    request_repaint_tier(RepaintTier::Continuous);
-}
-
-// ================================================================================================
 // 3. Blur Fade (`magicui.design/docs/components/blur-fade`)
 // ================================================================================================
-
-/// Entrance travel direction for [`blur_fade_dir`].
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum BlurFadeDirection {
-    #[default]
-    Up,
-    Down,
-    Left,
-    Right,
-}
-
-/// Reset a BlurFade animation `id` so it smoothly replays on the next frame.
-pub fn reset_blur_fade(ctx: &egui::Context, id: Id) {
-    ctx.data_mut(|d| d.remove::<f64>(id));
-    request_repaint_tier(RepaintTier::Continuous);
-}
-
-/// Magic UI BlurFade entrance wrapper: staggered ease-out opacity + upward slide + soft blur halo.
-/// Reaches 0% idle CPU as soon as the entrance settles.
-pub fn blur_fade<R>(
-    ui: &mut Ui,
-    id: Id,
-    delay_secs: f32,
-    y_offset: f32,
-    add_contents: impl FnOnce(&mut Ui) -> R,
-) -> R {
-    blur_fade_dir(
-        ui,
-        id,
-        delay_secs,
-        0.36,
-        y_offset,
-        BlurFadeDirection::Up,
-        add_contents,
-    )
-}
-
-/// Full Magic UI BlurFade with directional travel (`Up | Down | Left | Right`), configurable
-/// duration, staggered delay, soft multi-ring bloom/blur halo, and 0% idle CPU after settle.
-pub fn blur_fade_dir<R>(
-    ui: &mut Ui,
-    id: Id,
-    delay_secs: f32,
-    duration_secs: f32,
-    offset_px: f32,
-    direction: BlurFadeDirection,
-    add_contents: impl FnOnce(&mut Ui) -> R,
-) -> R {
-    let reduced = matches!(motion_pref(ui), MotionPreference::Reduced);
-    let now = ui.ctx().input(|i| i.time);
-    let start_t = ui
-        .ctx()
-        .data_mut(|d| *d.get_temp_mut_or_insert_with(id, || now));
-    let dur = duration_secs.clamp(0.12, 1.2);
-    let elapsed = (now - start_t) as f32 - delay_secs.max(0.0);
-    let raw_t = if reduced {
-        1.0
-    } else if elapsed <= 0.0 {
-        request_repaint_tier(RepaintTier::Continuous);
-        0.0
-    } else if elapsed < dur {
-        request_repaint_tier(RepaintTier::Continuous);
-        elapsed / dur
-    } else {
-        1.0
-    };
-    let e = ease_out_cubic(raw_t);
-    let rem = (1.0 - e) * offset_px.max(0.0);
-
-    let (dx, dy) = if rem > 0.2 {
-        match direction {
-            BlurFadeDirection::Up => (0.0, rem),
-            BlurFadeDirection::Down => (0.0, -rem),
-            BlurFadeDirection::Left => (rem, 0.0),
-            BlurFadeDirection::Right => (-rem, 0.0),
-        }
-    } else {
-        (0.0, 0.0)
-    };
-    let mut target_rect = ui.available_rect_before_wrap();
-    if dx != 0.0 || dy != 0.0 {
-        target_rect = target_rect.translate(vec2(dx, dy));
-    }
-    let out = if dx != 0.0 || dy != 0.0 {
-        let inner = ui.scope_builder(egui::UiBuilder::new().max_rect(target_rect), |ui| {
-            ui.set_opacity(e.clamp(0.0, 1.0));
-            add_contents(ui)
-        });
-        // Reserve exact settled height in parent layout so surrounding cards never jump
-        ui.allocate_space(vec2(0.0, inner.response.rect.height().max(0.0)));
-        inner
-    } else {
-        ui.scope(|ui| {
-            ui.set_opacity(e.clamp(0.0, 1.0));
-            add_contents(ui)
-        })
-    };
-    if e < 0.98 && !reduced {
-        let pal = design_palette();
-        let blur_spread = 6.0 * (1.0 - e);
-        let halo_alpha = (1.0 - e) * 0.16;
-        let surf = token_color(pal.surface_primary);
-        ui.painter().rect_filled(
-            out.response.rect.expand(blur_spread),
-            CornerRadius::same(16),
-            surf.gamma_multiply(halo_alpha * 0.55),
-        );
-        ui.painter().rect_filled(
-            out.response.rect.expand(blur_spread * 0.45),
-            CornerRadius::same(12),
-            surf.gamma_multiply(halo_alpha),
-        );
-    }
-    out.inner
-}
 
 // ================================================================================================
 // 4. Shimmer Button (`magicui.design/docs/components/shimmer-button`)
 // ================================================================================================
 
-#[derive(Clone, Copy, Default)]
-struct ShimmerBtnState {
-    beam_t: f32,
-    was_hovered: bool,
-}
-
-/// Magic UI Shimmer Button: tactile capsule primary CTA with a diagonal specular beam sweep
-/// triggered on hover/press (never spinning continuously while idle).
-pub fn shimmer_button(
-    ui: &mut Ui,
-    id: Id,
-    icon: Option<IconKind>,
-    label: &str,
-    height: f32,
-) -> egui::Response {
-    let dt = frame_dt(ui);
-    let reduced = matches!(motion_pref(ui), MotionPreference::Reduced);
-    let font_id = FontId::new(12.5, semibold_family());
-    let text_galley = ui
-        .painter()
-        .layout_no_wrap(label.to_owned(), font_id, Color32::WHITE);
-    let pad_x = 14.0_f32;
-    let icon_w = if icon.is_some() { 18.0 } else { 0.0 };
-    let w = (text_galley.size().x + pad_x * 2.0 + icon_w).max(height);
-    let (rect, resp) = ui.allocate_exact_size(vec2(w, height), Sense::click());
-
-    let mut st = ui
-        .ctx()
-        .data_mut(|d| d.get_temp::<ShimmerBtnState>(id).unwrap_or_default());
-    let hovered = resp.hovered();
-    if hovered && !st.was_hovered && !reduced {
-        st.beam_t = 0.0;
-    }
-    st.was_hovered = hovered;
-    if !reduced && (st.beam_t < 1.0 && (hovered || st.beam_t > 0.0)) {
-        st.beam_t = (st.beam_t + dt / 0.55).min(1.0);
-        if st.beam_t < 1.0 {
-            request_repaint_tier(RepaintTier::Continuous);
-        }
-    } else if reduced {
-        st.beam_t = 1.0;
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, st));
-
-    if ui.is_rect_visible(rect) {
-        let press_scale = if resp.is_pointer_button_down_on() {
-            0.97
-        } else {
-            1.0
-        };
-        let r = Rect::from_center_size(rect.center(), rect.size() * press_scale);
-        let fill = if resp.is_pointer_button_down_on() {
-            accent_color().gamma_multiply(0.92)
-        } else if hovered {
-            accent_color().lerp_to_gamma(Color32::WHITE, 0.08)
-        } else {
-            accent_color()
-        };
-        let corner = CornerRadius::same((height * 0.5).round().min(24.0) as u8);
-        let p = ui.painter();
-        p.rect_filled(r, corner, fill);
-        p.rect_stroke(
-            r,
-            corner,
-            Stroke::new(1.0_f32, Color32::WHITE.gamma_multiply(0.22)),
-            egui::StrokeKind::Inside,
-        );
-
-        // Diagonal specular shimmer beam while hovering
-        if st.beam_t > 0.0 && st.beam_t < 1.0 {
-            let x_mid =
-                r.left() - r.height() + (r.width() + r.height() * 2.0) * ease_out_cubic(st.beam_t);
-            let bw = 22.0_f32;
-            let skew = r.height() * 0.45;
-            let poly = vec![
-                pos2(x_mid - bw * 0.5, r.bottom()),
-                pos2(x_mid + bw * 0.5, r.bottom()),
-                pos2(x_mid + bw * 0.5 + skew, r.top()),
-                pos2(x_mid - bw * 0.5 + skew, r.top()),
-            ];
-            let clipped = p.with_clip_rect(r);
-            clipped.add(Shape::convex_polygon(
-                poly,
-                Color32::WHITE.gamma_multiply(0.24),
-                Stroke::NONE,
-            ));
-        }
-
-        let content_w = text_galley.size().x + icon_w;
-        let mut cx = r.center().x - content_w * 0.5;
-        if let Some(ic) = icon {
-            paint_icon(
-                p,
-                Rect::from_center_size(pos2(cx + 6.0, r.center().y), Vec2::splat(13.0)),
-                ic,
-                Color32::WHITE,
-            );
-            cx += icon_w;
-        }
-        p.galley(
-            pos2(cx, r.center().y - text_galley.size().y * 0.5),
-            text_galley,
-            Color32::WHITE,
-        );
-    }
-    resp
-}
-
 // ================================================================================================
 // 5. Kokonut UI 3D Flick Card (`flick_card`)
 // ================================================================================================
-
-pub struct FlickCardData<'a> {
-    pub eyebrow: &'a str,
-    pub badge: &'a str,
-    pub category: &'a str,
-    pub title: &'a str,
-    pub meta_left_label: &'a str,
-    pub meta_left_val: &'a str,
-    pub meta_right_label: &'a str,
-    pub meta_right_val: &'a str,
-    pub footer_left_label: &'a str,
-    pub footer_left_val: &'a str,
-    pub footer_right: &'a str,
-    pub back_header: &'a str,
-    pub back_serial: &'a str,
-    pub back_body: &'a str,
-    pub back_stats: [(&'a str, &'a str); 4],
-    pub back_footer: &'a str,
-}
-
-fn perspective_quad_points(rect: Rect, angle_rad: f32) -> [Pos2; 4] {
-    let cos_a = angle_rad.cos();
-    let sin_a = angle_rad.sin();
-    let half_w = (rect.width() * 0.5) * cos_a.abs().max(0.06);
-    let half_h = rect.height() * 0.5;
-    let tilt = 0.055 * sin_a;
-    let left_scale = (1.0 - tilt).max(0.85);
-    let right_scale = (1.0 + tilt).max(0.85);
-    let cx = rect.center().x;
-    let cy = rect.center().y;
-    let tl = pos2(cx - half_w, cy - half_h * left_scale);
-    let tr = pos2(cx + half_w, cy - half_h * right_scale);
-    let br = pos2(cx + half_w, cy + half_h * right_scale);
-    let bl = pos2(cx - half_w, cy + half_h * left_scale);
-    [tl, tr, br, bl]
-}
-
-fn paint_dashed_hline(painter: &egui::Painter, x0: f32, x1: f32, y: f32, color: Color32) {
-    let dash = 5.0_f32;
-    let gap = 4.0_f32;
-    let mut x = x0;
-    while x < x1 {
-        let nx = (x + dash).min(x1);
-        painter.line_segment([pos2(x, y), pos2(nx, y)], Stroke::new(1.0_f32, color));
-        x += dash + gap;
-    }
-}
-
-/// Interactive 3D perspective Flick Card matching Kokonut UI's card-flip aesthetic:
-/// click or horizontal flick/drag to flip with physical edge bevel and diagonal glass sheen.
-pub fn flick_card(
-    ui: &mut Ui,
-    id: Id,
-    flipped: &mut bool,
-    data: &FlickCardData<'_>,
-    width: f32,
-    height: f32,
-) -> bool {
-    let dt = frame_dt(ui);
-    let pref = motion_pref(ui);
-    let mut state = ui
-        .ctx()
-        .data_mut(|d| d.get_temp::<CardFlipState>(id).unwrap_or_default());
-    if state.flipped != *flipped && state.angle.v.abs() < 0.02 {
-        state.flipped = *flipped;
-        state.angle.target = if *flipped { 1.0 } else { 0.0 };
-    }
-
-    let (outer, resp) = ui.allocate_exact_size(vec2(width, height), Sense::click_and_drag());
-    let mut toggled = false;
-    if resp.clicked() || (resp.drag_stopped() && resp.drag_delta().x.abs() > 14.0) {
-        state.toggle();
-        *flipped = state.flipped;
-        toggled = true;
-    }
-    if state.step(dt, pref) {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, state));
-
-    let progress = state.angle.x.clamp(0.0, 1.0);
-    let theta = progress * PI;
-    let cos_a = theta.cos();
-    let sin_a = theta.sin().abs();
-    let is_back = state.shows_back();
-    let pal = design_palette();
-    let surface_front = token_color(pal.surface_primary);
-    let surface_back = token_color(pal.surface_secondary);
-    let face_col = if is_back { surface_back } else { surface_front };
-    let border_col = if is_back {
-        accent_color().gamma_multiply(0.45)
-    } else {
-        token_color(pal.border_subtle)
-    };
-
-    let p = ui.painter();
-    let [tl, tr, br, bl] = perspective_quad_points(outer, theta);
-
-    // Subtle soft drop shadow beneath elevated 3D card
-    let shadow_shift = vec2(0.0, 6.0);
-    p.add(Shape::convex_polygon(
-        vec![
-            tl + shadow_shift,
-            tr + shadow_shift,
-            br + shadow_shift,
-            bl + shadow_shift,
-        ],
-        Color32::BLACK.gamma_multiply(0.18 * cos_a.abs().max(0.25)),
-        Stroke::NONE,
-    ));
-
-    // Physical 3D card edge thickness bevel visible during mid-flip
-    let edge_px = 7.0 * sin_a;
-    if edge_px > 0.6 {
-        let edge_col = face_col.lerp_to_gamma(Color32::WHITE, 0.14);
-        if cos_a >= 0.0 {
-            let e_tl = pos2(tl.x - edge_px, tl.y);
-            let e_bl = pos2(bl.x - edge_px, bl.y);
-            p.add(Shape::convex_polygon(
-                vec![e_tl, tl, bl, e_bl],
-                edge_col,
-                Stroke::NONE,
-            ));
-        } else {
-            let e_tr = pos2(tr.x + edge_px, tr.y);
-            let e_br = pos2(br.x + edge_px, br.y);
-            p.add(Shape::convex_polygon(
-                vec![tr, e_tr, e_br, br],
-                edge_col,
-                Stroke::NONE,
-            ));
-        }
-    }
-
-    // Face body (rounded when nearly flat, perspective quad while rotating)
-    let card_rect = Rect::from_min_max(
-        pos2(tl.x.min(bl.x), tl.y.min(tr.y)),
-        pos2(tr.x.max(br.x), br.y.max(bl.y)),
-    );
-    if sin_a < 0.12 {
-        p.rect(
-            card_rect,
-            CornerRadius::same(16),
-            face_col,
-            Stroke::new(1.0_f32, border_col),
-            egui::StrokeKind::Inside,
-        );
-    } else {
-        p.add(Shape::convex_polygon(
-            vec![tl, tr, br, bl],
-            face_col,
-            Stroke::new(1.0_f32, border_col),
-        ));
-    }
-
-    // Diagonal glass specular sheen sweeping during rotation or hover
-    if sin_a > 0.08 {
-        let sheen_x = card_rect.left() + card_rect.width() * (0.2 + 0.55 * progress);
-        let sw = (card_rect.width() * 0.24).max(16.0);
-        let sheen_poly = vec![
-            pos2(sheen_x - sw * 0.5, card_rect.bottom()),
-            pos2(sheen_x + sw * 0.5, card_rect.bottom()),
-            pos2(
-                (sheen_x + sw * 0.85).min(card_rect.right()),
-                card_rect.top(),
-            ),
-            pos2((sheen_x - sw * 0.15).max(card_rect.left()), card_rect.top()),
-        ];
-        p.with_clip_rect(card_rect).add(Shape::convex_polygon(
-            sheen_poly,
-            Color32::WHITE.gamma_multiply(0.08 * sin_a),
-            Stroke::NONE,
-        ));
-    }
-
-    // Card typography & interior content (fades cleanly near 90° edge-on)
-    let content_alpha = ((cos_a.abs() - 0.18) / 0.82).clamp(0.0, 1.0);
-    if content_alpha > 0.04 && card_rect.width() > 48.0 {
-        let inner = card_rect.shrink2(vec2(20.0 * cos_a.abs().max(0.2), 18.0));
-        let cp = p.with_clip_rect(card_rect.shrink(4.0));
-        let fg_main = text_primary().gamma_multiply(content_alpha);
-        let fg_sec = text_secondary().gamma_multiply(content_alpha);
-        let fg_muted = text_muted().gamma_multiply(content_alpha);
-        let acc = accent_color().gamma_multiply(content_alpha);
-
-        if !is_back {
-            // Front Face
-            cp.text(
-                pos2(inner.left(), inner.top() + 8.0),
-                Align2::LEFT_CENTER,
-                data.eyebrow,
-                FontId::new(11.0, mono_family()),
-                fg_muted,
-            );
-            let badge_rect =
-                Rect::from_min_size(pos2(inner.right() - 44.0, inner.top()), vec2(44.0, 22.0));
-            cp.rect_filled(badge_rect, CornerRadius::same(8), acc);
-            cp.text(
-                badge_rect.center(),
-                Align2::CENTER_CENTER,
-                data.badge,
-                FontId::new(11.0, semibold_family()),
-                Color32::WHITE.gamma_multiply(content_alpha),
-            );
-
-            cp.text(
-                pos2(inner.left(), inner.top() + 44.0),
-                Align2::LEFT_CENTER,
-                data.category,
-                FontId::new(12.0, semibold_family()),
-                acc,
-            );
-            let title_galley = cp.layout(
-                data.title.to_owned(),
-                FontId::new(20.0, semibold_family()),
-                fg_main,
-                inner.width().max(80.0),
-            );
-            cp.galley(
-                pos2(inner.left(), inner.top() + 60.0),
-                title_galley,
-                fg_main,
-            );
-
-            let meta_y = inner.bottom() - 96.0;
-            let col2_x = inner.left() + inner.width() * 0.52;
-            cp.text(
-                pos2(inner.left(), meta_y),
-                Align2::LEFT_CENTER,
-                data.meta_left_label,
-                FontId::proportional(11.0),
-                fg_muted,
-            );
-            cp.text(
-                pos2(inner.left(), meta_y + 18.0),
-                Align2::LEFT_CENTER,
-                data.meta_left_val,
-                FontId::new(13.5, semibold_family()),
-                fg_main,
-            );
-            cp.text(
-                pos2(col2_x, meta_y),
-                Align2::LEFT_CENTER,
-                data.meta_right_label,
-                FontId::proportional(11.0),
-                fg_muted,
-            );
-            cp.text(
-                pos2(col2_x, meta_y + 18.0),
-                Align2::LEFT_CENTER,
-                data.meta_right_val,
-                FontId::new(13.5, semibold_family()),
-                fg_main,
-            );
-
-            paint_dashed_hline(
-                &cp,
-                inner.left(),
-                inner.right(),
-                inner.bottom() - 52.0,
-                token_color(pal.border_subtle).gamma_multiply(content_alpha),
-            );
-
-            cp.text(
-                pos2(inner.left(), inner.bottom() - 32.0),
-                Align2::LEFT_CENTER,
-                data.footer_left_label,
-                FontId::proportional(11.0),
-                fg_muted,
-            );
-            cp.text(
-                pos2(inner.left(), inner.bottom() - 14.0),
-                Align2::LEFT_CENTER,
-                data.footer_left_val,
-                FontId::new(13.0, semibold_family()),
-                fg_main,
-            );
-            cp.text(
-                pos2(inner.right(), inner.bottom() - 14.0),
-                Align2::RIGHT_CENTER,
-                data.footer_right,
-                FontId::new(11.5, mono_family()),
-                fg_sec,
-            );
-        } else {
-            // Back Face
-            cp.text(
-                pos2(inner.left(), inner.top() + 8.0),
-                Align2::LEFT_CENTER,
-                data.back_header,
-                FontId::new(11.0, mono_family()),
-                acc,
-            );
-            cp.text(
-                pos2(inner.right(), inner.top() + 8.0),
-                Align2::RIGHT_CENTER,
-                data.back_serial,
-                FontId::new(11.0, mono_family()),
-                fg_muted,
-            );
-
-            let body_galley = cp.layout(
-                data.back_body.to_owned(),
-                FontId::new(17.5, semibold_family()),
-                fg_main,
-                inner.width().max(80.0),
-            );
-            let body_y =
-                (inner.center().y - body_galley.size().y * 0.5 - 16.0).max(inner.top() + 34.0);
-            cp.galley(pos2(inner.left(), body_y), body_galley, fg_main);
-
-            let stats_y = inner.bottom() - 78.0;
-            let col_w = inner.width() / 4.0;
-            for (idx, (lbl, val)) in data.back_stats.iter().enumerate() {
-                let cx = inner.left() + col_w * (idx as f32 + 0.5);
-                cp.text(
-                    pos2(cx, stats_y),
-                    Align2::CENTER_CENTER,
-                    *lbl,
-                    FontId::proportional(11.0),
-                    fg_muted,
-                );
-                cp.text(
-                    pos2(cx, stats_y + 18.0),
-                    Align2::CENTER_CENTER,
-                    *val,
-                    FontId::new(13.5, semibold_family()),
-                    fg_main,
-                );
-            }
-
-            cp.hline(
-                inner.left()..=inner.right(),
-                inner.bottom() - 36.0,
-                Stroke::new(
-                    1.0_f32,
-                    token_color(pal.border_subtle).gamma_multiply(content_alpha),
-                ),
-            );
-            cp.text(
-                pos2(inner.left(), inner.bottom() - 16.0),
-                Align2::LEFT_CENTER,
-                data.back_footer,
-                FontId::proportional(11.5),
-                fg_muted,
-            );
-        }
-    }
-
-    let _ = Mesh::default(); // keep Mesh import clean for future custom quad shaders
-    toggled
-}
 
 #[cfg(test)]
 mod magic_v06_tests {
     use super::*;
 
     #[test]
-    fn theme_toggler_variants_shine_border_and_blur_fade_render_cleanly() {
-        assert_eq!(TransitionVariant::ALL.len(), 7);
-        assert_eq!(ShinePreset::ALL.len(), 4);
+    fn the_theme_button_and_reveal_draw_in_every_shape() {
         let ctx = egui::Context::default();
         crate::ui::theme::apply_theme(&ctx);
-        for v in TransitionVariant::ALL {
-            set_theme_transition_config(
-                &ctx,
-                ThemeTransitionConfig {
-                    variant: v,
-                    duration_s: 0.4,
-                    from_center: v == TransitionVariant::Star,
-                },
+        for (shape, name) in ThemeReveal::ALL {
+            let points = reveal_polygon_pts(shape, pos2(50.0, 50.0), 40.0, 1.5);
+            assert!(
+                points.len() >= 3 && points.iter().all(|p| p.is_finite()),
+                "{name}"
             );
-            trigger_theme_reveal(&ctx, pos2(120.0, 80.0), true);
-            let _ = ctx.run(Default::default(), |ctx| {
-                egui::CentralPanel::default().show(ctx, |ui| {
-                    let _ = animated_theme_toggler(
-                        ui,
-                        Id::new(("test_toggler", v.label())),
-                        true,
-                        false,
-                    );
-                    let _ = animated_theme_toggler(
-                        ui,
-                        Id::new(("test_toggler_lbl", v.label())),
-                        false,
-                        true,
-                    );
-                    blur_fade_dir(
-                        ui,
-                        Id::new(("test_bf", v.label())),
-                        0.0,
-                        0.3,
-                        8.0,
-                        BlurFadeDirection::Up,
-                        |ui| {
-                            let (r, _) = ui.allocate_exact_size(vec2(160.0, 96.0), Sense::hover());
-                            paint_shine_border(ui, r, 16.0, ShineBorderConfig::default());
-                        },
-                    );
-                });
-                paint_theme_reveal_overlay(ctx);
-            });
         }
+        ctx.run_ui(Default::default(), |root_ui| {
+            egui::CentralPanel::default().show(root_ui, |ui| {
+                for labelled in [false, true] {
+                    let id = Id::unique(("test_toggler", labelled));
+                    let _ = animated_theme_toggler(ui, id, true, labelled);
+                }
+            });
+            paint_theme_reveal_overlay(&ctx);
+        })
+        .textures_delta
+        .clear();
     }
 }

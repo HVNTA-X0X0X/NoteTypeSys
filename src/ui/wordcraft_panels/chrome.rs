@@ -80,10 +80,12 @@ pub fn paint_ruler(
             Stroke::new(1.0_f32, tick_col),
         );
         if px_per_cm >= 22.0 || cm % 2 == 0 {
+            let mut cbuf = crate::ui::kit_widgets::StackStr::<8>::new();
+            let _ = core::fmt::Write::write_fmt(&mut cbuf, format_args!("{cm}"));
             p.text(
                 pos2(x, rect.top() + 7.0),
                 Align2::CENTER_CENTER,
-                format!("{cm}"),
+                cbuf.as_str(),
                 FontId::monospace(8.5),
                 tick_col,
             );
@@ -100,17 +102,17 @@ pub fn paint_ruler(
         }
     }
 
-    let ac = accent_color();
+    let ac = word_blue();
     let mm_per_px = paper_w_mm / page_w.max(1.0);
     let lh_r = Rect::from_center_size(pos2(inner.left(), rect.center().y), vec2(12.0, 18.0));
-    let lh = ui.interact(lh_r, ui.id().with("wc_ruler_left"), Sense::drag());
+    let lh = ui.interact(lh_r, ui.scope_id().with("wc_ruler_left"), Sense::drag());
     if lh.dragged() {
         setup.margins_mm[3] =
             (setup.margins_mm[3] + lh.drag_delta().x * mm_per_px).clamp(8.0, 65.0);
         dirty = true;
     }
     let rh_r = Rect::from_center_size(pos2(inner.right(), rect.center().y), vec2(12.0, 18.0));
-    let rh = ui.interact(rh_r, ui.id().with("wc_ruler_right"), Sense::drag());
+    let rh = ui.interact(rh_r, ui.scope_id().with("wc_ruler_right"), Sense::drag());
     if rh.dragged() {
         setup.margins_mm[1] =
             (setup.margins_mm[1] - rh.drag_delta().x * mm_per_px).clamp(8.0, 65.0);
@@ -145,7 +147,7 @@ pub fn paint_ruler(
         let ind_x = (inner.left() + pp.indent_left_mm / mm_per_px)
             .clamp(inner.left(), inner.right() - 12.0);
         let ih_r = Rect::from_center_size(pos2(ind_x, rect.top() + 5.0), vec2(10.0, 10.0));
-        let ih = ui.interact(ih_r, ui.id().with("wc_ruler_indent"), Sense::drag());
+        let ih = ui.interact(ih_r, ui.scope_id().with("wc_ruler_indent"), Sense::drag());
         if ih.dragged() {
             pp.indent_left_mm =
                 (pp.indent_left_mm + ih.drag_delta().x * mm_per_px).clamp(0.0, 50.0);
@@ -176,11 +178,11 @@ pub fn paint_ruler(
                 Stroke::new(1.6_f32, ac),
             );
         }
-        let track_resp = ui.interact(inner, ui.id().with("wc_ruler_tabs"), Sense::click());
+        let track_resp = ui.interact(inner, ui.scope_id().with("wc_ruler_tabs"), Sense::click());
         if track_resp.double_clicked()
             && let Some(pos) = track_resp.interact_pointer_pos()
         {
-            let mm = ((pos.x - rect.left()) * mm_per_px).clamp(15.0, paper_w_mm - 15.0);
+            let mm = ((pos.x - rect.left()) * mm_per_px).clamp(15.0, (paper_w_mm - 15.0).max(15.0));
             pp.tab_stops = vec![TabStop {
                 pos_mm: mm,
                 align: 2,
@@ -290,10 +292,10 @@ pub fn paint_wavy_underlines(
         let ca = text[..fix.range.start].chars().count();
         let cb = ca + text[fix.range.clone()].chars().count();
         let ra = galley
-            .pos_from_ccursor(egui::text::CCursor::new(ca))
+            .pos_from_cursor(egui::text::CCursor::new(ca))
             .translate(off);
         let rb = galley
-            .pos_from_ccursor(egui::text::CCursor::new(cb))
+            .pos_from_cursor(egui::text::CCursor::new(cb))
             .translate(off);
         if (ra.bottom() - rb.bottom()).abs() > 8.0 || rb.right() <= ra.left() + 2.0 {
             continue;
@@ -338,7 +340,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 );
                 if ui
                     .add(
-                        egui::TextEdit::singleline(&mut setup.header)
+                        crate::ui::theme::line_edit(&mut setup.header)
                             .hint_text("{title} · {date}")
                             .desired_width(180.0),
                     )
@@ -354,7 +356,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 );
                 if ui
                     .add(
-                        egui::TextEdit::singleline(&mut setup.footer)
+                        crate::ui::theme::line_edit(&mut setup.footer)
                             .hint_text("Page {page} of {pages}")
                             .desired_width(180.0),
                     )
@@ -402,7 +404,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     );
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut setup.first_header)
+                            crate::ui::theme::line_edit(&mut setup.first_header)
                                 .hint_text("Leave blank to hide on Page 1")
                                 .desired_width(172.0),
                         )
@@ -418,7 +420,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     );
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut setup.first_footer)
+                            crate::ui::theme::line_edit(&mut setup.first_footer)
                                 .hint_text("First-page footer…")
                                 .desired_width(172.0),
                         )
@@ -439,7 +441,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     );
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut setup.even_header)
+                            crate::ui::theme::line_edit(&mut setup.even_header)
                                 .hint_text("Even-page header…")
                                 .desired_width(172.0),
                         )
@@ -455,7 +457,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     );
                     if ui
                         .add(
-                            egui::TextEdit::singleline(&mut setup.even_footer)
+                            crate::ui::theme::line_edit(&mut setup.even_footer)
                                 .hint_text("Even-page footer…")
                                 .desired_width(172.0),
                         )
@@ -672,8 +674,8 @@ pub fn show_outline_view(
                             };
                             if ui
                                 .add(
-                                    egui::TextEdit::singleline(text)
-                                        .frame(false)
+                                    crate::ui::theme::line_edit(text)
+                                        .frame(egui::Frame::NONE)
                                         .desired_width(360.0)
                                         .font(FontId::new(
                                             sz,

@@ -13,7 +13,9 @@ use super::theme::*;
 /// - Page Thumbnails Grid (live mini-previews, reorder, rotate 90°, duplicate, insert, import, delete)
 /// - Bookmarks Tab (starred/flagged pages)
 /// - Table of Contents / Outline Tab (nested PDF bookmarks & user outline entries)
-pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
+pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
+    let ctx = ui.ctx().clone();
+    let ctx = &ctx;
     if app.split_ui.presentation_mode || app.open_docs.is_empty() {
         return;
     }
@@ -21,7 +23,7 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
     let open = app.split_ui.sidebar_open;
     // Left-handed mode (Appearance) puts the page panel on the other side.
     let is_left = !app.split_ui.sidebar_right ^ crate::appearance::get().left_handed;
-    let mode_id = egui::Id::new("page_panel_floating");
+    let mode_id = egui::Id::unique("page_panel_floating");
     let floating = ctx.data(|d| d.get_temp::<bool>(mode_id)).unwrap_or(false);
     let content = |ui: &mut Ui| {
         // Title row, then an icon tab strip (pages / outline / bookmarks), as in GoodNotes.
@@ -35,31 +37,24 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
         };
         ui.horizontal(|ui| {
             ui.set_height(28.0);
-            let center = ui.max_rect().center();
-            if super::nsm::button(
-                ui,
-                "sb_float_toggle",
-                None,
-                if floating { "Dock" } else { "Float" },
-                super::nsm::ButtonVariant::Secondary,
-                24.0,
-            )
-            .clicked()
-            {
-                ui.data_mut(|d| d.insert_temp(mode_id, !floating));
-            }
-            ui.painter().text(
-                center,
-                egui::Align2::CENTER_CENTER,
-                title,
-                egui::FontId::new(FONT_SECTION, semibold_family()),
-                text_primary(),
-            );
+            ui.spacing_mut().item_spacing.x = 4.0;
+            ui.add_space(8.0);
+            let title = RichText::new(title)
+                .size(FONT_SECTION)
+                .family(semibold_family());
+            ui.label(title.color(text_primary()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if super::icons::dark_icon_button(ui, IconKind::Close, false, "Close panel", 24.0)
-                    .clicked()
-                {
+                use super::icons::dark_icon_button;
+                if dark_icon_button(ui, IconKind::Close, false, "Close panel", 28.0).clicked() {
                     app.split_ui.sidebar_open = false;
+                }
+                let tip = if floating {
+                    "Dock at the side"
+                } else {
+                    "Float above the page"
+                };
+                if dark_icon_button(ui, IconKind::FrontLayer, floating, tip, 28.0).clicked() {
+                    ui.data_mut(|d| d.insert_temp(mode_id, !floating));
                 }
             });
         });
@@ -72,14 +67,13 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
             (SidebarTab::Layers, IconKind::Grid),
             (SidebarTab::Audio, IconKind::Mic),
         ];
-        let pal = design_palette();
         let (track, track_resp) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), 32.0), Sense::hover());
         ui.painter().rect(
             track,
-            CornerRadius::same(12),
+            16,
             seg_track(),
-            Stroke::new(1.0_f32, token_color(pal.border_subtle)),
+            Stroke::NONE,
             egui::StrokeKind::Inside,
         );
         let w = track.width() / tabs.len() as f32;
@@ -101,9 +95,9 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
         .shrink(3.0);
         ui.painter().rect(
             pill_rect,
-            CornerRadius::same(8),
+            13,
             seg_pill(),
-            Stroke::new(1.0_f32, token_color(pal.border_strong)),
+            Stroke::NONE,
             egui::StrokeKind::Inside,
         );
         for (i, (t, ic)) in tabs.iter().enumerate() {
@@ -113,16 +107,13 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
             )
             .shrink(3.0);
             let resp = ui
-                .interact(r, ui.id().with(("sb_tab", i)), Sense::click())
+                .interact(r, ui.scope_id().with(("sb_tab", i)), Sense::click())
                 .on_hover_cursor(egui::CursorIcon::PointingHand);
             let is_sel = app.split_ui.sidebar_tab == *t;
             let h_t = crate::ui::motion::hover_fade(ui.ctx(), resp.id, resp.hovered() && !is_sel);
             if !is_sel && h_t > 0.01 {
-                ui.painter().rect_filled(
-                    r,
-                    CornerRadius::same(8),
-                    toolbar_hover().gamma_multiply(h_t),
-                );
+                ui.painter()
+                    .rect_filled(r, 13, toolbar_hover().gamma_multiply(h_t));
             }
             paint_icon(
                 ui.painter(),
@@ -161,9 +152,9 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
     };
     if floating {
         if open {
-            let area = ctx.available_rect();
+            let area = ctx.content_rect();
             egui::Window::new("Page navigator")
-                .id(egui::Id::new("page_navigator_window"))
+                .id(egui::Id::unique("page_navigator_window"))
                 .title_bar(false)
                 .resizable(true)
                 .frame(egui::Frame::NONE)
@@ -181,14 +172,23 @@ pub fn show_workspace_sidebar(ctx: &egui::Context, app: &mut NoteSysApp) {
                 });
         }
     } else {
+        let mut panel_open = open;
         super::motion::animated_side_panel(
-            ctx,
+            ui,
             "workspace_left_sidebar",
-            (is_left, 228.0, open),
+            is_left,
+            228.0,
+            &mut panel_open,
             bg_library_sidebar(),
-            Margin::same(8),
+            Margin {
+                left: 8,
+                right: 8,
+                top: 8,
+                bottom: if super::floating::on() { 0 } else { 8 },
+            },
             content,
         );
+        app.split_ui.sidebar_open = panel_open;
     }
 }
 
@@ -196,10 +196,10 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut action: Option<PageAction> = None;
 
     ui.horizontal(|ui| {
-        let lbl = if app.split_ui.sidebar_bookmarks_only {
-            "Bookmarked"
-        } else {
-            "All Pages"
+        let lbl = match app.split_ui.sidebar_page_filter {
+            1 => "Bookmarks",
+            2 => "Annotated",
+            _ => "All Pages",
         };
         if super::icons::pill_button(
             ui,
@@ -209,10 +209,10 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             accent_color().gamma_multiply(0.14),
             accent_color(),
         )
-        .on_hover_text("Filter pages")
+        .on_hover_text("Cycle page filter: All Pages / Bookmarks / Annotated")
         .clicked()
         {
-            app.split_ui.sidebar_bookmarks_only = !app.split_ui.sidebar_bookmarks_only;
+            app.split_ui.sidebar_page_filter = (app.split_ui.sidebar_page_filter + 1) % 3;
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if super::icons::dark_icon_button(
@@ -246,11 +246,23 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let total = doc.notebook.pages.len();
     let pages_snapshot = &doc.notebook.pages;
 
-    let thumb_w = ((ui.available_width() - 14.0 - 8.0 - 2.0 * 10.0) / 2.0)
+    let thumb_w = ((ui.available_width() - 8.0 - 2.0 * 10.0) / 2.0)
         .floor()
         .clamp(56.0, 120.0);
+    let filter_mode = app.split_ui.sidebar_page_filter;
     let indices: Vec<usize> = (0..total)
-        .filter(|&i| !app.split_ui.sidebar_bookmarks_only || pages_snapshot[i].bookmarked)
+        .filter(|&i| match filter_mode {
+            1 => pages_snapshot[i].bookmarked,
+            2 => {
+                let p = &pages_snapshot[i];
+                !p.strokes.is_empty()
+                    || !p.shapes.is_empty()
+                    || !p.text_boxes.is_empty()
+                    || !p.sticky_notes.is_empty()
+                    || !p.text_markups.is_empty()
+            }
+            _ => true,
+        })
         .collect();
     let max_thumb_h = indices
         .iter()
@@ -334,13 +346,8 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                 ui.set_max_width(thumb_w + 10.0);
                                 Frame::new()
                                     .fill(frame_bg)
-                                    .corner_radius(CornerRadius::same(4))
+                                    .corner_radius(CornerRadius::same(8))
                                     .inner_margin(Margin::same(4))
-                                    .stroke(if is_active {
-                                        Stroke::new(1.5_f32, accent_color())
-                                    } else {
-                                        Stroke::NONE
-                                    })
                                     .show(ui, |ui| {
                                         ui.vertical_centered(|ui| {
                                             ui.set_width(thumb_w);
@@ -385,6 +392,11 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                 };
                                                 super::preview::set_preview_background(tex);
                                                 paint_mini_page_preview(ui.painter(), rect, page);
+                                                if is_active {
+                                                    let line = Stroke::new(2.0_f32, accent_color());
+                                                    let side = egui::StrokeKind::Outside;
+                                                    ui.painter().rect_stroke(rect, 4, line, side);
+                                                }
                                             }
 
                                             if resp.clicked() {
@@ -398,7 +410,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                             );
                                             let bm_resp = ui.interact(
                                                 bm_rect,
-                                                ui.id().with(("bm_thumb", page.id)),
+                                                ui.scope_id().with(("bm_thumb", page.id)),
                                                 Sense::click(),
                                             );
                                             paint_icon(
@@ -433,7 +445,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                     {
                                                         action =
                                                             Some(PageAction::InsertBefore(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if crate::ui::icons::row_for(
                                                         ui,
@@ -442,7 +454,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                     .clicked()
                                                     {
                                                         action = Some(PageAction::InsertAfter(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if crate::ui::icons::row_for(
                                                         ui,
@@ -451,7 +463,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                     .clicked()
                                                     {
                                                         action = Some(PageAction::Duplicate(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if crate::ui::icons::row_for(
                                                         ui,
@@ -460,7 +472,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                     .clicked()
                                                     {
                                                         action = Some(PageAction::Rotate(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if crate::ui::icons::row_for(
                                                         ui,
@@ -469,14 +481,14 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                     .clicked()
                                                     {
                                                         action = Some(PageAction::Recognize(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if idx > 0
                                                         && crate::ui::icons::row_for(ui, "Move Up")
                                                             .clicked()
                                                     {
                                                         action = Some(PageAction::MoveUp(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if idx + 1 < total
                                                         && crate::ui::icons::row_for(
@@ -486,13 +498,13 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                         .clicked()
                                                     {
                                                         action = Some(PageAction::MoveDown(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if crate::ui::icons::row_for(ui, "Add Sub-page")
                                                         .clicked()
                                                     {
                                                         action = Some(PageAction::AddSubPage(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     if page.parent_page_id.is_some()
                                                         && crate::ui::icons::row_for(
@@ -502,7 +514,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                         .clicked()
                                                     {
                                                         action = Some(PageAction::Promote(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                     ui.separator();
                                                     if total > 1
@@ -513,7 +525,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                                         .clicked()
                                                     {
                                                         action = Some(PageAction::Delete(idx));
-                                                        ui.close_menu();
+                                                        ui.close();
                                                     }
                                                 },
                                             );
@@ -565,26 +577,23 @@ fn show_bookmarks_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         .collect();
 
     if bookmarked_indices.is_empty() {
-        ui.add_space(30.0);
-        ui.vertical_centered(|ui| {
-            let (r, _) = ui.allocate_exact_size(Vec2::new(150.0, 120.0), Sense::hover());
-            super::empty_art::paint(ui.painter(), r, super::empty_art::Art::Bookmarks);
-            ui.add_space(6.0);
-            ui.label(
-                RichText::new("Bookmarks - quick access")
-                    .strong()
-                    .size(13.0)
-                    .color(text_primary()),
-            );
-            ui.add_space(2.0);
-            ui.label(
-                RichText::new(
-                    "Tap the bookmark on a page thumbnail or use More > Add to Favorites.",
-                )
-                .size(11.5)
-                .color(text_muted()),
-            );
-        });
+        let text =
+            "Pages you come back to often. The bookmark sign on a page's preview does the same.";
+        if super::empty::show(
+            ui,
+            IconKind::Bookmark,
+            "No bookmarks yet",
+            text,
+            Some("Bookmark this page"),
+        ) {
+            let doc = &mut app.open_docs[app.active_tab];
+            let page = doc.active_page;
+            if let Some(page) = doc.notebook.pages.get_mut(page) {
+                page.bookmarked = true;
+                doc.dirty = true;
+                doc.notebook.touch();
+            }
+        }
         return;
     }
 
@@ -628,7 +637,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
 
     ui.horizontal(|ui| {
         ui.add(
-            egui::TextEdit::singleline(&mut app.new_outline_title)
+            crate::ui::theme::line_edit(&mut app.new_outline_title)
                 .hint_text("Add Page to Outline\u{2026}")
                 .desired_width(150.0),
         );
@@ -670,21 +679,31 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let outline = doc.notebook.outline.clone();
 
     if outline.is_empty() {
-        ui.add_space(24.0);
-        ui.vertical_centered(|ui| {
-            let (r, _) = ui.allocate_exact_size(Vec2::new(150.0, 120.0), Sense::hover());
-            super::empty_art::paint(ui.painter(), r, super::empty_art::Art::Outline);
-            ui.add_space(6.0);
-            ui.label(RichText::new("Outlines - maps for your documents").strong().size(13.0).color(text_primary()));
-            ui.add_space(2.0);
-            ui.label(RichText::new("Imported PDF bookmarks appear here, or add the current page as a section above.").size(11.5).color(text_muted()));
-            if ui.button("Generate outline").on_hover_text("Use the first nonempty text line on each page").clicked() {
+        {
+            let text = "The chapters of this notebook. Add the page you are on above, or take the first line of every page.";
+            if super::empty::show(
+                ui,
+                IconKind::List,
+                "No outline yet",
+                text,
+                Some("Make an outline"),
+            ) {
                 let doc = &mut app.open_docs[app.active_tab];
-                doc.notebook.outline = doc.notebook.pages.iter().enumerate().filter_map(|(page_index, page)| {
-                    let text = page.searchable_text();
-                    let heading = text.lines().map(str::trim).find(|s| !s.is_empty())?;
-                    Some(OutlineItem { title: heading.chars().take(80).collect(), page_index, children: Vec::new() })
-                }).collect();
+                doc.notebook.outline = doc
+                    .notebook
+                    .pages
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(page_index, page)| {
+                        let text = page.searchable_text();
+                        let heading = text.lines().map(str::trim).find(|s| !s.is_empty())?;
+                        Some(OutlineItem {
+                            title: heading.chars().take(80).collect(),
+                            page_index,
+                            children: Vec::new(),
+                        })
+                    })
+                    .collect();
                 if doc.notebook.outline.is_empty() {
                     app.notify("No page text found. Add an outline entry above.");
                 } else {
@@ -692,7 +711,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     doc.notebook.touch();
                 }
             }
-        });
+        }
         return;
     }
 
@@ -733,7 +752,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         Outdent(Vec<usize>),
         Remove(Vec<usize>),
     }
-    let rename_id = ui.id().with("outline_rename_state");
+    let rename_id = ui.scope_id().with("outline_rename_state");
     let mut rename_state: Option<(Vec<usize>, String)> = ui.data(|d| d.get_temp(rename_id));
     let mut ol_act: Option<OutlineAction> = None;
 
@@ -750,7 +769,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             prefix.push(i);
             let path = prefix.clone();
             let depth = path.len().saturating_sub(1);
-            let collapse_id = ui.id().with(("ol_collapse", &path));
+            let collapse_id = ui.scope_id().with(("ol_collapse", &path));
             let mut collapsed: bool = ui.data(|d| d.get_temp(collapse_id)).unwrap_or(false);
             let editing = rename_state.as_ref().is_some_and(|(p, _)| *p == path);
             ui.horizontal(|ui| {
@@ -766,7 +785,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 }
                 if editing {
                     if let Some((_, buf)) = rename_state.as_mut() {
-                        let resp = ui.add(egui::TextEdit::singleline(buf).desired_width(110.0));
+                        let resp = ui.add(crate::ui::theme::line_edit(buf).desired_width(110.0));
                         let commit = ui.small_button("OK").clicked()
                             || (resp.lost_focus() && ui.input(|k| k.key_pressed(egui::Key::Enter)));
                         if commit {
@@ -785,32 +804,32 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     crate::ui::widgets::clean_context_menu(&resp, ("sb_ol_ctx", &path_c), |ui| {
                         if ui.button("Add Sub-bookmark Here").clicked() {
                             *ol_act = Some(OutlineAction::AddChild(path_c.clone()));
-                            ui.close_menu();
+                            ui.close();
                         }
                         if ui.button("Rename").clicked() {
                             *rename_state = Some((path_c.clone(), item.title.clone()));
-                            ui.close_menu();
+                            ui.close();
                         }
                         if i > 0 && ui.button("Move Up").clicked() {
                             *ol_act = Some(OutlineAction::Move(path_c.clone(), -1));
-                            ui.close_menu();
+                            ui.close();
                         }
                         if i + 1 < len && ui.button("Move Down").clicked() {
                             *ol_act = Some(OutlineAction::Move(path_c.clone(), 1));
-                            ui.close_menu();
+                            ui.close();
                         }
                         if i > 0 && ui.button("Nest Under Above").clicked() {
                             *ol_act = Some(OutlineAction::Indent(path_c.clone()));
-                            ui.close_menu();
+                            ui.close();
                         }
                         if depth > 0 && ui.button("Promote Level").clicked() {
                             *ol_act = Some(OutlineAction::Outdent(path_c.clone()));
-                            ui.close_menu();
+                            ui.close();
                         }
                         ui.separator();
                         if ui.button("Delete").clicked() {
                             *ol_act = Some(OutlineAction::Remove(path_c.clone()));
-                            ui.close_menu();
+                            ui.close();
                         }
                     });
                 }
@@ -829,7 +848,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         }
     }
 
-    let sort_id = ui.id().with("outline_by_page");
+    let sort_id = ui.scope_id().with("outline_by_page");
     let mut by_page = ui.data(|d| d.get_temp::<bool>(sort_id)).unwrap_or(false);
     if super::widgets::toggle(ui, &mut by_page, "Sort by page number").changed() {
         ui.data_mut(|d| d.insert_temp(sort_id, by_page));
@@ -1129,8 +1148,8 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     text_muted(),
                 );
                 ui.add(
-                    egui::TextEdit::singleline(&mut app.markup_ui.query.search)
-                        .frame(false)
+                    crate::ui::theme::line_edit(&mut app.markup_ui.query.search)
+                        .frame(egui::Frame::NONE)
                         .hint_text("Search markups\u{2026}")
                         .desired_width(ui.available_width() - 22.0),
                 );
@@ -1153,22 +1172,31 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     // Unified 30px filter bar (Sort / Asc-Desc / Group)
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        egui::ComboBox::from_id_salt("mk_sort")
-            .width(86.0)
-            .selected_text(format!("{:?}", app.markup_ui.query.sort_by))
-            .show_ui(ui, |ui| {
-                for (f, lbl) in [
-                    (MarkupSortField::Page, "Page"),
-                    (MarkupSortField::Kind, "Kind"),
-                    (MarkupSortField::Author, "Author"),
-                    (MarkupSortField::Color, "Color"),
-                    (MarkupSortField::Subject, "Subject"),
-                    (MarkupSortField::NumericValue, "Value"),
-                    (MarkupSortField::Replies, "Replies"),
-                ] {
-                    ui.selectable_value(&mut app.markup_ui.query.sort_by, f, lbl);
-                }
-            });
+        let sort_lbl = match app.markup_ui.query.sort_by {
+            MarkupSortField::Page => "Page",
+            MarkupSortField::Kind => "Kind",
+            MarkupSortField::Author => "Author",
+            MarkupSortField::Color => "Color",
+            MarkupSortField::Subject => "Subject",
+            MarkupSortField::NumericValue => "Value",
+            MarkupSortField::Replies => "Replies",
+        };
+        crate::ui::widgets::dropdown_sized(
+            ui,
+            "mk_sort",
+            sort_lbl,
+            &mut app.markup_ui.query.sort_by,
+            &[
+                (MarkupSortField::Page, "Page"),
+                (MarkupSortField::Kind, "Kind"),
+                (MarkupSortField::Author, "Author"),
+                (MarkupSortField::Color, "Color"),
+                (MarkupSortField::Subject, "Subject"),
+                (MarkupSortField::NumericValue, "Value"),
+                (MarkupSortField::Replies, "Replies"),
+            ],
+            92.0,
+        );
         if crate::ui::widgets::tool_chip(
             ui,
             if app.markup_ui.query.descending {
@@ -1178,24 +1206,32 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             },
             app.markup_ui.query.descending,
         )
+        .on_hover_text("Toggle ascending / descending sort order")
         .clicked()
         {
             app.markup_ui.query.descending = !app.markup_ui.query.descending;
         }
-        egui::ComboBox::from_id_salt("mk_group")
-            .width(72.0)
-            .selected_text(format!("{:?}", app.markup_ui.query.group_by))
-            .show_ui(ui, |ui| {
-                for (g, lbl) in [
-                    (MarkupGroupBy::None, "Flat"),
-                    (MarkupGroupBy::Page, "Page"),
-                    (MarkupGroupBy::Kind, "Kind"),
-                    (MarkupGroupBy::Author, "Author"),
-                    (MarkupGroupBy::Color, "Color"),
-                ] {
-                    ui.selectable_value(&mut app.markup_ui.query.group_by, g, lbl);
-                }
-            });
+        let group_lbl = match app.markup_ui.query.group_by {
+            MarkupGroupBy::None => "Flat",
+            MarkupGroupBy::Page => "Page",
+            MarkupGroupBy::Kind => "Kind",
+            MarkupGroupBy::Author => "Author",
+            MarkupGroupBy::Color => "Color",
+        };
+        crate::ui::widgets::dropdown_sized(
+            ui,
+            "mk_group",
+            group_lbl,
+            &mut app.markup_ui.query.group_by,
+            &[
+                (MarkupGroupBy::None, "Flat"),
+                (MarkupGroupBy::Page, "Page"),
+                (MarkupGroupBy::Kind, "Kind"),
+                (MarkupGroupBy::Author, "Author"),
+                (MarkupGroupBy::Color, "Color"),
+            ],
+            82.0,
+        );
     });
 
     let filtered = filter_and_sort_rows(
@@ -1209,7 +1245,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     crate::ui::widgets::accordion(ui, "markups_cols_io", "Columns & Export", false, |ui| {
         ui.horizontal(|ui| {
             ui.add(
-                egui::TextEdit::singleline(&mut app.markup_ui.new_custom_col_name)
+                crate::ui::theme::line_edit(&mut app.markup_ui.new_custom_col_name)
                     .hint_text("Custom col")
                     .desired_width(120.0),
             );
@@ -1301,32 +1337,12 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut apply_target: Option<(usize, Uuid)> = None;
 
     if groups.is_empty() || filtered.is_empty() {
-        Frame::new()
-            .fill(card_fill())
-            .corner_radius(CornerRadius::same(12))
-            .inner_margin(Margin::same(12))
-            .show(ui, |ui| {
-                ui.vertical_centered(|ui| {
-                    let (ir, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
-                    crate::ui::icons::paint_icon(
-                        ui.painter(),
-                        ir,
-                        crate::ui::icons::IconKind::StickyNote,
-                        text_muted(),
-                    );
-                    ui.add_space(4.0);
-                    ui.label(
-                        RichText::new("No markups on this notebook")
-                            .size(12.0)
-                            .color(text_secondary()),
-                    );
-                    ui.label(
-                        RichText::new("Highlights, sticky notes, and replies appear here.")
-                            .size(10.5)
-                            .color(text_muted()),
-                    );
-                });
-            });
+        if groups.is_empty() {
+            let text = "Highlights, sticky notes and replies of this notebook are listed here.";
+            super::empty::show(ui, IconKind::Highlighter, "No markups yet", text, None);
+        } else if super::empty::show(ui, IconKind::Search, "No markup fits", "", Some("Show all")) {
+            app.markup_ui.query = Default::default();
+        }
     } else {
         ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
             for (grp_lbl, items) in &groups {
@@ -1392,7 +1408,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                 ui.add_space(4.0);
                                 ui.horizontal(|ui| {
                                     ui.add(
-                                        egui::TextEdit::singleline(&mut app.markup_ui.reply_draft)
+                                        crate::ui::theme::line_edit(&mut app.markup_ui.reply_draft)
                                             .hint_text("Reply\u{2026}")
                                             .desired_width(116.0),
                                     );
@@ -1488,7 +1504,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.spacing_mut().item_spacing.x = 4.0;
         let input_w = (avail_w - 68.0).max(80.0);
         ui.add(
-            egui::TextEdit::singleline(&mut app.new_layer_name)
+            crate::ui::theme::line_edit(&mut app.new_layer_name)
                 .hint_text("New layer name\u{2026}")
                 .desired_width(input_w),
         );

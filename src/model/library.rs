@@ -1,4 +1,4 @@
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -146,6 +146,20 @@ pub struct Flashcard {
     pub occlusion_masks: Vec<OcclusionMask>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloze_index: Option<u8>,
+    /// A stored picture (see `engine::knowledge_blocks`), covered by `occlusion_masks`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    /// Which of the cards of a line in a page this is (see `engine::page_cards`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub source_slot: u8,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde asks for a reference"
+)]
+fn is_zero(n: &u8) -> bool {
+    *n == 0
 }
 
 /// Normalized rectangle hiding part of a diagram/image on a flashcard (RemNote Image Occlusion).
@@ -183,6 +197,8 @@ impl Flashcard {
             last_reviewed_at: None,
             occlusion_masks: Vec::new(),
             cloze_index: None,
+            image: None,
+            source_slot: 0,
         }
     }
 
@@ -209,149 +225,6 @@ impl Flashcard {
         reverse.source_excerpt_hash = hash;
         [forward, reverse]
     }
-
-    /// Grade recall quality: 0 = Again, 1 = Hard, 2 = Good, 3 = Easy.
-    pub fn grade(&mut self, quality: u8) {
-        let now = Utc::now();
-        match quality {
-            0 => {
-                self.repetitions = 0;
-                self.interval_days = 0.0;
-                self.ease_factor = (self.ease_factor - 0.2).max(1.3);
-                self.next_review = now + Duration::minutes(10);
-            }
-            1 => {
-                self.interval_days = (self.interval_days * 1.2).max(0.5);
-                self.ease_factor = (self.ease_factor - 0.15).max(1.3);
-                self.next_review = now + Duration::hours((self.interval_days * 24.0) as i64);
-            }
-            2 => {
-                self.repetitions += 1;
-                self.interval_days = match self.repetitions {
-                    1 => 1.0,
-                    2 => 6.0,
-                    _ => self.interval_days * self.ease_factor,
-                };
-                self.next_review = now + Duration::hours((self.interval_days * 24.0) as i64);
-            }
-            _ => {
-                self.repetitions += 1;
-                self.ease_factor = (self.ease_factor + 0.15).min(3.5);
-                self.interval_days = match self.repetitions {
-                    1 => 4.0,
-                    2 => 10.0,
-                    _ => self.interval_days * self.ease_factor * 1.3,
-                };
-                self.next_review = now + Duration::hours((self.interval_days * 24.0) as i64);
-            }
-        }
-    }
-
-    pub fn is_due(&self) -> bool {
-        !self.suspended && self.next_review <= Utc::now()
-    }
-
-    /// True when the linked source block/excerpt has changed since this card was anchored.
-    pub fn is_source_modified(&self, current_source_hash: u64) -> bool {
-        self.source_excerpt_hash
-            .is_some_and(|saved| saved != current_source_hash)
-    }
-
-    /// FSRS power-law retrievability `R(t, S) = (1 + t / (9 * S))^-1` in `0.0..=1.0`.
-    pub fn retrievability(&self, elapsed_days: f32) -> f32 {
-        if self.stability <= 0.0 {
-            return 0.0;
-        }
-        let t = elapsed_days.max(0.0);
-        (1.0 + t / (9.0 * self.stability)).powi(-1)
-    }
-
-    /// FSRS v4 active-recall scheduler (0 = Again, 1 = Hard, 2 = Good, 3 = Easy).
-    /// Keeps review history independent of note content and avoids streak pressure.
-    pub fn grade_fsrs(&mut self, quality: u8, elapsed_days: f32, desired_retention: f32) {
-        let now = Utc::now();
-        let rating = quality.min(3);
-        let retention = desired_retention.clamp(0.70, 0.97);
-        // Standard FSRS initial stability (days) by first rating.
-        const INIT_S: [f32; 4] = [0.4, 0.9, 2.4, 5.8];
-
-        if self.stability <= 0.0 {
-            self.stability = INIT_S[rating as usize];
-            self.difficulty = (6.8 - 1.15 * f32::from(rating)).clamp(1.0, 10.0);
-            if rating == 0 {
-                self.lapses += 1;
-                self.repetitions = 0;
-            } else {
-                self.repetitions = 1;
-            }
-        } else {
-            let r = self.retrievability(elapsed_days);
-            // Mean-reverting difficulty update.
-            let delta_d = match rating {
-                0 => 1.4,
-                1 => 0.55,
-                2 => -0.10,
-                _ => -0.85,
-            };
-            self.difficulty = (self.difficulty + delta_d).clamp(1.0, 10.0);
-            if rating == 0 {
-                self.lapses += 1;
-                self.repetitions = 0;
-                self.stability = (self.stability * 0.32).clamp(0.25, 36500.0);
-            } else {
-                self.repetitions += 1;
-                let hard_penalty = if rating == 1 { 0.72 } else { 1.0 };
-                let easy_bonus = if rating == 3 { 1.32 } else { 1.0 };
-                let factor = (11.0 - self.difficulty)
-                    * self.stability.powf(-0.18)
-                    * ((1.0 - r).mul_add(0.95, 0.15))
-                    * hard_penalty
-                    * easy_bonus;
-                self.stability = (self.stability * (1.0 + factor.max(0.15))).clamp(0.5, 36500.0);
-            }
-        }
-
-        // Solve `R(interval, S) = retention` -> `interval = 9 * S * (1 / retention - 1)`.
-        self.interval_days = if rating == 0 {
-            0.0
-        } else {
-            (9.0 * self.stability * (1.0 / retention - 1.0)).clamp(0.5, 36500.0)
-        };
-        self.last_reviewed_at = Some(now);
-        self.next_review = if rating == 0 {
-            now + Duration::minutes(10)
-        } else {
-            now + Duration::hours((self.interval_days * 24.0).round() as i64)
-        };
-    }
-}
-
-#[cfg(test)]
-mod fsrs_tests {
-    use super::*;
-
-    #[test]
-    fn fsrs_scheduler_grows_stability_handles_lapses_and_detects_source_edits() {
-        let mut card = Flashcard::new("What is the 1st law of thermodynamics?", "ΔU = Q - W");
-        card.source_excerpt_hash = Some(42);
-        assert!(!card.is_source_modified(42));
-        assert!(card.is_source_modified(99));
-
-        card.grade_fsrs(2, 0.0, 0.9); // Good
-        let s1 = card.stability;
-        assert!(s1 > 1.0 && card.interval_days >= 1.0);
-
-        card.grade_fsrs(2, card.interval_days, 0.9); // Good on time
-        assert!(card.stability > s1);
-
-        let before_lapse = card.stability;
-        card.grade_fsrs(0, card.interval_days, 0.9); // Lapse
-        assert!(card.stability < before_lapse);
-        assert_eq!(card.lapses, 1);
-
-        card.suspended = true;
-        assert!(!card.is_due());
-    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -360,6 +233,12 @@ pub struct FlashcardDeck {
     pub title: String,
     pub cards: Vec<Flashcard>,
     pub created_at: DateTime<Utc>,
+    /// The Knowledge page these cards are written in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_note_id: Option<Uuid>,
+    /// Cards whose line is gone from the page, in case it comes back.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub retired: Vec<Flashcard>,
 }
 
 impl FlashcardDeck {
@@ -369,6 +248,8 @@ impl FlashcardDeck {
             title: title.into(),
             cards: Vec::new(),
             created_at: Utc::now(),
+            source_note_id: None,
+            retired: Vec::new(),
         }
     }
 }
@@ -379,6 +260,28 @@ pub struct ExamStats {
     pub total_reviewed: u64,
     pub total_correct: u64,
     pub streak_days: u32,
+    /// The last day on which a card was reviewed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_day: Option<chrono::NaiveDate>,
+}
+
+impl ExamStats {
+    pub fn answered(&mut self, right: bool, today: chrono::NaiveDate) {
+        self.total_reviewed += 1;
+        self.total_correct += u64::from(right);
+        if self.last_day != Some(today) {
+            self.streak_days = self.streak(today) + 1;
+            self.last_day = Some(today);
+        }
+    }
+
+    /// Days in a row with a review, up to today or yesterday.
+    pub fn streak(&self, today: chrono::NaiveDate) -> u32 {
+        match self.last_day {
+            Some(d) if (today - d).num_days() <= 1 => self.streak_days,
+            _ => 0,
+        }
+    }
 }
 
 /// Top-level persisted library catalog.
@@ -427,6 +330,26 @@ fn default_workspaces() -> Vec<String> {
 }
 
 impl LibraryIndex {
+    /// The sets that are not made from a page.
+    pub fn own_sets(&self) -> impl Iterator<Item = &FlashcardDeck> {
+        let decks = self.flashcard_decks.iter();
+        decks.filter(|d| d.source_note_id.is_none())
+    }
+
+    /// The set with this name, which is made when there is none.
+    pub fn set_named(&mut self, title: &str) -> &mut FlashcardDeck {
+        let have = |d: &FlashcardDeck| d.source_note_id.is_none() && d.title == title;
+        let i = self
+            .flashcard_decks
+            .iter()
+            .position(have)
+            .unwrap_or_else(|| {
+                self.flashcard_decks.push(FlashcardDeck::new(title));
+                self.flashcard_decks.len() - 1
+            });
+        &mut self.flashcard_decks[i]
+    }
+
     pub fn seed_defaults() -> Self {
         let mut idx = Self {
             workspaces: default_workspaces(),
@@ -435,18 +358,6 @@ impl LibraryIndex {
         };
         // Default reusable Elements (stickers)
         idx.elements = default_elements();
-
-        // Starter Flashcard deck
-        let mut deck = FlashcardDeck::new("Quick Study Deck");
-        deck.cards.push(Flashcard::new(
-            "What is the time complexity of Quadtree spatial hit-testing?",
-            "O(log n) average time for bounding-box culling and eraser intersection tests.",
-        ));
-        deck.cards.push(Flashcard::new(
-            "How does the Highlighter layer render relative to pen ink?",
-            "In a dedicated translucent underlay pass beneath opaque pen strokes so text contrast stays crisp.",
-        ));
-        idx.flashcard_decks.push(deck);
         idx
     }
 }
@@ -559,104 +470,4 @@ fn default_elements() -> Vec<ElementItem> {
             ..Default::default()
         },
     ]
-}
-
-/// Parse RemNote/Anki-style cloze deletions (`{{c1::answer}}` or `{{c1::answer::hint}}`)
-/// from a note sentence into individual active-recall `Flashcard`s.
-pub fn parse_cloze_cards(
-    source: &str,
-    source_nb: Option<Uuid>,
-    source_page: Option<usize>,
-) -> Vec<Flashcard> {
-    let mut clozes: Vec<(u8, String, Option<String>)> = Vec::new();
-    let mut rest = source;
-    while let Some(start) = rest.find("{{c") {
-        let after = &rest[start + 3..];
-        let Some(end) = after.find("}}") else { break };
-        let inner = &after[..end];
-        if let Some((num_s, body)) = inner.split_once("::")
-            && let Ok(idx) = num_s.trim().parse::<u8>()
-        {
-            let (ans, hint) = match body.split_once("::") {
-                Some((a, h)) => (a.trim().to_owned(), Some(h.trim().to_owned())),
-                None => (body.trim().to_owned(), None),
-            };
-            if !ans.is_empty() {
-                clozes.push((idx, ans, hint));
-            }
-        }
-        rest = &after[end + 2..];
-    }
-    let mut seen_indices = Vec::new();
-    for (idx, _, _) in &clozes {
-        if !seen_indices.contains(idx) {
-            seen_indices.push(*idx);
-        }
-    }
-    let mut cards = Vec::with_capacity(seen_indices.len());
-    for target_idx in seen_indices {
-        let mut q = String::new();
-        let mut answers = Vec::new();
-        let mut scan = source;
-        while let Some(start) = scan.find("{{c") {
-            q.push_str(&scan[..start]);
-            let after = &scan[start + 3..];
-            let Some(end) = after.find("}}") else {
-                q.push_str(&scan[start..]);
-                scan = "";
-                break;
-            };
-            let inner = &after[..end];
-            if let Some((num_s, body)) = inner.split_once("::")
-                && let Ok(idx) = num_s.trim().parse::<u8>()
-            {
-                let (ans, hint) = match body.split_once("::") {
-                    Some((a, h)) => (a.trim(), Some(h.trim())),
-                    None => (body.trim(), None),
-                };
-                if idx == target_idx {
-                    answers.push(ans.to_owned());
-                    match hint {
-                        Some(h) if !h.is_empty() => q.push_str(&format!("[{h}]")),
-                        _ => q.push_str("[…]"),
-                    }
-                } else {
-                    q.push_str(ans);
-                }
-            }
-            scan = &after[end + 2..];
-        }
-        q.push_str(scan);
-        let mut card = Flashcard::new(q, answers.join(" · "));
-        card.cloze_index = Some(target_idx);
-        card.source_notebook_id = source_nb;
-        card.source_page = source_page;
-        cards.push(card);
-    }
-    cards
-}
-
-#[cfg(test)]
-mod cloze_tests {
-    use super::*;
-
-    #[test]
-    fn parses_cloze_deletions_with_hints_into_active_recall_cards() {
-        let cards = parse_cloze_cards(
-            "In photosynthesis, {{c1::chloroplasts::organelle}} convert light into {{c2::ATP}}.",
-            None,
-            Some(3),
-        );
-        assert_eq!(cards.len(), 2);
-        assert_eq!(
-            cards[0].question_text,
-            "In photosynthesis, [organelle] convert light into ATP."
-        );
-        assert_eq!(cards[0].answer_text, "chloroplasts");
-        assert_eq!(
-            cards[1].question_text,
-            "In photosynthesis, chloroplasts convert light into […]."
-        );
-        assert_eq!(cards[1].answer_text, "ATP");
-    }
 }

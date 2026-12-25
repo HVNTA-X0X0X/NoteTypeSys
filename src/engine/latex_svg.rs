@@ -508,7 +508,7 @@ impl Parser {
     }
 }
 
-fn command_symbol(cmd: &str) -> Option<(char, bool)> {
+pub fn command_symbol(cmd: &str) -> Option<(char, bool)> {
     Some(match cmd {
         "alpha" => ('\u{03B1}', true),
         "beta" => ('\u{03B2}', true),
@@ -1660,6 +1660,129 @@ pub fn latex_to_svg(expr: &str, color_hex: &str, em_px: f32) -> Result<RenderedL
     })
 }
 
+/// Pure-Rust `notes2latex`-inspired LaTeX sanitizer, normalizer, brace/delimiter repairer,
+/// and SVG-parse validator. Guarantees clean rendering for handwritten or pasted expressions.
+pub fn repair_and_validate_latex(raw: &str) -> Result<String, String> {
+    let mut s = raw.trim().to_owned();
+    // Strip markdown code fences or outer `$`/`$$` math delimiters
+    if let Some(rest) = s
+        .strip_prefix("```latex")
+        .or_else(|| s.strip_prefix("```tex"))
+        .or_else(|| s.strip_prefix("```"))
+    {
+        s = rest
+            .trim()
+            .strip_suffix("```")
+            .unwrap_or(rest)
+            .trim()
+            .to_owned();
+    }
+    if let Some(inner) = s.strip_prefix("$$").and_then(|x| x.strip_suffix("$$")) {
+        s = inner.trim().to_owned();
+    } else if let Some(inner) = s.strip_prefix('$').and_then(|x| x.strip_suffix('$')) {
+        s = inner.trim().to_owned();
+    }
+    if s.is_empty() {
+        return Err("Empty LaTeX expression".to_owned());
+    }
+
+    // Normalize common OCR / handwriting spacing glitches & Unicode math symbols
+    for (from, to) in [
+        (r"\fr ac", r"\frac"),
+        (r"\sq rt", r"\sqrt"),
+        ("×", r" \times "),
+        ("÷", r" \div "),
+        ("≤", r" \leq "),
+        ("≥", r" \geq "),
+        ("≠", r" \neq "),
+        ("±", r" \pm "),
+        ("≈", r" \approx "),
+        ("∞", r" \infty "),
+        ("→", r" \to "),
+        ("⇒", r" \Rightarrow "),
+        ("π", r" \pi "),
+        ("α", r" \alpha "),
+        ("β", r" \beta "),
+        ("γ", r" \gamma "),
+        ("θ", r" \theta "),
+        ("λ", r" \lambda "),
+        ("Δ", r" \Delta "),
+        ("∑", r" \sum "),
+        ("∫", r" \int "),
+        ("√", r"\sqrt"),
+    ] {
+        if s.contains(from) {
+            s = s.replace(from, to);
+        }
+    }
+
+    // Balance unmatched `{` / `}` braces
+    let mut depth: i32 = 0;
+    let mut repaired = String::with_capacity(s.len() + 8);
+    let mut prev_bs = false;
+    for ch in s.chars() {
+        if !prev_bs {
+            if ch == '{' {
+                depth += 1;
+                repaired.push(ch);
+            } else if ch == '}' {
+                if depth > 0 {
+                    depth -= 1;
+                    repaired.push(ch);
+                }
+            } else {
+                repaired.push(ch);
+            }
+        } else {
+            repaired.push(ch);
+        }
+        prev_bs = ch == '\\' && !prev_bs;
+    }
+    while depth > 0 {
+        repaired.push('}');
+        depth -= 1;
+    }
+
+    // Strip dangling bare superscript/subscript operators at the very end
+    let trimmed = repaired.trim_end_matches(['^', '_', ' ']).trim().to_owned();
+    if trimmed.is_empty() {
+        return Err("Empty LaTeX expression after repair".to_owned());
+    }
+
+    // Validate through the pure-Rust SVG emitter (fast zero-network compile check)
+    latex_to_svg(&trimmed, "#111111", 32.0)?;
+    Ok(trimmed)
+}
+
+/// Assemble a clean, compilable `.tex` document from a handwritten page (`notes2latex` style).
+pub fn page_to_latex_document(title: &str, text_blocks: &[String], equations: &[String]) -> String {
+    let mut out = String::with_capacity(512);
+    out.push_str("\\documentclass[11pt]{article}\n");
+    out.push_str("\\usepackage[utf8]{inputenc}\n");
+    out.push_str("\\usepackage{amsmath, amssymb, amsthm}\n");
+    out.push_str("\\usepackage[margin=1in]{geometry}\n\n");
+    let safe_title = title.replace(['{', '}', '$', '%', '&', '#', '_'], " ");
+    let _ = writeln!(out, "\\title{{{}}}", safe_title.trim());
+    out.push_str("\\date{\\today}\n\n\\begin{document}\n\\maketitle\n\n");
+    for block in text_blocks {
+        let t = block.trim();
+        if !t.is_empty() {
+            out.push_str(t);
+            out.push_str("\n\n");
+        }
+    }
+    for eq in equations {
+        let e = eq.trim();
+        if !e.is_empty() {
+            out.push_str("\\[\n  ");
+            out.push_str(e);
+            out.push_str("\n\\]\n\n");
+        }
+    }
+    out.push_str("\\end{document}\n");
+    out
+}
+
 /// Render a LaTeX math expression into transparent RGBA PNG bytes plus `(width_px, height_px)`.
 pub fn rasterize_latex_to_png(
     expr: &str,
@@ -1705,6 +1828,18 @@ pub fn rasterize_latex_to_png(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn repair_and_validate_latex_fixes_unicode_fences_and_unbalanced_braces() {
+        let fixed = repair_and_validate_latex(r"$$ \fr ac{a × b}{c + π $$")
+            .expect("repaired latex should validate cleanly");
+        assert!(fixed.contains(r"\frac"));
+        assert!(fixed.contains(r"\times"));
+        assert!(fixed.contains(r"\pi"));
+        assert_eq!(fixed.matches('{').count(), fixed.matches('}').count());
+        let doc = page_to_latex_document("Physics Notes", &["Force balance:".into()], &[fixed]);
+        assert!(doc.contains(r"\documentclass") && doc.contains(r"\begin{document}"));
+    }
 
     #[test]
     fn renders_fraction_radical_greek_matrix_and_rasterizes_png() {

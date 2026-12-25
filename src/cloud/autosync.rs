@@ -89,10 +89,6 @@ impl AutoSync {
         }
     }
 
-    pub fn has_pending(&self) -> bool {
-        !self.pending.is_empty()
-    }
-
     pub fn next_due(&self) -> Option<Instant> {
         self.pending.values().min().copied()
     }
@@ -129,6 +125,13 @@ pub fn is_offline_error(message: &str) -> bool {
         || m.contains("timed out")
         || m.contains("no answer")
         || m.contains("not connected to the browser")
+}
+
+#[cfg(test)]
+impl AutoSync {
+    pub fn has_pending(&self) -> bool {
+        !self.pending.is_empty()
+    }
 }
 
 #[cfg(test)]

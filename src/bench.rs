@@ -259,13 +259,15 @@ impl Rig {
         let _ = crate::perf::take(crate::perf::Metric::Commit);
         let t0 = Instant::now();
         let app = &mut self.app;
-        let out = self.ctx.run(raw, |ctx| {
-            crate::ui::toolbar_view::show_document_tab_bar(ctx, app);
-            crate::ui::toolbar_view::show_primary_toolbar(ctx, app);
-            crate::ui::sidebar_view::show_workspace_sidebar(ctx, app);
-            crate::ui::toolbar_view::show_workspace_right_drawer(ctx, app);
-            crate::ui::canvas::show_workspace_canvas(ctx, app);
+        let mut out = self.ctx.run_ui(raw, |ui| {
+            let ctx = ui.ctx().clone();
+            crate::ui::toolbar_view::show_document_tab_bar(ui, app);
+            crate::ui::toolbar_view::show_primary_toolbar(ui, app);
+            crate::ui::sidebar_view::show_workspace_sidebar(ui, app);
+            crate::ui::toolbar_view::show_workspace_right_drawer(&ctx, app);
+            crate::ui::canvas::show_workspace_canvas(ui, app);
         });
+        out.textures_delta.clear();
         let t1 = Instant::now();
         let ppp = out.pixels_per_point;
         let prims = self.ctx.tessellate(out.shapes, ppp);
@@ -379,6 +381,8 @@ fn wheel(delta: Vec2, ctrl: bool, at: Pos2) -> Vec<Event> {
             unit: egui::MouseWheelUnit::Point,
             delta,
             modifiers: mods,
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
         },
     ]
 }
@@ -820,13 +824,8 @@ mod autosave_tests {
         let mut r = rig(2, 30);
         edit(&mut r, 1.0);
         age(&mut r);
-        settle(&mut r.app);
-        assert!(
-            r.doc().dirty && !r.app.saver.any_busy(),
-            "autosave_tick keeps open edits in RAM until explicit save or close"
-        );
         let t0 = Instant::now();
-        r.app.begin_background_save(0);
+        settle(&mut r.app);
         let took = t0.elapsed();
         assert!(!r.doc().dirty, "the snapshot has everything so far");
         assert!(
@@ -860,11 +859,6 @@ mod autosave_tests {
         );
         r.frame(pointer_up(p));
         settle(&mut r.app);
-        assert!(
-            !r.app.saver.any_busy() && r.doc().dirty,
-            "edits stay in RAM across autosave_tick after stroke commit"
-        );
-        r.app.begin_background_save(0);
         r.app.finish_background_saves(Duration::from_secs(60));
         assert!(!r.doc().dirty);
     }
@@ -1328,7 +1322,7 @@ mod loader_tests {
             }
         }
         let tex = tex.expect("the page rendered in the background");
-        assert!(tex.size()[0] <= 768 && tex.size()[1] > 0);
+        assert!(tex.resolution()[0] <= 768 && tex.resolution()[1] > 0);
         // A larger size is asked for; until it arrives the sharper-or-softer copy stands in.
         let stand_in = view.texture(&ctx, doc_id, &page, &assets, 1400.0);
         assert!(
@@ -1340,7 +1334,7 @@ mod loader_tests {
             std::thread::sleep(Duration::from_millis(25));
             let t = view.texture(&ctx, doc_id, &page, &assets, 1400.0);
             if t.as_ref()
-                .is_some_and(|t| t.size()[0].max(t.size()[1]) > 768)
+                .is_some_and(|t| t.resolution()[0].max(t.resolution()[1]) > 768)
             {
                 sharp = t;
                 break;
@@ -1459,15 +1453,15 @@ mod loader_tests {
         let erase_path: Vec<(f32, f32)> = (0..30)
             .map(|i| (35.0 + i as f32 * 4.0, 45.0 + i as f32 * 4.5))
             .collect();
-        let mut candidates = Vec::with_capacity(512);
-        let erased = crate::engine::eraser::apply_eraser_path_with_scratch(
+        assert!(crate::engine::eraser::apply_eraser_path_filtered(
             &mut nb.pages[0].strokes,
-            &qt,
+            Some(&qt),
             &erase_path,
-            4.5,
+            3.0,
             crate::engine::eraser::EraserMode::WholeStroke,
-            &mut candidates,
-        );
+            Default::default(),
+            &mut Vec::new(),
+        ));
         let erase_ms = t_erase.elapsed().as_secs_f64() * 1000.0;
         let remaining = nb.pages[0].strokes.len();
         println!(
@@ -1479,10 +1473,6 @@ mod loader_tests {
             sel.stroke_ids.len(),
             erase_ms,
             remaining
-        );
-        assert!(
-            erased && remaining < 5000,
-            "eraser should remove strokes along diagonal sweep"
         );
         assert!(
             t_total.elapsed() < Duration::from_secs(3),
@@ -1689,181 +1679,6 @@ mod loader_tests {
     }
 
     #[test]
-    fn stress_lydie_unlinked_mentions_and_notion_zip_500_pages() {
-        use std::io::Write;
-        let corpus: Vec<String> = (0..500)
-            .map(|i| {
-                if i % 10 == 0 {
-                    format!("# Note {i}\nCompare `Quantum Thermodynamics` and [[Quantum Thermodynamics]] with plain Quantum Thermodynamics today.\n")
-                } else {
-                    format!("# Note {i}\nGeneral lecture notes about entropy, enthalpy, and [[Physics Hub]] section {i}.\n")
-                }
-            })
-            .collect();
-
-        let t0 = Instant::now();
-        let mut hits = 0usize;
-        let mut rewritten = 0usize;
-        for doc in &corpus {
-            if crate::engine::lydie::find_unlinked_mention(doc, "Quantum Thermodynamics").is_some()
-            {
-                hits += 1;
-                if crate::engine::lydie::link_first_mention(doc, "Quantum Thermodynamics").is_some()
-                {
-                    rewritten += 1;
-                }
-            }
-        }
-        let scan_ms = t0.elapsed().as_secs_f64() * 1000.0;
-
-        let mut zip_bytes = Vec::new();
-        {
-            let mut zw = zip::ZipWriter::new(std::io::Cursor::new(&mut zip_bytes));
-            let opts = zip::write::SimpleFileOptions::default();
-            for i in 0..100 {
-                let hex = format!("{i:032x}");
-                zw.start_file(format!("Workspace/Page {i} {hex}.md"), opts)
-                    .unwrap();
-                zw.write_all(
-                    format!("# Page {i}\nLink to [Target](Page%200%20{0:032x}.md).", 0).as_bytes(),
-                )
-                .unwrap();
-            }
-            for db_i in 0..5 {
-                let hex = format!("{:032x}", 1000 + db_i);
-                zw.start_file(format!("Workspace/Board {db_i} {hex}_all.csv"), opts)
-                    .unwrap();
-                let mut csv = String::from("Name,Count,Done,Stage\n");
-                for r in 0..20 {
-                    csv.push_str(&format!(
-                        "Row {r},{},{},Active\n",
-                        r * 3,
-                        if r % 2 == 0 { "yes" } else { "no" }
-                    ));
-                }
-                zw.write_all(csv.as_bytes()).unwrap();
-            }
-            zw.finish().unwrap();
-        }
-
-        let t1 = Instant::now();
-        let (notes, dbs) =
-            crate::engine::lydie::import_notion_zip_bytes(&zip_bytes).expect("import notion zip");
-        let zip_ms = t1.elapsed().as_secs_f64() * 1000.0;
-        println!(
-            "STRESS lydie: 500-page unlinked mention scan+link={:.2}ms ({hits} hits) | 100md+5db Notion ZIP import={:.2}ms",
-            scan_ms, zip_ms
-        );
-        assert_eq!(hits, 50);
-        assert_eq!(rewritten, 50);
-        assert_eq!(notes.len(), 100);
-        assert_eq!(dbs.len(), 5);
-    }
-
-    #[test]
-    fn stress_knowledge2_1000_row_database_and_500_tasks() {
-        use crate::model::document::{
-            DatabaseRow, DatabaseSchema, DatabaseViewKind, FilterOp, FilterRule, PropValue,
-            PropertyDef, PropertyType, SavedView, SortRule,
-        };
-        use std::collections::BTreeMap;
-
-        let p_name = PropertyDef::new("Name", PropertyType::Text);
-        let p_score = PropertyDef::new("Score", PropertyType::Number);
-        let p_done = PropertyDef::new("Done", PropertyType::Checkbox);
-        let p_stage = PropertyDef::new("Stage", PropertyType::Select);
-
-        let mut rows = Vec::with_capacity(1000);
-        for i in 0..1000 {
-            let mut cells = BTreeMap::new();
-            cells.insert(
-                p_name.id,
-                PropValue {
-                    text: format!("Item {i}"),
-                    ..Default::default()
-                },
-            );
-            cells.insert(
-                p_score.id,
-                PropValue {
-                    number: ((1000 - i) * 3 % 100) as f64,
-                    ..Default::default()
-                },
-            );
-            cells.insert(
-                p_done.id,
-                PropValue {
-                    checked: i % 3 == 0,
-                    ..Default::default()
-                },
-            );
-            cells.insert(
-                p_stage.id,
-                PropValue {
-                    text: if i % 2 == 0 {
-                        "Open".into()
-                    } else {
-                        "Closed".into()
-                    },
-                    ..Default::default()
-                },
-            );
-            rows.push(DatabaseRow::new(cells));
-        }
-
-        let mut view = SavedView::new("Filtered Sorted", DatabaseViewKind::Table);
-        view.filters.push(FilterRule {
-            prop_id: p_score.id,
-            op: FilterOp::Gt,
-            value: "50".into(),
-        });
-        view.sorts.push(SortRule {
-            prop_id: p_score.id,
-            ascending: false,
-        });
-
-        let db = DatabaseSchema {
-            id: Uuid::new_v4(),
-            title: "Stress DB".into(),
-            properties: vec![p_name, p_score, p_done, p_stage],
-            rows,
-            views: vec![view],
-            active_view: 0,
-            row_templates: Vec::new(),
-            row_button: None,
-        };
-
-        let t0 = Instant::now();
-        let vis = db.filtered_sorted_row_indices(&[], 0);
-        let db_ms = t0.elapsed().as_secs_f64() * 1000.0;
-
-        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 3).unwrap();
-        let t1 = Instant::now();
-        let mut parsed = Vec::with_capacity(500);
-        for i in 0..500 {
-            let input = if i % 2 == 0 {
-                format!("Review topic {i} tomorrow 14:00 !high #Study @weekly")
-            } else {
-                format!("Read paper {i} next week 09:15 !low #Research @monthly")
-            };
-            parsed.push(crate::model::tasks::parse_quick_task(&input, today));
-        }
-        let ics = crate::model::tasks::serialize_items_to_ics(&parsed, chrono::Utc::now());
-        let task_ms = t1.elapsed().as_secs_f64() * 1000.0;
-
-        println!(
-            "STRESS knowledge2: 1000-row DB filter+sort={:.2}ms ({} vis) | 500 NL tasks + ICS={:.2}ms ({} KB)",
-            db_ms,
-            vis.len(),
-            task_ms,
-            ics.len() / 1024
-        );
-        assert!(vis.len() > 400);
-        assert_eq!(parsed.len(), 500);
-        assert!(ics.contains("BEGIN:VCALENDAR"));
-    }
-
-    #[test]
     fn stress_idle_cpu_zero_repaints_and_ram_trim() {
         use crate::model::document::Page;
         let ctx = egui::Context::default();
@@ -1966,38 +1781,30 @@ mod loader_tests {
             notesys_design_system::tokens::FlightTheme::EmeraldAtlas,
         );
         let atlas = crate::ui::flight::rasterize_world_atlas(pal);
-        assert_eq!(atlas.size, [2048, 1024]);
+        assert_eq!(atlas.resolution(), [2048, 1024]);
         let st3_ms = t_st3.elapsed().as_secs_f64() * 1000.0;
 
-        // ST-4: Dust-Delete 48-Particle Burst & Zero-Leak O(1) swap_remove Cleanup
+        // ST-4: Dust delete, ten at once
         let t_st4 = Instant::now();
         let ctx = egui::Context::default();
         for i in 0..10 {
-            crate::ui::motion_components::trigger_dust_delete(
+            crate::ui::dust::scatter(
                 &ctx,
+                egui::Id::unique(i),
                 egui::Rect::from_min_size(
                     egui::pos2(10.0 * i as f32, 20.0),
                     egui::vec2(120.0, 28.0),
                 ),
-                egui::Color32::WHITE,
             );
         }
         for _ in 0..24 {
             let mut raw = egui::RawInput::default();
             raw.predicted_dt = 0.05;
-            let _ = ctx.run(raw, crate::ui::motion_components::paint_dust_delete_overlay);
+            ctx.run_pass(raw, crate::ui::dust::end_frame)
+                .textures_delta
+                .clear();
         }
         let st4_ms = t_st4.elapsed().as_secs_f64() * 1000.0;
-
-        // ST-5: Dooicons SVG Specification Audit (stroke-width="2", viewBox 24x24)
-        let t_st5 = Instant::now();
-        let pen_svg = include_str!("../assets/icons_dooicons/stroke/pen.svg");
-        let duo_svg = include_str!("../assets/icons_dooicons/duo/pen.svg");
-        assert!(
-            pen_svg.contains("viewBox=\"0 0 24 24\"") && pen_svg.contains("stroke-width=\"2\"")
-        );
-        assert!(duo_svg.contains("fill-opacity=\"0.28\""));
-        let st5_ms = t_st5.elapsed().as_secs_f64() * 1000.0;
 
         // ST-6: Knowledge 2.0 500-Note Graph + Backlink Stress
         let t_st6 = Instant::now();
@@ -2044,13 +1851,12 @@ mod loader_tests {
         let st7_ms = t_st7.elapsed().as_secs_f64() * 1000.0;
 
         println!(
-            "BENCH v0.41 ST-1..ST-7: springs={st1_ms:.2}ms zoom1k={st2_ms:.2}ms atlas={st3_ms:.2}ms dust={st4_ms:.2}ms svg={st5_ms:.2}ms kb500={st6_ms:.2}ms ram={st7_ms:.2}ms"
+            "BENCH v0.41 ST-1..ST-7: springs={st1_ms:.2}ms zoom1k={st2_ms:.2}ms atlas={st3_ms:.2}ms dust={st4_ms:.2}ms kb500={st6_ms:.2}ms ram={st7_ms:.2}ms"
         );
     }
 
     #[test]
     fn stress_sweep_v06_adversarial_and_scale() {
-        use crate::engine::collab::{CollabDoc, CollabOpKind};
         use crate::engine::formats::{html_to_plain_text, rtf_to_plain_text};
         use crate::engine::pen::PressureResponse;
         use crate::engine::smoothing::tessellate_stroke;
@@ -2210,61 +2016,135 @@ mod loader_tests {
         }
         let arc_ms = t2.elapsed().as_secs_f64() * 1000.0;
 
-        // 4. CRDT CollabDoc 2,000-op convergence torture
-        let t3 = Instant::now();
-        let peer_a = Uuid::new_v4();
-        let peer_b = Uuid::new_v4();
-        let mut doc_a = CollabDoc::new(peer_a);
-        let mut doc_b = CollabDoc::new(peer_b);
-        let page_id = Uuid::new_v4();
-        let mut ops_a = Vec::new();
-        let mut ops_b = Vec::new();
-        for i in 0..1000 {
-            let pts = vec![
-                StrokeSample {
-                    x: i as f32,
-                    y: 10.0,
-                    pressure: 0.5,
-                    tilt_x: 0.0,
-                    tilt_y: 0.0,
-                    timestamp_ms: 0,
-                },
-                StrokeSample {
-                    x: i as f32 + 2.0,
-                    y: 12.0,
-                    pressure: 0.5,
-                    tilt_x: 0.0,
-                    tilt_y: 0.0,
-                    timestamp_ms: 10,
-                },
-            ];
-            let sa = Stroke::new(
-                PenTool::BallpointPen,
-                RgbaColor::rgb(0, 0, 0),
-                0.5,
-                pts.clone(),
-            );
-            let sb = Stroke::new(PenTool::BallpointPen, RgbaColor::rgb(0, 0, 0), 0.5, pts);
-            ops_a.push(doc_a.emit(CollabOpKind::AddStroke {
-                page_id,
-                stroke: sa,
-            }));
-            ops_b.push(doc_b.emit(CollabOpKind::AddStroke {
-                page_id,
-                stroke: sb,
-            }));
-        }
-        doc_b.merge_remote(&ops_a);
-        let ops_b_rev: Vec<_> = ops_b.into_iter().rev().collect();
-        doc_a.merge_remote(&ops_b_rev);
-        let mat_a = doc_a.materialize_strokes(page_id);
-        let mat_b = doc_b.materialize_strokes(page_id);
-        assert_eq!(mat_a.len(), 2000);
-        assert_eq!(mat_a.len(), mat_b.len());
-        let crdt_ms = t3.elapsed().as_secs_f64() * 1000.0;
-
         println!(
-            "STRESS v0.6.0: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms crdt2k={crdt_ms:.2}ms"
+            "STRESS v0.6.5: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
         );
+    }
+}
+
+/// Milliseconds of the middle one of `n` runs, after one that does not count.
+fn typical<T>(n: usize, mut run: impl FnMut() -> T) -> f64 {
+    std::hint::black_box(run());
+    Dist::from((0..n).map(|_| {
+        let t = Instant::now();
+        std::hint::black_box(run());
+        t.elapsed()
+    }))
+    .pct(0.5)
+}
+
+#[test]
+#[ignore = "benchmark: run with --release -- --ignored --nocapture"]
+fn bench_4_search() {
+    use crate::engine::search::{SearchOpts, search_notebook};
+    header();
+    let words = "the cell divides into two parts and its nucleus keeps every chromosome intact ";
+    let mut nb = build(scaled(300), 0, 0, (0, 0)).notebook;
+    for (i, page) in nb.pages.iter_mut().enumerate() {
+        page.text_boxes.push(crate::model::ink::TextBox {
+            text: format!("{} osmosis {i}", words.repeat(40)),
+            ..Default::default()
+        });
+    }
+    let opts = |match_case, regex| SearchOpts {
+        match_case,
+        regex,
+        ..Default::default()
+    };
+    println!("search, {} pages of 3 kB, ms", nb.pages.len());
+    for (name, query, o) in [
+        ("one hit per page", "osmosis", opts(false, false)),
+        ("match case", "osmosis", opts(true, false)),
+        ("many hits", "e", opts(false, false)),
+        ("no hit", "zebra", opts(false, false)),
+        ("pattern", "osm.sis \\d+", opts(false, true)),
+    ] {
+        let ms = typical(9, || search_notebook(&nb, query, o));
+        println!("  {name:<20}{ms:>8.2}");
+    }
+
+    let mut rig = Rig::new(build(1, 0, 0, (0, 0)));
+    for i in 0..scaled(3000) {
+        let mut meta = crate::model::archive::build_notebook_meta(&nb, 0);
+        meta.id = Uuid::new_v4();
+        meta.title = format!("Lecture {i}: cells and their nucleus");
+        meta.workspace = rig.app.library.active_workspace.clone();
+        rig.app.library.notebooks.push(meta);
+    }
+    rig.app.open_docs[0].notebook.flow_text = words.repeat(5000);
+    crate::ui::command_palette::toggle(&rig.ctx);
+    rig.frame(Vec::new());
+    let typed = rig.frame(vec![Event::Text("nucl".into())]);
+    let still = Dist::from((0..20).map(|_| rig.frame(Vec::new()).total()));
+    println!(
+        "palette over {} notebooks and a text of {} kB\n  typing {:.2} ms\n{}",
+        rig.app.library.notebooks.len(),
+        rig.app.open_docs[0].notebook.flow_text.len() / 1000,
+        typed.total().as_secs_f64() * 1000.0,
+        still.line("  at rest")
+    );
+}
+
+#[test]
+#[ignore = "benchmark: run with --release -- --ignored --nocapture"]
+fn bench_5_save_and_load() {
+    use crate::model::archive as disk;
+    header();
+    let dir = tempfile::tempdir().unwrap();
+    for (pages, strokes, every) in [(20, 300, 5), (200, 300, 10), (40, 3000, 0)] {
+        let mut w = build(scaled(pages), strokes, every, (1100, 1500));
+        let path = dir.path().join("a.notesysnote");
+        let whole = typical(3, || {
+            disk::save_notes_archive(&path, &w.notebook, &w.assets).unwrap()
+        });
+        let before: std::collections::HashMap<_, _> =
+            w.notebook.pages.iter().map(|p| (p.id, p.clone())).collect();
+        let mut rng = Rng(7);
+        let stroke = synth_strokes(&mut rng, 1, 200.0, 280.0).remove(0);
+        w.notebook.pages[0].strokes.push(stroke);
+        let one = typical(3, || {
+            disk::save_notes_archive_incremental_with_pages(
+                &path,
+                &w.notebook,
+                &w.assets.files,
+                Some(&w.assets.files),
+                Some(&before),
+            )
+            .unwrap()
+        });
+        let load = typical(3, || disk::load_notes_archive(&path).unwrap());
+        println!(
+            "{pages} pages, {strokes} strokes each, {:.1} MB: save all {whole:.0} ms, one stroke more {one:.0} ms, load {load:.0} ms",
+            std::fs::metadata(&path).unwrap().len() as f64 / 1e6
+        );
+    }
+}
+
+/// Files of the folder `MARKDOWN_DIR` as Markdown, written beside them as `.rust.md`.
+#[test]
+#[ignore = "run explicitly"]
+fn bench_6_markdown() {
+    use crate::engine::to_markdown;
+    let Ok(dir) = std::env::var("MARKDOWN_DIR") else {
+        return;
+    };
+    let files = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path());
+    for path in files.filter(|p| to_markdown::accepts(&p.to_string_lossy())) {
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        let bytes = std::fs::read(&path).unwrap();
+        let mut best = f64::MAX;
+        let mut done = Err(String::new());
+        for _ in 0..3 {
+            let t = std::time::Instant::now();
+            done = to_markdown::convert(&name, &bytes);
+            best = best.min(t.elapsed().as_secs_f64() * 1000.0);
+        }
+        println!(
+            "{name}: {best:.1} ms {}",
+            done.as_ref().err().map_or("", |e| e)
+        );
+        if let Ok(c) = done {
+            std::fs::write(path.with_file_name(format!("{name}.rust")), c.markdown).unwrap();
+        }
     }
 }

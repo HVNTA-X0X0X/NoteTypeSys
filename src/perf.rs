@@ -3,14 +3,13 @@
 //! A scope costs two clock reads (tens of nanoseconds); nothing is allocated or locked.
 //! `HardwareBudget` automatically scales cache memory, GPU texture upload bursts, curve
 //! tessellation, worker thread counts, and backdrop shader passes down on constrained CPUs
-//! (`<= 4` logical cores) or when the user enables Low-Power Mode (`NOTESYS_LOW_POWER=1`).
+//! (`<= 2` logical cores) or when the user enables Low-Power Mode (`NOTESYS_LOW_POWER=1`).
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::{Duration, Instant};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
 pub enum Metric {
     /// The tool-input handler: turning pointer events into ink, selection, erasing.
     ToolInput,
@@ -20,19 +19,11 @@ pub enum Metric {
     Commit,
     /// Decoding or uploading page images.
     Images,
-    /// Opening a notebook archive into the workspace.
-    OpenNotebook,
-    /// Saving a notebook snapshot in the background.
-    SaveSnapshot,
-    /// Full-text notebook search.
-    Search,
-    /// OCR recognition per page.
-    OcrPage,
     /// Language translation requests.
     Translate,
 }
 
-const N: usize = 9;
+const N: usize = 5;
 const RING: usize = 64;
 
 #[derive(Clone, Copy)]
@@ -72,23 +63,7 @@ pub fn record(m: Metric, d: Duration) {
     });
 }
 
-/// Zero-allocation `(p50, p95, p99)` latency percentiles in microseconds over the last 64 samples.
-#[allow(dead_code)]
-pub fn percentiles_us(m: Metric) -> (u64, u64, u64) {
-    let ring = RINGS.with(|r| r[m as usize].get());
-    let len = ring.len as usize;
-    if len == 0 {
-        return (0, 0, 0);
-    }
-    let mut scratch = [0u64; RING];
-    scratch[..len].copy_from_slice(&ring.samples_us[..len]);
-    scratch[..len].sort_unstable();
-    let idx = |pct: usize| -> usize { ((len - 1) * pct / 100).min(len - 1) };
-    (scratch[idx(50)], scratch[idx(95)], scratch[idx(99)])
-}
-
 /// Time since the last `take` of this metric (and reset it).
-#[allow(dead_code)]
 pub fn take(m: Metric) -> Duration {
     BUCKETS.with(|b| Duration::from_nanos(b[m as usize].replace(0)))
 }
@@ -227,10 +202,6 @@ impl HardwareBudget {
 /// Centralized process-wide memory pressure snapshot combining GPU PDF texture cache + CPU loader queue.
 #[derive(Clone, Copy, Debug)]
 pub struct MemoryPressureSnapshot {
-    pub pdf_gpu_bytes: usize,
-    pub loader_done_bytes: usize,
-    pub total_tracked_bytes: usize,
-    pub global_limit_bytes: usize,
     pub under_pressure: bool,
 }
 
@@ -242,10 +213,6 @@ pub fn memory_pressure_snapshot(
     let limit = HardwareBudget::current().pdf_global_cache_max_bytes;
     let total = pdf_gpu_bytes.saturating_add(loader_done_bytes);
     MemoryPressureSnapshot {
-        pdf_gpu_bytes,
-        loader_done_bytes,
-        total_tracked_bytes: total,
-        global_limit_bytes: limit,
         under_pressure: total > limit,
     }
 }
@@ -268,10 +235,10 @@ pub fn trim_working_set_throttled() {
         .compare_exchange(prev, now_ms.max(1), Ordering::Relaxed, Ordering::Relaxed)
         .is_err()
     {
+        #[allow(clippy::needless_return)] // not the tail on Windows
         return;
     }
 
-    #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
         use windows_sys::Win32::System::Threading::GetCurrentProcess;
@@ -336,19 +303,6 @@ mod tests {
     }
 
     #[test]
-    fn zero_alloc_percentile_ring_tracks_wraparound_cleanly() {
-        for i in 1..=80u64 {
-            record(Metric::Search, Duration::from_micros(i * 10));
-        }
-        let (p50, p95, p99) = percentiles_us(Metric::Search);
-        assert!(p50 > 0 && p50 <= p95 && p95 <= p99, "({p50}, {p95}, {p99})");
-        assert!(
-            p50 >= 400,
-            "ring keeps latest 64 samples (170..800), got p50={p50}"
-        );
-    }
-
-    #[test]
     fn standard_budget_fits_onenote_ram_envelope() {
         let norm = HardwareBudget::for_mode(false, 8);
         assert!(norm.ink_cache_max_tiles <= 40);
@@ -361,7 +315,6 @@ mod tests {
 
 /// Keep document import below the interactive UI on Windows.
 pub fn lower_background_thread_priority() {
-    #[cfg(windows)]
     unsafe {
         use windows_sys::Win32::System::Threading::{
             GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_BELOW_NORMAL,
@@ -379,8 +332,6 @@ pub enum RepaintTier {
     Idle = 0,
     /// Slow background progress or auto-lock watchdog (`5000 ms`).
     Watchdog = 1,
-    /// Focused text caret blink (`530 ms`).
-    FocusedCaret = 2,
     /// Focus Flight clock / PDF indexing spinner (`250 ms` = 4 Hz).
     ClockOrSpinner = 3,
     /// Lecture Recorder (`ai-voice`) live waveform (`42 ms` = 24 Hz).
@@ -395,7 +346,6 @@ impl RepaintTier {
         match self {
             Self::Idle => None,
             Self::Watchdog => Some(Duration::from_secs(5)),
-            Self::FocusedCaret => Some(Duration::from_millis(530)),
             Self::ClockOrSpinner => Some(Duration::from_millis(250)),
             Self::VoiceWaveform => Some(Duration::from_millis(42)),
             Self::Continuous => Some(Duration::ZERO),
@@ -594,6 +544,124 @@ impl SearchDebouncer {
     }
 }
 
+/// Rolling per-frame CPU duration tracker for the 8 ms (120 Hz) frame-time budget HUD.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct FrameBudgetSnapshot {
+    pub last_ms: f32,
+    pub avg_ms: f32,
+    pub worst_ms: f32,
+    pub over_8ms_count: u64,
+}
+
+#[derive(Clone, Copy)]
+struct FrameBudgetRing {
+    samples_ms: [f32; 32],
+    cursor: usize,
+    len: usize,
+    worst_ms: f32,
+    over_8ms_count: u64,
+    last_ms: f32,
+}
+
+impl FrameBudgetRing {
+    const fn new() -> Self {
+        Self {
+            samples_ms: [0.0; 32],
+            cursor: 0,
+            len: 0,
+            worst_ms: 0.0,
+            over_8ms_count: 0,
+            last_ms: 0.0,
+        }
+    }
+
+    fn record(&mut self, ms: f32) {
+        let clamped = ms.max(0.0);
+        self.last_ms = clamped;
+        self.samples_ms[self.cursor] = clamped;
+        self.cursor = (self.cursor + 1) % self.samples_ms.len();
+        if self.len < self.samples_ms.len() {
+            self.len += 1;
+        }
+        if clamped > self.worst_ms {
+            self.worst_ms = clamped;
+        }
+        if clamped > 8.0 {
+            self.over_8ms_count = self.over_8ms_count.saturating_add(1);
+        }
+    }
+
+    fn snapshot(&self) -> FrameBudgetSnapshot {
+        let avg_ms = if self.len == 0 {
+            0.0
+        } else {
+            self.samples_ms[..self.len].iter().sum::<f32>() / self.len as f32
+        };
+        FrameBudgetSnapshot {
+            last_ms: self.last_ms,
+            avg_ms,
+            worst_ms: self.worst_ms,
+            over_8ms_count: self.over_8ms_count,
+        }
+    }
+}
+
+thread_local! {
+    static FRAME_BUDGET: Cell<FrameBudgetRing> = const { Cell::new(FrameBudgetRing::new()) };
+}
+
+pub fn record_frame_duration(d: Duration) {
+    let ms = d.as_secs_f32() * 1000.0;
+    FRAME_BUDGET.with(|r| {
+        let mut ring = r.get();
+        ring.record(ms);
+        r.set(ring);
+    });
+}
+
+pub fn frame_budget_snapshot() -> FrameBudgetSnapshot {
+    FRAME_BUDGET.with(|r| r.get().snapshot())
+}
+
+/// Shows recent frame times when `NOTESYS_FRAME_HUD` is set; red above the 8 ms budget.
+pub fn paint_frame_budget_hud(ctx: &egui::Context) {
+    if std::env::var_os("NOTESYS_FRAME_HUD").is_none() {
+        return;
+    }
+    let snap = frame_budget_snapshot();
+    let warn = snap.last_ms > 8.0 || snap.avg_ms > 8.0;
+    let screen = ctx.content_rect();
+    let bg = if warn {
+        egui::Color32::from_rgba_unmultiplied(180, 42, 36, 220)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(24, 24, 30, 200)
+    };
+    egui::Area::new(egui::Id::unique("notetypesys_frame_budget_hud"))
+        .fixed_pos(egui::pos2(
+            (screen.right() - 210.0).max(8.0),
+            screen.bottom() - 34.0,
+        ))
+        .order(egui::Order::Tooltip)
+        .interactable(false)
+        .show(ctx, |ui| {
+            egui::Frame::new()
+                .fill(bg)
+                .corner_radius(egui::CornerRadius::same(8))
+                .inner_margin(egui::Margin::symmetric(8, 4))
+                .show(ui, |ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "Frame {:.1}ms · avg {:.1}ms · worst {:.1}ms · >8ms: {}",
+                            snap.last_ms, snap.avg_ms, snap.worst_ms, snap.over_8ms_count
+                        ))
+                        .size(11.0)
+                        .monospace()
+                        .color(egui::Color32::WHITE),
+                    );
+                });
+        });
+}
+
 #[cfg(test)]
 mod repaint_budget_tests {
     use super::*;
@@ -624,8 +692,6 @@ mod repaint_budget_tests {
     fn repaint_budget_coalesces_lowest_delay_and_sleeps_when_idle() {
         let mut b = RepaintBudget::new();
         assert_eq!(b.effective_delay(), None);
-        b.request(RepaintTier::FocusedCaret);
-        assert_eq!(b.effective_delay(), Some(Duration::from_millis(530)));
         b.request(RepaintTier::ClockOrSpinner);
         assert_eq!(b.effective_delay(), Some(Duration::from_millis(250)));
         b.request(RepaintTier::VoiceWaveform);
@@ -668,5 +734,17 @@ mod repaint_budget_tests {
             elapsed < Duration::from_millis(250),
             "10k spring steps exceeded budget: {elapsed:?}"
         );
+    }
+
+    #[test]
+    fn frame_budget_ring_tracks_average_and_over_8ms_spikes() {
+        let mut ring = FrameBudgetRing::new();
+        ring.record(4.0);
+        ring.record(6.0);
+        ring.record(11.0);
+        let snap = ring.snapshot();
+        assert_eq!(snap.over_8ms_count, 1);
+        assert!((snap.avg_ms - 7.0).abs() < 0.01);
+        assert!((snap.worst_ms - 11.0).abs() < 0.01);
     }
 }

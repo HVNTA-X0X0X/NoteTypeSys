@@ -3,15 +3,229 @@
 
 use std::time::{Duration, Instant};
 
-use egui::{
-    Align2, Color32, CornerRadius, FontId, Frame, Margin, Pos2, Rect, RichText, Sense, Stroke,
-    Vec2, pos2, vec2,
-};
+use egui::{Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2, pos2, vec2};
 
 use super::state::{AppScreen, LibrarySection, NoteSysApp};
 use super::theme::*;
 
-pub(crate) const NOTEBRO_PNG: &[u8] = include_bytes!("../../assets/illustrations/notesy.png");
+/// All 20 official Notebro moods (from `assets/notebro/notebro-*.svg`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default)]
+pub enum NotebroMood {
+    #[default]
+    Idle,
+    Wave,
+    Write,
+    Read,
+    Think,
+    Cheer,
+    Dance,
+    Excited,
+    Laugh,
+    Love,
+    Proud,
+    Smug,
+    Wink,
+    Sip,
+    Nap,
+    Sad,
+    Worried,
+    Angry,
+    Startled,
+    Dizzy,
+}
+
+impl NotebroMood {
+    pub const ALL: [Self; 20] = [
+        Self::Idle,
+        Self::Wave,
+        Self::Write,
+        Self::Read,
+        Self::Think,
+        Self::Cheer,
+        Self::Dance,
+        Self::Excited,
+        Self::Laugh,
+        Self::Love,
+        Self::Proud,
+        Self::Smug,
+        Self::Wink,
+        Self::Sip,
+        Self::Nap,
+        Self::Sad,
+        Self::Worried,
+        Self::Angry,
+        Self::Startled,
+        Self::Dizzy,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Idle => "Idle",
+            Self::Wave => "Wave",
+            Self::Write => "Writing",
+            Self::Read => "Reading",
+            Self::Think => "Thinking",
+            Self::Cheer => "Cheering",
+            Self::Dance => "Dancing",
+            Self::Excited => "Excited",
+            Self::Laugh => "Laughing",
+            Self::Love => "Loving it",
+            Self::Proud => "Proud",
+            Self::Smug => "Smug",
+            Self::Wink => "Winking",
+            Self::Sip => "Coffee sip",
+            Self::Nap => "Power nap",
+            Self::Sad => "Sad",
+            Self::Worried => "Worried",
+            Self::Angry => "Grumpy",
+            Self::Startled => "Startled",
+            Self::Dizzy => "Dizzy",
+        }
+    }
+
+    pub const fn svg(self) -> &'static str {
+        match self {
+            Self::Idle => include_str!("../../assets/notebro/notebro-idle.svg"),
+            Self::Wave => include_str!("../../assets/notebro/notebro-wave.svg"),
+            Self::Write => include_str!("../../assets/notebro/notebro-write.svg"),
+            Self::Read => include_str!("../../assets/notebro/notebro-read.svg"),
+            Self::Think => include_str!("../../assets/notebro/notebro-think.svg"),
+            Self::Cheer => include_str!("../../assets/notebro/notebro-cheer.svg"),
+            Self::Dance => include_str!("../../assets/notebro/notebro-dance.svg"),
+            Self::Excited => include_str!("../../assets/notebro/notebro-excited.svg"),
+            Self::Laugh => include_str!("../../assets/notebro/notebro-laugh.svg"),
+            Self::Love => include_str!("../../assets/notebro/notebro-love.svg"),
+            Self::Proud => include_str!("../../assets/notebro/notebro-proud.svg"),
+            Self::Smug => include_str!("../../assets/notebro/notebro-smug.svg"),
+            Self::Wink => include_str!("../../assets/notebro/notebro-wink.svg"),
+            Self::Sip => include_str!("../../assets/notebro/notebro-sip.svg"),
+            Self::Nap => include_str!("../../assets/notebro/notebro-nap.svg"),
+            Self::Sad => include_str!("../../assets/notebro/notebro-sad.svg"),
+            Self::Worried => include_str!("../../assets/notebro/notebro-worried.svg"),
+            Self::Angry => include_str!("../../assets/notebro/notebro-angry.svg"),
+            Self::Startled => include_str!("../../assets/notebro/notebro-startled.svg"),
+            Self::Dizzy => include_str!("../../assets/notebro/notebro-dizzy.svg"),
+        }
+    }
+}
+
+fn notebro_texture(ctx: &egui::Context, mood: NotebroMood, px: u32) -> Option<egui::TextureHandle> {
+    use rustc_hash::FxHashMap;
+    use std::cell::RefCell;
+    const MAX_CACHE: usize = 24;
+    type Key = (NotebroMood, [u8; 3], u32);
+    thread_local! {
+        static CACHE: RefCell<FxHashMap<Key, (egui::TextureHandle, u64)>> = RefCell::new(FxHashMap::default());
+    }
+    let accent = accent_color();
+    let bucket = px.clamp(64, 256).next_power_of_two().min(256);
+    let key: Key = (mood, [accent.r(), accent.g(), accent.b()], bucket);
+    let pass = ctx.cumulative_pass_nr();
+    CACHE.with(|c| {
+        let mut map = c.borrow_mut();
+        if let Some((tex, used)) = map.get_mut(&key) {
+            *used = pass;
+            return Some(tex.clone());
+        }
+        if map.len() >= MAX_CACHE
+            && let Some(oldest) = map.iter().min_by_key(|(_, (_, u))| *u).map(|(k, _)| *k)
+        {
+            map.remove(&oldest);
+        }
+        let tinted = crate::brand::tint(mood.svg(), accent);
+        let tree = resvg::usvg::Tree::from_str(&tinted, &resvg::usvg::Options::default()).ok()?;
+        let mut pm = resvg::tiny_skia::Pixmap::new(bucket, bucket)?;
+        let sz = tree.size();
+        let t = resvg::tiny_skia::Transform::from_scale(
+            bucket as f32 / sz.width(),
+            bucket as f32 / sz.height(),
+        );
+        resvg::render(&tree, t, &mut pm.as_mut());
+        let pixels: Vec<Color32> = pm
+            .pixels()
+            .iter()
+            .map(|p| Color32::from_rgba_premultiplied(p.red(), p.green(), p.blue(), p.alpha()))
+            .collect();
+        let img = egui::ColorImage::new([bucket as usize, bucket as usize], pixels);
+        let tex = ctx.load_texture(
+            format!("notebro-{mood:?}-{bucket}"),
+            img,
+            egui::TextureOptions::LINEAR,
+        );
+        map.insert(key, (tex.clone(), pass));
+        Some(tex)
+    })
+}
+
+/// Paints Notebro in `mood` inside `rect` with live accent-color matching and squash-and-stretch.
+pub fn paint_notebro(
+    ctx: &egui::Context,
+    painter: &egui::Painter,
+    rect: Rect,
+    mood: NotebroMood,
+    squash: Vec2,
+) {
+    let side = rect.width().min(rect.height());
+    if side < 4.0 {
+        return;
+    }
+    let px = (side * ctx.pixels_per_point()).round() as u32;
+    if let Some(tex) = notebro_texture(ctx, mood, px) {
+        let draw_rect = Rect::from_center_size(
+            rect.center(),
+            vec2(rect.width() * squash.x, rect.height() * squash.y),
+        );
+        let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
+        painter.image(tex.id(), draw_rect, uv, Color32::WHITE);
+    }
+}
+
+/// Interactive Notebro sprite for Onboarding, Focus Flight, and Empty States.
+pub fn show_notebro_badge(
+    ui: &mut egui::Ui,
+    mood: NotebroMood,
+    size: f32,
+    hover_label: &str,
+) -> egui::Response {
+    let (area, resp) = ui.allocate_exact_size(Vec2::splat(size), Sense::click());
+    let ctx = ui.ctx();
+    let reduced = super::motion::reduced(ctx);
+    let target = if resp.is_pointer_button_down_on() {
+        3.0_f32
+    } else if resp.hovered() && !reduced {
+        -4.0_f32
+    } else {
+        0.0_f32
+    };
+    let lift = if reduced {
+        0.0
+    } else {
+        super::motion::spring_to(ctx, resp.id.with("notebro_hop"), target, 0.26, 0.56)
+    };
+    let squash = if resp.is_pointer_button_down_on() && !reduced {
+        vec2(1.07, 0.92)
+    } else if resp.hovered() && !reduced {
+        vec2(0.97, 1.04)
+    } else {
+        vec2(1.0, 1.0)
+    };
+    let shadow_scale = (1.0 - (-lift).max(0.0) * 0.04).clamp(0.72, 1.05);
+    let shadow_r = Rect::from_center_size(
+        pos2(area.center().x, area.bottom() - size * 0.06),
+        vec2(size * 0.56 * shadow_scale, size * 0.10 * shadow_scale),
+    );
+    ui.painter().rect_filled(
+        shadow_r,
+        CornerRadius::same((shadow_r.height() * 0.5).round() as u8),
+        Color32::from_black_alpha(if is_dark() { 64 } else { 26 }),
+    );
+    let draw = Rect::from_center_size(area.center() + vec2(0.0, lift), area.size());
+    paint_notebro(ctx, ui.painter(), draw, mood, squash);
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), hover_label)
+    });
+    resp.on_hover_text(hover_label)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum NotesyActivity {
@@ -47,13 +261,19 @@ impl NotesyActivity {
 
 pub struct NotesyCompanion {
     pub activity: NotesyActivity,
-    pub tucked: bool,
-    pub quiet_mode: bool,
+    pub mood_override: Option<NotebroMood>,
     pub snap_to_edges: bool,
     /// Free screen position (center of Notesy sprite). `None` anchors in the bottom-left corner.
     pub pos: Option<Pos2>,
     /// Damped glide velocity (px/s) after releasing a drag toss.
     pub vel: Vec2,
+    /// Where it waits: the place above, or the nearest where it covers nothing.
+    spot: Option<Pos2>,
+    /// There is no room for all of it, only for the small icon.
+    crowded: bool,
+    /// What must stay uncovered, and when that was looked up.
+    taken: Vec<Rect>,
+    looked: Option<Instant>,
     pub dragging: bool,
     pub last_switch: Instant,
     pub last_interaction: Instant,
@@ -63,6 +283,7 @@ pub struct NotesyCompanion {
     pub poke_count: u8,
     pub pet_accum: f32,
     pub drag_quips: usize,
+    greeted: u8,
     pub speech: Option<(String, Instant, Duration)>,
 }
 
@@ -71,8 +292,11 @@ impl Default for NotesyCompanion {
         let now = Instant::now();
         Self {
             activity: NotesyActivity::ReadingBook,
-            tucked: false,
-            quiet_mode: false,
+            mood_override: None,
+            spot: None,
+            crowded: false,
+            taken: Vec::new(),
+            looked: None,
             snap_to_edges: false,
             pos: None,
             vel: Vec2::ZERO,
@@ -85,6 +309,7 @@ impl Default for NotesyCompanion {
             poke_count: 0,
             pet_accum: 0.0,
             drag_quips: 0,
+            greeted: 0,
             speech: Some((
                 "Hey! Drag me anywhere on your screen!".into(),
                 now,
@@ -95,8 +320,16 @@ impl Default for NotesyCompanion {
 }
 
 impl NotesyCompanion {
+    /// Says something the first time a place is visited, not on every visit.
+    fn greet(&mut self, place: u8, msg: &str) {
+        if self.greeted & place == 0 {
+            self.greeted |= place;
+            self.say(msg, 3.0);
+        }
+    }
+
     pub fn say(&mut self, msg: impl Into<String>, secs: f32) {
-        if !self.quiet_mode {
+        if !crate::appearance::get().notesy_quiet {
             self.speech = Some((msg.into(), Instant::now(), Duration::from_secs_f32(secs)));
         }
     }
@@ -105,9 +338,14 @@ impl NotesyCompanion {
         self.pos = None;
         self.vel = Vec2::ZERO;
         self.dragging = false;
-        self.tucked = false;
+        crate::appearance::update(|look| look.notesy_small = false);
     }
 }
+
+const AREA: &str = "notesy_corner_companion";
+/// Its size, and that of the small icon.
+const FULL: f32 = 76.0;
+const SMALL: f32 = 36.0;
 
 /// Renders the freely draggable, interactive Notesy companion with zero idle CPU burn.
 pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
@@ -120,7 +358,7 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
         (
             i.time as f32,
             i.stable_dt.clamp(0.001, 0.05),
-            i.screen_rect(),
+            i.content_rect(),
         )
     });
     let inking = app.active_capture.is_some() || app.pen_input.session.in_contact;
@@ -137,17 +375,17 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
             AppScreen::Workspace => {
                 app.notesy.activity = NotesyActivity::Studying;
                 app.notesy
-                    .say("Locking in! Drag me aside if I'm in your way.", 3.2);
+                    .greet(4, "Locking in! Drag me aside if I'm in your way.");
             }
             AppScreen::Library => match app.library_ui.section {
                 LibrarySection::Knowledge => {
                     app.notesy.activity = NotesyActivity::ReadingBook;
-                    app.notesy.say("Connecting dots in Knowledge?", 3.0);
+                    app.notesy.greet(1, "Connecting dots in Knowledge?");
                 }
                 LibrarySection::StudyDecks => {
                     app.notesy.activity = NotesyActivity::Flashcards;
                     app.notesy
-                        .say("Flashcards or Focus Flight? You've got this.", 3.0);
+                        .greet(2, "Flashcards or Focus Flight? You've got this.");
                 }
                 LibrarySection::Documents => {
                     app.notesy.activity = NotesyActivity::Peeking;
@@ -199,13 +437,27 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
     let max_x = (screen.right() - pad).max(screen.center().x);
     let min_y = (screen.top() + pad + 32.0).min(screen.center().y);
     let max_y = (screen.bottom() - pad).max(screen.center().y);
-    let bottom_clearance = if app.screen == AppScreen::Workspace {
+    // Text documents keep a status bar and proofing strip at the bottom, and their bottom-left
+    // corner holds controls, so the companion waits higher up in the right margin.
+    let in_text_doc = app.screen == AppScreen::Workspace
+        && app
+            .open_docs
+            .get(app.active_tab)
+            .is_some_and(|d| d.notebook.kind == crate::model::document::DocumentKind::TextDocument);
+    let bottom_clearance = if in_text_doc {
+        132.0
+    } else if app.screen == AppScreen::Workspace {
         78.0
     } else {
         44.0
     };
+    let home_x = if in_text_doc {
+        screen.right() - 52.0
+    } else {
+        screen.left() + 52.0
+    };
     let default_pos = pos2(
-        (screen.left() + 52.0).clamp(min_x, max_x),
+        home_x.clamp(min_x, max_x),
         (screen.bottom() - bottom_clearance).clamp(min_y, max_y),
     );
 
@@ -252,79 +504,117 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
     }
 
-    let tex_id = egui::Id::new("notesy_mascot_texture");
-    let texture = ctx
-        .data(|d| d.get_temp::<egui::TextureHandle>(tex_id))
-        .or_else(|| {
-            let bmp = image::load_from_memory(NOTEBRO_PNG).ok()?.into_rgba8();
-            let img = egui::ColorImage::from_rgba_unmultiplied(
-                [bmp.width() as usize, bmp.height() as usize],
-                bmp.as_raw(),
-            );
-            let tex = ctx.load_texture("Notesy", img, egui::TextureOptions::LINEAR);
-            ctx.data_mut(|d| d.insert_temp(tex_id, tex.clone()));
-            Some(tex)
-        });
-
-    let hide_target = if app.notesy.tucked && !app.notesy.dragging {
-        38.0
-    } else if app.notesy.activity == NotesyActivity::Peeking && app.notesy.pos.is_none() {
-        16.0
+    // Good manners: look a few times a second for text and buttons, and step aside.
+    let small = crate::appearance::notesy_small();
+    let own = egui::LayerId::new(egui::Order::Middle, egui::Id::unique(AREA));
+    let due = app
+        .notesy
+        .looked
+        .is_none_or(|t| now.duration_since(t) > Duration::from_millis(350));
+    if due && !app.notesy.dragging && !physics_moving {
+        let me = &mut app.notesy;
+        me.looked = Some(now);
+        me.taken = super::clear_space::taken(ctx, own);
+        let room = Rect::from_min_max(pos2(min_x, min_y), pos2(max_x, max_y)).expand(pad - 4.0);
+        let find = |side: f32| {
+            let size = Vec2::splat(side);
+            let free = |at: &Pos2| {
+                room.contains(*at)
+                    && super::clear_space::is_free(Rect::from_center_size(*at, size), &me.taken)
+            };
+            // Its own place first, then where it already is.
+            Some(center)
+                .filter(free)
+                .or_else(|| me.spot.filter(free))
+                .or_else(|| super::clear_space::nearest(center, size, room, &me.taken))
+        };
+        let whole = if small { None } else { find(FULL - 8.0) };
+        me.crowded = whole.is_none();
+        me.spot = whole.or_else(|| find(SMALL)).or(Some(center));
+    }
+    let resting = app
+        .notesy
+        .spot
+        .filter(|_| !app.notesy.dragging && !physics_moving);
+    let goal = resting.unwrap_or(center);
+    let part = f32::from(small || (app.notesy.crowded && !app.notesy.dragging));
+    let glide =
+        |name: &str, to: f32| super::motion::spring_to(ctx, own.id.with(name), to, 0.42, 0.86);
+    let away = if resting.is_some() {
+        goal - center
     } else {
-        0.0
+        Vec2::ZERO
     };
-    let peek_y = super::motion::spring_to(
-        ctx,
-        egui::Id::new("notesy_corner_peek_y"),
-        hide_target,
-        0.28,
-        0.65,
-    );
-    let mut animating_this_frame =
-        app.notesy.dragging || physics_moving || (peek_y - hide_target).abs() > 0.25;
+    let shift = vec2(glide("x", away.x), glide("y", away.y));
+    let shrunk = glide("small", part).clamp(0.0, 1.0);
+    let center = center + shift;
+    let side = egui::lerp(FULL..=SMALL, shrunk);
+    // While someone writes next to it, it fades out of the way.
+    let near = inking
+        && ctx
+            .input(|i| i.pointer.latest_pos())
+            .is_some_and(|p| p.distance(center) < 170.0);
+    let seen = glide("seen", if near { 0.15 } else { 1.0 }).clamp(0.0, 1.0);
+    let mut animating_this_frame = app.notesy.dragging || physics_moving;
 
-    // Single-Area layout: avoids a second Area + extra drop-shadow tessellation pass every frame.
     let speech_text = app.notesy.speech.as_ref().map(|(s, _, _)| s.clone());
-    let has_speech = speech_text.is_some();
-    let area_origin = pos2(
-        (center.x - 38.0).clamp(
-            screen.left() + 8.0,
-            (screen.right() - 84.0).max(screen.left() + 8.0),
-        ),
-        (center.y - if has_speech { 88.0 } else { 38.0 } + peek_y).max(screen.top() + 40.0),
-    );
+    let area_origin = center - Vec2::splat(side * 0.5);
     let mut start_flight = false;
     let mut open_palette = false;
     let mut quick_note = false;
-    let toggle_dictate = false;
     if app.stt.is_active() {
         app.notesy.activity = NotesyActivity::Dictating;
     } else if app.notesy.activity == NotesyActivity::Dictating {
         app.notesy.activity = NotesyActivity::Studying;
     }
 
-    egui::Area::new(egui::Id::new("notesy_corner_companion"))
+    egui::Area::new(own.id)
         .fixed_pos(area_origin)
-        .order(egui::Order::Foreground)
+        .constrain(false)
+        .interactable(!near)
+        // Below Foreground so side panels and menus cover the companion, not the reverse.
+        .order(egui::Order::Middle)
         .show(ctx, |ui| {
-            if let Some(text) = speech_text {
-                Frame::new()
-                    .fill(bg_popover())
-                    .corner_radius(CornerRadius::same(12))
-                    .inner_margin(Margin::symmetric(12, 8))
-                    .stroke(Stroke::new(1.0_f32, border_subtle()))
-                    .show(ui, |ui| {
-                        ui.set_max_width(216.0);
-                        ui.label(RichText::new(text).size(12.0).color(text_primary()));
-                    });
-                ui.add_space(4.0);
+            ui.set_opacity(seen);
+            // Beside it if there is room, or above. Without room for its words it says nothing.
+            let bubble = speech_text.filter(|_| !app.notesy.dragging).and_then(|text| {
+                let font = FontId::proportional(12.0);
+                let text = ui.painter().layout(text, font, text_primary(), 216.0);
+                let size = text.size() + vec2(24.0, 16.0);
+                let far = side * 0.5 + 8.0;
+                let places = [
+                    center + vec2(far + size.x * 0.5, 0.0),
+                    center - vec2(far + size.x * 0.5, 0.0),
+                    center - vec2(0.0, far + size.y * 0.5),
+                ];
+                let places = places.map(|at| Rect::from_center_size(at, size));
+                let fits = |r: &Rect| {
+                    screen.shrink(6.0).contains_rect(*r)
+                        && super::clear_space::is_free(*r, &app.notesy.taken)
+                };
+                places.into_iter().find(fits).map(|r| (r, text))
+            });
+            if let Some((rect, text)) = bubble {
+                ui.painter().rect(
+                    rect,
+                    CornerRadius::same(12),
+                    bg_popover(),
+                    Stroke::new(1.0_f32, border_subtle()),
+                    egui::StrokeKind::Inside,
+                );
+                ui.painter().galley(rect.min + vec2(12.0, 8.0), text, text_primary());
+                let resp = ui.interact(rect, own.id.with("words"), Sense::click());
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Dismiss Notebro message"));
+                if resp.on_hover_text("Click to dismiss").clicked() {
+                    app.notesy.speech = None;
+                }
             }
-            let (area, resp) = ui.allocate_exact_size(vec2(76.0, 76.0), Sense::click_and_drag());
+            let (area, resp) = ui.allocate_exact_size(Vec2::splat(side), Sense::click_and_drag());
             let hovered = resp.hovered();
 
             if resp.drag_started() {
                 app.notesy.dragging = true;
-                app.notesy.tucked = false;
+                app.notesy.pos = Some(center);
                 app.notesy.vel = Vec2::ZERO;
                 app.notesy.activity = NotesyActivity::Flying;
                 app.notesy.last_interaction = now;
@@ -385,18 +675,14 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                 app.notesy.pet_accum = (app.notesy.pet_accum - 4.0).max(0.0);
             }
 
-            if resp.double_clicked() {
-                app.notesy.tucked = !app.notesy.tucked;
+            if resp.double_clicked() || (small && resp.clicked()) {
+                crate::appearance::update(|look| look.notesy_small = !small);
+                app.notesy.looked = None;
                 app.notesy.last_interaction = now;
-                if app.notesy.tucked {
-                    app.notesy.say("Tucking away! Double-click to pop back.", 2.2);
-                } else {
-                    app.notesy.say("I'm back!", 2.0);
-                }
+                app.notesy.speech = None;
             } else if resp.clicked() {
                 app.notesy.last_interaction = now;
                 app.notesy.last_switch = now;
-                app.notesy.tucked = false;
                 app.notesy.poke_count = app.notesy.poke_count.saturating_add(1);
                 if app.notesy.poke_count >= 4 {
                     app.notesy.activity = NotesyActivity::Startled;
@@ -406,7 +692,7 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                     let quips = [
                         "Need a Focus Flight or one more page?",
                         "Tip: Ctrl+K opens the Command Palette!",
-                        "Drag me anywhere — I won't block your ink.",
+                        "I step aside for your text and buttons.",
                     ];
                     let pick = quips[(app.notesy.poke_count as usize) % quips.len()];
                     app.notesy.say(pick, 2.8);
@@ -431,15 +717,15 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.separator();
                 if super::widgets::cmd_row(ui, super::icons::IconKind::Airplane, "Start 25m Focus Flight", false).clicked() {
                     start_flight = true;
-                    ui.close_menu();
+                    ui.close();
                 }
                 if super::widgets::cmd_row(ui, super::icons::IconKind::Search, "Command palette (Ctrl+K)", false).clicked() {
                     open_palette = true;
-                    ui.close_menu();
+                    ui.close();
                 }
                 if super::widgets::cmd_row(ui, super::icons::IconKind::Pen, "New quick note", false).clicked() {
                     quick_note = true;
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 for (act, lbl, line) in [
@@ -453,28 +739,42 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                         app.notesy.activity = act;
                         app.notesy.last_switch = now;
                         app.notesy.say(line, 2.2);
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
+                ui.menu_button("Notebro mood (20)…", |ui| {
+                    if ui.selectable_label(app.notesy.mood_override.is_none(), "Auto (match activity)").clicked() {
+                        app.notesy.mood_override = None;
+                        ui.close();
+                    }
+                    ui.separator();
+                    egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                        for m in NotebroMood::ALL {
+                            if ui.selectable_label(app.notesy.mood_override == Some(m), m.label()).clicked() {
+                                app.notesy.mood_override = Some(m);
+                                app.notesy.say(format!("Mood: {}!", m.label()), 2.0);
+                                ui.close();
+                            }
+                        }
+                    });
+                });
                 ui.separator();
                 ui.checkbox(&mut app.notesy.snap_to_edges, "Snap to screen edges");
                 if ui.button("Reset to bottom-left corner").clicked() {
                     app.notesy.reset_position();
-                    ui.close_menu();
+                    ui.close();
                 }
-                if ui.button(if app.notesy.tucked { "Pop out" } else { "Tuck away" }).clicked() {
-                    app.notesy.tucked = !app.notesy.tucked;
-                    ui.close_menu();
+                let label = if small { "Show in full size" } else { "Shrink to a small icon" };
+                if ui.button(label).clicked() {
+                    crate::appearance::update(|look| look.notesy_small = !small);
+                    app.notesy.looked = None;
+                    ui.close();
                 }
-                if ui
-                    .button(if app.notesy.quiet_mode { "Enable speech bubbles" } else { "Quiet mode" })
-                    .clicked()
-                {
-                    app.notesy.quiet_mode = !app.notesy.quiet_mode;
-                    if app.notesy.quiet_mode {
-                        app.notesy.speech = None;
-                    }
-                    ui.close_menu();
+                let quiet = crate::appearance::get().notesy_quiet;
+                if ui.button(if quiet { "Speak again" } else { "Stay silent" }).clicked() {
+                    crate::appearance::update(|look| look.notesy_quiet = !quiet);
+                    app.notesy.speech = None;
+                    ui.close();
                 }
             });
 
@@ -505,60 +805,44 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
             if (lift - hop_target).abs() > 0.25 {
                 animating_this_frame = true;
             }
-            let stretch_x = if app.notesy.dragging { 62.0 } else { 66.0 };
-            let stretch_y = if app.notesy.dragging { 70.0 } else { 66.0 };
             let wiggle_x = if burst_active && app.notesy.activity == NotesyActivity::Startled {
                 (t * 28.0).sin() * 3.0
             } else {
                 0.0
             };
 
+            let mood = app.notesy.mood_override.unwrap_or(match app.notesy.activity {
+                NotesyActivity::Peeking => if hovered { NotebroMood::Wave } else { NotebroMood::Idle },
+                NotesyActivity::ReadingBook => NotebroMood::Read,
+                NotesyActivity::Studying => NotebroMood::Write,
+                NotesyActivity::Flashcards => NotebroMood::Think,
+                NotesyActivity::CoffeeBreak => NotebroMood::Sip,
+                NotesyActivity::Cheering => if app.notesy.poke_count.is_multiple_of(2) { NotebroMood::Cheer } else { NotebroMood::Dance },
+                NotesyActivity::Startled => NotebroMood::Startled,
+                NotesyActivity::Napping => NotebroMood::Nap,
+                NotesyActivity::Flying => NotebroMood::Excited,
+                NotesyActivity::Dictating => NotebroMood::Wink,
+            });
+            let squash = if app.notesy.dragging && !reduced_motion {
+                vec2(0.93, 1.08)
+            } else if resp.is_pointer_button_down_on() && !reduced_motion {
+                vec2(1.08, 0.90)
+            } else if burst_active && !reduced_motion {
+                let b = (t * 10.0).sin() * 0.05;
+                vec2(1.0 - b, 1.0 + b)
+            } else {
+                vec2(1.0, 1.0)
+            };
             let sprite_rect = Rect::from_center_size(
                 area.center() + vec2(wiggle_x, lift),
-                vec2(stretch_x, stretch_y),
+                Vec2::splat(side - egui::lerp(6.0..=2.0, shrunk)),
             );
+            paint_notebro(ctx, ui.painter(), sprite_rect, mood, squash);
 
-            if let Some(tex) = texture {
-                let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
-                ui.painter().image(tex.id(), sprite_rect, uv, Color32::WHITE);
-            }
-
-            // Crisp vector activity props around Notesy
-            let p = ui.painter();
-            match app.notesy.activity {
-                NotesyActivity::ReadingBook => {
-                    let bx = sprite_rect.right() - 16.0;
-                    let by = sprite_rect.bottom() - 13.0;
-                    p.rect_filled(Rect::from_center_size(pos2(bx, by), vec2(20.0, 13.0)), 2.5, accent_color());
-                    p.line_segment([pos2(bx, by - 6.0), pos2(bx, by + 6.0)], Stroke::new(1.2_f32, Color32::WHITE));
-                }
-                NotesyActivity::Studying => {
-                    let sx = sprite_rect.right() - 14.0;
-                    let sy = sprite_rect.bottom() - 15.0;
-                    p.line_segment([pos2(sx, sy), pos2(sx + 9.0, sy - 9.0)], Stroke::new(2.2_f32, accent_color()));
-                    p.text(pos2(sprite_rect.right() - 6.0, sprite_rect.top() + 8.0), Align2::CENTER_CENTER, "∑", FontId::proportional(11.0), accent_color());
-                }
-                NotesyActivity::Flashcards => {
-                    p.rect_filled(Rect::from_center_size(pos2(sprite_rect.right() - 12.0, sprite_rect.center().y), vec2(15.0, 11.0)), 2.5, ACCENT_STAR);
-                    p.text(pos2(sprite_rect.right() - 12.0, sprite_rect.center().y), Align2::CENTER_CENTER, "?", FontId::proportional(9.0), Color32::BLACK);
-                }
-                NotesyActivity::CoffeeBreak => {
-                    let mx = sprite_rect.right() - 12.0;
-                    let my = sprite_rect.bottom() - 12.0;
-                    p.rect_filled(Rect::from_center_size(pos2(mx, my), vec2(11.0, 10.0)), 2.5, text_secondary());
-                    p.text(pos2(mx, my - 10.0), Align2::CENTER_CENTER, "~", FontId::proportional(10.0), text_muted());
-                }
-                NotesyActivity::Napping => {
-                    p.text(pos2(sprite_rect.right() - 8.0, sprite_rect.top() + 4.0), Align2::CENTER_CENTER, "zZ", FontId::proportional(11.0), text_muted());
-                }
-                NotesyActivity::Cheering | NotesyActivity::Flying => {
-                    p.text(pos2(sprite_rect.right() - 6.0, sprite_rect.top() + 4.0), Align2::CENTER_CENTER, "✦", FontId::proportional(13.0), ACCENT_STAR);
-                }
-                NotesyActivity::Startled => {
-                    p.text(pos2(sprite_rect.right() - 6.0, sprite_rect.top() + 4.0), Align2::CENTER_CENTER, "!", FontId::proportional(14.0), ACCENT_DANGER);
-                }
-                NotesyActivity::Dictating => {
-                    // Live coral soundwave bars beside redesigned Notesy while dictating
+            // The poses carry their own props. Only the voice is live.
+            if app.notesy.activity == NotesyActivity::Dictating && shrunk <= 0.2 {
+                let p = ui.painter();
+                    // Bars that follow the microphone.
                     let st = app.stt.status();
                     let base_x = sprite_rect.right() - 18.0;
                     let base_y = sprite_rect.top() + 12.0;
@@ -573,18 +857,13 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                     animating_this_frame = true;
                 }
-                NotesyActivity::Peeking => {}
-            }
 
             resp.on_hover_text(format!(
-                "Notebro · {} (drag anywhere, click to chat, double-click to tuck, right-click for quick tools)",
+                "Notebro · {}\nDrag to move, double-click to change size, right-click for quick tools",
                 app.notesy.activity.label()
             ));
         });
 
-    if toggle_dictate {
-        app.toggle_dictation();
-    }
     if start_flight {
         app.study.flight.quick_start(25);
         app.notesy
@@ -624,13 +903,14 @@ mod tests {
             let _ = crate::bench::test_data_dir();
             let ctx = egui::Context::default();
             let mut app = NoteSysApp::with_context(&ctx, None);
-            let frame = ctx.run(
+            let mut frame = ctx.run_pass(
                 egui::RawInput {
                     screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 900.0))),
                     ..Default::default()
                 },
                 |ctx| show_corner_companion(ctx, &mut app),
             );
+            frame.textures_delta.clear();
             let _ = done.send(!frame.shapes.is_empty());
         });
         let result = painted.recv_timeout(Duration::from_secs(10));

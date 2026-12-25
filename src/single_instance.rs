@@ -112,12 +112,10 @@ pub fn watch(ctx: egui::Context) {
     let _ = std::thread::Builder::new()
         .name("instance-watch".into())
         .spawn(move || {
-            #[cfg(windows)]
-            {
-                if watch_windows_zero_poll(&req, &ctx) {
-                    return;
-                }
+            if watch_windows_zero_poll(&req, &ctx) {
+                return;
             }
+
             loop {
                 std::thread::sleep(std::time::Duration::from_millis(750));
                 let waiting = std::fs::read_dir(&req).is_ok_and(|mut d| {
@@ -130,7 +128,6 @@ pub fn watch(ctx: egui::Context) {
         });
 }
 
-#[cfg(windows)]
 fn watch_windows_zero_poll(req: &Path, ctx: &egui::Context) -> bool {
     use std::os::windows::ffi::OsStrExt;
     const FILE_NOTIFY_CHANGE_FILE_NAME: u32 = 0x0000_0001;

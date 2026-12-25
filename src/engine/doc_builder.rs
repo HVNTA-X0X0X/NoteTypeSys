@@ -1,7 +1,7 @@
 //! Document Builder engine: merge PDFs/notebooks, split, extract, reorder + destination
 //! remapping, rotate, delete, extend margins, watermarks, and overlay onto OCG layer.
 
-use std::collections::HashSet;
+use rustc_hash::FxHashSet as HashSet;
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
@@ -427,6 +427,7 @@ pub fn overlay_page_onto_layer(
                 annotations: true,
                 searchable_ink: false,
                 quality: crate::engine::pdf_io::PdfQuality::Balanced,
+                reveal_layers: false,
             },
         )?;
         let asset_name = format!("overlay_{}.png", Uuid::new_v4());

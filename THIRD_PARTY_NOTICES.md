@@ -1,33 +1,53 @@
-# Third-Party Notices (NoteSys v0.6.0)
+# Third-party notices
 
-NoteSys is licensed under the MIT License (see `LICENSE`). It incorporates or depends on the following third-party software and assets. Run `.\scripts\update_deps.ps1` (uses `winget`, `pip`, `npm`, and `cargo`) or `python tools/sync_third_party.py` to refresh resolved dependency versions automatically.
+NoteTypeSys v0.6.5 is under the [MIT License](LICENSE). It contains, uses or learned from the following works of others.
 
-## Bundled Fonts & Icons
+## Fonts
+- **Allo 1.2.5** (`assets/fonts/AlloVariable.ttf`): the interface. **SIL Open Font License 1.1** (`assets/fonts/LICENSE-Allo-OFL.txt`).
+- **JetBrains Mono** (`assets/fonts/JetBrainsMono.ttf`): code and numbers. **SIL Open Font License 1.1** (`assets/fonts/LICENSE-JetBrainsMono-OFL.txt`).
 
-- **JetBrains Mono (`assets/fonts/JetBrainsMono.ttf`)** — SIL Open Font License 1.1.
-- **NoteSys Sans (`assets/fonts/NoteSysSans-Regular.ttf`, `assets/fonts/NoteSysSans-SemiBold.ttf`)** — Bundled UI typeface.
-- **Dooicons & NoteSys SVG Icon Pack (`assets/icons_dooicons/`, `assets/icons_notesys/`)** — Bundled vector UI icons.
+## Rust libraries
+- `egui` / `eframe` / `epaint` (`0.38.1`) — MIT / Apache-2.0
+- `wgpu` (`30.0.2`) — MIT / Apache-2.0
+- `lopdf` (`0.35`) — MIT (changing PDF files)
+- `hayro` (`0.7.1`) — Apache-2.0 / MIT (drawing PDF pages)
+- `resvg` / `usvg` / `tiny-skia` (`0.45`) — MPL-2.0 / BSD-3-Clause
+- `image` (`0.25`) — MIT / Apache-2.0
+- `cpal` (`0.15`) & `hound` (`3.5`) — Apache-2.0 (audio capture & PCM WAV editing)
+- `ort` (`2.0.0-rc.15`) — MIT / Apache-2.0 (optional local ONNX inference)
+- `aes`, `cbc`, `argon2`, `chacha20poly1305`, `sha2`, `zeroize`, `getrandom` (RustCrypto and rust-random) — MIT / Apache-2.0
+- `serde`, `serde_json`, `uuid`, `chrono`, `rayon`, `regex`, `zip`, `calamine`, `pulldown-cmark`, `roxmltree`, `thiserror` — MIT / Apache-2.0
 
-## Optional Runtime Components (When Packaged with `-RuntimeDir`)
+## Models and examples
+- **Handy**: the model for how dictation cuts and cleans up speech (`src/engine/stt`).
+- **PdfCraft**: an example for the first PDF tools.
+- **Xournal++**: its file format and the names of its plugin functions.
+- **Models FusionCore OCR downloads on request:** PP-OCRv6 Small and the PP-OCRv5 language packs (PaddlePaddle, Apache-2.0), TrOCR small (Microsoft, conversion by Xenova, MIT), TexTeller 3 (conversion by Ji-Ha, Apache-2.0), UVDoc (conversion by fredcallagan, Apache-2.0).
+- **Real-ESRGAN** (`assets/models/realesr-general-x4v3.onnx`, Xintao Wang, BSD-3-Clause, `assets/models/LICENSE-Real-ESRGAN-BSD-3-Clause.txt`) enhances pictures. The weights are those of the original release, converted to ONNX by CoderViking.
+- **MarkItDown** (Microsoft, MIT): the model for `src/engine/to_markdown.rs`, which is written anew in Rust. A few of its test files are in `tests/data/markdown`.
+- **Models dictation downloads on request:** Parakeet (NVIDIA, CC BY 4.0), Whisper (OpenAI, MIT), Silero VAD (MIT).
+- **Lua 5.4** (MIT, Lua.org, PUC-Rio) and **mlua** (MIT) run plugins.
 
-- **ONNX Runtime** — MIT License (`ONNX-Runtime-LICENSE.txt`, `ONNX-Runtime-ThirdPartyNotices.txt`).
-- **DirectML** — Microsoft DirectML Redistributable License (`DirectML-LICENSE.txt`, `DirectML-ThirdPartyNotices.txt`).
+## Code this app builds on
+These parts were rewritten in Rust and WGSL from the sources named here, all under the MIT License below.
 
-## Major Rust Crate Dependencies (`Cargo.toml` — Pure WGPU, No Glow)
+- **Liquid Glass** (`src/engine/glass.rs`, `glass.wgsl`, `glass_blur.wgsl`): the shape, the optics and Apple's measured values follow [Glass-HQ/liquid-glass](https://github.com/Glass-HQ/liquid-glass), © 2026 Glass HQ, and [ktiays/UiUi and IPR](https://github.com/ktiays/UiUi), © 2026 ktiays. The smooth reading of the blur follows [rust-glass](https://github.com/masterkpg/rust-glass), © 2026 Mohammad Amara (MIT or Apache-2.0).
+- **Switches and sliders** (`src/ui/glass_controls.rs`): their motion follows [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass), © 2026 Bilal Abdullah Gürşen.
+- **Moving icons** (`crates/notesys-design-system/src/morph.rs`): the matching of outlines follows [morphicons](https://github.com/guillermolg00/morphicons), © 2026 Guillermo.
+- **`vendor/egui-wgpu`**: egui's renderer (MIT or Apache-2.0, © 2018-2021 Emil Ernerfeldt), with one addition: a paint callback can read what was painted before it. Glass needs this.
 
-- `eframe` / `egui` (`0.31`, pure `wgpu` backend), `wgpu` (`24`, DX12) — MIT / Apache-2.0
-- `serde`, `serde_json`, `serde_yaml`, `uuid`, `chrono`, `thiserror`, `regex`, `url` — MIT / Apache-2.0
-- `zip`, `flate2`, `crc32fast`, `lzxc`, `lzxd`, `image`, `resvg`, `ttf-parser`, `lopdf`, `hayro` — MIT / Apache-2.0 / MPL-2.0
-- `argon2`, `chacha20poly1305`, `sha2`, `getrandom`, `zeroize` — MIT / Apache-2.0
-- `ort` (`2.0.0-rc.15`), `rquickjs` (`0.11`), `cpal`, `hound`, `rfd`, `arboard`, `dirs`, `tempfile`, `rayon`, `rustc-hash`, `smallvec`, `roxmltree`, `plist`, `csv`, `calamine`, `pulldown-cmark` — MIT / Apache-2.0
-- `windows` (`0.58`), `windows-sys` (`0.59`), `raw-window-handle` (`0.6`) — MIT / Apache-2.0
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Resolved Crate Versions (`Cargo.lock`)
 
 <!-- third-party-lock:begin (generated by tools/sync_third_party.py) -->
-- `eframe` (`0.31.1`)
-- `egui` (`0.31.1`)
-- `wgpu` (`24.0.5`)
+- `eframe` (`0.38.1`)
+- `egui` (`0.38.1`)
+- `wgpu` (`30.0.2`)
 - `serde` (`1.0.229`)
 - `serde_json` (`1.0.154`)
 - `serde_yaml` (`0.9.34+deprecated`)
@@ -45,7 +65,7 @@ NoteSys is licensed under the MIT License (see `LICENSE`). It incorporates or de
 - `resvg` (`0.45.1`)
 - `ttf-parser` (`0.25.1`)
 - `lopdf` (`0.35.0`)
-- `hayro` (`0.7.1, 0.9.0`)
+- `hayro` (`0.7.1`)
 - `argon2` (`0.5.3`)
 - `chacha20poly1305` (`0.10.1`)
 - `sha2` (`0.10.9`)
@@ -61,12 +81,12 @@ NoteSys is licensed under the MIT License (see `LICENSE`). It incorporates or de
 - `rayon` (`1.12.0`)
 - `rustc-hash` (`1.1.0, 2.1.3`)
 - `smallvec` (`1.16.6`)
-- `roxmltree` (`0.20.0`)
+- `roxmltree` (`0.20.0, 0.21.3`)
 - `plist` (`1.10.4`)
 - `csv` (`1.4.0`)
 - `calamine` (`0.31.0`)
 - `pulldown-cmark` (`0.13.6`)
-- `windows` (`0.54.0, 0.58.0`)
+- `windows` (`0.54.0, 0.58.0, 0.61.3, 0.62.2`)
 - `windows-sys` (`0.45.0, 0.52.0, 0.59.0, 0.61.2`)
 - `raw-window-handle` (`0.6.2`)
 <!-- third-party-lock:end -->

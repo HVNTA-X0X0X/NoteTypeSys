@@ -208,23 +208,10 @@ pub struct VaultFileEntry {
     pub aliases: Vec<String>,
     pub tags: Vec<String>,
     pub links: Vec<WikiLinkRef>,
-    pub properties: BTreeMap<String, String>,
-    pub tasks: Vec<(usize, String, bool, Option<chrono::NaiveDate>)>,
-    pub search_body: String,
     pub(super) search_names: [String; 3],
-    #[allow(dead_code)]
-    pub(super) search_tags: Vec<String>,
     pub(super) search_aliases: Vec<String>,
-    pub preview: String,
-    pub typed_properties: BTreeMap<String, serde_yaml::Value>,
     modified: Option<SystemTime>,
     size: u64,
-}
-
-impl VaultFileEntry {
-    pub fn size_bytes(&self) -> u64 {
-        self.size
-    }
 }
 
 #[derive(Debug, Default)]
@@ -310,18 +297,6 @@ impl VaultIndex {
         self.last_scan_files
     }
 
-    pub fn index_note(&mut self, root: &Path, path: &Path, text: &str) {
-        let info = std::fs::metadata(path).ok();
-        let entry = build_vault_entry(
-            root,
-            path,
-            text,
-            info.as_ref().and_then(|meta| meta.modified().ok()),
-            info.map_or(0, |meta| meta.len()),
-        );
-        self.markdown_notes.insert(path.to_owned(), entry);
-    }
-
     pub fn resolve_target(&self, query: &str) -> Option<PathBuf> {
         self.resolve_from(None, query)
     }
@@ -398,8 +373,7 @@ fn build_vault_entry(
         .and_then(|value| value.to_str())
         .unwrap_or("Untitled")
         .to_owned();
-    let (properties, raw, body) = parse_frontmatter(text);
-    let typed_properties = serde_yaml::from_str(&raw).unwrap_or_default();
+    let (properties, _, body) = parse_frontmatter(text);
     let title = properties
         .get("title")
         .filter(|value| !value.is_empty())
@@ -428,7 +402,6 @@ fn build_vault_entry(
             stem.to_lowercase(),
             title.to_lowercase(),
         ],
-        search_tags: tags.iter().map(|tag| tag.to_lowercase()).collect(),
         search_aliases: aliases.iter().map(|alias| alias.to_lowercase()).collect(),
         path: path.to_owned(),
         rel_path,
@@ -436,12 +409,7 @@ fn build_vault_entry(
         title,
         aliases,
         tags: tags.into_iter().collect(),
-        search_body: body.to_lowercase(),
-        preview: body.trim().chars().take(320).collect(),
         links: parse_wikilinks(body),
-        properties,
-        tasks: Vec::new(),
-        typed_properties,
         modified,
         size,
     }

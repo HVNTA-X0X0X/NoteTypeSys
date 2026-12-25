@@ -6,8 +6,6 @@
 //! - [`widgets`]: progress gauges, docks, badges, breadcrumbs, dividers, rings, tabs, and rich controls
 
 #[allow(unused_imports)]
-pub use notesys_design_system::kokonut::DynamicTextMode;
-#[allow(unused_imports)]
 pub use notesys_design_system::nsm::{ButtonSize, ControlStatus, FieldValidity, TypeRole};
 
 pub mod charts;
@@ -15,35 +13,11 @@ pub mod forms;
 pub mod motion;
 pub mod widgets;
 
-#[allow(unused_imports)]
-pub use super::folder_3d_peek::{
-    Folder3DOutput, Folder3DState, PeekCardItem, paint_interactive_folder, paint_static_folder,
-};
-#[allow(unused_imports)]
-pub use super::kokonut::{
-    bento_card, paint_dust_disintegration_mesh, smooth_tab, smooth_tab_compact,
-};
-#[allow(unused_imports)]
-pub use super::kokonut_suite::{
-    FLICK_CARD_H, FLICK_CARD_W, FlickCardResponse, FlickPassContent, flick_card, flick_card_sized,
-    flick_pass_number, split_flap_board,
-};
-#[allow(unused_imports)]
-pub use super::magic_ui::{
-    BlurFadeDirection, ShineBorderConfig, ShinePreset, ThemeTransitionConfig, TransitionVariant,
-    animated_theme_toggler, blur_fade, blur_fade_dir, paint_shine_border,
-    request_animated_theme_toggle, reset_blur_fade, set_shine_border_config,
-    set_theme_transition_config, shine_border_config, theme_transition_config,
-};
 pub use charts::*;
 pub use forms::*;
 pub use motion::*;
-#[allow(unused_imports)]
-pub use notesys_design_system::kokonut_extra::FlickAxis;
 pub use widgets::*;
 
-use crate::perf::RepaintTier;
-use crate::perf::request_repaint_tier;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
 use crate::ui::motion as ui_motion;
@@ -59,7 +33,6 @@ use crate::ui::theme::text_muted;
 use crate::ui::theme::text_primary;
 use crate::ui::theme::text_secondary;
 use crate::ui::theme::token_color;
-use crate::ui::theme::top_highlight;
 use egui::Align2;
 use egui::Color32;
 use egui::CornerRadius;
@@ -76,8 +49,6 @@ use egui::Vec2;
 use egui::pos2;
 use egui::vec2;
 use notesys_design_system::motion::MotionPreference;
-use notesys_design_system::motion::SpringSpec;
-use notesys_design_system::motion::SpringState;
 
 #[inline]
 pub(crate) fn motion_pref(ui: &Ui) -> MotionPreference {
@@ -88,22 +59,37 @@ pub(crate) fn motion_pref(ui: &Ui) -> MotionPreference {
     }
 }
 
-/// Zero-allocation ASCII case-insensitive substring match (avoids `.to_ascii_lowercase()` heap churn).
+/// Zero-allocation case-insensitive substring match for ASCII needles across ANY UTF-8 haystack
+/// (ASCII bytes `0x00..=0x7F` never appear inside multi-byte UTF-8 continuations), using a fast
+/// first-byte prefilter. Falls back to Unicode lowercase only when `needle_lower` is non-ASCII.
 #[inline]
 pub(crate) fn contains_ascii_ci(haystack: &str, needle_lower: &str) -> bool {
     if needle_lower.is_empty() {
         return true;
     }
-    if haystack.is_ascii() && needle_lower.is_ascii() {
+    if needle_lower.is_ascii() {
         let hb = haystack.as_bytes();
         let nb = needle_lower.as_bytes();
-        if nb.len() > hb.len() {
+        let nlen = nb.len();
+        if nlen > hb.len() {
             return false;
         }
-        hb.windows(nb.len())
-            .any(|w| w.iter().zip(nb).all(|(&a, &b)| a.to_ascii_lowercase() == b))
+        let first_lo = nb[0].to_ascii_lowercase();
+        let first_hi = first_lo.to_ascii_uppercase();
+        let end = hb.len() - nlen;
+        let mut i = 0usize;
+        while i <= end {
+            let b = hb[i];
+            if (b == first_lo || b == first_hi)
+                && (nlen == 1 || hb[i + 1..i + nlen].eq_ignore_ascii_case(&nb[1..]))
+            {
+                return true;
+            }
+            i += 1;
+        }
+        false
     } else {
-        haystack.to_ascii_lowercase().contains(needle_lower)
+        haystack.to_lowercase().contains(needle_lower)
     }
 }
 
@@ -190,7 +176,6 @@ pub(crate) fn paint_nsm_surface(
 }
 
 /// Resolve an `egui::FontId` from a BoardUI `TypeRole`.
-#[allow(dead_code)]
 #[inline]
 pub fn role_font(role: TypeRole) -> FontId {
     let family = if role.is_mono() {
@@ -204,7 +189,6 @@ pub fn role_font(role: TypeRole) -> FontId {
 }
 
 /// Unified NSM UI button semantic variant.
-#[allow(dead_code)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ButtonVariant {
     Primary,
@@ -213,18 +197,33 @@ pub enum ButtonVariant {
     Danger,
 }
 
-/// Tactile NSM UI button (`0.97` spring press, 1 px hairline border, specular rim).
+/// The app's button. Small and medium ones are rounded rectangles; from 36 points up they are
+/// capsules. The space at the sides is twice the space above the text. A filled button has no
+/// outline: the fill already says where it ends.
 pub fn button(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     icon: Option<IconKind>,
     label: &str,
     variant: ButtonVariant,
     height: f32,
 ) -> Response {
+    button_wide(ui, id_salt, icon, label, variant, height, 0.0)
+}
+
+/// A [`button`] that is at least `width` wide.
+pub fn button_wide(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    icon: Option<IconKind>,
+    label: &str,
+    variant: ButtonVariant,
+    height: f32,
+    width: f32,
+) -> Response {
     let pal = design_palette();
     let font = FontId::new(
-        if height <= 28.0 { 11.5 } else { 12.5 },
+        if height < 28.0 { 11.5 } else { 12.5 },
         if matches!(variant, ButtonVariant::Primary | ButtonVariant::Danger) {
             semibold_family()
         } else {
@@ -245,8 +244,15 @@ pub fn button(
     } else {
         0.0
     };
-    let pad_x = if label.is_empty() { 8.0 } else { 12.0 };
-    let desired = vec2((text_w + icon_w + gap + pad_x * 2.0).max(height), height);
+    let pad_x = if label.is_empty() {
+        8.0
+    } else {
+        (height - font.size * 1.25).max(8.0)
+    };
+    let desired = vec2(
+        (text_w + icon_w + gap + pad_x * 2.0).max(height).max(width),
+        height,
+    );
 
     let (rect, resp) = ui.allocate_exact_size(desired, Sense::click());
     resp.widget_info(|| {
@@ -255,11 +261,11 @@ pub fn button(
         } else {
             icon.map_or_else(|| "Action".to_owned(), |icon| format!("{icon:?}"))
         };
-        egui::WidgetInfo::labeled(egui::WidgetType::Button, ui.is_enabled(), accessible_label)
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), accessible_label)
     });
     if ui.is_rect_visible(rect) {
         let ctx = ui.ctx();
-        let bid = ui.id().with(id_salt);
+        let bid = ui.scope_id().with(id_salt);
         let hov = ui_motion::hover_fade(ctx, bid.with("hov"), resp.hovered());
         let sc = ui_motion::tactile_scale(
             ctx,
@@ -268,86 +274,45 @@ pub fn button(
             resp.is_pointer_button_down_on(),
         );
         let body = rect.scale_from_center(sc);
-        let radius = if height <= 28.0 { 8.0_f32 } else { 12.0_f32 };
+        let radius = match height {
+            h if h >= 36.0 => h * 0.5,
+            h if h > 24.0 => 8.0,
+            _ => 6.0_f32,
+        };
+        let usual = radius as u8;
+        let radius = f32::from(crate::ui::theme::control_radius(usual)).min(body.height() * 0.5);
 
-        let (fill, border, fg) = match variant {
-            ButtonVariant::Primary => (
-                accent_color().gamma_multiply(1.0 + 0.08 * hov),
-                token_color(pal.border_subtle),
-                Color32::WHITE,
-            ),
-            ButtonVariant::Danger => (
-                token_color(pal.danger).gamma_multiply(1.0 + 0.08 * hov),
-                token_color(pal.border_subtle),
-                Color32::WHITE,
-            ),
-            ButtonVariant::Secondary => (
-                fill_control().lerp_to_gamma(token_color(pal.surface_elevated), hov),
-                token_color(pal.border_subtle).lerp_to_gamma(token_color(pal.border_strong), hov),
-                text_primary(),
-            ),
-            ButtonVariant::Ghost => {
-                let bg = if hov > 0.01 {
-                    if is_dark() {
-                        Color32::from_white_alpha((18.0 * hov) as u8)
-                    } else {
-                        Color32::from_black_alpha((12.0 * hov) as u8)
-                    }
-                } else {
-                    Color32::TRANSPARENT
-                };
-                let bd = if hov > 0.01 {
-                    token_color(pal.border_subtle)
-                } else {
-                    Color32::TRANSPARENT
-                };
-                (bg, bd, text_secondary().lerp_to_gamma(text_primary(), hov))
+        let wash = |strength: f32| {
+            if is_dark() {
+                Color32::from_white_alpha((strength * 1.4 * hov) as u8)
+            } else {
+                Color32::from_black_alpha((strength * hov) as u8)
             }
         };
-
-        let (fill, border, fg) = if ui.is_enabled() {
-            (fill, border, fg)
+        let (fill, over, fg) = match variant {
+            ButtonVariant::Primary => (accent_color(), wash(16.0), Color32::WHITE),
+            ButtonVariant::Danger => (token_color(pal.danger), wash(16.0), Color32::WHITE),
+            ButtonVariant::Secondary => (fill_control(), wash(10.0), text_primary()),
+            ButtonVariant::Ghost => (
+                Color32::TRANSPARENT,
+                wash(12.0),
+                text_secondary().lerp_to_gamma(text_primary(), hov),
+            ),
+        };
+        let (fill, fg) = if ui.is_enabled() {
+            (fill, fg)
         } else {
-            (
-                fill.gamma_multiply(0.35),
-                border.gamma_multiply(0.4),
-                text_muted(),
-            )
+            (fill.gamma_multiply(0.35), text_muted())
         };
         let p = ui.painter();
-        if fill != Color32::TRANSPARENT || border != Color32::TRANSPARENT {
-            p.rect(
-                body,
-                radius,
-                fill,
-                Stroke::new(1.0_f32, border),
-                egui::StrokeKind::Inside,
-            );
-            if is_dark()
-                && ui.is_enabled()
-                && matches!(
-                    variant,
-                    ButtonVariant::Primary | ButtonVariant::Secondary | ButtonVariant::Danger
-                )
-            {
-                top_highlight(
-                    p,
-                    body,
-                    radius,
-                    if matches!(variant, ButtonVariant::Primary) {
-                        36
-                    } else {
-                        18
-                    },
-                );
-            }
-        }
+        p.rect_filled(body, radius, fill);
+        p.rect_filled(body, radius, over);
 
         let content_w = icon_w + gap + text_w;
         let mut x = body.center().x - content_w * 0.5;
         if let Some(ic) = icon {
             let ir = Rect::from_center_size(pos2(x + 8.0, body.center().y), Vec2::splat(14.0));
-            paint_icon(p, ir, ic, fg);
+            crate::ui::live_icons::paint(ui, resp.id, ir, ic.slug(), fg);
             x += icon_w + gap;
         }
         if !label.is_empty() {
@@ -359,7 +324,7 @@ pub fn button(
                 fg,
             );
         }
-        if resp.has_focus() {
+        if crate::ui::theme::focus_shown(&resp) {
             paint_nsm_focus_ring(p, body, radius);
         }
     }
@@ -369,7 +334,7 @@ pub fn button(
 /// BoardUI Sidebar Quick Search trigger bar with inline `Ctrl+K` keycap badge.
 pub fn search_trigger(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     placeholder: &str,
     shortcut: &str,
 ) -> Response {
@@ -377,7 +342,7 @@ pub fn search_trigger(
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
     if ui.is_rect_visible(rect) {
         let ctx = ui.ctx();
-        let sid = ui.id().with(id_salt);
+        let sid = ui.scope_id().with(id_salt);
         let hov = ui_motion::hover_fade(ctx, sid.with("hov"), resp.hovered());
         let sc = ui_motion::press_scale(
             ctx,
@@ -389,18 +354,23 @@ pub fn search_trigger(
         let bg = token_color(pal.surface_secondary)
             .lerp_to_gamma(token_color(pal.surface_elevated), hov);
         let bd = token_color(pal.border_subtle).lerp_to_gamma(token_color(pal.border_strong), hov);
+        let glass = crate::ui::floating::on();
         let p = ui.painter();
         paint_nsm_surface(
             p,
             body,
-            12,
-            bg,
-            bd,
+            crate::ui::theme::control_radius(12),
+            if glass {
+                crate::ui::theme::fill_control()
+            } else {
+                bg
+            },
+            if glass { Color32::TRANSPARENT } else { bd },
             (12.0 + 10.0 * hov) as u8,
-            resp.has_focus(),
+            crate::ui::theme::focus_shown(&resp),
         );
         let icon_r =
-            Rect::from_center_size(pos2(rect.left() + 18.0, rect.center().y), Vec2::splat(14.0));
+            Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), Vec2::splat(14.0));
         paint_icon(
             p,
             icon_r,
@@ -408,7 +378,7 @@ pub fn search_trigger(
             text_muted().lerp_to_gamma(text_primary(), hov),
         );
         p.text(
-            pos2(rect.left() + 34.0, rect.center().y),
+            pos2(rect.left() + 40.0, rect.center().y),
             Align2::LEFT_CENTER,
             placeholder,
             FontId::proportional(12.5),
@@ -438,20 +408,44 @@ pub fn search_trigger(
     resp
 }
 
+/// The ground of a row in a list or sidebar. The selected one has a fill and nothing else: no
+/// outline and no bar beside it.
+pub fn paint_row(p: &egui::Painter, body: Rect, active: bool, hover: f32) {
+    let radius = CornerRadius::same(8);
+    if active {
+        p.rect_filled(body, radius, sidebar_active());
+    } else if hover > 0.01 {
+        let fill = crate::ui::theme::toolbar_hover().gamma_multiply(hover);
+        p.rect_filled(body, radius, fill);
+    }
+}
+
 /// BoardUI Sidebar navigation item with active 3 px accent rail, spring hover, and optional counter badge.
 pub fn nav_item(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     icon: IconKind,
     label: &str,
     active: bool,
     badge_count: Option<usize>,
 ) -> Response {
+    nav_item_with(ui, id_salt, (icon, label), (active, active), badge_count)
+}
+
+/// Like [`nav_item`]. `active` marks where we are; `chosen` fills the row, unless a row below it
+/// says more exactly where that is.
+pub fn nav_item_with(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    (icon, label): (IconKind, &str),
+    (active, chosen): (bool, bool),
+    badge_count: Option<usize>,
+) -> Response {
     let pal = design_palette();
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 38.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 36.0), Sense::click());
     if ui.is_rect_visible(rect) {
         let ctx = ui.ctx();
-        let nid = ui.id().with(id_salt);
+        let nid = ui.scope_id().with(id_salt);
         if resp.hovered() {
             ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
         }
@@ -465,33 +459,10 @@ pub fn nav_item(
         let body = rect.scale_from_center(sc);
         let p = ui.painter();
 
-        if active {
-            p.rect(
-                body,
-                CornerRadius::same(12),
-                sidebar_active(),
-                Stroke::new(1.0_f32, accent_color().gamma_multiply(0.32)),
-                egui::StrokeKind::Inside,
-            );
-            if is_dark() {
-                top_highlight(p, body, 12.0, 22);
-            }
-            let rail = Rect::from_min_size(
-                pos2(body.left() + 4.0, body.center().y - 8.0),
-                vec2(3.0, 16.0),
-            );
-            p.rect_filled(rail, 2.0_f32, accent_color());
-        } else if hov > 0.01 {
-            let fill = if is_dark() {
-                Color32::from_white_alpha((14.0 * hov) as u8)
-            } else {
-                Color32::from_black_alpha((10.0 * hov) as u8)
-            };
-            p.rect_filled(body, CornerRadius::same(12), fill);
-        }
+        paint_row(p, body, chosen, hov);
 
         let icon_r =
-            Rect::from_center_size(pos2(body.left() + 24.0, body.center().y), Vec2::splat(18.0));
+            Rect::from_center_size(pos2(body.left() + 20.0, body.center().y), Vec2::splat(18.0));
         let icon_col = if active {
             accent_color()
         } else {
@@ -513,7 +484,7 @@ pub fn nav_item(
             },
         );
         p.text(
-            pos2(body.left() + 44.0, body.center().y),
+            pos2(body.left() + 40.0, body.center().y),
             Align2::LEFT_CENTER,
             label,
             label_font,
@@ -560,7 +531,7 @@ pub fn nav_item(
                 if active { accent_color() } else { text_muted() },
             );
         }
-        if resp.has_focus() {
+        if crate::ui::theme::focus_shown(&resp) {
             paint_nsm_focus_ring(p, body, 12.0);
         }
     }
@@ -568,7 +539,6 @@ pub fn nav_item(
 }
 
 /// Honest UI grouped container (`Frame` / `Card`) with 1 px hairline border, optional header & footer.
-#[allow(dead_code)]
 pub fn card<R>(
     ui: &mut Ui,
     header: Option<&str>,
@@ -587,9 +557,6 @@ pub fn card<R>(
         .inner_margin(Margin::same(12))
         .stroke(Stroke::new(1.0_f32, token_color(pal.border_subtle)))
         .show(ui, add);
-    if is_dark() {
-        top_highlight(ui.painter(), inner.response.rect, 12.0, 18);
-    }
     if let Some(f) = footer.filter(|s| !s.is_empty()) {
         ui.add_space(4.0);
         ui.label(RichText::new(f).size(11.5).color(text_muted()));
@@ -597,255 +564,177 @@ pub fn card<R>(
     inner.inner
 }
 
-/// Honest UI form field wrapper: consistent label, control slot, hint, and validation feedback.
-#[allow(dead_code)]
-pub fn field<R>(
-    ui: &mut Ui,
-    label: &str,
-    hint: Option<&str>,
-    validity: FieldValidity,
-    feedback: Option<&str>,
-    control: impl FnOnce(&mut Ui) -> R,
-) -> R {
-    let pal = design_palette();
-    ui.vertical(|ui| {
-        ui.spacing_mut().item_spacing.y = 4.0;
-        ui.label(
-            RichText::new(label)
-                .size(12.5)
-                .family(semibold_family())
-                .color(text_primary()),
-        );
-        let border = token_color(validity.border_color(pal));
-        let out = Frame::new()
-            .fill(token_color(pal.surface_secondary))
-            .corner_radius(CornerRadius::same(8))
-            .inner_margin(Margin::symmetric(8, 4))
-            .stroke(Stroke::new(1.0_f32, border))
-            .show(ui, control)
-            .inner;
-        if let Some(msg) = feedback.filter(|s| !s.is_empty()) {
-            let col = match validity {
-                FieldValidity::Invalid => token_color(pal.danger),
-                FieldValidity::Warning => token_color(pal.warning),
-                FieldValidity::Valid => token_color(pal.success),
-                FieldValidity::Neutral => text_muted(),
-            };
-            ui.label(RichText::new(msg).size(11.5).color(col));
-        } else if let Some(h) = hint.filter(|s| !s.is_empty()) {
-            ui.label(RichText::new(h).size(11.5).color(text_muted()));
-        }
-        out
-    })
-    .inner
-}
-
-/// Honest UI zero-slop Empty State card with optional single Von Restorff primary action.
-pub fn empty_state(
-    ui: &mut Ui,
-    icon: IconKind,
-    title: &str,
-    description: &str,
-    cta_label: Option<&str>,
-) -> bool {
-    let pal = design_palette();
-    let mut clicked = false;
-    Frame::new()
-        .fill(token_color(pal.surface_primary))
-        .corner_radius(CornerRadius::same(16))
-        .inner_margin(Margin::same(20))
-        .stroke(Stroke::new(1.0_f32, token_color(pal.border_subtle)))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            ui.vertical_centered(|ui| {
-                let (badge, _) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::hover());
-                ui.painter().circle_filled(
-                    badge.center(),
-                    20.0,
-                    token_color(pal.surface_secondary),
-                );
-                ui.painter().circle_stroke(
-                    badge.center(),
-                    20.0,
-                    Stroke::new(1.0_f32, token_color(pal.border_subtle)),
-                );
-                paint_icon(
-                    ui.painter(),
-                    Rect::from_center_size(badge.center(), Vec2::splat(18.0)),
-                    icon,
-                    text_secondary(),
-                );
-                ui.add_space(8.0);
-                ui.label(
-                    RichText::new(title)
-                        .size(14.0)
-                        .family(semibold_family())
-                        .color(text_primary()),
-                );
-                ui.add_space(4.0);
-                ui.label(RichText::new(description).size(12.0).color(text_muted()));
-                if let Some(cta) = cta_label {
-                    ui.add_space(12.0);
-                    if button(
-                        ui,
-                        ("empty_cta", title),
-                        None,
-                        cta,
-                        ButtonVariant::Primary,
-                        32.0,
-                    )
-                    .clicked()
-                    {
-                        clicked = true;
-                    }
-                }
-            });
-        });
-    clicked
-}
-
-/// BoardUI fused Button Group with concentric 4 px radii and hairline seams.
-#[allow(dead_code)]
+/// A choice between a few things that are all in view. All parts are as wide as the widest as long as
+/// that fits. The selection slides, and while it is held it is a lens over the labels that follows the
+/// finger.
 pub fn button_group<T: Copy + PartialEq>(
     ui: &mut Ui,
-    id_salt: impl std::hash::Hash,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
     value: &mut T,
     items: &[(T, &str)],
 ) -> bool {
+    const INSET: f32 = 3.0;
     if items.is_empty() {
         return false;
     }
-    let pal = design_palette();
-    let dt = frame_dt(ui);
-    let pref = motion_pref(ui);
-    let mut changed = false;
-    let total_w = ui
-        .available_width()
-        .min(items.len() as f32 * 96.0)
-        .max(items.len() as f32 * 52.0);
-    let (rect, group_resp) = ui.allocate_exact_size(vec2(total_w, 32.0), Sense::hover());
-
-    let inner = rect.shrink(4.0);
-    let cell_w = inner.width() / items.len() as f32;
-    let mut active_idx = items.iter().position(|(v, _)| *v == *value).unwrap_or(0);
-
-    let mut hovered_idx = None;
-    let mut any_focused = group_resp.has_focus();
-    for (i, (item_val, _)) in items.iter().enumerate() {
-        let cell = Rect::from_min_size(
-            pos2(inner.left() + i as f32 * cell_w, inner.top()),
-            vec2(cell_w, inner.height()),
-        );
-        let resp = ui.interact(cell, ui.id().with((&id_salt, i)), Sense::click());
-        if resp.hovered() {
-            hovered_idx = Some(i);
-        }
-        any_focused |= resp.has_focus();
-        if resp.clicked() {
-            resp.request_focus();
-            if *value != *item_val {
-                *value = *item_val;
-                active_idx = i;
-                changed = true;
-            }
-        }
-    }
-
-    if any_focused {
-        let count = items.len();
-        let mut next_idx = active_idx;
-        ui.ctx().input(|i| {
-            if i.key_pressed(egui::Key::ArrowRight) {
-                next_idx = (active_idx + 1) % count;
-            } else if i.key_pressed(egui::Key::ArrowLeft) {
-                next_idx = (active_idx + count - 1) % count;
-            }
-        });
-        if next_idx != active_idx {
-            *value = items[next_idx].0;
-            active_idx = next_idx;
-            changed = true;
-        }
-    }
-
-    let spring_id = ui.id().with((&id_salt, "nsm_grp_spring"));
-    let mut pill_spring = ui.ctx().data_mut(|d| {
-        d.get_temp::<SpringState>(spring_id)
-            .unwrap_or_else(|| SpringState::at(active_idx as f32))
+    let id = ui.scope_id().with(&id_salt);
+    let count = items.len();
+    let bold = FontId::new(12.5, semibold_family());
+    let natural: Vec<f32> = ui.fonts_mut(|f| {
+        let mut width = |l: &str| {
+            f.layout_no_wrap(l.to_owned(), bold.clone(), Color32::WHITE)
+                .size()
+                .x
+        };
+        items
+            .iter()
+            .map(|(_, l)| (width(l) + 24.0).max(44.0))
+            .collect()
     });
-    if pill_spring.step(active_idx as f32, SpringSpec::QUICK, dt, pref) {
-        request_repaint_tier(RepaintTier::Continuous);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(spring_id, pill_spring));
-
-    if ui.is_rect_visible(rect) {
-        let p = ui.painter();
-        paint_nsm_surface(
-            p,
-            rect,
-            12,
-            token_color(pal.surface_secondary),
-            token_color(pal.border_subtle),
-            0,
-            any_focused,
-        );
-
-        if let Some(hi) = hovered_idx
-            && hi != active_idx
-        {
-            let hcell = Rect::from_min_size(
-                pos2(inner.left() + hi as f32 * cell_w, inner.top()),
-                vec2(cell_w, inner.height()),
-            );
-            p.rect_filled(
-                hcell,
-                CornerRadius::same(8),
-                if is_dark() {
-                    Color32::from_white_alpha(10)
-                } else {
-                    Color32::from_black_alpha(8)
-                },
-            );
-        }
-
-        let pill_x = inner.left() + pill_spring.value.clamp(0.0, (items.len() - 1) as f32) * cell_w;
-        let pill_rect =
-            Rect::from_min_size(pos2(pill_x, inner.top()), vec2(cell_w, inner.height()));
-        paint_nsm_surface(
-            p,
-            pill_rect,
-            8,
-            token_color(pal.surface_elevated),
-            token_color(pal.border_strong),
-            22,
-            false,
-        );
-
-        for (i, (_, label)) in items.iter().enumerate() {
+    let room = (ui.available_width() - 2.0 * INSET).max(count as f32 * 24.0);
+    let widest = natural.iter().fold(0.0_f32, |a, b| a.max(*b));
+    let sum: f32 = natural.iter().sum();
+    let widths = if widest * count as f32 <= room {
+        vec![widest; count]
+    } else {
+        natural.iter().map(|w| w * (room / sum).min(1.0)).collect()
+    };
+    let height = 32.0 * crate::ui::theme::surface_density();
+    let size = vec2(widths.iter().sum::<f32>() + 2.0 * INSET, height);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let mut left = rect.left() + INSET;
+    let cells: Vec<Rect> = (widths.iter())
+        .map(|w| {
             let cell = Rect::from_min_size(
-                pos2(inner.left() + i as f32 * cell_w, inner.top()),
-                vec2(cell_w, inner.height()),
+                pos2(left, rect.top() + INSET),
+                vec2(*w, height - 2.0 * INSET),
             );
-            let selected = i == active_idx;
-            p.text(
-                cell.center(),
-                Align2::CENTER_CENTER,
-                *label,
-                FontId::new(
-                    12.0,
-                    if selected {
-                        semibold_family()
-                    } else {
-                        egui::FontFamily::Proportional
-                    },
-                ),
-                if selected {
-                    text_primary()
-                } else {
-                    text_secondary()
-                },
-            );
+            left += w;
+            cell
+        })
+        .collect();
+
+    let before = items.iter().position(|(v, _)| v == value);
+    let mut active = before;
+    let (mut hovered, mut focused, mut held) = (None, None, false);
+    for (i, cell) in cells.iter().enumerate() {
+        let resp = ui.interact(*cell, id.with(i), Sense::click_and_drag());
+        resp.widget_info(|| {
+            let on = active == Some(i);
+            egui::WidgetInfo::selected(egui::Role::RadioButton, true, on, items[i].1)
+        });
+        if resp.hovered() {
+            hovered = Some(i);
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        if resp.has_focus() {
+            focused = Some(i);
+        }
+        if resp.clicked() {
+            active = Some(i);
+        }
+        if resp.is_pointer_button_down_on() {
+            held = true;
+            // Held, it goes along with the finger from part to part.
+            if let Some(at) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
+                let under = cells.iter().position(|c| at.x < c.right());
+                active = under.or(Some(count - 1));
+            }
         }
     }
-    changed
+    if let Some(at) = focused {
+        let (right, left) = ui.input(|i| {
+            (
+                i.key_pressed(egui::Key::ArrowRight),
+                i.key_pressed(egui::Key::ArrowLeft),
+            )
+        });
+        if right || left {
+            let next = if right {
+                (at + 1) % count
+            } else {
+                (at + count - 1) % count
+            };
+            active = Some(next);
+            ui.ctx().memory_mut(|m| m.request_focus(id.with(next)));
+        }
+    }
+    if let Some(i) = active.filter(|_| active != before) {
+        *value = items[i].0;
+    }
+
+    let feel = crate::ui::motion::FEEL_GLIDE;
+    let ctx = ui.ctx().clone();
+    let slide = |part: &str, to: f32| {
+        crate::ui::motion::spring_to(&ctx, id.with(part), to, feel.response(), feel.ratio())
+    };
+    let target = cells[active.unwrap_or(0)];
+    let pill = Rect::from_min_size(
+        pos2(
+            rect.left() + slide("x", target.left() - rect.left()),
+            target.top(),
+        ),
+        vec2(slide("width", target.width()), target.height()),
+    );
+    let lift = crate::ui::motion::spring_to(&ctx, id.with("lift"), f32::from(held), 0.22, 0.8);
+    let glassy = crate::ui::surfaces::is_glassy() && active.is_some();
+    let lift = if glassy { lift.clamp(0.0, 1.0) } else { 0.0 };
+    if !ui.is_rect_visible(rect) {
+        return active != before;
+    }
+
+    let p = ui.painter();
+    let (outer, inner) = (
+        crate::ui::theme::control_radius(10),
+        crate::ui::theme::control_radius(7),
+    );
+    p.rect_filled(rect, outer, crate::ui::theme::seg_track());
+    if let Some(i) = hovered.filter(|i| Some(*i) != active && !held) {
+        p.rect_filled(cells[i], inner, text_primary().gamma_multiply(0.05));
+    }
+    if active.is_some() {
+        let still = 1.0 - lift;
+        let shadow = egui::Shadow {
+            offset: [0, 1],
+            blur: 3,
+            spread: 0,
+            color: crate::ui::surfaces::SHADOW.gamma_multiply(still),
+        };
+        p.add(shadow.as_shape(pill, inner));
+        p.rect_filled(
+            pill,
+            inner,
+            crate::ui::theme::seg_pill().gamma_multiply(still),
+        );
+    }
+    for (i, (_, label)) in items.iter().enumerate() {
+        let on = active == Some(i);
+        let font = if on {
+            bold.clone()
+        } else {
+            FontId::proportional(12.5)
+        };
+        let ink = if on { text_primary() } else { text_secondary() };
+        let text = crate::ui::widgets::fit_text(ui, label, &font, cells[i].width() - 8.0);
+        p.text(cells[i].center(), Align2::CENTER_CENTER, text, font, ink);
+    }
+    if let Some(i) = focused.filter(|_| crate::ui::theme::keyboard_leads()) {
+        let ring = token_color(design_palette().focus_ring).gamma_multiply(0.85);
+        p.rect_stroke(
+            cells[i],
+            inner,
+            Stroke::new(2.0_f32, ring),
+            egui::StrokeKind::Outside,
+        );
+    }
+    if lift > 0.01 {
+        let lens = pill.expand2(vec2(6.0, 5.0) * lift);
+        p.add(crate::ui::surfaces::lens(
+            p,
+            lens,
+            crate::ui::surfaces::Kind::Lens,
+            lift,
+        ));
+    }
+    active != before
 }

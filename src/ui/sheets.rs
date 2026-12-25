@@ -62,7 +62,7 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ),
                     None => (
                         "Choose a file\u{2026}".to_owned(),
-                        "PDF, .notes, .xopp, Word, PowerPoint or image".to_owned(),
+                        "PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word or image".to_owned(),
                     ),
                 };
                 if menu_item(
@@ -100,6 +100,7 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 "notes",
                                 "notesysnote",
                                 "xopp",
+                                "xoj",
                                 "inkside",
                                 "goodnotes",
                                 "zip",
@@ -196,14 +197,14 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     } else {
         "Export Selected Pages"
     };
-    let out = sheet(ctx, "export_sheet", title, "Export", 460.0, 560.0, |ui| {
+    let out = sheet(ctx, "export_sheet", title, "Export", 460.0, 720.0, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let cw = (ui.available_width() - 24.0) / 4.0;
             for (i, (label, sub, icon)) in [
                 ("PDF", "Vector", IconKind::Page),
                 ("Image", "PNG", IconKind::Image),
-                ("NoteTypeSys", ".notes", IconKind::Folder),
+                ("NoteTypeSys", ".notesysnote", IconKind::Folder),
                 ("SVG", "Editable", IconKind::Shapes),
             ]
             .into_iter()
@@ -308,10 +309,23 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             }
         });
         ui.add_space(8.0);
-        {
+        for (id, label, sub, icon) in [
+            (
+                8u8,
+                "Xournal++",
+                ".xopp (Editable Ink & Pages)",
+                IconKind::Page,
+            ),
+            (
+                9u8,
+                "Plain files",
+                "Markdown, a drawing of every page (SVG), and all attachments",
+                IconKind::Folder,
+            ),
+        ] {
             let (r, resp) =
                 ui.allocate_exact_size(Vec2::new(ui.available_width(), 44.0), Sense::click());
-            let on = st.format == 8;
+            let on = st.format == id;
             ui.painter().rect_filled(
                 r,
                 CornerRadius::same(12),
@@ -334,26 +348,27 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 egui::Pos2::new(r.left() + 20.0, r.center().y),
                 Vec2::splat(18.0),
             );
-            super::icons::paint_icon(ui.painter(), glyph, IconKind::Page, fg);
+            super::icons::paint_icon(ui.painter(), glyph, icon, fg);
             ui.painter().text(
                 egui::Pos2::new(r.left() + 38.0, r.center().y - 7.0),
                 egui::Align2::LEFT_CENTER,
-                "Xournal++",
+                label,
                 egui::FontId::new(12.5, semibold_family()),
                 fg,
             );
             ui.painter().text(
                 egui::Pos2::new(r.left() + 38.0, r.center().y + 8.0),
                 egui::Align2::LEFT_CENTER,
-                ".xopp (Editable Ink & Pages)",
+                sub,
                 egui::FontId::proportional(10.0),
                 text_secondary(),
             );
             if resp.clicked() {
-                st.format = 8;
+                st.format = id;
             }
+            ui.add_space(8.0);
         }
-        if !matches!(st.format, 2 | 6 | 7 | 8) {
+        if !matches!(st.format, 2 | 6 | 7 | 8 | 9) {
             section_label(ui, "Pages");
             group(ui, "", "", |ui| {
                 for (i, l) in [
@@ -403,6 +418,9 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 st.layers.quality = q;
                             }
                         });
+                        super::widgets::row(ui, false, "One page per layer", |ui| {
+                            super::widgets::switch(ui, &mut st.layers.reveal_layers).on_hover_text("For presenting: each page repeats, adding one more visible layer every time.")
+                        });
                         super::widgets::row(ui, false, "Searchable recognized ink", |ui| {
                             super::widgets::switch(ui, &mut st.layers.searchable_ink).on_hover_text("Includes existing recognition results in the PDF text layer (WinAnsi / Latin-1).")
                         });
@@ -412,7 +430,7 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             if st.range == 2 {
                 ui.add_space(6.0);
                 ui.add(
-                    egui::TextEdit::singleline(&mut app.drawer_tools.export_range_text)
+                    crate::ui::theme::line_edit(&mut app.drawer_tools.export_range_text)
                         .hint_text("e.g. 1-3, 5")
                         .desired_width(ui.available_width()),
                 );
@@ -468,6 +486,7 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             }
             8 => app.export_active_xopp(),
+            9 => app.export_plain_files(),
             _ => app.export_active_notes_archive(),
         }
     } else if out.cancel {
@@ -631,13 +650,20 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
             section_label(ui, "Paper");
             group(ui, "", "", |ui| {
                 super::widgets::row(ui, true, "Size", |ui| {
-                    egui::ComboBox::from_id_salt("ps_size")
-                        .selected_text(SIZE_NAMES[st.size.min(3) as usize])
-                        .show_ui(ui, |ui| {
-                            for (i, n) in SIZE_NAMES.iter().enumerate() {
-                                ui.selectable_value(&mut st.size, i as u8, *n);
-                            }
-                        });
+                    let size_items: [(u8, &str); 4] = [
+                        (0, SIZE_NAMES[0]),
+                        (1, SIZE_NAMES[1]),
+                        (2, SIZE_NAMES[2]),
+                        (3, SIZE_NAMES[3]),
+                    ];
+                    super::widgets::dropdown_sized(
+                        ui,
+                        "ps_size",
+                        SIZE_NAMES[st.size.min(3) as usize],
+                        &mut st.size,
+                        &size_items,
+                        152.0,
+                    );
                 });
                 super::widgets::row(ui, false, "Orientation", |ui| {
                     segmented(
@@ -675,13 +701,13 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
             section_label(ui, "Header and footer");
             ui.add(
-                egui::TextEdit::singleline(&mut st.header)
+                crate::ui::theme::line_edit(&mut st.header)
                     .hint_text("Header, e.g. {title}")
                     .desired_width(ui.available_width()),
             );
             ui.add_space(6.0);
             ui.add(
-                egui::TextEdit::singleline(&mut st.footer)
+                crate::ui::theme::line_edit(&mut st.footer)
                     .hint_text("Footer, e.g. Page {page} of {pages}")
                     .desired_width(ui.available_width()),
             );
@@ -715,109 +741,6 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 }
 
-/// Settings-style navigation for tools with several sections. Narrow sheets use wrapping tabs.
-pub fn section_navigation<T: Copy + PartialEq>(
-    ui: &mut egui::Ui,
-    selected: &mut T,
-    sections: &[(T, super::icons::IconKind, &str)],
-    body: impl FnOnce(&mut egui::Ui, T),
-) {
-    fn tabs<T: Copy + PartialEq>(
-        ui: &mut egui::Ui,
-        selected: &mut T,
-        sections: &[(T, super::icons::IconKind, &str)],
-        rail: bool,
-    ) {
-        for &(section, icon, label) in sections {
-            let active = *selected == section;
-            let family = if active {
-                semibold_family()
-            } else {
-                egui::FontFamily::Proportional
-            };
-            let font = egui::FontId::new(FONT_ROW, family);
-            let galley = ui
-                .painter()
-                .layout_no_wrap(label.to_owned(), font, text_primary());
-            let width = if rail {
-                ui.available_width()
-            } else {
-                galley.size().x + 46.0
-            };
-            let (rect, response) = ui.allocate_exact_size(
-                egui::vec2(width, MENU_ROW_HEIGHT * surface_density()),
-                egui::Sense::click(),
-            );
-            let radius = ui.visuals().widgets.inactive.corner_radius;
-            if active || response.hovered() {
-                ui.painter().rect_filled(
-                    rect,
-                    radius,
-                    if active {
-                        sidebar_active()
-                    } else {
-                        toolbar_hover()
-                    },
-                );
-            }
-            if response.has_focus() {
-                ui.painter().rect_stroke(
-                    rect,
-                    radius,
-                    Stroke::new(1.0_f32, accent_color()),
-                    egui::StrokeKind::Inside,
-                );
-            }
-            let left = rect.left() + 12.0;
-            super::icons::paint_icon(
-                ui.painter(),
-                egui::Rect::from_center_size(
-                    egui::pos2(left + 8.0, rect.center().y),
-                    egui::Vec2::splat(ICON_SIZE),
-                ),
-                icon,
-                if active { accent_color() } else { icon_fg() },
-            );
-            let text_pos = egui::pos2(left + 26.0, rect.center().y - galley.size().y / 2.0);
-            ui.painter().galley(text_pos, galley, text_primary());
-            response.widget_info(|| {
-                egui::WidgetInfo::selected(
-                    egui::WidgetType::SelectableLabel,
-                    ui.is_enabled(),
-                    active,
-                    label,
-                )
-            });
-            if response.clicked() {
-                *selected = section;
-            }
-        }
-    }
-
-    let width = ui.available_width();
-    if width < 610.0 {
-        ui.horizontal_wrapped(|ui| tabs(ui, selected, sections, false));
-        ui.add_space(10.0);
-        body(ui, *selected);
-        return;
-    }
-    ui.horizontal_top(|ui| {
-        super::widgets::context_card(ui, |ui| {
-            ui.vertical(|ui| {
-                ui.set_width(152.0);
-                ui.spacing_mut().item_spacing.y = 2.0;
-                tabs(ui, selected, sections, true);
-            })
-        });
-        ui.add_space(8.0);
-        let body_width = ui.available_width();
-        ui.vertical(|ui| {
-            ui.set_width(body_width);
-            body(ui, *selected);
-        });
-    });
-}
-
 /// Unified NoteTypeSys modal sheet matching Settings: centered elevated card, clean header with
 /// accent "Done" action, background-matched buttons, and zero floating window title bars.
 pub fn show_native_sheet(
@@ -831,10 +754,10 @@ pub fn show_native_sheet(
     if !*open {
         return;
     }
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let w = max_w.min(screen.width() - 32.0).max(132.0);
     let h = (screen.height() - 40.0).clamp(140.0, 960.0);
-    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::new(id), 80, 32, |ui| {
+    let modal = super::surfaces::nsm_modal_raw(ctx, egui::Id::unique(id), 80, 32, |ui| {
         super::surfaces::frame(
             ui,
             24,
@@ -842,6 +765,8 @@ pub fn show_native_sheet(
             egui::Margin::symmetric(16, 12),
             |ui| {
                 ui.set_width(w - 36.0);
+                // An Area offers only 400pt of height by default, which clipped tall sheets.
+                ui.set_max_height(h - 24.0);
                 ui.horizontal(|ui| {
                     ui.set_height(34.0);
                     ui.painter().text(
@@ -871,7 +796,7 @@ pub fn show_native_sheet(
                 egui::ScrollArea::vertical()
                     .id_salt((id, "scroll"))
                     .max_height((h - 68.0).min(780.0))
-                    .auto_shrink([false, false])
+                    .auto_shrink([false, true])
                     .show(ui, |ui| {
                         ui.set_width(w - 40.0);
                         body(ui);
@@ -883,68 +808,11 @@ pub fn show_native_sheet(
     super::motion::pop_layer(
         ctx,
         modal.response.layer_id,
-        egui::Id::new(id).with("enter"),
+        egui::Id::unique(id).with("enter"),
         screen.center(),
         0.95,
     );
-    if modal.should_close() && !ctx.memory(|m| m.any_popup_open()) {
+    if modal.should_close() && !egui::Popup::is_any_open(ctx) {
         *open = false;
-    }
-}
-
-#[cfg(test)]
-mod section_navigation_tests {
-    use super::*;
-    use crate::appearance::{Corners, Density, SurfaceLook};
-    use crate::ui::icons::IconKind;
-
-    #[test]
-    fn section_navigation_fits_narrow_and_wide_surfaces() {
-        let sections = [
-            (0, IconKind::List, "Page Blocks"),
-            (1, IconKind::Connector, "Links & Graph"),
-            (2, IconKind::Table, "Databases"),
-        ];
-        for width in [320.0, 840.0] {
-            let ctx = egui::Context::default();
-            ctx.set_fonts(base_font_definitions());
-            let mut calls = 0;
-            let _ = ctx.run(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(width, 600.0),
-                    )),
-                    ..Default::default()
-                },
-                |ctx| {
-                    egui::CentralPanel::default().show(ctx, |ui| {
-                        let look = SurfaceLook {
-                            background: Some([21, 36, 72]),
-                            accent: Some([90, 190, 250]),
-                            corners: Some(Corners::Sharp),
-                            density: Some(Density::Compact),
-                        };
-                        let mut chosen = 1;
-                        super::super::theme::with_surface(ui, look, |ui| {
-                            section_navigation(ui, &mut chosen, &sections, |ui, tab| {
-                                assert_eq!(tab, 1);
-                                assert!(ui.available_width() >= 250.0);
-                                assert!(ui.available_width() <= width);
-                                assert_eq!(surface_density(), Density::Compact.factor());
-                                assert_eq!(text_primary(), egui::Color32::WHITE);
-                                assert_eq!(
-                                    ui.visuals().window_fill,
-                                    egui::Color32::from_rgb(21, 36, 72)
-                                );
-                                calls += 1;
-                            });
-                        });
-                    });
-                },
-            );
-            assert_eq!(calls, 1);
-            assert_eq!(surface_density(), 1.0);
-        }
     }
 }

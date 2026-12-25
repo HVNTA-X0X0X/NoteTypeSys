@@ -2,10 +2,11 @@
 use super::pdf_io::PT_PER_MM;
 use crate::model::{archive::NotebookAssets, document::Page};
 use lopdf::{Document, Object, ObjectId, Stream, dictionary};
-use std::collections::{BTreeMap, HashMap};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet};
+use std::collections::BTreeMap;
 
-fn inherited<'a>(doc: &'a Document, mut id: ObjectId, key: &[u8]) -> Option<&'a Object> {
-    let mut seen = std::collections::HashSet::new();
+pub(super) fn inherited<'a>(doc: &'a Document, mut id: ObjectId, key: &[u8]) -> Option<&'a Object> {
+    let mut seen = FxHashSet::default();
     while seen.insert(id) {
         let dict = doc.get_dictionary(id).ok()?;
         if let Ok(obj) = dict.get(key) {
@@ -17,8 +18,8 @@ fn inherited<'a>(doc: &'a Document, mut id: ObjectId, key: &[u8]) -> Option<&'a 
 }
 
 pub(super) struct Geometry {
-    bbox: [f32; 4],
-    matrix: [f32; 6],
+    pub bbox: [f32; 4],
+    pub matrix: [f32; 6],
     pub size: [f32; 2],
 }
 
@@ -96,8 +97,10 @@ impl SourceForms {
             src.renumber_objects_with(out.max_id + 1);
             out.max_id = out.max_id.max(src.max_id);
             let mut forms = BTreeMap::new();
+            let mut probe = (key.to_owned(), 0usize);
             for (i, id) in src.get_pages().into_values().enumerate() {
-                if !needed.contains(&(key.to_owned(), i)) {
+                probe.1 = i;
+                if !needed.contains(&probe) {
                     continue;
                 }
                 let g = Geometry::read(&src, id)
@@ -113,7 +116,9 @@ impl SourceForms {
                 if let Ok(group) = src.get_dictionary(id).and_then(|d| d.get(b"Group")) {
                     dict.set("Group", group.clone());
                 }
-                let mut data = Vec::new();
+                // A form starts with the colours of whatever is drawn around it, here the white of
+                // the paper. Text without a colour of its own has to be black, as on its own page.
+                let mut data = b"0 g 0 G 1 w 0 J 0 j 10 M [] 0 d\n".to_vec();
                 for stream_id in src.get_page_contents(id) {
                     let stream = src
                         .get_object(stream_id)

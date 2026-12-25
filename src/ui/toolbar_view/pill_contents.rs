@@ -6,6 +6,7 @@ use crate::model::ink::PenTool;
 use crate::model::ink::RgbaColor;
 use crate::model::ink::ShapeKind;
 use crate::model::ink::TextBox;
+use crate::ui::floating::BUTTON;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
 use crate::ui::icons::paint_icon;
@@ -59,23 +60,20 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
             let mut pick: Option<Uuid> = None;
             // The drop-down is drawn inline: the pen popover sits above ordinary pop-ups, so a
             // floating combo list would open underneath it.
-            let open_id = egui::Id::new("procreate_list_open");
+            let open_id = egui::Id::unique("procreate_list_open");
             let mut open = ui.data(|d| d.get_temp::<bool>(open_id)).unwrap_or(false);
             let head = ui.add_sized(
                 [ui.available_width() - 8.0, 30.0],
                 egui::Button::new(RichText::new(name).size(13.0)),
             );
-            paint_icon(
-                ui.painter(),
+            crate::ui::live_icons::paint(
+                ui,
+                head.id,
                 Rect::from_center_size(
                     Pos2::new(head.rect.right() - 16.0, head.rect.center().y),
                     Vec2::splat(14.0),
                 ),
-                if open {
-                    IconKind::ChevronUp
-                } else {
-                    IconKind::ChevronDown
-                },
+                if open { "chevron-up" } else { "chevron-down" },
                 text_secondary(),
             );
             if head.clicked() {
@@ -114,7 +112,11 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
                                 egui::Align2::LEFT_CENTER,
                                 nm,
                                 egui::FontId::proportional(12.5),
-                                if sel { accent_color() } else { text_primary() },
+                                if sel {
+                                    accent_on_glass()
+                                } else {
+                                    text_primary()
+                                },
                             );
                             if resp.clicked() {
                                 pick = Some(*id);
@@ -260,27 +262,27 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         .unwrap_or(0);
     let (_, active_icon, active_label, _) = PEN_CHOICES[active_index];
 
-    let (nib_r, nib_resp) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
+    let (nib_r, nib_resp) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
     if nib_resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
     ui.painter().rect_filled(
         nib_r,
-        CornerRadius::same(12),
+        control_radius(12),
         if app.tools.show_pen_popover {
-            accent_color()
+            accent_on_glass()
         } else {
             toolbar_active_pill()
         },
     );
     paint_icon(
         ui.painter(),
-        Rect::from_center_size(nib_r.center() + Vec2::new(-1.5, 0.0), Vec2::splat(17.0)),
+        Rect::from_center_size(nib_r.center() + Vec2::new(-1.0, 0.0), Vec2::splat(22.0)),
         active_icon,
         if app.tools.show_pen_popover {
             Color32::WHITE
         } else {
-            accent_color()
+            accent_on_glass()
         },
     );
     paint_icon(
@@ -307,14 +309,14 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
     let (sl_r, sl_resp) = ui.allocate_exact_size(Vec2::new(32.0, 22.0), Sense::click());
     if sl_resp.hovered() {
         ui.painter()
-            .rect_filled(sl_r, CornerRadius::same(8), fill_soft());
+            .rect_filled(sl_r, control_radius(8), fill_soft());
     }
     ui.painter().text(
         sl_r.center(),
         egui::Align2::CENTER_CENTER,
         slot_lbl,
         egui::FontId::new(11.0, semibold_family()),
-        accent_color(),
+        accent_on_glass(),
     );
     if sl_resp
         .on_hover_text("Toggle Pen 1 / Pen 2 preset")
@@ -331,10 +333,9 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         let (r, resp) = ui.allocate_exact_size(Vec2::new(32.0, 26.0), Sense::click());
         if active {
             ui.painter()
-                .rect_filled(r, CornerRadius::same(8), pill_active_bg());
+                .rect_filled(r, control_radius(8), toolbar_active_pill());
         } else if resp.hovered() {
-            ui.painter()
-                .rect_filled(r, CornerRadius::same(8), fill_soft());
+            ui.painter().rect_filled(r, control_radius(8), fill_soft());
         }
         let thick = (mm * 2.8).clamp(1.4, 5.5);
         ui.painter().line_segment(
@@ -345,7 +346,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
             Stroke::new(
                 thick,
                 if active {
-                    pill_active_fg()
+                    accent_on_glass()
                 } else {
                     text_secondary()
                 },
@@ -370,7 +371,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         ui.painter().circle_filled(r.center(), 10.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             if active {
@@ -412,10 +413,9 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
         let (r, resp) = ui.allocate_exact_size(Vec2::new(32.0, 26.0), Sense::click());
         if active {
             ui.painter()
-                .rect_filled(r, CornerRadius::same(8), pill_active_bg());
+                .rect_filled(r, control_radius(8), toolbar_active_pill());
         } else if resp.hovered() {
-            ui.painter()
-                .rect_filled(r, CornerRadius::same(8), fill_soft());
+            ui.painter().rect_filled(r, control_radius(8), fill_soft());
         }
         let thick = (mm * 0.95).clamp(2.2, 7.5);
         ui.painter().line_segment(
@@ -426,7 +426,7 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
             Stroke::new(
                 thick,
                 if active {
-                    pill_active_fg()
+                    accent_on_glass()
                 } else {
                     text_secondary()
                 },
@@ -449,7 +449,7 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
         ui.painter().circle_filled(r.center(), 10.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.hl_color_idx = i;
@@ -495,7 +495,14 @@ pub(super) fn show_eraser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
         ui.painter().circle_stroke(
             r.center(),
             rad,
-            Stroke::new(2.0_f32, if active { accent_color() } else { text_muted() }),
+            Stroke::new(
+                2.0_f32,
+                if active {
+                    accent_on_glass()
+                } else {
+                    text_secondary()
+                },
+            ),
         );
         let eraser_mm = app.tools.eraser_sizes_mm[i];
         if resp
@@ -535,7 +542,7 @@ pub(super) fn show_tape_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp
         ui.painter().circle_filled(r.center(), 10.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.tape_color = c;
@@ -586,6 +593,7 @@ pub(super) fn show_shapes_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
         ShapeKind::Pentagon,
         ShapeKind::Hexagon,
         ShapeKind::Polyline,
+        ShapeKind::Spline,
         ShapeKind::Arc,
         ShapeKind::CalloutBox,
         ShapeKind::SpeechBubble,
@@ -602,10 +610,10 @@ pub(super) fn show_shapes_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
     let (rect, resp) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
     if app.tools.shape_fill {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(8), toolbar_active_pill());
+            .rect_filled(rect, control_radius(8), toolbar_active_pill());
     }
     let ink = if app.tools.shape_fill {
-        accent_color()
+        accent_on_glass()
     } else {
         icon_fg()
     };
@@ -673,7 +681,7 @@ pub(super) fn show_laser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysAp
         ui.painter().circle_filled(r.center(), 8.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 10.5, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 10.5, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.laser_color = c;
@@ -715,18 +723,9 @@ pub(super) fn show_measure_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSys
 }
 
 pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f32) {
-    const SLOT_LABELS: [&str; 2] = ["P1", "P2"];
-    const SLOT_TIPS: [&str; 2] = ["Switch to Pen 1", "Switch to Pen 2"];
-    for slot in 0..2 {
-        let active = app.active_pen_slot == slot;
-        if ui
-            .selectable_label(active, SLOT_LABELS[slot])
-            .on_hover_text(SLOT_TIPS[slot])
-            .clicked()
-            && !active
-        {
-            app.switch_pen_slot(slot);
-        }
+    let mut slot = app.active_pen_slot;
+    if crate::ui::widgets::segmented(ui, &mut slot, &[(0, "P1"), (1, "P2")]) {
+        app.switch_pen_slot(slot);
     }
     ui.add_space(4.0);
     let active_index = PEN_CHOICES
@@ -739,34 +738,125 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         .unwrap_or(0);
     let mut selected = active_index;
     let (_, active_icon, active_label, _) = PEN_CHOICES[active_index];
-    let (icon_rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
-    paint_icon(ui.painter(), icon_rect, active_icon, accent_color());
-    egui::ComboBox::from_id_salt("pen_profile_picker")
-        .selected_text(active_label)
-        .width(112.0)
-        .height(350.0)
-        .show_ui(ui, |ui| {
-            ui.set_min_width(230.0);
-            for (index, &(_, icon, label, description)) in PEN_CHOICES.iter().enumerate() {
-                use crate::ui::widgets::{Trail, menu_item};
-                let row = menu_item(
-                    ui,
-                    index == 0,
-                    Some(icon),
-                    label,
-                    Some(description),
-                    Trail::Check(index == active_index),
-                );
-                if row.clicked() {
-                    selected = index;
-                    ui.close_menu();
-                }
+
+    // Where there is room, every pen has its own button instead of this menu.
+    if width < 900.0 {
+        let dd_id = ui.scope_id().with("pen_profile_rounded_dd");
+        let dd_open = ui.data(|d| d.get_temp::<bool>(dd_id)).unwrap_or(false);
+        let (dd_rect, dd_resp) = ui.allocate_exact_size(Vec2::new(146.0, 32.0), Sense::click());
+        if dd_resp.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        let dd_fill = if dd_open {
+            toolbar_active_pill()
+        } else if dd_resp.hovered() {
+            fill_soft()
+        } else {
+            fill_control()
+        };
+        ui.painter()
+            .rect_filled(dd_rect, control_radius(12), dd_fill);
+        ui.painter().rect_stroke(
+            dd_rect,
+            control_radius(12),
+            Stroke::new(
+                1.0_f32,
+                if dd_open {
+                    accent_on_glass().gamma_multiply(0.55)
+                } else {
+                    Color32::TRANSPARENT
+                },
+            ),
+            egui::StrokeKind::Inside,
+        );
+        paint_icon(
+            ui.painter(),
+            Rect::from_center_size(
+                Pos2::new(dd_rect.left() + 18.0, dd_rect.center().y),
+                Vec2::splat(20.0),
+            ),
+            active_icon,
+            accent_on_glass(),
+        );
+        if dd_resp.hovered() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+        let pen_clip = Rect::from_min_max(
+            Pos2::new(dd_rect.left() + 32.0, dd_rect.top()),
+            Pos2::new(
+                (dd_rect.right() - 24.0).max(dd_rect.left() + 32.0),
+                dd_rect.bottom(),
+            ),
+        );
+        ui.painter().with_clip_rect(pen_clip).text(
+            Pos2::new(dd_rect.left() + 34.0, dd_rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            active_label,
+            egui::FontId::new(12.5, semibold_family()),
+            text_primary(),
+        );
+        crate::ui::live_icons::paint(
+            ui,
+            dd_resp.id,
+            Rect::from_center_size(
+                Pos2::new(dd_rect.right() - 13.0, dd_rect.center().y),
+                Vec2::splat(12.0),
+            ),
+            if dd_open {
+                "chevron-up"
+            } else {
+                "chevron-down"
+            },
+            text_secondary(),
+        );
+        let dd_clicked = dd_resp.on_hover_text("Choose pen tip style").clicked();
+        if dd_clicked {
+            ui.data_mut(|d| d.insert_temp(dd_id, !dd_open));
+        }
+        if dd_open {
+            let mut picked_menu = false;
+            let pop_area = egui::Area::new(dd_id.with("popover"))
+                .order(egui::Order::Foreground)
+                .fixed_pos(dd_rect.left_bottom() + Vec2::new(0.0, 6.0))
+                .constrain_to(ui.ctx().content_rect().shrink(8.0))
+                .show(ui.ctx(), |ui| {
+                    crate::ui::surfaces::frame(
+                        ui,
+                        14,
+                        crate::ui::surfaces::Elevation::Popover,
+                        egui::Margin::same(4),
+                        |ui| {
+                            ui.set_min_width(240.0);
+                            for (index, &(_, icon, label, description)) in
+                                PEN_CHOICES.iter().enumerate()
+                            {
+                                use crate::ui::widgets::{Trail, menu_item};
+                                let row = menu_item(
+                                    ui,
+                                    index == 0,
+                                    Some(icon),
+                                    label,
+                                    Some(description),
+                                    Trail::Check(index == active_index),
+                                );
+                                if row.clicked() {
+                                    selected = index;
+                                    picked_menu = true;
+                                }
+                            }
+                        },
+                    );
+                });
+            if picked_menu
+                || ui.ctx().input(|i| i.key_pressed(egui::Key::Escape))
+                || (pop_area.response.clicked_elsewhere() && !dd_clicked)
+            {
+                ui.data_mut(|d| d.insert_temp(dd_id, false));
             }
-        });
-    if width >= 900.0 {
-        ui.add_space(4.0);
+        }
+    } else {
         for (index, &(_, icon, label, _)) in PEN_CHOICES.iter().enumerate() {
-            if dark_icon_button(ui, icon, index == active_index, label, 34.0).clicked() {
+            if dark_icon_button(ui, icon, index == active_index, label, 36.0).clicked() {
                 if index == active_index {
                     app.tools.show_pen_popover = !app.tools.show_pen_popover;
                 }
@@ -782,12 +872,22 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             app.tools.procreate_brush = crate::model::brushes::list().first().map(|(id, _)| *id);
         }
     }
+    rounded_pill_dropdown(
+        ui,
+        "pen_dash_pill",
+        &mut app.tools.pen_dash,
+        &crate::model::ink::DashStyle::ALL,
+        |d| d.label(),
+        84.0,
+        "Stroke pattern (Solid / Dashed / Dotted)",
+    );
+    pen_fill_button(ui, app);
     if dark_icon_button(
         ui,
         IconKind::Gear,
         app.tools.show_pen_popover,
         "Pen settings",
-        34.0,
+        BUTTON,
     )
     .clicked()
     {
@@ -799,21 +899,21 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
     for i in 0..3 {
         let mm = app.tools.pen_widths_mm[i];
         let active = app.tools.pen_width_idx == i;
-        let (r, resp) = ui.allocate_exact_size(Vec2::new(34.0, 34.0), Sense::click());
+        let (r, resp) = ui.allocate_exact_size(Vec2::splat(BUTTON), Sense::click());
         if active {
             ui.painter()
-                .rect_filled(r, CornerRadius::same(8), pill_active_bg());
+                .rect_filled(r, control_radius(8), toolbar_active_pill());
         }
         let thick = (mm * 2.8).clamp(1.4, 6.0);
         ui.painter().line_segment(
             [
-                Pos2::new(r.left() + 5.0, r.center().y),
-                Pos2::new(r.right() - 5.0, r.center().y),
+                Pos2::new(r.left() + 9.0, r.center().y),
+                Pos2::new(r.right() - 9.0, r.center().y),
             ],
             Stroke::new(
                 thick,
                 if active {
-                    pill_active_fg()
+                    accent_on_glass()
                 } else {
                     text_secondary()
                 },
@@ -843,7 +943,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             Stroke::new(
                 if active { 2.0_f32 } else { 0.0_f32 },
                 if active {
-                    accent_color()
+                    accent_on_glass()
                 } else {
                     Color32::TRANSPARENT
                 },
@@ -864,7 +964,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         crate::ui::icons::IconKind::Plus,
         false,
         "Color Wheel & Hex Input",
-        38.0,
+        BUTTON,
     )
     .clicked()
     {
@@ -891,7 +991,7 @@ pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) 
         ui.painter().circle_filled(r.center(), 11.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.hl_color_idx = i;
@@ -921,19 +1021,77 @@ pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) 
     }
 }
 
+/// Unified Apple-style rounded pill dropdown for canvas toolbars (delegates to `widgets::dropdown_with_tooltip`).
+fn rounded_pill_dropdown<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    id_salt: &str,
+    value: &mut T,
+    options: &[T],
+    label_of: impl Fn(T) -> &'static str,
+    width: f32,
+    tooltip: &str,
+) -> bool {
+    let items: Vec<(T, &str)> = options.iter().map(|&opt| (opt, label_of(opt))).collect();
+    crate::ui::widgets::dropdown_with_tooltip(
+        ui,
+        id_salt,
+        label_of(*value),
+        value,
+        &items,
+        width,
+        Some(tooltip),
+    )
+}
+
 pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    // Mode selector matching Screenshot 12
-    egui::ComboBox::from_id_salt("eraser_mode_pill")
-        .selected_text(app.tools.eraser_mode.label())
-        .width(120.0)
-        .show_ui(ui, |ui| {
-            for &m in &EraserMode::ALL {
-                ui.selectable_value(&mut app.tools.eraser_mode, m, m.label());
-            }
-        });
+    rounded_pill_dropdown(
+        ui,
+        "eraser_mode_pill",
+        &mut app.tools.eraser_mode,
+        &EraserMode::ALL,
+        |m| m.label(),
+        128.0,
+        "Eraser mode",
+    );
 
     crate::ui::widgets::toggle(ui, &mut app.tools.eraser_auto_deselect, "Auto-Deselect")
         .on_hover_text("Return to previous pen as soon as stylus/mouse lifts");
+    ui.separator();
+    // Selective Eraser Filter (GoodNotes-style per-layer type toggles)
+    for (lbl, flag) in [
+        ("Pen", &mut app.tools.erase_filter.pen),
+        ("Pencil", &mut app.tools.erase_filter.pencil),
+        ("HL", &mut app.tools.erase_filter.highlighter),
+        ("Tape", &mut app.tools.erase_filter.tape),
+    ] {
+        if crate::ui::widgets::tool_chip(ui, lbl, *flag)
+            .on_hover_text(format!("Toggle erasing {lbl} strokes"))
+            .clicked()
+        {
+            *flag = !*flag;
+        }
+    }
+    if ui
+        .button(RichText::new("Clear Page").color(ACCENT_DANGER).size(11.5))
+        .on_hover_text("Clear all strokes/objects on this page while keeping the page")
+        .clicked()
+        && let Some(doc) = app.active_doc_mut()
+    {
+        let p = doc.active_page;
+        doc.push_undo_snapshot(p);
+        if let Some(page) = doc.notebook.pages.get_mut(p) {
+            page.strokes.clear();
+            page.shapes.retain(|s| s.locked);
+            page.text_boxes.retain(|t| t.locked);
+            page.sticky_notes.retain(|s| s.locked);
+            page.tape_strips.clear();
+            page.bump_ink();
+            page.bump_shape();
+            doc.invalidate_quadtree(p);
+            doc.notebook.touch();
+            doc.dirty = true;
+        }
+    }
 
     ui.separator();
 
@@ -945,7 +1103,14 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter().circle_stroke(
             r.center(),
             rad,
-            Stroke::new(2.0_f32, if active { accent_color() } else { text_muted() }),
+            Stroke::new(
+                2.0_f32,
+                if active {
+                    accent_on_glass()
+                } else {
+                    text_secondary()
+                },
+            ),
         );
         let eraser_mm = app.tools.eraser_sizes_mm[i];
         if resp
@@ -972,6 +1137,15 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
 
 pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     crate::ui::widgets::toggle(ui, &mut app.tools.tape_straight, "Straight Tape");
+    rounded_pill_dropdown(
+        ui,
+        "tape_pattern_pill",
+        &mut app.tools.tape_pattern,
+        &crate::model::ink::TapePattern::ALL,
+        |p| p.label(),
+        96.0,
+        "Study tape decorative pattern",
+    );
     ui.separator();
     let palette = [
         RgbaColor::rgb(245, 212, 92),
@@ -986,7 +1160,7 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter().circle_filled(r.center(), 11.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.tape_color = c;
@@ -1013,6 +1187,34 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 s.revealed = true;
             }
             doc.dirty = true;
+        }
+    }
+    if ui
+        .small_button("Tape to cards")
+        .on_hover_text("Every strip of tape on this page becomes a card with what is under it")
+        .clicked()
+    {
+        let promoted = app.active_doc().and_then(|doc| {
+            let pg = doc.notebook.pages.get(doc.active_page)?;
+            Some((
+                doc.notebook.title.clone(),
+                crate::engine::anki_fsrs::promote_page_tape_to_flashcards(
+                    doc.notebook.id,
+                    &doc.notebook.title,
+                    doc.active_page,
+                    pg,
+                ),
+            ))
+        });
+        if let Some((title, cards)) = promoted {
+            if cards.is_empty() {
+                app.notify("Cover something with study tape first");
+            } else {
+                let cnt = cards.len();
+                app.library.set_named(&title).cards.extend(cards);
+                app.persist_library();
+                app.notify(format!("{cnt} cards added to \u{201c}{title}\u{201d}"));
+            }
         }
     }
     if ui
@@ -1134,6 +1336,7 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ShapeKind::Pentagon,
         ShapeKind::Hexagon,
         ShapeKind::Polyline,
+        ShapeKind::Spline,
         ShapeKind::Arc,
         ShapeKind::CalloutBox,
         ShapeKind::SpeechBubble,
@@ -1147,30 +1350,33 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         app.tools.shape_kind = kind;
     }
     ui.separator();
-    egui::ComboBox::from_id_salt("shape_dash")
-        .selected_text(app.shape_style.dash.label())
-        .width(72.0)
-        .show_ui(ui, |ui| {
-            for &d in &crate::model::ink::DashStyle::ALL {
-                ui.selectable_value(&mut app.shape_style.dash, d, d.label());
-            }
-        });
-    egui::ComboBox::from_id_salt("shape_hatch")
-        .selected_text(app.shape_style.hatch.label())
-        .width(72.0)
-        .show_ui(ui, |ui| {
-            for &h in &crate::model::ink::HatchPattern::ALL {
-                ui.selectable_value(&mut app.shape_style.hatch, h, h.label());
-            }
-        });
-    egui::ComboBox::from_id_salt("shape_end_arrow")
-        .selected_text(app.shape_style.end_arrow.label())
-        .width(72.0)
-        .show_ui(ui, |ui| {
-            for &a in &crate::model::ink::ArrowHead::ALL {
-                ui.selectable_value(&mut app.shape_style.end_arrow, a, a.label());
-            }
-        });
+    rounded_pill_dropdown(
+        ui,
+        "shape_dash",
+        &mut app.shape_style.dash,
+        &crate::model::ink::DashStyle::ALL,
+        |d| d.label(),
+        84.0,
+        "Stroke dash style",
+    );
+    rounded_pill_dropdown(
+        ui,
+        "shape_hatch",
+        &mut app.shape_style.hatch,
+        &crate::model::ink::HatchPattern::ALL,
+        |h| h.label(),
+        96.0,
+        "Shape fill pattern",
+    );
+    rounded_pill_dropdown(
+        ui,
+        "shape_end_arrow",
+        &mut app.shape_style.end_arrow,
+        &crate::model::ink::ArrowHead::ALL,
+        |a| a.label(),
+        84.0,
+        "Arrowhead style",
+    );
     ui.add(
         crate::ui::widgets::LiquidSlider::new(&mut app.shape_style.opacity, 0.1..=1.0)
             .text("α")
@@ -1219,10 +1425,11 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     let (rect, resp) =
         ui.allocate_exact_size(Vec2::splat(crate::ui::grid::CONTROL), Sense::click());
     if app.tools.shape_fill {
-        ui.painter().rect_filled(rect, 8, toolbar_active_pill());
+        ui.painter()
+            .rect_filled(rect, control_radius(8), toolbar_active_pill());
     }
     let ink = if app.tools.shape_fill {
-        accent_color()
+        accent_on_glass()
     } else {
         icon_fg()
     };
@@ -1251,6 +1458,36 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     }
 }
 
+/// Fill toggle for the pen: a hand-drawn loop, outlined or filled.
+fn pen_fill_button(ui: &mut Ui, app: &mut NoteSysApp) {
+    let on = app.tools.pen_fill;
+    let (rect, resp) =
+        ui.allocate_exact_size(Vec2::splat(crate::ui::grid::CONTROL), Sense::click());
+    if on || resp.hovered() {
+        ui.painter()
+            .rect_filled(rect, control_radius(8), toolbar_active_pill());
+    }
+    let ink = if on { accent_on_glass() } else { icon_fg() };
+    let c = RgbaColor::rgb(ink.r(), ink.g(), ink.b());
+    crate::ui::preview::paint_shape_swatch(
+        ui.painter(),
+        rect.shrink(8.0),
+        ShapeKind::Ellipse,
+        c,
+        on.then_some(RgbaColor { a: 150, ..c }),
+    );
+    if resp
+        .on_hover_text(if on {
+            "Filling what the pen encloses"
+        } else {
+            "Fill what the pen encloses"
+        })
+        .clicked()
+    {
+        app.tools.pen_fill = !on;
+    }
+}
+
 pub(super) fn show_sticky_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     // Vivid sticky-note palette.
     let pastels = [
@@ -1273,7 +1510,7 @@ pub(super) fn show_sticky_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.painter().rect_stroke(
                 r,
                 CornerRadius::same(4),
-                Stroke::new(2.0_f32, accent_color()),
+                Stroke::new(2.0_f32, accent_on_glass()),
                 egui::StrokeKind::Outside,
             );
         }
@@ -1341,13 +1578,15 @@ pub(crate) fn insert_table(app: &mut NoteSysApp, rows: usize, cols: usize) {
 }
 
 pub(super) fn show_textbox_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    let _ = &app;
+    crate::ui::widgets::toggle(ui, &mut app.tools.pin_text_tool, "Pin Text")
+        .on_hover_text("Keep Text tool active to place multiple consecutive text boxes");
+    ui.separator();
     pill_label(
         ui,
         RichText::new("Table").size(14.0).color(text_secondary()),
     );
     let (mut rows, mut cols): (usize, usize) = ui
-        .data(|d| d.get_temp(egui::Id::new("table_dims")))
+        .data(|d| d.get_temp(egui::Id::unique("table_dims")))
         .unwrap_or((4, 3));
     ui.add(
         egui::DragValue::new(&mut rows)
@@ -1359,7 +1598,7 @@ pub(super) fn show_textbox_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             .range(1..=10)
             .suffix(" cols"),
     );
-    ui.data_mut(|d| d.insert_temp(egui::Id::new("table_dims"), (rows, cols)));
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique("table_dims"), (rows, cols)));
     if crate::ui::icons::dark_icon_button(
         ui,
         IconKind::Grid,
@@ -1414,7 +1653,7 @@ pub(super) fn show_laser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter().circle_filled(r.center(), 7.5, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 9.5, Stroke::new(2.0_f32, accent_color()));
+                .circle_stroke(r.center(), 9.5, Stroke::new(2.0_f32, accent_on_glass()));
         }
         if resp.clicked() {
             app.tools.laser_color = c;

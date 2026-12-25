@@ -10,13 +10,10 @@ use crate::model::document::Notebook;
 use crate::model::document::PaperSize;
 use crate::ui::state::LockMode;
 use crate::ui::state::NoteSysApp;
-use crate::ui::state::RightDrawer;
 use crate::ui::theme::*;
-use crate::ui::widgets;
 use egui::Align;
 use egui::Color32;
 use egui::CornerRadius;
-use egui::Frame;
 use egui::Layout;
 use egui::Margin;
 use egui::Pos2;
@@ -52,7 +49,7 @@ pub(super) fn cover_dots(ui: &mut Ui, cover: &mut CoverStyle) {
 
 /// The "Change Cover" sheet opened from a card's menu.
 pub(crate) fn show_cover_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
-    let key = egui::Id::new("cover_edit_target");
+    let key = egui::Id::unique("cover_edit_target");
     let Some((id, mut cover)) = ctx.data(|d| d.get_temp::<(Uuid, CoverStyle)>(key)) else {
         return;
     };
@@ -135,7 +132,6 @@ pub(super) enum TrashDeleteTarget {
         id: Uuid,
         title: String,
         card_rect: Option<Rect>,
-        tint: Color32,
     },
     Folder {
         id: Uuid,
@@ -144,11 +140,11 @@ pub(super) enum TrashDeleteTarget {
 }
 
 pub(super) fn request_trash_delete(ctx: &egui::Context, target: TrashDeleteTarget) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::new("trash_confirm_delete_target"), target));
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("trash_confirm_delete_target"), target));
 }
 
 pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
-    let key = egui::Id::new("trash_confirm_delete_target");
+    let key = egui::Id::unique("trash_confirm_delete_target");
     let Some(target) = ctx.data(|d| d.get_temp::<TrashDeleteTarget>(key)) else {
         return;
     };
@@ -161,7 +157,7 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
 
     let modal = crate::ui::surfaces::nsm_modal_raw(
         ctx,
-        egui::Id::new("trash_slide_delete_modal"),
+        egui::Id::unique("trash_slide_delete_modal"),
         84,
         36,
         |ui| {
@@ -188,15 +184,9 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
                         .color(text_muted()),
                     );
                     ui.add_space(16.0);
-                    let hold_id = egui::Id::new("trash_permanent_hold_delete");
-                    let mut hold_state = ui.ctx().data(|d| d.get_temp::<crate::ui::kit_widgets::HoldState>(hold_id)).unwrap_or_default();
-                    confirmed = crate::ui::kit_widgets::hold_to_delete(
-                        ui,
-                        &mut hold_state,
-                        "Hold to permanently delete",
-                        0.9,
-                    );
-                    ui.ctx().data_mut(|d| d.insert_temp(hold_id, hold_state));
+                    let hold_id = egui::Id::unique("trash_permanent_hold_delete");
+                    let danger = crate::ui::theme::ACCENT_DANGER;
+                    confirmed = crate::ui::nsm::hold_button(ui, hold_id, "Hold to delete for good", danger);
                 });
                 },
             );
@@ -213,10 +203,9 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
                 id,
                 title,
                 card_rect,
-                tint,
             } => {
                 if let Some(rect) = card_rect {
-                    crate::ui::motion_components::trigger_dust_delete(ctx, rect, tint);
+                    crate::ui::dust::scatter(ctx, egui::Id::unique(id), rect);
                 }
                 delete_notebook_forever(app, id);
                 app.notify(format!("Permanently deleted \u{201c}{title}\u{201d}"));
@@ -229,129 +218,26 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
         }
         ctx.data_mut(|d| {
             d.remove::<TrashDeleteTarget>(key);
-            d.remove::<crate::ui::kit_widgets::HoldState>(egui::Id::new(
+            d.remove::<notesys_design_system::kokonut::HoldButtonState>(egui::Id::unique(
                 "trash_permanent_hold_delete",
             ));
         });
         crate::ui::kokonut_suite::reset_slide_to_confirm(
             ctx,
-            egui::Id::new("trash_permanent_delete_slider"),
+            egui::Id::unique("trash_permanent_delete_slider"),
         );
     } else if close {
         ctx.data_mut(|d| {
             d.remove::<TrashDeleteTarget>(key);
-            d.remove::<crate::ui::kit_widgets::HoldState>(egui::Id::new(
+            d.remove::<notesys_design_system::kokonut::HoldButtonState>(egui::Id::unique(
                 "trash_permanent_hold_delete",
             ));
         });
         crate::ui::kokonut_suite::reset_slide_to_confirm(
             ctx,
-            egui::Id::new("trash_permanent_delete_slider"),
+            egui::Id::unique("trash_permanent_delete_slider"),
         );
     }
-}
-
-pub(crate) fn show_library_settings_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
-    egui::SidePanel::right("library_settings_drawer")
-        .exact_width(300.0)
-        .frame(Frame::new().fill(bg_panel()).inner_margin(Margin::same(16)))
-        .show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new("Settings & Workspaces").size(16.0).strong().color(text_primary()));
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if crate::ui::icons::dark_icon_button(ui, crate::ui::icons::IconKind::Close, false, "Close", 32.0).clicked()
-                        || ctx.input(|i| i.key_pressed(egui::Key::Escape))
-                    {
-                        app.split_ui.right_drawer = RightDrawer::None;
-                    }
-                });
-            });
-            ui.separator();
-            ui.add_space(8.0);
-
-            ui.label(RichText::new("INPUT & PALM REJECTION").size(11.0).color(text_muted()));
-            widgets::toggle(ui, &mut app.tools.strict_palm_rejection, "Strict Palm Rejection (Stylus-only draw)");
-            ui.label(
-                RichText::new("When enabled the stylus (and mouse) draw; finger touch only pans and pinch-zooms. Turn off to draw with a finger.")
-                    .size(11.0)
-                    .color(text_muted()),
-            );
-            egui::ComboBox::from_label("Ink smoothing")
-                .selected_text(app.tools.ink_smoothing.label())
-                .show_ui(ui, |ui| {
-                    for l in crate::engine::smoothing::SmoothLevel::ALL {
-                        ui.selectable_value(&mut app.tools.ink_smoothing, l, l.label());
-                    }
-                });
-            #[cfg(debug_assertions)]
-            widgets::toggle(ui, &mut app.library_ui.stress, "Dev: worst-case library data (break-ui)");
-            widgets::toggle(ui, &mut app.tools.reduce_motion, "Reduce motion & transparency (fades only, solid surfaces)");
-            // Interface size is managed centrally in Settings -> Appearance.
-            widgets::toggle(ui, &mut app.tools.pressure_enabled, "Pressure sensitivity");
-            egui::ComboBox::from_label("Pressure curve")
-                .selected_text(app.tools.pressure_curve.label())
-                .show_ui(ui, |ui| {
-                    for c in crate::engine::input::PressureCurve::ALL {
-                        ui.selectable_value(&mut app.tools.pressure_curve, c, c.label());
-                    }
-                });
-            ui.add(
-                widgets::LiquidSlider::new(&mut app.tools.palm_window_s, 0.0..=1.5)
-                    .text("Palm window (s)")
-                    .fixed_decimals(2),
-            );
-            widgets::toggle(ui, &mut app.tools.tap_gestures, "Two-finger tap = undo, three-finger tap = redo");
-            ui.add_space(10.0);
-
-            ui.label(RichText::new("GESTURES & SHAPE SNAPPING").size(11.0).color(text_muted()));
-            widgets::toggle(ui, &mut app.tools.draw_and_hold, "Draw & Hold to Snap Shapes");
-            widgets::toggle(ui, &mut app.tools.circle_to_lasso, "Circle-to-Lasso");
-            ui.horizontal(|ui| {
-                ui.label("Hold Snap Delay (ms):");
-                ui.add(widgets::LiquidSlider::new(&mut app.tools.hold_snap_ms, 200..=800));
-            });
-
-            ui.add_space(12.0);
-            ui.separator();
-            ui.add_space(8.0);
-            ui.label(RichText::new("BACKUP").size(11.0).color(text_muted()));
-            ui.horizontal(|ui| {
-                if crate::ui::icons::row_for(ui, "Back up library...").on_hover_text("One ZIP with every notebook and folder").clicked() {
-                    app.backup_library_dialog();
-                }
-                if crate::ui::icons::row_for(ui, "Restore...").clicked() {
-                    app.restore_library_dialog();
-                }
-            });
-            ui.add_space(8.0);
-            ui.label(RichText::new("WORKSPACES").size(11.0).color(text_muted()));
-            ui.horizontal(|ui| {
-                ui.add(
-                    egui::TextEdit::singleline(&mut app.library_ui.new_workspace_name)
-                        .hint_text("New workspace name")
-                        .desired_width(170.0),
-                );
-                if ui.button("Add").clicked() {
-                    let name = app.library_ui.new_workspace_name.trim().to_string();
-                    if !name.is_empty() && !app.library.workspaces.contains(&name) {
-                        app.library.workspaces.push(name);
-                        app.library_ui.new_workspace_name.clear();
-                        app.persist_library();
-                    }
-                }
-            });
-
-            ui.add_space(14.0);
-            ui.separator();
-            ui.add_space(8.0);
-            ui.label(RichText::new("ABOUT NOTESYS").size(11.0).color(text_muted()));
-            ui.label(RichText::new(crate::brand::APP_DISPLAY_TITLE).size(12.5));
-            ui.label(
-                RichText::new("100% local & private. Vector .notes ZIP archives, Vector PDF export, WASAPI audio-synced ink, on-device Math Assist.")
-                    .size(11.5)
-                    .color(text_secondary()),
-            );
-        });
 }
 
 pub(crate) fn show_new_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
@@ -394,12 +280,12 @@ pub(crate) fn show_new_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 );
                 ui.add_space(8.0);
                 let te = ui.add(
-                    egui::TextEdit::singleline(&mut app.library_ui.new_folder_name)
+                    crate::ui::theme::line_edit(&mut app.library_ui.new_folder_name)
                         .hint_text("Untitled")
                         .desired_width(260.0)
-                        .horizontal_align(Align::Center),
+                        .align(egui::Align2::CENTER_CENTER),
                 );
-                let focus_once_id = egui::Id::new("new_folder_focused_once");
+                let focus_once_id = egui::Id::unique("new_folder_focused_once");
                 if !ui
                     .ctx()
                     .data(|d| d.get_temp::<bool>(focus_once_id).unwrap_or(false))
@@ -439,10 +325,10 @@ pub(crate) fn show_new_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         let name = app.library_ui.new_folder_name.clone();
         app.create_folder(name);
         app.library_ui.new_folder_dialog_open = false;
-        ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("new_folder_focused_once")));
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("new_folder_focused_once")));
     } else if out.cancel {
         app.library_ui.new_folder_dialog_open = false;
-        ctx.data_mut(|d| d.remove::<bool>(egui::Id::new("new_folder_focused_once")));
+        ctx.data_mut(|d| d.remove::<bool>(egui::Id::unique("new_folder_focused_once")));
     }
 }
 
@@ -468,8 +354,8 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         LockMode::Remove => ("Remove Lock", "Confirm"),
         LockMode::Change => ("Change Password", "Change"),
     };
-    let err_gen_id = egui::Id::new("lock_err_gen");
-    let prev_err_id = egui::Id::new("lock_prev_err");
+    let err_gen_id = egui::Id::unique("lock_err_gen");
+    let prev_err_id = egui::Id::unique("lock_prev_err");
     let prev_err: String = ctx.data(|d| d.get_temp(prev_err_id)).unwrap_or_default();
     let mut err_gen: u64 = ctx.data(|d| d.get_temp(err_gen_id)).unwrap_or(0);
     if !st.error.is_empty() && st.error != prev_err {
@@ -482,7 +368,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         ctx.data_mut(|d| d.insert_temp(prev_err_id, String::new()));
     }
     let shake_dx = if !st.error.is_empty() {
-        crate::ui::motion::shake_offset(ctx, egui::Id::new("lock_sheet_shake"), err_gen)
+        crate::ui::motion::shake_offset(ctx, egui::Id::unique("lock_sheet_shake"), err_gen)
     } else {
         0.0
     };
@@ -505,13 +391,13 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.label(egui::RichText::new(&title).color(text_primary()).strong());
                     ui.add_space(6.0);
                     let mut focus = true;
-                    let show_pw_id = egui::Id::new("lock_prompt_show_pw");
+                    let show_pw_id = egui::Id::unique("lock_prompt_show_pw");
                     let mut show_pw = ctx.data(|d| d.get_temp::<bool>(show_pw_id)).unwrap_or(false);
                     let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
                         ui.label(label);
                         ui.horizontal(|ui| {
                             let w = ((ui.available_width() - shake_dx.abs()) - if password { 32.0 } else { 0.0 }).max(150.0);
-                            let te = ui.add(egui::TextEdit::singleline(buf).password(password && !show_pw).desired_width(w));
+                            let te = ui.add(crate::ui::theme::line_edit(buf).password(password && !show_pw).desired_width(w));
                             if focus {
                                 te.request_focus();
                                 focus = false;
@@ -521,16 +407,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             }
                             if password {
                                 let (btn_r, btn_resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
-                                crate::ui::morph_icons::paint_morph_icon(
-                                    ui,
-                                    btn_r,
-                                    show_pw_id,
-                                    "eye",
-                                    "read-only",
-                                    show_pw,
-                                    text_secondary(),
-                                    notesys_design_system::morph_icon::SpringPreset::SNAPPY,
-                                );
+                                crate::ui::live_icons::paint(ui, show_pw_id, btn_r, if show_pw { "read-only" } else { "eye" }, text_secondary());
                                 if btn_resp.on_hover_text(if show_pw { "Hide password" } else { "Show password" }).clicked() {
                                     show_pw = !show_pw;
                                     ctx.data_mut(|d| d.insert_temp(show_pw_id, show_pw));
@@ -563,7 +440,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     if !st.error.is_empty() {
                         ui.add_space(4.0);
                         ui.colored_label(ACCENT_DANGER, &st.error);
-                        for (sr, sdx) in crate::ui::motion::glitch_slices(ctx, egui::Id::new("lock_glitch"), err_gen, ui.max_rect()) {
+                        for (sr, sdx) in crate::ui::motion::glitch_slices(ctx, egui::Id::unique("lock_glitch"), err_gen, ui.max_rect()) {
                             ui.painter().rect_filled(sr.translate(egui::vec2(sdx, 0.0_f32)), 0.0_f32, ACCENT_DANGER.gamma_multiply(0.14_f32));
                         }
                     }
@@ -574,7 +451,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.label(egui::RichText::new(&title).color(text_primary()).strong());
             ui.add_space(6.0);
             let mut focus = true;
-            let show_pw_id = egui::Id::new("lock_prompt_show_pw_inline");
+            let show_pw_id = egui::Id::unique("lock_prompt_show_pw_inline");
             let mut show_pw = ctx
                 .data(|d| d.get_temp::<bool>(show_pw_id))
                 .unwrap_or(false);
@@ -583,7 +460,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.horizontal(|ui| {
                     let w = (ui.available_width() - if password { 32.0 } else { 0.0 }).max(150.0);
                     let te = ui.add(
-                        egui::TextEdit::singleline(buf)
+                        crate::ui::theme::line_edit(buf)
                             .password(password && !show_pw)
                             .desired_width(w),
                     );
@@ -597,15 +474,12 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     if password {
                         let (btn_r, btn_resp) =
                             ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
-                        crate::ui::morph_icons::paint_morph_icon(
+                        crate::ui::live_icons::paint(
                             ui,
-                            btn_r,
                             show_pw_id,
-                            "eye",
-                            "read-only",
-                            show_pw,
+                            btn_r,
+                            if show_pw { "read-only" } else { "eye" },
                             text_secondary(),
-                            notesys_design_system::morph_icon::SpringPreset::SNAPPY,
                         );
                         if btn_resp
                             .on_hover_text(if show_pw {
@@ -769,7 +643,7 @@ pub(crate) fn show_rename_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
     let out =
         crate::ui::widgets::sheet(ctx, "rename_sheet", "Rename", "Done", 380.0, 240.0, |ui| {
             let te =
-                ui.add(egui::TextEdit::singleline(&mut buf).desired_width(ui.available_width()));
+                ui.add(crate::ui::theme::line_edit(&mut buf).desired_width(ui.available_width()));
             if !te.has_focus() {
                 te.request_focus();
             }
@@ -823,7 +697,7 @@ pub(crate) fn show_move_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             )
         })
         .collect();
-    folders.sort_by_key(|a| a.1.to_lowercase());
+    folders.sort_by_cached_key(|a| a.1.to_lowercase());
 
     let out = crate::ui::widgets::sheet(
         ctx,
@@ -873,12 +747,12 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
     let mut create_clicked = false;
     let mut close_clicked = false;
 
-    let screen = ctx.screen_rect();
+    let screen = ctx.content_rect();
     let width = 760.0f32.min(screen.width() - 32.0);
     let max_h = (screen.height() - 64.0).max(320.0);
     let modal = crate::ui::surfaces::nsm_modal_raw(
         ctx,
-        egui::Id::new("new_notebook_sheet"),
+        egui::Id::unique("new_notebook_sheet"),
         80,
         32,
         |ui| {
@@ -921,151 +795,294 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                         });
                     });
                     ui.add_space(8.0);
-                    ScrollArea::vertical().max_height(max_h.min(780.0) - 72.0).min_scrolled_height(max_h.min(780.0) - 72.0).auto_shrink([false, false]).show(ui, |ui| {
-                    // Live preview + settings group, as on iPad.
-                    ui.horizontal_top(|ui| {
-                        // Two previews that double as the Cover / Paper tabs (GPUI layout).
-                        let tab_id = egui::Id::new("nb_tab");
-                        let mut tab: u8 = ui.data(|d| d.get_temp(tab_id)).unwrap_or(1);
-                        if !app.overlays_ui.new_notebook_modal.include_cover {
-                            tab = 1;
-                        }
-                        for (idx, label) in [(0u8, "Cover"), (1u8, "Paper")] {
-                            if idx == 0 && !app.overlays_ui.new_notebook_modal.include_cover {
-                                continue;
-                            }
-                            ui.allocate_ui_with_layout(Vec2::new(124.0, 200.0), Layout::top_down(Align::Min), |ui| {
-                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(124.0, 160.0), Sense::click());
-                                let m = &app.overlays_ui.new_notebook_modal;
-                                if idx == 0 {
-                                    let (c, edge) = m.cover.colors();
-                                    let body = Rect::from_min_size(rect.min, Vec2::new(118.0, 160.0));
-                                    ui.painter().rect_filled(body, CornerRadius { nw: 6, sw: 6, ne: 4, se: 4 }, c.to_egui());
-                                    ui.painter().rect_filled(Rect::from_min_size(Pos2::new(body.right() - 19.0, body.top()), Vec2::new(7.0, body.height())), 0.0, edge.to_egui());
-                                } else {
-                                    crate::ui::preview::paint_template_art(ui.painter(), rect, m.template, m.theme, m.size, m.landscape);
+                    ScrollArea::vertical()
+                        .max_height(max_h.min(780.0) - 72.0)
+                        .min_scrolled_height(max_h.min(780.0) - 72.0)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            // Room for the scroll bar.
+                            ui.set_max_width(ui.available_width() - 14.0);
+                            ui.horizontal_top(|ui| {
+                                // Two previews that double as the Cover / Paper tabs (GPUI layout).
+                                let tab_id = egui::Id::unique("nb_tab");
+                                let mut tab: u8 = ui.data(|d| d.get_temp(tab_id)).unwrap_or(1);
+                                if !app.overlays_ui.new_notebook_modal.include_cover {
+                                    tab = 1;
                                 }
-                                if resp.clicked() {
-                                    tab = idx;
-                                }
-                                ui.add_space(6.0);
-                                ui.vertical_centered(|ui| {
-                                    ui.label(RichText::new(label).size(13.0).color(text_primary()));
-                                });
-                                if tab == idx {
-                                    let y = ui.cursor().top() + 2.0;
-                                    ui.painter().rect_filled(Rect::from_center_size(Pos2::new(rect.center().x, y), Vec2::new(50.0, 2.0)), 1, accent_color());
-                                }
-                            });
-                            ui.add_space(24.0);
-                        }
-                        ui.data_mut(|d| d.insert_temp(tab_id, tab));
-                        ui.add_space(8.0);
-                        ui.vertical(|ui| {
-                            ui.set_width(ui.available_width().max(360.0));
-                            crate::ui::widgets::group(ui, "", "", |ui| {
-                                {
-                                    let trimmed_empty = app.overlays_ui.new_notebook_modal.title.trim().is_empty();
-                                    let validity = if trimmed_empty {
-                                        notesys_design_system::nsm::FieldValidity::Neutral
-                                    } else {
-                                        notesys_design_system::nsm::FieldValidity::Valid
-                                    };
-                                    let helper = if trimmed_empty {
-                                        Some("Defaults to \"Untitled Notebook\" if left blank")
-                                    } else {
-                                        Some("Saved locally in your active workspace")
-                                    };
-                                    crate::ui::nsm::field(ui, "Notebook name", helper, validity, None, |ui| {
-                                        ui.add(
-                                            egui::TextEdit::singleline(&mut app.overlays_ui.new_notebook_modal.title)
-                                                .frame(false)
-                                                .hint_text("Untitled Notebook")
-                                                .desired_width(ui.available_width().max(220.0))
-                                                .font(egui::FontId::proportional(15.0)),
-                                        );
-                                    });
-                                }
-                                crate::ui::widgets::row(ui, false, "Cover", |ui| {
-                                    crate::ui::widgets::switch(ui, &mut app.overlays_ui.new_notebook_modal.include_cover);
-                                });
-                                if app.overlays_ui.new_notebook_modal.include_cover {
-                                    crate::ui::widgets::row(ui, false, "Color", |ui| {
-                                        cover_dots(ui, &mut app.overlays_ui.new_notebook_modal.cover);
-                                    });
-                                }
-                                crate::ui::widgets::row(ui, false, "Size", |ui| {
-                                    egui::ComboBox::from_id_salt("new_nb_size")
-                                        .selected_text(app.overlays_ui.new_notebook_modal.size.label())
-                                        .show_ui(ui, |ui| {
-                                            for sz in PaperSize::ALL {
-                                                ui.selectable_value(&mut app.overlays_ui.new_notebook_modal.size, sz, sz.label());
+                                for (idx, label) in [(0u8, "Cover"), (1u8, "Paper")] {
+                                    if idx == 0 && !app.overlays_ui.new_notebook_modal.include_cover
+                                    {
+                                        continue;
+                                    }
+                                    ui.allocate_ui_with_layout(
+                                        Vec2::new(124.0, 200.0),
+                                        Layout::top_down(Align::Min),
+                                        |ui| {
+                                            let (rect, resp) = ui.allocate_exact_size(
+                                                Vec2::new(124.0, 160.0),
+                                                Sense::click(),
+                                            );
+                                            let m = &app.overlays_ui.new_notebook_modal;
+                                            if idx == 0 {
+                                                let (c, edge) = m.cover.colors();
+                                                let body = Rect::from_min_size(
+                                                    rect.min,
+                                                    Vec2::new(118.0, 160.0),
+                                                );
+                                                ui.painter().rect_filled(
+                                                    body,
+                                                    CornerRadius {
+                                                        nw: 6,
+                                                        sw: 6,
+                                                        ne: 4,
+                                                        se: 4,
+                                                    },
+                                                    c.to_egui(),
+                                                );
+                                                ui.painter().rect_filled(
+                                                    Rect::from_min_size(
+                                                        Pos2::new(body.right() - 19.0, body.top()),
+                                                        Vec2::new(7.0, body.height()),
+                                                    ),
+                                                    0.0,
+                                                    edge.to_egui(),
+                                                );
+                                            } else {
+                                                crate::ui::preview::paint_template_art(
+                                                    ui.painter(),
+                                                    rect,
+                                                    m.template,
+                                                    m.theme,
+                                                    m.size,
+                                                    m.landscape,
+                                                );
                                             }
-                                            ui.selectable_value(&mut app.overlays_ui.new_notebook_modal.size, PaperSize::Custom, PaperSize::Custom.label());
+                                            if resp.clicked() {
+                                                tab = idx;
+                                            }
+                                            ui.add_space(6.0);
+                                            ui.vertical_centered(|ui| {
+                                                ui.label(
+                                                    RichText::new(label)
+                                                        .size(13.0)
+                                                        .color(text_primary()),
+                                                );
+                                            });
+                                            if tab == idx {
+                                                let y = ui.cursor().top() + 2.0;
+                                                ui.painter().rect_filled(
+                                                    Rect::from_center_size(
+                                                        Pos2::new(rect.center().x, y),
+                                                        Vec2::new(50.0, 2.0),
+                                                    ),
+                                                    1,
+                                                    accent_color(),
+                                                );
+                                            }
+                                        },
+                                    );
+                                    ui.add_space(24.0);
+                                }
+                                ui.data_mut(|d| d.insert_temp(tab_id, tab));
+                                ui.add_space(8.0);
+                                ui.vertical(|ui| {
+                                    ui.set_width(ui.available_width().max(360.0));
+                                    crate::ui::widgets::group(ui, "", "", |ui| {
+                                        crate::ui::widgets::row(ui, true, "Name", |ui| {
+                                            ui.add(
+                                                crate::ui::theme::line_edit(
+                                                    &mut app.overlays_ui.new_notebook_modal.title,
+                                                )
+                                                .hint_text("Untitled Notebook")
+                                                .desired_width(240.0),
+                                            );
                                         });
-                                });
-                                if app.overlays_ui.new_notebook_modal.size == PaperSize::Custom {
-                                    crate::ui::widgets::row(ui, false, "Width \u{d7} Height (mm)", |ui| {
-                                        ui.add(egui::DragValue::new(&mut app.overlays_ui.new_notebook_modal.custom_width_mm).range(50.0..=600.0).speed(1.0));
-                                        ui.label("\u{d7}");
-                                        ui.add(egui::DragValue::new(&mut app.overlays_ui.new_notebook_modal.custom_height_mm).range(50.0..=600.0).speed(1.0));
+                                        crate::ui::widgets::row(ui, false, "Cover", |ui| {
+                                            crate::ui::widgets::switch(
+                                                ui,
+                                                &mut app
+                                                    .overlays_ui
+                                                    .new_notebook_modal
+                                                    .include_cover,
+                                            );
+                                        });
+                                        if app.overlays_ui.new_notebook_modal.include_cover {
+                                            crate::ui::widgets::row(ui, false, "Color", |ui| {
+                                                cover_dots(
+                                                    ui,
+                                                    &mut app.overlays_ui.new_notebook_modal.cover,
+                                                );
+                                            });
+                                        }
+                                        crate::ui::widgets::row(ui, false, "Size", |ui| {
+                                            let mut size_items: Vec<(PaperSize, &str)> =
+                                                PaperSize::ALL
+                                                    .iter()
+                                                    .map(|&sz| (sz, sz.label()))
+                                                    .collect();
+                                            size_items.push((
+                                                PaperSize::Custom,
+                                                PaperSize::Custom.label(),
+                                            ));
+                                            crate::ui::widgets::dropdown_sized(
+                                                ui,
+                                                "new_nb_size",
+                                                app.overlays_ui.new_notebook_modal.size.label(),
+                                                &mut app.overlays_ui.new_notebook_modal.size,
+                                                &size_items,
+                                                176.0,
+                                            );
+                                        });
+                                        crate::ui::widgets::row(ui, false, "Orientation", |ui| {
+                                            crate::ui::preview::orientation_toggle(
+                                                ui,
+                                                &mut app.overlays_ui.new_notebook_modal.landscape,
+                                            );
+                                        });
+                                        if app.overlays_ui.new_notebook_modal.size
+                                            == PaperSize::Custom
+                                        {
+                                            crate::ui::widgets::row(
+                                                ui,
+                                                false,
+                                                "Width \u{d7} Height (mm)",
+                                                |ui| {
+                                                    ui.add(
+                                                        egui::DragValue::new(
+                                                            &mut app
+                                                                .overlays_ui
+                                                                .new_notebook_modal
+                                                                .custom_width_mm,
+                                                        )
+                                                        .range(50.0..=600.0)
+                                                        .speed(1.0),
+                                                    );
+                                                    ui.label("\u{d7}");
+                                                    ui.add(
+                                                        egui::DragValue::new(
+                                                            &mut app
+                                                                .overlays_ui
+                                                                .new_notebook_modal
+                                                                .custom_height_mm,
+                                                        )
+                                                        .range(50.0..=600.0)
+                                                        .speed(1.0),
+                                                    );
+                                                },
+                                            );
+                                        }
                                     });
-                                }
+                                });
                             });
-                        });
-                    });
-                    ui.add_space(12.0);
-                    let tab: u8 = if app.overlays_ui.new_notebook_modal.include_cover { ui.data(|d| d.get_temp(egui::Id::new("nb_tab"))).unwrap_or(1) } else { 1 };
-                    ui.label(RichText::new(if tab == 0 { "Cover Colors" } else { "Paper Templates" }).size(20.0).strong().color(text_primary()));
-                    ui.add_space(8.0);
-                    if tab == 0 {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
-                            for cover in CoverStyle::ALL {
-                                let (c, _) = cover.colors();
-                                let selected = app.overlays_ui.new_notebook_modal.cover == cover;
-                                let (rect, resp) = ui.allocate_exact_size(Vec2::new(56.0, 72.0), Sense::click());
-                                ui.painter().rect_filled(rect, CornerRadius::same(8), c.to_egui());
-                                if selected {
-                                    ui.painter().rect_stroke(rect.expand(2.0), CornerRadius::same(8), Stroke::new(2.0_f32, accent_color()), egui::StrokeKind::Outside);
-                                }
-                                if resp.on_hover_text(cover.label()).clicked() {
-                                    app.overlays_ui.new_notebook_modal.cover = cover;
-                                }
-                            }
-                        });
-                        let (mut bg, mut accent) = app.overlays_ui.new_notebook_modal.cover.colors();
-                        if crate::ui::preview::color_pair(ui, "Background", &mut bg, "Accent", &mut accent) {
-                            app.overlays_ui.new_notebook_modal.cover = CoverStyle::Custom { background: bg, accent };
-                        }
-                    } else {
-                        crate::ui::preview::theme_chips(ui, &mut app.overlays_ui.new_notebook_modal.theme);
-                        ui.add_space(8.0);
-                        crate::ui::preview::orientation_toggle(ui, &mut app.overlays_ui.new_notebook_modal.landscape);
-                        ui.add_space(8.0);
-                        ui.horizontal_wrapped(|ui| {
-                            ui.label(RichText::new("Custom Templates:").size(12.0).color(text_secondary()));
-                            for tpl in app.custom_tpl.store.templates.clone() {
-                                if ui.small_button(&tpl.name).clicked() {
-                                    app.overlays_ui.new_notebook_modal.size = PaperSize::Custom;
-                                    app.overlays_ui.new_notebook_modal.custom_width_mm = tpl.width_mm;
-                                    app.overlays_ui.new_notebook_modal.custom_height_mm = tpl.height_mm;
-                                    app.overlays_ui.new_notebook_modal.template = tpl.base_template;
-                                    app.overlays_ui.new_notebook_modal.theme = crate::model::document::PaperTheme::Custom {
-                                        background: tpl.bg_color,
-                                        foreground: tpl.line_color,
+                            ui.add_space(12.0);
+                            let tab: u8 = if app.overlays_ui.new_notebook_modal.include_cover {
+                                ui.data(|d| d.get_temp(egui::Id::unique("nb_tab")))
+                                    .unwrap_or(1)
+                            } else {
+                                1
+                            };
+                            ui.label(
+                                RichText::new(if tab == 0 { "Cover colour" } else { "Paper" })
+                                    .size(20.0)
+                                    .strong()
+                                    .color(text_primary()),
+                            );
+                            ui.add_space(8.0);
+                            if tab == 0 {
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.spacing_mut().item_spacing = Vec2::new(8.0, 8.0);
+                                    for cover in CoverStyle::ALL {
+                                        let (c, _) = cover.colors();
+                                        let selected =
+                                            app.overlays_ui.new_notebook_modal.cover == cover;
+                                        let (rect, resp) = ui.allocate_exact_size(
+                                            Vec2::new(56.0, 72.0),
+                                            Sense::click(),
+                                        );
+                                        ui.painter().rect_filled(
+                                            rect,
+                                            CornerRadius::same(8),
+                                            c.to_egui(),
+                                        );
+                                        if selected {
+                                            ui.painter().rect_stroke(
+                                                rect.expand(2.0),
+                                                CornerRadius::same(8),
+                                                Stroke::new(2.0_f32, accent_color()),
+                                                egui::StrokeKind::Outside,
+                                            );
+                                        }
+                                        if resp.on_hover_text(cover.label()).clicked() {
+                                            app.overlays_ui.new_notebook_modal.cover = cover;
+                                        }
+                                    }
+                                });
+                                let (mut bg, mut accent) =
+                                    app.overlays_ui.new_notebook_modal.cover.colors();
+                                if crate::ui::preview::color_pair(
+                                    ui,
+                                    "Background",
+                                    &mut bg,
+                                    "Accent",
+                                    &mut accent,
+                                ) {
+                                    app.overlays_ui.new_notebook_modal.cover = CoverStyle::Custom {
+                                        background: bg,
+                                        accent,
                                     };
                                 }
-                            }
-                            if ui.small_button("Manage\u{2026}").clicked() {
-                                app.custom_tpl.open = true;
+                            } else {
+                                crate::ui::preview::theme_chips(
+                                    ui,
+                                    &mut app.overlays_ui.new_notebook_modal.theme,
+                                );
+                                ui.add_space(8.0);
+                                ui.horizontal_wrapped(|ui| {
+                                    ui.label(
+                                        RichText::new("My papers")
+                                            .size(12.5)
+                                            .color(text_secondary()),
+                                    );
+                                    for tpl in app.custom_tpl.store.templates.clone() {
+                                        if crate::ui::widgets::tool_chip(ui, &tpl.name, false)
+                                            .clicked()
+                                        {
+                                            app.overlays_ui.new_notebook_modal.size =
+                                                PaperSize::Custom;
+                                            app.overlays_ui.new_notebook_modal.custom_width_mm =
+                                                tpl.width_mm;
+                                            app.overlays_ui.new_notebook_modal.custom_height_mm =
+                                                tpl.height_mm;
+                                            app.overlays_ui.new_notebook_modal.template =
+                                                tpl.base_template;
+                                            app.overlays_ui.new_notebook_modal.theme =
+                                                crate::model::document::PaperTheme::Custom {
+                                                    background: tpl.bg_color,
+                                                    foreground: tpl.line_color,
+                                                };
+                                        }
+                                    }
+                                    if crate::ui::widgets::tool_chip(ui, "Edit\u{2026}", false)
+                                        .clicked()
+                                    {
+                                        app.custom_tpl.open = true;
+                                    }
+                                });
+                                ui.add_space(8.0);
+                                let (tmpl_size, tmpl_theme, land) = (
+                                    app.overlays_ui.new_notebook_modal.size,
+                                    app.overlays_ui.new_notebook_modal.theme,
+                                    app.overlays_ui.new_notebook_modal.landscape,
+                                );
+                                crate::ui::preview::template_gallery(
+                                    ui,
+                                    &mut app.overlays_ui.new_notebook_modal.template,
+                                    tmpl_theme,
+                                    tmpl_size,
+                                    land,
+                                );
                             }
                         });
-                        ui.add_space(8.0);
-                        let (tmpl_size, tmpl_theme, land) = (app.overlays_ui.new_notebook_modal.size, app.overlays_ui.new_notebook_modal.theme, app.overlays_ui.new_notebook_modal.landscape);
-                        crate::ui::preview::template_gallery(ui, &mut app.overlays_ui.new_notebook_modal.template, tmpl_theme, tmpl_size, land);
-                    }
-                });
                 },
             );
         },
@@ -1123,7 +1140,12 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
             nb.pages.insert(0, cover);
         }
         app.overlays_ui.new_notebook_modal.open = false;
+        let covered = nb.pages.len() > 1;
         app.create_and_open_notebook(nb, assets);
+        // Start on the paper, not on the cover.
+        if covered && let Some(doc) = app.active_doc_mut() {
+            doc.go_to_page(1);
+        }
     } else if close_clicked {
         app.overlays_ui.new_notebook_modal.open = false;
     }

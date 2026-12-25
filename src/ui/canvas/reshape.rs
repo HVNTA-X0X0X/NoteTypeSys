@@ -38,7 +38,7 @@ pub(super) fn show_shape_handles(
         return;
     };
 
-    let drag_key = egui::Id::new(("shape_drag", id));
+    let drag_key = egui::Id::unique(("shape_drag", id));
     let mut target: Option<DragTarget> = ctx.data(|d| d.get_temp(drag_key));
     let to_mm = |p: Pos2| {
         (
@@ -55,7 +55,7 @@ pub(super) fn show_shape_handles(
             page_rect.left() + h.pos.0 * px_per_mm,
             page_rect.top() + h.pos.1 * px_per_mm,
         );
-        egui::Area::new(egui::Id::new(("shape_handle", id, k)))
+        egui::Area::new(egui::Id::unique(("shape_handle", id, k)))
             .fixed_pos(c - egui::Vec2::splat(11.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
@@ -123,11 +123,14 @@ pub(super) fn show_shape_handles(
         doc.invalidate_quadtree(page);
         doc.notebook.touch();
         doc.dirty = true;
-        ctx.request_repaint();
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
-    ctx.data_mut(|d| match target {
-        Some(t) => d.insert_temp(drag_key, t),
-        None => d.remove::<DragTarget>(drag_key),
+    ctx.data_mut(|d| {
+        if let Some(t) = target {
+            d.insert_temp(drag_key, t);
+        } else {
+            d.remove::<DragTarget>(drag_key);
+        }
     });
 }
 
@@ -199,13 +202,13 @@ pub(super) fn show_stroke_control_nodes(
 
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Foreground,
-        egui::Id::new("stroke_node_paint"),
+        egui::Id::unique("stroke_node_paint"),
     ));
     let mut drag_edit: Option<(usize, Vec2, bool)> = None;
     for &(sample_idx, pos) in &node_pts {
         painter.circle_filled(pos, 5.5, Color32::WHITE);
         painter.circle_stroke(pos, 5.5, EguiStroke::new(1.8_f32, accent_color()));
-        egui::Area::new(egui::Id::new(("stroke_node", sid, sample_idx)))
+        egui::Area::new(egui::Id::unique(("stroke_node", sid, sample_idx)))
             .fixed_pos(pos - Vec2::splat(10.0))
             .order(egui::Order::Tooltip)
             .show(ctx, |ui| {
@@ -253,7 +256,7 @@ pub(super) fn show_stroke_control_nodes(
             doc.invalidate_quadtree(page);
             doc.notebook.touch();
             doc.dirty = true;
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         }
     }
 }
@@ -268,56 +271,13 @@ pub(super) fn show_interactive_smart_ink_overlays(
     page_rects: &[(usize, Rect)],
     px_per_mm: f32,
 ) {
-    let Some((p_idx, div_y_mm, view_rot)) = app
+    let Some((p_idx, div_y_mm)) = app
         .open_docs
         .get(tab_idx)
-        .map(|d| (d.active_page, d.insert_space_divider_y, d.view_rotation_deg))
+        .map(|d| (d.active_page, d.insert_space_divider_y))
     else {
         return;
     };
-
-    // Viewport Canvas Rotation HUD Pill (C006/F143) shown whenever canvas view is rotated != 0°
-    if view_rot.abs() > 0.5 {
-        let screen = ctx.screen_rect();
-        egui::Area::new(egui::Id::new("canvas_rotation_hud"))
-            .pivot(Align2::CENTER_BOTTOM)
-            .fixed_pos(Pos2::new(screen.center().x, screen.bottom() - 20.0))
-            .order(egui::Order::Tooltip)
-            .show(ctx, |ui| {
-                crate::ui::surfaces::frame(
-                    ui,
-                    12,
-                    crate::ui::surfaces::Elevation::Pill,
-                    Margin::symmetric(12, 4),
-                    |ui| {
-                        ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new(format!("Canvas View: {:.0}°", view_rot))
-                                    .size(12.0)
-                                    .strong(),
-                            );
-                            if ui.small_button("−15°").clicked()
-                                && let Some(d) = app.open_docs.get_mut(tab_idx)
-                            {
-                                d.view_rotation_deg =
-                                    (d.view_rotation_deg - 15.0).rem_euclid(360.0);
-                            }
-                            if ui.small_button("+15°").clicked()
-                                && let Some(d) = app.open_docs.get_mut(tab_idx)
-                            {
-                                d.view_rotation_deg =
-                                    (d.view_rotation_deg + 15.0).rem_euclid(360.0);
-                            }
-                            if ui.small_button("Reset 0°").clicked()
-                                && let Some(d) = app.open_docs.get_mut(tab_idx)
-                            {
-                                d.view_rotation_deg = 0.0;
-                            }
-                        });
-                    },
-                );
-            });
-    }
 
     let Some(split_y) = div_y_mm else { return };
     let Some((_, page_rect)) = page_rects.iter().find(|(i, _)| *i == p_idx).copied() else {
@@ -327,7 +287,7 @@ pub(super) fn show_interactive_smart_ink_overlays(
     let y_scr = page_rect.top() + split_y * px_per_mm;
     let painter = ctx.layer_painter(egui::LayerId::new(
         egui::Order::Tooltip,
-        egui::Id::new("insert_space_div"),
+        egui::Id::unique("insert_space_div"),
     ));
     let ac = accent_color();
     painter.line_segment(
@@ -353,7 +313,7 @@ pub(super) fn show_interactive_smart_ink_overlays(
     let mut dy_mm = 0.0_f32;
     let mut started = false;
     let mut close_div = false;
-    egui::Area::new(egui::Id::new("insert_space_drag_area"))
+    egui::Area::new(egui::Id::unique("insert_space_drag_area"))
         .fixed_pos(Pos2::new(page_rect.left(), y_scr - 14.0))
         .order(egui::Order::Tooltip)
         .show(ctx, |ui| {
@@ -404,7 +364,7 @@ pub(super) fn show_interactive_smart_ink_overlays(
                 doc.notebook.touch();
                 doc.dirty = true;
             }
-            ctx.request_repaint();
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
         }
     }
 }

@@ -7,7 +7,8 @@
 //!   or the vector placeholder), so nothing flashes blank.
 
 use crate::engine::pdf_io::plan_pdf_render_scale;
-use std::collections::{HashMap, HashSet, VecDeque};
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 
@@ -70,7 +71,9 @@ impl Done {
             Self::Image { image, .. } | Self::PdfPage { image, .. } => image.as_ref(),
         };
         img.map_or(0, |im| {
-            im.size[0].saturating_mul(im.size[1]).saturating_mul(4)
+            im.resolution()[0]
+                .saturating_mul(im.resolution()[1])
+                .saturating_mul(4)
         })
     }
 }
@@ -192,7 +195,7 @@ impl Loader {
             done_count: AtomicUsize::new(0),
             alive_workers: AtomicUsize::new(0),
             pdfs: Mutex::new(VecDeque::new()),
-            in_flight_pdfs: Mutex::new(HashMap::new()),
+            in_flight_pdfs: Mutex::new(HashMap::default()),
             raster_permits: (Mutex::new(0), Condvar::new()),
         });
         let workers = crate::perf::HardwareBudget::current().loader_threads;
@@ -214,12 +217,6 @@ impl Loader {
         Self { shared }
     }
 
-    /// Number of healthy background decode/PDF worker threads.
-    #[allow(dead_code)]
-    pub fn alive_workers(&self) -> usize {
-        self.shared.alive_workers.load(Ordering::Acquire)
-    }
-
     /// Approximate CPU-side bytes held in completed `Done` results waiting for GPU upload.
     pub fn done_bytes(&self) -> usize {
         self.shared
@@ -232,23 +229,6 @@ impl Loader {
     /// Called after every finished job (the app asks for a repaint).
     pub fn set_wake(&self, f: Box<dyn Fn() + Send + Sync>) {
         *self.shared.wake.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
-    }
-
-    /// Seed an already-parsed `Pdf` so subsequent page renders skip duplicate parsing.
-    #[allow(dead_code)]
-    pub fn seed_parsed_pdf(&self, doc: Uuid, asset: &str, pdf: Arc<Option<Pdf>>) {
-        let key = (doc, asset.to_owned());
-        let mut cache = self.shared.pdfs.lock().unwrap_or_else(|e| e.into_inner());
-        if cache.iter().any(|(k, _)| *k == key) {
-            return;
-        }
-        let pdf_cap = crate::perf::HardwareBudget::current()
-            .pdf_worker_parsed_cap
-            .max(1);
-        while cache.len() >= pdf_cap {
-            cache.pop_front();
-        }
-        cache.push_back((key, pdf));
     }
 
     /// Update the visible page window and active-tab status for fair scheduling & obsolete cancellation.
@@ -419,7 +399,7 @@ impl Loader {
                         ..
                     },
                 ..
-            }) = q.jobs.remove(victim)
+            }) = q.jobs.swap_remove_back(victim)
             {
                 q.done.push_back(Done::PdfPage {
                     doc,
@@ -623,7 +603,7 @@ fn pop_best_job(q: &mut Queue) -> Option<QueuedJob> {
             }
         }
     }
-    q.jobs.remove(best_idx)
+    q.jobs.swap_remove_back(best_idx)
 }
 
 fn is_obsolete_pdf_job(shared: &Shared, doc: Uuid, index: usize, pixels: u16) -> bool {
@@ -838,10 +818,15 @@ fn render_page<'a>(
             out.push(Color32::from_rgba_premultiplied(r, g, b, px[3]));
         }
     }
-    Some(ColorImage {
-        size: [bw, bh],
-        pixels: out,
-    })
+    Some(ColorImage::new([bw, bh], out))
+}
+
+#[cfg(test)]
+impl Loader {
+    /// Number of healthy background decode/PDF worker threads.
+    pub fn alive_workers(&self) -> usize {
+        self.shared.alive_workers.load(Ordering::Acquire)
+    }
 }
 
 #[cfg(test)]
@@ -885,8 +870,8 @@ mod tests {
                 ..
             } => {
                 assert_eq!(name, "a.png");
-                assert_eq!(im.size, [40, 30]);
-                assert_eq!(im.pixels[0], Color32::from_rgb(10, 200, 30));
+                assert_eq!(im.resolution(), [40, 30]);
+                assert_eq!(im.pixels()[0], Color32::from_rgb(10, 200, 30));
             }
             _ => panic!("expected a decoded image"),
         }
@@ -922,7 +907,7 @@ mod tests {
                     max_side,
                     image: Some(im),
                     ..
-                } => Some((*max_side, im.size)),
+                } => Some((*max_side, im.resolution())),
                 _ => None,
             })
             .collect();
@@ -1065,7 +1050,7 @@ mod tests {
             done_count: AtomicUsize::new(0),
             alive_workers: AtomicUsize::new(0),
             pdfs: Mutex::new(VecDeque::new()),
-            in_flight_pdfs: Mutex::new(HashMap::new()),
+            in_flight_pdfs: Mutex::new(HashMap::default()),
             raster_permits: (Mutex::new(0), Condvar::new()),
         });
         let doc = Uuid::new_v4();

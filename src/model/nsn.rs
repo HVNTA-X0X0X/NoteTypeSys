@@ -36,11 +36,6 @@ use super::ink::{Stroke, StrokeSample};
 
 static DEFAULT_COMPACT_LZX: AtomicBool = AtomicBool::new(true);
 
-#[allow(dead_code)]
-pub fn set_default_compact_lzx(enabled: bool) {
-    DEFAULT_COMPACT_LZX.store(enabled, Ordering::Relaxed);
-}
-
 pub fn default_compact_lzx() -> bool {
     DEFAULT_COMPACT_LZX.load(Ordering::Relaxed)
 }
@@ -169,6 +164,44 @@ pub struct NsnWriter<W: Write> {
     seen_stored: StoredDedupMap,
 }
 
+/// Shorter entries are stored as they are.
+const SMALLEST_PACKED: usize = 48;
+
+fn deflate(data: &[u8], best: bool) -> Result<Vec<u8>, String> {
+    let level = if data.len() > 64 * 1024 {
+        flate2::Compression::fast()
+    } else if best {
+        flate2::Compression::best()
+    } else {
+        flate2::Compression::new(3)
+    };
+    let mut enc =
+        flate2::write::DeflateEncoder::new(Vec::with_capacity(data.len() / 2 + 16), level);
+    enc.write_all(data).map_err(|e| e.to_string())?;
+    enc.finish().map_err(|e| e.to_string())
+}
+
+/// What [`NsnWriter::put`] would write for `data`.
+pub fn pack(data: &[u8]) -> Result<RawEntry, String> {
+    if data.len() as u64 > MAX_ENTRY {
+        return Err("A page is too large for the format".into());
+    }
+    let deflated = (data.len() > SMALLEST_PACKED)
+        .then(|| deflate(data, false))
+        .transpose()?
+        .filter(|d| d.len() < data.len());
+    Ok(RawEntry {
+        flags: if deflated.is_some() {
+            ENTRY_DEFLATED
+        } else {
+            0
+        },
+        raw_len: data.len() as u32,
+        crc: crc32fast::hash(data),
+        stored: deflated.unwrap_or_else(|| data.to_vec()),
+    })
+}
+
 impl<W: Write> NsnWriter<W> {
     pub fn new(mut w: W) -> Result<Self, String> {
         let h = header(FLAG_DEFLATE);
@@ -283,18 +316,8 @@ impl<W: Write> NsnWriter<W> {
             raw_fp = Some(fp);
         }
 
-        if compress && data.len() > 48 {
-            let level = if data.len() > 64 * 1024 {
-                flate2::Compression::fast()
-            } else if self.try_lzx_on_put {
-                flate2::Compression::best()
-            } else {
-                flate2::Compression::new(3)
-            };
-            let mut enc =
-                flate2::write::DeflateEncoder::new(Vec::with_capacity(data.len() / 2 + 16), level);
-            enc.write_all(data).map_err(|e| e.to_string())?;
-            let deflated = enc.finish().map_err(|e| e.to_string())?;
+        if compress && data.len() > SMALLEST_PACKED {
+            let deflated = deflate(data, self.try_lzx_on_put)?;
 
             let mut best_flags = 0u8;
             let mut best_bytes: Option<Vec<u8>> = None;
@@ -340,6 +363,15 @@ impl<W: Write> NsnWriter<W> {
         }
         self.entry_header(name, 0, raw_len, raw_len, crc)?;
         self.emit(data)
+    }
+
+    /// Add an entry that [`pack`] prepared, perhaps on another thread. For names that are never
+    /// shared between entries, which are those of pages.
+    pub fn put_packed(&mut self, name: &str, data: &[u8], packed: &RawEntry) -> Result<(), String> {
+        if self.try_lzx_on_put {
+            return self.put(name, data, true);
+        }
+        self.put_raw(name, packed)
     }
 
     /// Add an entry copied from an earlier file without decompressing it when codec matches.
@@ -729,11 +761,6 @@ pub struct NsnFile {
 pub const ERR_CANCELLED: &str = "Notebook open cancelled.";
 
 impl NsnFile {
-    pub fn open(path: &Path) -> Result<NsnFile, String> {
-        let never = AtomicBool::new(false);
-        Self::open_cancellable(path, &never)
-    }
-
     pub fn open_cancellable(path: &Path, cancel: &AtomicBool) -> Result<NsnFile, String> {
         if cancel.load(Ordering::Relaxed) {
             return Err(ERR_CANCELLED.into());
@@ -1400,6 +1427,19 @@ mod tests {
         assert!(NsnPrev::open(&dir.path().join("missing")).is_none());
         std::fs::write(dir.path().join("zip.bin"), b"PK\x03\x04").unwrap();
         assert!(NsnPrev::open(&dir.path().join("zip.bin")).is_none());
+    }
+
+    #[test]
+    fn a_page_packed_ahead_is_written_as_before() {
+        let long: Vec<u8> = (0..90_000u32).flat_map(|i| (i / 7).to_le_bytes()).collect();
+        for data in [&b""[..], b"short", &[7; 200], &long[..5000], &long] {
+            let mut a = NsnWriter::new_compact(Vec::new()).unwrap();
+            a.put("pages/a.json", data, true).unwrap();
+            let mut b = NsnWriter::new_compact(Vec::new()).unwrap();
+            b.put_packed("pages/a.json", data, &pack(data).unwrap())
+                .unwrap();
+            assert_eq!(a.finish().unwrap(), b.finish().unwrap());
+        }
     }
 
     #[test]

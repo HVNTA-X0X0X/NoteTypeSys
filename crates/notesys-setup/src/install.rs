@@ -87,16 +87,6 @@ pub fn default_install_dir() -> PathBuf {
     platform::program_files().join(APP_NAME)
 }
 
-/// Non-elevated per-user install folder (`%LOCALAPPDATA%\Programs\NoteTypeSys`) used when Setup
-/// runs without Administrator privileges.
-#[allow(dead_code)]
-pub fn per_user_install_dir() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Programs")
-        .join("NoteTypeSys")
-}
-
 /// Pre-check whether an existing installation's EXE is currently locked/running before staging
 /// or swapping runtime DLLs so upgrades never fail halfway through.
 fn ensure_not_running(install_dir: &Path) -> Result<(), String> {
@@ -342,7 +332,7 @@ fn extract_bundle_to(install_dir: &Path, bytes: &[u8]) -> Result<u64, String> {
             dest.extension().unwrap_or_default().to_string_lossy()
         ));
         let mut out = match fs::File::create(&tmp) {
-            Ok(f) => f,
+            Ok(f) => std::io::BufWriter::with_capacity(64 * 1024, f),
             Err(e) => {
                 cleanup_staged(&staged);
                 return Err(io_msg("Could not write", &tmp, e));
@@ -370,6 +360,12 @@ fn extract_bundle_to(install_dir: &Path, bytes: &[u8]) -> Result<u64, String> {
                 return Err(io_msg("Could not write", &tmp, e));
             }
             copied += n as u64;
+        }
+        if let Err(e) = std::io::Write::flush(&mut out) {
+            drop(out);
+            let _ = fs::remove_file(&tmp);
+            cleanup_staged(&staged);
+            return Err(io_msg("Could not flush", &tmp, e));
         }
         drop(out);
         if copied == 0 {
@@ -409,11 +405,10 @@ fn winget_install(winget: &Path, s: Service) -> Result<(), String> {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // no console window
-    }
+
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000); // no console window
+
     match cmd.status() {
         Ok(st) if st.success() || st.code() == Some(WINGET_ALREADY_INSTALLED) => Ok(()),
         Ok(st) => Err(format!(
@@ -688,118 +683,6 @@ mod tests {
         }
     }
 
-    /// A stand-in for winget: records its arguments and "installs" by creating the service's folder.
-    #[cfg(unix)]
-    fn fake_winget(root: &Path, make_folder: Option<&Path>, exit: i32) -> PathBuf {
-        use std::os::unix::fs::PermissionsExt;
-        let p = root.join("winget");
-        let mkdir = make_folder
-            .map(|f| format!("mkdir -p \"{}\"\n", f.display()))
-            .unwrap_or_default();
-        fs::write(
-            &p,
-            format!(
-                "#!/bin/sh\necho \"$@\" >> \"{}\"\n{mkdir}exit {exit}\n",
-                root.join("winget.log").display()
-            ),
-        )
-        .unwrap();
-        fs::set_permissions(&p, fs::Permissions::from_mode(0o755)).unwrap();
-        p
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn picked_cloud_services_are_installed_with_winget_and_get_a_notesys_folder() {
-        let tmp = tempfile::tempdir().unwrap();
-        let l = layout(tmp.path());
-        let home = tmp.path().join("home");
-        fs::create_dir_all(home.join("OneDrive")).unwrap(); // already on this PC
-        let places = Where {
-            home: home.clone(),
-            ..Where::default()
-        };
-        let mut o = quiet();
-        o.cloud = vec![Service::OneDrive, Service::Dropbox];
-        o.places = Some(places);
-        // Dropbox is missing: winget "installs" it (creates its folder), OneDrive is left alone.
-        o.winget = fake_winget(tmp.path(), Some(&home.join("Dropbox")), 0);
-        install(&l, &o, &payload(b"exe"), &mut |_, _| {}).unwrap();
-        let log = fs::read_to_string(tmp.path().join("winget.log")).unwrap();
-        assert_eq!(log.lines().count(), 1, "{log}");
-        assert!(log.contains("install --id Dropbox.Dropbox -e --source winget --silent --accept-package-agreements --accept-source-agreements"), "{log}");
-        assert!(
-            home.join("OneDrive/NoteTypeSys").is_dir() && home.join("Dropbox/NoteTypeSys").is_dir()
-        );
-        let choices = fs::read_to_string(l.local_data.join(CHOICES_FILE)).unwrap();
-        assert_eq!(
-            crate::services::choices_from_json(&choices),
-            vec![Service::OneDrive, Service::Dropbox]
-        );
-        let report = read_cloud_report(&l);
-        assert_eq!(report.len(), 3, "{report:?}");
-        assert!(report[1].starts_with("Dropbox: installed"));
-        assert!(report[0].starts_with("OneDrive: notes are saved to"));
-        // Uninstalling removes the files Setup wrote but not the notes folders in the cloud.
-        uninstall(&l, &quiet(), &mut |_, _| {}).unwrap();
-        assert!(
-            !l.local_data.join(CHOICES_FILE).exists() && !l.local_data.join(CLOUD_REPORT).exists()
-        );
-        assert!(home.join("Dropbox/NoteTypeSys").is_dir());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_failing_winget_or_an_unsigned_app_does_not_fail_setup() {
-        let tmp = tempfile::tempdir().unwrap();
-        let l = layout(tmp.path());
-        let home = tmp.path().join("home");
-        fs::create_dir_all(&home).unwrap();
-        let mut o = quiet();
-        o.cloud = vec![Service::ProtonDrive, Service::GoogleDrive, Service::ICloud];
-        o.places = Some(Where {
-            home: home.clone(),
-            ..Where::default()
-        });
-        o.winget = fake_winget(tmp.path(), None, 1);
-        install(&l, &o, &payload(b"exe"), &mut |_, _| {}).unwrap();
-        let report = read_cloud_report(&l);
-        assert_eq!(report.len(), 3);
-        assert!(
-            report.iter().all(|r| r.contains("not installed")),
-            "{report:?}"
-        );
-        assert!(!home.join("Proton Drive").exists());
-        // The choice is still recorded, so NoteTypeSys switches it on once the user installs and signs in.
-        assert_eq!(
-            crate::services::choices_from_json(
-                &fs::read_to_string(l.local_data.join(CHOICES_FILE)).unwrap()
-            )
-            .len(),
-            3
-        );
-
-        // Any other non-zero exit is reported as a failure (winget's own "already installed" code cannot be
-        // produced by a shell script, which only exits 0..255).
-        let mut o2 = quiet();
-        o2.cloud = vec![Service::Dropbox];
-        o2.places = o.places.clone();
-        o2.winget = fake_winget(tmp.path(), None, WINGET_ALREADY_INSTALLED & 0xff);
-        install(&l, &o2, &payload(b"exe"), &mut |_, _| {}).unwrap();
-        assert!(
-            read_cloud_report(&l)[0].contains("not installed"),
-            "an exit code that is not winget's own already-installed code is a failure"
-        );
-        let missing = Options {
-            winget: tmp.path().join("no-such-winget"),
-            cloud: vec![Service::Dropbox],
-            places: o.places.clone(),
-            ..quiet()
-        };
-        install(&l, &missing, &payload(b"exe"), &mut |_, _| {}).unwrap();
-        assert!(read_cloud_report(&l)[0].contains("winget was not found"));
-    }
-
     #[test]
     fn no_cloud_choice_writes_nothing_and_reports_nothing() {
         let tmp = tempfile::tempdir().unwrap();
@@ -965,16 +848,8 @@ mod tests {
     fn folders_are_checked_before_anything_is_written() {
         assert!(validate_dir(Path::new("")).is_err());
         assert!(validate_dir(Path::new("relative/path")).is_err());
-        let root = if cfg!(windows) {
-            Path::new(r"C:\")
-        } else {
-            Path::new("/")
-        };
-        let valid_sample = if cfg!(windows) {
-            Path::new(r"C:\opt\NoteTypeSys")
-        } else {
-            Path::new("/opt/NoteTypeSys")
-        };
+        let root = Path::new(r"C:\");
+        let valid_sample = Path::new(r"C:\opt\NoteTypeSys");
         assert!(validate_dir(root).is_err());
         assert!(validate_dir(valid_sample).is_ok());
         assert_eq!(

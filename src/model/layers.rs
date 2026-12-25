@@ -70,11 +70,6 @@ impl DocLayer {
             ..Self::new(name)
         }
     }
-
-    /// Opacity normalized to `0.0..=1.0`.
-    pub fn opacity_f32(&self) -> f32 {
-        f32::from(self.opacity_pct.min(100)) / 100.0
-    }
 }
 
 /// Idempotently ensure a study-layer set (Questions, Answers, Explanation, Personal) exists.
@@ -145,6 +140,70 @@ pub fn is_layer_visible(
 }
 
 /// Add a new layer and return its ID. Optionally switches `active_layer_id` to it.
+/// Drop everything on the page whose layer `keep` rejects (`None` = not on any layer).
+pub fn retain_layers(page: &mut Page, keep: impl Fn(Option<Uuid>) -> bool) {
+    page.strokes.retain(|o| keep(o.layer_id));
+    page.shapes.retain(|o| keep(o.layer_id));
+    page.text_boxes.retain(|o| keep(o.layer_id));
+    page.images.retain(|o| keep(o.layer_id));
+    page.sticky_notes.retain(|o| keep(o.layer_id));
+    page.tape_strips.retain(|o| keep(o.layer_id));
+    page.text_markups.retain(|o| keep(o.layer_id));
+    page.measurements.retain(|o| keep(o.layer_id));
+}
+
+/// Layers that hold something on this page, in the document's order. `None` comes first when some
+/// of the content is on no layer.
+pub fn layers_on_page(nb: &Notebook, page: &Page) -> Vec<Option<Uuid>> {
+    let used: std::collections::HashSet<Option<Uuid>> = (page.strokes.iter().map(|o| o.layer_id))
+        .chain(page.shapes.iter().map(|o| o.layer_id))
+        .chain(page.text_boxes.iter().map(|o| o.layer_id))
+        .chain(page.images.iter().map(|o| o.layer_id))
+        .chain(page.sticky_notes.iter().map(|o| o.layer_id))
+        .chain(page.tape_strips.iter().map(|o| o.layer_id))
+        .chain(page.text_markups.iter().map(|o| o.layer_id))
+        .chain(page.measurements.iter().map(|o| o.layer_id))
+        // A layer that was deleted since counts as no layer.
+        .map(|id| id.filter(|id| nb.layers.iter().any(|l| l.id == *id)))
+        .collect();
+    std::iter::once(None)
+        .chain(nb.layers.iter().map(|l| Some(l.id)))
+        .filter(|id| used.contains(id))
+        .collect()
+}
+
+/// A copy of the notebook for presenting: each chosen page becomes one page per visible layer,
+/// every one showing the layers so far plus the next.
+pub fn reveal_by_layer(nb: &Notebook, page_indices: &[usize]) -> Notebook {
+    let mut out = nb.clone();
+    out.pages.clear();
+    out.layers.clear();
+    out.focus_layer_id = None;
+    out.active_layer_id = None;
+    let mut new_index = vec![None; nb.pages.len()];
+    for &index in page_indices {
+        let Some(page) = nb.pages.get(index) else {
+            continue;
+        };
+        let steps: Vec<Option<Uuid>> = layers_on_page(nb, page)
+            .into_iter()
+            .filter(|id| is_layer_visible(&nb.layers, nb.focus_layer_id, *id))
+            .collect();
+        new_index[index] = Some(out.pages.len());
+        for shown in 1..=steps.len().max(1) {
+            let mut step = page.clone();
+            step.id = Uuid::new_v4();
+            let now = &steps[..shown.min(steps.len())];
+            retain_layers(&mut step, |id| {
+                now.contains(&id.filter(|id| nb.layers.iter().any(|l| l.id == *id)))
+            });
+            out.pages.push(step);
+        }
+    }
+    crate::engine::doc_builder::remap_destinations(&mut out, &new_index);
+    out
+}
+
 pub fn create_layer(nb: &mut Notebook, name: impl Into<String>, make_active: bool) -> Uuid {
     let raw = name.into();
     let trimmed = raw.trim();

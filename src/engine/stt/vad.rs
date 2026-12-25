@@ -55,15 +55,6 @@ impl<'a> VadFrame<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct VadTailReport {
-    pub withheld_frames: usize,
-    pub withheld_voiced_frames: usize,
-    pub in_speech: bool,
-    pub onset_counter: usize,
-    pub hangover_counter: usize,
-}
-
 pub trait VoiceActivityDetector: Send + Sync {
     fn push_frame<'a>(&'a mut self, frame: &'a [f32]) -> Result<VadFrame<'a>, VadError>;
     fn frame_samples(&self) -> usize;
@@ -73,10 +64,6 @@ pub trait VoiceActivityDetector: Send + Sync {
     }
 
     fn set_hangover_frames(&mut self, _frames: usize) {}
-
-    fn tail_report(&self) -> Option<VadTailReport> {
-        None
-    }
 
     fn reset(&mut self) {}
 }
@@ -188,12 +175,8 @@ pub struct SileroOnnxVad {
 
 impl SileroOnnxVad {
     pub fn load<P: AsRef<Path>>(model_path: P, threshold: f32) -> Result<Self, VadError> {
-        let env = ort::init()
-            .with_name("notesys-stt")
-            .with_telemetry(false)
-            .build()
-            .map_err(|e| VadError::Init(e.to_string()))?;
-        let session = Session::builder(&env)
+        let env = fusion_ocr_backends::shared_env().map_err(|e| VadError::Init(e.to_string()))?;
+        let session = Session::builder(env)
             .map_err(|e| VadError::Init(e.to_string()))?
             .with_intra_threads(1)
             .map_err(|e| VadError::Init(e.to_string()))?
@@ -434,30 +417,6 @@ impl VoiceActivityDetector for SmoothedVad {
         self.hangover_frames = frames;
     }
 
-    fn tail_report(&self) -> Option<VadTailReport> {
-        let mut withheld_frames = 0usize;
-        let mut withheld_voiced_frames = 0usize;
-        for logical in (0..self.ring_len).rev() {
-            let slot = self.slot_index(logical);
-            let (emitted, voiced) = self.ring_meta[slot];
-            if emitted {
-                break;
-            }
-            withheld_frames += 1;
-            if voiced {
-                withheld_voiced_frames += 1;
-            }
-        }
-
-        Some(VadTailReport {
-            withheld_frames,
-            withheld_voiced_frames,
-            in_speech: self.in_speech,
-            onset_counter: self.onset_counter,
-            hangover_counter: self.hangover_counter,
-        })
-    }
-
     fn reset(&mut self) {
         self.inner_vad.reset();
         self.ring_head = 0;
@@ -518,38 +477,20 @@ mod tests {
     }
 
     #[test]
-    fn tail_report_counts_withheld_onset_tail() {
-        let mut vad = smoothed(&[false, true], 2);
-        assert!(!vad.push_frame(&frame(0.1)).unwrap().is_speech());
-        assert!(!vad.push_frame(&frame(0.9)).unwrap().is_speech());
-
-        let report = vad.tail_report().expect("smoothed VAD always reports");
-        assert_eq!(report.withheld_frames, 2);
-        assert_eq!(report.withheld_voiced_frames, 1);
-        assert_eq!(report.onset_counter, 1);
-        assert!(!report.in_speech);
-    }
-
-    #[test]
-    fn tail_report_counts_only_trailing_run_and_preserves_prefill() {
+    fn speech_begins_with_what_was_said_just_before() {
         let mut vad = smoothed(&[false, true, true, false, false, false, false], 2);
         assert!(!vad.push_frame(&frame(0.1)).unwrap().is_speech());
         assert!(!vad.push_frame(&frame(0.2)).unwrap().is_speech());
         match vad.push_frame(&frame(0.3)).unwrap() {
-            VadFrame::Speech(prefill) => assert_eq!(
-                prefill,
+            VadFrame::Speech(all) => assert_eq!(
+                all,
                 &[0.1, 0.1, 0.1, 0.1, 0.2, 0.2, 0.2, 0.2, 0.3, 0.3, 0.3, 0.3]
             ),
-            VadFrame::Noise => panic!("expected onset speech with prefill"),
+            VadFrame::Noise => panic!("the beginning is missing"),
         }
         assert!(vad.push_frame(&frame(0.4)).unwrap().is_speech());
         assert!(vad.push_frame(&frame(0.5)).unwrap().is_speech());
         assert!(!vad.push_frame(&frame(0.6)).unwrap().is_speech());
-        assert!(!vad.push_frame(&frame(0.7)).unwrap().is_speech());
-
-        let report = vad.tail_report().unwrap();
-        assert_eq!(report.withheld_frames, 2);
-        assert_eq!(report.withheld_voiced_frames, 0);
     }
 
     #[test]

@@ -14,7 +14,6 @@ pub struct MatchSpan {
 #[derive(Debug, Clone)]
 pub struct TextMatch {
     pub score: i32,
-    #[allow(dead_code)]
     pub spans: Vec<MatchSpan>,
 }
 
@@ -153,10 +152,6 @@ impl ParsedQuery {
         Self {
             terms: parse_query_terms(query),
         }
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.terms.is_empty()
     }
 
     pub fn match_text(&self, text: &str) -> Option<TextMatch> {

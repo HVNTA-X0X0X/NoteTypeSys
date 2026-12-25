@@ -36,19 +36,6 @@ impl FaqCat {
         Self::Offline,
         Self::Shortcuts,
     ];
-
-    #[allow(dead_code)]
-    fn label(self) -> &'static str {
-        match self {
-            Self::All => "All",
-            Self::Ink => "Ink & Pen",
-            Self::Text => "Text Docs",
-            Self::Knowledge => "Knowledge",
-            Self::Study => "Study & Flight",
-            Self::Offline => "Sync & Offline",
-            Self::Shortcuts => "Shortcuts",
-        }
-    }
 }
 
 struct FaqItem {
@@ -60,33 +47,38 @@ struct FaqItem {
 const FAQS: &[FaqItem] = &[
     FaqItem {
         cat: FaqCat::Ink,
-        q: "How do I customize pen pressure and palm rejection?",
-        a: "Open Settings -> Calibration to tune your stylus pressure curve and palm-rejection margin, or switch nibs directly in the Ink Tool Dock.",
+        q: "How do I set up my pen?",
+        a: "Settings › Pen buttons & pressure shows what the pen sends and lets you set its pressure and side buttons. Which fingers may write, and how palms are ignored, is under Settings › Stylus.",
     },
     FaqItem {
         cat: FaqCat::Text,
-        q: "How does Word-style Text Document export work?",
-        a: "Ctrl+S saves the native .notes archive. Use File -> Export -> DOCX / PDF / Markdown to export formatted documents with headers, footers, and styles.",
+        q: "Where is my work saved, and how do I get it out?",
+        a: "Notebooks save themselves in Documents\\NoteTypeSys. Export makes PDF, Word, pictures and more. “Plain files” writes Markdown, a drawing of every page and all attachments, which any program can open.",
+    },
+    FaqItem {
+        cat: FaqCat::Text,
+        q: "How do I turn a PDF into a Word document, or make a scan searchable?",
+        a: "Press Ctrl+K and type “PDF”. There you can also combine, split, compress, number, clean and sign PDF files. The originals are never changed.",
     },
     FaqItem {
         cat: FaqCat::Knowledge,
-        q: "How do I open the Knowledge Graph, Databases & Tasks?",
-        a: "Select Knowledge in the Library sidebar or press Ctrl+K and type 'Knowledge' to jump to Graph, Pages & Blocks, Relational Databases, or Tasks.",
+        q: "How do I get to the graph, databases and tasks?",
+        a: "Choose Knowledge at the left. Or press Ctrl+K and type what you want, such as “graph”.",
     },
     FaqItem {
         cat: FaqCat::Study,
-        q: "How do Flick Card reviews and Focus Flight work together?",
-        a: "Open Study Decks for spaced-repetition Flick Cards (grading stays independent of revealing). Launch Focus Flight from the top bar or Ctrl+K for timed focus sessions.",
+        q: "How do I make study cards?",
+        a: "Write “Question :: Answer” on a line of a Knowledge page, or let Study make cards from a notebook. Study shows the ones that are due.",
     },
     FaqItem {
         cat: FaqCat::Offline,
-        q: "Does OCR, search, and translation work completely offline?",
-        a: "Yes. Apex OCR, handwriting indexing, fuzzy search, and offline translation run 100% locally. Click the Cloud icon in the top tab bar to toggle Offline mode.",
+        q: "What works without the internet?",
+        a: "Writing, search, text recognition, dictation, study tools and all PDF tools. Models for recognition and dictation are downloaded once in Settings. Translate, cloud sync, saving web pages and calendar links need the internet, and Translate sends the text to the service MyMemory.",
     },
     FaqItem {
         cat: FaqCat::Shortcuts,
-        q: "What are the essential keyboard shortcuts?",
-        a: "Ctrl+K: Command Morph · Ctrl+/: Help & Shortcuts · Ctrl+W: Close tab · Ctrl+Tab: Switch tab · Ctrl+S: Save · Ctrl+Z/Y: Undo/Redo · Ctrl+F: Find.",
+        q: "Which shortcuts should I know?",
+        a: "Ctrl+K finds everything. Ctrl+F: find · Ctrl+Z and Ctrl+Y: undo and redo · Ctrl+Tab: next tab · Ctrl+W: close tab · Ctrl+Shift+N: quick note · P, H, E, L: pen, highlighter, eraser, lasso. You can change them under Keys.",
     },
 ];
 
@@ -99,9 +91,9 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
         return;
     }
 
-    let query_id = egui::Id::new("notesys_help_faqs_query");
-    let cat_id = egui::Id::new("notesys_help_faqs_cat");
-    let exp_id = egui::Id::new("notesys_help_faqs_expanded");
+    let query_id = egui::Id::unique("notesys_help_faqs_query");
+    let cat_id = egui::Id::unique("notesys_help_faqs_cat");
+    let exp_id = egui::Id::unique("notesys_help_faqs_expanded");
     let mut query = ctx
         .data(|d| d.get_temp::<String>(query_id))
         .unwrap_or_default();
@@ -111,7 +103,7 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
         .unwrap_or(Some(0));
 
     let mut close = false;
-    egui::Area::new(egui::Id::new("notesys_help_faqs_modal"))
+    egui::Area::new(egui::Id::unique("notesys_help_faqs_modal"))
         .anchor(Align2::CENTER_CENTER, Vec2::ZERO)
         .order(egui::Order::Foreground)
         .show(ctx, |ui| {
@@ -144,15 +136,15 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                         .stroke(Stroke::new(1.0_f32, border_subtle()))
                         .show(ui, |ui| {
                             ui.add(
-                                egui::TextEdit::singleline(&mut query)
-                                    .frame(false)
-                                    .hint_text("Search FAQs, shortcuts, offline OCR, export…")
+                                crate::ui::theme::line_edit(&mut query)
+                                    .frame(egui::Frame::NONE)
+                                    .hint_text("Search the answers…")
                                     .desired_width(ui.available_width()),
                             )
                         })
                         .inner;
                     search_resp.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::TextEdit, true, "Search FAQs")
+                        egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Search FAQs")
                     });
                     if HELP_JUST_OPENED.swap(false, Ordering::Relaxed) {
                         search_resp.request_focus();
@@ -161,7 +153,7 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                     let cat_labels = ["All", "Ink", "Text", "Knowledge", "Study", "Sync", "Keys"];
                     let _ = super::nsm::tabs(
                         ui,
-                        egui::Id::new("help_faqs_cat_tabs"),
+                        egui::Id::unique("help_faqs_cat_tabs"),
                         &mut active_cat,
                         &cat_labels,
                     );
@@ -212,16 +204,17 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                                         Vec2::splat(16.0),
                                                         egui::Sense::hover(),
                                                     );
-                                                    super::morph_icons::paint_morph_icon(
-                                            ui,
-                                            cr,
-                                            egui::Id::new(("faq_chev", idx)),
-                                            "chevron-down",
-                                            "chevron-up",
-                                            is_open,
-                                            text_secondary(),
-                                            notesys_design_system::morph_icon::SpringPreset::SNAPPY,
-                                        );
+                                                    super::live_icons::paint(
+                                                        ui,
+                                                        egui::Id::unique(("faq_chev", idx)),
+                                                        cr,
+                                                        if is_open {
+                                                            "chevron-up"
+                                                        } else {
+                                                            "chevron-down"
+                                                        },
+                                                        text_secondary(),
+                                                    );
                                                 },
                                             );
                                         });
@@ -240,7 +233,7 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                 ui.add_space(4.0);
                             }
                             if shown == 0
-                                && super::nsm::empty_state(
+                                && super::empty::show(
                                     ui,
                                     super::icons::IconKind::Search,
                                     "No matching answers",

@@ -50,15 +50,16 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
     if app.split_ui.right_drawer == RightDrawer::None {
         return;
     }
-    let screen = ctx.screen_rect();
-    let avail = ctx.available_rect();
+    let screen = ctx.content_rect();
+    let avail = ctx.content_rect();
     let target_w: f32 = if app.split_ui.right_drawer == RightDrawer::Knowledge {
         420.0
     } else {
         328.0
     };
     let w = target_w.min(screen.width() - 16.0);
-    let top = avail.top() + 6.0;
+    // Start below the 40pt tab bar so the window controls stay reachable.
+    let top = avail.top() + 46.0;
     let max_h = (screen.bottom() - top - 12.0).max(200.0);
     let drawer_tag: u8 = match app.split_ui.right_drawer {
         RightDrawer::PageOptions => 1,
@@ -69,7 +70,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
         RightDrawer::Knowledge => 6,
         _ => 0,
     };
-    let area = egui::Area::new(egui::Id::new("workspace_popover"))
+    let area = egui::Area::new(egui::Id::unique("workspace_popover"))
         .order(egui::Order::Foreground)
         .fixed_pos(Pos2::new(screen.right() - w - 8.0, top))
         .constrain_to(screen.shrink(8.0))
@@ -89,7 +90,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
                         RightDrawer::ElementsLibrary => "Elements",
                         RightDrawer::Audio => "Audio",
                         RightDrawer::Knowledge => "Knowledge",
-                        RightDrawer::AddPage | RightDrawer::Settings | RightDrawer::None => "",
+                        RightDrawer::AddPage | RightDrawer::None => "",
                     };
                     if !title.is_empty()
                         && !matches!(app.split_ui.right_drawer, RightDrawer::ElementsLibrary)
@@ -110,7 +111,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
                             RightDrawer::Knowledge => {
                                 crate::ui::knowledge_standalone::show_launcher_drawer(ui, app)
                             }
-                            RightDrawer::AddPage | RightDrawer::Settings | RightDrawer::None => {}
+                            RightDrawer::AddPage | RightDrawer::None => {}
                         });
                 },
             );
@@ -118,21 +119,16 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
     crate::ui::motion::pop_layer(
         ctx,
         area.response.layer_id,
-        egui::Id::new(("workspace_popover_pop", drawer_tag)),
+        egui::Id::unique(("workspace_popover_pop", drawer_tag)),
         Pos2::new(screen.right() - w * 0.5 - 8.0, top),
         0.94,
     );
-    // A press anywhere below the toolbar and outside the popover dismisses it.
-    let rect = area.response.rect;
-    let press = ctx.input(|i| {
-        if i.pointer.any_pressed() {
-            i.pointer.interact_pos()
-        } else {
-            None
-        }
-    });
+    // A press anywhere outside dismisses it.
+    let below_tabs = ctx
+        .pointer_interact_pos()
+        .is_some_and(|p| p.y > avail.top());
     if (ctx.input(|i| i.key_pressed(egui::Key::Escape))
-        || press.is_some_and(|pos| !rect.contains(pos) && pos.y > avail.top()))
+        || (below_tabs && crate::ui::motion::pressed_outside(ctx, &area.response)))
         && app.split_ui.right_drawer != RightDrawer::None
     {
         app.split_ui.right_drawer = RightDrawer::None;
@@ -151,7 +147,7 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         "Add Page",
         "Done",
         480.0,
-        560.0,
+        720.0,
         |ui| {
             use crate::ui::widgets::{Trail, group, menu_item, section_label};
             section_label(ui, "Placement");
@@ -247,7 +243,7 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             }
 
             ui.add_space(12.0);
-            let more_id = egui::Id::new("add_page_more_templates");
+            let more_id = egui::Id::unique("add_page_more_templates");
             let mut more: bool = ui.data(|d| d.get_temp(more_id)).unwrap_or(false);
             section_label(ui, "More options");
             group(ui, "", "", |ui| {
@@ -340,7 +336,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         }
         None => return,
     };
-    let sub_id = egui::Id::new("more_sub_page");
+    let sub_id = egui::Id::unique("more_sub_page");
     let mut sub: u8 = ui.data(|d| d.get_temp(sub_id)).unwrap_or(0);
     let back = |ui: &mut Ui, title: &str, sub: &mut u8| {
         ui.horizontal(|ui| {
@@ -402,7 +398,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         }
         2 => {
             back(ui, "Delete Specific Items", &mut sub);
-            let sel_id = egui::Id::new("more_delete_sel");
+            let sel_id = egui::Id::unique("more_delete_sel");
             let mut sel: [bool; 8] = ui.data(|d| d.get_temp(sel_id)).unwrap_or([false; 8]);
             section_label(ui, "Tool");
             let names = [
@@ -469,6 +465,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     .min_size(Vec2::new(ui.available_width(), 32.0)),
             );
             if btn.clicked() {
+                let before = app.page_areas(page_num - 1);
                 page_op!(doc, idx, {
                     doc.push_undo_snapshot(idx);
                     let p = &mut doc.notebook.pages[idx];
@@ -500,18 +497,8 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     doc.invalidate_quadtree(idx);
                     doc.dirty = true;
                 });
-                if let Some((_, rect)) = app
-                    .last_page_rects
-                    .iter()
-                    .find(|(index, _)| *index + 1 == page_num)
-                {
-                    crate::ui::motion_components::trigger_undoable_dust(
-                        ui.ctx(),
-                        rect.intersect(ui.ctx().screen_rect()).shrink(4.0),
-                        text_muted(),
-                    );
-                }
-                app.notify_undoable("Deleted selected items");
+                app.dust_removed(ui.ctx(), page_num - 1, &before);
+                app.notify_undoable("Items deleted", crate::ui::state::Undo::Edit);
             }
         }
         3 => {
@@ -569,7 +556,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 page_op!(doc, idx, {
                     doc.push_undo_snapshot(idx);
                     doc.notebook.pages[idx].background_asset = None;
-                    doc.notebook.pages[idx].template = tmpl;
+                    doc.notebook.pages[idx].set_template(tmpl);
                     doc.notebook.pages[idx].theme = theme;
                     doc.dirty = true;
                 });
@@ -586,7 +573,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.horizontal(|ui| {
                 ui.label(format!("Page (1-{total})"));
                 let field = ui.add(
-                    egui::TextEdit::singleline(&mut app.drawer_tools.goto_page_text)
+                    crate::ui::theme::line_edit(&mut app.drawer_tools.goto_page_text)
                         .desired_width(60.0),
                 );
                 if field.has_focus()
@@ -725,12 +712,14 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 )
                 .clicked()
                 {
+                    let before = app.page_areas(page_num - 1);
                     page_op!(doc, idx, {
                         doc.push_undo_snapshot(idx);
                         doc.notebook.pages[idx].clear_annotations();
                         doc.invalidate_quadtree(idx);
                     });
-                    app.notify_undoable("Page annotations cleared");
+                    app.dust_removed(ui.ctx(), page_num - 1, &before);
+                    app.notify_undoable("Page annotations cleared", crate::ui::state::Undo::Edit);
                 }
                 if total > 1
                     && menu_item(
@@ -853,7 +842,9 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     app.split_ui.presentation_mode = true;
                     app.tools.active_tool = ActiveTool::LaserPointer;
                     app.split_ui.right_drawer = RightDrawer::None;
-                    app.notify("Move the Presentation window to your external display. Esc ends presentation.");
+                    ui.ctx()
+                        .send_viewport_cmd(egui::ViewportCommand::Fullscreen(true));
+                    app.notify("Presentation Mode (Fullscreen). Esc ends presentation.");
                 }
             });
             section_label(ui, "Settings");
@@ -1029,9 +1020,29 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     section_label(ui, "Collaboration");
     group(ui, "", "", |ui| {
+        let others = app
+            .active_doc()
+            .and_then(|d| app.live.in_notebook(d.notebook.id));
+        let about = match &others {
+            None => "Live, in the same network".to_owned(),
+            Some(names) if names.is_empty() => "Waiting for others".to_owned(),
+            Some(names) => names.join(", "),
+        };
         if menu_item(
             ui,
             true,
+            Some(IconKind::People),
+            "Edit Together\u{2026}",
+            Some(&about),
+            Trail::None,
+        )
+        .clicked()
+        {
+            app.live.show();
+        }
+        if menu_item(
+            ui,
+            false,
             Some(IconKind::People),
             "Share\u{2026}",
             Some("Send a copy as a .notes file"),
@@ -1090,8 +1101,8 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             ui,
             false,
             Some(IconKind::Folder),
-            "Export .notes Archive",
-            Some("Self-contained ZIP"),
+            "Export NoteTypeSys note",
+            Some("One file with everything in it"),
             Trail::None,
         )
         .clicked()
@@ -1115,7 +1126,7 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.horizontal(|ui| {
         ui.label(RichText::new("Page range").size(11.5).color(text_muted()));
         ui.add(
-            egui::TextEdit::singleline(&mut app.drawer_tools.export_range_text)
+            crate::ui::theme::line_edit(&mut app.drawer_tools.export_range_text)
                 .hint_text("e.g. 1-3, 5")
                 .desired_width(120.0),
         );
@@ -1130,11 +1141,11 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     ui.menu_button("Print", |ui| {
         if ui.button("Print this page").clicked() {
-            ui.close_menu();
+            ui.close();
             app.print_pages(false);
         }
         if ui.button("Print all pages").clicked() {
-            ui.close_menu();
+            ui.close();
             app.print_pages(true);
         }
     });
@@ -1163,9 +1174,9 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 app.split_ui.presentation_mode = true;
                 app.split_ui.right_drawer = RightDrawer::None;
                 app.tools.active_tool = ActiveTool::LaserPointer;
-                app.notify(
-                    "Move the Presentation window to your external display. Esc ends presentation.",
-                );
+                ui.ctx()
+                    .send_viewport_cmd(egui::ViewportCommand::Fullscreen(true));
+                app.notify("Presentation Mode (Fullscreen). Esc ends presentation.");
             }
         }
     });
@@ -1200,7 +1211,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 .color(text_muted()),
             );
             ui.add(
-                egui::TextEdit::singleline(&mut app.math_ui.input)
+                crate::ui::theme::line_edit(&mut app.math_ui.input)
                     .hint_text("Type an expression, equation, 18% of 250, or 5 km to mi")
                     .desired_width(f32::INFINITY),
             );
@@ -1214,7 +1225,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     ((String, u8, u8, bool), String, Option<egui::TextureHandle>);
                 let cached: Option<LiveMathPreviewCache> = ui
                     .ctx()
-                    .data(|d| d.get_temp(egui::Id::new("smart_math_live_preview")));
+                    .data(|d| d.get_temp(egui::Id::unique("smart_math_live_preview")));
                 let (live_ans, tex_opt) = if let Some((k, ans, tex)) = cached
                     && k == cache_key
                 {
@@ -1254,14 +1265,14 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         });
                     ui.ctx().data_mut(|d| {
                         d.insert_temp(
-                            egui::Id::new("smart_math_live_preview"),
+                            egui::Id::unique("smart_math_live_preview"),
                             (cache_key, ans.clone(), tex.clone()),
                         );
                     });
                     (ans, tex)
                 };
                 if let Some(tex) = &tex_opt {
-                    let sz = tex.size_vec2();
+                    let sz = tex.resolution_vec2();
                     let max_w = ui.available_width().max(60.0);
                     let scale = (max_w / sz.x.max(1.0)).min(28.0 / sz.y.max(1.0)).min(1.0);
                     ui.add_space(4.0);
@@ -1323,8 +1334,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     && let Ok(mut cb) = arboard::Clipboard::new()
                 {
                     let _ = cb.set_text(crate::engine::math::to_latex(&app.math_ui.input));
-                    app.toast_ui.current = Some(("LaTeX copied".into(), std::time::Instant::now()));
-                    app.toast_ui.undo = false;
+                    app.notify("LaTeX copied");
                 }
                 if menu_item(
                     ui,
@@ -1338,15 +1348,13 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     && let Ok(mut cb) = arboard::Clipboard::new()
                 {
                     let _ = cb.set_text(crate::engine::math::to_mathml(&app.math_ui.input));
-                    app.toast_ui.current =
-                        Some(("MathML copied".into(), std::time::Instant::now()));
-                    app.toast_ui.undo = false;
+                    app.notify("MathML copied");
                 }
                 if menu_item(
                     ui,
                     false,
                     Some(IconKind::Check),
-                    "Solve & Teach Me",
+                    "Show the steps",
                     None,
                     Trail::None,
                 )
@@ -1430,7 +1438,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         crate::ui::widgets::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new("Apex OCR & Smart Ink")
+                RichText::new("Text recognition")
                     .strong()
                     .size(crate::ui::theme::FONT_ROW)
                     .color(text_primary()),
@@ -1466,7 +1474,6 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     app.start_manual_ocr_all_pages();
                 }
             }
-            #[cfg(windows)]
             ui.add_enabled_ui(app.recognition.is_none(), |ui| {
                 if full_width_button(
                     ui,
@@ -1480,31 +1487,6 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     app.recognize_page(ui.ctx().clone());
                 }
             });
-            #[cfg(not(windows))]
-            if full_width_button(
-                ui,
-                Some(IconKind::Pen),
-                "Group Ink for Manual Labeling",
-                false,
-                false,
-            )
-            .clicked()
-                && let Some(doc) = app.active_doc_mut()
-            {
-                let p = doc.active_page;
-                let spans = crate::engine::intelligence::cluster_ink_strokes(
-                    &doc.notebook.pages[p].strokes,
-                );
-                let count = spans.len();
-                doc.notebook.pages[p].recognized_ink = spans;
-                doc.dirty = true;
-                let msg = if count == 1 {
-                    "Indexed 1 ink cluster for search & Smart Ink".to_string()
-                } else {
-                    format!("Indexed {count} ink clusters for search & Smart Ink")
-                };
-                app.notify(msg);
-            }
             let md_for_page = app.active_doc().and_then(|d| {
                 let pid = d.notebook.pages.get(d.active_page)?.id;
                 app.ocr_ui
@@ -1928,7 +1910,8 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         deck.cards = cards;
                         app.library.flashcard_decks.push(deck);
                         app.persist_library();
-                        app.notify(format!("Generated {n} flashcards in Study & Decks!"));
+                        let noun = if n == 1 { "flashcard" } else { "flashcards" };
+                        app.notify(format!("Generated {n} {noun} in Study & Decks!"));
                     } else {
                         app.notify("Add 'Term: Definition' notes to generate cards.");
                     }
@@ -2086,9 +2069,12 @@ pub(super) fn show_elements_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     ScrollArea::vertical().show(ui, |ui| {
         for elem in &app.library.elements {
             if !filter.is_empty() {
-                let tag_match = elem.tags.iter().any(|t| t.to_lowercase().contains(&filter))
-                    || elem.name.to_lowercase().contains(&filter)
-                    || elem.collection.to_lowercase().contains(&filter);
+                let tag_match = elem
+                    .tags
+                    .iter()
+                    .any(|t| crate::ui::nsm::contains_ascii_ci(t, &filter))
+                    || crate::ui::nsm::contains_ascii_ci(&elem.name, &filter)
+                    || crate::ui::nsm::contains_ascii_ci(&elem.collection, &filter);
                 if !tag_match {
                     continue;
                 }

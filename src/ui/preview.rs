@@ -162,7 +162,7 @@ pub fn paint_preview_paper(painter: &Painter, rect: Rect, theme: PaperTheme, rad
 
 /// Interactive spring + live pressure-wave pen preview for tool popovers.
 pub fn paint_pen_preview_animated(ui: &mut Ui, rect: Rect, p: &PenPreview, theme: PaperTheme) {
-    let id = ui.id().with(("pen_preview_anim", p.tool.label()));
+    let id = ui.scope_id().with(("pen_preview_anim", p.tool.label()));
     let w_anim = crate::ui::motion::spring_to(ui.ctx(), id.with("w"), p.width_mm, 0.16, 0.96);
     let o_anim = crate::ui::motion::spring_to(ui.ctx(), id.with("o"), p.opacity, 0.14, 0.96);
     let mut anim_p = *p;
@@ -245,13 +245,13 @@ pub struct BrushThumb {
 
 /// The sample stroke of `brush` (dark ink), rendered once per brush and cached on the context.
 pub fn brush_thumb(ctx: &egui::Context, brush: uuid::Uuid) -> Option<BrushThumb> {
-    let key = egui::Id::new(("brush_thumb", brush));
+    let key = egui::Id::unique(("brush_thumb", brush));
     if let Some(t) = ctx.data(|d| d.get_temp::<Option<BrushThumb>>(key)) {
         return t;
     }
     // Rendering a brush takes a moment: at most one new thumbnail per frame, the rest follow.
     let pass = ctx.cumulative_pass_nr();
-    let budget_id = egui::Id::new("brush_thumb_budget");
+    let budget_id = egui::Id::unique("brush_thumb_budget");
     if ctx.data(|d| d.get_temp::<u64>(budget_id)) == Some(pass) {
         ctx.request_repaint();
         return None;
@@ -354,7 +354,7 @@ pub fn paint_eraser_preview(
     let pen_ink = if theme.dark_paper() {
         Color32::from_rgb(236, 238, 246)
     } else {
-        Color32::from_rgb(28, 30, 40)
+        crate::ui::theme::INK_DEFAULT
     };
     let centre = rect.center();
     let r = radius_mm * px_per_mm;
@@ -435,7 +435,7 @@ pub fn paint_eraser_preview(
     clip.circle_stroke(
         centre,
         r,
-        EStroke::new(1.5_f32, Color32::from_rgb(10, 132, 255)),
+        EStroke::new(1.5_f32, crate::ui::theme::SYSTEM_BLUE),
     );
     // Size label on a chip so ruling never strikes through it.
     let label = format!("{:.1} mm", radius_mm * 2.0);
@@ -472,13 +472,23 @@ pub fn paint_template_art(
     size: PaperSize,
     landscape: bool,
 ) {
+    if !painter.clip_rect().intersects(rect) {
+        return;
+    }
     let mut page = Page::new(size, template, theme);
     page.set_landscape(landscape);
     let (w_mm, _) = page.effective_dimensions_mm();
     let bg = theme.bg_color().to_egui();
     painter.rect_filled(rect, 4, bg);
-    let clip = painter.with_clip_rect(rect);
+    let clip = painter.with_clip_rect(rect.intersect(painter.clip_rect()));
     crate::ui::canvas::paint_page_template(&clip, &page, rect, rect.width() / w_mm.max(1.0));
+    // White paper on a white sheet needs an edge.
+    painter.rect_stroke(
+        rect,
+        4,
+        EStroke::new(1.0_f32, Color32::from_black_alpha(26)),
+        StrokeKind::Inside,
+    );
 }
 
 /// Height of a page card of width `w` for `size`.
@@ -492,9 +502,22 @@ pub fn card_height(size: PaperSize, w: f32, landscape: bool) -> f32 {
 pub fn theme_chips(ui: &mut Ui, theme: &mut PaperTheme) -> bool {
     let mut changed = false;
     let gap = 8.0;
-    let chip_w = ((ui.available_width().min(480.0) - 2.0 * gap) / 3.0)
-        .floor()
-        .max(56.0);
+    // The colour wells stand next to the three papers, or below them in a narrow panel.
+    let wide = ui.available_width() > 560.0;
+    let room = if wide { 330.0 } else { ui.available_width() };
+    let chip_w = ((room - 2.0 * gap) / 3.0).floor().max(56.0);
+    let wells = |ui: &mut Ui, theme: &mut PaperTheme| {
+        let mut bg = theme.bg_color();
+        let mut fg = theme.line_color();
+        let picked = color_pair(ui, "Background", &mut bg, "Ruling", &mut fg);
+        if picked {
+            *theme = PaperTheme::Custom {
+                background: bg,
+                foreground: fg,
+            };
+        }
+        picked
+    };
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = gap;
         for t in PaperTheme::ALL {
@@ -539,15 +562,13 @@ pub fn theme_chips(ui: &mut Ui, theme: &mut PaperTheme) -> bool {
                 changed = true;
             }
         }
+        if wide {
+            ui.add_space(gap);
+            changed |= wells(ui, theme);
+        }
     });
-    let mut bg = theme.bg_color();
-    let mut fg = theme.line_color();
-    if color_pair(ui, "Background", &mut bg, "Ruling", &mut fg) {
-        *theme = PaperTheme::Custom {
-            background: bg,
-            foreground: fg,
-        };
-        changed = true;
+    if !wide {
+        changed |= wells(ui, theme);
     }
     changed
 }
@@ -594,18 +615,32 @@ pub fn template_gallery(
     use crate::ui::theme::{accent_color, text_primary, text_secondary};
     let mut changed = false;
     // The category tab is remembered per gallery, and follows the selection on first show.
-    let cat_id = ui.id().with("template_category");
+    let cat_id = ui.scope_id().with("template_category");
     let mut cat: TemplateCategory = ui
         .data(|d| d.get_temp(cat_id))
         .unwrap_or_else(|| template.category());
+    let find_id = cat_id.with("find");
+    let mut find: String = ui.data(|d| d.get_temp(find_id)).unwrap_or_default();
+    let width = ui.available_width().min(720.0);
+    ui.add(
+        egui::TextEdit::singleline(&mut find)
+            .desired_width(width - 16.0)
+            .margin(egui::Margin::symmetric(8, 8))
+            .hint_text(format!("Search {} papers", PaperTemplate::ALL.len())),
+    );
+    ui.data_mut(|d| d.insert_temp(find_id, find.clone()));
+    let find = find.trim();
+    ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
         for c in TemplateCategory::ALL {
+            if !find.is_empty() {
+                break;
+            }
             let sel = cat == c;
             let font = egui::FontId::proportional(12.0);
-            let g = ui
-                .painter()
-                .layout_no_wrap(c.label().to_owned(), font, text_primary());
+            let ink = if sel { Color32::WHITE } else { text_primary() };
+            let g = ui.painter().layout_no_wrap(c.label().to_owned(), font, ink);
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::new(g.size().x + 20.0, 28.0), Sense::click());
             let p = ui.painter();
@@ -621,7 +656,7 @@ pub fn template_gallery(
             p.galley(
                 Pos2::new(rect.left() + 10.0, rect.center().y - g.size().y * 0.5),
                 g,
-                if sel { Color32::WHITE } else { text_primary() },
+                ink,
             );
             if resp.clicked() {
                 cat = c;
@@ -632,8 +667,9 @@ pub fn template_gallery(
     ui.add_space(8.0);
 
     let gap = 12.0;
-    let avail = ui.available_width().min(480.0);
-    let cols = (((avail + gap) / (88.0 + gap)).floor() as usize).clamp(2, 4);
+    let avail = ui.available_width().min(960.0);
+    let least = if avail > 560.0 { 104.0 } else { 88.0 };
+    let cols = (((avail + gap) / (least + gap)).floor() as usize).clamp(2, 7);
     let card_w = ((avail - gap * (cols as f32 - 1.0)) / cols as f32)
         .floor()
         .max(64.0);
@@ -641,8 +677,18 @@ pub fn template_gallery(
     let items: Vec<PaperTemplate> = PaperTemplate::ALL
         .iter()
         .copied()
-        .filter(|t| t.category() == cat)
+        .filter(|t| {
+            if find.is_empty() {
+                return t.category() == cat;
+            }
+            [t.label(), t.details(), t.category().label()]
+                .iter()
+                .any(|s| crate::ui::nsm::contains_ascii_ci(s, find))
+        })
         .collect();
+    if items.is_empty() {
+        ui.label(egui::RichText::new("No paper with that name").color(text_secondary()));
+    }
     ui.spacing_mut().item_spacing = Vec2::splat(gap);
     for row in items.chunks(cols) {
         ui.horizontal(|ui| {
@@ -664,7 +710,7 @@ pub fn template_gallery(
                     ui.painter().rect_filled(
                         r.expand(1.0).translate(Vec2::new(0.0, 2.0)),
                         6,
-                        Color32::from_black_alpha((24.0 + 20.0 * lift) as u8),
+                        Color32::from_black_alpha(20),
                     );
                     paint_template_art(ui.painter(), r, t, theme, size, landscape);
                     let ring = if selected {
@@ -993,7 +1039,7 @@ fn paint_items_overlays(clip: &Painter, origin: Pos2, ppm: f32, items: &Items) {
             &sn.text,
             r.min + Vec2::splat(2.0 * ppm),
             3.2 * PT_MM * 3.0 * ppm,
-            Color32::from_rgb(60, 52, 20),
+            crate::ui::theme::WARM_HIGHLIGHT_SHADE,
             r.width() - 4.0 * ppm,
         );
     }
@@ -1153,7 +1199,7 @@ pub fn paint_items(clip: &Painter, origin: Pos2, ppm: f32, items: &Items) {
             &sn.text,
             r.min + Vec2::splat(2.0 * ppm),
             3.2 * PT_MM * 3.0 * ppm,
-            Color32::from_rgb(60, 52, 20),
+            crate::ui::theme::WARM_HIGHLIGHT_SHADE,
             r.width() - 4.0 * ppm,
         );
     }
@@ -1168,6 +1214,35 @@ pub fn paint_items(clip: &Painter, origin: Pos2, ppm: f32, items: &Items) {
             EStroke::new(strip.width_mm * ppm, strip.color.to_egui()),
         ));
     }
+}
+
+/// Handwriting scaled to fit `rect`, on paper so that dark ink shows on a dark screen too.
+pub fn paint_ink_fitted(painter: &Painter, rect: Rect, strokes: &[Stroke]) {
+    let paper = PaperTheme::White.bg_color().to_egui();
+    painter.rect_filled(rect, 10, paper);
+    let mut all = strokes.iter().map(|s| s.aabb);
+    let Some(first) = all.next() else { return };
+    let b = all.fold(first, |a, b| a.union(&b));
+    let (w, h) = (b.max_x - b.min_x, b.max_y - b.min_y);
+    let inner = rect.shrink(12.0);
+    // Never larger than twice the size it was written in.
+    let ppm = (inner.width() / w.max(1.0))
+        .min(inner.height() / h.max(1.0))
+        .min(7.6);
+    let origin = inner.center() - Vec2::new(b.min_x + w * 0.5, b.min_y + h * 0.5) * ppm;
+    paint_items(
+        &painter.with_clip_rect(rect),
+        origin,
+        ppm,
+        &Items {
+            tape: &[],
+            images: &[],
+            strokes,
+            shapes: &[],
+            text_boxes: &[],
+            sticky_notes: &[],
+        },
+    );
 }
 
 /// Thumbnail of a saved element: its content scaled to fit `rect` (centred, 8% padding) on a
@@ -1216,6 +1291,7 @@ pub fn shape_swatch_points(kind: crate::model::ink::ShapeKind) -> Vec<(f32, f32)
         Connector | ConnectorBoth | ConnectorPlain => {
             vec![(2.5, 15.0), (10.0, 15.0), (10.0, 5.0), (17.5, 5.0)]
         }
+        Spline => vec![(2.5, 14.0), (7.0, 5.0), (13.0, 15.0), (17.5, 6.0)],
         Pentagon => crate::model::shapes::regular_polygon_in_box((2.5, 2.5), (17.5, 17.5), 5),
         Hexagon => crate::model::shapes::regular_polygon_in_box((2.5, 2.5), (17.5, 17.5), 6),
         Diamond => crate::model::shapes::diamond_in_box((2.5, 3.5), (17.5, 16.5)),
@@ -1261,7 +1337,7 @@ pub fn shape_picker_popup(
     kinds: &[crate::model::ink::ShapeKind],
 ) -> bool {
     use crate::ui::theme::{icon_fg, toolbar_hover};
-    let id = ui.id().with("shape_picker_open");
+    let id = ui.scope_id().with("shape_picker_open");
     let open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let (rect, resp) = ui.allocate_exact_size(
         Vec2::new(crate::ui::grid::CONTROL + 14.0, crate::ui::grid::CONTROL),
@@ -1314,16 +1390,22 @@ pub fn shape_picker_popup(
             .order(egui::Order::Foreground)
             .fixed_pos(rect.left_bottom() + Vec2::new(0.0, 6.0))
             .show(ui.ctx(), |ui| {
-                egui::Frame::popup(ui.style()).show(ui, |ui| {
-                    ui.spacing_mut().item_spacing = Vec2::splat(2.0);
-                    for row in kinds.chunks(6) {
-                        ui.horizontal(|ui| {
-                            if shape_picker(ui, kind, filled, row) {
-                                changed = true;
-                            }
-                        });
-                    }
-                });
+                crate::ui::surfaces::frame(
+                    ui,
+                    14,
+                    crate::ui::surfaces::Elevation::Popover,
+                    egui::Margin::same(8),
+                    |ui| {
+                        ui.spacing_mut().item_spacing = Vec2::splat(3.0);
+                        for row in kinds.chunks(6) {
+                            ui.horizontal(|ui| {
+                                if shape_picker(ui, kind, filled, row) {
+                                    changed = true;
+                                }
+                            });
+                        }
+                    },
+                );
             });
         if changed || (area.response.clicked_elsewhere() && !resp.clicked()) {
             ui.data_mut(|d| d.insert_temp(id, false));
@@ -1473,10 +1555,11 @@ mod tests {
         let rect = Rect::from_min_size(Pos2::new(0.0, 0.0), Vec2::new(120.0, 170.0));
         let mut seen: Vec<(PaperTemplate, usize, Rect)> = Vec::new();
         for t in PaperTemplate::ALL {
-            let out = ctx.run(Default::default(), |ctx| {
+            let mut out = ctx.run_pass(Default::default(), |ctx| {
                 let painter = ctx.layer_painter(egui::LayerId::background());
                 paint_template_art(&painter, rect, t, PaperTheme::White, PaperSize::A4, false);
             });
+            out.textures_delta.clear();
             let mut bounds = Rect::NOTHING;
             for c in &out.shapes {
                 bounds = bounds.union(c.shape.visual_bounding_rect());
@@ -1496,8 +1579,9 @@ mod tests {
             }
         }
         // Blank is the only template that draws just the paper.
-        assert_eq!(seen[0].1, 1);
-        assert!(seen[1..].iter().all(|(_, n, _)| *n > 1));
+        let paper = seen[0].1;
+        assert!(paper <= 2);
+        assert!(seen[1..].iter().all(|(_, n, _)| *n > paper));
     }
 
     #[test]
@@ -1506,9 +1590,10 @@ mod tests {
         let ctx = egui::Context::default();
         let rect = Rect::from_min_size(Pos2::new(0.0, 0.0), Vec2::new(300.0, 424.0));
         let count = |page: &Page| {
-            let out = ctx.run(Default::default(), |ctx| {
+            let mut out = ctx.run_pass(Default::default(), |ctx| {
                 paint_page_preview(&ctx.layer_painter(egui::LayerId::background()), rect, page);
             });
+            out.textures_delta.clear();
             out.shapes.len()
         };
         let blank = Page::new(PaperSize::A4, PaperTemplate::RuledNarrow, PaperTheme::White);
@@ -1578,7 +1663,7 @@ mod tests {
         ];
         let mut sizes = Vec::new();
         for k in kinds {
-            let out = ctx.run(Default::default(), |ctx| {
+            let mut out = ctx.run_pass(Default::default(), |ctx| {
                 paint_shape_swatch(
                     &ctx.layer_painter(egui::LayerId::background()),
                     rect,
@@ -1587,6 +1672,7 @@ mod tests {
                     None,
                 );
             });
+            out.textures_delta.clear();
             let mut b = Rect::NOTHING;
             for c in &out.shapes {
                 b = b.union(c.shape.visual_bounding_rect());
@@ -1624,7 +1710,7 @@ mod tests {
         };
         let rect = Rect::from_min_size(Pos2::new(5.0, 5.0), Vec2::splat(64.0));
         let ctx = egui::Context::default();
-        let out = ctx.run(Default::default(), |ctx| {
+        let mut out = ctx.run_pass(Default::default(), |ctx| {
             paint_element_thumbnail(
                 &ctx.layer_painter(egui::LayerId::background()),
                 rect,
@@ -1632,6 +1718,7 @@ mod tests {
                 PaperTheme::White,
             );
         });
+        out.textures_delta.clear();
         let mut b = Rect::NOTHING;
         for c in &out.shapes {
             b = b.union(c.shape.visual_bounding_rect());

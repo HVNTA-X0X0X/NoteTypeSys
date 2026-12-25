@@ -188,7 +188,6 @@ No account, no telemetry, no automatic update check. [PRIVACY.md](PRIVACY.md) na
 
 ## Install
 
-There is no finished download of 0.6.5 yet. The older 0.6.0 beta is under [Releases](https://github.com/HVNTA-X0X0X/NoteTypeSys/releases). To build 0.6.5 you need Windows 10 21H2 or Windows 11 (64-bit), [Rust](https://rustup.rs) 1.95 or newer, and the Visual Studio 2022 Build Tools with "Desktop development with C++".
 
 ```powershell
 git clone https://github.com/HVNTA-X0X0X/NoteTypeSys.git

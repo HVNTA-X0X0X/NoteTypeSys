@@ -24,10 +24,9 @@
   <a href="#how-far-it-has-come"><b>What's new</b></a>
 </p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/notebook-dark.png">
-  <img src="docs/images/notebook.png" width="100%" alt="A lecture notebook with typed text, a highlighted formula and a drawn curve">
-</picture>
+<a href="docs/video/NoteTypeSys-intro.mp4"><img src="docs/images/intro.webp" width="100%" alt="The NoteTypeSys intro film: handwriting, PDF tools, documents, Knowledge, the calendar and the light, dark and glass looks"></a>
+
+<p><a href="docs/video/NoteTypeSys-intro.mp4"><b>▶ Watch it with sound</b></a> (31 seconds)</p>
 
 </div>
 
@@ -39,6 +38,11 @@ A lecture ends up in four apps: one for handwriting, one for PDFs, one for the r
 - **It works offline.** Text recognition, dictation, picture enhancement and every PDF tool run on your computer.
 - **It lets you leave.** The [file format](docs/FILE_FORMAT.md) is documented, and any notebook can be saved as plain Markdown, SVG drawings and attachments.
 - **It never changes your originals.** Every PDF tool writes a new file.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/notebook-dark.png">
+  <img src="docs/images/notebook.png" width="100%" alt="A lecture notebook with typed text, a highlighted formula and a drawn curve">
+</picture>
 
 ## Fast where you feel it
 

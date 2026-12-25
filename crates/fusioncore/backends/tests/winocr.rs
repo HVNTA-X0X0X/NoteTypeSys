@@ -8,9 +8,9 @@ use fusion_ocr_backends::{Script, ScriptEngine, WindowsMediaOcrEngine};
 use fusion_ocr_core::{ImageBuffer, PixelFormat};
 use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_SINGLETHREADED};
 
-/// First line of a printed page.
+/// A printed line, cut out of its picture.
 fn line() -> ImageBuffer {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../testdata/hard/bold_en.png");
+    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/data/printed_line.png");
     let page = image::open(p).unwrap().to_rgb8();
     let (w, h) = page.dimensions();
     let page = ImageBuffer::new(w, h, PixelFormat::Rgb8, page.into_raw()).unwrap();

@@ -33,7 +33,7 @@ jobs:
           cargo clippy --workspace --all-targets
       - name: Run workspace tests
         shell: pwsh
-        run: cargo test --workspace
+        run: cargo test --workspace --no-fail-fast
       - name: Build Windows release binary
         shell: pwsh
         run: cargo build --release --bin notesys

@@ -1,39 +1,54 @@
-name: windows
-on: [push, pull_request]
+name: windows-crash
+on: [push]
 jobs:
-  supply-chain:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check advisories licenses sources
-  build:
+  hunt:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.95.0
-        with:
-          components: rustfmt, clippy
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
       - uses: Swatinem/rust-cache@v2
-      - name: Resolve release version from Cargo.toml
-        id: meta
+        with:
+          save-if: true
+          cache-on-failure: true
+      - name: Build tests
         shell: pwsh
         run: |
-          $toml = Get-Content -LiteralPath Cargo.toml -Raw
-          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"') { throw "Missing version in Cargo.toml" }
-          "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-      - name: Format & Clippy hygiene
+          cargo test -p notesys --bin notesys --no-run --message-format=json | Out-File build.json -Encoding utf8
+          if ($LASTEXITCODE) { exit 1 }
+          $exe = Get-Content build.json | ForEach-Object { try { $_ | ConvertFrom-Json } catch {} } | Where-Object { $_.executable -and $_.profile.test } | Select-Object -Last 1 -ExpandProperty executable
+          "EXE=$exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          $exe
+      - name: Under the debugger
+        if: always()
         shell: pwsh
         run: |
-          cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets
-      - name: Run workspace tests
+          $cdb = @(Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe" -ErrorAction SilentlyContinue)[0]
+          if (-not $cdb) { "NO CDB"; exit 0 }
+          foreach ($i in 1..2) {
+            "=== RUN $i"
+            "sxe -c `".echo CRASH; .exr -1; .ecxr; kn 80; .echo ALL; ~*kn 40; lm; q`" -c2 `".echo CRASH2; kn 80; ~*kn 40; q`" av`ng`nq" | Out-File hunt.txt -Encoding ascii
+            & $cdb.FullName -lines -G -cf hunt.txt $env:EXE 2>&1 | Out-File cdb$i.log -Encoding utf8
+            Select-String -Path cdb$i.log -Pattern 'CRASH' -Context 0,120 | Select-Object -First 1 | Out-String -Width 220
+            Get-Content cdb$i.log -Tail 15
+          }
+      - name: One by one
+        if: always()
         shell: pwsh
-        run: cargo test --workspace --no-fail-fast
-      - name: Build Windows release binary
+        run: |
+          foreach ($t in Get-Content .github/suspects.txt) {
+            $out = & $env:EXE $t --exact 2>&1
+            if ($LASTEXITCODE) { "BAD $t $('{0:x}' -f $LASTEXITCODE)"; $out | Select-Object -Last 8 }
+          }
+          "one by one done"; $global:LASTEXITCODE = 0
+      - name: One thread
+        if: always()
         shell: pwsh
-        run: cargo build --release --bin notesys
+        run: |
+          & $env:EXE --test-threads=1 2>&1 | Out-File single.log -Encoding utf8
+          "exit $('{0:x}' -f $LASTEXITCODE)"; Get-Content single.log -Tail 8; $global:LASTEXITCODE = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: "*.log"

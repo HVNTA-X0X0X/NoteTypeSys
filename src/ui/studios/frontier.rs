@@ -266,7 +266,7 @@ fn show_reactive_cells_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui.label(
                                     RichText::new(format!("→ {v:.4}"))
                                         .family(semibold_family())
-                                        .color(accent_color()),
+                                        .color(accent_ink()),
                                 );
                             } else if let Some(ref e) = cell.error {
                                 ui.label(RichText::new(e).size(11.0).color(ACCENT_DANGER));
@@ -282,7 +282,7 @@ fn show_reactive_cells_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                 });
             if !st.status.is_empty() {
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );
@@ -385,7 +385,7 @@ fn show_music_synth_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
             if !st.status.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );
@@ -479,7 +479,7 @@ fn show_epub_reader_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.label(RichText::new("Open any DRM-free .epub textbook to read or convert with wide ink margins.").color(text_muted()));
             }
             if !st.status.is_empty() {
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );
@@ -528,7 +528,7 @@ fn show_win_shell_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         360.0,
         |ui| {
             crate::ui::widgets::section_label(ui, "Link to this page");
-            ui.label(RichText::new(&cur_uri).size(12.0).color(accent_color()));
+            ui.label(RichText::new(&cur_uri).size(12.0).color(accent_ink()));
             ui.horizontal(|ui| {
                 if crate::ui::widgets::tool_chip(ui, "Copy link", true).clicked() {
                     ui.ctx().copy_text(cur_uri.clone());

@@ -53,7 +53,7 @@ fn subscript(c: char) -> Option<char> {
 /// The next group: `{…}`, a command or one character.
 fn argument(s: &str) -> (&str, &str) {
     let s = s.trim_start();
-    if s.starts_with('{') {
+    if let Some(inside) = s.strip_prefix('{') {
         let mut depth = 0;
         for (i, c) in s.char_indices() {
             match c {
@@ -65,7 +65,7 @@ fn argument(s: &str) -> (&str, &str) {
                 return (&s[1..i], &s[i + 1..]);
             }
         }
-        return (&s[1..], "");
+        return (inside, "");
     }
     if s.starts_with('\\') {
         let (_, mut rest) = command(s);

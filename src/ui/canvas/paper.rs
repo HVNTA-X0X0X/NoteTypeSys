@@ -610,7 +610,7 @@ pub(super) fn paint_pdf_layer(
             painter.rect_filled(
                 lr,
                 CornerRadius::same(2),
-                Color32::from_rgba_unmultiplied(10, 132, 255, 48),
+                crate::ui::theme::accent_color().gamma_multiply(0.19),
             );
             painter.rect_stroke(
                 lr,
@@ -627,7 +627,10 @@ pub(super) fn paint_pdf_layer(
                     Pos2::new(lr.left(), lr.bottom()),
                     Pos2::new(lr.right(), lr.bottom()),
                 ],
-                EguiStroke::new(0.8_f32, Color32::from_rgba_unmultiplied(10, 132, 255, 120)),
+                EguiStroke::new(
+                    0.8_f32,
+                    crate::ui::theme::accent_color().gamma_multiply(0.47),
+                ),
             );
         }
     }

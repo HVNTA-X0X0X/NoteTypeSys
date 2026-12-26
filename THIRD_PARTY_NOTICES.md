@@ -1,10 +1,13 @@
 # Third-party notices
 
-NoteTypeSys v0.6.5 is under the [MIT License](LICENSE). It contains, uses or learned from the following works of others.
+NoteTypeSys v0.7 is under the [MIT License](LICENSE). It contains, uses or learned from the following works of others.
 
 ## Fonts
 - **Allo 1.2.5** (`assets/fonts/AlloVariable.ttf`): the interface. **SIL Open Font License 1.1** (`assets/fonts/LICENSE-Allo-OFL.txt`).
 - **JetBrains Mono** (`assets/fonts/JetBrainsMono.ttf`): code and numbers. **SIL Open Font License 1.1** (`assets/fonts/LICENSE-JetBrainsMono-OFL.txt`).
+
+## Word list
+- **SCOWL** by Kevin Atkinson, through `wordlist-english` 1.2.1 (`assets/words/english.z`): the words autocorrect knows. Its notice is in `assets/words/LICENSE-SCOWL.txt`.
 
 ## Rust libraries
 - `egui` / `eframe` / `epaint` (`0.38.1`) — MIT / Apache-2.0

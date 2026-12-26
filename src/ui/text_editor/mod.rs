@@ -125,7 +125,7 @@ pub(super) fn rgb_c32(c: [u8; 3]) -> Color32 {
     Color32::from_rgb(c[0], c[1], c[2])
 }
 
-pub(super) fn paper_colors(paper: u8) -> (Color32, Color32) {
+pub(crate) fn paper_colors(paper: u8) -> (Color32, Color32) {
     match paper {
         1 => (
             Color32::from_rgb(250, 244, 228),
@@ -432,8 +432,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     if save_native {
         sess.flush_into_notebook(&mut app.open_docs[tab_idx].notebook);
         app.open_docs[tab_idx].dirty = true;
-        app.save_open_doc_async(tab_idx);
-        app.notify("Saving…");
+        app.save_and_tell(tab_idx);
     }
     if toggle_dictate {
         app.toggle_dictation();

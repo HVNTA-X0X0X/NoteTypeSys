@@ -45,7 +45,7 @@ pub(super) fn sidebar_row(
                 p,
                 Rect::from_center_size(pos2(x + 7.0, body.center().y), vec2(15.0, 15.0)),
                 ik,
-                if active { accent_color() } else { fg },
+                if active { accent_ink() } else { fg },
             );
             x += 27.0;
         } else if let Some(g) = icon_glyph {
@@ -54,7 +54,7 @@ pub(super) fn sidebar_row(
                 Align2::CENTER_CENTER,
                 g,
                 FontId::proportional(13.0),
-                if active { accent_color() } else { fg },
+                if active { accent_ink() } else { fg },
             );
             x += 27.0;
         }
@@ -401,7 +401,7 @@ pub(super) fn show_notion_sidebar(
                 ui.horizontal(|ui| {
                     ui.set_min_height(40.0);
                     ui.add(
-                        egui::Label::new(RichText::new(msg).size(10.5).color(accent_color()))
+                        egui::Label::new(RichText::new(msg).size(10.5).color(accent_ink()))
                             .truncate(),
                     );
                     if bare_button(ui, "×").clicked() {
@@ -621,7 +621,7 @@ pub(super) fn render_sidebar_tree_node(
             Align2::CENTER_CENTER,
             g,
             FontId::proportional(12.5),
-            if active { accent_color() } else { fg },
+            if active { accent_ink() } else { fg },
         );
 
         let plus_reserve = if row_hovered { 26.0 } else { 6.0 };

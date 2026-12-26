@@ -94,6 +94,11 @@ pub struct LayoutJob {
     /// If `true`, trailing whitespace is included in the row width used for alignment.
     /// This is desirable for text editors where the user expects to see their spaces.
     pub keep_trailing_whitespace: bool,
+
+    /// NoteTypeSys: rows of about the same length for titles, and no word alone on the last row of
+    /// other text, like CSS's `text-wrap: balance` and `pretty`. Text that is edited, or whose rows
+    /// belong to a document, turns this off.
+    pub even_rows: bool,
 }
 
 impl Default for LayoutJob {
@@ -109,6 +114,7 @@ impl Default for LayoutJob {
             justify: false,
             round_output_to_gui: true,
             keep_trailing_whitespace: false,
+            even_rows: true,
         }
     }
 }
@@ -306,6 +312,7 @@ impl core::hash::Hash for LayoutJob {
             justify,
             round_output_to_gui,
             keep_trailing_whitespace,
+            even_rows,
         } = self;
 
         text.hash(state);
@@ -317,6 +324,7 @@ impl core::hash::Hash for LayoutJob {
         justify.hash(state);
         round_output_to_gui.hash(state);
         keep_trailing_whitespace.hash(state);
+        even_rows.hash(state);
     }
 }
 

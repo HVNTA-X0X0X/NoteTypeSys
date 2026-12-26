@@ -572,7 +572,7 @@ pub mod path {
             path.push(pos2(min.x, max.y)); // left bottom
         } else {
             // NoteTypeSys: corners ease into the sides, as far as these are long enough.
-            use crate::squircle::{REACH, add_corner, ease};
+            use crate::squircle::{add_corner, ease};
             let (w, h) = (rect.width(), rect.height());
             let ease = |side: f32, own: f32, other: f32| ease(side / (own + other).max(1e-6));
             let bottom = ease(w, cr.se, cr.sw);
@@ -580,24 +580,29 @@ pub mod path {
             let left = ease(h, cr.sw, cr.nw);
             let right = ease(h, cr.ne, cr.se);
 
+            // A side that is all corner makes a capsule or a circle. Those have round ends: the ease into
+            // the long sides goes with the ease into the short one.
+            let round = |one: f32, other: f32| (one.min(4.0 * other), other.min(4.0 * one));
+            let (se, sw) = (round(right, bottom), round(bottom, left));
+            let (nw, ne) = (round(left, top), round(top, right));
+
+            let corners = [
+                (pos2(max.x - cr.se, max.y - cr.se), cr.se, se),
+                (pos2(min.x + cr.sw, max.y - cr.sw), cr.sw, sw),
+                (pos2(min.x + cr.nw, min.y + cr.nw), cr.nw, nw),
+                (pos2(max.x - cr.ne, min.y + cr.ne), cr.ne, ne),
+            ];
             // We need to avoid duplicated vertices, because that leads to visual artifacts later.
             // They happen when two corners meet, with no straight edge between.
-            let meet = |side: f32, one: f32, other: f32| side <= (one + other) * REACH + 0.02;
-
-            add_corner(path, pos2(max.x - cr.se, max.y - cr.se), cr.se, 0, right, bottom);
-            if meet(w, cr.se, cr.sw) {
-                path.pop();
+            let same = |a: Pos2, b: Pos2| a.distance_sq(b) < 0.02 * 0.02;
+            for (quadrant, (center, radius, (one, other))) in (0_u8..).zip(corners) {
+                let start = path.len();
+                add_corner(path, center, radius, quadrant, one, other);
+                if start > 0 && path.len() > start && same(path[start - 1], path[start]) {
+                    path.remove(start - 1);
+                }
             }
-            add_corner(path, pos2(min.x + cr.sw, max.y - cr.sw), cr.sw, 1, bottom, left);
-            if meet(h, cr.sw, cr.nw) {
-                path.pop();
-            }
-            add_corner(path, pos2(min.x + cr.nw, min.y + cr.nw), cr.nw, 2, left, top);
-            if meet(w, cr.nw, cr.ne) {
-                path.pop();
-            }
-            add_corner(path, pos2(max.x - cr.ne, min.y + cr.ne), cr.ne, 3, top, right);
-            if meet(h, cr.ne, cr.se) {
+            if path.len() > 1 && same(path[path.len() - 1], path[0]) {
                 path.pop();
             }
         }
@@ -2258,7 +2263,9 @@ impl Tessellator {
             return;
         }
 
-        if galley.pixels_per_point != self.pixels_per_point {
+        // NoteTypeSys: text that grows or shrinks ([`TextShape::transform`]) says so here.
+        let grown = (galley.pixels_per_point / self.pixels_per_point - 1.0).abs();
+        if grown > 0.75 {
             log::warn!(
                 "epaint: WARNING: pixels_per_point (dpi scale) have changed between text layout and tessellation. \
                        You must recreate your text shapes if pixels_per_point changes."
@@ -2270,8 +2277,11 @@ impl Tessellator {
 
         // The contents of the galley are already snapped to pixel coordinates,
         // but we need to make sure the galley ends up on the start of a physical pixel:
+        // While it grows, snapping would make the texts shake against each other, so the snapping
+        // fades in as it comes to rest.
         let galley_pos = if self.options.round_text_to_pixels {
-            galley_pos.round_to_pixels(self.pixels_per_point)
+            let snapped = galley_pos.round_to_pixels(self.pixels_per_point);
+            snapped + (*galley_pos - snapped) * (grown * 50.0).min(1.0)
         } else {
             *galley_pos
         };

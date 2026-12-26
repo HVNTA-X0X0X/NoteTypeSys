@@ -40,6 +40,10 @@ pub struct Prefs {
     pub backup_folder: Option<std::path::PathBuf>,
     /// 0 = follow Windows, 1 = light, 2 = dark.
     pub theme_mode: u8,
+    /// The first minute with the app was seen or skipped.
+    pub welcomed: bool,
+    /// Letters deleted while writing turn to dust.
+    pub typing_dust: bool,
     /// `None` follows the operating system's reduced-motion setting.
     pub reduce_motion: Option<bool>,
     pub low_power: Option<bool>,
@@ -79,8 +83,6 @@ pub struct Prefs {
     pub open_docs_as_tabs: bool,
     #[serde(default)]
     pub page_color_mode: crate::model::settings::PageColorMode,
-    #[serde(default = "default_true_pref")]
-    pub show_annotations: bool,
     /// Editor toolbar: item indices in display order, and which are hidden.
     pub toolbar_order: Vec<u8>,
     pub toolbar_hidden: Vec<u8>,
@@ -99,6 +101,8 @@ impl Default for Prefs {
             backup_folder: None,
             start_with: StartWith::default(),
             theme_mode: 0,
+            welcomed: false,
+            typing_dust: true,
             reduce_motion: None,
             low_power: None,
             ui_scale: 1.0,
@@ -124,7 +128,6 @@ impl Default for Prefs {
             auto_open_imported: true,
             open_docs_as_tabs: true,
             page_color_mode: Default::default(),
-            show_annotations: true,
             toolbar_order: crate::ui::state::DEFAULT_TOOLBAR_ORDER.to_vec(),
             toolbar_hidden: vec![9],
             last_viewed_pages: std::collections::BTreeMap::new(),

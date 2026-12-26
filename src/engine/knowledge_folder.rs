@@ -19,7 +19,8 @@ use uuid::Uuid;
 use super::knowledge_blocks as blocks;
 use super::knowledge_inline::{extra_files, page_paths};
 use super::knowledge_journal as journal;
-use super::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlock};
+use super::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlock, NotionBlockKind};
+use super::knowledge_text::{common, merged};
 use super::knowledge_vault as vault;
 
 const LOOK: Duration = Duration::from_secs(2);
@@ -68,6 +69,8 @@ struct State {
     pages: BTreeMap<Uuid, Pair>,
     /// Databases and canvases, which are only written.
     extras: BTreeMap<String, String>,
+    /// Those that had to make way for a file of another app, and where they are.
+    moved: BTreeMap<String, String>,
 }
 
 /// A file with something new in it.
@@ -94,6 +97,9 @@ enum Job {
         text: String,
         /// What the file held when it was last read; none if there was no file.
         was: Option<String>,
+        /// How the page writes itself, now and when it was last the same as its file.
+        page_hash: String,
+        page_was: Option<String>,
         place: String,
     },
     Move {
@@ -106,6 +112,8 @@ enum Job {
         was: String,
     },
     Extra {
+        /// Where it wants to be, which is also its name in the state.
+        place: String,
         file: String,
         text: String,
         was: Option<String>,
@@ -125,6 +133,7 @@ enum Done {
         sig: Sig,
     },
     Extra {
+        place: String,
         file: String,
         hash: String,
     },
@@ -143,17 +152,29 @@ enum Told {
 struct Disk {
     root: PathBuf,
     known: HashMap<String, Sig>,
+    /// Files that were not there at the last look. A program that syncs may take a file away and
+    /// put its new version there a moment later.
+    missing: HashSet<String>,
 }
 
 /// All files, as paths with `/`. Hidden folders, such as those of other apps, are left alone.
 fn walk(root: &Path) -> std::io::Result<Vec<(String, Sig)>> {
+    walk_all(root).map(|w| w.0)
+}
+
+/// The files, and the folders that could not be read just now.
+fn walk_all(root: &Path) -> std::io::Result<(Vec<(String, Sig)>, Vec<String>)> {
+    let mut shut = Vec::new();
     let mut out = Vec::new();
     let mut dirs = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, at)) = dirs.pop() {
         let list = match std::fs::read_dir(&dir) {
             Ok(l) => l,
             Err(e) if at.is_empty() => return Err(e),
-            Err(_) => continue,
+            Err(_) => {
+                shut.push(at);
+                continue;
+            }
         };
         for entry in list.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
@@ -176,7 +197,7 @@ fn walk(root: &Path) -> std::io::Result<Vec<(String, Sig)>> {
             }
         }
     }
-    Ok(out)
+    Ok((out, shut))
 }
 
 fn is_page(file: &str) -> bool {
@@ -185,17 +206,29 @@ fn is_page(file: &str) -> bool {
 
 impl Disk {
     fn look(&mut self) -> std::io::Result<Look> {
-        let files = walk(&self.root)?;
+        let (files, shut) = walk_all(&self.root)?;
         let now = std::time::SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u64);
         let mut look = Look::default();
-        let mut there: HashSet<&str> = HashSet::new();
+        let there: HashSet<&str> = files.iter().map(|f| f.0.as_str()).collect();
+        // What lies in a folder that cannot be read is not gone.
+        let missing: HashSet<String> = self
+            .known
+            .keys()
+            .filter(|k| !there.contains(k.as_str()) && !shut.iter().any(|d| k.starts_with(d)))
+            .cloned()
+            .collect();
+        // Until it is sure what is gone, new files wait: one of them may be a page that moved.
+        let unsure = missing.iter().any(|m| !self.missing.contains(m));
         let mut index = None;
         for (file, sig) in files.iter().filter(|f| is_page(&f.0)) {
-            there.insert(file);
             let old = self.known.get(file);
-            if old == Some(sig) || sig.size > MAX_PAGE || now.saturating_sub(sig.ms) < FRESH_MS {
+            if old == Some(sig)
+                || (old.is_none() && unsure)
+                || sig.size > MAX_PAGE
+                || now.saturating_sub(sig.ms) < FRESH_MS
+            {
                 continue;
             }
             // A file another app holds open is read the next time.
@@ -214,12 +247,9 @@ impl Disk {
                 text: vault::localized(&text, dir, index, &mut store),
             });
         }
-        look.gone = self
-            .known
-            .keys()
-            .filter(|k| !there.contains(k.as_str()))
-            .cloned()
-            .collect();
+        look.gone = missing.intersection(&self.missing).cloned().collect();
+        look.gone.sort();
+        self.missing = missing;
         for s in &look.changed {
             self.known.insert(s.file.clone(), s.sig);
         }
@@ -236,7 +266,7 @@ impl Disk {
         {
             return Some(own.to_owned());
         }
-        blocks::store_file(&self.root.join(name)).ok()
+        blocks::store_once(&self.root.join(name)).ok()
     }
 
     fn free(&self, file: &str) -> String {
@@ -282,17 +312,53 @@ impl Disk {
         std::fs::read(self.root.join(file)).ok().map(|b| hash(&b))
     }
 
+    /// `text` written into the file as its author left it, so that only what has changed on the
+    /// page changes there. All of `text` if the result would not read as the same page.
+    fn in_place(&self, file: &str, page_was: Option<&str>, text: String) -> String {
+        let (Ok(bytes), Ok(files)) = (std::fs::read(self.root.join(file)), walk(&self.root)) else {
+            return text;
+        };
+        let Ok(own) = String::from_utf8(bytes) else {
+            return text;
+        };
+        let index = vault::Index::of_folder(files.iter().map(|f| f.0.as_str()));
+        let (dir, name) = file.rsplit_once('/').unwrap_or(("", file));
+        let stem = name.rsplit_once('.').map_or(name, |n| n.0);
+        // A page is read in one way when it is new and in another when its file has changed.
+        // The hash says which; if neither fits, such as after an update of the app, both are tried.
+        for (fresh, sure) in [(true, true), (false, true), (true, false), (false, false)] {
+            let read = |text: &str| {
+                let text = vault::localized(text, dir, &index, &mut |n| self.keep(n));
+                as_page(stem, &text, fresh)
+            };
+            let base = read(&own);
+            if sure && page_was.is_some_and(|h| h != hash(base.to_plain_markdown().as_bytes())) {
+                continue;
+            }
+            let new = merged(&own, &base.to_folder_markdown(), &text);
+            if read(&new).to_plain_markdown() == read(&text).to_plain_markdown() {
+                return new;
+            }
+        }
+        text
+    }
+
     fn run(&mut self, job: Job) -> Result<Option<Done>, String> {
         match job {
             Job::Page {
                 page,
                 file,
-                text,
+                mut text,
                 was,
+                page_hash,
+                page_was,
                 place,
             } => {
-                let new = hash(text.as_bytes());
                 let have = self.holds(&file);
+                if have.is_some() && have == was {
+                    text = self.in_place(&file, page_was.as_deref(), text);
+                }
+                let new = hash(text.as_bytes());
                 if have.is_some() && have != was && have.as_ref() != Some(&new) {
                     // It has changed in the meantime; the next look finds it.
                     self.known.remove(&file);
@@ -317,8 +383,8 @@ impl Disk {
                     pair: Pair {
                         file,
                         sig,
-                        file_hash: new.clone(),
-                        page_hash: new,
+                        file_hash: new,
+                        page_hash,
                         place,
                     },
                 }))
@@ -353,16 +419,28 @@ impl Disk {
                 self.known.remove(&file);
                 Ok(None)
             }
-            Job::Extra { file, text, was } => {
+            Job::Extra {
+                place,
+                file,
+                text,
+                was,
+            } => {
                 let new = hash(text.as_bytes());
                 let have = self.holds(&file);
-                if have.as_ref() != Some(&new) {
-                    if have.is_some() && have != was {
-                        self.bin(&file).map_err(|e| e.to_string())?;
-                    }
-                    self.write(&file, &text)?;
+                // What another app has written there stays; ours goes beside it.
+                let path = if have.is_some() && have != was && have.as_ref() != Some(&new) {
+                    self.free(&file)
+                } else {
+                    file.clone()
+                };
+                if path != file || have.as_ref() != Some(&new) {
+                    self.write(&path, &text)?;
                 }
-                Ok(Some(Done::Extra { file, hash: new }))
+                Ok(Some(Done::Extra {
+                    place,
+                    file: path,
+                    hash: new,
+                }))
             }
         }
     }
@@ -443,53 +521,6 @@ fn alike(a: &NotionBlock, b: &NotionBlock) -> bool {
     a.kind == b.kind && a.text == b.text && a.details == b.details && a.table_rows == b.table_rows
 }
 
-/// Pairs of equal items, as positions in both lists, in order.
-fn common(old: &[(usize, NotionBlock)], new: &[NotionBlock]) -> Vec<(usize, usize)> {
-    let same = |a: usize, b: usize| alike(&old[a].1, &new[b]);
-    let head = (0..old.len().min(new.len()))
-        .take_while(|&i| same(i, i))
-        .count();
-    let room = old.len().min(new.len()) - head;
-    let tail = (1..=room)
-        .take_while(|&i| same(old.len() - i, new.len() - i))
-        .count();
-    let (a, b) = (head..old.len() - tail, head..new.len() - tail);
-    let mut out: Vec<(usize, usize)> = (0..head).map(|i| (i, i)).collect();
-    let (w, h) = (b.len(), a.len());
-    // Longest common subsequence of the part that differs, unless it is huge.
-    if w * h <= 4_000_000 {
-        let mut len = vec![0u32; (w + 1) * (h + 1)];
-        let at = |i: usize, j: usize| i * (w + 1) + j;
-        for i in (0..h).rev() {
-            for j in (0..w).rev() {
-                len[at(i, j)] = if same(a.start + i, b.start + j) {
-                    len[at(i + 1, j + 1)] + 1
-                } else {
-                    len[at(i + 1, j)].max(len[at(i, j + 1)])
-                };
-            }
-        }
-        let (mut i, mut j) = (0, 0);
-        while i < h && j < w {
-            if same(a.start + i, b.start + j) {
-                out.push((a.start + i, b.start + j));
-                i += 1;
-                j += 1;
-            } else if len[at(i + 1, j)] >= len[at(i, j + 1)] {
-                i += 1;
-            } else {
-                j += 1;
-            }
-        }
-    }
-    out.extend(
-        (0..tail)
-            .rev()
-            .map(|i| (old.len() - 1 - i, new.len() - 1 - i)),
-    );
-    out
-}
-
 /// The lines of an edited file as blocks. A line that is still there keeps its block with all that
 /// Markdown cannot say, and one that was changed keeps its identity, for cards and links to it.
 fn edited(old: &[NotionBlock], new: Vec<NotionBlock>) -> Vec<NotionBlock> {
@@ -499,7 +530,7 @@ fn edited(old: &[NotionBlock], new: Vec<NotionBlock>) -> Vec<NotionBlock> {
         .enumerate()
         .flat_map(|(i, p)| p.iter().cloned().map(move |b| (i, b)))
         .collect();
-    let pairs = common(&flat, &new);
+    let pairs = common(flat.len(), new.len(), |a, b| alike(&flat[a].1, &new[b]));
     let mut hits = vec![0; old.len()];
     let mut from: Vec<Option<usize>> = vec![None; new.len()];
     for (a, b) in &pairs {
@@ -561,6 +592,18 @@ fn edited(old: &[NotionBlock], new: Vec<NotionBlock>) -> Vec<NotionBlock> {
     }
     blocks::settle(&mut out);
     out
+}
+
+/// A file as the page that it becomes, without a place among the others.
+fn as_page(stem: &str, text: &str, fresh: bool) -> KnowledgeNote {
+    let mut ks = KnowledgeSpace::empty();
+    let id = vault::add_markdown_page(&mut ks, stem, if fresh { text } else { "" }, None);
+    let at = ks.notes.iter().position(|n| n.id == id).unwrap_or_default();
+    let mut note = ks.notes.swap_remove(at);
+    if !fresh {
+        update(&mut note, text);
+    }
+    note
 }
 
 fn update(note: &mut KnowledgeNote, text: &str) {
@@ -680,6 +723,7 @@ impl Folder {
 
     fn open(&mut self, wake: impl Fn() + Send + 'static) {
         let disk = Disk {
+            missing: HashSet::new(),
             root: self.state.path.clone(),
             known: self
                 .state
@@ -784,8 +828,13 @@ impl Folder {
                     p.sig = sig;
                 }
             }
-            Done::Extra { file, hash } => {
-                self.state.extras.insert(file, hash);
+            Done::Extra { place, file, hash } => {
+                if place == file {
+                    self.state.moved.remove(&place);
+                } else {
+                    self.state.moved.insert(place.clone(), file);
+                }
+                self.state.extras.insert(place, hash);
             }
         }
     }
@@ -976,12 +1025,18 @@ fn take(
         let pair = state.pages.get(&id);
         let page_same = pair.is_some_and(|p| p.page_hash == now);
         let file_same = pair.is_some_and(|p| p.file_hash == s.hash);
+        // The same words in another hand are no conflict.
+        let agree = !file_same
+            && !page_same
+            && [true, false].into_iter().any(|fresh| {
+                as_page(&n.title, &s.text, fresh).to_plain_markdown() == n.to_plain_markdown()
+            });
         let mut next = pair.cloned().unwrap_or_default();
         next.file.clone_from(&s.file);
         next.sig = s.sig;
         next.file_hash.clone_from(&s.hash);
-        if file_same || now == s.hash {
-            if now == s.hash {
+        if file_same || agree || now == s.hash {
+            if agree || now == s.hash {
                 next.page_hash = now;
             }
         } else if page_same {
@@ -1013,6 +1068,20 @@ fn take(
         // A page that was written to since comes back as a file.
         if same && let Some(n) = ks.notes.iter_mut().find(|n| n.id == id && !n.trashed) {
             n.trashed = true;
+            let mut parent = n.parent_id;
+            // A page that only stood for the folder goes with the last file in it.
+            while let Some(p) = parent
+                && !state.pages.contains_key(&p)
+                && let Some(at) = ks.notes.iter().position(|n| n.id == p && !n.trashed)
+                && ks.notes[at].body.trim().is_empty()
+                && !ks
+                    .notes
+                    .iter()
+                    .any(|c| c.parent_id == Some(p) && !c.trashed)
+            {
+                ks.notes[at].trashed = true;
+                parent = ks.notes[at].parent_id;
+            }
             if ks.active_note_id == Some(id) {
                 ks.active_note_id = ks.notes.iter().find(|n| !n.trashed).map(|n| n.id);
             }
@@ -1026,6 +1095,21 @@ fn take(
 fn page_hash_of(ks: &KnowledgeSpace, texts: &mut Texts, id: Uuid) -> Option<String> {
     let n = ks.notes.iter().find(|n| n.id == id && !n.trashed)?;
     Some(page_hash(texts, n))
+}
+
+/// A page that only stands for a folder of others. The folder says that already, so other apps are
+/// spared an empty file beside it.
+fn only_a_folder(ks: &KnowledgeSpace, n: &KnowledgeNote) -> bool {
+    let empty = |b: &NotionBlock| b.kind == NotionBlockKind::Paragraph && b.text.trim().is_empty();
+    n.blocks.iter().all(empty)
+        && n.body.trim().is_empty()
+        && n.tags.is_empty()
+        && n.properties.is_empty()
+        && n.sheets.is_empty()
+        && ks
+            .notes
+            .iter()
+            .any(|c| c.parent_id == Some(n.id) && !c.trashed)
 }
 
 /// What has to be written so that the folder shows the pages as they are.
@@ -1057,11 +1141,16 @@ fn give(ks: &KnowledgeSpace, state: &mut State, texts: &mut Texts) -> Vec<Job> {
         let n = notes[&id];
         let now = page_hash(texts, n);
         let Some(p) = state.pages.get_mut(&id) else {
+            if only_a_folder(ks, n) {
+                continue;
+            }
             writes.push(Job::Page {
                 page: id,
                 file: place.clone(),
-                text: n.to_plain_markdown(),
+                text: n.to_folder_markdown(),
                 was: None,
+                page_hash: now,
+                page_was: None,
                 place,
             });
             continue;
@@ -1082,8 +1171,10 @@ fn give(ks: &KnowledgeSpace, state: &mut State, texts: &mut Texts) -> Vec<Job> {
             writes.push(Job::Page {
                 page: id,
                 file: if moves { place.clone() } else { p.file.clone() },
-                text: n.to_plain_markdown(),
+                text: n.to_folder_markdown(),
                 was: Some(p.file_hash.clone()),
+                page_hash: now,
+                page_was: Some(p.page_hash.clone()).filter(|h| !h.is_empty()),
                 place,
             });
         }
@@ -1099,14 +1190,21 @@ fn give(ks: &KnowledgeSpace, state: &mut State, texts: &mut Texts) -> Vec<Job> {
         .collect();
     for file in old {
         if let Some(was) = state.extras.remove(&file) {
+            let file = state.moved.remove(&file).unwrap_or(file);
             jobs.push(Job::Bin { file, was });
         }
     }
     for (path, text) in extras {
-        let file = slashes(&path);
-        let was = state.extras.get(&file).cloned();
+        let place = slashes(&path);
+        let was = state.extras.get(&place).cloned();
+        let file = state.moved.get(&place).unwrap_or(&place).clone();
         if was.as_ref() != Some(&hash(text.as_bytes())) {
-            jobs.push(Job::Extra { file, text, was });
+            jobs.push(Job::Extra {
+                place,
+                file,
+                text,
+                was,
+            });
         }
     }
     jobs
@@ -1115,7 +1213,7 @@ fn give(ks: &KnowledgeSpace, state: &mut State, texts: &mut Texts) -> Vec<Job> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::knowledge_standalone::{CategoryTint, NotionBlockKind};
+    use crate::engine::knowledge_standalone::CategoryTint;
 
     /// The app and the folder without the thread in between.
     struct Both {
@@ -1136,13 +1234,25 @@ mod tests {
                 disk: Disk {
                     root: dir.path().to_path_buf(),
                     known: HashMap::new(),
+                    missing: HashSet::new(),
                 },
                 _dir: dir,
             }
         }
 
+        /// What is gone is only sure at the second look.
+        fn look(&mut self) -> Look {
+            let mut look = self.disk.look().unwrap();
+            if !self.disk.missing.is_empty() && look.gone.is_empty() {
+                let next = self.disk.look().unwrap();
+                look.changed.extend(next.changed);
+                look.gone = next.gone;
+            }
+            look
+        }
+
         fn round(&mut self) -> News {
-            let look = self.disk.look().unwrap();
+            let look = self.look();
             let news = take(&mut self.ks, &mut self.state, &mut self.texts, look).unwrap();
             let jobs = give(&self.ks, &mut self.state, &mut self.texts);
             let mut f = Folder {
@@ -1307,8 +1417,155 @@ mod tests {
         for f in b.files() {
             std::fs::remove_file(b.disk.root.join(f)).unwrap();
         }
-        let look = b.disk.look().unwrap();
+        let look = b.look();
         assert!(take(&mut b.ks, &mut b.state, &mut b.texts, look).is_err());
         assert!(b.ks.notes.iter().all(|n| !n.trashed));
+    }
+
+    #[test]
+    fn what_belongs_to_other_apps_is_left_alone() {
+        let mut b = Both::new();
+        let others = [
+            (".obsidian/app.json", "{\"a\":1}"),
+            (".obsidian/plugins/x/README.md", "a page, but not ours"),
+            (".stfolder/marker", ""),
+            ("Notes/.hidden.md", "hidden"),
+            ("Board.canvas", "{\"nodes\":[]}"),
+            ("Notes/sheet.xyz", "unknown"),
+        ];
+        for (file, text) in others {
+            b.put(file, text);
+        }
+        b.put("Notes/Page.md", "text");
+        assert_eq!(b.round().added, 1);
+        assert_eq!(b.round(), News::default());
+
+        // Another app writes, makes and removes files there while this one is running.
+        b.put(".obsidian/app.json", "{\"a\":2}");
+        b.put(".obsidian/workspace.json", "{}");
+        std::fs::remove_dir_all(b.disk.root.join(".obsidian/plugins")).unwrap();
+        assert_eq!(b.round(), News::default());
+        b.edit("Page", 0, "changed here");
+        b.round();
+        b.page("Page").trashed = true;
+        b.round();
+        assert_eq!(b.read(".obsidian/app.json"), "{\"a\":2}");
+        assert_eq!(b.read(".obsidian/workspace.json"), "{}");
+        assert!(!b.disk.root.join(".obsidian/plugins").exists());
+        for (file, text) in &others[2..] {
+            assert!(b.disk.root.join(file).exists(), "{file}");
+            assert_eq!(&b.read(file), text, "{file}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_is_replaced_while_it_syncs_keeps_its_page() {
+        let mut b = Both::new();
+        b.put("Work/One.md", "first");
+        b.put("Work/Two.md", "second");
+        b.round();
+        let id = b.page("One").id;
+        // Taken away, looked for, and there again with the version from the phone.
+        std::fs::remove_file(b.disk.root.join("Work/One.md")).unwrap();
+        let look = b.disk.look().unwrap();
+        assert!(look.gone.is_empty() && look.changed.is_empty());
+        b.put("Work/One.md", "first, from the phone");
+        let news = b.round();
+        assert_eq!((news.changed, news.added, news.binned), (1, 0, 0));
+        assert_eq!(b.page("One").id, id);
+        assert!(b.page("One").body.contains("from the phone"));
+
+        // A new file does not come in as a second page while its old name is only just gone.
+        std::fs::rename(
+            b.disk.root.join("Work/One.md"),
+            b.disk.root.join("Work/Uno.md"),
+        )
+        .unwrap();
+        assert!(b.disk.look().unwrap().changed.is_empty());
+        let news = b.round();
+        assert_eq!((news.added, news.binned), (0, 0));
+        assert_eq!(b.page("Uno").id, id);
+        assert_eq!(b.files(), ["Work/Two.md", "Work/Uno.md"]);
+    }
+
+    #[test]
+    fn a_canvas_of_another_app_stays_where_it_is() {
+        let mut b = Both::new();
+        b.put("Canvas.canvas", "{\"nodes\":[1]}");
+        let place = "Canvas.canvas".to_owned();
+        let (mut file, mut was) = (place.clone(), None);
+        for text in ["ours", "ours, later"] {
+            let job = Job::Extra {
+                place: place.clone(),
+                file: file.clone(),
+                text: text.into(),
+                was: was.clone(),
+            };
+            let Some(Done::Extra { file: f, hash, .. }) = b.disk.run(job).unwrap() else {
+                panic!("nothing was written");
+            };
+            (file, was) = (f, Some(hash));
+            assert_eq!(b.read("Canvas.canvas"), "{\"nodes\":[1]}");
+            assert_eq!(b.read("Canvas 2.canvas"), text);
+        }
+        assert_eq!(b.files(), ["Canvas 2.canvas", "Canvas.canvas"]);
+        assert!(!b.disk.root.join(BIN).exists());
+    }
+
+    #[test]
+    fn an_edit_leaves_the_rest_of_the_file_as_it_was() {
+        let text = "---\ndate: 2026-01-02\naliases:\n  - Foo\n  - Bar\ntags: [a, b/c]\n\
+            cssclasses: wide\n---\n# Head\n\nSome *text* with [[Other|alias]] and ![[pic.png|300]] ^b1\n\n\
+            > [!tip]- Folded\n> inside\n> - item\n\n> [!warning] Mind\n> this\n\n```dataview\n\
+            TABLE file.name\n\nFROM #a\n```\n\n%% secret %%\n\n* star\n    * nested\n\t- [/] half\n\n\
+            | a | b |\n|:--|--:|\n| 1 | 2 |\n\nfoot[^1]\n\n[^1]: note\n\n<div class=\"x\">html</div>\n\n\
+            $$\nx^2\n$$\n\n***\n\n#### Small\n\n1) one\n2) two\n\nlast\n";
+        let mut b = Both::new();
+        b.put("P.md", text);
+        b.put("Dir/Q.md", "q");
+        b.put("pic.png", "picture");
+        b.round();
+        assert_eq!(
+            b.files(),
+            ["Dir/Q.md", "P.md", "pic.png"],
+            "nothing is added"
+        );
+        let last = b.page("P").blocks.len() - 1;
+        b.edit("P", last, "LAST");
+        b.round();
+        let text = text.replace("last\n", "LAST\n");
+        assert_eq!(b.read("P.md"), text);
+        assert_eq!(b.round(), News::default());
+        // Another line, a new one, and one that goes.
+        let at = |b: &mut Both, t: &str| {
+            let all = &b.page("P").blocks;
+            all.iter().position(|b| b.text == t).unwrap()
+        };
+        let i = at(&mut b, "inside");
+        b.edit("P", i, "in here");
+        b.round();
+        let text = text.replace("> inside", "> in here");
+        assert_eq!(b.read("P.md"), text);
+        let i = at(&mut b, "%% secret %%");
+        let n = b.page("P");
+        n.blocks.remove(i);
+        n.blocks
+            .push(NotionBlock::new(NotionBlockKind::BulletList, "more"));
+        n.sync_body_from_blocks();
+        b.round();
+        let text = text.replace("%% secret %%\n\n", "") + "- more\n";
+        assert_eq!(b.read("P.md"), text);
+        // The other app goes on from there.
+        b.put("P.md", &text.replace("LAST", "from the phone"));
+        assert_eq!(b.round().changed, 1);
+        assert_eq!(b.round(), News::default());
+        // Choosing the folder again does not double anything.
+        b.state = State::default();
+        b.disk.known.clear();
+        assert_eq!(b.round(), News::default());
+        assert_eq!(b.files().len(), 3, "{:?}", b.files());
+        std::fs::remove_file(b.disk.root.join("Dir/Q.md")).unwrap();
+        b.round();
+        assert!(b.ks.notes.iter().all(|n| n.trashed || n.title != "Dir"));
     }
 }

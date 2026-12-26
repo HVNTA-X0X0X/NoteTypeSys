@@ -8,7 +8,7 @@ use image::ImageEncoder as _;
 
 use crate::model::ink::RgbaColor;
 
-static SANS_FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/NoteSysSans-Regular.ttf");
+pub static SANS_FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/NoteSysSans-Regular.ttf");
 
 fn sans_face() -> Option<ttf_parser::Face<'static>> {
     ttf_parser::Face::parse(SANS_FONT_BYTES, 0).ok()

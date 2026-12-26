@@ -1044,7 +1044,7 @@ pub(super) fn page(
                                             ui.label(
                                                 RichText::new("Summary")
                                                     .strong()
-                                                    .color(accent_color()),
+                                                    .color(accent_ink()),
                                             );
                                             ui.with_layout(
                                                 egui::Layout::right_to_left(Align::Center),
@@ -1304,7 +1304,7 @@ pub(super) fn page(
                                 RichText::new(format!("Autocorrect ({})", fixes.len()))
                                     .size(11.5)
                                     .strong()
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                             let mut chosen: &[crate::engine::autocorrect::TextFix] = &[];
                             if fixes.len() > 1
@@ -1430,7 +1430,7 @@ pub(super) fn page(
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(32));
             }
             let (cp_r, cp_resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
-            crate::ui::live_icons::paint(ui, copy_id, cp_r, if copied_active { "check" } else { "copy" }, if copied_active { accent_color() } else { text_secondary() });
+            crate::ui::live_icons::paint(ui, copy_id, cp_r, if copied_active { "check" } else { "copy" }, if copied_active { accent_ink() } else { text_secondary() });
             if cp_resp.on_hover_text("Copy document text").clicked() {
                 ui.ctx().copy_text(app.open_docs[tab_idx].notebook.flow_text.clone());
                 ui.ctx().data_mut(|d| d.insert_temp(copy_id, now_t + 1.5));

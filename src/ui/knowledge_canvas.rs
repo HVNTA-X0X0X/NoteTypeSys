@@ -191,6 +191,8 @@ fn words(ks: &KnowledgeSpace, card: &KnowledgeCanvasCard) -> (String, String) {
 
 fn body_job(text: &str, look: &InlineLook) -> LayoutJob {
     let mut all = LayoutJob::default();
+    // What is written must not move about while one types.
+    all.even_rows = false;
     all.wrap.max_width = look.width;
     for (i, line) in text.lines().enumerate() {
         let line = match line.trim_start().strip_prefix("- ") {
@@ -725,7 +727,7 @@ fn board(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, rect: Rect, base:
         }
         let lit = st.chosen_edge == Some(*e);
         let color = if lit {
-            accent_color()
+            accent_ink()
         } else {
             text_muted().gamma_multiply(0.9)
         };

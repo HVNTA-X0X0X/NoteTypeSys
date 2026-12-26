@@ -175,10 +175,15 @@ impl NoteSysApp {
                             self.create_and_open_notebook(notebook, assets);
                             if is_pdf {
                                 self.notify(format!(
-                                    "Imported PDF ({pcount} pages, {lcount} links)"
+                                    "Imported PDF ({}, {})",
+                                    crate::ui::count_of(pcount, "page"),
+                                    crate::ui::count_of(lcount, "link")
                                 ));
                             } else {
-                                self.notify(format!("Imported notebook ({pcount} pages)"));
+                                self.notify(format!(
+                                    "Imported notebook ({})",
+                                    crate::ui::count_of(pcount, "page")
+                                ));
                             }
                         }
                         Err(error) => self.notify(error),

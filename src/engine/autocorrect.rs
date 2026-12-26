@@ -1,4 +1,4 @@
-//! Native Rust real-time local Autocorrect Engine for NoteTypeSys v0.6.5 (Meboki Deep Parity).
+//! Native Rust real-time local Autocorrect Engine for NoteTypeSys v0.7 (Meboki Deep Parity).
 //!
 //! Architecture fused from Meboki's precision-first proofreading pipeline and re-engineered for
 //! zero-allocation hot-path Rust execution:
@@ -7,8 +7,8 @@
 //! - Zero-regex `ProtectedTokens` scanner (fenced/inline code, `$math$`, `[[wikilinks]]`, URLs, emails,
 //!   `@mentions`, `#tags`, paths, `snake_case`, `camelCase`).
 //! - Bidirectional US <-> UK `SpellingVariant` guard (`colour`/`color`, `organise`/`organize`, etc.).
-//! - Direct O(1) typo table + Damerau-Levenshtein + American Soundex fuzzy dictionary fallback
-//!   for arbitrary typos + English grammar/article rules (`a apple` -> `an apple`, `they was` -> `they were`,
+//! - Direct O(1) typo table, then the closest common word by Damerau-Levenshtein distance. A word in
+//!   the 115,000 word list is never touched, and neither are sentences in another language + English grammar/article rules (`a apple` -> `an apple`, `they was` -> `they were`,
 //!   repeated words, spacing, standalone `i`).
 
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -413,7 +413,7 @@ pub fn is_variant_pair(a: &str, b: &str) -> bool {
 }
 
 // ============================================================================
-// 4. Static Lexicon + Damerau-Levenshtein & Soundex Fuzzy Dictionary
+// 4. Typo Table, Word List and Closest Common Word
 // ============================================================================
 
 const TYPO_TABLE: &[(&str, &str)] = &[
@@ -524,102 +524,91 @@ const TYPO_TABLE: &[(&str, &str)] = &[
     ("standart", "Standard"),
 ];
 
-const CORE_DICTIONARY: &str = "\
-about above across after again against almost alone along already also always among another answer appear around \
-because become before behind being believe below beside between beyond both bring build built business \
-called cannot careful center certain change chapter character clear close collect college common compare complete \
-concept conclusion condition consider contain continue control copy correct could country course create current \
-decide decision describe design develop different difficult discover discuss divide document during \
-each early earth effect effort either electric element energy enough entire equal equation especially even every \
-example exercise experience explain express \
-factor family famous father feel field figure final follow force form formula forward found free friend from front function \
-general given government group grow \
-happen having health heard heart heavy history however human \
-idea important include increase indeed independent individual industry information inside instead interest into \
-knowledge \
-language large later learn least leave length letter level light likely listen little local \
-machine major material matter measure member memory method middle might minute modern moment money month morning movement music \
-nation natural necessary neither never night nothing notice number \
-object observe often once only open order other outside over \
-paper paragraph particular party pattern people perhaps period person picture place plan planet point possible power \
-prepare present pressure probably problem process produce program project property provide public purpose \
-question quick quite \
-reach reaction reason receive recent recognize record reduce region relation remember report represent require research \
-result return right river round \
-school science second section seem sense sentence separate series serve several should show side similar simple since \
-single small social solution something sometimes sound space special specific standard start state statement still \
-structure student study subject substance suggest support surface system \
-table taken teach temperature theory therefore these thing think though thought through together toward \
-under understand unit until upon usually \
-value various velocity very voice volume \
-water weather whether which while whole whose without woman wonder world write writing written \
-chemistry physics mathematics biology history philosophy literature economy psychology sociology \
-thermodynamics enthalpy entropy equilibrium catalyst molecule electron proton neutron photon \
-derivative integral function matrix vector theorem proof hypothesis experiment variable constant";
+/// 115,000 English words, American and British, from SCOWL. Sorted, one per line; a digit after a
+/// word says how common it is (1 is the most common). Words without a digit are known but rare, so
+/// they are never suggested.
+static WORDS_Z: &[u8] = include_bytes!("../../assets/words/english.z");
 
-struct FuzzyDict {
-    known: FxHashSet<&'static str>,
-    by_soundex: FxHashMap<[u8; 4], Vec<&'static str>>,
+struct Lexicon {
+    text: String,
+    /// Where each line starts, in the order of the words.
+    starts: Vec<u32>,
+    /// The common words by first letter, with their digit.
+    common: [Vec<(u32, u8)>; 26],
 }
 
-fn fuzzy_dict() -> &'static FuzzyDict {
-    static DICT: OnceLock<FuzzyDict> = OnceLock::new();
-    DICT.get_or_init(|| {
-        let mut known = FxHashSet::default();
-        let mut by_soundex: FxHashMap<[u8; 4], Vec<&'static str>> = FxHashMap::default();
-        for w in CORE_DICTIONARY.split_whitespace() {
-            if known.insert(w) {
-                by_soundex.entry(soundex_code(w)).or_default().push(w);
+impl Lexicon {
+    fn get() -> &'static Self {
+        static WORDS: OnceLock<Lexicon> = OnceLock::new();
+        WORDS.get_or_init(|| {
+            let mut text = String::with_capacity(1_300_000);
+            let read = std::io::Read::read_to_string(
+                &mut flate2::read::ZlibDecoder::new(WORDS_Z),
+                &mut text,
+            );
+            debug_assert!(read.is_ok(), "the word list is damaged");
+            let mut starts = Vec::with_capacity(120_000);
+            let mut common: [Vec<(u32, u8)>; 26] = Default::default();
+            let mut at = 0u32;
+            for line in text.lines() {
+                let bytes = line.as_bytes();
+                if let (Some(first), Some(rank @ b'1'..=b'3')) = (bytes.first(), bytes.last()) {
+                    common[usize::from(first - b'a')].push((starts.len() as u32, *rank));
+                }
+                starts.push(at);
+                at += line.len() as u32 + 1;
             }
-        }
-        for &(_, v) in TYPO_TABLE {
-            if v.chars().all(|c| c.is_ascii_lowercase()) && known.insert(v) {
-                by_soundex.entry(soundex_code(v)).or_default().push(v);
+            Self {
+                text,
+                starts,
+                common,
             }
-        }
-        FuzzyDict { known, by_soundex }
-    })
+        })
+    }
+
+    fn word(&self, i: u32) -> &str {
+        let start = self.starts[i as usize] as usize;
+        let end = self
+            .starts
+            .get(i as usize + 1)
+            .map_or(self.text.len(), |&next| next as usize - 1);
+        self.text[start..end].trim_end_matches(|c: char| c.is_ascii_digit())
+    }
+
+    fn contains(&self, word: &str) -> bool {
+        self.starts
+            .binary_search_by(|&at| {
+                let line = &self.text.as_bytes()[at as usize..];
+                let end = line
+                    .iter()
+                    .position(|b| b.is_ascii_digit() || *b == b'\n')
+                    .unwrap_or(line.len());
+                line[..end].cmp(word.as_bytes())
+            })
+            .is_ok()
+    }
+
+    /// Whether `low` is a word, or is put together from words by the usual rules.
+    fn knows(&self, low: &str) -> bool {
+        let base = low.strip_suffix("'s").unwrap_or(low).trim_matches('\'');
+        base.len() < 2
+            || self.contains(base)
+            || is_inflection(base, |w| w.len() >= 3 && self.contains(w))
+            || PREFIXES.iter().any(|p| {
+                base.strip_prefix(p)
+                    .is_some_and(|w| w.len() >= 4 && self.contains(w))
+            })
+            // "notetaking", "heatmap"
+            || (4..base.len().saturating_sub(3))
+                .any(|i| base.is_char_boundary(i) && self.contains(&base[..i]) && self.contains(&base[i..]))
+    }
 }
 
-#[inline]
-fn soundex_code(word: &str) -> [u8; 4] {
-    let bytes = word.as_bytes();
-    if bytes.is_empty() {
-        return [b'0'; 4];
-    }
-    #[inline]
-    fn digit(b: u8) -> u8 {
-        match b.to_ascii_uppercase() {
-            b'B' | b'F' | b'P' | b'V' => b'1',
-            b'C' | b'G' | b'J' | b'K' | b'Q' | b'S' | b'X' | b'Z' => b'2',
-            b'D' | b'T' => b'3',
-            b'L' => b'4',
-            b'M' | b'N' => b'5',
-            b'R' => b'6',
-            _ => 0,
-        }
-    }
-    let mut code = [b'0'; 4];
-    code[0] = bytes[0].to_ascii_uppercase();
-    let mut prev = digit(bytes[0]);
-    let mut out = 1usize;
-    for &b in &bytes[1..] {
-        let up = b.to_ascii_uppercase();
-        if matches!(up, b'H' | b'W') {
-            continue;
-        }
-        let d = digit(up);
-        if d != 0 && d != prev {
-            code[out] = d;
-            out += 1;
-            if out == 4 {
-                break;
-            }
-        }
-        prev = d;
-    }
-    code
-}
+const PREFIXES: &[&str] = &[
+    "non", "re", "un", "anti", "micro", "macro", "multi", "sub", "super", "inter", "intra", "pre",
+    "post", "over", "under", "semi", "hyper", "hypo", "photo", "electro", "thermo", "bio", "geo",
+    "nano", "co", "de", "dis", "mis",
+];
 
 /// Zero-allocation stack Damerau-Levenshtein distance for words up to 47 ASCII bytes.
 #[inline]
@@ -656,28 +645,68 @@ fn damerau_levenshtein(a: &[u8], b: &[u8]) -> usize {
     prev1[n]
 }
 
+/// The common word that `low` was most likely meant to be. Precision first: a real word is never
+/// touched, however rare, and a word that could have been two things equally well is left alone.
 fn suggest_fuzzy(low: &str) -> Option<&'static str> {
-    if low.len() < 5 || !low.is_ascii() {
+    if low.len() < 5 || !low.bytes().all(|b| b.is_ascii_lowercase()) {
         return None;
     }
-    let dict = fuzzy_dict();
-    if dict.known.contains(low) || is_inflection(low, |w| dict.known.contains(w)) {
+    let words = Lexicon::get();
+    if words.knows(low) {
         return None;
     }
-    let sx = soundex_code(low);
-    let bucket = dict.by_soundex.get(&sx)?;
     let max_dist = if low.len() >= 8 { 2 } else { 1 };
-    let mut best: Option<(&'static str, usize)> = None;
-    for &cand in bucket {
+    let mut best: Option<(&'static str, (usize, u8))> = None;
+    let mut tied = false;
+    // The first letter is almost never the wrong one.
+    for &(i, rank) in &words.common[usize::from(low.as_bytes()[0] - b'a')] {
+        let cand = words.word(i);
         if cand.len().abs_diff(low.len()) > max_dist {
             continue;
         }
         let d = damerau_levenshtein(low.as_bytes(), cand.as_bytes());
-        if d <= max_dist && best.is_none_or(|(_, bd)| d < bd) {
-            best = Some((cand, d));
+        if d > max_dist {
+            continue;
+        }
+        // Swapped or doubled letters are the usual slips, so they win over a changed letter.
+        let slip = same_letters(low, cand);
+        let score = (d * 2 + usize::from(!slip), rank);
+        match best {
+            Some((_, s)) if score > s => {}
+            Some((_, s)) if score == s => tied = true,
+            _ => {
+                best = Some((cand, score));
+                tied = false;
+            }
         }
     }
-    best.map(|(w, _)| w)
+    best.filter(|_| !tied).map(|(w, _)| w)
+}
+
+/// Whether both words use the same letters, counting neither order nor repetition.
+fn same_letters(a: &str, b: &str) -> bool {
+    let set = |s: &str| {
+        s.bytes()
+            .fold(0u32, |m, b| m | 1 << (b.to_ascii_lowercase() & 31))
+    };
+    set(a) == set(b)
+}
+
+/// Whether a sentence reads as English. In any other language nearly every word is unknown here,
+/// and correcting it towards English would only do damage.
+/// The slips in the typo table count as English: they are how English is written in a hurry.
+fn reads_as_english(sentence: &str, slips: &FxHashMap<&str, &str>) -> bool {
+    let words = Lexicon::get();
+    let (mut known, mut all) = (0usize, 0usize);
+    for w in sentence
+        .split(|c: char| !c.is_alphabetic() && c != '\'')
+        .filter(|w| w.len() > 1)
+    {
+        all += 1;
+        let low = w.to_lowercase();
+        known += usize::from(words.knows(&low) || (low.len() > 2 && slips.contains_key(&*low)));
+    }
+    all < 3 || known * 5 >= all * 3
 }
 
 /// Whether `low` is a regular plural, tense or adverb of a known word ("sentences", "planned",
@@ -702,6 +731,29 @@ fn is_inflection(low: &str, known: impl Fn(&str) -> bool) -> bool {
             (doubled && known(&stem[..stem.len() - 1])) || known(&format!("{stem}e"))
         })
     })
+}
+
+/// "an hour" and "a unit" go by the sound, not by the letter. Only the vowel letters are looked at:
+/// a silent h is too rare to be worth a wrong hint.
+fn starts_with_vowel_sound(word: &str) -> bool {
+    let low = word.to_ascii_lowercase();
+    if !low.starts_with(['a', 'e', 'i', 'o', 'u']) {
+        return false;
+    }
+    let said_yoo = [
+        "eu", "ew", "ubiq", "uk", "ur", "usa", "use", "usu", "uten", "uti", "uto", "one", "once",
+    ]
+    .iter()
+    .any(|p| low.starts_with(p))
+        && !["urb", "urg", "urn", "use'"]
+            .iter()
+            .any(|p| low.starts_with(p));
+    // "unit", "uniform" and "universe", but "unimportant" and "uninteresting".
+    let uni = low.starts_with("uni")
+        && !["unim", "unin", "unid", "unig"]
+            .iter()
+            .any(|p| low.starts_with(p));
+    !said_yoo && !uni
 }
 
 fn match_case(orig: &str, repl: &str) -> String {
@@ -859,6 +911,7 @@ impl AutocorrectPipeline {
         let mut out = Vec::new();
         let mut prev_word: Option<(Range<usize>, &'a str)> = None;
         let mut word_start: Option<usize> = None;
+        let english = reads_as_english(sentence, &self.lexicon);
 
         for (idx, ch) in sentence.char_indices() {
             if ch.is_alphabetic() || ch == '\'' {
@@ -866,11 +919,17 @@ impl AutocorrectPipeline {
                     word_start = Some(idx);
                 }
             } else if let Some(ws) = word_start.take() {
-                self.check_word(sentence, ws..idx, &mut prev_word, &mut out);
+                self.check_word(sentence, ws..idx, english, &mut prev_word, &mut out);
             }
         }
         if let Some(ws) = word_start {
-            self.check_word(sentence, ws..sentence.len(), &mut prev_word, &mut out);
+            self.check_word(
+                sentence,
+                ws..sentence.len(),
+                english,
+                &mut prev_word,
+                &mut out,
+            );
         }
 
         let lead = sentence.len() - sentence.trim_start().len();
@@ -914,6 +973,7 @@ impl AutocorrectPipeline {
         &self,
         sentence: &'a str,
         range: Range<usize>,
+        english: bool,
         prev_word: &mut Option<(Range<usize>, &'a str)>,
         out: &mut Vec<TextFix>,
     ) {
@@ -923,7 +983,14 @@ impl AutocorrectPipeline {
             let between = &sentence[prev_r.end..range.start];
             if between == " " {
                 // 1. Doubled word ("the the") — zero-allocation ASCII comparison
-                if prev_w.len() >= 2 && prev_w.eq_ignore_ascii_case(word) {
+                if prev_w.len() >= 2
+                    && prev_w.eq_ignore_ascii_case(word)
+                    && ![
+                        "had", "that", "is", "very", "really", "so", "no", "bye", "ha",
+                    ]
+                    .iter()
+                    .any(|ok| word.eq_ignore_ascii_case(ok))
+                {
                     out.push(TextFix {
                         range: prev_r.start..range.end,
                         original: sentence[prev_r.start..range.end].to_owned(),
@@ -935,16 +1002,10 @@ impl AutocorrectPipeline {
                     return;
                 }
                 // 2. Grammar & agreement checks (Standard / Thorough)
-                if self.options.level != CheckLevel::Light {
+                if english && self.options.level != CheckLevel::Light {
                     if prev_w.eq_ignore_ascii_case("a")
                         && word.len() >= 3
-                        && matches!(
-                            word.as_bytes()[0].to_ascii_lowercase(),
-                            b'a' | b'e' | b'i' | b'o' | b'u'
-                        )
-                        && !word.get(..3).is_some_and(|p| {
-                            p.eq_ignore_ascii_case("uni") || p.eq_ignore_ascii_case("use")
-                        })
+                        && starts_with_vowel_sound(word)
                     {
                         out.push(TextFix {
                             range: prev_r.clone(),
@@ -971,7 +1032,7 @@ impl AutocorrectPipeline {
         }
 
         // 3. Standalone lowercase "i" -> "I"
-        if word == "i" && !self.options.casual {
+        if english && word == "i" && !self.options.casual {
             out.push(TextFix {
                 range: range.clone(),
                 original: "i".to_owned(),
@@ -991,7 +1052,8 @@ impl AutocorrectPipeline {
             let low = word.to_ascii_lowercase();
             self.lexicon.get(low.as_str()).copied()
         };
-        if let Some(target) = lookup_res {
+        // "im" and "dont" are slips in English and ordinary words elsewhere.
+        if let Some(target) = lookup_res.filter(|t| english || !t.contains('\'')) {
             let repl = match_case(word, target);
             if repl != word {
                 out.push(TextFix {
@@ -1006,8 +1068,9 @@ impl AutocorrectPipeline {
             return;
         }
 
-        // 5. Soundex + Damerau-Levenshtein dictionary fallback (lowercase ASCII prose words)
-        if self.options.level != CheckLevel::Light
+        // 5. The closest common word (lowercase ASCII prose words)
+        if english
+            && self.options.level != CheckLevel::Light
             && all_lower_ascii
             && let Some(cand) = suggest_fuzzy(word)
         {
@@ -1062,6 +1125,62 @@ mod tests {
         assert!(!fixes.iter().any(|f| f.original.contains("colour")));
         for f in &fixes {
             assert!(!f.original.contains("teh.dev"), "links are left alone");
+        }
+    }
+
+    fn hints(text: &str) -> Vec<(String, String)> {
+        AutocorrectPipeline::default()
+            .check(text)
+            .into_iter()
+            .map(|f| (f.original, f.replacement))
+            .collect()
+    }
+
+    #[test]
+    fn correct_writing_gets_no_hints() {
+        for text in [
+            "The plant became heavier, and the intercept of the line gives the water potential.",
+            "Cylinders of potato tissue were kept in sucrose solutions between 0 and 0.5 mol for an hour.",
+            "Turgor falls until the plasma membrane pulls away from the wall, which is called plasmolysis.",
+            "Carnot used two isotherms and two adiabats; no reversible cycle rejects less heat.",
+            "The eigenvectors of a symmetric matrix are orthogonal, and a unit vector is a useful basis.",
+            "A European museum showed a one-page manuscript about a uniform field.",
+            "The colour of the centre changed; the color of the center did not.",
+            "He had had enough of notetaking, flashcards and microtubules.",
+            "Whose turn is it? She's reading the children's books they'd borrowed.",
+            "Das Wasser steht im Haus und die Pflanze braucht dringend neue Erde.",
+            "Le chat dort dans la maison pendant que nous mangeons du pain.",
+        ] {
+            assert_eq!(hints(text), [], "{text}");
+        }
+    }
+
+    #[test]
+    fn slips_become_the_word_that_was_meant() {
+        for (text, wrong, right) in [
+            (
+                "The expirement went well today.",
+                "expirement",
+                "experiment",
+            ),
+            ("We mesured the mass twice.", "mesured", "measured"),
+            ("The temprature was constant.", "temprature", "temperature"),
+            (
+                "Write it on the balckboard please.",
+                "balckboard",
+                "blackboard",
+            ),
+            ("This is an intresting result.", "intresting", "interesting"),
+            ("The reasearch is finished now.", "reasearch", "research"),
+            ("Dont touch the glass.", "Dont", "Don't"),
+            ("It was a interesting day.", "a", "an"),
+            ("It was a unimportant day.", "a", "an"),
+        ] {
+            assert_eq!(
+                hints(text),
+                [(wrong.to_owned(), right.to_owned())],
+                "{text}"
+            );
         }
     }
 

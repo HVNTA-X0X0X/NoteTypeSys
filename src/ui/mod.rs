@@ -24,6 +24,7 @@ pub mod zoom;
 pub use nsm as nsminimal;
 pub mod block_keys;
 pub mod blocks;
+pub mod calculator;
 pub mod calendar;
 pub mod curves;
 pub mod cutout;
@@ -52,6 +53,7 @@ pub mod knowledge_standalone;
 pub mod knowledge_tiles;
 pub mod level_check;
 mod library_finder;
+pub mod library_pick;
 pub mod library_view;
 pub mod links;
 pub mod live;
@@ -59,8 +61,10 @@ pub mod motion;
 pub mod motion_components;
 pub mod notesy;
 pub mod onboarding;
+pub mod password;
 pub mod picture_cards;
 pub mod preview;
+pub mod progress_button;
 pub mod quicklook_view;
 pub mod radial;
 pub mod recording_edit;
@@ -80,6 +84,8 @@ pub mod theme;
 pub mod toolbar_view;
 pub mod translate;
 pub mod web_clip;
+pub mod welcome;
+pub mod wheel;
 pub mod widgets;
 pub mod wordcraft_panels;
 
@@ -97,3 +103,12 @@ pub mod pdf_files;
 pub mod shortcuts;
 pub mod time_machine;
 pub mod toast;
+
+/// "1 page", "12 pages".
+pub fn count_of(n: usize, one: &str) -> String {
+    if n == 1 {
+        format!("1 {one}")
+    } else {
+        format!("{n} {one}s")
+    }
+}

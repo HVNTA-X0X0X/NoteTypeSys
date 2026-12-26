@@ -45,7 +45,9 @@ fn shape(p: vec2f) -> Edge {
     let half_size = glass.half_size;
     let radius = max(glass.radius, 0.001);
     let extent = radius * EXPANSION;
-    let circle = saturate((EXPANSION - half_size / radius) / (EXPANSION - 1.0));
+    let short = saturate((EXPANSION - half_size / radius) / (EXPANSION - 1.0));
+    // A capsule has round ends, as in the painter's own corners.
+    let circle = max(short, 1.0 - 4.0 * (1.0 - short.yx));
     let inset = mix(extent, radius, max(circle.x, circle.y));
     let q = abs(p) - half_size + inset;
     let u = max(vec2f(0.0), (abs(p) - half_size + extent) / extent);

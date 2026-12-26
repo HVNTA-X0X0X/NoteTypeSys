@@ -1,0 +1,2 @@
+# For tools/make_font.py. Moved by scripts/update_deps.py.
+fonttools==4.60.0

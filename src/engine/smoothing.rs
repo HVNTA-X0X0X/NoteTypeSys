@@ -357,7 +357,7 @@ fn pencil_parts(
                 out.push(Part::Line {
                     pts,
                     width: stroke.base_width_mm * px_per_mm * 1.65 + 5.0,
-                    color: Color32::from_rgba_unmultiplied(64, 156, 255, 90),
+                    color: crate::ui::theme::accent_color().gamma_multiply(0.35),
                 });
             }
             out.push(Part::GpuInk {
@@ -395,7 +395,7 @@ fn pencil_parts(
         out.push(Part::Line {
             pts,
             width: stroke.base_width_mm * px_per_mm * 1.65 + 5.0,
-            color: Color32::from_rgba_unmultiplied(64, 156, 255, 90),
+            color: crate::ui::theme::accent_color().gamma_multiply(0.35),
         });
     }
     out.push(Part::Raster { tex, rect });
@@ -582,7 +582,7 @@ fn highlighter_parts(
         out.push(Part::Line {
             pts,
             width: stroke.base_width_mm * px_per_mm + 4.0,
-            color: Color32::from_rgba_unmultiplied(64, 156, 255, 110),
+            color: crate::ui::theme::accent_color().gamma_multiply(0.43),
         });
     }
     out.push(Part::Raster { tex, rect });
@@ -606,7 +606,7 @@ fn tessellate_straight_highlighter(
     let q1 = p1 + dir * (half_w * 0.12);
 
     if selected_highlight {
-        let hc = Color32::from_rgba_unmultiplied(64, 156, 255, 110);
+        let hc = crate::ui::theme::accent_color().gamma_multiply(0.43);
         let hr = half_w + 2.5;
         let mut hm = Mesh::default();
         hm.vertices.extend_from_slice(&[
@@ -1703,7 +1703,7 @@ fn tessellate_stroke_ex(
             out.push(Part::Circle {
                 center,
                 r: r + 2.5,
-                color: Color32::from_rgba_unmultiplied(64, 156, 255, 120),
+                color: crate::ui::theme::accent_color().gamma_multiply(0.47),
             });
         }
         out.push(Part::Circle { center, r, color });
@@ -1745,12 +1745,12 @@ fn tessellate_stroke_ex(
             out.push(Part::Circle {
                 center: p0,
                 r: r0 + 2.5,
-                color: Color32::from_rgba_unmultiplied(64, 156, 255, 120),
+                color: crate::ui::theme::accent_color().gamma_multiply(0.47),
             });
             out.push(Part::Circle {
                 center: p1,
                 r: r1 + 2.5,
-                color: Color32::from_rgba_unmultiplied(64, 156, 255, 120),
+                color: crate::ui::theme::accent_color().gamma_multiply(0.47),
             });
         }
         out.push(Part::Circle {
@@ -2034,7 +2034,7 @@ fn tessellate_stroke_ex(
 
         if let Some(hm) = halo_mesh.as_mut() {
             let hr = r_px + 2.5;
-            let hc = Color32::from_rgba_unmultiplied(64, 156, 255, 110);
+            let hc = crate::ui::theme::accent_color().gamma_multiply(0.43);
             let hbase = hm.vertices.len() as u32;
             hm.vertices.push(Vertex {
                 pos: cur + offset_dir * hr,

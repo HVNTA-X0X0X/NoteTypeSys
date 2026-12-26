@@ -1,4 +1,4 @@
-//! Unified Pure-Rust WordCraft / MS Word 2026 Block-Flow Rich Document Engine for NoteTypeSys v0.6.5.
+//! Unified Pure-Rust WordCraft / MS Word 2026 Block-Flow Rich Document Engine for NoteTypeSys v0.7.
 //!
 //! Zero new external crate dependencies, single-pass low-allocation algorithms, full `.notesysnote`
 //! persistence via [`WordDocumentData`], unified rich `Vec<DocBlock>` flow, automatic overflow

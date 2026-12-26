@@ -396,15 +396,21 @@ pub(super) fn show_lasso_floating_menu(
     };
 
     let screen = ctx.content_rect();
+    // Above the selection with room for its handles, or below it when there is no room above.
+    const GAP: f32 = 18.0;
+    let tall = ctx
+        .memory(|m| m.area_rect(egui::Id::unique("lasso_floating_menu")))
+        .map_or(56.0, |r| r.height());
+    let above = page_rect.top() + bounds.min_y * px_per_mm - GAP - tall;
+    let below = page_rect.top() + bounds.max_y * px_per_mm + GAP;
+    let bars = screen.top() + 116.0;
     let menu_pos = Pos2::new(
         (page_rect.left() + bounds.min_x * px_per_mm).clamp(
             screen.left() + 12.0,
             (screen.right() - 260.0).max(screen.left() + 12.0),
         ),
-        (page_rect.top() + bounds.min_y * px_per_mm - 48.0).clamp(
-            screen.top() + 56.0,
-            (screen.bottom() - 64.0).max(screen.top() + 56.0),
-        ),
+        if above >= bars { above } else { below }
+            .clamp(bars, (screen.bottom() - tall - 8.0).max(bars)),
     );
 
     let mut action: Option<&'static str> = None;
@@ -535,7 +541,7 @@ pub(super) fn show_lasso_floating_menu(
                                             crate::ui::surfaces::Elevation::Popover,
                                             Margin::same(4),
                                             |ui| {
-                                                ui.set_min_width(210.0);
+                                                crate::ui::widgets::fit_menu(ui);
                                                 if crate::ui::widgets::cmd_row_shortcut(
                                                     ui,
                                                     I::TextBox,

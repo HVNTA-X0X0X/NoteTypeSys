@@ -1,4 +1,4 @@
-//! NoteTypeSys v0.6.5 native Rust/egui motion components:
+//! NoteTypeSys v0.7 native Rust/egui motion components:
 //! - `tab_pill` / `tab_pill_compact`: DesignBookmark stretchy dual-spring pill (leading k=620 c=40, trailing k=170 c=19, 4x substeps, 0% idle CPU)
 //! - `show_morph_tooltip`: Shared spring-morphing tooltip bar across hovered controls (`db-morph-tooltip.mp4`)
 //! - `morph_action_banner`: Action banner smoothly morphing into a compact status pill (`db-cookie-bite.mp4`)
@@ -129,7 +129,7 @@ fn tab_pill_sized(
     let pal = design_palette();
     let surface = token_color(pal.surface_secondary);
     let pill_col = accent_color();
-    let text_active = Color32::WHITE;
+    let text_active = crate::ui::theme::on_accent();
     let text_muted_col = text_secondary();
     let track_pad = 3.0_f32;
 

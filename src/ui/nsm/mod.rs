@@ -21,7 +21,6 @@ pub use widgets::*;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
 use crate::ui::motion as ui_motion;
-use crate::ui::theme::accent_color;
 use crate::ui::theme::card_fill;
 use crate::ui::theme::design_palette;
 use crate::ui::theme::fill_control;
@@ -33,6 +32,7 @@ use crate::ui::theme::text_muted;
 use crate::ui::theme::text_primary;
 use crate::ui::theme::text_secondary;
 use crate::ui::theme::token_color;
+use crate::ui::theme::{accent_color, accent_ink};
 use egui::Align2;
 use egui::Color32;
 use egui::CornerRadius;
@@ -290,7 +290,11 @@ pub fn button_wide(
             }
         };
         let (fill, over, fg) = match variant {
-            ButtonVariant::Primary => (accent_color(), wash(16.0), Color32::WHITE),
+            ButtonVariant::Primary => (
+                accent_color(),
+                wash(16.0),
+                crate::ui::theme::ink_on(accent_color()),
+            ),
             ButtonVariant::Danger => (token_color(pal.danger), wash(16.0), Color32::WHITE),
             ButtonVariant::Secondary => (fill_control(), wash(10.0), text_primary()),
             ButtonVariant::Ghost => (
@@ -464,7 +468,7 @@ pub fn nav_item_with(
         let icon_r =
             Rect::from_center_size(pos2(body.left() + 20.0, body.center().y), Vec2::splat(18.0));
         let icon_col = if active {
-            accent_color()
+            accent_ink()
         } else {
             text_secondary().lerp_to_gamma(text_primary(), hov)
         };
@@ -528,7 +532,7 @@ pub fn nav_item_with(
                 Align2::CENTER_CENTER,
                 count_txt,
                 c_font,
-                if active { accent_color() } else { text_muted() },
+                if active { accent_ink() } else { text_muted() },
             );
         }
         if crate::ui::theme::focus_shown(&resp) {

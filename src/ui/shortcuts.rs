@@ -140,7 +140,7 @@ fn keys(ui: &mut egui::Ui, combo: &KeyCombo, choosing: bool, name: &str) -> bool
     };
     let font = egui::FontId::proportional(13.0);
     let color = if choosing {
-        accent_color()
+        accent_ink()
     } else {
         text_secondary()
     };

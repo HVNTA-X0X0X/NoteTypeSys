@@ -2,14 +2,14 @@
 
 <img src="docs/images/icon.png" width="104" alt="The NoteTypeSys icon">
 
-<h1>NoteTypeSys v0.6.5</h1>
+<h1>NoteTypeSys v0.7</h1>
 
 <h3>Write by hand. Work on PDFs. Type documents. Connect what you know.</h3>
 
 <p>One native Windows app, written in Rust. No account, no tracking, no browser inside.<br>Your notes are files on your own computer.</p>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.5-257de0?style=flat-square" alt="Version 0.6.5"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-257de0?style=flat-square" alt="Version 0.7.0"></a>
   <a href="WINDOWS.md"><img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-257de0?style=flat-square" alt="Windows 10 and 11"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-1.95-257de0?style=flat-square" alt="Rust 1.95"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-257de0?style=flat-square" alt="MIT license"></a>
@@ -44,11 +44,22 @@ A lecture ends up in four apps: one for handwriting, one for PDFs, one for the r
   <img src="docs/images/notebook.png" width="100%" alt="A lecture notebook with typed text, a highlighted formula and a drawn curve">
 </picture>
 
+## New in 0.7
+
+| | |
+| :---: | :---: |
+| <img src="docs/images/snip.png" alt="A box over a problem on a PDF page, with its text and buttons beside it"> | <img src="docs/images/search.png" alt="A search that finds a word inside a PDF"> |
+| **Snip**: a box over anything, and its text becomes a card, a task or a note that links back | **Ctrl+K** looks inside everything, PDFs and handwriting too, and opens the exact page |
+| <img src="docs/images/calculator.png" alt="The calculator beside a PDF page"> | <img src="docs/images/flight.png" alt="The logbook of Focus Flight with stamps"> |
+| **Calculator**: scientific, with notes that calculate, units and currencies | **Focus Flight**: study for as long as a real route takes, and collect the stamps |
+
+Also new: folders you select and drag like in Explorer, a welcome you learn by doing, study cards you throw, letters that turn to dust, and your accent colour everywhere. [The whole list](CHANGELOG.md)
+
 ## Fast where you feel it
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-frames-dark.svg">
-  <img src="docs/images/speed-frames-light.svg" width="100%" alt="Processor time for one frame. Writing: usually 1.06 ms. Writing during a save: 1.00 ms. Scrolling fast: 1.08 ms. Zooming: 1.30 ms.">
+  <img src="docs/images/speed-frames-light.svg" width="100%" alt="Processor time for one frame. Writing: usually 1.04 ms. Writing during a save: 1.07 ms. Scrolling fast: 1.12 ms. Zooming: 1.29 ms.">
 </picture>
 
 <br><br>
@@ -62,8 +73,8 @@ A lecture ends up in four apps: one for handwriting, one for PDFs, one for the r
 | :--- | ---: |
 | Open a notebook with 200 pages and 60,000 strokes | **0.37 s** |
 | Save it after one more stroke, in the background | **0.23 s** |
-| Find a word among 300 pages | **1.1 ms** |
-| Search 3,000 notebooks with Ctrl+K, per letter typed | **0.9 ms** |
+| Find a word among 300 pages | **0.6 ms** |
+| Search 3,000 notebooks with Ctrl+K, per letter typed | **1.0 ms** |
 | React to the pen, per report | **0.01 ms** |
 
 <sub>Release build on 4 virtual cores of a 2.1 GHz Xeon under Wine, processor time only, without the graphics card. MarkItDown is Microsoft's converter, version 0.1.10. [All results, the slow spots and how to repeat them](docs/PERFORMANCE.md)</sub>
@@ -84,7 +95,7 @@ Six pens, a highlighter that stays behind the ink, pencil, crayon and watercolou
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/library-dark.png"><img src="docs/images/library.png" width="100%" alt="The library with coloured folders"></picture>
 
-Folders that open their lid, icons, lists or columns, stars, workspaces, and one search for everything: **Ctrl+K**.
+Folders that open their lid, icons, lists or columns, stars, workspaces, and one search for everything: **Ctrl+K**. Select several, drag them anywhere, and press Space to look inside.
 
 ### 📄 Everything a PDF needs
 
@@ -164,12 +175,15 @@ Bars, menus and the sidebar bend and blur what lies behind them. It is a look yo
 | <img src="https://github.com/user-attachments/assets/927d8a68-1801-48be-bd4b-9777369bdd9b" alt="A text document in version 0.6.0"> | <img src="docs/images/document-dark.png" alt="A text document in version 0.6.5"> |
 | <img src="https://github.com/user-attachments/assets/4a913694-cfcb-4d2f-83d2-fe818522c8c3" alt="Knowledge in version 0.6.0"> | <img src="docs/images/knowledge-dark.png" alt="Knowledge in version 0.6.5"> |
 
-| | 0.6.0 | 0.6.5 |
+| | 0.6.0 | 0.7 |
 | :--- | :---: | :---: |
 | Paper templates | 93 | **161** |
 | Kinds of block in Knowledge | 22 | **26** |
 | Kinds of database property | 10 | **19** |
-| Automated tests | 947 | **1,273** |
+| Automated tests | 947 | **1,314** |
+| Search in everything with Ctrl+K | – | ✓ |
+| Book view with the cover on the right, and pages that turn like paper | – | ✓ |
+| Calculator, snipping, Focus Flight with a logbook | – | ✓ |
 | PDF to Word, booklets, signing with a certificate | – | ✓ |
 | Plugins in Lua | – | ✓ |
 | Export, search and convert from the command line | – | ✓ |
@@ -229,6 +243,7 @@ The first build takes several minutes. [WINDOWS.md](WINDOWS.md) covers the insta
 | Ctrl+Z, Ctrl+Y | Undo, redo (or tap with 2, 3 fingers) | Ctrl+Shift+N | Quick note |
 | Ctrl+Tab, Ctrl+W | Next tab, close tab | Ctrl+Shift+M | Dictation |
 | Ctrl+Alt+S | Read text from the screen | Ctrl+Shift+E | Exam mode |
+| X | Snip | Ctrl+Shift+U | Calculator |
 
 **Keys** at the bottom left shows them all and lets you change them.
 
@@ -279,7 +294,7 @@ end
 <details>
 <summary><b>For developers</b></summary>
 
-Rust 2024 with egui 0.38 and wgpu 30, drawing with DirectX 12 and falling back to OpenGL. 14 crates, 1,273 automated tests.
+Rust 2024 with egui 0.38 and wgpu 30, drawing with DirectX 12 and falling back to OpenGL. 14 crates, 1,314 automated tests.
 
 | | |
 | :--- | :--- |

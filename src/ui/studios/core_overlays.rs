@@ -761,7 +761,7 @@ fn show_grapher_cas_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     RichText::new(&st.cas_output)
                         .size(13.0)
                         .family(semibold_family())
-                        .color(accent_color()),
+                        .color(accent_ink()),
                 );
                 for step in &st.cas_steps {
                     ui.label(RichText::new(step).size(11.5).color(text_secondary()));
@@ -1079,6 +1079,7 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         .password(true)
                         .desired_width(180.0),
                 );
+                crate::ui::password::meter(ui, &st.password, 180.0);
             });
             ui.horizontal(|ui| {
                 ui.label("Owner password:")
@@ -1134,7 +1135,7 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
             if !st.status.is_empty() {
                 ui.add_space(6.0);
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );
@@ -1368,7 +1369,7 @@ fn show_toolbar_profiles_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     );
                 });
             if !st.status.is_empty() {
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );

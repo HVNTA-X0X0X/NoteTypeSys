@@ -10,13 +10,17 @@ pub const APP_EXE: &str = "NoteTypeSys.exe";
 pub const RUNTIME_FILES: &[&str] = &[
     "onnxruntime.dll",
     "onnxruntime_providers_shared.dll",
-    "DirectML.dll",
     "msvcp140.dll",
     "msvcp140_1.dll",
     "vcruntime140.dll",
     "vcruntime140_1.dll",
     "ONNX-Runtime-LICENSE.txt",
     "ONNX-Runtime-ThirdPartyNotices.txt",
+];
+
+/// What earlier versions installed and this one no longer needs. Gone after an update or removal.
+pub const FORMER_FILES: &[&str] = &[
+    "DirectML.dll",
     "DirectML-LICENSE.txt",
     "DirectML-LICENSE-CODE.txt",
     "DirectML-ThirdPartyNotices.txt",

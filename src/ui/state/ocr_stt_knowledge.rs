@@ -99,7 +99,10 @@ impl NoteSysApp {
             && let Some(tab) = self.open_docs.iter().position(|d| d.notebook.id == id)
         {
             self.start_ocr_mode(tab, first_page, false);
-            self.notify(format!("Running OCR on {total} pages\u{2026}"));
+            self.notify(format!(
+                "Running OCR on {}\u{2026}",
+                crate::ui::count_of(total, "page")
+            ));
         }
     }
 

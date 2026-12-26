@@ -13,8 +13,8 @@ use notesys_design_system::kokonut_extra::{
 use notesys_design_system::motion::MotionPreference;
 
 use super::theme::{
-    accent_color, design_palette, mono_family, semibold_family, text_muted, text_primary,
-    token_color,
+    accent_color, accent_ink, design_palette, mono_family, semibold_family, text_muted,
+    text_primary, token_color,
 };
 use crate::perf::{RepaintTier, request_repaint_tier};
 
@@ -223,7 +223,7 @@ pub fn scroll_index(ui: &mut Ui, id: Id, norm: &mut f32, ticks: usize) -> bool {
         };
         let len = (base_len * swell + (1.0 - (dist * 4.0).min(1.0)) * 4.0).min(24.0);
         let col = if dist < 0.08 {
-            accent_color()
+            accent_ink()
         } else if t < state.norm.x {
             text_primary().gamma_multiply(0.72)
         } else {
@@ -616,7 +616,7 @@ fn flick_face_mesh(
             ctx,
             c.badge,
             prop(11.0),
-            Color32::WHITE,
+            crate::ui::theme::on_accent(),
             11.0 * 0.025,
             inner * 0.4,
             1,

@@ -424,7 +424,7 @@ fn three_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui.label(
                             RichText::new("Connected")
                                 .size(FONT_ROW)
-                                .color(accent_color()),
+                                .color(accent_ink()),
                         );
                         if action_button(ui, None, "Disconnect", false).clicked() {
                             app.cloud.disconnect(kind);
@@ -975,6 +975,11 @@ fn crypt_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 let hint = format!("At least {MIN_PASSWORD} characters");
                 secret_field(ui, &mut c.password, &hint);
             });
+            if !c.password.is_empty() {
+                row(ui, false, "", |ui| {
+                    crate::ui::password::meter(ui, &c.password, 240.0);
+                });
+            }
             row(ui, false, "Once more", |ui| {
                 secret_field(ui, &mut c.again, "");
             });

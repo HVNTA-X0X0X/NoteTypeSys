@@ -542,7 +542,7 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui,
                                     false,
                                     Some(IconKind::Image),
-                                    "Page Snapshot",
+                                    "Snip: copy text or picture",
                                     None,
                                     Trail::Check(app.tools.active_tool == ActiveTool::Snapshot),
                                 )
@@ -961,7 +961,7 @@ pub(super) fn show_audio_transcript(
             let seconds = cue.start_ms / 1000;
             let timestamp = format!("{:02}:{:02}", seconds / 60, seconds % 60);
             let color = if current == Some(index) {
-                accent_color()
+                accent_ink()
             } else {
                 text_primary()
             };
@@ -1302,9 +1302,9 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                     let hit_lbl = if hit_n == 1 {
                         "1 page matched".to_string()
                     } else {
-                        format!("{hit_n} pages matched")
+                        format!("{} matched", crate::ui::count_of(hit_n, "page"))
                     };
-                    ui.label(RichText::new(hit_lbl).size(11.5).color(accent_color()));
+                    ui.label(RichText::new(hit_lbl).size(11.5).color(accent_ink()));
                     ui.add_space(4.0);
                     ScrollArea::vertical()
                         .max_height(max_h - 160.0)

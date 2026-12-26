@@ -1,7 +1,7 @@
 //! Switches and sliders that move like Apple's: the thumb gives under the finger, stretches with its
 //! speed, and is a lens over its track while it is held. After liquid-glass by Bilal Gürşen (MIT).
 
-use egui::{Color32, Painter, Rect, Response, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Color32, Painter, Rect, Response, Sense, Ui, pos2, vec2};
 
 use super::motion;
 use super::theme::{accent_color, is_dark};
@@ -241,7 +241,11 @@ impl Default for ControlState {
     }
 }
 
-/// The thumb of a switch or slider: solid at rest, and while it is held a lens over its track.
+/// How much larger the thumb of a switch or slider is while it is held, as on iOS.
+const LIFTED: f32 = 0.56;
+
+/// The thumb of a switch or slider: solid at rest, and while it is held a lens over its track. It has
+/// no outline of its own: the track around it is outline enough.
 fn paint_thumb(painter: &Painter, rect: Rect, lift: f32) {
     let glassy = super::surfaces::is_glassy();
     let lift = if glassy { lift.clamp(0.0, 1.0) } else { 0.0 };
@@ -258,19 +262,17 @@ fn paint_thumb(painter: &Painter, rect: Rect, lift: f32) {
     let solid = 1.0 - lift;
     let shadow = egui::Shadow {
         offset: [0, 1],
-        blur: 4,
+        blur: 5,
         spread: 0,
         color: super::surfaces::SHADOW.gamma_multiply(solid),
     };
     let radius = rect.height() * 0.5;
     painter.add(shadow.as_shape(rect, radius as u8));
-    let edge = Stroke::new(1.0_f32, Color32::from_black_alpha(20).gamma_multiply(solid));
     painter.rect_filled(rect, radius, Color32::WHITE.gamma_multiply(solid));
-    painter.rect_stroke(rect, radius, edge, StrokeKind::Outside);
 }
 
 pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
-    let (rect, mut resp) = ui.allocate_exact_size(vec2(52.0, 26.0), Sense::click_and_drag());
+    let (rect, mut resp) = ui.allocate_exact_size(vec2(58.0, 26.0), Sense::click_and_drag());
     let ctx = ui.ctx();
     let key = resp.id.with("lg_toggle_v65");
     let now = ctx.input(|i| i.time);
@@ -288,7 +290,7 @@ pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
     let dt = (now - st.last_time).clamp(0.0, 0.05) as f32;
     st.last_time = now;
 
-    let thumb_w = 30.0_f32;
+    let thumb_w = 35.0_f32;
     let thumb_h = 22.0_f32;
     let pad = 2.0_f32;
     let travel = (rect.width() - thumb_w - pad * 2.0).max(1.0);
@@ -342,7 +344,9 @@ pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
     };
     let target_pos = if *on { 1.0 } else { 0.0 };
     let target_well = if preview_on { 1.0 } else { 0.0 };
-    let target_lift = if held { 1.0 } else { 0.0 };
+    // A tap is over before the lens is there, so it stays one for as long as it travels.
+    let travels = (st.pos.val - target_pos).abs() > 0.12;
+    let target_lift = if held || travels { 1.0 } else { 0.0 };
 
     let mut animate = false;
     if motion::reduced(ctx) {
@@ -374,21 +378,8 @@ pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
         let track_col = off_bg.lerp_to_gamma(on_bg, st.well.val.clamp(0.0, 1.0));
         let p = ui.painter();
         p.rect_filled(rect, rect.height() * 0.5, track_col);
-        p.rect_stroke(
-            rect,
-            rect.height() * 0.5,
-            Stroke::new(
-                0.75_f32,
-                if dark {
-                    Color32::from_white_alpha(20)
-                } else {
-                    Color32::from_black_alpha(12)
-                },
-            ),
-            StrokeKind::Inside,
-        );
 
-        let lift_scale = 1.0 + st.lift.val * 0.14;
+        let lift_scale = 1.0 + st.lift.val * LIFTED;
         let tw = thumb_w * st.deform.sx() * lift_scale;
         let th = thumb_h * st.deform.sy() * lift_scale;
         let cx = rect.left()
@@ -493,7 +484,7 @@ pub fn liquid_slider_core(
             }
         }
 
-        let lift_scale = 1.0 + l * 0.22;
+        let lift_scale = 1.0 + l * LIFTED;
         let thumb_rect = Rect::from_center_size(
             pos2(tx + st.deform.offset() * 0.35, cy),
             vec2(

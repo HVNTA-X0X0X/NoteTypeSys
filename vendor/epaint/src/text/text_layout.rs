@@ -138,7 +138,15 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
     let intrinsic_size = calculate_intrinsic_size(point_scale, &job, &paragraphs);
 
     let mut elided = false;
-    let mut rows = rows_from_paragraphs(paragraphs, &job, pixels_per_point, &mut elided);
+    let narrower = even_width(&paragraphs, &job, pixels_per_point);
+    let mut rows = match narrower {
+        Some(max_width) => {
+            let mut narrow = LayoutJob::clone(&job);
+            narrow.wrap.max_width = max_width;
+            rows_from_paragraphs(paragraphs, &narrow, pixels_per_point, &mut elided)
+        }
+        None => rows_from_paragraphs(paragraphs, &job, pixels_per_point, &mut elided),
+    };
     if elided && let Some(last_placed) = rows.last_mut() {
         let last_row = Arc::make_mut(&mut last_placed.row);
         replace_last_glyph_with_overflow_character(fonts, pixels_per_point, &job, last_row);
@@ -167,6 +175,64 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
 
     // Calculate the Y positions and tessellate the text:
     galley_from_rows(point_scale, job, rows, elided, intrinsic_size)
+}
+
+/// NoteTypeSys: a smaller width to wrap at, so that the rows come out even ([`LayoutJob::even_rows`]).
+/// It never costs a row more. `None` if the text is fine as it is.
+fn even_width(paragraphs: &[Paragraph], job: &LayoutJob, pixels_per_point: f32) -> Option<f32> {
+    const LONGEST: usize = 600;
+    const TITLE: f32 = 17.0;
+    let wide = job.effective_wrap_width();
+    let skip = !job.even_rows
+        || job.keep_trailing_whitespace
+        || job.justify
+        || job.first_row_min_height > 0.0
+        || !wide.is_finite()
+        || job.wrap.max_rows != usize::MAX
+        || job.wrap.break_anywhere
+        || job.text.len() > LONGEST
+        || paragraphs.len() != 1
+        || job.sections.iter().any(|s| s.leading_space > 0.0);
+    if skip || paragraphs[0].glyphs.last().is_none_or(|g| g.max_x() <= wide) {
+        return None;
+    }
+    let mut narrow = job.clone();
+    // The number of rows, whether all of them fit, and whether the last has more than one word on it
+    // or is at least a third as long as the text is wide.
+    let mut at = |width: f32| {
+        narrow.wrap.max_width = width;
+        let mut elided = false;
+        let rows = rows_from_paragraphs(paragraphs.to_vec(), &narrow, pixels_per_point, &mut elided);
+        let fits = rows.iter().all(|r| {
+            let end = r.row.glyphs.iter().rev().find(|g| !g.chr.is_whitespace());
+            end.is_none_or(|g| g.max_x() <= width + 0.5)
+        });
+        let good = rows.last().is_some_and(|r| {
+            let text: String = r.row.glyphs.iter().map(|g| g.chr).collect();
+            text.split_whitespace().count() > 1 || r.row.size.x > wide / 3.0
+        });
+        (rows.len(), fits, good)
+    };
+    let (rows, _, good) = at(wide);
+    let title = job.halign == Align::Center
+        || job.sections.iter().any(|s| s.format.font_id.size >= TITLE);
+    if rows < 2 || (good && !(title && rows <= 4)) {
+        return None;
+    }
+    let (mut low, mut high) = (wide * 0.5, wide);
+    if title && rows <= 4 {
+        for _ in 0..7 {
+            let middle = 0.5 * (low + high);
+            let (n, fits, _) = at(middle);
+            if n <= rows && fits { high = middle } else { low = middle }
+        }
+        return Some(high.ceil().min(wide));
+    }
+    // Only as much narrower as the last row needs.
+    (1..=6).map(|i| wide * (1.0 - 0.04 * i as f32)).find(|w| {
+        let (n, fits, good) = at(*w);
+        n == rows && fits && good
+    })
 }
 
 /// Shared context for emitting shaped glyphs into a [`Paragraph`].
@@ -565,6 +631,7 @@ fn layout_section(
         prev_cluster: None,
     };
     let mut runs = Vec::new();
+    let is_figure = is_figure(&job.text);
 
     // Process each paragraph segment (split on newlines — the shaper can't handle them).
     for (seg_idx, segment) in SplitOrWhole::new(section_text, job.break_on_newline).enumerate() {
@@ -608,7 +675,14 @@ fn layout_section(
                 flags |= harfrust::BufferFlags::END_OF_TEXT;
             }
 
-            shape_text(font_face, run_text, &format.coords, shape_buffer, flags);
+            shape_text(
+                font_face,
+                run_text,
+                &format.coords,
+                shape_buffer,
+                flags,
+                is_figure,
+            );
 
             layout_shaped_run(
                 fonts,
@@ -1639,12 +1713,23 @@ fn segment_into_runs(
 /// The caller should iterate `glyph_infos()` / `glyph_positions()` (both
 /// `Copy` slices) and convert font units to pixels using `metrics.px_scale_factor`.
 /// After iteration, recycle the buffer via `buffer.clear()`.
+/// NoteTypeSys: a text that is one number, a time, a date or a share. Its digits are all as wide as
+/// each other, so that a clock or a counter does not tremble while it runs.
+fn is_figure(text: &str) -> bool {
+    (2..=24).contains(&text.len())
+        && text.bytes().any(|b| b.is_ascii_digit())
+        && text
+            .chars()
+            .all(|c| c.is_ascii_digit() || " :.,/%+-×\u{2212}\u{2013}°".contains(c))
+}
+
 fn shape_text(
     font_face: &FontFace,
     text: &str,
     coords: &VariationCoords,
     buffer: &mut harfrust::Buffer,
     flags: harfrust::BufferFlags,
+    tabular: bool,
 ) {
     let base_font = font_face.shaper_font();
     let tweak = font_face.tweak();
@@ -1663,7 +1748,12 @@ fn shape_text(
     buffer.guess_segment_properties();
 
     let shaper_font = harfrust::ShaperFont::new(font);
-    if let Err(err) = harfrust::shape(&shaper_font, buffer, harfrust::ShapeOptions::new()) {
+    let tnum = [harfrust::Feature::new(harfrust::Tag::new(b"tnum"), 1, ..)];
+    let mut options = harfrust::ShapeOptions::new();
+    if tabular {
+        options = options.features(&tnum);
+    }
+    if let Err(err) = harfrust::shape(&shaper_font, buffer, options) {
         debug_assert!(false, "harfrust failed to shape {text:?}: {err}");
         buffer.clear();
     }

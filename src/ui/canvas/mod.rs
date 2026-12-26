@@ -15,8 +15,8 @@ use crate::engine::lasso::{
     select_in_polygon_filtered, selection_to_element, translate_selection,
 };
 use crate::engine::smoothing::{
-    ema_smooth_point, paint_stroke, paint_stroke_uncached, prepare_highlighter_points,
-    smooth_stroke_points, stroke_cache_begin_frame,
+    ema_smooth_point, finish_at_pen, paint_stroke, paint_stroke_uncached,
+    prepare_highlighter_points, smooth_stroke_points, stroke_cache_begin_frame,
 };
 use crate::model::document::{DocumentKind, Page, PaperTemplate, ScrollDirection};
 use crate::model::ink::{
@@ -32,6 +32,8 @@ use crate::ui::toolbar_view::{perform_redo, perform_undo, show_floating_tool_pil
 
 pub(crate) const BASE_PX_PER_MM: f32 = 3.2;
 pub(crate) const PAGE_GAP_PX: f32 = 22.0;
+/// Between two pages that lie side by side, as in an open book.
+pub(crate) const SPINE_PX: f32 = 2.0;
 
 mod box_handles;
 pub(crate) mod document_tools;
@@ -46,9 +48,11 @@ mod presenter;
 mod reshape;
 pub(crate) mod selection_tools;
 mod shapes;
+pub mod snip;
 mod spline;
 mod textbox;
 pub(crate) use textbox::clear_caches as forget_kept_text;
+pub mod flip;
 mod tools;
 pub(crate) mod viewport;
 mod zoom_window;
@@ -66,6 +70,55 @@ use self::{
     box_handles::*, editors::*, math_inline::*, overlays::*, paper::*, reshape::*, shapes::*,
     textbox::*, tools::*, viewport::*, zoom_window::*,
 };
+
+/// Annotations can be hidden to read a page as it was printed. Whoever marks something then wants to
+/// see it, so the first change brings them all back; until then a pill says that they are hidden.
+fn never_mark_unseen(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let id = egui::Id::unique("annotations_hidden_since");
+    let now = app
+        .open_docs
+        .get(app.active_tab)
+        .map(|d| (d.notebook.id, d.notebook.revision));
+    if app.tools.show_annotations {
+        ctx.data_mut(|d| d.remove::<(Uuid, u64)>(id));
+        return;
+    }
+    let Some((notebook, revision)) = now else {
+        return;
+    };
+    let since = ctx.data(|d| d.get_temp::<(Uuid, u64)>(id));
+    match since {
+        Some((seen, at)) if seen == notebook => {
+            if revision > at {
+                app.tools.show_annotations = true;
+                return;
+            }
+        }
+        _ => {
+            ctx.data_mut(|d| d.insert_temp(id, (notebook, revision)));
+        }
+    }
+    egui::Area::new(egui::Id::unique("annotations_hidden_pill"))
+        .order(egui::Order::Foreground)
+        .anchor(egui::Align2::CENTER_BOTTOM, Vec2::new(0.0, -24.0))
+        .show(ctx, |ui| {
+            use crate::ui::surfaces;
+            surfaces::frame(
+                ui,
+                18,
+                surfaces::Elevation::Pill,
+                egui::Margin::symmetric(16, 8),
+                |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label("Annotations are hidden");
+                        if ui.link("Show").clicked() {
+                            app.tools.show_annotations = true;
+                        }
+                    });
+                },
+            );
+        });
+}
 
 pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     let ctx = ui.ctx().clone();
@@ -101,6 +154,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
         presenter::audience_window(ctx, app);
     }
     pump_input(ctx, app);
+    never_mark_unseen(ctx, app);
 
     // Docked Zoom Window (Precision Writing Box) at bottom when enabled
     if app.zoom_window.open && !app.split_ui.presentation_mode {
@@ -266,7 +320,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         crate::ui::surfaces::Elevation::Popover,
                                         Margin::same(4),
                                         |ui| {
-                                            ui.set_min_width(180.0);
+                                            crate::ui::widgets::fit_menu(ui);
                                             for (i, d) in app.open_docs.iter().enumerate() {
                                                 if crate::ui::widgets::menu_item(
                                                     ui,

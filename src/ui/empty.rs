@@ -138,7 +138,7 @@ fn sheets(painter: &Painter, rect: Rect, icon: IconKind, open: f32) {
     let edge = egui::Stroke::new(1.0_f32, Color32::from_white_alpha(56));
     painter.rect_stroke(tile, round, edge, egui::StrokeKind::Inside);
     let sign = Rect::from_center_size(tile.center(), Vec2::splat(26.0 * s));
-    paint_icon(painter, sign, icon, Color32::WHITE);
+    paint_icon(painter, sign, icon, crate::ui::theme::on_accent());
 }
 
 /// The same in the middle of `rect`, for screens that are painted by hand.

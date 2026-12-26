@@ -352,6 +352,9 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                 "\u{d7}",
                 1.0,
             );
+            row(ui, false, "Deleted letters turn to dust", |ui| {
+                super::widgets::switch(ui, &mut app.tools.typing_dust);
+            });
             row(ui, false, "Switching light and dark", |ui| {
                 let shapes = &ap::ThemeReveal::ALL;
                 let name = shapes

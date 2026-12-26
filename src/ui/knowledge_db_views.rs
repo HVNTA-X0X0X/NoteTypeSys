@@ -217,7 +217,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
             ui.painter().circle_filled(mid, 11.0, accent_color());
         }
         let ink = if day == today {
-            Color32::WHITE
+            crate::ui::theme::on_accent()
         } else if day.month() == month.month() {
             text_primary()
         } else {
@@ -1100,7 +1100,7 @@ pub fn chart(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome {
     let sub = if n == 1 {
         "1 row".to_owned()
     } else {
-        format!("{n} rows")
+        crate::ui::count_of(n, "row")
     };
     let w = ui.available_width().max(320.0);
     if w >= 620.0 && !scene.compact {

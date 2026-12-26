@@ -149,7 +149,7 @@ pub fn show_word_drawer(
                                     });
                                 });
                                 if !c.anchor_excerpt.is_empty() {
-                                    ui.label(RichText::new(format!("\u{201C}{}\u{201D}", c.anchor_excerpt)).size(10.5).italics().color(accent_color()));
+                                    ui.label(RichText::new(format!("\u{201C}{}\u{201D}", c.anchor_excerpt)).size(10.5).italics().color(accent_ink()));
                                 }
                                 let body_rt = if c.resolved { RichText::new(&c.body).size(12.0).strikethrough().color(text_muted()) } else { RichText::new(&c.body).size(12.0).color(text_secondary()) };
                                 ui.label(body_rt);

@@ -110,6 +110,15 @@ pub struct Generation {
     pub triangles: usize,
 }
 
+/// Whether a copy of the whole page would take too much memory at this scale.
+pub fn too_large(page_mm: (f32, f32), scale: f32) -> bool {
+    let px = |mm: f32| (mm * scale).ceil() as usize + 1;
+    px(page_mm.0) * px(page_mm.1)
+        > crate::perf::HardwareBudget::current()
+            .ink_cache_max_pixels
+            .min(MAX_PIXELS)
+}
+
 fn stroke_touches_dirty_tiles(s: &Stroke, dirty: &[(usize, usize)], scale: f32) -> bool {
     if !s.aabb.is_valid() {
         return true;
@@ -138,10 +147,8 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
         (req.page_mm.0 * scale).ceil() as usize + 1,
         (req.page_mm.1 * scale).ceil() as usize + 1,
     );
-    let max_px = crate::perf::HardwareBudget::current()
-        .ink_cache_max_pixels
-        .min(MAX_PIXELS);
-    if w * h > max_px || !eligible(&req.strokes) {
+    // Chosen tiles are fine at any size.
+    if (req.dirty_tiles.is_none() && too_large(req.page_mm, scale)) || !eligible(&req.strokes) {
         return None;
     }
     let partial = req.dirty_tiles.is_some();

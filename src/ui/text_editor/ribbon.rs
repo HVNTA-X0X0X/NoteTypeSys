@@ -116,7 +116,7 @@ fn word_ribbon_dropdown<T: PartialEq + Copy>(
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
-    let wb = word_blue();
+    let wb = document_accent();
     let fill = if open {
         wb.gamma_multiply(0.12)
     } else if resp.hovered() {
@@ -250,7 +250,7 @@ const GROUP_BODY_H: f32 = 72.0;
 
 /// Shared button background. Returns the colour for the icon and label.
 fn paint_chrome(ui: &Ui, rect: egui::Rect, resp: &egui::Response, selected: bool) -> Color32 {
-    let wb = word_blue();
+    let wb = document_accent();
     let hov = crate::ui::motion::hover_fade(ui.ctx(), resp.id.with("rb_hov"), resp.hovered());
     let fill = if resp.is_pointer_button_down_on() {
         fill_control()
@@ -544,7 +544,7 @@ fn word_table_grid_picker(
                 hc = c;
                 ui.ctx().data_mut(|d| d.insert_temp(hov_id, (hr, hc)));
             }
-            let ac = word_blue();
+            let ac = document_accent();
             let idle_stroke = if is_dark() {
                 Color32::from_white_alpha(32)
             } else {
@@ -785,7 +785,7 @@ pub(super) fn ribbon(
         }
         ui.add_space(4.0);
         // Tab strip, with the document-wide controls on its right.
-        let wb = word_blue();
+        let wb = document_accent();
         ui.horizontal(|ui| {
             ui.set_height(32.0);
             ui.spacing_mut().item_spacing.x = 0.0;
@@ -1115,7 +1115,7 @@ pub(super) fn text_panel(
                     if resp.hovered() {
                         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                     }
-                    let wb = word_blue();
+                    let wb = document_accent();
                     ui.painter().rect_filled(
                         rect,
                         CornerRadius::same(4),

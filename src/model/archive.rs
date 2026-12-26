@@ -309,16 +309,6 @@ pub struct NotebookAssets {
 
 type AppDataDirCache = OnceLock<Mutex<Option<(Option<std::ffi::OsString>, PathBuf)>>>;
 
-/// [`app_data_dir`] as shown to the user: relative to the home folder when it is inside it.
-pub fn app_data_dir_label() -> String {
-    let dir = app_data_dir();
-    let home = dirs::home_dir();
-    match home.as_deref().and_then(|h| dir.strip_prefix(h).ok()) {
-        Some(rel) => rel.display().to_string(),
-        None => dir.display().to_string(),
-    }
-}
-
 /// Where NoteTypeSys keeps everything of the user's: `Documents\NoteTypeSys` (notebooks, the library,
 /// brushes, the profile). `NOTESYS_DATA_DIR` overrides it (portable installs, tests).
 pub fn app_data_dir() -> PathBuf {
@@ -564,6 +554,9 @@ pub fn save_library_index_to(path: &Path, index: &LibraryIndex) -> Result<(), St
     Ok(())
 }
 
+/// Stands between the pages of a notebook in its saved text.
+pub const PAGE: char = '\u{c}';
+
 pub fn build_notebook_meta(nb: &Notebook, file_size_bytes: u64) -> NotebookMeta {
     let locked = super::lock::is_protected(&notebook_archive_path(nb.id));
     let mut bookmarked_pages = Vec::new();
@@ -589,11 +582,9 @@ pub fn build_notebook_meta(nb: &Notebook, file_size_bytes: u64) -> NotebookMeta 
         if p.bookmarked {
             bookmarked_pages.push(idx);
         }
-        let text = p.searchable_text();
-        if !text.is_empty() {
-            corpus.push_str(&text);
-            corpus.push(' ');
-        }
+        // One mark for each page, also for an empty one, so that a hit knows its page.
+        corpus.push(PAGE);
+        corpus.push_str(&p.searchable_text());
     }
     for body in nb
         .databases

@@ -1,4 +1,4 @@
-//! Clean-room pure-Rust specialty document formats & citation importers for NoteTypeSys v0.6.5:
+//! Clean-room pure-Rust specialty document formats & citation importers for NoteTypeSys v0.7:
 //! - EPUB 3.0 export & import (`export_epub`, `import_epub`)
 //! - Microsoft WordML 2003 (`.xml`) export & import (`export_wordml2003`, `import_wordml2003`)
 //! - Binary Word 97–2003 (`.doc`) OLE2 / CFB reader with strict bounds guards (`import_doc_binary`)

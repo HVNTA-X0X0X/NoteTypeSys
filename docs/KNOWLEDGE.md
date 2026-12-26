@@ -66,6 +66,16 @@ A page that needs a sign-in has to be saved in the browser first, then imported.
 
 Under **Settings › Cloud** you can keep Knowledge as a folder of Markdown files. Changes go both ways, so another editor can work in it. If both sides changed the same page, both versions are kept. Nothing is erased: deleted files move to `.trash` in that folder.
 
+An Obsidian vault can be used this way by both programs:
+
+- Everything whose name starts with a dot, such as `.obsidian`, is neither read nor written nor watched. Another program can change it at any time.
+- Files of other kinds stay as they are. Pictures and attachments that a page uses are copied into the app, and the originals are left alone.
+- When you edit a page, only what you changed is written into its file. The rest stays as it was, with Dataview blocks, comments and footnotes.
+- Pages, databases and the canvas you already have in Knowledge are added to the folder. If a file that is not from NoteTypeSys already has the name of one of them, it stays and ours gets a number, such as `Canvas 2.canvas`.
+- Files of more than 8 MB and folders with more than 50,000 files are not read.
+
+If a cloud keeps the folder, make its files available offline. Avoid editing the same page on two devices before both have caught up: each program can only keep both versions of what it has seen.
+
 ## Bring in and take out
 
 | Format | In | Out |

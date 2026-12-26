@@ -271,8 +271,22 @@ impl NoteSysApp {
         }
     }
 
+    /// Saves because the user asked, and says so once it is really on the disk.
+    pub fn save_and_tell(&mut self, tab_idx: usize) {
+        self.save_open_doc_async(tab_idx);
+        self.tell_saved = self.open_docs.get(tab_idx).map(|d| d.notebook.id);
+    }
+
     /// Apply finished background saves (call every frame; it only takes a lock and drains a list).
     pub fn poll_saves(&mut self) {
+        if let Some((id, words)) = &self.find_on_open
+            && let Some(doc) = self.open_docs.iter_mut().find(|d| d.notebook.id == *id)
+        {
+            if let Some(page) = crate::engine::everywhere::page_with(&doc.notebook, words) {
+                doc.go_to_page(page);
+            }
+            self.find_on_open = None;
+        }
         for outcome in self.saver.drain() {
             self.save_log.push(outcome.took);
             if self.save_log.len() > 32 {
@@ -297,6 +311,10 @@ impl NoteSysApp {
                         }
                     }
                     self.merge_saved_meta(saved.meta);
+                    if self.tell_saved == Some(outcome.id) {
+                        self.tell_saved = None;
+                        self.notify("Saved");
+                    }
                 }
                 Err(e) => {
                     if let Some(d) = self

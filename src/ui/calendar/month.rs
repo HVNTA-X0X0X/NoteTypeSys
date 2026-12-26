@@ -137,7 +137,7 @@ pub(super) fn month_cell(
             grab_min: 0,
         });
     } else if resp.clicked() && st.card.is_none() {
-        act.go = Some(d).filter(|_| inside);
+        act.go = inside.then_some(d);
     }
     if !inside {
         ui.painter()
@@ -185,7 +185,7 @@ pub(super) fn month_cell(
             },
         ),
         if d == today {
-            Color32::WHITE
+            on_accent()
         } else if inside {
             text_primary()
         } else {

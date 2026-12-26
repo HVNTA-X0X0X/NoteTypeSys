@@ -11,6 +11,7 @@ use egui::{Align2, Color32, CornerRadius, Frame, Key, Margin, RichText, Stroke, 
 
 use super::state::{AppScreen, LibrarySection, NoteSysApp};
 use super::theme::*;
+use crate::engine::everywhere;
 use crate::engine::knowledge_standalone::KnowledgeSection;
 
 static PALETTE_OPEN: AtomicBool = AtomicBool::new(false);
@@ -22,12 +23,21 @@ pub fn toggle(ctx: &egui::Context) {
     let was = PALETTE_OPEN.fetch_xor(true, Ordering::Relaxed);
     if !was {
         PALETTE_JUST_OPENED.store(true, Ordering::Relaxed);
+        FOUND.take();
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(QUERY_KEY), String::new()));
     }
 }
 
+thread_local! {
+    /// What was found for the words typed last. Looking again in every frame would be waste.
+    static FOUND: std::cell::RefCell<(String, Vec<everywhere::Found>)> = const {
+        std::cell::RefCell::new((String::new(), Vec::new()))
+    };
+}
+
 #[derive(Clone, Copy)]
 enum Action {
+    Go(everywhere::Place),
     Plugin(u16, u16),
     OpenNotebook(uuid::Uuid),
     QuickNote,
@@ -36,6 +46,7 @@ enum Action {
     Knowledge(KnowledgeSection),
     FocusFlight(u16),
     OpenFocusFlightTheater,
+    Calculator,
     EditTogether,
     ToggleAudioRecording,
     ToggleDictation,
@@ -119,6 +130,11 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         "Share",
         "Edit Together in This Network",
         Action::EditTogether,
+    ),
+    (
+        "Study",
+        "Calculator, units and currencies",
+        Action::Calculator,
     ),
     (
         "Focus",
@@ -590,6 +606,25 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
     }
 
+    // What is written inside of everything comes after the names.
+    FOUND.with_borrow_mut(|(of, found)| {
+        if *of != needle {
+            of.clone_from(&needle);
+            *found = everywhere::search(&app.library, &app.knowledge_space, &needle);
+        }
+        results.extend(found.iter().map(|f| {
+            let kind = match f.place {
+                everywhere::Place::Notebook(..) => "Notebook",
+                everywhere::Place::Note(..) => "Page",
+                everywhere::Place::Deck(_) => "Card",
+                everywhere::Place::Task(_) => "Task",
+                everywhere::Place::Event(_) => "Event",
+            };
+            let title = format!("{}  \u{b7}  {}", f.name, f.text);
+            (kind, Cow::Owned(title), Action::Go(f.place))
+        }));
+    });
+
     let mut chosen_action: Option<Action> = None;
     let mut pending_thumbnail = None;
     let sel_id = egui::Id::unique("notesys_cmd_palette_sel");
@@ -673,7 +708,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new("CONVERT").size(10.5).family(mono_family()).color(accent_color()));
+                                ui.label(RichText::new("CONVERT").size(10.5).family(mono_family()).color(accent_ink()));
                                 ui.add_space(8.0);
                                 ui.label(RichText::new(&conv).size(14.0).family(mono_family()).strong().color(text_primary()));
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -729,19 +764,18 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         Align2::CENTER_CENTER,
                                         *cat,
                                         egui::FontId::new(10.5, mono_family()),
-                                        accent_color(),
+                                        accent_ink(),
                                     );
                                     ui.add_space(6.0);
-                                    ui.label(
-                                        RichText::new(title.as_ref())
-                                            .size(13.0)
-                                            .family(if is_sel {
-                                                semibold_family()
-                                            } else {
-                                                egui::FontFamily::Proportional
-                                            })
-                                            .color(text_primary()),
-                                    );
+                                    let words = RichText::new(title.as_ref())
+                                        .size(13.0)
+                                        .family(if is_sel {
+                                            semibold_family()
+                                        } else {
+                                            egui::FontFamily::Proportional
+                                        })
+                                        .color(text_primary());
+                                    ui.add(egui::Label::new(words).truncate());
                                 });
                             });
                         if is_sel {
@@ -782,7 +816,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             }
                             ui.vertical(|ui| {
                                 ui.label(RichText::new(&meta.title).strong());
-                                let pages = format!("{} pages", meta.page_count);
+                                let pages = crate::ui::count_of(meta.page_count, "page");
                                 super::nsm::status_badge(ui, ControlStatus::Idle,
                                     if meta.locked { "Password protected" } else { &pages });
                                 if super::nsm::button(ui, (meta.id, "preview_open"), None,
@@ -828,10 +862,42 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 }
 
+/// Opens the very place where something was found.
+fn go(ctx: &egui::Context, app: &mut NoteSysApp, place: everywhere::Place) {
+    use everywhere::Place;
+    match place {
+        Place::Notebook(id, page) => {
+            let words = FOUND.with_borrow(|(of, _)| of.clone());
+            app.find_on_open = page.is_none().then_some((id, words));
+            app.open_notebook_by_id(id, page);
+        }
+        Place::Note(page, block) => {
+            app.screen = AppScreen::Library;
+            super::study_view::open_page(ctx, app, page, Some(block));
+        }
+        Place::Deck(id) => {
+            app.screen = AppScreen::Library;
+            app.library_ui.section = LibrarySection::StudyDecks;
+            app.study.selected_deck_id = Some(id);
+        }
+        Place::Task(_) => run(ctx, app, Action::Knowledge(KnowledgeSection::Tasks)),
+        Place::Event(id) => {
+            let day = app.knowledge_space.events.iter().find(|e| e.id == id);
+            let day = day.map(|e| e.date.clone());
+            if let Some(day) = &day {
+                app.knowledge_space.calendar_anchor_date.clone_from(day);
+            }
+            app.knowledge_space.calendar_selected_day = day;
+            run(ctx, app, Action::Knowledge(KnowledgeSection::Calendar));
+        }
+    }
+}
+
 /// Do what a command says.
 fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
     match action {
         Action::OpenNotebook(id) => app.open_notebook_by_id(id, None),
+        Action::Go(place) => go(ctx, app, place),
         Action::QuickNote => app.create_quick_scratchpad(),
         Action::DraftsCapture => super::drafts_capture::open(ctx),
         Action::DailyKnowledge => {
@@ -849,6 +915,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
             app.notify(format!("Focus Flight started ({mins} min)"));
         }
         Action::EditTogether => app.live.show(),
+        Action::Calculator => app.calculator.toggle(ctx),
         Action::OpenFocusFlightTheater => {
             app.study.flight.open_theater();
         }

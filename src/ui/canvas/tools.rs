@@ -798,12 +798,14 @@ pub(super) fn handle_canvas_tool_input(
             {
                 let page_rect = *page_rect;
                 // `straight` constraints only ever need the newest sample.
-                let pts: &[crate::engine::input::InputPoint] = if straight && g.points.len() > 1 {
-                    &g.points[g.points.len() - 1..]
-                } else {
-                    &g.points
-                };
-                for p in pts {
+                // The first one is kept too: it is where the line begins.
+                let pts: &[crate::engine::input::InputPoint] =
+                    if straight && !cap.samples.is_empty() && g.points.len() > 1 {
+                        &g.points[g.points.len() - 1..]
+                    } else {
+                        &g.points
+                    };
+                for (i, p) in pts.iter().enumerate() {
                     let mut x_mm = (p.pos.x - page_rect.left()) / px_per_mm;
                     let mut y_mm = (p.pos.y - page_rect.top()) / px_per_mm;
                     if let Some(r) = &ruler {
@@ -938,6 +940,11 @@ pub(super) fn handle_canvas_tool_input(
                             stepped.pressure = raw.pressure;
                         }
                         cap.samples.push(stepped);
+                        // Smoothing trails behind the pen. When it lifts, the ink still has to
+                        // reach the spot where the pen left the paper, or every letter loses its tail.
+                        if g.ended && i + 1 == pts.len() {
+                            crate::engine::smoothing_core::finish_at_pen(&mut cap.samples, &raw);
+                        }
                     }
 
                     let adx = x_mm - cap.last_moved_pos.0;

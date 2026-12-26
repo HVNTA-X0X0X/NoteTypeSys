@@ -71,6 +71,8 @@ struct Effect {
 
 thread_local! {
     static EFFECTS: RefCell<Vec<Effect>> = const { RefCell::new(Vec::new()) };
+    static TYPING: RefCell<Typing> = RefCell::new(Typing::default());
+    static TYPING_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
 
 /// Turn what is drawn in `rect` to dust. `key` names it for [`gather`].
@@ -120,8 +122,191 @@ pub fn is_gathering(key: Id) -> bool {
     })
 }
 
+/// Letters that fly at once at most. A held Backspace is faster than the eye.
+const MAX_LETTERS: usize = 48;
+const LETTER_LIFE: f32 = 0.42;
+
+/// The line being written in, as it was drawn in the last frame.
+struct Line {
+    caret: Rect,
+    at: Pos2,
+    text: Arc<egui::Galley>,
+    color: Color32,
+}
+
+/// A part of a letter, cut out of the font's own picture.
+struct Crumb {
+    rect: Rect,
+    uv: Rect,
+    color: Color32,
+    drift: Vec2,
+    life: f32,
+}
+
+#[derive(Default)]
+struct Typing {
+    line: Option<Line>,
+    /// Each with its age.
+    letters: Vec<(f32, Vec<Crumb>)>,
+    count: u32,
+}
+
+/// Whether letters that are deleted while writing turn to dust.
+pub fn set_typing_dust(on: bool) {
+    TYPING_ON.set(on);
+}
+
+/// Letters removed with Backspace blow away. They are cut out of the font's picture, which is on the
+/// graphics card anyway, so this costs a few squares a frame and nothing while nobody deletes.
+fn typing(ctx: &Context) {
+    if !TYPING_ON.get() {
+        return;
+    }
+    let caret = ctx.output(|o| {
+        let ime = o.ime.filter(|i| i.purpose != egui::IMEPurpose::Password)?;
+        Some(ime.cursor_rect)
+    });
+    TYPING.with_borrow_mut(|state| {
+        let (events, back, dt) = ctx.input(|i| {
+            let back = i.events.iter().any(|e| {
+                matches!(
+                    e,
+                    egui::Event::Key {
+                        key: egui::Key::Backspace,
+                        pressed: true,
+                        ..
+                    }
+                )
+            });
+            (!i.events.is_empty(), back, i.stable_dt.min(1.0 / 30.0))
+        });
+        if let (true, Some(caret), Some(line)) = (back, caret, &state.line)
+            && !motion::reduced(ctx)
+            && (caret.top() - line.caret.top()).abs() < 2.0
+            && caret.left() < line.caret.left()
+        {
+            let gone =
+                Rect::from_x_y_ranges(caret.left()..=line.caret.left(), line.caret.y_range());
+            let texels = ctx.fonts(|f| f.font_image_resolution());
+            for letter in letters(line, gone, texels, &mut state.count) {
+                if state.letters.len() < MAX_LETTERS {
+                    state.letters.push((0.0, letter));
+                }
+            }
+        }
+        match caret {
+            None => state.line = None,
+            Some(caret) if events || state.line.as_ref().is_none_or(|l| l.caret != caret) => {
+                state.line = line_at(ctx, caret);
+            }
+            Some(_) => {}
+        }
+        if state.letters.is_empty() {
+            return;
+        }
+        let id = LayerId::new(Order::Foreground, Id::unique("notesys_dust"));
+        let mut m = Mesh::default();
+        state.letters.retain_mut(|(t, crumbs)| {
+            *t += dt;
+            for c in crumbs.iter() {
+                let p = *t / c.life;
+                if p >= 1.0 {
+                    continue;
+                }
+                let go = 1.0 - (1.0 - p) * (1.0 - p);
+                let at = c.rect.center() + c.drift * go;
+                let size = c.rect.size() * (1.0 - 0.5 * p);
+                m.add_rect_with_uv(
+                    Rect::from_center_size(at, size),
+                    c.uv,
+                    c.color.gamma_multiply(1.0 - p * p),
+                );
+            }
+            *t < LETTER_LIFE
+        });
+        ctx.layer_painter(id).add(m);
+        crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+    });
+}
+
+/// The text drawn around `caret`.
+fn line_at(ctx: &Context, caret: Rect) -> Option<Line> {
+    let layer = ctx.layer_id_at(caret.center())?;
+    let to_global = ctx.layer_transform_to_global(layer).unwrap_or_default();
+    let here = to_global.inverse() * caret.center();
+    ctx.graphics(|g| {
+        g.get(layer)?
+            .all_entries()
+            .filter_map(|s| match &s.shape {
+                Shape::Text(t) if t.visual_bounding_rect().expand(3.0).contains(here) => {
+                    Some(Line {
+                        caret,
+                        at: to_global * t.pos,
+                        text: Arc::clone(&t.galley),
+                        color: t.override_text_color.unwrap_or(t.fallback_color),
+                    })
+                }
+                _ => None,
+            })
+            .last()
+    })
+}
+
+/// What was drawn in `gone`, a letter at a time, cut into crumbs.
+fn letters(line: &Line, gone: Rect, texels: [usize; 2], count: &mut u32) -> Vec<Vec<Crumb>> {
+    let mut out = Vec::new();
+    let gone = gone.translate(-line.at.to_vec2());
+    let unit = vec2(1.0 / texels[0].max(1) as f32, 1.0 / texels[1].max(1) as f32);
+    for row in &line.text.rows {
+        if !row.rect().y_range().contains(gone.center().y) {
+            continue;
+        }
+        for glyph in &row.glyphs {
+            let x = row.pos.x + glyph.pos.x + glyph.advance_width * 0.5;
+            let i = glyph.first_vertex as usize;
+            let Some([a, .., d]) = row.visuals.mesh.vertices.get(i..i + 4) else {
+                continue;
+            };
+            if !gone.x_range().contains(x) || glyph.uv_rect.is_nothing() || glyph.chr == ' ' {
+                continue;
+            }
+            let color = match a.color {
+                Color32::PLACEHOLDER => line.color,
+                c => c,
+            };
+            let place =
+                Rect::from_min_max(a.pos, d.pos).translate(row.pos.to_vec2() + line.at.to_vec2());
+            let cells = |len: f32| (len / 1.6).round().clamp(2.0, 9.0) as u32;
+            let (nx, ny) = (cells(place.width()), cells(place.height()));
+            let part = vec2(1.0 / nx as f32, 1.0 / ny as f32);
+            let mut crumbs = Vec::with_capacity((nx * ny) as usize);
+            for n in 0..nx * ny {
+                *count = count.wrapping_add(1);
+                let (r1, r2, r3) = (noise(*count, 1), noise(*count, 2), noise(*count, 3));
+                let min = vec2((n % nx) as f32, (n / nx) as f32) * part;
+                let cut = |r: Rect| Rect::from_min_size(r.min + min * r.size(), part * r.size());
+                let uv = Rect::from_min_max(a.uv, d.uv);
+                let uv = Rect::from_min_max(
+                    (uv.min.to_vec2() * unit).to_pos2(),
+                    (uv.max.to_vec2() * unit).to_pos2(),
+                );
+                crumbs.push(Crumb {
+                    rect: cut(place),
+                    uv: cut(uv),
+                    color,
+                    drift: vec2(5.0 + 17.0 * r1, -9.0 + 15.0 * r2 - 6.0 * r1),
+                    life: LETTER_LIFE * (0.5 + 0.5 * r3),
+                });
+            }
+            out.push(crumbs);
+        }
+    }
+    out
+}
+
 /// Advance and paint. Call once, after everything else in the frame has been drawn.
 pub fn end_frame(ctx: &Context) {
+    typing(ctx);
     let mut all = EFFECTS.take();
     if all.is_empty() {
         return;

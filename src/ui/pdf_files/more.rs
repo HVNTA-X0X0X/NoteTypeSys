@@ -4,10 +4,9 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use egui::{RichText, Ui};
+use egui::Ui;
 
 use super::super::state::NoteSysApp;
-use super::super::theme::*;
 use super::super::widgets::{action_button, dropdown_sized, group, row, segmented, switch};
 use super::{SIGNED, State, hint};
 use crate::engine::pdf_layout::{self, Ruling, Sheet, Side, Stamp};
@@ -142,7 +141,13 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
                 let name = named(s, "numbered");
                 s.save(&ctx, &name, move || {
                     let bytes = pdf_layout::stamp(&source, &stamp)?;
-                    Ok((bytes, format!("Saved {} pages.", source.page_count())))
+                    Ok((
+                        bytes,
+                        format!(
+                            "Saved {}.",
+                            crate::ui::count_of(source.page_count(), "page")
+                        ),
+                    ))
                 });
             }
         }
@@ -180,7 +185,13 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
                 let name = named(s, "notes");
                 s.save(&ctx, &name, move || {
                     let bytes = pdf_layout::margins(&source, side, room, ruling)?;
-                    Ok((bytes, format!("Saved {} pages.", source.page_count())))
+                    Ok((
+                        bytes,
+                        format!(
+                            "Saved {}.",
+                            crate::ui::count_of(source.page_count(), "page")
+                        ),
+                    ))
                 });
             }
         }
@@ -226,7 +237,10 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
                 let name = named(s, if booklet { "booklet" } else { "sheets" });
                 s.save(&ctx, &name, move || {
                     let bytes = pdf_layout::on_sheets(&source, how, paper, frames)?;
-                    Ok((bytes, format!("Saved {sides} pages.")))
+                    Ok((
+                        bytes,
+                        format!("Saved {}.", crate::ui::count_of(sides, "page")),
+                    ))
                 });
             }
         }
@@ -303,13 +317,15 @@ pub fn progress(ui: &mut Ui, more: &More) {
         p.done.load(Ordering::Relaxed),
         p.total.load(Ordering::Relaxed),
     );
-    if total > 0 {
-        let text = format!("Page {} of {total}", (done + 1).min(total));
-        ui.label(RichText::new(text).color(text_secondary()));
-    }
+    let text = match total {
+        0 => "Working\u{2026}".to_owned(),
+        _ => format!("Page {} of {total}", (done + 1).min(total)),
+    };
+    // Until the first page is done the light keeps running, or the button would look stuck.
+    let share = (done > 0 && total > 0).then(|| done as f32 / total as f32);
     let stopping = p.stop.load(Ordering::Relaxed);
-    let stop = ui.add_enabled_ui(!stopping, |ui| action_button(ui, None, "Stop", false));
-    if stop.inner.clicked() {
+    let id = egui::Id::unique("pdf_progress");
+    if crate::ui::progress_button::show(ui, id, share, &text, stopping).clicked() {
         p.stop.store(true, Ordering::Relaxed);
     }
     ui.ctx()

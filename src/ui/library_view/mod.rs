@@ -4,7 +4,7 @@
 //! - [`ops`]: non-blocking archive metadata patches, duplication, conversion, and Recycling Bin ops
 //! - [`modals`]: cover picker, destructive slide-to-delete confirm, lock, rename, move, and creation sheets
 
-mod cards;
+pub(crate) mod cards;
 mod modals;
 mod ops;
 
@@ -154,7 +154,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             }
                         });
                         ui.add_space(4.0);
-                        sidebar_nav_item(
+                        let place = sidebar_nav_item(
                             ui,
                             IconKind::Folder,
                             crate::i18n::t(crate::i18n::Key::Documents),
@@ -165,6 +165,11 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     app.library_ui.section = LibrarySection::Documents;
                                 }
                             },
+                        );
+                        super::library_pick::target(
+                            app,
+                            place,
+                            super::library_pick::Target::Folder(None),
                         );
                         ui.add_space(4.0);
                         sidebar_nav_item(
@@ -194,7 +199,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             },
                         );
                         sidebar_rule(ui);
-                        sidebar_nav_item(
+                        let place = sidebar_nav_item(
                             ui,
                             IconKind::Star,
                             crate::i18n::t(crate::i18n::Key::Favorites),
@@ -205,6 +210,11 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     app.library_ui.section = LibrarySection::Favorites;
                                 }
                             },
+                        );
+                        super::library_pick::target(
+                            app,
+                            place,
+                            super::library_pick::Target::Favorites,
                         );
                         ui.add_space(4.0);
                         sidebar_nav_item(
@@ -220,7 +230,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             },
                         );
                         ui.add_space(4.0);
-                        sidebar_nav_item(
+                        let place = sidebar_nav_item(
                             ui,
                             IconKind::Trash,
                             crate::i18n::t(crate::i18n::Key::Trash),
@@ -232,6 +242,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 }
                             },
                         );
+                        super::library_pick::target(app, place, super::library_pick::Target::Trash);
 
                         ui.with_layout(
                             Layout::bottom_up(Align::Min),
@@ -300,7 +311,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     if tg_hov > 0.01 {
                         ui.painter().rect_filled(tg.shrink(4.0), CornerRadius::same(8), toolbar_hover().gamma_multiply(tg_hov));
                     }
-                    paint_icon(ui.painter(), tg.shrink(1.0), IconKind::Sidebar, accent_color());
+                    paint_icon(ui.painter(), tg.shrink(1.0), IconKind::Sidebar, accent_ink());
                     if tgr.clicked() {
                         app.library_ui.sidebar_open = true;
                     }
@@ -418,7 +429,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         frame.show(ui, |ui| {
                             ui.horizontal(|ui| {
                                 let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
-                                paint_icon(ui.painter(), r, IconKind::Search, accent_color());
+                                paint_icon(ui.painter(), r, IconKind::Search, accent_ink());
                                 let te = ui.add(crate::ui::theme::line_edit(&mut app.library_ui.search).hint_text(crate::i18n::t(crate::i18n::Key::Search)).desired_width(220.0).frame(egui::Frame::NONE));
                                 if ui.data_mut(|d| d.remove_temp::<bool>(sid.with("focus"))).unwrap_or(false) {
                                     te.request_focus();
@@ -502,7 +513,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 super::surfaces::Elevation::Popover,
                                 Margin::same(8),
                                 |ui| {
-                                    ui.set_min_width(176.0);
+                                    super::widgets::fit_menu(ui);
                                     for (idx, (f, icon)) in [
                                         (LibraryFilter::All, IconKind::Grid),
                                         (LibraryFilter::Documents, IconKind::Page),
@@ -578,7 +589,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     let waiting = app.cloud.waiting_for_signin(&local);
                     let connected = crate::cloud::manager::Kind::ALL.iter().any(|k| app.cloud.is_connected(*k));
                     let (cr, cresp) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
-                    super::svg_icons::paint(ui.painter(), cr, if connected { "cloud" } else { "cloud-off" }, if connected { accent_color() } else { text_muted() });
+                    super::svg_icons::paint(ui.painter(), cr, if connected { "cloud" } else { "cloud-off" }, if connected { accent_ink() } else { text_muted() });
                     if !waiting.is_empty() {
                         ui.painter().circle_filled(cr.right_top() + Vec2::new(-3.0, 4.0), 4.5, super::theme::status_warning());
                     }
@@ -609,31 +620,17 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         let o = ui.ctx().data(|d| d.get_temp::<bool>(sort_id)).unwrap_or(false);
                         ui.ctx().data_mut(|d| d.insert_temp(sort_id, !o));
                     }
-                    gpui_popover(ui, sort_id, "sort_menu_area", (280.0, 4.0), sort_resp.rect, |ui, close| {
+                    gpui_popover(ui, sort_id, "sort_menu_area", sort_resp.rect, |ui, close| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        // (label, left check, trailing svg)
-                        let row = |ui: &mut Ui, label: &str, checked: bool, trailing: Option<(&'static str, f32)>| -> bool {
-                            let (r, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 49.0), Sense::click());
-                            if resp.hovered() {
-                                ui.painter().rect_filled(r, 0.0, if super::theme::is_dark() { Color32::from_white_alpha(14) } else { Color32::from_black_alpha(10) });
-                            }
-                            let col = text_primary();
-                            if checked {
-                                super::svg_icons::paint(ui.painter(), Rect::from_center_size(Pos2::new(r.left() + 25.0, r.center().y), Vec2::splat(18.0)), "check", col);
-                            }
-                            ui.painter().text(Pos2::new(r.left() + 50.0, r.center().y), egui::Align2::LEFT_CENTER, label, egui::FontId::proportional(17.0), text_primary());
-                            if let Some((name, size)) = trailing {
-                                super::svg_icons::paint(ui.painter(), Rect::from_center_size(Pos2::new(r.right() - 27.0, r.center().y), Vec2::splat(size)), name, col);
-                            }
-                            resp.clicked()
+                        let row = |ui: &mut Ui, label: &str, checked: bool| {
+                            super::widgets::menu_item(ui, true, None, label, None, super::widgets::Trail::Check(checked)).clicked()
                         };
                         for sort in [LibrarySort::Created, LibrarySort::Date, LibrarySort::Name, LibrarySort::Type] {
                             let label = match sort {
                                 LibrarySort::Type => "Type",
                                 other => other.label(),
                             };
-                            let trailing = if sort == LibrarySort::Date && app.library_ui.sort == sort { Some(("chevron_down", 18.0)) } else { None };
-                            if row(ui, label, app.library_ui.sort == sort, trailing) {
+                            if row(ui, label, app.library_ui.sort == sort) {
                                 app.library_ui.sort = sort;
                                 *close = true;
                             }
@@ -659,7 +656,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         if ui
                             .add_enabled(
                                 has_trashed,
-                                egui::Button::new(RichText::new("Restore All").color(if has_trashed { accent_color() } else { text_muted() })).frame(false),
+                                egui::Button::new(RichText::new("Restore All").color(if has_trashed { accent_ink() } else { text_muted() })).frame(false),
                             )
                             .clicked()
                         {
@@ -729,9 +726,9 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             let o = ui.ctx().data(|d| d.get_temp::<bool>(new_id)).unwrap_or(false);
                             ui.ctx().data_mut(|d| d.insert_temp(new_id, !o));
                         }
-                                        gpui_popover(ui, new_id, "new_menu_area", (300.0, 4.0), btn_resp.rect, |ui, close| {
+                                        gpui_popover(ui, new_id, "new_menu_area", btn_resp.rect, |ui, close| {
                             ui.spacing_mut().item_spacing = Vec2::new(0.0, 0.0);
-                            for (svg, label, which) in [("notebook", "Notebook", 0), ("whiteboard", "Whiteboard", 1), ("text_doc", "Text Doc", 2)] {
+                            for (svg, label, which) in [("notebook", "Notebook", 0), ("whiteboard", "Whiteboard", 1), ("text-document", "Text Doc", 2)] {
                                 if super::widgets::cmd_row_svg(ui, svg, label, false).clicked() {
                                     *close = true;
                                     match which {
@@ -1090,11 +1087,13 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             if let Some(cur_fid) = app.library_ui.current_folder_id
                 && app.library_ui.section == LibrarySection::Documents
             {
-                if ui.small_button("↑ Up One Folder").on_hover_text("Go to parent folder").clicked() {
-                    let parent = app.library.folders.iter().find(|f| f.id == cur_fid).and_then(|f| f.parent_id);
+                let parent = app.library.folders.iter().find(|f| f.id == cur_fid).and_then(|f| f.parent_id);
+                let up = ui.small_button("↑ Up One Folder").on_hover_text("Go to the folder around this one. Drop things here to move them out.");
+                super::library_pick::target(app, up.rect.expand(4.0), super::library_pick::Target::Folder(parent));
+                if up.clicked() {
                     app.library_ui.current_folder_id = parent;
                 }
-                ui.add_space(6.0);
+                ui.add_space(14.0);
             }
 
             let finder_has_any = finder_cols
@@ -1119,6 +1118,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 };
                 let path_bar_h = if section == LibrarySection::Documents { 36.0 } else { 0.0 };
                 let area = ui.available_rect_before_wrap();
+                super::library_pick::begin(app, area, Some(Vec::new()), 1);
                 let (rect, _) = ui.allocate_exact_size(
                     Vec2::new(area.width(), (area.height() - path_bar_h).max(200.0)),
                     Sense::hover(),
@@ -1192,6 +1192,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     show_new_notebook_modal(ctx, app);
     show_cover_modal(ctx, app);
     show_trash_confirm_modal(ctx, app);
+    super::library_pick::end(ctx, app);
     super::library_finder::poll_background_zip_export(ctx, app);
     super::library_finder::show_quick_look_peek(ctx, app);
 }
@@ -1202,11 +1203,10 @@ pub(super) fn gpui_popover(
     ui: &mut Ui,
     open_id: egui::Id,
     area_id: &str,
-    geom: (f32, f32),
     opener: Rect,
     add: impl FnOnce(&mut Ui, &mut bool),
 ) {
-    gpui_popover_ex(ui, open_id, area_id, geom, (opener, false), add)
+    gpui_popover_ex(ui, open_id, area_id, (opener, false), add)
 }
 
 /// As [`gpui_popover`]; with `close_on_click` any click inside the card closes it (menus of plain rows).
@@ -1214,11 +1214,14 @@ pub(super) fn gpui_popover_ex(
     ui: &mut Ui,
     open_id: egui::Id,
     area_id: &str,
-    geom: (f32, f32),
     opener_click: (Rect, bool),
     add: impl FnOnce(&mut Ui, &mut bool),
 ) {
-    let (width, pad) = geom;
+    const PAD: f32 = 4.0;
+    // How large it was a frame ago. It fades in, so nobody sees the first one.
+    let area_key = egui::Id::unique(area_id);
+    let size = ui.ctx().memory(|m| m.area_rect(area_key));
+    let (width, est_h) = size.map_or((200.0, 400.0), |r| (r.width(), r.height()));
     let (opener, close_on_click) = opener_click;
     let is_open = ui
         .ctx()
@@ -1234,6 +1237,9 @@ pub(super) fn gpui_popover_ex(
     if !is_open && pop_t <= 0.02 {
         return;
     }
+    if is_open {
+        super::widgets::note_open_menu(ui.ctx());
+    }
     let screen = ui.ctx().content_rect();
     let anchored_right = area_id == "nbmenu_area";
     let pos = if anchored_right {
@@ -1243,7 +1249,7 @@ pub(super) fn gpui_popover_ex(
         if x + width > screen.right() - MARGIN {
             x = (opener.left() - GAP - width).max(screen.left() + MARGIN);
         }
-        let est_h = 480.0_f32.min((screen.height() - 48.0).max(160.0));
+        let est_h = est_h.min((screen.height() - 48.0).max(160.0));
         let y = opener.top().clamp(
             screen.top() + 36.0,
             (screen.bottom() - est_h - MARGIN).max(screen.top() + 36.0),
@@ -1257,7 +1263,7 @@ pub(super) fn gpui_popover_ex(
         )
     };
     let mut close = false;
-    let area = egui::Area::new(egui::Id::unique(area_id))
+    let area = egui::Area::new(area_key)
         .order(egui::Order::Foreground)
         .interactable(is_open)
         .fixed_pos(pos)
@@ -1268,34 +1274,12 @@ pub(super) fn gpui_popover_ex(
                 ui,
                 12,
                 super::surfaces::Elevation::Popover,
-                Margin::same(pad as i8),
+                Margin::same(PAD as i8),
                 |ui| {
-                    ui.set_width(width - 2.0 * pad);
-                    if anchored_right {
-                        let max_height = (screen.height() - 2.0 * pad - 24.0).max(160.0);
-                        ScrollArea::vertical()
-                            .id_salt(area_id)
-                            .max_height(max_height)
-                            .scroll_bar_visibility(
-                                egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded,
-                            )
-                            .auto_shrink([false, true])
-                            .show(ui, |ui| {
-                                add(ui, &mut close);
-                            });
-                    } else {
-                        let max_height = (screen.bottom() - pos.y - 2.0 * pad - 12.0).max(160.0);
-                        ScrollArea::vertical()
-                            .id_salt(area_id)
-                            .max_height(max_height)
-                            .scroll_bar_visibility(
-                                egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded,
-                            )
-                            .auto_shrink([false, true])
-                            .show(ui, |ui| {
-                                add(ui, &mut close);
-                            });
-                    }
+                    super::widgets::fit_menu(ui);
+                    let top = if anchored_right { screen.top() } else { pos.y };
+                    let room = (screen.bottom() - top - 2.0 * PAD - 24.0).max(160.0);
+                    super::widgets::menu_body(ui, room, |ui| add(ui, &mut close));
                 },
             );
         });
@@ -1414,7 +1398,7 @@ pub fn sidebar_header(ui: &mut Ui) -> bool {
                 ui.painter(),
                 tg.shrink(7.0),
                 IconKind::Sidebar,
-                accent_color(),
+                accent_ink(),
             );
             ui.add_space(4.0);
             ui.label(
@@ -1583,9 +1567,10 @@ fn sidebar_nav_item(
     active: bool,
     badge_count: Option<usize>,
     on_click: impl FnOnce(bool),
-) {
+) -> Rect {
     let resp = super::nsm::nav_item(ui, ("lib_nav", label), icon, label, active, badge_count);
     on_click(resp.clicked());
+    resp.rect
 }
 
 pub(super) fn build_folder_breadcrumbs(

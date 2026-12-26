@@ -532,7 +532,7 @@ pub fn run(args: &[String]) -> i32 {
         .unwrap_or(1800)
         .max(1);
     let mut report = String::from(
-        "# NoteTypeSys v0.6.5 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
+        "# NoteTypeSys v0.7 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
     );
     let mut append = |title: &str, result: String| {
         let _ = writeln!(report, "\n## {title}\n\n{result}");

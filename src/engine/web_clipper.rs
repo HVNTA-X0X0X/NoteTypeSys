@@ -33,7 +33,7 @@ pub fn decode_page(bytes: &[u8], content_type: Option<&str>) -> String {
         let end = name
             .find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | ':' | '.')))
             .unwrap_or(name.len());
-        encoding_rs::Encoding::for_label(name[..end].as_bytes())
+        encoding_rs::Encoding::for_label(&name.as_bytes()[..end])
     };
     let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]);
     let guess = content_type

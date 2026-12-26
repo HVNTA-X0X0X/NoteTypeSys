@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use super::icons::IconKind;
 use super::state::{AppScreen, NoteSysApp};
-use super::theme::{accent_color, text_muted, text_primary, text_secondary};
+use super::theme::{accent_color, accent_ink, text_muted, text_primary, text_secondary};
 use super::widgets::{action_button, action_button_colored, dropdown_sized, group, row, switch};
 use crate::engine::stt::models::{Download, SpeechModel};
 use crate::engine::stt::prefs::{self, Prefs};
@@ -310,11 +310,7 @@ fn meter(ui: &mut Ui, levels: &[f32], speaking: bool) {
     let (w, gap) = (3.0, 2.0);
     let size = Vec2::new(levels.len() as f32 * (w + gap), 24.0);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let color = if speaking {
-        accent_color()
-    } else {
-        text_muted()
-    };
+    let color = if speaking { accent_ink() } else { text_muted() };
     for (i, level) in levels.iter().enumerate() {
         let c = Pos2::new(
             rect.left() + w * 0.5 + i as f32 * (w + gap),
@@ -508,7 +504,7 @@ fn model_row(
             }
             if chosen {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
-                super::icons::paint_icon(ui.painter(), r, IconKind::Check, accent_color());
+                super::icons::paint_icon(ui.painter(), r, IconKind::Check, accent_ink());
                 ui.label(RichText::new("In use").size(13.0).color(text_secondary()));
             } else if action_button(ui, None, "Use", false).clicked() {
                 next.model = Some(model);

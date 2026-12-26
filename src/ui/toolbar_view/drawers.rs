@@ -688,6 +688,63 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     app.split_ui.right_drawer = RightDrawer::None;
                 }
             });
+            section_label(ui, "View");
+            group(ui, "", "", |ui| {
+                let cur_layout = app
+                    .active_doc()
+                    .map(|d| d.notebook.layout_mode)
+                    .unwrap_or_default();
+                crate::ui::widgets::row_icon(ui, true, Some(IconKind::Page), "Pages", |ui| {
+                    use crate::model::document::PageLayoutMode;
+                    let mut lm = cur_layout;
+                    let lm_label = match lm {
+                        PageLayoutMode::Single => "One page",
+                        PageLayoutMode::TwoPage => "Two pages",
+                        PageLayoutMode::CoverPage => "Book",
+                    };
+                    if crate::ui::widgets::dropdown(
+                        ui,
+                        "more_layout_dd",
+                        lm_label,
+                        &mut lm,
+                        &[
+                            (PageLayoutMode::Single, "One page"),
+                            (PageLayoutMode::TwoPage, "Two pages"),
+                            (PageLayoutMode::CoverPage, "Book"),
+                        ],
+                    ) {
+                        page_op!(doc, _i, {
+                            doc.set_layout(lm, doc.notebook.scroll_direction);
+                        });
+                    }
+                });
+                let horiz = app
+                    .active_doc()
+                    .is_some_and(|d| d.notebook.scroll_direction == ScrollDirection::Horizontal);
+                crate::ui::widgets::row_icon(
+                    ui,
+                    false,
+                    Some(IconKind::SplitView),
+                    "Scrolling",
+                    |ui| {
+                        let mut h = horiz;
+                        if crate::ui::widgets::segmented(
+                            ui,
+                            &mut h,
+                            &[(false, "Continuous"), (true, "By page")],
+                        ) {
+                            page_op!(doc, _i, {
+                                let way = if h {
+                                    ScrollDirection::Horizontal
+                                } else {
+                                    ScrollDirection::Vertical
+                                };
+                                doc.set_layout(doc.notebook.layout_mode, way);
+                            });
+                        }
+                    },
+                );
+            });
             section_label(ui, "Clear or trash page");
             group(ui, "", "", |ui| {
                 if menu_item(
@@ -849,35 +906,9 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             });
             section_label(ui, "Settings");
             group(ui, "", "", |ui| {
-                let horiz = app
-                    .active_doc()
-                    .is_some_and(|d| d.notebook.scroll_direction == ScrollDirection::Horizontal);
                 crate::ui::widgets::row_icon(
                     ui,
                     true,
-                    Some(IconKind::SplitView),
-                    "Scrolling",
-                    |ui| {
-                        let mut h = horiz;
-                        if crate::ui::widgets::segmented(
-                            ui,
-                            &mut h,
-                            &[(false, "Vertical"), (true, "Horizontal")],
-                        ) {
-                            page_op!(doc, _i, {
-                                doc.notebook.scroll_direction = if h {
-                                    ScrollDirection::Horizontal
-                                } else {
-                                    ScrollDirection::Vertical
-                                };
-                                doc.dirty = true;
-                            });
-                        }
-                    },
-                );
-                crate::ui::widgets::row_icon(
-                    ui,
-                    false,
                     Some(IconKind::SplitView),
                     "Sidebar",
                     |ui| {
@@ -888,41 +919,6 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                             &[(false, "Left"), (true, "Right")],
                         ) {
                             app.split_ui.sidebar_right = right;
-                        }
-                    },
-                );
-                let cur_layout = app
-                    .active_doc()
-                    .map(|d| d.notebook.layout_mode)
-                    .unwrap_or_default();
-                crate::ui::widgets::row_icon(
-                    ui,
-                    false,
-                    Some(IconKind::Page),
-                    "Page Layout",
-                    |ui| {
-                        use crate::model::document::PageLayoutMode;
-                        let mut lm = cur_layout;
-                        let lm_label = match lm {
-                            PageLayoutMode::Single => "Single Page",
-                            PageLayoutMode::TwoPage => "Two-Page Spread",
-                            PageLayoutMode::CoverPage => "Cover Page",
-                        };
-                        if crate::ui::widgets::dropdown(
-                            ui,
-                            "more_layout_dd",
-                            lm_label,
-                            &mut lm,
-                            &[
-                                (PageLayoutMode::Single, "Single Page"),
-                                (PageLayoutMode::TwoPage, "Two-Page Spread"),
-                                (PageLayoutMode::CoverPage, "Cover Page"),
-                            ],
-                        ) {
-                            page_op!(doc, _i, {
-                                doc.notebook.layout_mode = lm;
-                                doc.dirty = true;
-                            });
                         }
                     },
                 );
@@ -1201,7 +1197,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 RichText::new("Math Assist (100% On-Device)")
                     .strong()
                     .size(crate::ui::theme::FONT_ROW)
-                    .color(accent_color()),
+                    .color(accent_ink()),
             );
             ui.label(
                 RichText::new(
@@ -1286,7 +1282,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                                 .size(13.5)
                                 .strong()
                                 .family(crate::ui::theme::mono_family())
-                                .color(accent_color()),
+                                .color(accent_ink()),
                         );
                     });
                 }
@@ -2037,7 +2033,7 @@ pub(super) fn draw_mind_map_tree(ui: &mut Ui, node: &MindMapNode, depth: usize) 
             RichText::new(format!("{prefix} {}", node.label))
                 .size(if depth == 0 { 13.0 } else { 11.5 })
                 .color(if depth == 0 {
-                    accent_color()
+                    accent_ink()
                 } else {
                     text_primary()
                 }),

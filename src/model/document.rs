@@ -574,6 +574,33 @@ impl PageLayoutMode {
         }
     }
 
+    /// The pages that lie open together with `page`: the left or only one, and the right one.
+    pub fn spread(self, page: usize, page_count: usize) -> (usize, Option<usize>) {
+        let first = match self {
+            Self::Single => page,
+            Self::TwoPage => page - page % 2,
+            Self::CoverPage if page == 0 => 0,
+            Self::CoverPage => page - (page + 1) % 2,
+        };
+        let pair = self != Self::Single && (self == Self::TwoPage || first > 0);
+        (first, Some(first + 1).filter(|b| pair && *b < page_count))
+    }
+
+    /// The first page after turning one leaf from `page`, or `None` at the ends.
+    pub fn turned(self, page: usize, page_count: usize, forward: bool) -> Option<usize> {
+        let (a, b) = self.spread(page, page_count);
+        if forward {
+            Some(b.unwrap_or(a) + 1).filter(|p| *p < page_count)
+        } else {
+            a.checked_sub(1).map(|p| self.spread(p, page_count).0)
+        }
+    }
+
+    /// Whether a page without a neighbour lies on the right, as a cover does.
+    pub fn alone_on_the_right(self, page: usize) -> bool {
+        self == Self::CoverPage && page == 0
+    }
+
     /// Flat row pairs `(first_page, optional_second_page)` avoiding inner `Vec` allocations per row.
     pub fn layout_row_pairs(self, page_count: usize) -> Vec<(usize, Option<usize>)> {
         if page_count == 0 {

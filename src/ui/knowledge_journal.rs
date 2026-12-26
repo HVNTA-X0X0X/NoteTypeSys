@@ -2,8 +2,8 @@
 
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
 use eframe::egui::{
-    self, Align, Align2, Color32, CornerRadius, FontId, Id, Key, Layout, Rect, RichText, Sense, Ui,
-    pos2, vec2,
+    self, Align, Align2, CornerRadius, FontId, Id, Key, Layout, Rect, RichText, Sense, Ui, pos2,
+    vec2,
 };
 use uuid::Uuid;
 
@@ -222,14 +222,14 @@ fn week(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, day: &mut NaiveDate,
         p.text(
             pos2(at.x, band.top() + 8.0),
             Align2::CENTER_CENTER,
-            &d.format("%a").to_string(),
+            d.format("%a").to_string(),
             FontId::proportional(11.0),
             text_muted(),
         );
         // White only once the disc has arrived under the number.
         let covered = 1.0 - ((band.left() + x - at.x).abs() / DISC).min(1.0);
         let plain = if d == today {
-            accent_color()
+            accent_ink()
         } else {
             text_primary()
         };
@@ -238,7 +238,7 @@ fn week(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, day: &mut NaiveDate,
             Align2::CENTER_CENTER,
             d.day().to_string(),
             FontId::new(16.0, semibold_family()),
-            plain.lerp_to_gamma(Color32::WHITE, covered),
+            plain.lerp_to_gamma(crate::ui::theme::on_accent(), covered),
         );
         if written.contains(&d) {
             p.circle_filled(pos2(at.x, band.bottom() - 4.0), 2.0, text_muted());

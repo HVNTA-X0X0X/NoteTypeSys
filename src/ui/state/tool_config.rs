@@ -99,6 +99,9 @@ pub struct ToolConfig {
     pub reduce_motion: bool,
     /// Lightweight / Low-Power mode for older or low-RAM laptops.
     pub low_power: bool,
+    pub welcomed: bool,
+    /// Letters deleted while writing turn to dust.
+    pub typing_dust: bool,
     /// 0 = follow the system, 1 = light, 2 = dark.
     pub theme_mode: u8,
     /// In dark mode, also draw white pages dark (off by default: pages stay paper-white).
@@ -248,7 +251,9 @@ impl Default for ToolConfig {
             strict_palm_rejection: true,
             reduce_motion: crate::ui::motion::os_prefers_reduced_motion(),
             low_power: crate::perf::detect_low_power_default(),
-            lasso_rect: false,
+            welcomed: false,
+            typing_dust: true,
+            lasso_rect: true,
             theme_mode: 0,
             rainbow_ink: false,
             rainbow_hue: 0.0,

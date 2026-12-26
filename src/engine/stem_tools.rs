@@ -4,6 +4,7 @@
 //! - Physics & Engineering Unit Converter (SI / Imperial / Energy / Pressure / Temperature)
 //! - Interactive 3D Educational Geometry Solids (Cube, Cylinder, Cone, Sphere, Pyramid) -> Canvas `VectorShape`s
 
+use super::units;
 use std::collections::BTreeMap;
 
 use crate::model::ink::{DashStyle, RgbaColor, ShapeKind, VectorShape};
@@ -244,66 +245,10 @@ pub fn balance_chemical_equation(raw: &str) -> Result<String, String> {
     ))
 }
 
-/// Convert between common Physics/Engineering SI & Imperial units.
+/// A value in another unit, both by sign or name.
 pub fn convert_unit(value: f64, from: &str, to: &str) -> Result<f64, String> {
-    let f = from.trim().to_ascii_lowercase();
-    let t = to.trim().to_ascii_lowercase();
-    if f == t {
-        return Ok(value);
-    }
-    // Temperature special cases
-    match (f.as_str(), t.as_str()) {
-        ("c", "k") | ("°c", "k") => return Ok(value + 273.15),
-        ("k", "c") | ("k", "°c") => return Ok(value - 273.15),
-        ("c", "f") | ("°c", "°f") => return Ok(value * 9.0 / 5.0 + 32.0),
-        ("f", "c") | ("°f", "°c") => return Ok((value - 32.0) * 5.0 / 9.0),
-        ("f", "k") => return Ok((value - 32.0) * 5.0 / 9.0 + 273.15),
-        ("k", "f") => return Ok((value - 273.15) * 9.0 / 5.0 + 32.0),
-        _ => {}
-    }
-    let linear = |u: &str| -> Option<(&'static str, f64)> {
-        Some(match u {
-            "mm" => ("len", 1e-3),
-            "cm" => ("len", 1e-2),
-            "m" => ("len", 1.0),
-            "km" => ("len", 1e3),
-            "in" => ("len", 0.0254),
-            "ft" => ("len", 0.3048),
-            "mi" => ("len", 1609.344),
-            "mg" => ("mass", 1e-6),
-            "g" => ("mass", 1e-3),
-            "kg" => ("mass", 1.0),
-            "lb" => ("mass", 0.45359237),
-            "ms" => ("time", 1e-3),
-            "s" => ("time", 1.0),
-            "min" => ("time", 60.0),
-            "h" | "hr" => ("time", 3600.0),
-            "m/s" => ("vel", 1.0),
-            "km/h" | "kph" => ("vel", 1.0 / 3.6),
-            "mph" => ("vel", 0.44704),
-            "j" => ("energy", 1.0),
-            "kj" => ("energy", 1e3),
-            "cal" => ("energy", 4.184),
-            "kcal" => ("energy", 4184.0),
-            "ev" => ("energy", 1.602176634e-19),
-            "pa" => ("press", 1.0),
-            "kpa" => ("press", 1e3),
-            "bar" => ("press", 1e5),
-            "atm" => ("press", 101_325.0),
-            "psi" => ("press", 6894.757),
-            "deg" => ("ang", std::f64::consts::PI / 180.0),
-            "rad" => ("ang", 1.0),
-            _ => return None,
-        })
-    };
-    let (dim_f, k_f) = linear(&f).ok_or_else(|| format!("Unknown unit `{from}`"))?;
-    let (dim_t, k_t) = linear(&t).ok_or_else(|| format!("Unknown unit `{to}`"))?;
-    if dim_f != dim_t {
-        return Err(format!(
-            "Incompatible unit dimensions: `{from}` ({dim_f}) vs `{to}` ({dim_t})"
-        ));
-    }
-    Ok(value * k_f / k_t)
+    let unit = |word: &str| units::find(word).ok_or_else(|| format!("Unknown unit `{word}`"));
+    units::convert(value, unit(from)?, unit(to)?)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

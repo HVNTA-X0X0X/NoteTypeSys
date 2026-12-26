@@ -55,6 +55,43 @@ pub fn eval_global(expr: &str, x: f64) -> Result<f64, String> {
     evaluate_with_x(expr, x, angle_unit())
 }
 
+/// For reading: ten significant digits at most, thousands apart, very large and very small as powers.
+pub fn format_grouped(v: f64) -> String {
+    if !v.is_finite() {
+        return format_number(v, MathApproximation::Decimal, 4);
+    }
+    let size = v.abs();
+    if size >= 1e15 || (size > 0.0 && size < 1e-9) {
+        let text = format!("{v:.9e}");
+        let (digits, power) = text.split_once('e').unwrap_or((&text, "0"));
+        let digits = digits.trim_end_matches('0').trim_end_matches('.');
+        return format!("{digits}e{power}");
+    }
+    let whole = if size < 1.0 {
+        0
+    } else {
+        size.log10().floor() as i32
+    };
+    let text = format!("{size:.*}", (9 - whole).max(0) as usize);
+    let (whole, rest) = text.split_once('.').unwrap_or((&text, ""));
+    let rest = rest.trim_end_matches('0');
+    let mut out = String::new();
+    if v < 0.0 && text.bytes().any(|b| (b'1'..=b'9').contains(&b)) {
+        out.push('-');
+    }
+    for (i, c) in whole.chars().enumerate() {
+        if i > 0 && (whole.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    if !rest.is_empty() {
+        out.push('.');
+        out.push_str(rest);
+    }
+    out
+}
+
 pub fn format_number(v: f64, approximation: MathApproximation, decimal_places: usize) -> String {
     if !v.is_finite() {
         return if v.is_nan() {
@@ -1148,7 +1185,7 @@ fn eval_func(name: &str, args: &[f64], angle_unit: MathAngleUnit) -> Result<f64,
     ensure_finite(val, name)
 }
 
-fn eval_ast_vars(
+pub(crate) fn eval_ast_vars(
     expr: &Expr,
     vars: &[(&str, f64)],
     angle_unit: MathAngleUnit,

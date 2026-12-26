@@ -435,7 +435,7 @@ pub fn paint_eraser_preview(
     clip.circle_stroke(
         centre,
         r,
-        EStroke::new(1.5_f32, crate::ui::theme::SYSTEM_BLUE),
+        EStroke::new(1.5_f32, crate::ui::theme::accent_color()),
     );
     // Size label on a chip so ruling never strikes through it.
     let label = format!("{:.1} mm", radius_mm * 2.0);
@@ -742,7 +742,7 @@ pub fn template_gallery(
                             ui.painter(),
                             badge.shrink(3.5),
                             crate::ui::icons::IconKind::Check,
-                            Color32::WHITE,
+                            crate::ui::theme::on_accent(),
                         );
                     }
                     ui.add_sized(
@@ -1439,7 +1439,11 @@ pub fn shape_picker(
         } else if hov > 0.01 {
             p.rect_filled(rect, 8, toolbar_hover().gamma_multiply(hov));
         }
-        let ink = if selected { Color32::WHITE } else { icon_fg() };
+        let ink = if selected {
+            crate::ui::theme::on_accent()
+        } else {
+            icon_fg()
+        };
         let c = |c: Color32| RgbaColor {
             r: c.r(),
             g: c.g(),

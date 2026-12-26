@@ -373,7 +373,7 @@ fn paint_mermaid_preview(ui: &mut Ui, src: &str, max_w: f32) {
                         Align2::CENTER_CENTER,
                         &e.label,
                         FontId::proportional(10.0),
-                        accent_color(),
+                        accent_ink(),
                     );
                 }
             }

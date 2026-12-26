@@ -146,7 +146,7 @@ fn main() {
             }
             "--help" | "-h" => {
                 println!(
-                    "notesys-syncd v0.6.5 — Headless multi-account sync daemon for NoteTypeSys\n\
+                    "notesys-syncd v0.7.0 — Headless multi-account sync daemon for NoteTypeSys\n\
                      Usage: notesys-syncd [--account NAME] [--local DIR] [--remote DIR] [--interval SECS] [--once]"
                 );
                 return;

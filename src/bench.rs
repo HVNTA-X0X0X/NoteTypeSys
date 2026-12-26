@@ -753,6 +753,8 @@ fn smoke_every_workload_runs_and_inks() {
     assert!(r.verts > 100);
     let p = pan_zoom(4, 20);
     assert!(p.pan.len() == 420 && p.pan_verts > 100);
+    let (frames, turned) = turn_pages(5, 20);
+    assert!(turned == 4 && frames.len() > 80 && frames.len() < 5000);
     let a = edit_during_autosave(3, 20);
     assert!(
         a.save_calls == 6 && a.file_mb > 0.0,
@@ -1132,6 +1134,38 @@ mod ink_cache_tests {
             vector_ink > 0 && cached_ink * 20 < vector_ink,
             "{cached_ink} ink vertices with the cache vs {vector_ink} without ({empty_verts} common)"
         );
+    }
+
+    #[test]
+    fn very_close_up_the_ink_in_view_is_a_sharp_copy_that_follows_the_page() {
+        let mut r = dense_rig();
+        // So close that a copy of the whole page would be far too large.
+        r.doc().zoom = 5.0;
+        let sharp = |r: &mut Rig| {
+            for _ in 0..4000 {
+                r.frame(Vec::new());
+                if r.app.ink_cache.is_sharp() {
+                    return;
+                }
+            }
+            panic!("never sharp: {:?}", r.app.ink_cache.stats);
+        };
+        sharp(&mut r);
+        for _ in 0..40 {
+            r.frame(wheel(Vec2::new(0.0, -40.0), false, Pos2::new(600.0, 500.0)));
+        }
+        sharp(&mut r);
+        // New ink shows at once, and what is gone never lingers.
+        let stroke = synth_stroke(&mut Rng(77), PenTool::FountainPen, 210.0, 180.0);
+        r.app.open_docs[0].append_stroke(0, stroke);
+        assert!(probe(&mut r).1);
+        let doc = r.doc();
+        doc.notebook.pages[0].strokes.remove(40);
+        doc.notebook.touch();
+        doc.invalidate_quadtree(0);
+        r.frame(Vec::new());
+        assert!(!r.app.ink_cache.is_sharp());
+        sharp(&mut r);
     }
 
     #[test]
@@ -2017,7 +2051,7 @@ mod loader_tests {
         let arc_ms = t2.elapsed().as_secs_f64() * 1000.0;
 
         println!(
-            "STRESS v0.6.5: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
+            "STRESS v0.7.0: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
         );
     }
 }
@@ -2031,6 +2065,42 @@ fn typical<T>(n: usize, mut run: impl FnMut() -> T) -> f64 {
         t.elapsed()
     }))
     .pct(0.5)
+}
+
+/// Frames of turning through a book in which every page is full of ink.
+pub fn turn_pages(pages: usize, strokes_per_page: usize) -> (Dist, usize) {
+    use crate::model::document::{PageLayoutMode, ScrollDirection};
+    let mut rig = Rig::new(build(pages, strokes_per_page, 2, (1100, 1500)));
+    rig.doc()
+        .set_layout(PageLayoutMode::CoverPage, ScrollDirection::Horizontal);
+    let (mut frames, mut turned) = (Vec::new(), 0);
+    for _ in 0..90 {
+        rig.frame(Vec::new());
+    }
+    for forward in [true, false] {
+        for _ in 0..pages / 2 {
+            rig.doc().turn_page(forward);
+            while rig.doc().flip.is_some() && frames.len() < 5000 {
+                frames.push(rig.frame(Vec::new()).total());
+            }
+            turned += 1;
+            // The reader looks at the page for a moment.
+            for _ in 0..pages * 5 {
+                rig.frame(Vec::new());
+            }
+        }
+    }
+    (Dist::from(frames), turned)
+}
+
+#[test]
+#[ignore = "benchmark: run with --release -- --ignored --nocapture"]
+fn bench_7_turning_pages() {
+    header();
+    let (pages, strokes) = (scaled(12), scaled(2000));
+    let (d, turned) = turn_pages(pages, strokes);
+    println!("W7 turning {turned} leaves of a book with {strokes} strokes on each page");
+    println!("  {}", d.line("frame while a page turns"));
 }
 
 #[test]

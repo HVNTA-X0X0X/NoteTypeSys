@@ -373,7 +373,7 @@ pub fn new_menu(
     Popup::menu(resp)
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
-            ui.set_width(248.0);
+            crate::ui::widgets::fit_menu(ui);
             let icon = Some(IconKind::Plus);
             let sub = Some("Rows that you fill in");
             if menu_item(ui, true, icon, "Empty database", sub, Trail::None).clicked() {
@@ -1821,7 +1821,7 @@ fn picker_row(ui: &mut Ui, text: &str, on: bool, as_pill: bool) -> bool {
     if on {
         let tick =
             Rect::from_center_size(pos2(rect.right() - 16.0, rect.center().y), vec2(14.0, 14.0));
-        icons::paint_icon(ui.painter(), tick, IconKind::Check, accent_color());
+        icons::paint_icon(ui.painter(), tick, IconKind::Check, accent_ink());
     }
     resp.clicked()
 }
@@ -1882,9 +1882,9 @@ fn date_picker(resp: &egui::Response, text: &mut String) -> bool {
                         };
                         ui.painter().rect_filled(r, CornerRadius::same(4), fill);
                         let ink = if picked {
-                            Color32::WHITE
+                            crate::ui::theme::on_accent()
                         } else if day == today {
-                            accent_color()
+                            accent_ink()
                         } else if day.month() == first.month() {
                             text_primary()
                         } else {

@@ -1,13 +1,13 @@
 //! The study sheet: a summary, what is missing from the notes, things to do, cards, a quiz and
 //! questions about a notebook or a Knowledge page. All of it is worked out on this computer.
 
-use egui::{Align, Color32, Layout, Pos2, Rect, RichText, Sense, Ui, Vec2};
+use egui::{Align, Layout, Pos2, Rect, RichText, Sense, Ui, Vec2};
 use uuid::Uuid;
 
 use super::icons::IconKind;
 use super::state::{AppScreen, LibrarySection, NoteSysApp};
 use super::theme::{
-    ACCENT_DANGER, accent_color, border_subtle, fill_soft, semibold_family, text_muted,
+    ACCENT_DANGER, accent_color, accent_ink, border_subtle, fill_soft, semibold_family, text_muted,
     text_primary, text_secondary,
 };
 use super::widgets::{
@@ -333,7 +333,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, act: Act) {
             app.screen = AppScreen::Library;
             app.library_ui.section = LibrarySection::StudyDecks;
             app.study_tools.open = false;
-            app.notify(format!("Study set with {n} cards"));
+            app.notify(format!("Study set with {}", crate::ui::count_of(n, "card")));
         }
         Act::WriteDown => {
             for clip in app.study_tools.silent.clone() {
@@ -424,7 +424,12 @@ fn line(ui: &mut Ui, first: bool, text: &str, place: Place, on: Option<bool>) ->
         if on {
             ui.painter().circle_filled(c, 9.0, accent_color());
             let icon = super::icons::IconKind::Check;
-            super::icons::paint_icon(ui.painter(), mark.shrink(3.5), icon, Color32::WHITE);
+            super::icons::paint_icon(
+                ui.painter(),
+                mark.shrink(3.5),
+                icon,
+                crate::ui::theme::on_accent(),
+            );
         } else {
             let pen = egui::Stroke::new(1.5_f32, text_muted());
             ui.painter().circle_stroke(c, 8.0, pen);
@@ -438,7 +443,7 @@ fn line(ui: &mut Ui, first: bool, text: &str, place: Place, on: Option<bool>) ->
             egui::Align2::RIGHT_CENTER,
             label,
             egui::FontId::proportional(12.0),
-            accent_color(),
+            accent_ink(),
         );
     }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, text));
@@ -590,7 +595,7 @@ fn cards(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
     let n = me.cards.iter().filter(|c| c.1).count();
     ui.horizontal(|ui| {
         ui.add_enabled_ui(n > 0, |ui| {
-            let label = format!("Make a set of {n} cards");
+            let label = format!("Make a set of {}", crate::ui::count_of(n, "card"));
             if action_button(ui, None, &label, true).clicked() {
                 acts.push(Act::MakeDeck);
             }

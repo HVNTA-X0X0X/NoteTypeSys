@@ -120,7 +120,7 @@ pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 Rect::from_center_size(r.center(), Vec2::splat(16.0)),
                 *ic,
                 if is_sel {
-                    accent_color()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -538,7 +538,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                             };
                                             ui.label(RichText::new(num_lbl).size(11.0).color(
                                                 if is_active {
-                                                    accent_color()
+                                                    accent_ink()
                                                 } else {
                                                     text_secondary()
                                                 },
@@ -1351,7 +1351,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                         RichText::new(format!("{grp_lbl} ({})", items.len()))
                             .strong()
                             .size(11.5)
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                 }
                 for row in items {
@@ -1547,7 +1547,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 fill_control()
             };
             let fg = if active {
-                Color32::WHITE
+                crate::ui::theme::on_accent()
             } else {
                 text_primary()
             };

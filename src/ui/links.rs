@@ -312,7 +312,7 @@ impl Links {
                         p,
                         if selected { 6.0 } else { 4.0 },
                         if selected {
-                            accent_color()
+                            accent_ink()
                         } else {
                             text_secondary()
                         },

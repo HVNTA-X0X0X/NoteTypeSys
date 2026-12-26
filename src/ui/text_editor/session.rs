@@ -167,6 +167,18 @@ impl FontBook {
     }
 
     /// Load any of `wanted` that are not yet registered with egui.
+    /// Loads the typefaces that `nb` is written in.
+    pub(crate) fn ensure_for(
+        &mut self,
+        ctx: &egui::Context,
+        nb: &crate::model::document::Notebook,
+    ) {
+        let mut wanted: BTreeSet<u8> = nb.flow_attrs.iter().map(|(_, a)| a.font).collect();
+        wanted.remove(&0);
+        wanted.extend([nb.flow_meta.default_font, 1]);
+        self.ensure(ctx, &wanted);
+    }
+
     pub(super) fn ensure(&mut self, ctx: &egui::Context, wanted: &BTreeSet<u8>) {
         self.scan();
         // Fonts submitted on an earlier frame are live now — bump `rev` so GalleyCacheKey refreshes.

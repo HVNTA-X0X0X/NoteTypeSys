@@ -21,6 +21,8 @@ pub enum KeyAction {
     PageLocalUndo,
     Find,
     GoToPage,
+    NextPage,
+    PreviousPage,
     LookUpWord,
     CloseTab,
     NextTab,
@@ -28,9 +30,11 @@ pub enum KeyAction {
     EraserTool,
     HighlighterTool,
     LassoTool,
+    SnipTool,
     TextBoxTool,
     ShapesTool,
     ToggleExamMode,
+    Calculator,
 }
 
 use KeyAction as A;
@@ -46,6 +50,7 @@ impl KeyAction {
                 A::Dictation,
                 A::Translate,
                 A::LookUpWord,
+                A::Calculator,
                 A::ToggleExamMode,
                 A::Settings,
             ],
@@ -59,6 +64,8 @@ impl KeyAction {
                 A::PageLocalUndo,
                 A::Find,
                 A::GoToPage,
+                A::NextPage,
+                A::PreviousPage,
                 A::CloseTab,
                 A::NextTab,
             ],
@@ -70,6 +77,7 @@ impl KeyAction {
                 A::HighlighterTool,
                 A::EraserTool,
                 A::LassoTool,
+                A::SnipTool,
                 A::TextBoxTool,
                 A::ShapesTool,
             ],
@@ -93,6 +101,8 @@ impl KeyAction {
             A::PageLocalUndo => "Undo on this page only",
             A::Find => "Find in document",
             A::GoToPage => "Go to page",
+            A::NextPage => "Next page",
+            A::PreviousPage => "Previous page",
             A::LookUpWord => "Look up a word",
             A::CloseTab => "Close tab",
             A::NextTab => "Next tab",
@@ -100,9 +110,11 @@ impl KeyAction {
             A::EraserTool => "Eraser",
             A::HighlighterTool => "Highlighter",
             A::LassoTool => "Lasso",
+            A::SnipTool => "Snip text or picture",
             A::TextBoxTool => "Text box",
             A::ShapesTool => "Shapes",
             A::ToggleExamMode => "Exam mode",
+            A::Calculator => "Calculator",
         }
     }
 
@@ -120,6 +132,8 @@ impl KeyAction {
             A::PageLocalUndo => (true, false, true, Key::Z),
             A::Find => (true, false, false, Key::F),
             A::GoToPage => (true, false, false, Key::G),
+            A::NextPage => (false, false, false, Key::PageDown),
+            A::PreviousPage => (false, false, false, Key::PageUp),
             A::LookUpWord => (true, true, false, Key::D),
             A::CloseTab => (true, false, false, Key::W),
             A::NextTab => (true, false, false, Key::Tab),
@@ -127,9 +141,11 @@ impl KeyAction {
             A::EraserTool => (false, false, false, Key::E),
             A::HighlighterTool => (false, false, false, Key::H),
             A::LassoTool => (false, false, false, Key::L),
+            A::SnipTool => (false, false, false, Key::X),
             A::TextBoxTool => (false, false, false, Key::T),
             A::ShapesTool => (false, false, false, Key::S),
             A::ToggleExamMode => (true, true, false, Key::E),
+            A::Calculator => (true, true, false, Key::U),
         };
         KeyCombo {
             ctrl,

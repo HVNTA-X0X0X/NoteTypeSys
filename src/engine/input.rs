@@ -211,6 +211,45 @@ pub struct InputTracker {
     pending_palm_rollback: bool,
 }
 
+/// A frame carries one stroke. If a slow frame holds the end of one and the start of the next, this
+/// is where the rest begins, which has to wait for the next frame.
+pub fn second_stroke(events: &[Event]) -> Option<usize> {
+    let lifts = |e: &Event| {
+        matches!(
+            e,
+            Event::Touch {
+                phase: TouchPhase::End | TouchPhase::Cancel,
+                ..
+            } | Event::PointerButton {
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                ..
+            }
+        )
+    };
+    let lands = |e: &Event| {
+        matches!(
+            e,
+            Event::Touch {
+                phase: TouchPhase::Start,
+                ..
+            } | Event::PointerButton {
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                ..
+            }
+        )
+    };
+    let lift = events.iter().position(lifts)?;
+    Some(lift + 1 + events[lift + 1..].iter().position(lands)?)
+}
+
+/// When event `index` of `count` happened, if a frame of `dt` seconds ends at `time`.
+pub fn event_time(time: f64, dt: f32, index: usize, count: usize) -> f64 {
+    let dt = f64::from(dt.clamp(0.001, 0.1));
+    time - dt * (1.0 - (index as f64 + 1.0) / count.max(1) as f64)
+}
+
 impl InputTracker {
     pub fn is_multi_touch(&self) -> bool {
         self.multi
@@ -282,10 +321,9 @@ impl InputTracker {
         }
 
         let frame_has_touch = events.iter().any(|e| matches!(e, Event::Touch { .. }));
-        let n = events.len().max(1) as f64;
-        let dt = dt.clamp(0.001, 0.1) as f64;
         // Spread timestamps over the frame so velocity-based width stays meaningful.
-        let ts = |idx: usize| time - dt * (1.0 - (idx as f64 + 1.0) / n);
+        let ts = |idx: usize| event_time(time, dt, idx, events.len());
+        let dt = dt.clamp(0.001, 0.1) as f64;
 
         for (idx, ev) in events.iter().enumerate() {
             let m = meta.get(idx).copied().unwrap_or_default();
@@ -917,6 +955,13 @@ fn is_stylus(_: u64, force: Option<f32>) -> bool {
     force.is_some()
 }
 
+/// Windows knows no pen in a test.
+#[cfg(test)]
+fn pen_tilt(_: u64) -> [f32; 2] {
+    [0.; 2]
+}
+
+#[cfg(not(test))]
 fn pen_tilt(id: u64) -> [f32; 2] {
     use windows_sys::Win32::UI::Input::Pointer::{GetPointerPenInfo, POINTER_PEN_INFO};
     let mut info = std::mem::MaybeUninit::<POINTER_PEN_INFO>::uninit();

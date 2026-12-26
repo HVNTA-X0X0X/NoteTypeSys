@@ -370,7 +370,15 @@ pub fn menu_item(
     } else {
         MENU_ROW_HEIGHT
     }) * surface_density();
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::click());
+    let words =
+        text_width(ui, title, FontId::proportional(FONT_ROW)).max(subtitle.map_or(0.0, |s| {
+            text_width(ui, s, FontId::proportional(FONT_SUBTITLE))
+        }));
+    let lead = if icon.is_some() { LEAD } else { 0.0 };
+    let end = if trail == Trail::None { 8.0 } else { 24.0 };
+    let wide = menu_row_width(ui, (2.0 + lead + words + end + 4.0).min(320.0));
+    let (rect, resp) =
+        ui.allocate_exact_size(Vec2::new(wide.min(ui.available_width()), h), Sense::click());
     let hov = motion::tween(
         ui.ctx(),
         resp.id.with("menu_hover"),
@@ -444,7 +452,7 @@ pub fn menu_item(
             ui.painter(),
             tr,
             super::icons::IconKind::Check,
-            accent_color(),
+            accent_ink(),
         ),
         _ => {}
     }
@@ -576,7 +584,7 @@ pub fn sheet(
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("Cancel").size(FONT_ROW).color(accent_color()),
+                                RichText::new("Cancel").size(FONT_ROW).color(accent_ink()),
                             )
                             .frame(false),
                         )
@@ -591,7 +599,7 @@ pub fn sheet(
                                     egui::Button::new(
                                         RichText::new(done_label)
                                             .size(FONT_ROW)
-                                            .color(accent_color())
+                                            .color(accent_ink())
                                             .strong(),
                                     )
                                     .frame(false),
@@ -676,7 +684,7 @@ pub fn settings_sheet(
                                     RichText::new(lbl)
                                         .size(FONT_SHEET_TITLE)
                                         .strong()
-                                        .color(accent_color()),
+                                        .color(accent_ink()),
                                 )
                                 .frame(false),
                             )
@@ -864,23 +872,23 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
                     super::surfaces::Elevation::Popover,
                     egui::Margin::same(4),
                     |ui| {
-                        ui.set_min_width(width.max(136.0));
-                        egui::ScrollArea::vertical()
-                            .max_height(260.0)
-                            .show(ui, |ui| {
-                                for (idx, (v, lbl)) in items.iter().enumerate() {
-                                    let on = *v == *value;
-                                    if menu_item(ui, idx == 0, None, lbl, None, Trail::Check(on))
-                                        .clicked()
-                                    {
-                                        if !on {
-                                            *value = *v;
-                                            changed = true;
-                                        }
-                                        picked = true;
+                        // The frame has a margin of 4 on both sides.
+                        fit_menu_from(ui, width.max(104.0) - 8.0);
+                        let below = ui.ctx().content_rect().bottom() - rect.bottom() - 32.0;
+                        menu_body(ui, below.max(260.0), |ui| {
+                            for (idx, (v, lbl)) in items.iter().enumerate() {
+                                let on = *v == *value;
+                                if menu_item(ui, idx == 0, None, lbl, None, Trail::Check(on))
+                                    .clicked()
+                                {
+                                    if !on {
+                                        *value = *v;
+                                        changed = true;
                                     }
+                                    picked = true;
                                 }
-                            });
+                            }
+                        });
                     },
                 );
             });
@@ -894,123 +902,176 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
     changed
 }
 
-#[inline]
-fn ctx_menu_scale(ui: &Ui) -> f32 {
-    if ui.ctx().data(|d| {
-        d.get_temp::<bool>(egui::Id::unique("notesys_compact_ctx_menu"))
-            .unwrap_or(false)
-    }) {
-        0.65
-    } else {
-        1.0
+/// Whether a menu is open or was a moment ago. What closes it does nothing else.
+pub fn menu_is_open(ctx: &egui::Context) -> bool {
+    let seen = ctx.data(|d| d.get_temp::<u64>(egui::Id::unique("menu_seen")));
+    seen.is_some_and(|pass| ctx.cumulative_pass_nr() <= pass + 1)
+}
+
+pub fn note_open_menu(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("menu_seen"), pass));
+}
+
+/// How wide the rows of a menu want to be.
+#[derive(Clone, Copy, Default)]
+struct MenuFit {
+    pass: u64,
+    last: f32,
+    now: f32,
+}
+
+fn menu_fit_id(ui: &Ui) -> egui::Id {
+    egui::Id::unique("menu_fit").with(ui.layer_id())
+}
+
+/// Makes a menu as wide as its longest row. Call it first in the menu; its rows report how wide
+/// they are, and a menu that is new or has other rows is right in the next pass.
+pub fn fit_menu(ui: &mut Ui) {
+    fit_menu_from(ui, 96.0);
+}
+
+/// Like [`fit_menu`], and at least as wide as the control it belongs to.
+fn fit_menu_from(ui: &mut Ui, least: f32) {
+    let most = least.max(320.0);
+    let id = menu_fit_id(ui);
+    let pass = ui.ctx().cumulative_pass_nr();
+    let old: Option<MenuFit> = ui.data(|d| d.get_temp(id));
+    let last = match old {
+        Some(f) if f.pass == pass => f.last,
+        Some(f) if f.now > 0.0 => f.now,
+        // Nothing in it is a row.
+        Some(_) => 200.0,
+        None => {
+            ui.ctx().request_discard("a new menu finds its width");
+            least
+        }
+    };
+    let fit = MenuFit {
+        pass,
+        last,
+        now: 0.0,
+    };
+    ui.data_mut(|d| d.insert_temp(id, fit));
+    ui.set_width(last.clamp(least, most));
+}
+
+/// The width for a row whose contents need `wanted`: all there is, and in a menu that fits its rows
+/// ([`fit_menu`]) this row counts.
+pub fn menu_row_width(ui: &Ui, wanted: f32) -> f32 {
+    let id = menu_fit_id(ui);
+    let pass = ui.ctx().cumulative_pass_nr();
+    let fits = ui.data_mut(|d| {
+        let Some(mut fit) = d.get_temp::<MenuFit>(id).filter(|f| f.pass == pass) else {
+            return false;
+        };
+        fit.now = fit.now.max(wanted.ceil());
+        d.insert_temp(id, fit);
+        true
+    });
+    let room = ui.available_width();
+    if fits { room } else { room.max(wanted) }
+}
+
+/// What a menu holds. It is only scrolled if it does not fit into the window, and then it looks the
+/// same: just as wide, and without a bar.
+pub fn menu_body<R>(ui: &mut Ui, room: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let id = menu_fit_id(ui).with("height");
+    let tall = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(0.0);
+    let measured = |ui: &mut Ui| {
+        let out = ui.scope(add);
+        ui.data_mut(|d| d.insert_temp(id, out.response.rect.height()));
+        out.inner
+    };
+    if tall <= room {
+        return measured(ui);
     }
+    egui::ScrollArea::vertical()
+        .id_salt(id)
+        .max_height(room)
+        .auto_shrink([false, true])
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
+        .show(ui, measured)
+        .inner
+}
+
+fn text_width(ui: &Ui, text: &str, font: FontId) -> f32 {
+    let galley = ui.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), font, Color32::WHITE));
+    galley.size().x
+}
+
+/// One row of a menu: an icon and a label, in `tint` if there is one.
+pub fn menu_row(
+    ui: &mut Ui,
+    icon: impl FnOnce(&egui::Painter, Rect, Color32),
+    label: &str,
+    tint: Option<Color32>,
+) -> Response {
+    let row_h = (30.0 * surface_density()).clamp(26.0, 36.0);
+    let font = FontId::proportional(FONT_ROW);
+    let wanted = text_width(ui, label, font.clone()) + 36.0 + 14.0;
+    let size = Vec2::new(menu_row_width(ui, wanted), row_h);
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    if ui.is_rect_visible(rect) {
+        let ctx = ui.ctx().clone();
+        let over = resp.hovered() && !motion::touch(&ctx);
+        let hov = motion::tween(
+            &ctx,
+            resp.id.with("hov"),
+            f32::from(u8::from(over)),
+            0.10,
+            motion::EASE,
+        );
+        let prs = motion::press_scale(&ctx, resp.id, resp.is_pointer_button_down_on(), false);
+        let p = ui.painter();
+        if hov > 0.01 {
+            p.rect_filled(rect, 8.0, toolbar_hover().gamma_multiply(hov));
+        }
+        let at = Rect::from_center_size(
+            Pos2::new(rect.left() + 18.0, rect.center().y),
+            Vec2::splat(ICON_SIZE * prs),
+        );
+        icon(p, at, tint.unwrap_or_else(super::theme::icon_fg));
+        p.text(
+            Pos2::new(rect.left() + 36.0, rect.center().y),
+            egui::Align2::LEFT_CENTER,
+            label,
+            font,
+            tint.unwrap_or_else(text_primary),
+        );
+    }
+    resp
 }
 
 pub fn cmd_row_svg(ui: &mut Ui, svg: &'static str, label: &str, danger: bool) -> Response {
-    let s = ctx_menu_scale(ui);
-    let row_h = (MENU_ROW_HEIGHT * surface_density() * s).max(22.0);
-    let min_w = 180.0 * s;
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(min_w), row_h),
-        Sense::click(),
-    );
-    if ui.is_rect_visible(rect) {
-        let hov = motion::hover_fade(ui.ctx(), resp.id.with("cmd_hov"), resp.hovered());
-        let nudge_x = if s < 0.9 { hov * 2.5 } else { 0.0 };
-        if hov > 0.01 {
-            ui.painter().rect_filled(
-                rect.shrink2(Vec2::new(0.0, 1.0)),
-                8.0 * s,
-                toolbar_hover().gamma_multiply(hov),
-            );
-        }
-        let col = if danger {
-            ACCENT_DANGER
-        } else {
-            text_primary()
-        };
-        let icon_sz = (ICON_SIZE * (0.72 + 0.28 * s)).max(12.0);
-        let font_sz = (FONT_ROW * (0.76 + 0.24 * s)).max(11.0);
-        let ir = Rect::from_center_size(
-            Pos2::new(rect.left() + 14.0 * s + 4.0 + nudge_x, rect.center().y),
-            Vec2::splat(icon_sz),
-        );
-        super::svg_icons::paint(ui.painter(), ir, svg, col);
-        ui.painter().text(
-            Pos2::new(rect.left() + 30.0 * s + 6.0 + nudge_x, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(font_sz),
-            col,
-        );
-    }
-    resp
+    let draw = |p: &egui::Painter, r, c| super::svg_icons::paint(p, r, svg, c);
+    menu_row(ui, draw, label, danger.then_some(ACCENT_DANGER))
 }
 
 pub fn cmd_row(ui: &mut Ui, icon: super::icons::IconKind, label: &str, danger: bool) -> Response {
-    let s = ctx_menu_scale(ui);
-    let row_h = (MENU_ROW_HEIGHT * surface_density() * s).max(22.0);
-    let min_w = 180.0 * s;
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(min_w), row_h),
-        Sense::click(),
-    );
-    if ui.is_rect_visible(rect) {
-        let hov = motion::hover_fade(ui.ctx(), resp.id.with("cmd_hov"), resp.hovered());
-        let nudge_x = if s < 0.9 { hov * 2.5 } else { 0.0 };
-        if hov > 0.01 {
-            ui.painter().rect_filled(
-                rect.shrink2(Vec2::new(0.0, 1.0)),
-                8.0 * s,
-                toolbar_hover().gamma_multiply(hov),
-            );
-        }
-        let col = if danger {
-            ACCENT_DANGER
-        } else {
-            text_primary()
-        };
-        let icon_sz = (ICON_SIZE * (0.72 + 0.28 * s)).max(12.0);
-        let font_sz = (FONT_ROW * (0.76 + 0.24 * s)).max(11.0);
-        let ir = Rect::from_center_size(
-            Pos2::new(rect.left() + 14.0 * s + 4.0 + nudge_x, rect.center().y),
-            Vec2::splat(icon_sz),
-        );
-        super::icons::paint_icon(ui.painter(), ir, icon, col);
-        ui.painter().text(
-            Pos2::new(rect.left() + 30.0 * s + 6.0 + nudge_x, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(font_sz),
-            col,
-        );
-    }
-    resp
+    let draw = |p: &egui::Painter, r, c| super::icons::paint_icon(p, r, icon, c);
+    menu_row(ui, draw, label, danger.then_some(ACCENT_DANGER))
 }
 
+/// The name of the thing a menu is for. A long one is cut and does not make the menu wider.
 pub fn menu_title(ui: &mut Ui, title: &str) {
-    let s = ctx_menu_scale(ui);
-    let row_h = ((MENU_ROW_HEIGHT * surface_density() + 4.0) * s).max(22.0);
-    let min_w = 180.0 * s;
-    let (rect, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(min_w), row_h),
-        Sense::hover(),
-    );
+    let row_h = (32.0 * surface_density()).clamp(28.0, 38.0);
+    let font = FontId::new(FONT_ROW, super::theme::semibold_family());
+    let wanted = text_width(ui, title, font.clone()).min(190.0) + 20.0;
+    let size = Vec2::new(menu_row_width(ui, wanted), row_h);
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
     ui.painter().hline(
-        (rect.left() + 8.0 * s)..=(rect.right() - 8.0 * s),
+        (rect.left() + 8.0)..=(rect.right() - 8.0),
         rect.bottom(),
         egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.7)),
     );
-    let font_sz = (FONT_ROW * (0.76 + 0.24 * s)).max(11.0);
-    let text_rect = Rect::from_min_max(
-        Pos2::new(rect.left() + 10.0 * s, rect.top()),
-        Pos2::new(rect.right() - 10.0 * s, rect.bottom()),
-    );
-    ui.painter().with_clip_rect(text_rect).text(
-        Pos2::new(text_rect.left(), rect.center().y),
+    let shown = fit_text(ui, title, &font, rect.width() - 20.0);
+    ui.painter().text(
+        Pos2::new(rect.left() + 10.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
-        title,
-        FontId::new(font_sz, super::theme::semibold_family()),
+        shown,
+        font,
         text_primary(),
     );
 }
@@ -1261,11 +1322,7 @@ pub fn tool_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
         card_fill()
     };
 
-    let text_col = if active {
-        accent_color()
-    } else {
-        text_primary()
-    };
+    let text_col = if active { accent_ink() } else { text_primary() };
     let border = if active {
         accent_color().gamma_multiply(0.45)
     } else {
@@ -1397,7 +1454,7 @@ pub fn hover_slide_button(ui: &mut Ui, label: &str, primary: bool) -> Response {
             fill_control().lerp_to_gamma(toolbar_hover(), hov)
         };
         let fg = if primary {
-            Color32::WHITE
+            crate::ui::theme::on_accent()
         } else {
             text_primary()
         };
@@ -1532,6 +1589,32 @@ pub fn stepper(
     let mut changed = false;
     let (rect, _) = ui.allocate_exact_size(Vec2::new(108.0, 30.0), Sense::hover());
     if ui.is_rect_visible(rect) {
+        // Pulling at the number changes it, and the pill gives a little.
+        let middle = ui.interact(rect.shrink2(Vec2::new(32.0, 0.0)), id, Sense::drag());
+        let pull_id = id.with("pull");
+        let mut pull = 0.0;
+        if middle.dragged() {
+            pull = ui.data(|d| d.get_temp::<f32>(pull_id)).unwrap_or(0.0) + middle.drag_delta().x;
+            let steps = (pull / 8.0) as i32;
+            pull -= steps as f32 * 8.0;
+            let to = (*value + steps * step).clamp(min, max);
+            changed |= to != *value;
+            *value = to;
+        }
+        ui.data_mut(|d| d.insert_temp(pull_id, pull));
+        if middle.hovered() || middle.dragged() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);
+        }
+        let way = if middle.dragged() {
+            ui.input(|i| i.pointer.delta().x)
+        } else {
+            0.0
+        };
+        let lean = way.clamp(-6.0, 6.0);
+        let lean = crate::ui::motion::spring_to(ui.ctx(), id.with("lean"), lean, 0.3, 0.6);
+        let mut rect = rect;
+        rect.min.x += lean.min(0.0);
+        rect.max.x += lean.max(0.0);
         let r = rect.height() * 0.5;
         ui.painter().rect_filled(rect, r, fill_control());
         ui.painter().rect_stroke(
@@ -1579,11 +1662,15 @@ pub fn stepper(
             FontId::new(14.0, semibold_family()),
             i_col,
         );
-        ui.painter().text(
+        crate::ui::roll::number(
+            ui.ctx(),
+            ui.painter(),
+            id.with("roll"),
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            value.to_string(),
-            FontId::new(FONT_BUTTON, semibold_family()),
+            i64::from(*value),
+            "",
+            &FontId::new(FONT_BUTTON, semibold_family()),
             text_primary(),
         );
     }
@@ -1627,10 +1714,7 @@ pub fn progress_ring(ui: &mut Ui, progress: f32, diameter: f32, color: Color32) 
 
 /// Subtle 1 px horizontal divider inside right-click menus (Apple HIG grouping).
 pub fn menu_divider(ui: &mut Ui) {
-    let (r, _) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(120.0), 7.0),
-        Sense::hover(),
-    );
+    let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 7.0), Sense::hover());
     let col = if is_dark() {
         Color32::from_white_alpha(16)
     } else {
@@ -1670,11 +1754,8 @@ pub fn cmd_row_shortcut(
             .x
         }) + 16.0
     };
-    let min_w = (label_w + sc_w + 46.0).max(196.0);
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(min_w), row_h),
-        Sense::click(),
-    );
+    let wide = menu_row_width(ui, label_w + sc_w + 46.0);
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(wide, row_h), Sense::click());
     if ui.is_rect_visible(rect) {
         let hov = motion::hover_fade(ui.ctx(), resp.id.with("cmd_sc_hov"), resp.hovered());
         if hov > 0.01 {
@@ -1750,6 +1831,7 @@ pub fn clean_context_menu(
 
     let is_open = egui::Popup::is_id_open(&ctx, menu_id);
     if is_open {
+        note_open_menu(&ctx);
         // egui forgets a menu that is not opened anew in every frame.
         egui::Popup::open_id(&ctx, menu_id);
     }
@@ -1805,8 +1887,6 @@ pub fn clean_context_menu(
         .unwrap_or(resp.rect.center());
     let bounce_pos = Pos2::new(anchor.x, anchor.y + s_dy.value);
     let alpha = vis.clamp(0.0, 1.0);
-    let compact_flag = egui::Id::unique("notesys_compact_ctx_menu");
-    ctx.data_mut(|d| d.insert_temp(compact_flag, true));
 
     let area = egui::Area::new(menu_id.with("area"))
         .order(egui::Order::Foreground)
@@ -1815,12 +1895,6 @@ pub fn clean_context_menu(
         .constrain_to(ctx.content_rect().shrink(8.0))
         .show(&ctx, |ui| {
             ui.set_opacity(alpha);
-            let sc = &mut ui.style_mut().spacing.scroll;
-            sc.bar_width = 0.0;
-            sc.bar_inner_margin = 0.0;
-            sc.bar_outer_margin = 0.0;
-            sc.floating_width = 0.0;
-            sc.floating_allocated_width = 0.0;
             ui.style_mut().spacing.item_spacing.y = 1.0;
             super::surfaces::frame(
                 ui,
@@ -1828,16 +1902,12 @@ pub fn clean_context_menu(
                 super::surfaces::Elevation::Popover,
                 egui::Margin::symmetric(4, 4),
                 |ui| {
-                    ui.set_min_width(216.0);
-                    ui.set_max_width(292.0);
-                    add(ui);
+                    fit_menu(ui);
+                    menu_body(ui, ctx.content_rect().height() - 32.0, add);
                 },
             )
             .response
         });
-    ctx.data_mut(|d| {
-        d.insert_temp(compact_flag, false);
-    });
     if !reduced && (s_scale.value - 1.0).abs() > 0.002 {
         let sc = s_scale.value.clamp(0.90, 1.03);
         let pivot = area.response.rect.left_top();

@@ -365,7 +365,7 @@ pub fn blocks_from_markdown(text: &str) -> Vec<NotionBlock> {
                 if let Some((glyph, text)) = block.text.split_once(' ')
                     && glyph.chars().count() <= 2
                     && !glyph.chars().any(char::is_alphanumeric)
-                    && !glyph.is_ascii()
+                    && (glyph == icon || !glyph.is_ascii())
                 {
                     block.details = glyph.to_owned();
                     block.text = text.to_owned();

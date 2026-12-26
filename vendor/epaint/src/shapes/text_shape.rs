@@ -129,10 +129,12 @@ impl TextShape {
             mesh_bounds,
             num_vertices: _,
             num_indices: _,
-            pixels_per_point: _,
+            pixels_per_point,
             intrinsic_size,
         } = Arc::make_mut(galley);
 
+        // NoteTypeSys: tells the tessellator that this is no longer at its own size.
+        *pixels_per_point *= transform.scaling;
         *rect = transform.scaling * *rect;
         *mesh_bounds = transform.scaling * *mesh_bounds;
         *intrinsic_size = transform.scaling * *intrinsic_size;

@@ -43,9 +43,33 @@ pub enum Job {
         pixels: u16,
         color_mode: crate::model::settings::PageColorMode,
     },
+    PdfPart {
+        doc: Uuid,
+        id: u64,
+        asset: String,
+        bytes: Arc<Vec<u8>>,
+        index: usize,
+        part: PdfPart,
+        color_mode: crate::model::settings::PageColorMode,
+    },
+}
+
+/// The part of a page in view, for zooms at which the whole page would be too large.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PdfPart {
+    /// Left, top, right and bottom as shares of the page as it is drawn, 0 to 1.
+    pub area: [f64; 4],
+    /// Its size in pixels.
+    pub size: [u16; 2],
 }
 
 pub enum Done {
+    /// The answer to `Job::PdfPart`. No image: it could not be drawn, or was dropped.
+    PdfPart {
+        doc: Uuid,
+        id: u64,
+        image: Option<ColorImage>,
+    },
     Image {
         doc: Uuid,
         name: String,
@@ -68,7 +92,9 @@ pub enum Done {
 impl Done {
     fn approx_bytes(&self) -> usize {
         let img = match self {
-            Self::Image { image, .. } | Self::PdfPage { image, .. } => image.as_ref(),
+            Self::Image { image, .. }
+            | Self::PdfPage { image, .. }
+            | Self::PdfPart { image, .. } => image.as_ref(),
         };
         img.map_or(0, |im| {
             im.resolution()[0]
@@ -251,13 +277,17 @@ impl Loader {
                 q.active_doc = None;
             }
             q.jobs.retain(|qj| match &qj.job {
-                Job::Image { doc: d, .. } | Job::PdfPage { doc: d, .. } => *d != doc,
+                Job::Image { doc: d, .. }
+                | Job::PdfPage { doc: d, .. }
+                | Job::PdfPart { doc: d, .. } => *d != doc,
             });
             let mut kept = VecDeque::with_capacity(q.done.len());
             let mut new_bytes = 0usize;
             while let Some(d) = q.done.pop_front() {
                 let d_doc = match &d {
-                    Done::Image { doc: d2, .. } | Done::PdfPage { doc: d2, .. } => *d2,
+                    Done::Image { doc: d2, .. }
+                    | Done::PdfPage { doc: d2, .. }
+                    | Done::PdfPart { doc: d2, .. } => *d2,
                 };
                 if d_doc != doc {
                     new_bytes = new_bytes.saturating_add(d.approx_bytes());
@@ -283,6 +313,11 @@ impl Loader {
     pub fn submit_prioritized(&self, job: Job, priority: u8) {
         if self.shared.alive_workers.load(Ordering::Acquire) == 0 {
             let failed = match job {
+                Job::PdfPart { doc, id, .. } => Done::PdfPart {
+                    doc,
+                    id,
+                    image: None,
+                },
                 Job::Image {
                     doc,
                     name,
@@ -330,7 +365,7 @@ impl Loader {
         }
         let mut q = self.shared.q.lock().unwrap_or_else(|e| e.into_inner());
         let job_doc = match &job {
-            Job::Image { doc, .. } | Job::PdfPage { doc, .. } => *doc,
+            Job::Image { doc, .. } | Job::PdfPage { doc, .. } | Job::PdfPart { doc, .. } => *doc,
         };
         q.cancelled_docs.remove(&job_doc);
         // Deduplicate queued jobs (upgrading priority if already waiting).
@@ -388,29 +423,35 @@ impl Loader {
             else {
                 break;
             };
-            if let Some(QueuedJob {
-                job:
-                    Job::PdfPage {
-                        doc,
-                        asset,
-                        index,
-                        pixels,
-                        color_mode,
-                        ..
-                    },
-                ..
-            }) = q.jobs.swap_remove_back(victim)
-            {
-                q.done.push_back(Done::PdfPage {
+            match q.jobs.swap_remove_back(victim).map(|qj| qj.job) {
+                Some(Job::PdfPage {
                     doc,
                     asset,
                     index,
                     pixels,
                     color_mode,
-                    image: None,
-                    cancelled: true,
-                });
-                dropped_any = true;
+                    ..
+                }) => {
+                    q.done.push_back(Done::PdfPage {
+                        doc,
+                        asset,
+                        index,
+                        pixels,
+                        color_mode,
+                        image: None,
+                        cancelled: true,
+                    });
+                    dropped_any = true;
+                }
+                Some(Job::PdfPart { doc, id, .. }) => {
+                    q.done.push_back(Done::PdfPart {
+                        doc,
+                        id,
+                        image: None,
+                    });
+                    dropped_any = true;
+                }
+                _ => {}
             }
         }
         if dropped_any {
@@ -591,7 +632,7 @@ fn pop_best_job(q: &mut Queue) -> Option<QueuedJob> {
     let mut best_score = (1u8, u8::MAX);
     for (idx, qj) in q.jobs.iter().enumerate() {
         let doc = match &qj.job {
-            Job::Image { doc, .. } | Job::PdfPage { doc, .. } => *doc,
+            Job::Image { doc, .. } | Job::PdfPage { doc, .. } | Job::PdfPart { doc, .. } => *doc,
         };
         let doc_rank = if Some(doc) == active { 0 } else { 1 };
         let score = (doc_rank, qj.priority);
@@ -636,6 +677,18 @@ fn worker(shared: Arc<Shared>) {
         while q.done.len() > MAX_DONE || (q.done.len() > 1 && q.done_bytes > MAX_DONE_BYTES) {
             if let Some(evicted) = q.done.pop_front() {
                 q.done_bytes = q.done_bytes.saturating_sub(evicted.approx_bytes());
+                if let Done::PdfPart {
+                    doc,
+                    id,
+                    image: Some(_),
+                } = &evicted
+                {
+                    cancelled_evictions.push(Done::PdfPart {
+                        doc: *doc,
+                        id: *id,
+                        image: None,
+                    });
+                }
                 if let Done::PdfPage {
                     doc,
                     asset,
@@ -704,6 +757,36 @@ fn worker(shared: Arc<Shared>) {
                         });
                     }
                 }
+            }
+            Job::PdfPart {
+                doc,
+                id,
+                asset,
+                bytes,
+                index,
+                part,
+                color_mode,
+            } => {
+                // As a full page it would be larger than any thumbnail: gone when it is far away.
+                let image = match obsolete_pdf_job(&shared, doc, index, u16::MAX) {
+                    Some(false) => continue,
+                    Some(true) => None,
+                    None => {
+                        let parsed = get_or_parse_pdf(&shared, doc, &asset, bytes);
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            render_part(parsed.as_ref().as_ref()?, index, part, color_mode)
+                        }))
+                        .unwrap_or_else(|payload| {
+                            record_worker_error(&format!(
+                                "PDF render panicked on {doc}/{asset} p.{}: {}",
+                                index + 1,
+                                panic_payload_str(&*payload)
+                            ));
+                            None
+                        })
+                    }
+                };
+                publish(Done::PdfPart { doc, id, image });
             }
             Job::PdfPage {
                 doc,
@@ -801,6 +884,34 @@ fn render_page<'a>(
         ..Default::default()
     };
     let bitmap = hayro::render(p, cache, &Default::default(), &settings);
+    picture(&bitmap, color_mode)
+}
+
+/// Only `part` of a page, as sharp as its size asks for.
+fn render_part(
+    pdf: &Pdf,
+    index: usize,
+    part: PdfPart,
+    color_mode: crate::model::settings::PageColorMode,
+) -> Option<ColorImage> {
+    let page = pdf.pages().get(index)?.part(part.area)?;
+    let (w, h) = page.render_dimensions();
+    let settings = RenderSettings {
+        x_scale: f32::from(part.size[0]) / w,
+        y_scale: f32::from(part.size[1]) / h,
+        width: Some(part.size[0]),
+        height: Some(part.size[1]),
+        bg_color: hayro::vello_cpu::color::palette::css::WHITE,
+    };
+    let cache = RenderCache::new();
+    let bitmap = hayro::render(&page, &cache, &Default::default(), &settings);
+    picture(&bitmap, color_mode)
+}
+
+fn picture(
+    bitmap: &hayro::vello_cpu::Pixmap,
+    color_mode: crate::model::settings::PageColorMode,
+) -> Option<ColorImage> {
     let bw = bitmap.width() as usize;
     let bh = bitmap.height() as usize;
     if bw == 0 || bh == 0 || bw > 4096 || bh > 4096 {
@@ -1089,5 +1200,56 @@ mod tests {
             10,
         );
         assert!(taken.is_empty());
+    }
+
+    /// A page with a few shapes on it, turned by `turn` degrees in the file itself.
+    fn shapes(turn: u16) -> Pdf {
+        let draw = "0.9 0.2 0.1 rg 20 30 60 90 re f 0.1 0.3 0.8 rg 120 200 50 40 re f \
+                    0 0 0 RG 3 w 10 10 m 190 290 l S";
+        let text = format!(
+            "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n\
+             2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n\
+             3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 300]/Rotate {turn}/Contents 4 0 R>>endobj\n\
+             4 0 obj<</Length {}>>stream\n{draw}\nendstream endobj\n\
+             trailer<</Root 1 0 R/Size 5>>\n%%EOF",
+            draw.len()
+        );
+        Pdf::new(Arc::new(text.into_bytes())).unwrap()
+    }
+
+    #[test]
+    fn a_part_of_a_page_is_exactly_that_part_of_the_whole_page() {
+        let mode = crate::model::settings::PageColorMode::Normal;
+        for turn in [0, 90, 180, 270] {
+            let pdf = shapes(turn);
+            let (w, h) = pdf.pages()[0].render_dimensions();
+            let (w, h) = ((w * 4.0) as usize, (h * 4.0) as usize);
+            let whole = PdfPart {
+                area: [0.0, 0.0, 1.0, 1.0],
+                size: [w as u16, h as u16],
+            };
+            let whole = render_part(&pdf, 0, whole, mode).unwrap();
+            let (x, y, pw, ph) = (w / 5, h / 10, w / 2, h / 2);
+            let area = [x, y, x + pw, y + ph];
+            let part = PdfPart {
+                area: [0, 1, 2, 3].map(|i| area[i] as f64 / [w, h][i % 2] as f64),
+                size: [pw as u16, ph as u16],
+            };
+            let part = render_part(&pdf, 0, part, mode).unwrap();
+            assert_eq!(part.resolution(), [pw, ph]);
+            let mut inks = 0;
+            // The outermost pixels may be cut through.
+            for py in 1..ph - 1 {
+                for px in 1..pw - 1 {
+                    let a = part.pixels()[py * pw + px];
+                    let b = whole.pixels()[(y + py) * w + x + px];
+                    inks += usize::from(b != Color32::WHITE);
+                    for (a, b) in a.to_array().into_iter().zip(b.to_array()) {
+                        assert!(a.abs_diff(b) <= 3, "{turn}: {px},{py}: {a} {b}");
+                    }
+                }
+            }
+            assert!(inks > 5_000, "{turn}: there is something to compare");
+        }
     }
 }

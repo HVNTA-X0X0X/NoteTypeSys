@@ -183,7 +183,7 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui.label(
                             RichText::new(format!("Detected: {}", det.label()))
                                 .size(FONT_SUBTITLE)
-                                .color(accent_color()),
+                                .color(accent_ink()),
                         );
                     }
                 });

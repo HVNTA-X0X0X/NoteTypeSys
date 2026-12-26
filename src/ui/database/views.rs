@@ -194,7 +194,7 @@ pub(super) fn view_gallery(
                                     .inner_margin(Margin::symmetric(8, 2))
                                     .show(ui, |ui| {
                                         ui.label(
-                                            RichText::new(status).size(10.5).color(accent_color()),
+                                            RichText::new(status).size(10.5).color(accent_ink()),
                                         );
                                     });
                             }

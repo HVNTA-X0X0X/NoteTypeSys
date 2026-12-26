@@ -174,16 +174,15 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
     match ev.recurrence {
         EventRecurrence::None => {}
         EventRecurrence::Daily => {
-            let mut k = if jump {
+            let from = if jump {
                 (reach - base).num_days() / every
             } else {
                 0
             };
-            for _ in 0..MAX_STEPS {
+            for k in (from..).take(MAX_STEPS) {
                 if !push(base + Duration::days(k * every)) {
                     break;
                 }
-                k += 1;
             }
         }
         EventRecurrence::Weekly => {
@@ -193,12 +192,12 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
                 ev.repeat_days
             };
             let monday = week_start(base, Weekday::Mon);
-            let mut k = if jump {
+            let from = if jump {
                 (reach - monday).num_days() / (7 * every)
             } else {
                 0
             };
-            'weeks: for _ in 0..MAX_STEPS {
+            'weeks: for k in (from..).take(MAX_STEPS) {
                 let week = monday + Duration::days(k * every * 7);
                 for i in 0..7 {
                     if mask & (1 << i) != 0 && !push(week + Duration::days(i)) {
@@ -208,7 +207,6 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
                 if week > last {
                     break;
                 }
-                k += 1;
             }
         }
         EventRecurrence::Monthly | EventRecurrence::Yearly => {
@@ -218,13 +216,13 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
                 every
             };
             let start = i64::from(base.year()) * 12 + i64::from(base.month0());
-            let mut k = if jump {
+            let from = if jump {
                 let r = i64::from(reach.year()) * 12 + i64::from(reach.month0());
                 (r - start) / step
             } else {
                 0
             };
-            for _ in 0..MAX_STEPS {
+            for k in (from..).take(MAX_STEPS) {
                 let total = start + k * step;
                 let (y, m) = (total.div_euclid(12) as i32, total.rem_euclid(12) as u32 + 1);
                 let Some(first) = NaiveDate::from_ymd_opt(y, m, 1) else {
@@ -242,7 +240,6 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
                 if day.is_some_and(|d| !push(d)) {
                     break;
                 }
-                k += 1;
             }
         }
     }

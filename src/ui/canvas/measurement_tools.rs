@@ -318,7 +318,7 @@ pub(super) fn paint_snap_reticle(
         page_origin.y + s.y * px_per_mm,
     );
     let col = match s.kind {
-        SnapKind::Grid => Color32::from_rgb(0, 150, 235),
+        SnapKind::Grid => crate::ui::theme::accent_color(),
         SnapKind::Endpoint | SnapKind::Corner => Color32::from_rgb(240, 95, 20),
         SnapKind::Midpoint => Color32::from_rgb(30, 180, 90),
         SnapKind::Content => Color32::from_rgb(165, 65, 220),

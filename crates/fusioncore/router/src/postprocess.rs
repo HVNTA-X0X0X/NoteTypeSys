@@ -370,8 +370,8 @@ mod tests {
             sp.correct_word("PyTorcn,", 0.5, 0.8),
             ("PyTorch,".into(), true)
         );
-        assert_eq!(sp.correct_word("Kovalenk0", 0.5, 0.8).1, false);
-        assert_eq!(sp.correct_word("Kovalenko", 0.5, 0.8).1, false);
+        assert!(!sp.correct_word("Kovalenk0", 0.5, 0.8).1);
+        assert!(!sp.correct_word("Kovalenko", 0.5, 0.8).1);
         sp.add_frequency_list("cart 100\ncars 90\n");
         assert_eq!(sp.correct_word("carx", 0.5, 0.8), ("carx".into(), false));
     }

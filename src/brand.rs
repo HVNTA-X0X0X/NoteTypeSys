@@ -10,7 +10,7 @@ const SMALL_SVG: &str = include_str!("../assets/brand/notesys-small.svg");
 
 pub const APP_NAME: &str = "NoteTypeSys";
 pub const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const APP_DISPLAY_TITLE: &str = "NoteTypeSys v0.6.5";
+pub const APP_DISPLAY_TITLE: &str = "NoteTypeSys v0.7";
 
 /// NoteBro in the colours of `accent`: the page is the accent itself, its fold a light tint, hands and
 /// props a dark shade. On a light accent the face is dark, so that it can always be read.
@@ -99,9 +99,18 @@ pub fn paint_emblem(painter: &Painter, rect: Rect, accent: Color32) {
 }
 
 pub fn window_icon() -> egui::IconData {
-    let size = 64;
+    icon_data(BRAND_SVG)
+}
+
+/// The icon of the window and the taskbar in the user's accent colour.
+pub fn accent_icon(accent: Color32) -> egui::IconData {
+    icon_data(&tint(BRAND_SVG, accent))
+}
+
+fn icon_data(svg: &str) -> egui::IconData {
+    let size = 128;
     egui::IconData {
-        rgba: rasterize(size),
+        rgba: raster(svg, size),
         width: size,
         height: size,
     }

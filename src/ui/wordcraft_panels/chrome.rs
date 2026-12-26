@@ -102,7 +102,7 @@ pub fn paint_ruler(
         }
     }
 
-    let ac = word_blue();
+    let ac = document_accent();
     let mm_per_px = paper_w_mm / page_w.max(1.0);
     let lh_r = Rect::from_center_size(pos2(inner.left(), rect.center().y), vec2(12.0, 18.0));
     let lh = ui.interact(lh_r, ui.scope_id().with("wc_ruler_left"), Sense::drag());
@@ -400,7 +400,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         RichText::new("1st Header")
                             .size(11.0)
                             .strong()
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                     if ui
                         .add(
@@ -416,7 +416,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         RichText::new("1st Footer")
                             .size(11.0)
                             .strong()
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                     if ui
                         .add(
@@ -437,7 +437,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         RichText::new("Even Header")
                             .size(11.0)
                             .strong()
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                     if ui
                         .add(
@@ -453,7 +453,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         RichText::new("Even Footer")
                             .size(11.0)
                             .strong()
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                     if ui
                         .add(
@@ -587,7 +587,7 @@ pub fn show_nav_pane(
                                     egui::Button::new(
                                         RichText::new(format!("#{name}"))
                                             .size(11.5)
-                                            .color(accent_color()),
+                                            .color(accent_ink()),
                                     )
                                     .frame(false),
                                 )
@@ -712,14 +712,14 @@ pub fn show_outline_view(
                                     t.col_count()
                                 ))
                                 .size(12.0)
-                                .color(accent_color()),
+                                .color(accent_ink()),
                             );
                         }
                         DocBlock::Image { caption, .. } => {
                             ui.label(
                                 RichText::new(format!("[Image: {caption}]"))
                                     .size(12.0)
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::Equation { latex, .. } => {
@@ -727,21 +727,21 @@ pub fn show_outline_view(
                                 RichText::new(format!("[Equation: {latex}]"))
                                     .size(12.0)
                                     .family(mono_family())
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::Chart(c) => {
                             ui.label(
                                 RichText::new(format!("[Chart: {}]", c.title))
                                     .size(12.0)
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::SmartArt(s) => {
                             ui.label(
                                 RichText::new(format!("[SmartArt: {}]", s.title))
                                     .size(12.0)
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::WordArt(w) => {
@@ -749,14 +749,14 @@ pub fn show_outline_view(
                                 RichText::new(format!("[WordArt: {}]", w.text))
                                     .size(12.0)
                                     .strong()
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::FormControl(f) => {
                             ui.label(
                                 RichText::new(format!("[Field: {}]", f.label))
                                     .size(12.0)
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                             );
                         }
                         DocBlock::PageBreak { .. } => {
@@ -774,7 +774,7 @@ pub fn show_outline_view(
                                     "═══ Section Break (Continuous) ═══"
                                 })
                                 .size(11.0)
-                                .color(accent_color()),
+                                .color(accent_ink()),
                             );
                         }
                     }

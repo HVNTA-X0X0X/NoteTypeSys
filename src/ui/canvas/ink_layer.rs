@@ -7,6 +7,8 @@
 //!   strokes added since are drawn on top as vectors until a newer copy is ready;
 //! * anything the copy cannot show (a selection, audio playback, a highlighter added since,
 //!   textured pencil ink, a whiteboard) uses the vector path for that frame;
+//! * very close up, where a copy of the whole page would be far too large, only the tiles in view and
+//!   the ring around them are rendered (`Close`), and more follow as the page moves;
 //! * tiles sit on the physical pixel grid, so they are drawn 1:1 and stay crisp.
 
 use egui::{Color32, Painter, Pos2, Rect, Vec2};
@@ -24,7 +26,7 @@ const SETTLE_SECS: f64 = 0.045;
 const TAIL_REBUILD: usize = 14;
 const IDLE_REBUILD_SECS: f64 = 0.32;
 /// A copy rendered at another zoom is drawn scaled while a new one is built.
-const SCALE_RANGE: (f32, f32) = (0.12, 8.0);
+const SCALE_RANGE: (f32, f32) = (0.06, 8.0);
 /// Tiles turned into textures per frame (bounded also by `UPLOAD_BUDGET_MS` to eliminate pen-up spikes).
 const UPLOADS_PER_FRAME: usize = 8;
 /// Hard per-frame CPU budget for texture uploads so pen-up frames stay comfortably under 8.33 ms (120 Hz).
@@ -95,15 +97,121 @@ struct CompareMemo {
     covered: Option<usize>,
 }
 
+/// Tiles of a page, from the first to the one after the last.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Window {
+    x: (usize, usize),
+    y: (usize, usize),
+}
+
+impl Window {
+    /// The tiles that `visible` touches, of a page of `nx` by `ny`.
+    fn seen(visible: Rect, origin: Pos2, tile: f32, nx: usize, ny: usize) -> Self {
+        let span = |from: f32, to: f32, n: usize| {
+            let first = ((from / tile).floor().max(0.0) as usize).min(n);
+            (
+                first,
+                ((to / tile).ceil().max(0.0) as usize).clamp(first, n),
+            )
+        };
+        Self {
+            x: span(visible.left() - origin.x, visible.right() - origin.x, nx),
+            y: span(visible.top() - origin.y, visible.bottom() - origin.y, ny),
+        }
+    }
+
+    fn with_ring(self, nx: usize, ny: usize) -> Self {
+        let grow = |(a, b): (usize, usize), n: usize| (a.saturating_sub(1), (b + 1).min(n));
+        Self {
+            x: grow(self.x, nx),
+            y: grow(self.y, ny),
+        }
+    }
+
+    fn has(&self, tx: usize, ty: usize) -> bool {
+        (self.x.0..self.x.1).contains(&tx) && (self.y.0..self.y.1).contains(&ty)
+    }
+
+    fn holds(&self, o: &Self) -> bool {
+        self.x.0 <= o.x.0 && self.x.1 >= o.x.1 && self.y.0 <= o.y.0 && self.y.1 >= o.y.1
+    }
+
+    fn tiles(&self) -> impl Iterator<Item = (usize, usize)> {
+        let x = self.x;
+        (self.y.0..self.y.1).flat_map(move |ty| (x.0..x.1).map(move |tx| (tx, ty)))
+    }
+}
+
+/// The part of a page in view, sharp at a scale where the whole page would be too large.
+struct Close {
+    copy: Ready,
+    window: Window,
+    /// Revision, number of strokes and signature this was last compared with, and how many of the
+    /// strokes it shows.
+    memo: Option<(u64, usize, u64, Option<usize>)>,
+}
+
+impl Close {
+    fn covers(&mut self, page: &Page, revision: u64, qsig: u64) -> Option<usize> {
+        let n = page.strokes.len();
+        if let Some((rev, len, sig, covered)) = self.memo
+            && (rev, len, sig) == (revision, n, qsig)
+        {
+            return covered;
+        }
+        let covered = match inkcache::compare(&self.copy.fps, &page.strokes) {
+            Match::Prefix(k)
+                if !page.strokes[k..]
+                    .iter()
+                    .any(|s| s.tool == PenTool::Highlighter) =>
+            {
+                Some(k)
+            }
+            _ => None,
+        };
+        self.memo = Some((revision, n, qsig, covered));
+        covered
+    }
+
+    /// Tiles of a build for `window` arrive. Where they continue this copy it keeps what it has.
+    fn take(old: Option<Self>, g: Generation, window: Window, more: bool, gen_id: u64) -> Self {
+        let mut fresh = install(g, gen_id);
+        if more && let Some(old) = old {
+            for (i, slot) in old.copy.tiles.into_iter().enumerate() {
+                let (tx, ty) = (i % fresh.nx, i / fresh.nx);
+                if old.window.has(tx, ty) && window.has(tx, ty) {
+                    fresh.tiles[i] = slot;
+                }
+            }
+        }
+        Self {
+            copy: fresh,
+            window,
+            memo: None,
+        }
+    }
+}
+
+/// What a page is waiting for.
+#[derive(Clone, Copy)]
+struct Pending {
+    job: u64,
+    /// The notebook's revision when it was asked for.
+    revision: u64,
+    /// Set for a `Close`: its tiles, and whether they are to be added to the ones there are.
+    close: Option<(Window, bool)>,
+}
+
 #[derive(Default)]
 struct PageCache {
+    close: Option<Close>,
+    close_used: u64,
     ready: Option<Ready>,
     /// Coarse fallback generation kept while a zoom/rebuild generation finishes uploading.
     fallback: Option<Ready>,
     compare_memo: Option<CompareMemo>,
     next_gen_id: u64,
-    /// (job, notebook revision when requested)
-    pending: Option<(u64, u64)>,
+    pending: Option<Pending>,
     seen_rev: u64,
     rev_since: f64,
     seen_scale: u32,
@@ -118,6 +226,8 @@ pub struct InkCache {
     pages: rustc_hash::FxHashMap<Uuid, PageCache>,
     frame: u64,
     next_job: u64,
+    #[cfg(test)]
+    sharp_frame: u64,
     pub enabled: bool,
     pub min_strokes: usize,
     pub stats: InkStats,
@@ -142,6 +252,8 @@ impl InkCache {
             worker: Worker::new(Some(wake)),
             pages: rustc_hash::FxHashMap::default(),
             frame: 0,
+            #[cfg(test)]
+            sharp_frame: u64::MAX,
             next_job: 1,
             enabled: !disabled,
             min_strokes: min,
@@ -169,6 +281,12 @@ impl InkCache {
     }
 
     /// Once per canvas frame: collect finished builds and drop copies of pages not seen for a while.
+    /// Whether a page was drawn from a copy of its part in view this frame.
+    #[cfg(test)]
+    pub fn is_sharp(&self) -> bool {
+        self.sharp_frame == self.frame
+    }
+
     pub fn begin_frame(&mut self) {
         self.frame += 1;
         self.frame_uploads = 0;
@@ -184,18 +302,21 @@ impl InkCache {
             let Some(pc) = self.pages.get_mut(&page) else {
                 continue;
             };
-            let Some((pending_job, rev)) = pc.pending else {
+            let Some(asked) = pc.pending.filter(|p| p.job == job) else {
                 continue;
             };
-            if pending_job != job {
-                continue;
-            }
             pc.pending = None;
             match gen_ {
                 Some(g) => {
                     self.stats.builds += 1;
                     self.stats.last_build_ms = g.build_ms;
                     self.scheduler.finish_frame(g.build_ms);
+                    if let Some((window, more)) = asked.close {
+                        let gen_id = pc.next_gen_id;
+                        pc.next_gen_id += 1;
+                        pc.close = Some(Close::take(pc.close.take(), g, window, more, gen_id));
+                        continue;
+                    }
                     if g.partial
                         && let Some(cur) = pc.ready.as_mut()
                         && cur.scale_bits == g.scale_bits
@@ -235,7 +356,7 @@ impl InkCache {
                     pc.compare_memo = None;
                     pc.refused_rev = None;
                 }
-                None => pc.refused_rev = Some(rev),
+                None => pc.refused_rev = Some(asked.revision),
             }
         }
         if self.frame.is_multiple_of(30) {
@@ -248,6 +369,9 @@ impl InkCache {
                 if frame.saturating_sub(p.last_used) >= 30 {
                     p.fallback = None;
                 }
+                if frame.saturating_sub(p.close_used) >= 30 {
+                    p.close = None;
+                }
             }
             self.pages
                 .retain(|_, p| frame.saturating_sub(p.last_used) < page_ttl || p.pending.is_some());
@@ -259,6 +383,7 @@ impl InkCache {
                 .map(|p| {
                     p.ready.as_ref().map_or(0, tile_count)
                         + p.fallback.as_ref().map_or(0, tile_count)
+                        + p.close.as_ref().map_or(0, |c| tile_count(&c.copy))
                 })
                 .sum();
             while total > max_tiles {
@@ -305,6 +430,9 @@ impl InkCache {
         let ppp = ctx.pixels_per_point();
         let bits = (px_per_mm * ppp).to_bits();
         let page_mm = page.effective_dimensions_mm();
+        if inkcache::too_large(page_mm, px_per_mm * ppp) {
+            return;
+        }
         let pc = self.pages.entry(page.id).or_default();
         pc.last_used = self.frame;
         if pc.pending.is_some() || pc.refused_rev == Some(revision) {
@@ -349,7 +477,11 @@ impl InkCache {
         }
         let job = self.next_job;
         self.next_job += 1;
-        pc.pending = Some((job, revision));
+        pc.pending = Some(Pending {
+            job,
+            revision,
+            close: None,
+        });
         self.worker
             .submit(build_request(ctx, page, job, px_per_mm, ppp, dark, None));
     }
@@ -393,6 +525,10 @@ impl InkCache {
             pc.scale_since = now;
         }
         let settled = now - pc.rev_since >= SETTLE_SECS && now - pc.scale_since >= SETTLE_SECS;
+        if now - pc.scale_since < SETTLE_SECS {
+            // Nothing else may happen after a zoom, and the sharp copy is asked for once it rests.
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(SETTLE_SECS + 0.005));
+        }
 
         // O(1) memoized check: safe under direct mutations because `revision` (touch) and `qsig` + `strokes.len()` both invalidate it.
         let ready_gen = pc.ready.as_ref().map_or(u64::MAX, |r| r.gen_id);
@@ -455,7 +591,9 @@ impl InkCache {
             let rat = scale / r.scale;
             !(0.45..=2.2).contains(&rat)
         });
+        let too_large = inkcache::too_large(page_mm, scale);
         if (settled || first || zoom_drifted)
+            && !too_large
             && !up_to_date
             && worth_it
             && pc.pending.is_none()
@@ -478,7 +616,11 @@ impl InkCache {
             };
             let job = self.next_job;
             self.next_job += 1;
-            pc.pending = Some((job, revision));
+            pc.pending = Some(Pending {
+                job,
+                revision,
+                close: None,
+            });
             self.scheduler.request_document_redraw();
             self.worker.submit(build_request(
                 ctx,
@@ -641,6 +783,78 @@ impl InkCache {
             }
             Some(has_deferred_update)
         };
+
+        if too_large {
+            let tiles_of = |mm: f32| ((mm * scale).ceil() as usize + 1).div_ceil(TILE);
+            let (nx, ny) = (tiles_of(page_mm.0), tiles_of(page_mm.1));
+            let origin = Pos2::new(
+                (page_rect.min.x * ppp).round() / ppp,
+                (page_rect.min.y * ppp).round() / ppp,
+            );
+            let seen = Window::seen(visible, origin, TILE as f32 / ppp, nx, ny);
+            let window = seen.with_ring(nx, ny);
+            pc.close_used = self.frame;
+            let same = pc.close.as_ref().is_some_and(|c| {
+                c.copy.scale_bits == bits && c.copy.dark == dark && c.copy.page_mm == page_mm
+            });
+            let shown = pc
+                .close
+                .as_mut()
+                .filter(|_| same)
+                .and_then(|c| c.covers(page, revision, qsig));
+            let whole = shown == Some(strokes.len());
+            let held = pc.close.as_ref().map(|c| c.window);
+            let there = shown.and(held).is_some_and(|w| w.holds(&seen));
+            let tail = shown.map_or(0, |n| strokes.len() - n);
+            // New ink waits for a pause; a page that moves gets its next tiles in time.
+            let ask = if shown.is_none() || (!whole && !there) {
+                settled
+            } else if whole {
+                held.is_some_and(|w| !w.holds(&window))
+            } else {
+                settled && (tail >= TAIL_REBUILD || now - pc.rev_since >= IDLE_REBUILD_SECS)
+            };
+            if ask && pc.pending.is_none() && pc.refused_rev != Some(revision) {
+                let tiles = window
+                    .tiles()
+                    .filter(|&(x, y)| !(whole && held.is_some_and(|w| w.has(x, y))))
+                    .collect();
+                let job = self.next_job;
+                self.next_job += 1;
+                pc.pending = Some(Pending {
+                    job,
+                    revision,
+                    close: Some((window, whole)),
+                });
+                self.scheduler.request_document_redraw();
+                self.worker.submit(build_request(
+                    ctx,
+                    page,
+                    job,
+                    px_per_mm,
+                    ppp,
+                    dark,
+                    Some(tiles),
+                ));
+            }
+            if let (true, Some(n), Some(c)) = (there, shown, pc.close.as_mut())
+                && draw_ready(
+                    &mut c.copy,
+                    true,
+                    &mut self.frame_uploads,
+                    &mut self.frame_upload_ms,
+                    &mut self.stats,
+                )
+                .is_some()
+            {
+                self.stats.tile_frames += 1;
+                #[cfg(test)]
+                {
+                    self.sharp_frame = self.frame;
+                }
+                return Drawn::Tiles { tail_start: n };
+            }
+        }
 
         if let (Some(n), Some(r)) = (covered, pc.ready.as_mut())
             && let Some(deferred) = draw_ready(

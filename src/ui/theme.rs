@@ -198,7 +198,8 @@ pub fn with_surface<R>(
     visuals.window_stroke = Stroke::NONE;
     visuals.hyperlink_color = accent_color();
     visuals.selection.bg_fill = sidebar_active();
-    visuals.selection.stroke.color = accent_color();
+    visuals.selection.stroke.color = accent_ink();
+    visuals.text_cursor.stroke.color = accent_ink();
     visuals.extreme_bg_color = fill_control();
     visuals.faint_bg_color = fill_soft();
     if let Some(palette) = palette {
@@ -281,14 +282,50 @@ pub fn design_palette() -> notesys_design_system::tokens::SemanticPalette {
     SemanticPalette::for_theme(mode)
 }
 
-/// Signature Microsoft Word 2026 Fluent 2 blue (`#185ABD` Light / `#479EF5` Dark).
-#[inline]
-pub fn word_blue() -> Color32 {
-    if is_dark() {
-        Color32::from_rgb(71, 158, 245)
+/// Text and icons on the accent.
+pub fn on_accent() -> Color32 {
+    ink_on(accent_color())
+}
+
+/// Text on a filled `color`: white, as long as that can be read.
+pub fn ink_on(color: Color32) -> Color32 {
+    if egui::Rgba::from(color).intensity() > 0.6 {
+        Color32::from_gray(28)
     } else {
-        Color32::from_rgb(24, 90, 189)
+        Color32::WHITE
     }
+}
+
+/// `color` moved towards black or white, just far enough to be read on `back` (WCAG AA for text).
+pub fn readable_on(color: Color32, back: Color32) -> Color32 {
+    use notesys_design_system::tokens::Rgba;
+    let rgba = |c: Color32| Rgba {
+        r: c.r(),
+        g: c.g(),
+        b: c.b(),
+        a: 255,
+    };
+    let bright = rgba(back).contrast_ratio(rgba(Color32::BLACK)) > 4.6;
+    let end = if bright {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    };
+    (0..=20)
+        .map(|i| color.lerp_to_gamma(end, i as f32 / 20.0))
+        .find(|c| rgba(*c).contrast_ratio(rgba(back)) >= 4.5)
+        .unwrap_or(end)
+}
+
+/// The accent of the document editor's lines and labels: the colour the user picked, readable on the
+/// ribbon.
+pub fn document_accent() -> Color32 {
+    let ribbon = if is_dark() {
+        Color32::from_gray(32)
+    } else {
+        Color32::WHITE
+    };
+    readable_on(accent_color(), ribbon)
 }
 
 pub fn token_color(rgb: notesys_design_system::tokens::Rgba) -> Color32 {
@@ -370,14 +407,51 @@ pub fn accent_color() -> Color32 {
     surface_palette().map_or(color, |palette| palette.readable(color))
 }
 
-/// The accent for an icon. On dark glass it is lighter, since a page may shine through.
-pub fn accent_on_glass() -> Color32 {
-    let accent = accent_color();
-    if is_dark() && super::floating::on() {
-        accent.lerp_to_gamma(Color32::WHITE, 0.45)
-    } else {
-        accent
+/// The accent for letters, icons and thin lines on the page itself. It is the accent as chosen
+/// unless that would be lost there, like yellow on white; then it is just as much darker or lighter
+/// as it takes.
+pub fn accent_ink() -> Color32 {
+    ink_of(accent_color(), bg_library_main())
+}
+
+fn ink_of(color: Color32, back: Color32) -> Color32 {
+    thread_local! {
+        static LAST: std::cell::Cell<Option<(Color32, Color32, Color32)>> =
+            const { std::cell::Cell::new(None) };
     }
+    if let Some((c, b, ink)) = LAST.get()
+        && (c, b) == (color, back)
+    {
+        return ink;
+    }
+    let ink = contrast_ink(color, back);
+    LAST.set(Some((color, back, ink)));
+    ink
+}
+
+fn contrast_ink(color: Color32, back: Color32) -> Color32 {
+    let light = |c: Color32| {
+        let c = egui::Rgba::from(c);
+        c.b().mul_add(0.0722, c.r().mul_add(0.2126, c.g() * 0.7152)) + 0.05
+    };
+    let apart = |c: Color32| {
+        let (a, b) = (light(c), light(back));
+        a.max(b) / a.min(b)
+    };
+    // Letters need 3 to 1 where they are large or bold, as accents are.
+    const ENOUGH: f32 = 2.7;
+    if apart(color) >= ENOUGH {
+        return color;
+    }
+    let end = if light(back) > 0.4 {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    };
+    (1..=20)
+        .map(|i| color.lerp_to_gamma(end, i as f32 / 20.0))
+        .find(|c| apart(*c) >= ENOUGH)
+        .unwrap_or(end)
 }
 
 /// Scale a colour's brightness.
@@ -495,7 +569,7 @@ pub fn toolbar_icon_fg() -> Color32 {
 }
 pub fn toolbar_active_fg() -> Color32 {
     if toolbar_is_light() || is_dark() {
-        return accent_on_glass();
+        return accent_color();
     }
     toolbar_bg()
 }
@@ -607,8 +681,6 @@ pub fn seg_pill() -> Color32 {
 pub const ACCENT_DANGER: Color32 = Color32::from_rgb(255, 59, 48);
 pub const ACCENT_SUCCESS: Color32 = Color32::from_rgb(52, 199, 89);
 pub const ACCENT_STAR: Color32 = Color32::from_rgb(248, 198, 56);
-/// Apple system blue: active and "thinking" states.
-pub const SYSTEM_BLUE: Color32 = Color32::from_rgb(10, 132, 255);
 /// Default writing-ink colour used by previews and calibration.
 pub const INK_DEFAULT: Color32 = Color32::from_rgb(28, 30, 40);
 /// Apple system gray 6 (dark).
@@ -635,6 +707,10 @@ pub fn status_danger() -> Color32 {
     token_color(design_palette().danger)
 }
 
+/// The blue of "Easy" on a flash card.
+pub fn status_easy() -> Color32 {
+    pick((10, 122, 255), (64, 156, 255))
+}
 pub fn status_success() -> Color32 {
     token_color(design_palette().success)
 }
@@ -766,7 +842,9 @@ pub fn apply_visuals(ctx: &egui::Context) {
     visuals.popup_shadow = visuals.window_shadow;
     let ac = accent_color();
     visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(ac.r(), ac.g(), ac.b(), 46);
-    visuals.selection.stroke = Stroke::new(1.5_f32, ac);
+    // Also the colour of selected letters.
+    visuals.selection.stroke = Stroke::new(1.5_f32, accent_ink());
+    visuals.text_cursor.stroke.color = accent_ink();
 
     visuals.widgets.noninteractive.bg_fill = bg_panel();
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, text_primary());
@@ -1104,13 +1182,20 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
         list.extend(defaults.iter().cloned());
         defs.families.insert(family, list);
     }
+    // Greek, which the interface's own typeface does not have.
+    defs.font_data.insert(
+        "Greek".into(),
+        Arc::new(FontData::from_static(
+            crate::engine::latex_svg::SANS_FONT_BYTES,
+        )),
+    );
     // Arrows, shapes and mathematics that none of the fonts above have.
     defs.font_data.insert(
         "Symbols".into(),
         Arc::new(FontData::from_static(SYMBOLS_TTF)),
     );
     for list in defs.families.values_mut() {
-        list.push("Symbols".into());
+        list.extend(["Greek".into(), "Symbols".into()]);
     }
     if wide_glyphs_loaded() {
         let mut names = Vec::new();
@@ -1146,7 +1231,7 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
             );
             let mut fallback: Vec<String> = vec![key.clone(), "NoteSysSans".into()];
             fallback.extend(defaults.iter().cloned());
-            fallback.push("Symbols".into());
+            fallback.extend(["Greek".into(), "Symbols".into()]);
             defs.families
                 .insert(FontFamily::Name(key.clone().into()), fallback);
         }
@@ -1408,4 +1493,25 @@ pub fn focus_shown(resp: &egui::Response) -> bool {
 
 pub fn keyboard_leads() -> bool {
     KEYBOARD_LEADS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+#[cfg(test)]
+mod ink_tests {
+    use super::*;
+
+    #[test]
+    fn only_an_accent_that_would_be_lost_is_changed() {
+        let orange = Color32::from_rgb(255, 94, 58);
+        assert_eq!(contrast_ink(orange, Color32::WHITE), orange);
+        assert_eq!(contrast_ink(orange, Color32::BLACK), orange);
+        let yellow = Color32::from_rgb(255, 214, 10);
+        let ink = contrast_ink(yellow, Color32::WHITE);
+        assert!(
+            ink.r() < 200 && ink.r() > ink.b() + 80,
+            "{ink:?} is a dark yellow"
+        );
+        assert_eq!(contrast_ink(yellow, Color32::BLACK), yellow);
+        let navy = Color32::from_rgb(10, 20, 90);
+        assert!(contrast_ink(navy, Color32::BLACK).b() > 120);
+    }
 }

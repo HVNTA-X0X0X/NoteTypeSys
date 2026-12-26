@@ -165,10 +165,7 @@ fn table_of(text: &str, separator: Option<u8>) -> Result<String, String> {
     let head = text.lines().next().unwrap_or_default();
     let separator = separator.unwrap_or_else(|| {
         let most = |b: &u8| head.bytes().filter(|x| x == b).count();
-        *[b'|', b'\t', b',', b';']
-            .iter()
-            .max_by_key(|b| most(b))
-            .unwrap_or(&b',')
+        *b"|\t,;".iter().max_by_key(|b| most(b)).unwrap_or(&b',')
     });
     let rows = csv::ReaderBuilder::new()
         .has_headers(false)

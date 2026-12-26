@@ -197,18 +197,19 @@ fn walk(chars: &[char], start: usize, end: usize, style: &Style, out: &mut Vec<S
             }
         }
         let double = chars.get(i + 1) == Some(&c);
-        if double && c == '{' && !style.card {
-            if let Some(close) = find(chars, i + 2, end, &['}', '}'])
-                && close > i + 2
-            {
-                let hidden = Style {
-                    card: true,
-                    ..style.clone()
-                };
-                walk(chars, i + 2, close, &hidden, out);
-                i = close + 2;
-                continue;
-            }
+        if double
+            && c == '{'
+            && !style.card
+            && let Some(close) = find(chars, i + 2, end, &['}', '}'])
+            && close > i + 2
+        {
+            let hidden = Style {
+                card: true,
+                ..style.clone()
+            };
+            walk(chars, i + 2, close, &hidden, out);
+            i = close + 2;
+            continue;
         }
         if double && c == ':' && prev.is_some_and(char::is_whitespace) {
             let n = chars[i..end].iter().take_while(|c| **c == ':').count();
@@ -500,7 +501,7 @@ pub fn vault_files(ks: &KnowledgeSpace) -> Vec<(PathBuf, String)> {
     let notes: FxHashMap<Uuid, &KnowledgeNote> = ks.notes.iter().map(|n| (n.id, n)).collect();
     let mut files: Vec<(PathBuf, String)> = page_paths(ks)
         .into_iter()
-        .map(|(id, path)| (path, notes[&id].to_plain_markdown()))
+        .map(|(id, path)| (path, notes[&id].to_folder_markdown()))
         .collect();
     files.extend(extra_files(ks));
     files

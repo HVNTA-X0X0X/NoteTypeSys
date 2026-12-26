@@ -277,7 +277,7 @@ pub fn tiles(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate) -> Asked {
                 28.0,
             );
             egui::Popup::menu(&add).show(|ui| {
-                ui.set_width(220.0);
+                crate::ui::widgets::fit_menu(ui);
                 for kind in missing {
                     let (name, icon) = title(kind);
                     if cmd_row(ui, icon, name, false).clicked() {
@@ -347,7 +347,7 @@ fn tile(
         vec2(rect.width() - 2.0 * PAD, 16.0),
     );
     let sign = Rect::from_min_size(head.min, Vec2::splat(15.0));
-    paint_icon(&p, sign, icon, accent_color());
+    paint_icon(&p, sign, icon, accent_ink());
     let words = Rect::from_min_max(
         pos2(sign.right() + 7.0, head.top()),
         head.max - vec2(24.0, 0.0),
@@ -444,7 +444,7 @@ fn tile(
             middle + r * Vec2::angled(a)
         });
         let color = if corner.hovered() || up > 0.5 {
-            accent_color()
+            accent_ink()
         } else {
             text_muted()
         };
@@ -707,7 +707,11 @@ fn month(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked) 
         } else if resp.hovered() {
             ui.painter().circle_filled(cell.center(), r, fill_control());
         }
-        let color = if on { Color32::WHITE } else { text_primary() };
+        let color = if on {
+            crate::ui::theme::on_accent()
+        } else {
+            text_primary()
+        };
         let font = FontId::new(
             12.0,
             if on {
@@ -720,8 +724,15 @@ fn month(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked) 
             .text(cell.center(), Align2::CENTER_CENTER, day.day(), font, color);
         if busy.contains(&day) {
             let dot = cell.center() + vec2(0.0, (r - 3.0).min(10.0));
-            ui.painter()
-                .circle_filled(dot, 1.6, if on { Color32::WHITE } else { accent_color() });
+            ui.painter().circle_filled(
+                dot,
+                1.6,
+                if on {
+                    crate::ui::theme::on_accent()
+                } else {
+                    accent_color()
+                },
+            );
         }
         resp.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::Button, true, day.format("%-d %B").to_string())
@@ -812,7 +823,7 @@ fn todo(ui: &mut Ui, id: Id, done: &mut bool, text: &str, page: Option<&str>) ->
         let place = Rect::from_min_max(pos2(from, rect.top()), rect.max);
         let resp = ui.interact(place, id.with("page"), Sense::click());
         let color = if resp.hovered() {
-            accent_color()
+            accent_ink()
         } else {
             text_muted()
         };
@@ -883,7 +894,7 @@ fn recent(ui: &mut Ui, ks: &mut KnowledgeSpace, asked: &mut Asked) {
                             Align2::CENTER_CENTER,
                             icon,
                             font,
-                            accent_color(),
+                            accent_ink(),
                         );
                     }
                     What::Notebook(_, [red, green, blue]) => {
@@ -1015,7 +1026,7 @@ fn templates(ui: &mut Ui, asked: &mut Asked) {
                         Align2::CENTER_CENTER,
                         t.icon(),
                         FontId::proportional(13.0),
-                        accent_color(),
+                        accent_ink(),
                     );
                     let words = r.with_min_x(r.left() + 22.0);
                     clipped(

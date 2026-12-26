@@ -10,6 +10,8 @@ use std::collections::VecDeque;
 use std::time::Instant;
 use uuid::Uuid;
 
+mod close_up;
+
 type Key = (String, usize, u16, PageColorMode);
 /// A cached texture: its key, handle, size in bytes, and the egui pass it was last drawn in.
 type Entry = (Key, TextureHandle, usize, u64);
@@ -120,6 +122,7 @@ pub struct PdfView {
     /// pinned when it arrives) or only as a prefetch.
     pending: HashMap<Key, (Instant, bool)>,
     failed_pages: HashMap<Key, (Instant, u8)>,
+    close: close_up::CloseUps,
     /// The latest egui pass in which this view was asked for a texture.
     pass: u64,
 }
@@ -218,6 +221,7 @@ pub fn paint_turned(
 impl PdfView {
     /// Release all cached GPU textures for this tab immediately.
     pub fn clear(&mut self) {
+        self.close.clear();
         for (_, _, b, _) in self.textures.drain(..) {
             sub_global_pdf_bytes(b);
         }
@@ -230,6 +234,7 @@ impl PdfView {
 
     /// Release high-resolution canvas PDF textures while keeping sidebar thumbnails warm.
     pub fn trim_full_pages(&mut self) {
+        self.close.clear();
         for (_, _, b, _) in self.textures.drain(..) {
             sub_global_pdf_bytes(b);
         }

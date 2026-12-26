@@ -1361,7 +1361,7 @@ fn render_formula(ui: &mut Ui, db: &DatabaseSchema, row: usize, property: &Prope
         tags.extend(style.iter().map(String::as_str));
         result = child;
     }
-    let mut label = RichText::new(result.display()).color(accent_color());
+    let mut label = RichText::new(result.display()).color(accent_ink());
     for tag in tags {
         label = match tag {
             "b" => label.strong(),

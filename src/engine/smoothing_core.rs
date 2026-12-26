@@ -187,6 +187,26 @@ pub fn feel_step(
     }
 }
 
+/// Lets a smoothed stroke arrive where the pen was lifted, in short even steps.
+/// `pen` is the last unsmoothed sample.
+pub fn finish_at_pen(samples: &mut Vec<StrokeSample>, pen: &StrokeSample) {
+    let Some(&from) = samples.last() else { return };
+    let gap = (pen.x - from.x).hypot(pen.y - from.y);
+    if !gap.is_finite() || gap < 0.05 {
+        return;
+    }
+    let steps = ((gap / 0.35).ceil() as usize).clamp(1, 24);
+    for i in 1..=steps {
+        let k = i as f32 / steps as f32;
+        samples.push(StrokeSample {
+            x: from.x + (pen.x - from.x) * k,
+            y: from.y + (pen.y - from.y) * k,
+            pressure: from.pressure,
+            ..*pen
+        });
+    }
+}
+
 /// Velocity-adaptive Exponential Moving Average smoothing applied in real-time during capture.
 /// Small micro-jitter at low speed stays smoothed, while fast handwriting ramps `alpha` toward 1.0
 /// so ink tracks the stylus/cursor tip with near-zero trailing lag.
@@ -1007,6 +1027,44 @@ pub fn stroke_to_outline_polygon(stroke: &crate::model::ink::Stroke) -> Vec<(f32
 #[cfg(test)]
 mod feel_tests {
     use super::*;
+
+    #[test]
+    fn a_smoothed_stroke_ends_where_the_pen_was_lifted() {
+        let at = |x: f32, t: u64| StrokeSample {
+            x,
+            y: 5.0,
+            pressure: 0.6,
+            tilt_x: 0.0,
+            tilt_y: 0.0,
+            timestamp_ms: t,
+        };
+        for feel in [
+            WritingFeel::Balanced,
+            WritingFeel::MidpointBezier,
+            WritingFeel::ArithmeticMean,
+        ] {
+            let (mut st, mut ink) = (FeelState::default(), vec![at(0.0, 0)]);
+            let mut pen = ink[0];
+            for i in 1..=12u64 {
+                pen = at(i as f32, i * 8);
+                let next = feel_step(feel, &mut st, ink.last().unwrap(), &pen, 0.8);
+                ink.push(next);
+            }
+            assert!(
+                ink.last().unwrap().x < 11.5,
+                "the smoothing trails: {feel:?}"
+            );
+            finish_at_pen(&mut ink, &pen);
+            assert!((ink.last().unwrap().x - 12.0).abs() < 1e-3, "{feel:?}");
+            assert!(
+                ink.windows(2).all(|w| w[1].x - w[0].x < 1.6),
+                "no jump: {feel:?}"
+            );
+            let n = ink.len();
+            finish_at_pen(&mut ink, &pen);
+            assert_eq!(n, ink.len(), "nothing to add once it is there");
+        }
+    }
 
     fn s(x: f32, y: f32) -> StrokeSample {
         StrokeSample {

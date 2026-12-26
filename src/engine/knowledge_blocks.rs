@@ -186,6 +186,10 @@ pub fn stored_file(name: &str) -> Option<PathBuf> {
 }
 
 fn new_name(from: &Path) -> String {
+    named(Uuid::new_v4(), from)
+}
+
+fn named(id: Uuid, from: &Path) -> String {
     let ext: String = from
         .extension()
         .and_then(|e| e.to_str())
@@ -195,7 +199,7 @@ fn new_name(from: &Path) -> String {
         .take(12)
         .collect::<String>()
         .to_ascii_lowercase();
-    format!("{}.{ext}", Uuid::new_v4())
+    format!("{id}.{ext}")
 }
 
 fn copy_into(dir: &Path, from: &Path) -> std::io::Result<String> {
@@ -208,6 +212,24 @@ fn copy_into(dir: &Path, from: &Path) -> std::io::Result<String> {
 /// Copies a file into the workspace and returns the name a block keeps.
 pub fn store_file(from: &Path) -> std::io::Result<String> {
     copy_into(&files_dir(), from)
+}
+
+/// The same for a file that is read again and again: equal content is kept once, under one name.
+pub fn store_once(from: &Path) -> std::io::Result<String> {
+    use sha2::{Digest as _, Sha256};
+    let mut sum = Sha256::new();
+    std::io::copy(&mut std::fs::File::open(from)?, &mut sum)?;
+    let mut id = [0; 16];
+    id.copy_from_slice(&sum.finalize()[..16]);
+    let name = named(uuid::Builder::from_random_bytes(id).into_uuid(), from);
+    let to = files_dir().join(&name);
+    if !to.exists() {
+        std::fs::create_dir_all(files_dir())?;
+        let part = to.with_extension("part");
+        std::fs::copy(from, &part)?;
+        std::fs::rename(&part, &to)?;
+    }
+    Ok(name)
 }
 
 /// Keeps a file whose content is already in memory. `name` gives its type.

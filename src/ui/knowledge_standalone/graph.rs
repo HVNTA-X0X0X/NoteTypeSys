@@ -237,9 +237,13 @@ pub(super) fn show_knowledge_graph_view(
                     .color(text_primary()),
             );
             ui.label(
-                RichText::new(format!("{note_count} notes · {} links", edges.len()))
-                    .size(11.5)
-                    .color(text_muted()),
+                RichText::new(format!(
+                    "{} · {}",
+                    crate::ui::count_of(note_count, "note"),
+                    crate::ui::count_of(edges.len(), "link")
+                ))
+                .size(11.5)
+                .color(text_muted()),
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;

@@ -120,7 +120,7 @@ pub(super) fn show_floating_undo_redo_pill(
                                 ui.painter(),
                                 ir,
                                 IconKind::Translate,
-                                accent_color(),
+                                accent_ink(),
                             );
                             ui.label(
                                 RichText::new("Mark text on the PDF / page to translate")
@@ -152,7 +152,8 @@ pub(super) fn show_floating_page_and_zoom_pills(
     let Some(doc) = app.open_docs.get(app.active_tab) else {
         return;
     };
-    let cur = doc.active_page + 1;
+    let cur = doc.page_label();
+    let fitted = doc.fit.is_some();
     let total = doc.notebook.pages.len();
     let zoom_pct = (doc.zoom * 100.0).round() as i32;
     let is_horiz = doc.notebook.scroll_direction == ScrollDirection::Horizontal;
@@ -190,7 +191,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     .clicked()
                                     && let Some(d) = app.active_doc_mut()
                                 {
-                                    d.active_page = d.active_page.saturating_sub(1);
+                                    d.turn_page(false);
                                 }
                                 let mut page_lbl = crate::ui::kit_widgets::StackStr::<24>::new();
                                 let _ = core::fmt::Write::write_fmt(
@@ -237,8 +238,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     .clicked()
                                     && let Some(d) = app.active_doc_mut()
                                 {
-                                    d.active_page =
-                                        (d.active_page + 1).min(total.saturating_sub(1));
+                                    d.turn_page(true);
                                 }
                             }
                             if app.ocr_ui.coordinator.is_busy() {
@@ -349,11 +349,21 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                 format!("Zoom {zoom_pct} percent, reset to 100 percent"),
                             )
                         });
-                        if z_btn.on_hover_text("Reset zoom to 100%").clicked()
+                        // One spread at a time: the first press shows all of it, the next its size.
+                        let to_fit = is_horiz && !fitted;
+                        let hint = if to_fit {
+                            "Show the whole page"
+                        } else {
+                            "Reset zoom to 100%"
+                        };
+                        if z_btn.on_hover_text(hint).clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
-                            d.zoom = 1.0;
+                            d.fit = to_fit.then_some(0.0);
                             d.pan_x = 0.0;
+                            if !to_fit {
+                                d.zoom = 1.0;
+                            }
                         }
                         if dark_icon_button(
                             ui,
@@ -396,14 +406,13 @@ pub(super) fn show_presentation_exit_pill(
                             .clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
-                            d.active_page = d.active_page.saturating_sub(1);
+                            d.turn_page(false);
                         }
                         if dark_icon_button(ui, IconKind::ChevronRight, false, "Next page", 32.0)
                             .clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
-                            d.active_page =
-                                (d.active_page + 1).min(d.notebook.pages.len().saturating_sub(1));
+                            d.turn_page(true);
                         }
                         if ui
                             .button(RichText::new("Exit Presentation").color(text_primary()))
@@ -755,7 +764,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                     let q = app.drawer_tools.dict_lookup_query.trim().to_owned();
                     if let Some(entry) = crate::engine::dictionary::lookup(&q) {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(entry.headword).strong().size(14.0).color(accent_color()));
+                            ui.label(RichText::new(entry.headword).strong().size(14.0).color(accent_ink()));
                             ui.label(RichText::new(entry.pos).italics().size(12.0).color(text_muted()));
                         });
                         ui.add_space(3.0);

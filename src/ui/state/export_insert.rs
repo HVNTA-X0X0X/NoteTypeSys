@@ -347,7 +347,11 @@ impl NoteSysApp {
                             let pcount = nb.pages.len();
                             let lcount: usize = nb.pages.iter().map(|p| p.pdf_links.len()).sum();
                             self.create_and_open_notebook(nb, assets);
-                            self.notify(format!("Imported PDF ({pcount} pages, {lcount} links)"));
+                            self.notify(format!(
+                                "Imported PDF ({}, {})",
+                                crate::ui::count_of(pcount, "page"),
+                                crate::ui::count_of(lcount, "link")
+                            ));
                         }
                         Err(e) => self.notify(e),
                     }
@@ -1226,7 +1230,11 @@ impl NoteSysApp {
         let pages: Vec<usize> = (0..doc.notebook.pages.len()).collect();
         let done = crate::engine::plain_copy::write(&dest, &doc.notebook, &doc.assets, &pages);
         self.notify(match done {
-            Ok(files) => format!("Saved {} files at {}", files.len(), dest.display()),
+            Ok(files) => format!(
+                "Saved {} at {}",
+                crate::ui::count_of(files.len(), "file"),
+                dest.display()
+            ),
             Err(e) => format!("Could not save the files: {e}"),
         });
     }

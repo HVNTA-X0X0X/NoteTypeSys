@@ -335,7 +335,7 @@ fn take_over(app: &mut NoteSysApp, plugin: usize, after: Host) {
                 };
                 let message = match crate::cli::write(&job, *notebook, &doc.assets) {
                     Ok(files) if files.len() == 1 => "Exported".to_owned(),
-                    Ok(files) => format!("Exported {} files", files.len()),
+                    Ok(files) => format!("Exported {}", crate::ui::count_of(files.len(), "file")),
                     Err(e) => format!("Could not export: {e}"),
                 };
                 app.notify(message);

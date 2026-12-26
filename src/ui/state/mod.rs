@@ -102,6 +102,10 @@ pub struct NoteSysApp {
     pub translate_ui: TranslateState,
     /// How long recent background saves took on the saver thread (newest last), for diagnostics.
     pub save_log: Vec<std::time::Duration>,
+    /// A notebook that is being opened, and the words to go to in it.
+    pub find_on_open: Option<(uuid::Uuid, String)>,
+    /// The notebook the user saved by hand and has not been told about yet.
+    pub tell_saved: Option<uuid::Uuid>,
     pub library_writer: crate::model::saver::LibraryWriter,
     /// Where each page was drawn last frame (screen points) and the scale used; read by tests.
     pub last_page_rects: Vec<(usize, egui::Rect)>,
@@ -188,6 +192,7 @@ pub struct NoteSysApp {
     pub cloud: crate::cloud::manager::CloudManager,
     pub cloud_ui: super::cloud_page::CloudUi,
     pub live: super::live::Live,
+    pub calculator: super::calculator::Calculator,
     pub task_store: crate::model::tasks::TaskStore,
     /// Cloud auto-save: the debounce queue and what the status line says.
     pub autosync: crate::cloud::autosync::AutoSync,
@@ -284,6 +289,8 @@ impl NoteSysApp {
         crate::prefs::Prefs {
             backup_folder: self.export_backup.backup_folder.clone(),
             theme_mode: self.tools.theme_mode,
+            welcomed: self.tools.welcomed,
+            typing_dust: self.tools.typing_dust,
             reduce_motion: Some(self.tools.reduce_motion),
             low_power: Some(self.tools.low_power),
             ui_scale: self.tools.ui_scale,
@@ -310,7 +317,6 @@ impl NoteSysApp {
             auto_open_imported: self.tools.auto_open_imported,
             open_docs_as_tabs: self.tools.open_docs_as_tabs,
             page_color_mode: self.tools.page_color_mode,
-            show_annotations: self.tools.show_annotations,
             toolbar_order: self.tools.toolbar_order.clone(),
             toolbar_hidden: self.tools.toolbar_hidden.clone(),
             last_viewed_pages: self.import_ui.notebook_opener.export_persisted_pages(),
@@ -375,6 +381,8 @@ impl NoteSysApp {
             receives_launch_requests: false,
             ink_cache: super::canvas::InkCache::new(ctx),
             save_log: Vec::new(),
+            tell_saved: None,
+            find_on_open: None,
             saver: crate::model::saver::Saver::new(Some(Box::new({
                 let c = ctx.clone();
                 move || c.request_repaint()
@@ -402,6 +410,8 @@ impl NoteSysApp {
                 let d = ToolConfig::default();
                 ToolConfig {
                     theme_mode: prefs.theme_mode,
+                    welcomed: prefs.welcomed,
+                    typing_dust: prefs.typing_dust,
                     reduce_motion: prefs.reduce_motion.unwrap_or(d.reduce_motion),
                     low_power: prefs.low_power.unwrap_or(d.low_power),
                     ui_scale: prefs.ui_scale,
@@ -426,7 +436,6 @@ impl NoteSysApp {
                     auto_open_imported: prefs.auto_open_imported,
                     open_docs_as_tabs: prefs.open_docs_as_tabs,
                     page_color_mode: prefs.page_color_mode,
-                    show_annotations: prefs.show_annotations,
                     toolbar_order: prefs.toolbar_order.clone(),
                     toolbar_hidden: prefs.toolbar_hidden.clone(),
                     ..d
@@ -509,6 +518,7 @@ impl NoteSysApp {
             dial: crate::engine::dial::DialController::new(),
             signature_library: crate::model::signatures::SignatureLibrary::load(),
             live: Default::default(),
+            calculator: Default::default(),
             cloud: crate::cloud::manager::CloudManager::new(&crate::cloud::cloud_dir()),
             cloud_ui: Default::default(),
             task_store: {

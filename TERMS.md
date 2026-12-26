@@ -1,6 +1,6 @@
 # Terms of Service
 
-NoteTypeSys v0.6.5 · Effective December 25, 2026
+NoteTypeSys v0.7 · Effective December 25, 2026
 
 ## The program
 

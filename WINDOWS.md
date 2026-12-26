@@ -57,6 +57,22 @@ With [Inno Setup](https://jrsoftware.org/isinfo.php) installed:
 
 `scripts\sign_release.ps1` signs the result if you have a certificate. The Scoop and winget files in `packaging` are drafts: they need the address and checksum of a real release before they work.
 
+## Updating what it is built from
+
+```powershell
+.\scripts\update_deps.ps1
+```
+
+This updates crates, Python and Node packages, and build tools that winget installed. It takes compatible versions only, and only ones that have been public for a week. The tests run before and after. Whatever breaks something goes back, the rest stays. The parts of egui and hayro with changes of our own in `vendor` never move, nor do crates pinned with `=`, such as ONNX Runtime.
+
+| | |
+|---|---|
+| `--dry-run` | Only show what would change |
+| `--schedule weekly` | Run every Sunday night. `--schedule off` ends that |
+| `--restore` | Go back after an interrupted run |
+
+It does not commit anything. The report is in `target\update\report.md`.
+
 ## Good to know
 
 - If an antivirus program slows the build, exclude the `target` folder.

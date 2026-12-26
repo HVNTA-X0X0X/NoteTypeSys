@@ -647,7 +647,7 @@ pub fn dark_icon_button(
             },
             hover_fill: toolbar_hover(),
             fg: icon_fg(),
-            fg_active: super::theme::accent_on_glass(),
+            fg_active: super::theme::accent_color(),
         },
     )
     .on_hover_text(tooltip)
@@ -750,55 +750,7 @@ pub fn menu_row_tinted(
     label: &str,
     tint: Option<Color32>,
 ) -> Response {
-    let label_w = ui.fonts_mut(|f| {
-        f.layout_no_wrap(
-            label.to_owned(),
-            egui::FontId::proportional(FONT_ROW),
-            Color32::WHITE,
-        )
-        .size()
-        .x
-    });
-    let min_w = (label_w + 48.0).max(180.0);
-    let row_h = (30.0 * surface_density()).clamp(26.0, 36.0);
-    let (rect, resp) = ui.allocate_exact_size(
-        Vec2::new(ui.available_width().max(min_w), row_h),
-        Sense::click(),
-    );
-    if ui.is_rect_visible(rect) {
-        let ctx = ui.ctx().clone();
-        let hov = motion::tween(
-            &ctx,
-            resp.id.with("hov"),
-            (resp.hovered() && !motion::touch(&ctx)) as u8 as f32,
-            0.10,
-            motion::EASE,
-        );
-        let prs = motion::press_scale(&ctx, resp.id, resp.is_pointer_button_down_on(), false);
-        let p = ui.painter();
-        if hov > 0.01 {
-            p.rect_filled(rect, 8, toolbar_hover().gamma_multiply(hov));
-        }
-        let fg = tint.unwrap_or_else(text_primary);
-        let ic_col = tint.unwrap_or_else(icon_fg);
-        paint_icon(
-            p,
-            Rect::from_center_size(
-                Pos2::new(rect.left() + 18.0, rect.center().y),
-                Vec2::splat(ICON_SIZE * prs),
-            ),
-            icon,
-            ic_col,
-        );
-        p.text(
-            Pos2::new(rect.left() + 36.0, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            egui::FontId::proportional(FONT_ROW),
-            fg,
-        );
-    }
-    resp
+    super::widgets::menu_row(ui, |p, r, c| paint_icon(p, r, icon, c), label, tint)
 }
 
 /// The icon for a known command label, so every menu and drawer row carries one.
@@ -900,7 +852,7 @@ pub fn show_gallery(ui: &mut egui::Ui) {
                         ui.painter().rect_filled(big, 8, fill_soft());
                         paint_icon(ui.painter(), big.shrink(6.0), icon, icon_fg());
                         let (small, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
-                        paint_icon(ui.painter(), small, icon, accent_color());
+                        paint_icon(ui.painter(), small, icon, accent_ink());
                         ui.label(egui::RichText::new(format!("{icon:?}")).size(8.5));
                     });
                 }

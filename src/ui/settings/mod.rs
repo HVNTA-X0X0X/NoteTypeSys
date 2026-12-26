@@ -294,7 +294,7 @@ fn header(ui: &mut Ui, app: &mut NoteSysApp, title: &str, back: Option<SettingsP
     let word = |text: &str| {
         let text = RichText::new(text)
             .size(FONT_SHEET_TITLE)
-            .color(accent_color());
+            .color(accent_ink());
         egui::Button::new(text).frame(false)
     };
     bar.horizontal_centered(|ui| {
@@ -387,7 +387,7 @@ fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
                 pos2(rect.left() + 24.0, rect.center().y),
                 Vec2::splat(18.0),
             );
-            super::icons::paint_icon(ui.painter(), icon, hit.page.root().icon(), accent_color());
+            super::icons::paint_icon(ui.painter(), icon, hit.page.root().icon(), accent_ink());
             let way = match hit.group.as_str() {
                 "" => hit.page.title().to_owned(),
                 group => format!("{} \u{203a} {group}", hit.page.title()),

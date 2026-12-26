@@ -289,7 +289,7 @@ fn words(text: &str) -> impl Iterator<Item = &str> {
 fn keywords(text: &str) -> Vec<String> {
     words(text)
         .map(str::to_lowercase)
-        .filter(|w| w.chars().count() >= 3 || w.chars().any(|c| !c.is_ascii()))
+        .filter(|w| w.chars().count() >= 3 || !w.is_ascii())
         .filter(|w| !stop_word(w))
         .map(|w| stem(&w))
         .collect()

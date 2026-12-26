@@ -332,9 +332,12 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             if s.working.is_some() {
                 ui.horizontal(|ui| {
-                    ui.spinner();
-                    ui.label(RichText::new("Working…").color(text_secondary()));
-                    more::progress(ui, &s.more);
+                    if s.more.progress.is_some() {
+                        more::progress(ui, &s.more);
+                    } else {
+                        ui.spinner();
+                        ui.label(RichText::new("Working…").color(text_secondary()));
+                    }
                 });
             }
             if !s.problem.is_empty() {
@@ -510,7 +513,10 @@ fn combine(ui: &mut Ui, s: &mut State) {
             let count = picks.len();
             s.save(&ctx, &name, move || {
                 let bytes = pdf_files::assemble(&files, &picks, marks)?;
-                Ok((bytes, format!("Saved {count} pages.")))
+                Ok((
+                    bytes,
+                    format!("Saved {}.", crate::ui::count_of(count, "page")),
+                ))
             });
         }
     });

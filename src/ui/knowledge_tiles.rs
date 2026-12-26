@@ -517,7 +517,7 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                                 let label = if n == 1 {
                                     "1 column".to_owned()
                                 } else {
-                                    format!("{n} columns")
+                                    crate::ui::count_of(n, "column")
                                 };
                                 if ui.selectable_label(board.columns == n, label).clicked() {
                                     board.columns = n;

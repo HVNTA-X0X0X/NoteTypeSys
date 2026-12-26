@@ -149,5 +149,7 @@ fn prepare_import_image(image: image::DynamicImage) -> image::DynamicImage {
 pub mod live;
 #[path = "../../../../src/engine/pdf_files.rs"]
 pub mod pdf_files;
+#[path = "../../../../src/engine/units.rs"]
+pub mod units;
 #[path = "../../../../src/engine/workbook.rs"]
 pub mod workbook;

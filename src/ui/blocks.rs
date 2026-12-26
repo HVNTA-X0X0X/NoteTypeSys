@@ -6,7 +6,9 @@ use egui::{Color32, FontFamily, FontId, RichText, TextFormat};
 use uuid::Uuid;
 
 use super::state::NoteSysApp;
-use super::theme::{accent_color, border_subtle, fill_soft, text_primary, text_secondary};
+use super::theme::{
+    accent_color, accent_ink, border_subtle, fill_soft, text_primary, text_secondary,
+};
 use crate::engine::vault::parse_wikilinks;
 use crate::model::document::{BlockKind, DatabaseSchema, PageBlock, RichSpan};
 
@@ -129,9 +131,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui.strong(block.kind.label());
                                     if block.sync_group_id.is_some() {
                                         ui.label(
-                                            RichText::new("Synced")
-                                                .size(11.0)
-                                                .color(accent_color()),
+                                            RichText::new("Synced").size(11.0).color(accent_ink()),
                                         );
                                     }
                                     if !matches!(
@@ -1112,7 +1112,7 @@ fn extra_block(
         }
         BlockKind::Quote => {
             ui.horizontal(|ui| {
-                ui.label(RichText::new("❝").color(accent_color()));
+                ui.label(RichText::new("❝").color(accent_ink()));
                 ui.text_edit_multiline(&mut block.text).changed()
             })
             .inner
@@ -1220,12 +1220,7 @@ fn extra_block(
                             ui.add_space(8.0);
                         }
                         ui.horizontal(|ui| {
-                            ui.label(
-                                RichText::new("TeX")
-                                    .size(10.5)
-                                    .strong()
-                                    .color(accent_color()),
-                            );
+                            ui.label(RichText::new("TeX").size(10.5).strong().color(accent_ink()));
                             let te = ui.add(
                                 crate::ui::theme::line_edit(&mut block.text)
                                     .id(edit_id.with("te"))
@@ -1304,6 +1299,8 @@ fn sync_text_into_spans(blk: &mut PageBlock) {
 
 fn layout_job_for(text: &str, style: &RichSpan) -> LayoutJob {
     let mut job = LayoutJob::default();
+    // What is written must not move about while one types.
+    job.even_rows = false;
     let family = if style.code {
         FontFamily::Monospace
     } else {
@@ -1636,7 +1633,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui.vertical(|ui| {
                             ui.set_width(body_w);
                             if block.sync_group_id.is_some() {
-                                ui.label(RichText::new("Synced block").size(10.5).strong().color(accent_color()));
+                                ui.label(RichText::new("Synced block").size(10.5).strong().color(accent_ink()));
                             }
                     match next.kind {
                             BlockKind::Image | BlockKind::File | BlockKind::Audio | BlockKind::Pdf | BlockKind::Video => {
@@ -2103,7 +2100,7 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
                                     ui.label(
                                         RichText::new(format!("→ {val}"))
                                             .size(10.5)
-                                            .color(accent_color()),
+                                            .color(accent_ink()),
                                     );
                                 }
                             });

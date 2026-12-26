@@ -114,7 +114,7 @@ fn smooth_tab_sized(
     let border = token_color(pal.border_subtle);
     let pill_bg = accent_color();
     let fg_muted = text_muted();
-    let fg_inv = Color32::WHITE;
+    let fg_inv = crate::ui::theme::on_accent();
 
     let painter = ui.painter();
     painter.rect(

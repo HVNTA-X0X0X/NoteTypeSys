@@ -1,5 +1,5 @@
 #ifndef AppVersion
-  #define AppVersion "0.6.5"
+  #define AppVersion "0.7.0"
 #endif
 
 [Setup]
@@ -31,16 +31,12 @@ Source: "..\dist\NoteTypeSys.exe"; DestDir: "{app}"; Flags: ignoreversion
 #ifdef RuntimeDir
 Source: "{#RuntimeDir}\onnxruntime.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\onnxruntime_providers_shared.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#RuntimeDir}\DirectML.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\vcruntime140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\msvcp140.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\msvcp140_1.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\ONNX-Runtime-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#RuntimeDir}\ONNX-Runtime-ThirdPartyNotices.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#RuntimeDir}\DirectML-LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#RuntimeDir}\DirectML-LICENSE-CODE.txt"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#RuntimeDir}\DirectML-ThirdPartyNotices.txt"; DestDir: "{app}"; Flags: ignoreversion
 #endif
 
 [Icons]

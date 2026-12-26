@@ -82,6 +82,11 @@ pub struct OpenDocument {
     /// Reading-position back/forward history `(page_idx, pan_x, pan_y, zoom)` for `Alt + Left` / `Alt + Right`.
     pub nav_back_stack: Vec<(usize, f32, f32, f32)>,
     pub nav_forward_stack: Vec<(usize, f32, f32, f32)>,
+    /// The zoom at which the whole page or spread was last fitted into the view, zero to fit it
+    /// next time. It follows the window until the reader zooms.
+    pub fit: Option<f32>,
+    /// The page that is being turned, where one spread is shown at a time.
+    pub flip: Option<crate::ui::canvas::flip::Flip>,
 }
 
 impl OpenDocument {
@@ -294,6 +299,8 @@ impl OpenDocument {
             virtual_layout: Default::default(),
             nav_back_stack: Vec::new(),
             nav_forward_stack: Vec::new(),
+            fit: Some(0.0),
+            flip: None,
         }
     }
 
@@ -409,24 +416,73 @@ impl OpenDocument {
     }
 
     pub fn go_to_page(&mut self, target: usize) {
+        self.flip = None;
         self.active_page = target.min(self.notebook.pages.len().saturating_sub(1));
         if self.notebook.kind != crate::model::document::DocumentKind::Whiteboard {
             self.pan_x = 0.;
             self.pan_y = if self.notebook.scroll_direction
                 == crate::model::document::ScrollDirection::Vertical
             {
-                -self.notebook.pages[..self.active_page]
-                    .iter()
-                    .map(|p| {
-                        p.effective_dimensions_mm().1
-                            * self.zoom
-                            * crate::ui::canvas::BASE_PX_PER_MM
-                            + crate::ui::canvas::PAGE_GAP_PX
-                    })
-                    .sum::<f32>()
+                let pages = &self.notebook.pages;
+                let layout = self.notebook.layout_mode;
+                let high = |i: usize| pages[i].effective_dimensions_mm().1;
+                let mut top = 0.0;
+                let mut at = 0;
+                // Pages that lie side by side are one row.
+                while at < layout.spread(self.active_page, pages.len()).0 {
+                    let (a, b) = layout.spread(at, pages.len());
+                    let row = b.map_or(high(a), |b| high(a).max(high(b)));
+                    top += row * self.zoom * crate::ui::canvas::BASE_PX_PER_MM
+                        + crate::ui::canvas::PAGE_GAP_PX;
+                    at = b.unwrap_or(a) + 1;
+                }
+                -top
             } else {
                 0.
             };
+        }
+    }
+
+    /// Turn to the next or the previous page, or spread where two pages lie side by side.
+    pub fn turn_page(&mut self, forward: bool) {
+        use crate::model::document::ScrollDirection;
+        let (layout, count) = (self.notebook.layout_mode, self.notebook.pages.len());
+        let scrolls = self.notebook.scroll_direction == ScrollDirection::Vertical;
+        let from = if scrolls {
+            // What is at the top counts, not what is in the middle.
+            let (row, inside) = self.virtual_layout.row_at_top(self.pan_y);
+            if !forward && inside > 40.0 {
+                return self.go_to_page(row);
+            }
+            row
+        } else {
+            self.active_page
+        };
+        if let Some(to) = layout.turned(from, count, forward) {
+            self.go_to_page(to);
+            self.flip = (!scrolls).then(|| crate::ui::canvas::flip::Flip::new(from, to));
+        }
+    }
+
+    /// Lay the pages out in another way and stay at the same page.
+    pub fn set_layout(
+        &mut self,
+        layout: crate::model::document::PageLayoutMode,
+        scrolling: crate::model::document::ScrollDirection,
+    ) {
+        self.notebook.layout_mode = layout;
+        self.notebook.scroll_direction = scrolling;
+        self.fit = Some(0.0);
+        self.dirty = true;
+        self.go_to_page(self.active_page);
+    }
+
+    /// "3", or "2–3" where two pages lie side by side.
+    pub fn page_label(&self) -> String {
+        let count = self.notebook.pages.len();
+        match self.notebook.layout_mode.spread(self.active_page, count) {
+            (a, Some(b)) => format!("{}–{}", a + 1, b + 1),
+            (a, None) => (a + 1).to_string(),
         }
     }
 

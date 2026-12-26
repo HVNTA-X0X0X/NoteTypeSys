@@ -21,7 +21,7 @@ use std::time::{Duration, Instant};
 use egui::epaint::RectShape;
 use egui::{
     Align, Color32, CornerRadius, Frame, Id, Layout, Margin, Order, Pos2, Rect, RichText,
-    ScrollArea, Sense, Stroke, StrokeKind, Vec2, pos2, vec2,
+    ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use uuid::Uuid;
 
@@ -29,7 +29,9 @@ use crate::engine::job_pool::{CancelToken, JobPool};
 use crate::engine::quicklook::{
     QuickLookContext, QuickLookPayload, QuickLookRegistry, QuickLookTarget, format_bytes,
 };
+use crate::engine::wordcraft::WordCraftState;
 use crate::model::archive::notebook_archive_path;
+use crate::model::document::{DocumentKind, Notebook};
 
 use super::icons::IconKind;
 use super::state::NoteSysApp;
@@ -44,6 +46,62 @@ enum QlMsg {
     Payload(QuickLookPayload),
     Done,
     Error(String),
+}
+
+#[derive(Default)]
+struct FlowPeek {
+    words: crate::engine::wordcraft::WordDocumentData,
+    assets: crate::model::archive::NotebookAssets,
+    view: WordCraftState,
+}
+
+impl FlowPeek {
+    fn of(nb: &Notebook, assets: &crate::model::archive::NotebookAssets) -> Self {
+        let mut words = nb.word_data.clone();
+        words.ensure_blocks_with_attrs(&nb.flow_text, &nb.flow_attrs);
+        words.read_only = true;
+        Self {
+            words,
+            assets: assets.clone(),
+            view: Default::default(),
+        }
+    }
+
+    /// The document's pages as the editor shows them, `width` wide.
+    fn show(
+        &mut self,
+        ui: &mut Ui,
+        fonts: &super::text_editor::FontBook,
+        nb: &Notebook,
+        width: f32,
+    ) {
+        let (w_mm, h_mm) = nb.page_setup.paper_mm();
+        let px = width / w_mm.max(1.0);
+        let m = nb.page_setup.safe_margins_mm();
+        let m = m.map(|mm| (mm * px).clamp(12.0, 127.0) as i8);
+        let (paper, ink) = super::text_editor::paper_colors(nb.flow_meta.paper);
+        super::wordcraft_panels::show_block_flow_document(
+            ui,
+            // Not the document's own id, which an open tab may be using.
+            Uuid::from_u128(nb.id.as_u128() ^ 1),
+            &nb.title,
+            fonts,
+            &nb.flow_meta,
+            &nb.page_setup,
+            &mut self.words,
+            &mut self.assets,
+            &mut self.view,
+            "",
+            false,
+            paper,
+            ink,
+            width,
+            h_mm * px,
+            (m[0], m[1], m[2], m[3]),
+            px * 25.4 / 96.0,
+            false,
+        );
+    }
 }
 
 struct PeekState {
@@ -66,6 +124,8 @@ struct PeekState {
     payload: Option<QuickLookPayload>,
     image_tex: Option<egui::TextureHandle>,
     pdf_view: crate::engine::pdf_view::PdfView,
+    /// A text document keeps its words outside its pages: this is what the page view needs of it.
+    flow: Option<Box<FlowPeek>>,
     cancel: CancelToken,
     rx: Option<mpsc::Receiver<QlMsg>>,
 }
@@ -77,10 +137,14 @@ impl PeekState {
         self.image_tex = None;
         self.pdf_view.clear();
         self.payload = None;
+        self.flow = None;
     }
 
     fn titlebar_label(&self) -> String {
         if let Some(QuickLookPayload::Notebook { ref notebook, .. }) = self.payload {
+            if notebook.kind == DocumentKind::TextDocument {
+                return self.ctx_info.title.clone();
+            }
             let n = notebook.pages.len().max(1);
             let unit = if n == 1 { "page" } else { "pages" };
             return format!("{n} {unit}: {}", self.ctx_info.title);
@@ -239,6 +303,7 @@ fn build_notebook_state(
             payload: Some(payload),
             image_tex: None,
             pdf_view: crate::engine::pdf_view::PdfView::default(),
+            flow: None,
             cancel: CancelToken::new(),
             rx: None,
         };
@@ -304,6 +369,7 @@ fn build_notebook_state(
         payload: None,
         image_tex: None,
         pdf_view: crate::engine::pdf_view::PdfView::default(),
+        flow: None,
         cancel,
         rx: Some(rx),
     }
@@ -393,6 +459,7 @@ pub(crate) fn open_path(ctx: &egui::Context, path: PathBuf) {
         payload: None,
         image_tex: None,
         pdf_view: crate::engine::pdf_view::PdfView::default(),
+        flow: None,
         cancel,
         rx: Some(rx),
     };
@@ -685,7 +752,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                             );
                                                         }
                                                         ui.vertical_centered(|ui| {
-                                                            ui.label(RichText::new(format!("{}", pi + 1)).size(10.5).color(if sel { accent_color() } else { text_muted() }));
+                                                            ui.label(RichText::new(format!("{}", pi + 1)).size(10.5).color(if sel { accent_ink() } else { text_muted() }));
                                                         });
                                                         if resp.clicked() {
                                                             s.page_idx = pi;
@@ -714,6 +781,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     let jump = s.jump_to_page.take();
                                     let payload_ref = &s.payload;
                                     let pdf_view = &mut s.pdf_view;
+                                    let flow = &mut s.flow;
                                     let page_idx = &mut s.page_idx;
                                     let search_query = &mut s.search_query;
                                     let zoom = s.zoom;
@@ -728,6 +796,18 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         .show(ui, |ui| {
                                             if let Some(payload) = payload_ref {
                                                 match payload {
+                                                    QuickLookPayload::Notebook { notebook, assets, .. }
+                                                        if notebook.kind == DocumentKind::TextDocument =>
+                                                    {
+                                                        let words = flow.get_or_insert_with(|| {
+                                                            app.font_book.ensure_for(ui.ctx(), notebook);
+                                                            Box::new(FlowPeek::of(notebook, assets))
+                                                        });
+                                                        let width = ((inner_w - 28.0) * zoom).max(220.0);
+                                                        ui.vertical_centered(|ui| {
+                                                            words.show(ui, &app.font_book, notebook, width);
+                                                        });
+                                                    }
                                                     QuickLookPayload::Notebook { notebook, assets, .. } => {
                                                         let ppp = ui.ctx().pixels_per_point();
                                                         let quant_px = (((inner_w * zoom * ppp) / WIDTH_STEP).ceil() * WIDTH_STEP)
@@ -822,7 +902,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                     QuickLookPayload::CsvTable { headers, rows, total_rows_seen, truncated } => {
                                                         ui.horizontal(|ui| {
                                                             ui.label(
-                                                                RichText::new(format!("{} columns · {} rows", headers.len(), total_rows_seen))
+                                                                RichText::new(format!("{} · {}", crate::ui::count_of(headers.len(), "column"), crate::ui::count_of(*total_rows_seen, "row")))
                                                                     .size(11.5)
                                                                     .color(text_muted()),
                                                             );

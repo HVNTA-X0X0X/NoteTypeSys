@@ -229,7 +229,7 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         egui::StrokeKind::Inside,
                     );
                 }
-                let fg = if on { accent_color() } else { text_primary() };
+                let fg = if on { accent_ink() } else { text_primary() };
                 let glyph = egui::Rect::from_center_size(
                     r.right_bottom() - Vec2::splat(15.0),
                     Vec2::splat(18.0),
@@ -283,7 +283,7 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         egui::StrokeKind::Inside,
                     );
                 }
-                let fg = if on { accent_color() } else { text_primary() };
+                let fg = if on { accent_ink() } else { text_primary() };
                 let glyph = egui::Rect::from_center_size(
                     r.right_bottom() - Vec2::splat(12.0),
                     Vec2::splat(16.0),
@@ -343,7 +343,7 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     egui::StrokeKind::Inside,
                 );
             }
-            let fg = if on { accent_color() } else { text_primary() };
+            let fg = if on { accent_ink() } else { text_primary() };
             let glyph = egui::Rect::from_center_size(
                 egui::Pos2::new(r.left() + 20.0, r.center().y),
                 Vec2::splat(18.0),
@@ -599,7 +599,7 @@ pub fn show_toolbar_customize(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             if ui
                 .add(
-                    egui::Button::new(RichText::new("Reset to default").color(accent_color()))
+                    egui::Button::new(RichText::new("Reset to default").color(accent_ink()))
                         .frame(false),
                 )
                 .clicked()
@@ -720,7 +720,7 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             if ui
                 .add(
-                    egui::Button::new(RichText::new("Reset to defaults").color(accent_color()))
+                    egui::Button::new(RichText::new("Reset to defaults").color(accent_ink()))
                         .frame(false),
                 )
                 .clicked()
@@ -782,7 +782,7 @@ pub fn show_native_sheet(
                                 egui::Button::new(
                                     RichText::new("Done")
                                         .size(FONT_SHEET_TITLE)
-                                        .color(accent_color()),
+                                        .color(accent_ink()),
                                 )
                                 .frame(false),
                             )

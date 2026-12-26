@@ -1,6 +1,6 @@
 # User guide
 
-Press **Ctrl+K** whenever you are looking for something. It finds notes, pages, settings and commands.
+Press **Ctrl+K** whenever you are looking for something. It finds notes, settings and commands, and it looks inside notebooks, PDFs, recognised handwriting, Knowledge pages, tasks, events and cards. A hit opens the page it is on.
 
 - [Library](#library) · [Writing](#writing) · [Pages and paper](#pages-and-paper) · [PDFs](#pdfs) · [Text documents](#text-documents)
 - [Recording and dictation](#recording-and-dictation) · [Text recognition](#text-recognition) · [Studying](#studying) · [Working together](#working-together)
@@ -24,7 +24,8 @@ Everything is saved while you work, in `Documents\NoteTypeSys`.
 | Pens | Six kinds, with width, colour, line style and optional fill. Two can be kept ready as P1 and P2 |
 | Highlighter | Lies behind the ink. **Straight Line** keeps it level |
 | Eraser | Whole strokes or only the part you touch |
-| Lasso | Circle something to move, scale, recolour, copy or convert it |
+| Lasso | Draw a box around something, or circle it, to move, scale, recolour, copy or convert it |
+| Snip | Drag a box over print, handwriting, a formula or a picture. Copy it as text or picture, put it on the page, make a card or a task, translate it, or keep it in Knowledge with a link back |
 | Text box | Tap and type. The text can be formatted |
 | Shapes | Drag to draw. Holding still at the end of a stroke straightens it too |
 | Tape | Covers an answer. Tap to look underneath |
@@ -46,6 +47,8 @@ The panel at the left shows thumbnails, outline and bookmarks. Drag thumbnails t
 NoteTypeSys keeps earlier states of a page and of the whole notebook by itself. Press Ctrl+K and type "history" or "version" to look at one and bring it back.
 
 ## PDFs
+
+Under **More › View** you choose one page, two pages, or a book, whose cover lies alone on the right. **Continuous** scrolls through them, **By page** shows one page or spread at a time, fitted into the window. Turn pages with the wheel, a swipe, the arrow keys, or Page Up and Page Down, which pedals for musicians send as well. The leaf turns over like paper; pull it with a finger to look at what comes next, and let go early to stay.
 
 A PDF opens as a notebook: write on it, mark text, fill in forms, follow links. Two documents can stand side by side, and a second window can show another page.
 
@@ -92,7 +95,8 @@ Recognition makes handwriting and scans searchable, and turns them into text or 
 - **Cards:** write `Question :: Answer` in a Knowledge page, or have cards made from your notes. Study shows each one again when you are about to forget it.
 - **Quiz, summary, tasks:** made from the sentences in your notes. No chatbot is involved, and nothing is invented.
 - **Exam mode** (Ctrl+Shift+E) hides aids and shows the time.
-- **Focus Flight** is a timer in the shape of a journey.
+- **Focus Flight** is a timer in the shape of a journey. Choose how long you want to work, and it finds a place that is as far away. Sessions over an hour stop for a five-minute break on the way. The logbook keeps every flight, with a stamp for each place.
+- **Calculator** (Ctrl+Shift+U) floats over your page. **Sci** has the scientific keys. In **Notes** you write lines such as `rent = 850`, `15% of 60`, `5 km in miles` or `total`, and each answer stands beside its line. **Units** converts, currencies too once you download the daily rates. One click puts an answer on the page.
 - **Course to calendar** finds the dates in a syllabus. **Notes from a video** turns a transcript into a page.
 
 ## Working together
@@ -156,11 +160,13 @@ NoteBro, the little helper, follows your accent colour.
 | Ctrl+Tab, Ctrl+W | Next tab, close tab |
 | P, H, E | Pen, highlighter, eraser |
 | L, T, S | Lasso, text box, shapes |
+| X | Snip |
 | N | Scratchpad |
 | Ctrl+Shift+N | Quick note |
 | Ctrl+Shift+M | Dictation |
 | Ctrl+Shift+T | Translate (sends the text to MyMemory) |
 | Ctrl+Shift+D | Look up a word |
 | Ctrl+Alt+S | Read text from the screen |
+| Ctrl+Shift+U | Calculator |
 | Ctrl+Shift+E | Exam mode |
 | F11 | Full screen |

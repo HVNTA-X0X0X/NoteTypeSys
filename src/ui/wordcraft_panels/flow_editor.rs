@@ -410,7 +410,7 @@ pub fn show_block_flow_document(
                         ))
                         .size(11.5)
                         .strong()
-                        .color(accent_color()),
+                        .color(accent_ink()),
                     );
                     if tool_chip(ui, "Copy", false).clicked() {
                         ui.ctx().copy_text(cs.extract_text(&word_data.blocks));
@@ -445,7 +445,7 @@ pub fn show_block_flow_document(
                         RichText::new(format!("Selected blocks {}–{}", lo + 1, hi + 1))
                             .size(11.5)
                             .strong()
-                            .color(accent_color()),
+                            .color(accent_ink()),
                     );
                     if tool_chip(ui, "Copy Range", false).clicked() {
                         let joined: String = word_data.blocks[lo..=hi]
@@ -658,6 +658,8 @@ pub fn show_block_flow_document(
                                                     return hit;
                                                 }
                                                 let mut job = egui::text::LayoutJob::default();
+                                                // What is written must not move about while one types.
+                                                job.even_rows = false;
                                                 job.wrap.max_width = wrap_w.min(avail);
                                                 job.halign = halign;
                                                 job.justify = eff_align == 3;

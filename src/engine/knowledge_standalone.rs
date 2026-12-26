@@ -1158,6 +1158,15 @@ impl KnowledgeNote {
     /// Serialize this standalone note to plain Markdown with YAML frontmatter and Markdown tables
     /// for every inline calculating Sheet (Cragnotes plain-files workflow).
     pub fn to_plain_markdown(&self) -> String {
+        self.markdown_with(&self.body)
+    }
+
+    /// The same for a folder that other apps read, too.
+    pub fn to_folder_markdown(&self) -> String {
+        self.markdown_with(&super::knowledge_text::airy(&self.body))
+    }
+
+    fn markdown_with(&self, body: &str) -> String {
         use serde_yaml::Value;
         let list = |items: &mut dyn Iterator<Item = &str>| {
             Value::Sequence(items.map(|t| t.trim().into()).collect())
@@ -1182,8 +1191,8 @@ impl KnowledgeNote {
             "---\n{}---\n\n",
             serde_yaml::to_string(&front).unwrap_or_default()
         );
-        out.push_str(&self.body);
-        if !self.body.ends_with('\n') {
+        out.push_str(body);
+        if !body.ends_with('\n') {
             out.push('\n');
         }
         out.push_str(&self.sheets_markdown());

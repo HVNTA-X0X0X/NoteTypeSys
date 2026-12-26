@@ -4,7 +4,7 @@ use super::*;
 
 /// Resolve this frame's raw pen / touch / mouse events once, before any widget consumes them.
 pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
-    use crate::engine::input::EventMeta;
+    use crate::engine::input::{EventMeta, event_time, second_stroke};
     use std::cell::RefCell;
 
     stroke_cache_begin_frame();
@@ -12,6 +12,7 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
     app.ink_cache.begin_frame();
 
     thread_local! {
+        static HELD: RefCell<Vec<(egui::Event, EventMeta)>> = const { RefCell::new(Vec::new()) };
         static PUMP_SCRATCH: RefCell<(Vec<egui::Event>, Vec<EventMeta>)> = const { RefCell::new((Vec::new(), Vec::new())) };
     }
 
@@ -56,6 +57,22 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
                 meta.push(m);
             }
         }
+        // Two strokes in one slow frame: the second one follows right away in the next frame.
+        HELD.with_borrow_mut(|held| {
+            let count = events.len();
+            for (i, m) in meta.iter_mut().enumerate() {
+                m.t.get_or_insert_with(|| event_time(time, dt, i, count));
+            }
+            if !held.is_empty() {
+                let (first, when): (Vec<_>, Vec<_>) = held.drain(..).unzip();
+                events.splice(0..0, first);
+                meta.splice(0..0, when);
+            }
+            if let Some(at) = second_stroke(events) {
+                held.extend(events.drain(at..).zip(meta.drain(at..)));
+                ctx.request_repaint();
+            }
+        });
         (time, dt)
     });
 
@@ -287,6 +304,9 @@ fn bounds_key(doc: &crate::ui::state::OpenDocument) -> egui::Id {
     egui::Id::unique(("pan_bounds", doc.notebook.id))
 }
 
+/// The furthest that anything can be pulled past its edge.
+const RUBBER: f32 = 110.0;
+
 /// Pan with a rubber band: inside the limits it is 1:1, beyond them each extra pixel moves less
 /// (the further past, the stiffer). Whiteboards are unbounded.
 pub(super) fn apply_pan(
@@ -304,7 +324,6 @@ pub(super) fn apply_pan(
     // Rubber band with a hard asymptote: overshoot o = R * (1 - e^(-raw / R)). The pixels the
     // finger has travelled past the edge ("raw") are recovered from the current overshoot, so the
     // content always moves less than the finger and never passes R, however hard you push.
-    const R: f32 = 110.0;
     let resist = |pos: f32, delta: f32, lo: f32, hi: f32| -> f32 {
         let over_now = if pos > hi {
             pos - hi
@@ -313,9 +332,9 @@ pub(super) fn apply_pan(
         } else {
             0.0
         };
-        let (edge, dir) = if pos >= hi || (pos + delta > hi) {
+        let (edge, dir) = if pos > hi || (pos >= lo && pos + delta > hi) {
             (hi, 1.0f32)
-        } else if pos <= lo || (pos + delta < lo) {
+        } else if pos < lo || pos + delta < lo {
             (lo, -1.0f32)
         } else {
             return pos + delta;
@@ -323,7 +342,7 @@ pub(super) fn apply_pan(
         // signed overshoot toward `dir`; delta along dir
         let along = delta * dir;
         let raw_now = if over_now > 0.0 {
-            -R * (1.0 - (over_now / R).min(0.999)).ln()
+            -RUBBER * (1.0 - (over_now / RUBBER).min(0.999)).ln()
         } else {
             0.0
         };
@@ -334,11 +353,198 @@ pub(super) fn apply_pan(
             along
         };
         let raw_next = (raw_now + from_inside).max(0.0);
-        let over_next = R * (1.0 - (-raw_next / R).exp());
+        let over_next = RUBBER * (1.0 - (-raw_next / RUBBER).exp());
         edge + dir * over_next
     };
     doc.pan_x = resist(doc.pan_x, dx, -b.x, b.x);
     doc.pan_y = resist(doc.pan_y, dy, b.y_lo, b.y_hi);
+}
+
+/// The wheel or two fingers in a notebook that shows one spread at a time: first through what does
+/// not fit into the view, then to the next page. One push turns one page, however long it rolls on.
+fn wheel_turns(ctx: &egui::Context, doc: &mut crate::ui::state::OpenDocument, delta: Vec2) {
+    let id = bounds_key(doc).with("wheel_turn");
+    let now = ctx.input(|i| i.time);
+    let (mut sum, mut last, turned) = ctx
+        .data(|d| d.get_temp::<(f32, f64, bool)>(id))
+        .unwrap_or_default();
+    let mut turned = turned;
+    if now - last > 0.12 {
+        (sum, turned) = (0.0, false);
+    }
+    last = now;
+    let along = if delta.y.abs() >= delta.x.abs() {
+        delta.y
+    } else {
+        delta.x
+    };
+    if !turned {
+        let bounds = ctx.data(|d| d.get_temp::<PanBounds>(bounds_key(doc)));
+        if let Some(b) = bounds
+            && delta.y.abs() >= delta.x.abs()
+            && b.y_hi - b.y_lo > 1.0
+            && ((delta.y < 0.0 && doc.pan_y > b.y_lo + 0.5)
+                || (delta.y > 0.0 && doc.pan_y < b.y_hi - 0.5))
+        {
+            doc.pan_y = (doc.pan_y + delta.y * 1.18).clamp(b.y_lo, b.y_hi);
+            // Reaching the edge and turning the page are two pushes.
+            sum = f32::NAN;
+        } else {
+            sum += along;
+            if sum.abs() > 24.0 {
+                doc.turn_page(sum < 0.0);
+                turned = true;
+            }
+        }
+    }
+    ctx.data_mut(|d| d.insert_temp(id, (sum, last, turned)));
+}
+
+/// A page that is pulled past its edge turns with the finger.
+fn pull_page(ctx: &egui::Context, doc: &mut crate::ui::state::OpenDocument) {
+    if doc.notebook.scroll_direction != ScrollDirection::Horizontal
+        || crate::ui::motion::reduced(ctx)
+    {
+        return;
+    }
+    let Some(b) = ctx.data(|d| d.get_temp::<PanBounds>(bounds_key(doc))) else {
+        return;
+    };
+    let past = (doc.pan_x.abs() - b.x).clamp(0.0, RUBBER * 0.999);
+    // What the finger has moved, before the rubber band.
+    let pulled = -RUBBER * (1.0 - past / RUBBER).ln();
+    let forward = doc.pan_x < 0.0;
+    let held = doc.flip.filter(|f| f.goal.is_none());
+    if pulled < 3.0 && held.is_none() {
+        return;
+    }
+    let (layout, count) = (doc.notebook.layout_mode, doc.notebook.pages.len());
+    let Some(to) = layout.turned(doc.active_page, count, forward) else {
+        doc.flip = None;
+        return;
+    };
+    let mut flip = held
+        .filter(|f| f.forward == forward)
+        .unwrap_or_else(|| super::flip::Flip::new(doc.active_page, to));
+    let wide = doc.notebook.pages[doc.active_page]
+        .effective_dimensions_mm()
+        .0
+        * doc.zoom
+        * BASE_PX_PER_MM;
+    let dt = ctx.input(|i| i.stable_dt);
+    flip.hold((pulled / (2.0 * wide.max(1.0))).min(0.96), dt);
+    doc.flip = Some(flip);
+}
+
+/// The finger has let go of a page: it goes over or falls back.
+fn let_page_go(ctx: &egui::Context, doc: &mut crate::ui::state::OpenDocument) {
+    let id = bounds_key(doc);
+    let limit = ctx
+        .data(|d| d.get_temp::<PanBounds>(id))
+        .map_or(0.0, |b| b.x);
+    let Some(mut flip) = doc.flip.filter(|f| f.goal.is_none()) else {
+        // Without motion a pull is still a turn.
+        if doc.notebook.scroll_direction == ScrollDirection::Horizontal
+            && crate::ui::motion::reduced(ctx)
+            && doc.pan_x.abs() - limit > 42.0
+        {
+            doc.turn_page(doc.pan_x < 0.0);
+        }
+        return;
+    };
+    let over = flip.release();
+    let side = doc.pan_x.clamp(-limit, limit);
+    if over {
+        doc.go_to_page(flip.to);
+    }
+    doc.pan_x = if over { 0.0 } else { side };
+    doc.flip = Some(flip);
+    let rest = crate::ui::motion::Spring::new(doc.pan_x);
+    ctx.data_mut(|d| d.insert_temp(id.with("sx"), rest));
+}
+
+/// The pages to draw while one is being turned: those that lie still, then the two sides of the
+/// leaf.
+struct Turn {
+    leaf: super::flip::Leaf,
+    front: Option<usize>,
+    back: Option<usize>,
+    /// The left end of the back's own place, at the spine.
+    back_spine: f32,
+    /// A page that turns alone leaves over its own edge.
+    alone: Option<Rect>,
+}
+
+impl Turn {
+    fn new(
+        doc: &crate::ui::state::OpenDocument,
+        flip: &super::flip::Flip,
+        px_per_mm: f32,
+        (middle, top): (f32, f32),
+        out: &mut Vec<(usize, Rect)>,
+    ) -> Self {
+        let (pages, layout) = (&doc.notebook.pages, doc.notebook.layout_mode);
+        let sides = |page: usize| {
+            let pair = layout.spread(page.min(pages.len() - 1), pages.len());
+            let mut at = Vec::with_capacity(2);
+            Spread::new(pages, layout, pair, px_per_mm).rects(middle, top, &mut at);
+            let left = at.iter().copied().find(|p| p.1.center().x < middle - 1.0);
+            let right = at.iter().copied().find(|p| p.1.center().x > middle - 1.0);
+            (left, right)
+        };
+        let (early, late) = if flip.forward {
+            (sides(flip.from), sides(flip.to))
+        } else {
+            (sides(flip.to), sides(flip.from))
+        };
+        let (front, back) = (early.1, late.0);
+        out.extend(early.0);
+        out.extend(late.1);
+        out.extend(front);
+        out.extend(back);
+        let sheet = front.or(back).map_or(Rect::NOTHING, |p| p.1);
+        let single = layout == crate::model::document::PageLayoutMode::Single;
+        let spine = if single {
+            sheet.left()
+        } else {
+            middle + SPINE_PX * 0.5
+        };
+        Self {
+            leaf: super::flip::Leaf::new(Pos2::new(spine, top), sheet.size(), flip.leaf()),
+            front: front.map(|p| p.0),
+            back: back.map(|p| p.0),
+            back_spine: middle - SPINE_PX * 0.5,
+            alone: single.then_some(sheet),
+        }
+    }
+
+    /// Take the two sides of the leaf off the canvas and put them back bent. `marks` are where the
+    /// pages begin in the list of what is drawn, and its end.
+    fn paint(&self, painter: &egui::Painter, marks: &[egui::layers::ShapeIdx], paper: Color32) {
+        let ctx = painter.ctx();
+        let layer = painter.layer_id();
+        let mut sides = [Vec::new(), Vec::new()];
+        let mut end = marks.len() - 1;
+        for (side, page) in [(1, self.back), (0, self.front)] {
+            if page.is_some() && end > 0 {
+                sides[side] = super::flip::taken(ctx, layer, marks[end - 1], marks[end]);
+                end -= 1;
+            }
+        }
+        let [front, mut back] = sides;
+        let mut back_spine = self.back_spine;
+        if self.back.is_none() {
+            back_spine = self.leaf.spine.x;
+            let size = self.leaf.size;
+            let at = Pos2::new(back_spine - size.x, self.leaf.spine.y);
+            back.push(super::flip::blank(Rect::from_min_size(at, size), paper));
+        }
+        let painter = match self.alone {
+            Some(page) => painter.with_clip_rect(page.intersect(painter.clip_rect())),
+            None => painter.clone(),
+        };
+        painter.extend(self.leaf.shapes(&front, &back, back_spine));
+    }
 }
 
 /// Spring the pan back inside its limits once the user lets go (critically damped, interruptible).
@@ -395,11 +601,63 @@ pub(super) fn settle_pan(ctx: &egui::Context, doc: &mut crate::ui::state::OpenDo
 pub struct VirtualRow {
     pub y_top: f32,
     pub y_bottom: f32,
-    pub row_w: f32,
-    pub a: usize,
-    pub a_w: f32,
-    pub a_h: f32,
-    pub b: Option<(usize, f32, f32)>,
+    pub spread: Spread,
+}
+
+/// The pages of one row. In a book the spine is in the middle, also beside a page that lies alone.
+#[derive(Clone, Copy, Debug)]
+pub struct Spread {
+    /// Page, distance from the middle of the view to its left edge, and size.
+    pages: [Option<(usize, f32, Vec2)>; 2],
+    /// Width and height that both sides need.
+    size: Vec2,
+}
+
+impl Spread {
+    fn new(
+        pages: &[crate::model::document::Page],
+        layout: crate::model::document::PageLayoutMode,
+        (a, b): (usize, Option<usize>),
+        px_per_mm: f32,
+    ) -> Self {
+        let size = |i: usize| {
+            let (w, h) = pages[i].effective_dimensions_mm();
+            Vec2::new(w, h) * px_per_mm
+        };
+        let half = SPINE_PX * 0.5;
+        let sa = size(a);
+        let book = layout != crate::model::document::PageLayoutMode::Single && pages.len() > 1;
+        let (pages, wide, high) = match b {
+            _ if !book => ([Some((a, -sa.x * 0.5, sa)), None], sa.x, sa.y),
+            Some(b) => {
+                let sb = size(b);
+                (
+                    [Some((a, -half - sa.x, sa)), Some((b, half, sb))],
+                    sa.x.max(sb.x) * 2.0 + SPINE_PX,
+                    sa.y.max(sb.y),
+                )
+            }
+            None => {
+                let left = if layout.alone_on_the_right(a) {
+                    half
+                } else {
+                    -half - sa.x
+                };
+                ([Some((a, left, sa)), None], sa.x * 2.0 + SPINE_PX, sa.y)
+            }
+        };
+        Self {
+            pages,
+            size: Vec2::new(wide, high),
+        }
+    }
+
+    fn rects(&self, middle: f32, top: f32, out: &mut Vec<(usize, Rect)>) {
+        out.extend(self.pages.iter().flatten().map(|(i, left, size)| {
+            let at = Pos2::new(middle + left, top);
+            (*i, Rect::from_min_size(at, *size))
+        }));
+    }
 }
 
 /// O(log N) virtualized vertical page layout cache keyed by `(revision, layout_version, page_count, layout_mode, px_per_mm_bits)`.
@@ -432,47 +690,30 @@ impl VirtualPageLayout {
         }
         self.key = key;
         self.rows.clear();
-        self.total_content_h = 0.0;
         self.max_row_w = 0.0;
-        if pages.is_empty() {
-            return;
-        }
-        let spread_gap = PAGE_GAP_PX * 0.5;
-        let pairs = layout_mode.layout_row_pairs(pages.len());
-        let total_rows = pairs.len();
-        self.rows.reserve(total_rows);
         let mut cursor_y = 0.0f32;
-        for (ri, (a, b_opt)) in pairs.into_iter().enumerate() {
-            let (wa, ha) = pages[a].effective_dimensions_mm();
-            let a_w = wa * px_per_mm;
-            let a_h = ha * px_per_mm;
-            let (row_w, row_h, b) = match b_opt {
-                Some(b_idx) => {
-                    let (wb, hb) = pages[b_idx].effective_dimensions_mm();
-                    let bw = wb * px_per_mm;
-                    let bh = hb * px_per_mm;
-                    (a_w + bw + spread_gap, a_h.max(bh), Some((b_idx, bw, bh)))
-                }
-                None => (a_w, a_h, None),
-            };
-            self.max_row_w = self.max_row_w.max(row_w);
-            self.total_content_h += row_h
-                + if ri + 1 < total_rows {
-                    PAGE_GAP_PX
-                } else {
-                    0.0
-                };
+        for pair in layout_mode.layout_row_pairs(pages.len()) {
+            let spread = Spread::new(pages, layout_mode, pair, px_per_mm);
+            self.max_row_w = self.max_row_w.max(spread.size.x);
             self.rows.push(VirtualRow {
                 y_top: cursor_y,
-                y_bottom: cursor_y + row_h,
-                row_w,
-                a,
-                a_w,
-                a_h,
-                b,
+                y_bottom: cursor_y + spread.size.y,
+                spread,
             });
-            cursor_y += row_h + PAGE_GAP_PX;
+            cursor_y += spread.size.y + PAGE_GAP_PX;
         }
+        self.total_content_h = (cursor_y - PAGE_GAP_PX).max(0.0);
+    }
+
+    /// The first page of the row at the top of the view, and how far that row is scrolled past.
+    pub fn row_at_top(&self, pan_y: f32) -> (usize, f32) {
+        // A row of which only the gap or a hair is left does not count.
+        let at = self.rows.partition_point(|r| r.y_bottom < -pan_y + 24.0);
+        let row = self.rows.get(at).or(self.rows.last());
+        row.map_or((0, 0.0), |r| {
+            let first = r.spread.pages[0].map_or(0, |p| p.0);
+            (first, -pan_y - r.y_top)
+        })
     }
 
     pub fn visible_page_rects(
@@ -485,47 +726,126 @@ impl VirtualPageLayout {
         out: &mut Vec<(usize, Rect)>,
     ) {
         out.clear();
-        if self.rows.is_empty() {
+        let Some(last) = self.rows.last() else {
             return;
-        }
+        };
         let origin_y = viewport_rect.top() + top_margin + pan_y;
+        let middle = viewport_rect.center().x + pan_x;
         let vis_y_min = viewport_rect.top() - overscan_px - origin_y;
         let vis_y_max = viewport_rect.bottom() + overscan_px - origin_y;
-        let spread_gap = PAGE_GAP_PX * 0.5;
         let start = self.rows.partition_point(|r| r.y_bottom < vis_y_min);
-        for r in &self.rows[start..] {
-            if r.y_top > vis_y_max {
-                break;
-            }
-            let y = origin_y + r.y_top;
-            let mut cx = viewport_rect.center().x - r.row_w * 0.5 + pan_x;
-            out.push((
-                r.a,
-                Rect::from_min_size(Pos2::new(cx, y), Vec2::new(r.a_w, r.a_h)),
-            ));
-            if let Some((b_idx, bw, bh)) = r.b {
-                cx += r.a_w + spread_gap;
-                out.push((
-                    b_idx,
-                    Rect::from_min_size(Pos2::new(cx, y), Vec2::new(bw, bh)),
-                ));
-            }
+        for r in self.rows[start..]
+            .iter()
+            .take_while(|r| r.y_top <= vis_y_max)
+        {
+            r.spread.rects(middle, origin_y + r.y_top, out);
         }
         if out.is_empty() {
-            let fallback_idx = start.min(self.rows.len() - 1);
-            let r = &self.rows[fallback_idx];
-            let y = origin_y + r.y_top;
-            let mut cx = viewport_rect.center().x - r.row_w * 0.5 + pan_x;
-            out.push((
-                r.a,
-                Rect::from_min_size(Pos2::new(cx, y), Vec2::new(r.a_w, r.a_h)),
-            ));
-            if let Some((b_idx, bw, bh)) = r.b {
-                cx += r.a_w + spread_gap;
-                out.push((
-                    b_idx,
-                    Rect::from_min_size(Pos2::new(cx, y), Vec2::new(bw, bh)),
-                ));
+            let r = self.rows.get(start).unwrap_or(last);
+            r.spread.rects(middle, origin_y + r.y_top, out);
+        }
+    }
+}
+
+/// Get the pictures, the PDF and the ink of a page ready before it comes into view.
+fn prepare_page(
+    ctx: &egui::Context,
+    app: &mut NoteSysApp,
+    tab_idx: usize,
+    page_idx: usize,
+    size: Vec2,
+    px_per_mm: f32,
+) {
+    let side = size.x.max(size.y) * ctx.pixels_per_point();
+    let doc = &mut app.open_docs[tab_idx];
+    thread_local! {
+        static MISSING_IMG_SCRATCH: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    MISSING_IMG_SCRATCH.with(|cell| {
+        let mut names = cell.borrow_mut();
+        names.clear();
+        for im in &doc.notebook.pages[page_idx].images {
+            if !doc.textures.contains_key(&im.asset_name) {
+                names.push(im.asset_name.clone());
+            }
+        }
+        for n in names.iter() {
+            doc.prefetch_image_texture(ctx, n);
+        }
+    });
+    let doc_id = doc.notebook.id;
+    let _ = doc.pdf_view.texture_with_color_priority(
+        ctx,
+        doc_id,
+        &doc.notebook.pages[page_idx],
+        &doc.assets,
+        side,
+        app.tools.page_color_mode,
+        1,
+    );
+    let rev = doc.notebook.revision;
+    let page = &doc.notebook.pages[page_idx];
+    app.ink_cache.prefetch(
+        ctx,
+        page,
+        px_per_mm,
+        page.theme == crate::model::document::PaperTheme::Dark,
+        rev,
+    );
+}
+
+/// How far the pages are moved to the side. One that is being turned stays where it is bound.
+fn resting_pan(ctx: &egui::Context, doc: &crate::ui::state::OpenDocument) -> f32 {
+    if doc.flip.is_none() {
+        return doc.pan_x;
+    }
+    let limit = ctx.data(|d| d.get_temp::<PanBounds>(bounds_key(doc)));
+    let limit = limit.map_or(0.0, |b| b.x);
+    doc.pan_x.clamp(-limit, limit)
+}
+
+/// The zoom at which a spread is seen whole.
+fn fitting_zoom(spread_at_1: Vec2, room: Vec2) -> f32 {
+    let w = (room.x - SPINE_PX) / (spread_at_1.x - SPINE_PX).max(1.0);
+    let h = room.y / spread_at_1.y.max(1.0);
+    w.min(h).clamp(0.25, 8.0)
+}
+
+/// Fit the whole spread into the view as long as the reader has not zoomed. A notebook that
+/// scrolls is only made narrower when it does not fit any more.
+fn fit_pages(doc: &mut crate::ui::state::OpenDocument, view: Rect, top_margin: f32) {
+    let Some(last) = doc.fit else { return };
+    let count = doc.notebook.pages.len();
+    if count == 0 || doc.notebook.kind == DocumentKind::Whiteboard {
+        return;
+    }
+    if last > 0.0 && (doc.zoom - last).abs() > 1e-4 {
+        doc.fit = None;
+        return;
+    }
+    let layout = doc.notebook.layout_mode;
+    let spread = |page| {
+        let pair = layout.spread(page, count);
+        Spread::new(&doc.notebook.pages, layout, pair, BASE_PX_PER_MM).size
+    };
+    let page = doc.active_page.min(count - 1);
+    let room = Vec2::new(view.width() - 48.0, view.height() - top_margin - 24.0);
+    if doc.notebook.scroll_direction == ScrollDirection::Horizontal {
+        let zoom = fitting_zoom(spread(page), room);
+        if (zoom - last).abs() > 1e-4 {
+            doc.zoom = zoom;
+            (doc.pan_x, doc.pan_y) = (0.0, 0.0);
+        }
+        doc.fit = Some(zoom);
+    } else {
+        doc.fit = None;
+        if layout != crate::model::document::PageLayoutMode::Single {
+            // A notebook that was only just opened stays where it was read.
+            let zoom = fitting_zoom(Vec2::new(spread(page).x, 1.0), room);
+            if zoom < doc.zoom {
+                doc.pan_x = 0.0;
+                doc.pan_y *= zoom / doc.zoom;
+                doc.zoom = zoom;
             }
         }
     }
@@ -659,12 +979,7 @@ pub(super) fn render_document_viewport(
                 if doc.notebook.scroll_direction == ScrollDirection::Horizontal
                     && doc.notebook.kind != DocumentKind::Whiteboard
                 {
-                    if scroll_delta.y < -25.0 || scroll_delta.x < -25.0 {
-                        doc.active_page =
-                            (doc.active_page + 1).min(doc.notebook.pages.len().saturating_sub(1));
-                    } else if scroll_delta.y > 25.0 || scroll_delta.x > 25.0 {
-                        doc.active_page = doc.active_page.saturating_sub(1);
-                    }
+                    wheel_turns(ctx, doc, scroll_delta);
                 } else if crate::ui::motion::reduced(ctx) {
                     apply_pan(ctx, doc, scroll_delta.x, scroll_delta.y);
                 } else {
@@ -725,6 +1040,7 @@ pub(super) fn render_document_viewport(
         && !pan_input_active
         && let Some(doc) = app.open_docs.get_mut(tab_idx)
     {
+        let_page_go(ctx, doc);
         settle_pan(ctx, doc);
     }
 
@@ -734,6 +1050,7 @@ pub(super) fn render_document_viewport(
         let d = app.frame_input.pan;
         if let Some(doc) = app.open_docs.get_mut(tab_idx) {
             apply_pan(ctx, doc, d.x, d.y);
+            pull_page(ctx, doc);
         }
     }
 
@@ -743,6 +1060,7 @@ pub(super) fn render_document_viewport(
     if mid_or_sec_drag && let Some(doc) = app.open_docs.get_mut(tab_idx) {
         let d = response.drag_delta();
         apply_pan(ctx, doc, d.x, d.y);
+        pull_page(ctx, doc);
     }
     let alt_held = ctx.input(|i| i.modifiers.alt);
 
@@ -762,6 +1080,7 @@ pub(super) fn render_document_viewport(
         mut page_rects,
     ) = {
         let doc = &mut app.open_docs[tab_idx];
+        fit_pages(doc, viewport_rect, top_margin);
         let zoom = doc.zoom;
         let pan_x = doc.pan_x;
         let pan_y = doc.pan_y;
@@ -800,18 +1119,16 @@ pub(super) fn render_document_viewport(
             }
             ScrollDirection::Horizontal => {
                 if !doc.notebook.pages.is_empty() {
-                    let idx = active_page.min(doc.notebook.pages.len() - 1);
-                    let (w_mm, h_mm) = doc.notebook.pages[idx].effective_dimensions_mm();
-                    let w_px = w_mm * px_per_mm;
-                    let h_px = h_mm * px_per_mm;
-                    let left = viewport_rect.center().x - w_px * 0.5 + pan_x;
+                    let pages = &doc.notebook.pages;
+                    let pair = layout_mode.spread(active_page.min(pages.len() - 1), pages.len());
+                    let spread = Spread::new(pages, layout_mode, pair, px_per_mm);
+                    let middle = viewport_rect.center().x + resting_pan(ctx, doc);
                     let top = viewport_rect.top() + top_margin + pan_y;
-                    rects.push((
-                        idx,
-                        Rect::from_min_size(Pos2::new(left, top), Vec2::new(w_px, h_px)),
-                    ));
+                    spread.rects(middle, top, &mut rects);
+                    (spread.size.y, spread.size.x)
+                } else {
+                    (0.0, 0.0)
                 }
-                (0.0, 0.0)
             }
         };
         (
@@ -832,14 +1149,19 @@ pub(super) fn render_document_viewport(
     {
         let doc = &app.open_docs[tab_idx];
         let key = bounds_key(doc);
-        if scroll_dir == ScrollDirection::Vertical && doc.notebook.kind != DocumentKind::Whiteboard
-        {
+        if doc.notebook.kind != DocumentKind::Whiteboard {
             let content_h = layout_content_h;
             let max_w = layout_max_w;
-            let hi = 24.0;
-            let lo =
-                -(content_h - (viewport_rect.height() - top_margin - 70.0)).max(0.0) - hi * 0.0;
-            let bx = ((max_w - viewport_rect.width()) * 0.5).max(0.0) + 60.0;
+            // A spread that is seen whole has nowhere to go.
+            let still = scroll_dir == ScrollDirection::Horizontal;
+            let (hi, foot, side) = if still {
+                (0.0, 24.0, 0.0)
+            } else {
+                (24.0, 70.0, 60.0)
+            };
+            let lo = -(content_h - (viewport_rect.height() - top_margin - foot)).max(0.0);
+            let lo = if still && lo > -1.0 { 0.0 } else { lo };
+            let bx = ((max_w - viewport_rect.width()) * 0.5).max(0.0) + side;
             ctx.data_mut(|d| {
                 d.insert_temp(
                     key,
@@ -855,13 +1177,24 @@ pub(super) fn render_document_viewport(
         }
     }
 
+    // Of two pages side by side, the one that was last touched is the one that is worked on.
+    if interactive_primary
+        && response.is_pointer_button_down_on()
+        && let Some(pos) = response.interact_pointer_pos()
+        && let Some(&(page, _)) = page_rects.iter().find(|(_, r)| r.contains(pos))
+        && let Some(doc) = app.open_docs.get_mut(tab_idx)
+    {
+        doc.active_page = page;
+    }
+
     // Track which page is closest to viewport center in vertical scroll mode
     if scroll_dir == ScrollDirection::Vertical && !page_rects.is_empty() {
         let vc_y = viewport_rect.center().y;
+        let active = app.open_docs[tab_idx].active_page;
+        let far = |(i, r): &(usize, Rect)| ((r.center().y - vc_y).abs(), *i != active);
         if let Some((best_idx, _)) = page_rects.iter().min_by(|a, b| {
-            (a.1.center().y - vc_y)
-                .abs()
-                .total_cmp(&(b.1.center().y - vc_y).abs())
+            let (a, b) = (far(a), far(b));
+            a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))
         }) && let Some(doc) = app.open_docs.get_mut(tab_idx)
         {
             doc.active_page = *best_idx;
@@ -922,7 +1255,7 @@ pub(super) fn render_document_viewport(
         static VIS_SCRATCH: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
     }
     let mut vis_stroke_scratch = VIS_SCRATCH.with(|c| std::mem::take(&mut *c.borrow_mut()));
-    let mut offscreen_prefetch_budget = 2usize;
+    let mut ahead: [Option<usize>; 3] = [None; 3];
     if !page_rects.is_empty() {
         let mut min_p = usize::MAX;
         let mut max_p = 0usize;
@@ -933,6 +1266,29 @@ pub(super) fn render_document_viewport(
             }
         }
         if min_p <= max_p {
+            // How far the notebook has been read, in pages.
+            let at = page_rects
+                .iter()
+                .find(|(i, _)| *i == min_p)
+                .map_or(0.0, |&(i, r)| {
+                    let gone = if scroll_dir == ScrollDirection::Vertical {
+                        (seen.top() - r.top()) / r.height().max(1.0)
+                    } else {
+                        (seen.left() - r.left()) / r.width().max(1.0)
+                    };
+                    i as f32 + gone.clamp(0.0, 1.0)
+                });
+            let id = egui::Id::unique(("read_to", app.open_docs[tab_idx].notebook.id));
+            let (was, down) = ctx
+                .data(|d| d.get_temp::<(f32, bool)>(id))
+                .unwrap_or((at, true));
+            let down = if (at - was).abs() < 0.001 {
+                down
+            } else {
+                at > was
+            };
+            ctx.data_mut(|d| d.insert_temp(id, (at, down)));
+            ahead = pages_ahead(min_p, max_p, down);
             let doc_id = app.open_docs[tab_idx].notebook.id;
             crate::engine::asyncload::Loader::global().set_doc_window(
                 doc_id,
@@ -943,50 +1299,53 @@ pub(super) fn render_document_viewport(
         }
     }
 
-    for &(page_idx, page_rect) in &page_rects {
+    // A page that is being turned: more pages are drawn than are there to work on.
+    let mut turning_rects = Vec::new();
+    let turn = {
+        let doc = &mut app.open_docs[tab_idx];
+        if crate::ui::motion::reduced(ctx)
+            || (interactive_primary
+                && response.is_pointer_button_down_on()
+                && !mid_or_sec_drag
+                && doc.flip.is_some_and(|f| f.goal.is_some()))
+        {
+            doc.flip = None;
+        }
+        if let Some(flip) = &mut doc.flip {
+            let dt = ctx.input(|i| i.stable_dt);
+            crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
+            if !flip.step(dt) {
+                doc.flip = None;
+            }
+        }
+        doc.flip.map(|flip| {
+            let at = (
+                viewport_rect.center().x + resting_pan(ctx, doc),
+                viewport_rect.top() + top_margin + doc.pan_y,
+            );
+            Turn::new(doc, &flip, px_per_mm, at, &mut turning_rects)
+        })
+    };
+    let mut marks = Vec::new();
+    let mut paper = Color32::WHITE;
+    let next_shape = || ctx.graphics_mut(|g| g.entry(painter.layer_id()).next_idx());
+    let drawn = if turn.is_some() {
+        &turning_rects
+    } else {
+        &page_rects
+    };
+    for &(page_idx, page_rect) in drawn {
+        if turn.is_some() {
+            marks.push(next_shape());
+        }
+        let interactive_primary = interactive_primary && turn.is_none();
         let board = doc_kind == DocumentKind::Whiteboard;
         if !board && !page_rect.intersects(seen.expand(40.0)) {
             // Prefetch immediately adjacent pages (visible_pages ± 2) so scrolling stays tear-free without decoding far ahead.
-            if offscreen_prefetch_budget > 0
+            if ahead.contains(&Some(page_idx))
                 && page_rect.intersects(viewport_rect.expand(viewport_rect.height() * 2.0))
             {
-                offscreen_prefetch_budget -= 1;
-                let side = page_rect.width().max(page_rect.height()) * ctx.pixels_per_point();
-                let doc = &mut app.open_docs[tab_idx];
-                thread_local! {
-                    static MISSING_IMG_SCRATCH: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
-                }
-                MISSING_IMG_SCRATCH.with(|cell| {
-                    let mut names = cell.borrow_mut();
-                    names.clear();
-                    for im in &doc.notebook.pages[page_idx].images {
-                        if !doc.textures.contains_key(&im.asset_name) {
-                            names.push(im.asset_name.clone());
-                        }
-                    }
-                    for n in names.iter() {
-                        doc.prefetch_image_texture(ctx, n);
-                    }
-                });
-                let doc_id = doc.notebook.id;
-                let _ = doc.pdf_view.texture_with_color_priority(
-                    ctx,
-                    doc_id,
-                    &doc.notebook.pages[page_idx],
-                    &doc.assets,
-                    side,
-                    app.tools.page_color_mode,
-                    1,
-                );
-                let rev = doc.notebook.revision;
-                let page = &doc.notebook.pages[page_idx];
-                app.ink_cache.prefetch(
-                    ctx,
-                    page,
-                    px_per_mm,
-                    page.theme == crate::model::document::PaperTheme::Dark,
-                    rev,
-                );
+                prepare_page(ctx, app, tab_idx, page_idx, page_rect.size(), px_per_mm);
             }
             continue;
         }
@@ -1063,6 +1422,15 @@ pub(super) fn render_document_viewport(
         } else {
             page_rect.intersect(seen)
         };
+        let close_up = doc.pdf_view.close_up(
+            ctx,
+            doc_id,
+            &doc.notebook.pages[page_idx],
+            &doc.assets,
+            page_rect,
+            vis,
+            app.tools.page_color_mode,
+        );
         let cull_aabb = Aabb {
             min_x: (vis.left() - page_rect.left()) / px_per_mm - 8.0,
             min_y: (vis.top() - page_rect.top()) / px_per_mm - 8.0,
@@ -1098,6 +1466,7 @@ pub(super) fn render_document_viewport(
             painter.rect_filled(page_rect, CornerRadius::same(2), paper_fill);
         }
 
+        paper = paper_fill;
         let page_painter = painter.with_clip_rect(vis);
 
         // 1. Paper Template Lines
@@ -1121,6 +1490,15 @@ pub(super) fn render_document_viewport(
                 &page_painter,
                 tex.id(),
                 page_rect,
+                page.rotation_deg,
+                Color32::WHITE,
+            );
+        }
+        if let Some((tex, at)) = &close_up {
+            crate::engine::pdf_view::paint_turned(
+                &page_painter,
+                tex.id(),
+                *at,
                 page.rotation_deg,
                 Color32::WHITE,
             );
@@ -2221,7 +2599,7 @@ pub(super) fn render_document_viewport(
             page_painter.rect_filled(
                 zr,
                 CornerRadius::same(4),
-                Color32::from_rgba_unmultiplied(10, 132, 255, 26),
+                crate::ui::theme::accent_color().gamma_multiply(0.10),
             );
             page_painter.rect_stroke(
                 zr,
@@ -2637,6 +3015,28 @@ pub(super) fn render_document_viewport(
     }
 
     crate::engine::smoothing::set_dark_ink(false);
+    // The leaf that is turned next is ready before a finger is on it.
+    if scroll_dir == ScrollDirection::Horizontal && doc_kind != DocumentKind::Whiteboard {
+        let doc = &app.open_docs[tab_idx];
+        let (layout, count) = (doc.notebook.layout_mode, doc.notebook.pages.len());
+        let next = [true, false].into_iter().filter_map(|forward| {
+            let (a, b) = layout.spread(layout.turned(doc.active_page, count, forward)?, count);
+            Some([Some(a), b])
+        });
+        let next: Vec<usize> = next.flatten().flatten().collect();
+        for page in next {
+            let doc = &mut app.open_docs[tab_idx];
+            if doc.page_is_ready(page) {
+                let (w, h) = doc.notebook.pages[page].effective_dimensions_mm();
+                let size = Vec2::new(w, h) * px_per_mm;
+                prepare_page(ctx, app, tab_idx, page, size, px_per_mm);
+            }
+        }
+    }
+    if let Some(turn) = &turn {
+        marks.push(next_shape());
+        turn.paint(&painter, &marks, paper);
+    }
 
     if interactive_primary
         && (app.compass.active || app.set_square.active)
@@ -2797,8 +3197,24 @@ pub(super) fn render_document_viewport(
     PAGE_RECTS_SCRATCH.with(|c| *c.borrow_mut() = page_rects);
 }
 
+/// The pages to get ready before they come into view: two in the direction of travel, one behind.
+fn pages_ahead(first: usize, last: usize, down: bool) -> [Option<usize>; 3] {
+    if down {
+        [Some(last + 1), Some(last + 2), first.checked_sub(1)]
+    } else {
+        [first.checked_sub(1), first.checked_sub(2), Some(last + 1)]
+    }
+}
+
 #[cfg(test)]
 mod virtual_layout_tests {
+    #[test]
+    fn the_pages_ahead_are_the_ones_the_scroll_moves_towards() {
+        assert_eq!(super::pages_ahead(4, 5, true), [Some(6), Some(7), Some(3)]);
+        assert_eq!(super::pages_ahead(4, 5, false), [Some(3), Some(2), Some(6)]);
+        assert_eq!(super::pages_ahead(0, 0, false), [None, None, Some(1)]);
+    }
+
     use super::*;
     use crate::model::document::{Page, PageLayoutMode, PaperSize, PaperTemplate, PaperTheme};
 
@@ -2839,5 +3255,156 @@ mod virtual_layout_tests {
             }
             expected_y += h_px + PAGE_GAP_PX;
         }
+    }
+
+    fn book(count: usize) -> Vec<Page> {
+        (0..count)
+            .map(|_| Page::new(PaperSize::A4, PaperTemplate::Blank, PaperTheme::White))
+            .collect()
+    }
+
+    fn notebook(count: usize) -> crate::model::document::Notebook {
+        let mut nb = crate::model::document::Notebook::new(
+            "Book",
+            None,
+            crate::model::document::CoverStyle::NoCover,
+            PaperSize::A4,
+            PaperTemplate::Blank,
+            PaperTheme::White,
+        );
+        nb.pages = book(count);
+        nb
+    }
+
+    #[test]
+    fn a_book_opens_with_its_cover_on_the_right() {
+        let pages = book(6);
+        let mut layout = VirtualPageLayout::default();
+        layout.ensure(&pages, 1, 0, PageLayoutMode::CoverPage, 1.0);
+        let view = Rect::from_min_size(Pos2::ZERO, Vec2::new(1000.0, 5000.0));
+        let mut out = Vec::new();
+        layout.visible_page_rects(view, 0.0, 0.0, 0.0, 0.0, &mut out);
+        let order: Vec<usize> = out.iter().map(|p| p.0).collect();
+        assert_eq!(order, [0, 1, 2, 3, 4, 5]);
+        for (i, r) in &out {
+            // Page numbers in a book are odd on the right.
+            assert_eq!(r.left() > 500.0, i % 2 == 0, "page {}", i + 1);
+        }
+        assert_eq!(out[1].1.top(), out[2].1.top());
+        assert!(out[0].1.bottom() < out[1].1.top());
+        assert_eq!(out[0].1.left(), out[2].1.left(), "the spine stays in place");
+        assert_eq!(layout.row_at_top(-out[3].1.top()).0, 3);
+    }
+
+    #[test]
+    fn pages_turn_by_what_lies_open() {
+        use PageLayoutMode::{CoverPage, Single, TwoPage};
+        let walk = |m: PageLayoutMode, forward: bool| {
+            let mut at = if forward { 0 } else { 6 };
+            let mut seen = vec![m.spread(at, 7)];
+            while let Some(p) = m.turned(at, 7, forward) {
+                at = p;
+                seen.push(m.spread(at, 7));
+            }
+            seen
+        };
+        for m in [Single, TwoPage, CoverPage] {
+            assert_eq!(walk(m, true), m.layout_row_pairs(7));
+            let mut back = walk(m, false);
+            back.reverse();
+            assert_eq!(back, m.layout_row_pairs(7));
+        }
+        assert_eq!(CoverPage.spread(2, 7), (1, Some(2)));
+    }
+
+    #[test]
+    fn a_jump_lands_on_the_page_in_every_layout() {
+        let mut nb = notebook(9);
+        for mode in [
+            PageLayoutMode::Single,
+            PageLayoutMode::TwoPage,
+            PageLayoutMode::CoverPage,
+        ] {
+            nb.layout_mode = mode;
+            let mut doc = crate::ui::state::OpenDocument::new(nb.clone(), Default::default());
+            let px = doc.zoom * BASE_PX_PER_MM;
+            let mut layout = VirtualPageLayout::default();
+            layout.ensure(&doc.notebook.pages, 1, 0, mode, px);
+            doc.virtual_layout = layout.clone();
+            for page in 0..9 {
+                doc.go_to_page(page);
+                let (first, past) = layout.row_at_top(doc.pan_y);
+                assert_eq!(first, mode.spread(page, 9).0);
+                assert!(past.abs() < 0.1, "{mode:?} {page}: {past}");
+            }
+            doc.go_to_page(0);
+            doc.turn_page(true);
+            assert_eq!(doc.active_page, mode.turned(0, 9, true).unwrap());
+            doc.pan_y -= 200.0;
+            doc.turn_page(false);
+            assert_eq!(doc.active_page, mode.turned(0, 9, true).unwrap());
+            doc.turn_page(false);
+            assert_eq!(doc.active_page, 0);
+        }
+    }
+
+    #[test]
+    fn a_page_at_its_edge_can_be_pulled_both_ways() {
+        let ctx = egui::Context::default();
+        let mut doc = crate::ui::state::OpenDocument::new(notebook(3), Default::default());
+        doc.notebook.scroll_direction = ScrollDirection::Horizontal;
+        for x in [0.0, 60.0] {
+            let b = PanBounds {
+                x,
+                y_lo: -500.0,
+                y_hi: 0.0,
+            };
+            ctx.data_mut(|d| d.insert_temp(bounds_key(&doc), b));
+            for from in [-x, x] {
+                for way in [-20.0, 20.0] {
+                    (doc.pan_x, doc.pan_y) = (from, 0.0);
+                    apply_pan(&ctx, &mut doc, way, -20.0);
+                    assert!((doc.pan_x - from) * way > 100.0, "{x} {from} {way}");
+                    assert_eq!(doc.pan_y, -20.0);
+                }
+            }
+            // A slow pull that is let go of falls back; a long one turns the page.
+            for (pulls, lands) in [(3, 0), (60, 1)] {
+                (doc.pan_x, doc.active_page) = (-x, 0);
+                for _ in 0..pulls {
+                    apply_pan(&ctx, &mut doc, -20.0, 0.0);
+                    pull_page(&ctx, &mut doc);
+                }
+                let mut flip = doc.flip.unwrap();
+                assert!(flip.goal.is_none() && flip.forward);
+                flip.at.velocity = 0.0;
+                doc.flip = Some(flip);
+                let_page_go(&ctx, &mut doc);
+                assert_eq!(doc.active_page, lands);
+                assert_eq!(doc.flip.unwrap().goal, Some(lands as f32));
+                doc.flip = None;
+            }
+        }
+    }
+
+    #[test]
+    fn a_fixed_view_shows_the_whole_spread_until_the_reader_zooms() {
+        let mut nb = notebook(5);
+        nb.layout_mode = PageLayoutMode::CoverPage;
+        nb.scroll_direction = ScrollDirection::Horizontal;
+        let mut doc = crate::ui::state::OpenDocument::new(nb, Default::default());
+        doc.active_page = 1;
+        for size in [Vec2::new(1400.0, 900.0), Vec2::new(700.0, 900.0)] {
+            let view = Rect::from_min_size(Pos2::ZERO, size);
+            fit_pages(&mut doc, view, 62.0);
+            let px = doc.zoom * BASE_PX_PER_MM;
+            let mode = PageLayoutMode::CoverPage;
+            let s = Spread::new(&doc.notebook.pages, mode, (1, Some(2)), px).size;
+            assert!(s.x <= size.x - 47.0 && s.y <= size.y - 62.0 - 23.0, "{s:?}");
+            assert!(s.x > size.x - 50.0 || s.y > size.y - 62.0 - 26.0, "{s:?}");
+        }
+        doc.zoom = 2.0;
+        fit_pages(&mut doc, Rect::EVERYTHING, 62.0);
+        assert_eq!((doc.zoom, doc.fit), (2.0, None));
     }
 }

@@ -9,6 +9,8 @@ use egui::{
 };
 use uuid::Uuid;
 
+use super::library_pick::{self as pick, Item, Target};
+use super::library_view::cards::{folder_menu, gpui_item_menu};
 use crate::model::archive::notebook_archive_path;
 use crate::model::document::{CoverStyle, DocumentKind};
 use crate::model::library::{Folder, NotebookMeta};
@@ -82,10 +84,14 @@ struct MoveFolderState {
     dest_parent: Option<Uuid>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum FinderSelection {
-    Folder(Uuid),
-    Notebook(Uuid),
+/// Whether a folder is being renamed or moved.
+pub(super) fn sheet_open(ctx: &egui::Context) -> bool {
+    ctx.data(|d| {
+        d.get_temp::<EditFolderState>(edit_folder_modal_id())
+            .is_some()
+            || d.get_temp::<MoveFolderState>(move_folder_modal_id())
+                .is_some()
+    })
 }
 
 fn edit_folder_modal_id() -> egui::Id {
@@ -180,73 +186,6 @@ fn folder_chain(folders: &[Folder], cur_id: Option<Uuid>) -> Vec<Uuid> {
     }
     chain.reverse();
     chain
-}
-
-pub(super) fn move_folder_out_to_parent(app: &mut NoteSysApp, folder_id: Uuid) {
-    let cur_parent = app
-        .library
-        .folders
-        .iter()
-        .find(|f| f.id == folder_id)
-        .and_then(|f| f.parent_id);
-    let Some(parent_id) = cur_parent else {
-        return;
-    };
-    let grandparent = app
-        .library
-        .folders
-        .iter()
-        .find(|f| f.id == parent_id)
-        .and_then(|f| f.parent_id);
-    if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder_id) {
-        f.parent_id = grandparent;
-        f.modified_at = chrono::Utc::now();
-    }
-    app.persist_library();
-    app.notify(if grandparent.is_some() {
-        "Moved folder up one level"
-    } else {
-        "Moved folder to Documents (Root)"
-    });
-}
-
-pub(super) fn move_notebook_out_to_parent(app: &mut NoteSysApp, nb_id: Uuid) {
-    let cur_folder = app
-        .library
-        .notebooks
-        .iter()
-        .find(|n| n.id == nb_id)
-        .and_then(|n| n.folder_id);
-    let Some(fid) = cur_folder else {
-        return;
-    };
-    let dest = app
-        .library
-        .folders
-        .iter()
-        .find(|f| f.id == fid)
-        .and_then(|f| f.parent_id);
-    if let Some(nb) = app.library.notebooks.iter_mut().find(|n| n.id == nb_id) {
-        nb.folder_id = dest;
-        nb.modified_at = chrono::Utc::now();
-    }
-    let mut is_open = false;
-    if let Some(doc) = app.open_docs.iter_mut().find(|d| d.notebook.id == nb_id) {
-        doc.notebook.folder_id = dest;
-        doc.dirty = true;
-        is_open = true;
-    }
-    if !is_open {
-        super::library_view::patch_notebook_archive_async(nb_id, move |nb| {
-            nb.folder_id = dest;
-        });
-    }
-    app.persist_library();
-    app.notify(if dest.is_some() {
-        "Moved document up one folder"
-    } else {
-        "Moved document to Documents (Root)"
-    });
 }
 
 pub(super) fn show_edit_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
@@ -578,15 +517,12 @@ pub(super) fn export_folder_to_zip(
 /// Faithful Apple macOS Finder Miller-Columns browser + right-hand Preview/Inspector pane.
 pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, height: f32) {
     let ws = app.library.active_workspace.clone();
-    let sel_id = egui::Id::unique("library_finder_selection");
-    let mut selection = ui
-        .ctx()
-        .data(|d| d.get_temp::<Option<FinderSelection>>(sel_id))
-        .flatten();
+    let mut selection = app.library_ui.pick.selected.last().copied();
+    pick::begin(app, ui.available_rect_before_wrap(), None, 1);
     if selection.is_none()
         && let Some(fid) = app.library_ui.current_folder_id
     {
-        selection = Some(FinderSelection::Folder(fid));
+        selection = Some(Item::Folder(fid));
     }
 
     let chain = folder_chain(&app.library.folders, app.library_ui.current_folder_id);
@@ -689,6 +625,8 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                     .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
                                                     .show(ui, |ui| {
                                                         ui.spacing_mut().item_spacing.y = 2.0;
+                                                        pick::background(ui, app);
+                                                        pick::target(app, ui.clip_rect(), Target::Folder(*parent_opt));
                                                         if col_folders.is_empty() && col_nbs.is_empty() {
                                                             Frame::new().inner_margin(Margin::same(12)).show(ui, |ui| {
                                                                 ui.label(RichText::new("Empty folder").size(12.0).color(text_muted()));
@@ -696,8 +634,8 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                         }
                                                         for f in &col_folders {
                                                             let is_in_path = active_child == Some(f.id);
-                                                            let is_sel = selection == Some(FinderSelection::Folder(f.id));
-                                                            let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), Sense::click());
+                                                            let is_sel = app.library_ui.pick.has(Item::Folder(f.id));
+                                                            let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), pick::sense(ui));
                                                             let row_r = r.translate(Vec2::new(6.0, 0.0));
                                                             let h_t = crate::ui::motion::hover_fade(ui.ctx(), resp.id, resp.hovered() && !is_sel && !is_in_path);
                                                             if is_sel {
@@ -710,7 +648,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                                                             let icon_r = Rect::from_center_size(Pos2::new(row_r.left() + 16.0, row_r.center().y), Vec2::new(18.0, 15.0));
                                                             paint_folder_art(ui.painter(), icon_r, f.color);
-                                                            let fg = if is_sel { Color32::WHITE } else { text_primary() };
+                                                            let fg = text_primary();
                                                             ui.painter()
                                                                 .with_clip_rect(Rect::from_min_max(Pos2::new(row_r.left() + 30.0, row_r.top()), Pos2::new(row_r.right() - 20.0, row_r.bottom())))
                                                                 .text(
@@ -722,36 +660,16 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                                 );
                                                             let chev_r = Rect::from_center_size(Pos2::new(row_r.right() - 10.0, row_r.center().y), Vec2::splat(11.0));
                                                             paint_icon(ui.painter(), chev_r, IconKind::ChevronRight, if is_sel { Color32::WHITE } else { text_muted() });
-                                                            if resp.clicked() {
-                                                                selection = Some(FinderSelection::Folder(f.id));
+                                                            if pick::item(ui, app, &resp, Item::Folder(f.id), row_r) || (resp.clicked() && pick::plain_click(ui)) {
                                                                 nav_folder = Some(Some(f.id));
                                                             }
                                                             widgets::clean_context_menu(&resp, ("finder_f_ctx", f.id), |ui| {
-                                                                if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
-                                                                    open_edit_folder_modal(ui.ctx(), f);
-                                                                    ui.close();
-                                                                }
-                                                                if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
-                                                                    open_move_folder_modal(ui.ctx(), f);
-                                                                    ui.close();
-                                                                }
-                                                                if f.parent_id.is_some() && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked() {
-                                                                    move_out_folder = Some(f.id);
-                                                                    ui.close();
-                                                                }
-                                                                if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
-                                                                    export_req = Some((f.id, false));
-                                                                    ui.close();
-                                                                }
-                                                                if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
-                                                                    export_req = Some((f.id, true));
-                                                                    ui.close();
-                                                                }
+                                                                folder_menu(ui, app, f);
                                                             });
                                                         }
                                                         for nb in &col_nbs {
-                                                            let is_sel = selection == Some(FinderSelection::Notebook(nb.id));
-                                                            let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), Sense::click());
+                                                            let is_sel = app.library_ui.pick.has(Item::Note(nb.id));
+                                                            let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), pick::sense(ui));
                                                             let row_r = r.translate(Vec2::new(6.0, 0.0));
                                                             let h_t = crate::ui::motion::hover_fade(ui.ctx(), resp.id, resp.hovered() && !is_sel);
                                                             if is_sel {
@@ -782,25 +700,13 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                                     egui::FontId::proportional(13.0),
                                                                     fg,
                                                                 );
-                                                            if resp.double_clicked() {
+                                                            if pick::item(ui, app, &resp, Item::Note(nb.id), row_r) {
                                                                 open_nb = Some(nb.id);
-                                                            } else if resp.clicked() {
-                                                                selection = Some(FinderSelection::Notebook(nb.id));
+                                                            } else if resp.clicked() && pick::plain_click(ui) {
                                                                 nav_folder = Some(*parent_opt);
                                                             }
                                                             widgets::clean_context_menu(&resp, ("finder_nb_ctx", nb.id), |ui| {
-                                                                if crate::ui::icons::row_for(ui, "Open").clicked() {
-                                                                    open_nb = Some(nb.id);
-                                                                    ui.close();
-                                                                }
-                                                                if crate::ui::icons::row_for(ui, "Move to Folder…").clicked() {
-                                                                    app.library_ui.move_target = Some((nb.id, nb.folder_id));
-                                                                    ui.close();
-                                                                }
-                                                                if nb.folder_id.is_some() && crate::ui::icons::row_for(ui, "Move Out of Folder").clicked() {
-                                                                    move_out_nb = Some(nb.id);
-                                                                    ui.close();
-                                                                }
+                                                                gpui_item_menu(ui, app, nb, None);
                                                             });
                                                         }
                                                     });
@@ -825,7 +731,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                             Frame::new().inner_margin(Margin::same(16)).show(ui, |ui| {
                                 ui.set_width((inspector_w - 32.0).max(160.0));
                                 match selection {
-                                    Some(FinderSelection::Folder(fid)) => {
+                                    Some(Item::Folder(fid)) => {
                                         if let Some(f) = app.library.folders.iter().find(|x| x.id == fid && !x.trashed).cloned() {
                                             let child_folders = app.library.folders.iter().filter(|x| !x.trashed && x.parent_id == Some(fid)).count();
                                             let child_nbs = app.library.notebooks.iter().filter(|x| !x.trashed && x.folder_id == Some(fid)).count();
@@ -833,7 +739,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                             super::folder_3d_peek::paint_static_folder(ui.painter(), art_r, f.color, 0.35);
                                             ui.add_space(10.0);
                                             ui.label(RichText::new(&f.name).size(15.0).family(super::theme::semibold_family()).color(text_primary()));
-                                            ui.label(RichText::new(format!("Folder · {child_folders} folders, {child_nbs} notes")).size(11.5).color(text_muted()));
+                                            ui.label(RichText::new(format!("Folder · {}, {}", crate::ui::count_of(child_folders, "folder"), crate::ui::count_of(child_nbs, "note"))).size(11.5).color(text_muted()));
                                             ui.add_space(10.0);
                                             ui.separator();
                                             ui.add_space(8.0);
@@ -862,7 +768,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                             }
                                         }
                                     }
-                                    Some(FinderSelection::Notebook(nid)) => {
+                                    Some(Item::Note(nid)) => {
                                         if let Some(nb) = app.library.notebooks.iter().find(|x| x.id == nid && !x.trashed).cloned() {
                                             let (cov_r, cov_resp) = ui.allocate_exact_size(Vec2::new(124.0, 164.0), Sense::click());
                                             if cov_resp.on_hover_text("Double-click to open · Press Space for Quick Look").double_clicked() {
@@ -909,14 +815,6 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
             });
         });
 
-    if let Some(FinderSelection::Notebook(nid)) = selection
-        && !super::quicklook_view::is_open(ui.ctx())
-        && ui.input(|i| i.key_pressed(egui::Key::Space))
-        && !ui.ctx().egui_wants_keyboard_input()
-    {
-        toggle_quick_look(ui.ctx(), app, nid);
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(sel_id, selection));
     if let Some(target_folder) = nav_folder {
         app.library_ui.current_folder_id = target_folder;
     }
@@ -924,10 +822,10 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
         app.open_notebook_by_id(nb_id, None);
     }
     if let Some(fid) = move_out_folder {
-        move_folder_out_to_parent(app, fid);
+        pick::move_out(app, Item::Folder(fid));
     }
     if let Some(nid) = move_out_nb {
-        move_notebook_out_to_parent(app, nid);
+        pick::move_out(app, Item::Note(nid));
     }
     if let Some((fid, as_pdf)) = export_req {
         export_folder_to_zip(ui.ctx(), app, fid, as_pdf);
@@ -952,26 +850,19 @@ pub(super) fn show_finder_path_bar(
             ui.set_min_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                if ui
-                    .add(
-                        egui::Button::new(RichText::new("Documents").size(11.5).color(
-                            if chain.is_empty() {
-                                text_primary()
-                            } else {
-                                text_secondary()
-                            },
-                        ))
-                        .frame(false),
-                    )
-                    .clicked()
-                {
+                let home = ui.add(
+                    egui::Button::new(RichText::new("Documents").size(11.5).color(
+                        if chain.is_empty() {
+                            text_primary()
+                        } else {
+                            text_secondary()
+                        },
+                    ))
+                    .frame(false),
+                );
+                pick::target(app, home.rect.expand(4.0), Target::Folder(None));
+                if home.clicked() {
                     app.library_ui.current_folder_id = None;
-                    ui.ctx().data_mut(|d| {
-                        d.insert_temp(
-                            egui::Id::unique("library_finder_selection"),
-                            Option::<FinderSelection>::None,
-                        )
-                    });
                 }
                 for (idx, fid) in chain.iter().enumerate() {
                     ui.label(RichText::new("▸").size(10.5).color(text_muted()));
@@ -983,31 +874,28 @@ pub(super) fn show_finder_path_bar(
                         .map(|f| f.name.as_str())
                         .unwrap_or("Folder");
                     let is_last = idx + 1 == chain.len();
-                    if ui
-                        .add(
-                            egui::Button::new(RichText::new(fname).size(11.5).color(if is_last {
-                                text_primary()
-                            } else {
-                                text_secondary()
-                            }))
-                            .frame(false),
-                        )
-                        .clicked()
-                    {
+                    let step = ui.add(
+                        egui::Button::new(RichText::new(fname).size(11.5).color(if is_last {
+                            text_primary()
+                        } else {
+                            text_secondary()
+                        }))
+                        .frame(false),
+                    );
+                    pick::target(app, step.rect.expand(4.0), Target::Folder(Some(*fid)));
+                    if step.clicked() {
                         app.library_ui.current_folder_id = Some(*fid);
-                        ui.ctx().data_mut(|d| {
-                            d.insert_temp(
-                                egui::Id::unique("library_finder_selection"),
-                                Some(FinderSelection::Folder(*fid)),
-                            )
-                        });
                     }
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.label(
-                        RichText::new(format!("{folder_count} folders · {nb_count} documents"))
-                            .size(11.0)
-                            .color(text_muted()),
+                        RichText::new(format!(
+                            "{} · {}",
+                            crate::ui::count_of(folder_count, "folder"),
+                            crate::ui::count_of(nb_count, "document")
+                        ))
+                        .size(11.0)
+                        .color(text_muted()),
                     );
                 });
             });

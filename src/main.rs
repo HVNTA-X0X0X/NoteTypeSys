@@ -130,7 +130,7 @@ fn open_start(app: &mut NoteSysApp, ctx: &egui::Context) {
 /// `NOTESYS_THEME=light|dark` forces the theme.
 fn apply_dev_overrides(app: &mut NoteSysApp, ctx: &egui::Context) {
     if std::env::var("NOTESYS_DEV").is_ok() {
-        app.account_ui.onboarding.done = true;
+        app.account_ui.welcome = None;
         app.account_ui.tour = None;
     }
     if let Ok(v) = std::env::var("NOTESYS_ACCENT") {
@@ -138,6 +138,9 @@ fn apply_dev_overrides(app: &mut NoteSysApp, ctx: &egui::Context) {
         if c.len() == 3 {
             app.tools.accent_color = [c[0], c[1], c[2]];
         }
+    }
+    if std::env::var("NOTESYS_DEV").as_deref() == Ok("welcome") {
+        app.account_ui.welcome = Some(Default::default());
     }
     if std::env::var("NOTESYS_DEV").as_deref() == Ok("calib") {
         app.overlays_ui.settings_open = true;
@@ -782,6 +785,10 @@ fn main() -> eframe::Result<()> {
                     );
                 });
                 app.receives_launch_requests = !new_window;
+                let new_here = app.library.notebooks.is_empty() && app.account_ui.account.is_none();
+                if new_here && !app.tools.welcomed && raw_args.is_empty() {
+                    app.account_ui.welcome = Some(Default::default());
+                }
                 apply_dev_overrides(&mut app, &cc.egui_ctx);
                 app.demo = demo::Demo::from_env();
                 for arg in &raw_args {
@@ -879,6 +886,7 @@ impl NoteSysApp {
                     }
                     ui::theme::apply_visuals(ctx);
                 }
+                ui::dust::set_typing_dust(self.tools.typing_dust);
                 ui::motion::set_reduced(
                     ctx,
                     self.tools.reduce_motion || look.motion != appearance::MotionLevel::Full,
@@ -964,6 +972,11 @@ impl NoteSysApp {
             ui::theme::set_dark(want_dark);
             ui::theme::apply_visuals(ctx);
             self.theme_applied_for = want_dark;
+            if accent_changed {
+                let icon = brand::accent_icon(ui::theme::accent_color());
+                let icon = Some(std::sync::Arc::new(icon));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Icon(icon));
+            }
         }
     }
 }
@@ -1024,9 +1037,7 @@ impl eframe::App for NoteSysApp {
         ui::cloud_page::tick(self, ctx);
         ui::live::tick(self, ctx);
         self.tick_backup(ctx);
-        if self.study.flight.tick(ctx) {
-            self.notify("Focus flight complete. Welcome back!");
-        }
+        self.follow_flight(ctx);
         if self
             .library_ui
             .trash_checked
@@ -1595,6 +1606,9 @@ impl eframe::App for NoteSysApp {
             ui::help_faqs::open();
         }
         ui::help_faqs::show(ctx, self);
+        if ctx.input(|i| i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::U)) {
+            self.calculator.toggle(ctx);
+        }
         if engine::global_hotkey::take_triggered() {
             ui::drafts_capture::open(ctx);
         }
@@ -1604,6 +1618,7 @@ impl eframe::App for NoteSysApp {
         ui::drafts_capture::show(ctx, self);
         ui::notation_sheet::show(ctx, self);
         ui::time_machine::show(ctx, self);
+        ui::calculator::show(ctx, self);
         ui::live::show(ctx, self);
         ui::advanced_modals::show(ctx, self);
         ui::shortcuts::show(ctx, self);
@@ -1624,7 +1639,7 @@ impl eframe::App for NoteSysApp {
             self.started = std::time::Instant::now();
         }
         ui::onboarding::ensure_avatar(ctx, self);
-        ui::onboarding::show(ctx, self);
+        ui::welcome::show(ctx, self);
         ui::onboarding::show_tour(ctx, self);
 
         show_toast_banner(ctx, self);
@@ -1636,6 +1651,7 @@ impl eframe::App for NoteSysApp {
         // the first frame is ready, so there is no white flash).
         ui::splash::show(ctx, self);
         perf::paint_frame_budget_hud(ctx);
+        ui::motion::end_pulses(ctx);
         ui::dust::end_frame(ctx);
         ui::surfaces::dress_menus(ctx);
         ui::motion::grow_menus(ctx);
@@ -1656,8 +1672,10 @@ impl eframe::App for NoteSysApp {
 
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         ui::theme::note_input(&raw_input.events);
+        let writing = ctx.text_edit_focused();
         if !ui::shortcuts::choose(ctx, self, raw_input) {
-            self.keys.translate(raw_input, ctx.text_edit_focused());
+            self.calculator.take_keys(raw_input, writing);
+            self.keys.translate(raw_input, writing);
         }
         self.type_dictated(ctx, &mut raw_input.events);
     }
@@ -1820,8 +1838,7 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 
     if ctrl && key_s {
-        app.save_open_doc_async(app.active_tab);
-        app.notify("Saving…");
+        app.save_and_tell(app.active_tab);
         return;
     }
 
@@ -1918,7 +1935,7 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 
     // Single-key tool shortcuts
-    let (kp, ke, kh, kl, kt, ks) = ctx.input(|i| {
+    let (kp, ke, kh, kl, kt, ks, kx) = ctx.input(|i| {
         (
             i.key_pressed(egui::Key::P),
             i.key_pressed(egui::Key::E),
@@ -1926,6 +1943,7 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
             i.key_pressed(egui::Key::L),
             i.key_pressed(egui::Key::T),
             i.key_pressed(egui::Key::S),
+            i.key_pressed(egui::Key::X),
         )
     });
 
@@ -1939,17 +1957,25 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         app.tools.previous_pen_tool = ActiveTool::Highlighter;
     } else if kl {
         app.tools.active_tool = ActiveTool::Lasso;
+    } else if kx {
+        app.tools.active_tool = ActiveTool::Snapshot;
     } else if kt {
         app.tools.active_tool = ActiveTool::TextBox;
     } else if ks {
         app.tools.active_tool = ActiveTool::Shapes;
     }
 
-    if key_left && let Some(doc) = app.active_doc_mut() {
-        doc.go_to_page(doc.active_page.saturating_sub(1));
-    }
-    if key_right && let Some(doc) = app.active_doc_mut() {
-        doc.go_to_page(doc.active_page + 1);
+    // Pedals that turn pages for musicians send these keys, too.
+    let (up, down) = ctx.input(|i| {
+        (
+            i.key_pressed(egui::Key::PageUp),
+            i.key_pressed(egui::Key::PageDown),
+        )
+    });
+    if (key_left || up) != (key_right || down)
+        && let Some(doc) = app.active_doc_mut()
+    {
+        doc.turn_page(key_right || down);
     }
 }
 
@@ -2000,6 +2026,7 @@ fn show_toast_banner(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
         Undo::Page(id) => app.knowledge_space.restore_page(id),
         Undo::Database(_) => app.knowledge_space.restore_database(),
+        Undo::Items => ui::library_pick::take_back(ctx, app),
         Undo::Event => ui::calendar::take_back(ctx, &mut app.knowledge_space),
         Undo::Deck => {
             if let Some(deck) = app.study.deleted.take() {

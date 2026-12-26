@@ -205,7 +205,7 @@ fn color_swatch_row(ui: &mut egui::Ui, current: &mut RgbaColor, choices: &[(&str
                 Stroke::new(
                     if selected { 2.0_f32 } else { 1.0_f32 },
                     if selected {
-                        Color32::from_rgb(30, 120, 240)
+                        crate::ui::theme::accent_color()
                     } else {
                         Color32::GRAY
                     },

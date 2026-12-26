@@ -178,6 +178,7 @@ impl GalleyCache {
                 },
                 round_output_to_gui: job.round_output_to_gui,
                 keep_trailing_whitespace: job.keep_trailing_whitespace,
+                even_rows: job.even_rows,
             };
 
             // Add overlapping sections:

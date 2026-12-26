@@ -1,6 +1,6 @@
 # Privacy Policy
 
-NoteTypeSys v0.6.5 · Effective December 25, 2026
+NoteTypeSys v0.7 · Effective December 25, 2026
 
 **Your notes stay on your computer. There is no account, no tracking and no advertising, and we receive nothing about you or your notes.**
 
@@ -29,6 +29,7 @@ NoteTypeSys goes online only for the things below. The other side sees your inte
 | Make notes from a video | youtube.com | The address of the video, to read its title |
 | Subscribe to a calendar | The address you typed | The request for the calendar, again from time to time |
 | Use **Edit Together** | Computers in your local network | The notebook, its changes and the name you typed, encrypted with the code |
+| Get currency rates in the calculator | ecb.europa.eu | The request for the daily list, only when you press the button |
 | Click a link | Your browser | The address |
 
 **Edit Together** listens only between **Share** and **Stop**. During that time it answers computers in the network that ask whether a notebook is shared, without saying which.

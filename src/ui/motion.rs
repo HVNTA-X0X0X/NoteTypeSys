@@ -9,7 +9,7 @@
 //!  * Gestures track 1:1 while down; release hands velocity to a spring.
 //!  * Respect reduced motion: no slides / scale / overshoot, only short fades.
 
-use egui::{Context, Id};
+use egui::{Color32, Context, Id, Rect};
 
 #[derive(Debug, Clone, Copy)]
 pub struct Curve(pub f32, pub f32, pub f32, pub f32);
@@ -375,6 +375,11 @@ pub fn rubber_band(over: f32, range: f32) -> f32 {
     (1.0 - 1.0 / (over * 0.55 / range + 1.0)) * range
 }
 
+/// Puts the spring of `spring_to` where a finger holds it; from there it goes on when let go.
+pub fn jump(ctx: &Context, id: Id, to: f32) {
+    ctx.data_mut(|d| d.insert_temp(id.with("notesys_spring"), Motion::at(to)));
+}
+
 /// Persistent spring toward `target` (Apple-style response/damping). Velocity survives retargeting,
 /// so toggling a panel mid-flight reverses smoothly. Reduced motion snaps.
 pub fn spring_to(ctx: &Context, id: Id, target: f32, response: f32, damping: f32) -> f32 {
@@ -586,6 +591,70 @@ pub fn grow_menus(ctx: &Context) {
     }
     menus.open = open;
     ctx.data_mut(|d| d.insert_temp(id, menus));
+}
+
+/// Seconds a confirming pulse takes.
+const PULSE: f32 = 0.45;
+
+#[derive(Clone, Default)]
+struct Pulses(Vec<(Rect, Color32, f64)>);
+
+/// Confirms something that was done at `rect`: a ring leaves it once and is gone.
+pub fn pulse(ctx: &Context, rect: Rect, color: Color32) {
+    if reduced(ctx) || !rect.is_positive() {
+        return;
+    }
+    let now = ctx.input(|i| i.time);
+    ctx.data_mut(|d| {
+        let all: &mut Pulses = d.get_temp_mut_or_default(Id::unique("motion_pulses"));
+        all.0.push((rect, color, now));
+    });
+    ctx.request_repaint();
+}
+
+/// Paints the pulses. Anything copied is confirmed where the pointer clicked for it. Call once at
+/// the end of a frame.
+pub fn end_pulses(ctx: &Context) {
+    let copied = ctx.output(|o| {
+        o.commands.iter().any(|c| {
+            matches!(
+                c,
+                egui::OutputCommand::CopyText(_) | egui::OutputCommand::CopyImage(_)
+            )
+        })
+    });
+    if copied
+        && let Some(id) = ctx.interaction_snapshot(|i| i.clicked)
+        && let Some(clicked) = ctx.read_response(id)
+    {
+        let r = clicked.rect;
+        if r.width() < 420.0 && r.height() < 90.0 {
+            pulse(ctx, r, crate::ui::theme::accent_color());
+        }
+    }
+    let now = ctx.input(|i| i.time);
+    let all = ctx.data_mut(|d| {
+        let all: &mut Pulses = d.get_temp_mut_or_default(Id::unique("motion_pulses"));
+        all.0.retain(|p| now - p.2 < f64::from(PULSE));
+        all.clone()
+    });
+    if all.0.is_empty() {
+        return;
+    }
+    let layer = egui::LayerId::new(egui::Order::Foreground, Id::unique("motion_pulses"));
+    let painter = ctx.layer_painter(layer);
+    for (rect, color, since) in all.0 {
+        let t = EASE_OUT.at((now - since) as f32 / PULSE);
+        let ring = rect.expand(1.0 + 7.0 * t);
+        let round = ring.height().min(ring.width()) * 0.5;
+        painter.rect_stroke(
+            ring,
+            round.min(18.0),
+            egui::Stroke::new(2.0 * (1.0 - t) + 0.3, color.gamma_multiply(0.8 * (1.0 - t))),
+            egui::StrokeKind::Middle,
+        );
+    }
+    ctx.request_repaint();
 }
 
 /// Horizontal damped error-shake offset in points. Increment `trigger` on each validation failure

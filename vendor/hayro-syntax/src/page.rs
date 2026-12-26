@@ -284,6 +284,33 @@ impl<'a> Page<'a> {
         self.crop_box().intersect(self.media_box())
     }
 
+    /// NoteTypeSys: the same page, but only a part of it: left, top, right and bottom as shares of
+    /// the page as it is rendered, from 0 to 1. It renders like a page of that size.
+    pub fn part(&self, area: [f64; 4]) -> Option<Page<'a>> {
+        let (w, h) = self.render_dimensions();
+        let (w, h) = (f64::from(w), f64::from(h));
+        let [a, b, c, d, e, f] = self.initial_transform(true).as_coeffs();
+        let det = a * d - b * c;
+        if det == 0.0 || !(area[0] < area[2] && area[1] < area[3]) {
+            return None;
+        }
+        let back = |x: f64, y: f64| {
+            let (x, y) = (x * w - e, y * h - f);
+            ((d * x - c * y) / det, (a * y - b * x) / det)
+        };
+        let (p, q) = (back(area[0], area[1]), back(area[2], area[3]));
+        let crop_box = Rect::new(p.0.min(q.0), p.1.min(q.1), p.0.max(q.0), p.1.max(q.1));
+        Some(Page {
+            inner: self.inner.clone(),
+            media_box: self.media_box,
+            crop_box: crop_box.intersect(self.intersected_crop_box()),
+            rotation: self.rotation,
+            page_streams: self.page_streams.clone(),
+            resources: self.resources.clone(),
+            ctx: self.ctx.clone(),
+        })
+    }
+
     /// Return the base dimensions of the page (same as `intersected_crop_box`, but with special
     /// handling applied for zero-area pages).
     pub fn base_dimensions(&self) -> (f32, f32) {

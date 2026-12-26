@@ -381,80 +381,19 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         380.0,
         400.0,
         |ui| {
-            if shake_dx.abs() > 0.05 {
-                ui.add_space(0.0);
-                ui.horizontal(|ui| {
-                if shake_dx > 0.0 {
-                    ui.add_space(shake_dx);
-                }
-                ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(&title).color(text_primary()).strong());
-                    ui.add_space(6.0);
-                    let mut focus = true;
-                    let show_pw_id = egui::Id::unique("lock_prompt_show_pw");
-                    let mut show_pw = ctx.data(|d| d.get_temp::<bool>(show_pw_id)).unwrap_or(false);
-                    let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
-                        ui.label(label);
-                        ui.horizontal(|ui| {
-                            let w = ((ui.available_width() - shake_dx.abs()) - if password { 32.0 } else { 0.0 }).max(150.0);
-                            let te = ui.add(crate::ui::theme::line_edit(buf).password(password && !show_pw).desired_width(w));
-                            if focus {
-                                te.request_focus();
-                                focus = false;
-                            }
-                            if te.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                                submit = true;
-                            }
-                            if password {
-                                let (btn_r, btn_resp) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
-                                crate::ui::live_icons::paint(ui, show_pw_id, btn_r, if show_pw { "read-only" } else { "eye" }, text_secondary());
-                                if btn_resp.on_hover_text(if show_pw { "Hide password" } else { "Show password" }).clicked() {
-                                    show_pw = !show_pw;
-                                    ctx.data_mut(|d| d.insert_temp(show_pw_id, show_pw));
-                                }
-                            }
-                        });
-                        ui.add_space(4.0);
-                    };
-                    if creating {
-                        ui.label(egui::RichText::new("Lock your documents").size(15.0).strong());
-                        ui.label(egui::RichText::new("This password protects every document you lock. If you forget it, locked documents cannot be recovered.").size(11.5).color(text_secondary()));
-                        ui.add_space(6.0);
-                    }
-                    if changing {
-                        field(ui, "Current password", &mut st.old, true);
-                        field(ui, "New password", &mut st.pw, true);
-                        field(ui, "Repeat password", &mut st.pw2, true);
-                        field(ui, "Password hint (optional)", &mut st.hint, false);
-                    } else if creating {
-                        field(ui, "Password", &mut st.pw, true);
-                        field(ui, "Repeat password", &mut st.pw2, true);
-                        field(ui, "Password hint (shown after 3 failed attempts, optional)", &mut st.hint, false);
-                    } else {
-                        let label = if matches!(st.mode, LockMode::Unlock { .. }) { "Enter your password" } else { "Password" };
-                        field(ui, label, &mut st.pw, true);
-                        if let Some(h) = app.master.hint_if_due() {
-                            ui.label(egui::RichText::new(format!("Hint: {h}")).size(12.0).color(text_secondary()));
-                        }
-                    }
-                    if !st.error.is_empty() {
-                        ui.add_space(4.0);
-                        ui.colored_label(ACCENT_DANGER, &st.error);
-                        for (sr, sdx) in crate::ui::motion::glitch_slices(ctx, egui::Id::unique("lock_glitch"), err_gen, ui.max_rect()) {
-                            ui.painter().rect_filled(sr.translate(egui::vec2(sdx, 0.0_f32)), 0.0_f32, ACCENT_DANGER.gamma_multiply(0.14_f32));
-                        }
-                    }
-                });
-            });
-                return;
-            }
+            // A wrong password shakes the form.
+            let form = ui.available_rect_before_wrap();
+            let form = form.translate(egui::vec2(shake_dx, 0.0));
+            ui.scope_builder(egui::UiBuilder::new().max_rect(form), |ui| {
             ui.label(egui::RichText::new(&title).color(text_primary()).strong());
             ui.add_space(6.0);
-            let mut focus = true;
+            // Only until something has the focus, or nobody could get to the next field.
+            let mut focus = ctx.memory(|m| m.focused().is_none());
             let show_pw_id = egui::Id::unique("lock_prompt_show_pw_inline");
             let mut show_pw = ctx
                 .data(|d| d.get_temp::<bool>(show_pw_id))
                 .unwrap_or(false);
+            let new_password = if creating { "Password" } else { "New password" };
             let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
                 ui.label(label);
                 ui.horizontal(|ui| {
@@ -472,8 +411,9 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         submit = true;
                     }
                     if password {
+                        // Tab goes from field to field, so this one takes no part in it.
                         let (btn_r, btn_resp) =
-                            ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
+                            ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::CLICK);
                         crate::ui::live_icons::paint(
                             ui,
                             show_pw_id,
@@ -494,6 +434,9 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         }
                     }
                 });
+                if label == new_password {
+                    crate::ui::password::meter(ui, buf, ui.available_width());
+                }
                 ui.add_space(4.0);
             };
             if creating {
@@ -537,7 +480,18 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             if !st.error.is_empty() {
                 ui.add_space(4.0);
                 ui.colored_label(ACCENT_DANGER, &st.error);
+                let slices = crate::ui::motion::glitch_slices(
+                    ctx,
+                    egui::Id::unique("lock_glitch"),
+                    err_gen,
+                    ui.min_rect(),
+                );
+                for (slice, dx) in slices {
+                    let red = ACCENT_DANGER.gamma_multiply(0.14);
+                    ui.painter().rect_filled(slice.translate(egui::vec2(dx, 0.0)), 0.0, red);
+                }
             }
+            });
         },
     );
     if out.cancel {
@@ -769,7 +723,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                         close_clicked = ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Cancel").size(17.0).color(accent_color()),
+                                    RichText::new("Cancel").size(17.0).color(accent_ink()),
                                 )
                                 .frame(false),
                             )

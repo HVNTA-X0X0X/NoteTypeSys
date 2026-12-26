@@ -20,7 +20,8 @@ use crate::model::ink::{
 use crate::model::signatures::SignaturePreset;
 use crate::ui::state::{ActiveTool, NoteSysApp};
 use crate::ui::theme::{
-    ACCENT_DANGER, FONT_SUBTITLE, accent_color, border_subtle, text_muted, text_secondary,
+    ACCENT_DANGER, FONT_SUBTITLE, accent_color, accent_ink, border_subtle, text_muted,
+    text_secondary,
 };
 
 pub fn paint_page_markups_and_links(
@@ -149,11 +150,13 @@ pub fn paint_page_markups_and_links(
                     egui::Align2::LEFT_BOTTOM,
                     &hl.label,
                     FontId::proportional(10.0),
-                    accent_color(),
+                    accent_ink(),
                 );
             }
         }
     }
+
+    super::snip::paint(painter, app, page, to_scr);
 
     // Active TextSelect highlight quads / drag rectangle
     if let Some((dp_idx, a, b)) = app.text_select.drag
@@ -408,11 +411,15 @@ pub fn handle_step2b_tool_input(
             let dragged = response.dragged();
             let drag_stopped = response.drag_stopped();
             if drag_started
-                && let Some(pos) = response.interact_pointer_pos()
+                // Where it was pressed, not where the movement was noticed.
+                && let Some(pos) = ctx.input(|i| i.pointer.press_origin())
                 && let Some((p_idx, x, y)) = to_mm(pos)
             {
                 app.text_select.drag = Some((p_idx, (x, y), (x, y)));
-            } else if dragged
+                app.text_select.snip = None;
+            }
+            // In a slow frame all of it can happen at once.
+            if (dragged || drag_stopped)
                 && let Some(pos) = ctx.input(|i| i.pointer.latest_pos())
                 && let Some((dp_idx, a, _)) = app.text_select.drag
                 && let Some((_, r)) = page_rects.iter().find(|(idx, _)| *idx == dp_idx)
@@ -420,7 +427,8 @@ pub fn handle_step2b_tool_input(
                 let x = ((pos.x - r.left()) / px_per_mm).max(0.0);
                 let y = ((pos.y - r.top()) / px_per_mm).max(0.0);
                 app.text_select.drag = Some((dp_idx, a, (x, y)));
-            } else if drag_stopped && let Some((p_idx, a, b)) = app.text_select.drag.take() {
+            }
+            if drag_stopped && let Some((p_idx, a, b)) = app.text_select.drag.take() {
                 let rect_mm = [a.0.min(b.0), a.1.min(b.1), a.0.max(b.0), a.1.max(b.1)];
                 if (rect_mm[2] - rect_mm[0]) < 2.0 && (rect_mm[3] - rect_mm[1]) < 2.0 {
                     return;
@@ -437,63 +445,8 @@ pub fn handle_step2b_tool_input(
                     }
                     ActiveTool::TextSelect => {
                         let page = &app.open_docs[tab_idx].notebook.pages[p_idx];
-                        let mut parts: Vec<String> = Vec::new();
-                        let mut quads: Vec<[f32; 4]> = Vec::new();
                         let has_ocr = !page.ocr_spans.is_empty();
-                        for sp in page.pdf_text_spans.iter() {
-                            let chars: Vec<char> = sp.text.chars().collect();
-                            let char_total = chars.len();
-                            if char_total == 0 {
-                                continue;
-                            }
-                            let exact = sp.offsets_mm.len() == char_total + 1;
-                            let h_mm = if sp.height_mm > 0.0 {
-                                sp.height_mm
-                            } else {
-                                (sp.font_size_pt * 0.3527).max(2.5)
-                            };
-                            let w_mm = if sp.width_mm > 0.0 {
-                                sp.width_mm
-                            } else {
-                                (char_total as f32 * h_mm * 0.55).max(3.0)
-                            };
-                            let (min_x, min_y, max_x, max_y) =
-                                (sp.x_mm, sp.y_mm, sp.x_mm + w_mm, sp.y_mm + h_mm);
-                            if max_x >= rect_mm[0]
-                                && min_x <= rect_mm[2]
-                                && max_y >= rect_mm[1]
-                                && min_y <= rect_mm[3]
-                            {
-                                if exact {
-                                    let mut first = None;
-                                    let mut last = 0usize;
-                                    for i in 0..char_total {
-                                        let cx0 = sp.x_mm + sp.offsets_mm[i];
-                                        let cx1 = sp.x_mm
-                                            + sp.offsets_mm[i + 1].max(sp.offsets_mm[i] + 0.2);
-                                        if cx1 >= rect_mm[0] && cx0 <= rect_mm[2] {
-                                            if first.is_none() {
-                                                first = Some(i);
-                                            }
-                                            last = i;
-                                        }
-                                    }
-                                    if let Some(a) = first {
-                                        let sub: String = chars[a..=last].iter().collect();
-                                        let trimmed = sub.trim();
-                                        if !trimmed.is_empty() {
-                                            parts.push(trimmed.to_string());
-                                            let qx0 = sp.x_mm + sp.offsets_mm[a];
-                                            let qx1 = sp.x_mm + sp.offsets_mm[last + 1];
-                                            quads.push([qx0, min_y, qx1.max(qx0 + 1.0), max_y]);
-                                        }
-                                    }
-                                } else {
-                                    parts.push(sp.text.trim().to_string());
-                                    quads.push([min_x, min_y, max_x, max_y]);
-                                }
-                            }
-                        }
+                        let (mut parts, mut quads) = super::snip::printed_text(page, rect_mm);
                         if parts.is_empty() && has_ocr {
                             for sp in &page.ocr_spans {
                                 let (min_x, min_y, max_x, max_y) = (
@@ -536,7 +489,7 @@ pub fn handle_step2b_tool_input(
                         }
                     }
                     ActiveTool::Snapshot => {
-                        take_page_snapshot(app, tab_idx, p_idx, rect_mm);
+                        super::snip::start(ctx, app, tab_idx, p_idx, rect_mm);
                     }
                     _ => {}
                 }
@@ -549,60 +502,6 @@ pub fn handle_step2b_tool_input(
             }
         }
         _ => {}
-    }
-}
-
-fn take_page_snapshot(app: &mut NoteSysApp, tab_idx: usize, p_idx: usize, rect_mm: [f32; 4]) {
-    let w_mm = (rect_mm[2] - rect_mm[0]).max(8.0);
-    let h_mm = (rect_mm[3] - rect_mm[1]).max(8.0);
-    let bg = app.open_docs[tab_idx].notebook.pages[p_idx]
-        .theme
-        .bg_color();
-    let p_rgb = app.tools.page_color_mode.process_rgb([bg.r, bg.g, bg.b]);
-    let pw = ((w_mm * 4.0) as u32).clamp(32, 1600);
-    let ph = ((h_mm * 4.0) as u32).clamp(32, 1600);
-    let mut img =
-        image::RgbaImage::from_pixel(pw, ph, image::Rgba([p_rgb[0], p_rgb[1], p_rgb[2], 255]));
-    // Composite strokes inside the snapshot bounds
-    let sx = pw as f32 / w_mm;
-    let sy = ph as f32 / h_mm;
-    for st in &app.open_docs[tab_idx].notebook.pages[p_idx].strokes {
-        let sc = app
-            .tools
-            .page_color_mode
-            .process_rgb([st.color.r, st.color.g, st.color.b]);
-        for s in st.samples.iter() {
-            if s.x >= rect_mm[0] && s.x <= rect_mm[2] && s.y >= rect_mm[1] && s.y <= rect_mm[3] {
-                let px = (((s.x - rect_mm[0]) * sx) as i32).clamp(0, (pw as i32 - 1).max(0)) as u32;
-                let py = (((s.y - rect_mm[1]) * sy) as i32).clamp(0, (ph as i32 - 1).max(0)) as u32;
-                img.put_pixel(px, py, image::Rgba([sc[0], sc[1], sc[2], 255]));
-            }
-        }
-    }
-    let mut png = Vec::new();
-    if image::codecs::png::PngEncoder::new(&mut png)
-        .write_image(&img, pw, ph, image::ExtendedColorType::Rgba8)
-        .is_ok()
-    {
-        let doc = &mut app.open_docs[tab_idx];
-        doc.push_undo_snapshot(p_idx);
-        let (pw_mm, ph_mm) = (
-            doc.notebook.pages[p_idx].width_mm,
-            doc.notebook.pages[p_idx].height_mm,
-        );
-        let key = format!("snap_{}.png", Uuid::new_v4());
-        doc.assets.files.insert(key.clone(), png);
-        doc.notebook.pages[p_idx].images.push(PageImage {
-            id: Uuid::new_v4(),
-            asset_name: key,
-            x: (rect_mm[0] + 6.0).min((pw_mm - w_mm).max(4.0)),
-            y: (rect_mm[1] + 6.0).min((ph_mm - h_mm).max(4.0)),
-            width: w_mm,
-            height: h_mm,
-            ..Default::default()
-        });
-        doc.dirty = true;
-        app.notify("Captured Page Snapshot as reusable image");
     }
 }
 
@@ -707,6 +606,7 @@ pub fn show_lasso_step2b_buttons(
 }
 
 pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
+    super::snip::show(ctx, app);
     use crate::ui::icons::IconKind;
     use crate::ui::widgets::{
         action_button, action_button_colored, full_width_button, group, row_icon, section_label,
@@ -988,7 +888,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                 group(ui, "Destination", "Only open links you trust.", |ui| {
                     ui.add_space(8.0);
                     ui.add(
-                        egui::Label::new(RichText::new(&url).monospace().color(accent_color()))
+                        egui::Label::new(RichText::new(&url).monospace().color(accent_ink()))
                             .wrap(),
                     );
                     ui.add_space(8.0);
@@ -1935,7 +1835,7 @@ fn show_lasso_convert_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
             ui.add_space(8.0);
             ui.label(RichText::new(&st.status).size(11.5).color(if st.busy {
-                accent_color()
+                accent_ink()
             } else {
                 text_muted()
             }));

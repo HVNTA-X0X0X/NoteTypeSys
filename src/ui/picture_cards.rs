@@ -137,11 +137,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
     let title = deck.title.clone();
     app.persist_library();
-    app.notify(if n == 1 {
-        format!("1 card added to {title}")
-    } else {
-        format!("{n} cards added to {title}")
-    });
+    app.notify(format!(
+        "{} added to {title}",
+        crate::ui::count_of(n, "card")
+    ));
 }
 
 fn store(app: &mut NoteSysApp, me: &mut PictureCards, name: &str, bytes: &[u8]) {
@@ -286,7 +285,7 @@ fn edit_masks(ui: &Ui, me: &mut PictureCards, pic: Rect, resp: &egui::Response) 
             Align2::CENTER_CENTER,
             i + 1,
             FontId::new(13.0, semibold_family()),
-            Color32::WHITE,
+            crate::ui::theme::on_accent(),
         );
     }
 }

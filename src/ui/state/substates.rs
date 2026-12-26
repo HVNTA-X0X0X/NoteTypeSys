@@ -247,6 +247,8 @@ pub struct TextSelectState {
     pub selected_text: String,
     pub selected_quads: Vec<[f32; 4]>,
     pub editing_override: Option<(usize, [f32; 4], String, String)>,
+    /// The box that was cut out of a page, with its panel.
+    pub snip: Option<crate::ui::canvas::snip::Snip>,
 }
 
 /// State for active engineering/architectural measurement tools on the canvas.
@@ -414,6 +416,7 @@ pub struct LibraryUiState {
     pub stress: bool,
     pub trash_checked: Option<Instant>,
     pub watched_scanned: bool,
+    pub pick: crate::ui::library_pick::Pick,
 }
 
 impl Default for LibraryUiState {
@@ -435,6 +438,7 @@ impl Default for LibraryUiState {
             stress: false,
             trash_checked: None,
             watched_scanned: false,
+            pick: Default::default(),
         }
     }
 }
@@ -536,7 +540,8 @@ impl Default for MathUiState {
 /// Local account, onboarding flow, interactive tour, and avatar texture state.
 pub struct AccountUiState {
     pub account: Option<crate::model::account::Account>,
-    pub onboarding: crate::ui::onboarding::Onboarding,
+    /// The first minute with the app, while it runs.
+    pub welcome: Option<crate::ui::welcome::Welcome>,
     pub tour: Option<crate::ui::onboarding::Tour>,
     pub avatar_tex: Option<egui::TextureHandle>,
     pub avatar_checked: bool,
@@ -547,7 +552,7 @@ impl AccountUiState {
     pub fn load() -> Self {
         Self {
             account: crate::model::account::Account::load(),
-            onboarding: Default::default(),
+            welcome: None,
             tour: None,
             avatar_tex: None,
             avatar_checked: false,

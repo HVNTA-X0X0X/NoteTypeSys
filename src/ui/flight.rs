@@ -7,11 +7,13 @@
 //! - Touchdown celebration with particle burst, drawn checkmark, count-up telemetry & Passport log
 //! - Monotonic deadline + zero idle CPU when settled.
 
+mod cabin;
+mod logbook;
 mod map;
 
+pub use logbook::CompletedFlight;
 pub(crate) use map::*;
 
-use std::cell::RefCell;
 use std::time::{Duration, Instant};
 
 use egui::{
@@ -67,16 +69,16 @@ impl FocusIntent {
     }
 }
 
-#[derive(Clone, Debug)]
-pub struct CompletedFlight {
-    pub goal: String,
-}
-
 #[derive(Clone, Copy, Debug)]
 enum Phase {
     Ready,
     Flying(Instant),
     Paused(Duration),
+    /// A break on the way: when it ends, and what is left to fly.
+    Layover {
+        until: Instant,
+        left: Duration,
+    },
     Landed,
 }
 
@@ -87,89 +89,11 @@ enum SetupStage {
     SeatPicker,
     BoardingPass,
     BuckleUp,
+    Logbook,
 }
 
 const SEAT_COLS: [char; 4] = ['A', 'B', 'C', 'D'];
 const SEAT_ROWS: u8 = 6;
-
-// Thread-local cabin ambient audio stream (ONLY created when explicitly toggled ON in UI;
-// keeping `Flight: Clone + Debug` and ensuring tests never touch audio hardware).
-thread_local! {
-    static CABIN_AUDIO_STREAM: RefCell<Option<cpal::Stream>> = const { RefCell::new(None) };
-}
-
-static CABIN_GAIN: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(45);
-
-fn set_cabin_gain(value: u8) {
-    CABIN_GAIN.store(value, std::sync::atomic::Ordering::Relaxed);
-}
-
-fn start_cabin_audio() -> bool {
-    use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-    CABIN_AUDIO_STREAM.with(|slot| {
-        if slot.borrow().is_some() {
-            return true;
-        }
-        let host = cpal::default_host();
-        let Some(device) = host.default_output_device() else {
-            return false;
-        };
-        let Ok(cfg) = device.default_output_config() else {
-            return false;
-        };
-        let ch = cfg.channels().max(1) as usize;
-        let sample_fmt = cfg.sample_format();
-        let mut seed: u32 = 0x9E37_79B9;
-        let mut brown = 0.0_f32;
-        let mut next_sample = move || -> f32 {
-            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
-            let white = ((seed >> 9) as f32 / (1u32 << 23) as f32) * 2.0_f32 - 1.0_f32;
-            brown = (brown + 0.025_f32 * white) / 1.025_f32;
-            (brown * 0.13 * f32::from(CABIN_GAIN.load(std::sync::atomic::Ordering::Relaxed))
-                / 100.0)
-                .clamp(-0.08, 0.08)
-        };
-        let err_cb = |_err: cpal::StreamError| {};
-        let stream = match sample_fmt {
-            cpal::SampleFormat::F32 => device.build_output_stream(
-                &cfg.into(),
-                move |out: &mut [f32], _| {
-                    for frame in out.chunks_mut(ch) {
-                        let s = next_sample();
-                        frame.fill(s);
-                    }
-                },
-                err_cb,
-                None,
-            ),
-            cpal::SampleFormat::I16 => device.build_output_stream(
-                &cfg.into(),
-                move |out: &mut [i16], _| {
-                    for frame in out.chunks_mut(ch) {
-                        let s = (next_sample() * 32767.0_f32) as i16;
-                        frame.fill(s);
-                    }
-                },
-                err_cb,
-                None,
-            ),
-            _ => return false,
-        };
-        match stream {
-            Ok(s) if s.play().is_ok() => {
-                *slot.borrow_mut() = Some(s);
-                true
-            }
-            _ => false,
-        }
-    })
-}
-
-fn stop_cabin_audio() {
-    CABIN_AUDIO_STREAM.with(|slot| {
-        *slot.borrow_mut() = None;
-    });
-}
 
 #[derive(Clone, Debug)]
 pub struct Flight {
@@ -182,7 +106,17 @@ pub struct Flight {
     phase: Phase,
     pub pure_focus_hud: bool,
     pub log: Vec<CompletedFlight>,
-    pub total_minutes: u32,
+    log_loaded: bool,
+    /// Breaks already taken on this flight.
+    layovers_done: usize,
+    /// The next open tasks, to pick one for the flight.
+    pub open_tasks: Vec<(uuid::Uuid, String)>,
+    task: Option<uuid::Uuid>,
+    task_checked: bool,
+    /// The task of this flight, for the app to take when it was checked off.
+    pub task_done: Option<uuid::Uuid>,
+    /// Time in other programs during this flight.
+    away: Away,
     // Enhanced UI state
     setup_stage: SetupStage,
     selected_seat_row: u8,
@@ -203,6 +137,50 @@ pub struct Flight {
     theme_transition_at: Option<f64>,
 }
 
+/// Turbulence: how often and how long somebody left the app while flying.
+#[derive(Clone, Debug, Default)]
+struct Away {
+    since: Option<Instant>,
+    times: u32,
+    time: Duration,
+}
+
+impl Away {
+    /// A quick look elsewhere is no turbulence.
+    const LONG: Duration = Duration::from_secs(20);
+
+    /// Says how long somebody was away, when they come back.
+    fn follow(&mut self, here: bool, now: Instant) -> Option<Duration> {
+        if !here {
+            self.since.get_or_insert(now);
+            return None;
+        }
+        let gone = now.saturating_duration_since(self.since.take()?);
+        if gone < Self::LONG {
+            return None;
+        }
+        self.times += 1;
+        self.time += gone;
+        Some(gone)
+    }
+
+    fn words(&self) -> String {
+        let minutes = (self.time.as_secs() + 30) / 60;
+        match (self.times, minutes) {
+            (0, _) => "A smooth flight, you never left".to_owned(),
+            (1, 0 | 1) => "Turbulence once, for a minute".to_owned(),
+            (1, m) => format!("Turbulence once, for {m} minutes"),
+            (n, m) => format!("Turbulence {n} times, {} minutes in all", m.max(1)),
+        }
+    }
+}
+
+/// What the app has to say after a tick.
+pub enum FlightNews {
+    Landed,
+    Back(Duration),
+}
+
 impl Default for Flight {
     fn default() -> Self {
         Self {
@@ -215,7 +193,13 @@ impl Default for Flight {
             phase: Phase::Ready,
             pure_focus_hud: true,
             log: Vec::new(),
-            total_minutes: 0,
+            log_loaded: false,
+            layovers_done: 0,
+            open_tasks: Vec::new(),
+            task: None,
+            task_checked: false,
+            task_done: None,
+            away: Away::default(),
             setup_stage: SetupStage::Destination,
             selected_seat_row: 3,
             selected_seat_col: 'A',
@@ -289,7 +273,10 @@ impl Flight {
     }
 
     pub fn is_active(&self) -> bool {
-        matches!(self.phase, Phase::Flying(_) | Phase::Paused(_))
+        matches!(
+            self.phase,
+            Phase::Flying(_) | Phase::Paused(_) | Phase::Layover { .. }
+        )
     }
 
     pub fn is_panel_open(&self) -> bool {
@@ -311,6 +298,7 @@ impl Flight {
         let remaining = match self.phase {
             Phase::Flying(end) => end.saturating_duration_since(Instant::now()),
             Phase::Paused(remaining) => remaining,
+            Phase::Layover { until, .. } => until.saturating_duration_since(Instant::now()),
             _ => return None,
         };
         Some(remaining.as_secs() + u64::from(remaining.subsec_nanos() != 0))
@@ -336,12 +324,92 @@ impl Flight {
     }
 
     fn suggested_minutes(&self) -> u16 {
-        match great_circle_km(self.from_airport(), self.to_airport()) {
-            0..=1100 => 25,
-            1101..=2800 => 45,
-            2801..=5400 => 60,
-            5401..=10500 => 90,
-            _ => 120,
+        logbook::minutes_for(great_circle_km(self.from_airport(), self.to_airport()))
+    }
+
+    /// What is left to fly.
+    fn remaining(&self, now: Instant) -> Duration {
+        match self.phase {
+            Phase::Ready => self.duration(),
+            Phase::Flying(end) => end.saturating_duration_since(now),
+            Phase::Paused(left) | Phase::Layover { left, .. } => left,
+            Phase::Landed => Duration::ZERO,
+        }
+    }
+
+    fn take_off(&mut self) {
+        self.layovers_done = 0;
+        self.away = Away::default();
+        self.task_checked = false;
+        self.phase = Phase::Flying(Instant::now() + self.duration());
+    }
+
+    /// A session of this length, to a place that is as far away.
+    fn choose_minutes(&mut self, minutes: u16) {
+        self.minutes = minutes;
+        self.duration_custom = false;
+        self.load_log();
+        self.destination_idx = logbook::destination_for(self.departure_idx, minutes, &self.log);
+    }
+
+    fn load_log(&mut self) {
+        if !std::mem::replace(&mut self.log_loaded, true) {
+            let mut before = logbook::load();
+            before.append(&mut self.log);
+            self.log = before;
+            if matches!(self.phase, Phase::Ready) {
+                self.next_flight();
+            }
+        }
+    }
+
+    /// The next flight starts where the last one landed.
+    fn next_flight(&mut self) {
+        self.phase = Phase::Ready;
+        self.setup_stage = SetupStage::Destination;
+        self.card_flipped = false;
+        let last = self.log.last().map(|f| f.to.as_str());
+        if let Some(here) = AIRPORTS.iter().position(|a| Some(a.code) == last) {
+            self.departure_idx = here;
+        }
+        self.choose_minutes(self.minutes);
+    }
+
+    /// Where the next or the present break is.
+    fn layover_at(&self) -> Option<Airport> {
+        let stops = logbook::layovers(self.minutes);
+        let on_break = matches!(self.phase, Phase::Layover { .. });
+        let stop = stops.get(self.layovers_done.saturating_sub(usize::from(on_break)))?;
+        let (from, to) = (self.from_airport(), self.to_airport());
+        let way = f32::from(*stop) / f32::from(self.minutes.max(1));
+        let (lat, lon) = slerp_lat_lon(from, to, way);
+        Some(logbook::nearest(lat, lon, [from.code, to.code]))
+    }
+
+    /// Starts and ends the breaks.
+    fn change_planes(&mut self, now: Instant) {
+        match self.phase {
+            Phase::Flying(end) => {
+                let left = end.saturating_duration_since(now);
+                let stops = logbook::layovers(self.minutes);
+                let Some(&stop) = stops.get(self.layovers_done) else {
+                    return;
+                };
+                let after = Duration::from_secs(u64::from(self.minutes - stop) * 60);
+                if left <= after {
+                    self.layovers_done += 1;
+                    let rest = Duration::from_secs(u64::from(logbook::BREAK_MINUTES) * 60);
+                    // The computer may have slept through some of it.
+                    self.phase = Phase::Layover {
+                        until: end - after + rest,
+                        left: after,
+                    };
+                }
+            }
+            Phase::Layover { until, left } if until <= now => {
+                self.phase = Phase::Flying(now + left);
+            }
+            _ => {}
         }
     }
 
@@ -350,7 +418,7 @@ impl Flight {
         self.pure_focus_hud = true;
         self.map_expanded = false;
         self.give_up_confirm = false;
-        self.phase = Phase::Flying(Instant::now() + self.duration());
+        self.take_off();
     }
 
     /// Select a cabin seat and keep its seat class synchronized.
@@ -377,7 +445,7 @@ impl Flight {
     }
 
     /// Developer aid for screenshots: `NOTESYS_DEV=flight` with
-    /// `NOTESYS_FLIGHT_STAGE=destination|seat|pass|live|landed|hud`.
+    /// `NOTESYS_FLIGHT_STAGE=destination|seat|pass|live|layover|landed|hud`.
     pub fn dev_open(&mut self, stage: &str) {
         self.map_expanded = true;
         let flying = Phase::Flying(Instant::now() + self.duration());
@@ -391,11 +459,40 @@ impl Flight {
                 self.select_seat(4, 'A');
                 self.phase = flying;
             }
+            "layover" => {
+                self.select_seat(4, 'A');
+                self.minutes = 180;
+                let now = Instant::now();
+                self.phase = Phase::Flying(now + self.duration());
+                let flown = u64::from(logbook::layovers(self.minutes)[0]) * 60 + 1;
+                self.phase = Phase::Flying(now + self.duration() - Duration::from_secs(flown));
+                self.change_planes(now);
+            }
             "landed" => {
                 let now = Instant::now();
                 self.destination = "Finish chapter 3 summary".to_owned();
                 self.phase = Phase::Flying(now);
                 self.arrive(now);
+            }
+            "logbook" => {
+                self.log_loaded = true;
+                let today = chrono::Local::now().date_naive();
+                for (i, a) in AIRPORTS.iter().enumerate().skip(1).step_by(9).take(13) {
+                    let minutes = [25, 90, 45, 60, 120][i % 5];
+                    logbook::add(
+                        &mut self.log,
+                        CompletedFlight {
+                            goal: ["Finish chapter 3", "Problem sheet 7", "Essay draft"][i % 3]
+                                .to_owned(),
+                            from: "ZRH".to_owned(),
+                            to: a.code.to_owned(),
+                            minutes,
+                            km: great_circle_km(AIRPORTS[0], *a),
+                            day: today - chrono::Days::new((117 - i as u64) / 10),
+                        },
+                    );
+                }
+                self.setup_stage = SetupStage::Logbook;
             }
             "hud" => {
                 self.map_expanded = false;
@@ -448,18 +545,23 @@ impl Flight {
             self.touchdown_gen = self.touchdown_gen.wrapping_add(1).max(1);
             if self.ambient_sound {
                 self.ambient_sound = false;
-                stop_cabin_audio();
+                cabin::stop();
             }
-            self.total_minutes = self.total_minutes.saturating_add(u32::from(self.minutes));
             let goal = if self.destination.trim().is_empty() {
                 self.intent.label().to_owned()
             } else {
                 self.destination.trim().to_owned()
             };
-            self.log.push(CompletedFlight { goal });
-            if self.log.len() > 40 {
-                self.log.remove(0);
-            }
+            let (from, to) = (self.from_airport(), self.to_airport());
+            let flight = CompletedFlight {
+                goal,
+                from: from.code.to_owned(),
+                to: to.code.to_owned(),
+                minutes: u32::from(self.minutes),
+                km: great_circle_km(from, to),
+                day: chrono::Local::now().date_naive(),
+            };
+            logbook::add(&mut self.log, flight);
             return true;
         }
         false
@@ -473,15 +575,28 @@ impl Flight {
 
     /// Called before every frame, also when nothing is drawn. It asks egui directly for the next
     /// frame: the shared repaint budget is reset after this runs and would drop the request.
-    pub fn tick(&mut self, ctx: &egui::Context) -> bool {
+    pub fn tick(&mut self, ctx: &egui::Context) -> Option<FlightNews> {
         let now = Instant::now();
+        self.change_planes(now);
         if self.arrive(now) {
-            return true;
+            self.load_log();
+            if let Err(why) = logbook::save(&self.log) {
+                eprintln!("The logbook was not saved: {why}");
+            }
+            return Some(FlightNews::Landed);
+        }
+        if let Phase::Layover { until, .. } = self.phase {
+            ctx.request_repaint_after(Self::next_wake(until.saturating_duration_since(now)));
         }
         if let Phase::Flying(end) = self.phase {
             ctx.request_repaint_after(Self::next_wake(end.saturating_duration_since(now)));
         }
-        false
+        if matches!(self.phase, Phase::Flying(_)) {
+            let here = ctx.input(|i| i.focused);
+            return self.away.follow(here, now).map(FlightNews::Back);
+        }
+        self.away.since = None;
+        None
     }
 
     /// Compact Kokonut/Nexus floating island HUD *and* expandable Focus Theater overlay when opened.
@@ -496,12 +611,13 @@ impl Flight {
         let now = Instant::now();
         let remaining = match self.phase {
             Phase::Flying(end) => end.saturating_duration_since(now),
+            Phase::Layover { until, .. } => until.saturating_duration_since(now),
             Phase::Paused(t) => t,
             _ => return,
         };
         let seconds = remaining.as_secs() + u64::from(remaining.subsec_nanos() > 0);
-        let progress = (1.0_f32 - remaining.as_secs_f32() / self.duration().as_secs_f32())
-            .clamp(0.0_f32, 1.0_f32);
+        let left = self.remaining(now).as_secs_f32();
+        let progress = (1.0_f32 - left / self.duration().as_secs_f32()).clamp(0.0_f32, 1.0_f32);
         let km_total = great_circle_km(self.from_airport(), self.to_airport());
         let km_done = (km_total as f32 * progress).round() as u32;
         let pal = design_palette();
@@ -511,11 +627,14 @@ impl Flight {
         } else {
             accent_color()
         };
+        // A little shake after coming back.
+        let id = egui::Id::unique("flight_turbulence");
+        let bump = motion::impact_shake_offset(ctx, id, u64::from(self.away.times), 4.0);
         let mut time_buf = [0u8; 8];
         let time_str = format_mm_ss_stack(seconds, &mut time_buf);
 
         egui::Area::new(egui::Id::unique("notesys_focus_flight_hud"))
-            .anchor(Align2::RIGHT_TOP, vec2(-16.0_f32, 52.0_f32))
+            .anchor(Align2::RIGHT_TOP, vec2(-16.0_f32, 52.0_f32) + bump)
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 let hud_stroke = if is_dark() {
@@ -574,7 +693,7 @@ impl Flight {
                                         ui,
                                         "Resume",
                                         accent_color(),
-                                        Color32::WHITE,
+                                        crate::ui::theme::on_accent(),
                                     )
                                     .clicked() =>
                                 {
@@ -681,6 +800,8 @@ impl Flight {
                     .show(ui, |ui| {
                         ui.set_min_size(vec2(theater_w, theater_h));
                         ui.set_max_size(vec2(theater_w, theater_h));
+                        // The fade at the edge knows nothing of the card's round corners.
+                        ui.spacing_mut().scroll.fade.strength = 0.0;
                         egui::ScrollArea::vertical()
                             .id_salt("focus_flight_theater_scroll")
                             .auto_shrink([false, false])
@@ -748,8 +869,16 @@ impl Flight {
                                         SetupStage::BuckleUp => {
                                             self.show_buckle_up_stage(ctx, ui, bp);
                                         }
+                                        SetupStage::Logbook => {
+                                            self.load_log();
+                                            self.show_theater_header(ui, "LOGBOOK");
+                                            ui.add_space(8.0);
+                                            Frame::new()
+                                                .inner_margin(Margin::same(16))
+                                                .show(ui, |ui| logbook::show(ui, &self.log));
+                                        }
                                     },
-                                    Phase::Flying(_) | Phase::Paused(_) => {
+                                    Phase::Flying(_) | Phase::Paused(_) | Phase::Layover { .. } => {
                                         if self.setup_stage == SetupStage::BoardingPass
                                             && self.card_flipped
                                         {
@@ -780,6 +909,7 @@ impl Flight {
 
     /// Minimal flight plan: route, airports, intent, duration, goal, two toggles, one primary action.
     fn show_destination_card(&mut self, ui: &mut Ui) {
+        self.load_log();
         let bp = BoardingPassPalette::DEFAULT;
         let muted = token_color(bp.shell_muted);
         let fg = token_color(bp.shell_fg);
@@ -879,11 +1009,11 @@ impl Flight {
                 Align2::CENTER_CENTER,
                 lbl,
                 FontId::new(11.5_f32, mono_family()),
-                if selected { Color32::WHITE } else { fg },
+                if selected { on_accent() } else { fg },
             );
             if mins == suggested {
                 let dot = if selected {
-                    Color32::WHITE
+                    on_accent()
                 } else {
                     accent_color()
                 };
@@ -895,8 +1025,7 @@ impl Flight {
                 resp = resp.on_hover_text("Suggested for this route");
             }
             if resp.clicked() {
-                self.minutes = mins;
-                self.duration_custom = mins != suggested;
+                self.choose_minutes(mins);
             }
         }
         ui.add_space(12.0_f32);
@@ -917,6 +1046,36 @@ impl Flight {
                         ),
                 );
             });
+        if self.destination.is_empty() {
+            self.task = None;
+        }
+        if self.task.is_none() && self.destination.is_empty() {
+            for (id, title) in &self.open_tasks {
+                let size = vec2(ui.available_width(), 28.0);
+                let (row, _) = ui.allocate_exact_size(size, Sense::hover());
+                let hit = ui.interact(row, egui::Id::unique(("ff_task", id)), Sense::click());
+                if hit.hovered() {
+                    ui.painter().rect_filled(row, 8.0, well_bg);
+                }
+                let middle = row.left_center() + vec2(20.0, 0.0);
+                let ring = Stroke::new(1.25, if hit.hovered() { accent_color() } else { muted });
+                ui.painter().circle_stroke(middle, 5.5, ring);
+                let clip = Rect::from_min_max(row.min, row.max - vec2(8.0, 0.0));
+                ui.painter()
+                    .with_clip_rect(clip.intersect(ui.clip_rect()))
+                    .text(
+                        middle + vec2(14.0, 0.0),
+                        Align2::LEFT_CENTER,
+                        title,
+                        FontId::proportional(13.0),
+                        if hit.hovered() { fg } else { muted },
+                    );
+                if hit.clicked() {
+                    self.task = Some(*id);
+                    self.destination = title.clone();
+                }
+            }
+        }
         ui.add_space(12.0_f32);
 
         ui.horizontal(|ui| {
@@ -1016,7 +1175,7 @@ impl Flight {
                 p,
                 Rect::from_center_size(pos2(mid, y), Vec2::splat(18.0_f32)),
                 super::icons::IconKind::Airplane,
-                accent_color(),
+                accent_ink(),
             );
             if show_km {
                 p.text(
@@ -1211,10 +1370,10 @@ impl Flight {
 
         if p >= 1.0_f32 {
             if self.ambient_requested {
-                set_cabin_gain(self.ambient_volume);
-                self.ambient_sound = start_cabin_audio();
+                cabin::set_gain(self.ambient_volume);
+                self.ambient_sound = cabin::start();
             }
-            self.phase = Phase::Flying(Instant::now() + self.duration());
+            self.take_off();
             self.setup_stage = SetupStage::Destination;
             self.card_flipped = false;
             self.boarding_launch_at = Some(now);
@@ -1235,6 +1394,32 @@ impl Flight {
             FontId::new(11.5_f32, semibold_family()),
             token_color(bp.shell_muted),
         );
+        let in_logbook = self.setup_stage == SetupStage::Logbook;
+        if matches!(self.phase, Phase::Ready | Phase::Landed) {
+            let slot = Rect::from_min_size(
+                pos2(hdr_rect.left() + 16.0, hdr_rect.top()),
+                Vec2::splat(32.0),
+            );
+            let (icon, hint) = if in_logbook {
+                (super::icons::IconKind::ChevronLeft, "Back")
+            } else {
+                (super::icons::IconKind::Bookmark, "Logbook")
+            };
+            ui.scope_builder(egui::UiBuilder::new().max_rect(slot), |ui| {
+                let (fill, ink) = (token_color(bp.seat_avail), token_color(bp.shell_fg));
+                if round_hud_circle_button(ui, icon, fill, ink)
+                    .on_hover_text(hint)
+                    .clicked()
+                {
+                    self.phase = Phase::Ready;
+                    self.setup_stage = if in_logbook {
+                        SetupStage::Destination
+                    } else {
+                        SetupStage::Logbook
+                    };
+                }
+            });
+        }
         let close_slot = Rect::from_min_size(
             pos2(hdr_rect.right() - 48.0_f32, hdr_rect.top()),
             Vec2::splat(32.0_f32),
@@ -1265,12 +1450,7 @@ impl Flight {
                     egui::Margin::same(12),
                     |ui| {
                         let now = Instant::now();
-                        let remaining = match self.phase {
-                            Phase::Ready => self.duration(),
-                            Phase::Flying(end) => end.saturating_duration_since(now),
-                            Phase::Paused(t) => t,
-                            Phase::Landed => Duration::ZERO,
-                        };
+                        let remaining = self.remaining(now);
                         let total_km = great_circle_km(self.from_airport(), self.to_airport());
 
                         ui.horizontal_wrapped(|ui| {
@@ -1286,6 +1466,7 @@ impl Flight {
                                         format!("In Flight · {}", self.flight_number())
                                     }
                                     Phase::Paused(_) => "Holding Pattern".to_owned(),
+                                    Phase::Layover { .. } => "Layover: take a break".to_owned(),
                                     Phase::Landed => "Arrived Safely".to_owned(),
                                 };
                                 ui.strong(status);
@@ -1300,7 +1481,7 @@ impl Flight {
                                     .size(22.0_f32)
                                     .monospace()
                                     .strong()
-                                    .color(accent_color()),
+                                    .color(accent_ink()),
                                 );
                                 ui.weak(format!(
                                     "{} · {} km · {} · {}",
@@ -1330,7 +1511,7 @@ impl Flight {
                                 ui.weak(format!(
                                     "Passport: {} flight(s) · {} total focus min",
                                     self.log.len(),
-                                    self.total_minutes
+                                    self.log.iter().map(|f| f.minutes).sum::<u32>()
                                 ));
                             }
                             return;
@@ -1383,7 +1564,7 @@ impl Flight {
                                 self.card_flipped = false;
                                 if self.ambient_sound {
                                     self.ambient_sound = false;
-                                    stop_cabin_audio();
+                                    cabin::stop();
                                 }
                             }
                         });
@@ -1393,7 +1574,6 @@ impl Flight {
     }
 
     fn show_route_and_seat_picker(&mut self, ui: &mut Ui, in_theater: bool) {
-        let now = Instant::now();
         ui.columns(2, |cols| {
             cols[0].vertical(|ui| {
                 widgets::section_label(ui, "Route & Focus");
@@ -1480,7 +1660,7 @@ impl Flight {
                             self.card_flipped = false;
                         }
                     } else if ui.button("Tear Boarding Pass & Take Off").clicked() {
-                        self.phase = Phase::Flying(now + self.duration());
+                        self.take_off();
                     }
                 });
             });
@@ -2056,12 +2236,11 @@ impl Flight {
         bp: BoardingPassPalette,
     ) {
         let now = Instant::now();
-        let remaining = match self.phase {
-            Phase::Flying(end) => end.saturating_duration_since(now),
-            Phase::Paused(t) => t,
-            _ => Duration::ZERO,
-        };
+        let remaining = self.remaining(now);
         let paused = matches!(self.phase, Phase::Paused(_));
+        let layover = matches!(self.phase, Phase::Layover { .. })
+            .then(|| self.layover_at())
+            .flatten();
         let progress = (1.0_f32 - remaining.as_secs_f32() / self.duration().as_secs_f32())
             .clamp(0.0_f32, 1.0_f32);
         let from = self.from_airport();
@@ -2093,7 +2272,7 @@ impl Flight {
                     ui.painter(),
                     ar,
                     super::icons::IconKind::Airplane,
-                    accent_color(),
+                    accent_ink(),
                 );
                 ui.label(
                     RichText::new(self.flight_number())
@@ -2102,8 +2281,12 @@ impl Flight {
                         .color(ink),
                 );
                 let status_col = if paused { warn_col } else { success_col };
-                let status_txt = if paused { "PAUSED" } else { "IN FLIGHT" };
-                super::widgets::status_pill(ui, status_txt, status_col);
+                let status_txt = match layover {
+                    Some(place) => format!("BREAK · {}", place.code),
+                    None if paused => "PAUSED".to_owned(),
+                    None => "IN FLIGHT".to_owned(),
+                };
+                super::widgets::status_pill(ui, &status_txt, status_col);
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if round_hud_circle_button(ui, super::icons::IconKind::Minus, ctrl_bg, ink)
@@ -2135,7 +2318,7 @@ impl Flight {
                             self.give_up_confirm = false;
                             if self.ambient_sound {
                                 self.ambient_sound = false;
-                                stop_cabin_audio();
+                                cabin::stop();
                             }
                         } else {
                             self.give_up_confirm = true;
@@ -2183,7 +2366,7 @@ impl Flight {
             ui.add_space(12.0_f32);
 
             // 3. 4-Stage Milestone Progress Tracker (Nexus UI Order Tracking / Kokonut AI Order Status)
-            let stages = ["Departed", "Cruising", "Approach", "Landed"];
+            let mut stages = ["Departed", "Cruising", "Approach", "Landed"];
             let active_stage = if progress >= 0.99 {
                 3usize
             } else if progress >= 0.75 {
@@ -2192,6 +2375,14 @@ impl Flight {
                 1usize
             } else {
                 0usize
+            };
+            // On a break the clock counts the break, not the flight.
+            let clock = match (&self.phase, layover) {
+                (Phase::Layover { until, .. }, Some(place)) => {
+                    stages[active_stage] = place.city;
+                    until.saturating_duration_since(now)
+                }
+                _ => remaining,
             };
             Frame::new()
                 .fill(well_bg)
@@ -2261,15 +2452,16 @@ impl Flight {
 
                     // Countdown odometer + km telemetry
                     ui.horizontal(|ui| {
-                        let secs_rem = remaining
+                        let secs_rem = clock
                             .as_secs()
-                            .saturating_add(u64::from(remaining.subsec_nanos() != 0));
+                            .saturating_add(u64::from(clock.subsec_nanos() != 0));
                         super::nsm::odometer(
                             ui,
                             egui::Id::unique("flight_live_odometer"),
                             secs_rem,
                             secs_rem >= 3600,
                             17.0,
+                            ink,
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
@@ -2295,7 +2487,7 @@ impl Flight {
                         )
                         .changed()
                     {
-                        set_cabin_gain(self.ambient_volume);
+                        cabin::set_gain(self.ambient_volume);
                     }
                 });
             }
@@ -2305,13 +2497,24 @@ impl Flight {
             // 4. Centered Action Controls Row (no right-edge tooltip clipping!)
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0_f32;
-                let p_lbl = if paused { "Resume" } else { "Pause" };
-                let p_bg = if paused { accent_color() } else { ctrl_bg };
-                let p_fg = if paused { Color32::WHITE } else { ink };
+                let p_lbl = match (layover, paused) {
+                    (Some(_), _) => "Board now",
+                    (None, true) => "Resume",
+                    (None, false) => "Pause",
+                };
+                let next = paused || layover.is_some();
+                let p_bg = if next { accent_color() } else { ctrl_bg };
+                let p_fg = if next {
+                    crate::ui::theme::on_accent()
+                } else {
+                    ink
+                };
                 if hud_pill_button(ui, p_lbl, p_bg, p_fg).clicked() {
                     match self.phase {
                         Phase::Flying(_) => self.phase = Phase::Paused(remaining),
-                        Phase::Paused(t) => self.phase = Phase::Flying(now + t),
+                        Phase::Paused(t) | Phase::Layover { left: t, .. } => {
+                            self.phase = Phase::Flying(now + t);
+                        }
                         _ => {}
                     }
                 }
@@ -2362,10 +2565,10 @@ impl Flight {
                     {
                         if self.ambient_sound {
                             self.ambient_sound = false;
-                            stop_cabin_audio();
+                            cabin::stop();
                         } else {
-                            set_cabin_gain(self.ambient_volume);
-                            self.ambient_sound = start_cabin_audio();
+                            cabin::set_gain(self.ambient_volume);
+                            self.ambient_sound = cabin::start();
                         }
                     }
                     if squircle_hud_button(
@@ -2470,8 +2673,8 @@ impl Flight {
                                 .color(token_color(bp.shell_fg)),
                         );
                         ui.add_space(4.0_f32);
-                        let hours = self.total_minutes / 60;
-                        let rest = self.total_minutes % 60;
+                        let total: u32 = self.log.iter().map(|f| f.minutes).sum();
+                        let (hours, rest) = (total / 60, total % 60);
                         let flights = self.log.len();
                         let noun = if flights == 1 { "flight" } else { "flights" };
                         ui.label(
@@ -2481,7 +2684,26 @@ impl Flight {
                             .size(11.5_f32)
                             .color(token_color(bp.shell_muted)),
                         );
+                        let smooth = RichText::new(self.away.words()).size(11.5);
+                        ui.label(smooth.color(token_color(bp.shell_muted)));
                     });
+            }
+            if let Some(task) = self.task {
+                ui.add_space(16.0);
+                let done = self.task_checked;
+                let label = if done {
+                    "Checked off"
+                } else {
+                    "Check off this task"
+                };
+                let icon = super::icons::IconKind::Check;
+                let (fill, fg) = (token_color(bp.seat_avail), token_color(bp.shell_fg));
+                let muted = token_color(bp.shell_muted);
+                if toggle_chip(ui, icon, label, done, fill, fg, muted).clicked() && !done {
+                    self.task_done = Some(task);
+                    self.task_checked = true;
+                    motion::pulse(ctx, ui.min_rect(), green);
+                }
             }
         });
         let spare = ui.available_height() - BTN_HEIGHT - 16.0_f32;
@@ -2500,9 +2722,9 @@ impl Flight {
             )
             .clicked()
             {
-                self.phase = Phase::Ready;
-                self.setup_stage = SetupStage::Destination;
-                self.card_flipped = false;
+                self.destination.clear();
+                self.task = None;
+                self.next_flight();
             }
         });
     }
@@ -2664,7 +2886,11 @@ fn squircle_hud_button(
     let r = rect.scale_from_center(sc);
     let corner = grid::nested_radius(16.0_f32, 4.0_f32, 0.0_f32);
     let fill = if active { accent } else { glass };
-    let fg = if active { Color32::WHITE } else { ink };
+    let fg = if active {
+        crate::ui::theme::on_accent()
+    } else {
+        ink
+    };
     ui.painter().rect(
         r,
         corner,
@@ -2709,11 +2935,59 @@ mod tests {
         assert!(!f.arrive(now));
         assert!(f.arrive(now + Duration::from_secs(5)));
         assert_eq!(f.log.len(), 1);
-        assert_eq!(f.total_minutes, 25);
+        assert_eq!(f.log[0].minutes, 25);
         assert!(!f.arrive(now + Duration::from_secs(6)));
         f.phase = Phase::Paused(Duration::from_secs(1));
         assert!(!f.arrive(now + Duration::from_secs(99)));
         assert!(great_circle_km(AIRPORTS[0], AIRPORTS[7]) > 9000);
+    }
+
+    #[test]
+    fn only_a_real_absence_is_turbulence() {
+        let now = Instant::now();
+        let at = |s: u64| now + Duration::from_secs(s);
+        let mut away = Away::default();
+        assert!(away.follow(false, at(0)).is_none());
+        assert!(away.follow(true, at(10)).is_none(), "a quick look");
+        assert!(away.follow(false, at(20)).is_none());
+        assert!(away.follow(false, at(100)).is_none());
+        assert_eq!(away.follow(true, at(140)), Some(Duration::from_secs(120)));
+        assert_eq!(away.words(), "Turbulence once, for 2 minutes");
+    }
+
+    #[test]
+    fn the_next_flight_starts_where_the_last_one_landed() {
+        let mut f = Flight {
+            log_loaded: true,
+            destination_idx: 27,
+            phase: Phase::Flying(Instant::now()),
+            ..Default::default()
+        };
+        assert!(f.arrive(Instant::now()));
+        f.next_flight();
+        assert_eq!(f.departure_idx, 27);
+        assert_ne!(f.destination_idx, 27);
+    }
+
+    #[test]
+    fn a_long_flight_stops_for_a_break_and_goes_on() {
+        let now = Instant::now();
+        let mut f = Flight {
+            minutes: 90,
+            phase: Phase::Flying(now + Duration::from_secs(90 * 60)),
+            ..Default::default()
+        };
+        let later = |m: u64| now + Duration::from_secs(m * 60);
+        f.change_planes(later(44));
+        assert!(matches!(f.phase, Phase::Flying(_)));
+        f.change_planes(later(45));
+        assert!(matches!(f.phase, Phase::Layover { .. }));
+        assert!(f.is_active() && f.layover_at().is_some());
+        assert!(!f.arrive(later(200)), "nobody lands during a break");
+        f.change_planes(later(50));
+        assert!(matches!(f.phase, Phase::Flying(end) if end == later(95)));
+        f.change_planes(later(94));
+        assert!(!f.arrive(later(94)) && f.arrive(later(95)));
     }
 
     #[test]

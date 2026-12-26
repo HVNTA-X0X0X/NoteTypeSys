@@ -173,7 +173,7 @@ fn lamp(ui: &mut Ui, label: &str, on: bool) {
     p.circle_filled(
         Pos2::new(rect.left() + 12.0, rect.center().y),
         4.0,
-        if on { accent_color() } else { text_muted() },
+        if on { accent_ink() } else { text_muted() },
     );
     p.galley(
         Pos2::new(rect.left() + 22.0, rect.center().y - galley.size().y * 0.5),
@@ -223,7 +223,7 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
             Vec2::splat(16.0),
         ),
         action_icon(*current),
-        accent_color(),
+        accent_ink(),
     );
     let label_clip = Rect::from_min_max(
         Pos2::new(rect.left() + 28.0, rect.top()),
@@ -346,7 +346,7 @@ fn telemetry_card(ui: &mut Ui, app: &NoteSysApp) {
         format!("{} / {}", t.pressure_raw, t.pressure_max),
         FontId::proportional(11.5),
         if frac > 0.5 {
-            Color32::WHITE
+            crate::ui::theme::on_accent()
         } else {
             text_primary()
         },

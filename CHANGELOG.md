@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.7.0] - 2026-12-26
+
+### Added
+- Calculator with scientific keys, history, maths notes, units and currencies.
+- Snip: drag a box over print, handwriting, a formula or a picture, and copy, place, translate it or make a card of it. The lasso has a box, too.
+- Documents work like a file manager: select several folders and notebooks, drag them into and out of folders, and look inside with the space bar, also in Icons and List.
+- Focus Flight finds a place as far away as your session is long, stops for breaks, and keeps a logbook with stamps.
+- Deleted letters turn to dust while you type. A switch in Settings turns it off.
+- A new welcome that you learn by doing.
+- Ctrl+K looks inside everything: PDFs, handwriting that was read, text boxes, Knowledge pages, tasks, events and cards. A hit opens the exact page.
+- A snip becomes a task, with the date it mentions, or goes to Knowledge with a link back to its page.
+- Study cards can be thrown: right when you knew it, left when you did not.
+- Focus Flight offers your open tasks and checks them off after landing. Leaving the app for long is turbulence.
+- Every new password shows how strong it is.
+- Wheels to set the time of an event, next to typing it.
+- Long PDF jobs show their progress in the button that stops them.
+- A real book view: the cover alone on the right, then two pages facing each other. It works while you scroll and page by page, where the whole spread is fitted into the window.
+- Page by page, a leaf turns over like paper, with the next page on its back, and follows the finger that pulls it. With reduced motion it changes at once.
+- Pages turn with the wheel, a swipe, the arrow keys, Page Up and Page Down, and so with the pedals musicians use. The two keys can be changed.
+- `scripts/update_deps.ps1` updates what the app is built from, and keeps only what passes all tests.
+
+### Changed
+- Editing a page in a shared Markdown folder writes only what you changed. Everything else in the file stays as it was written, down to empty lines and the marks of lists. Before, the whole file was written anew.
+- A folder without a text of its own no longer gets an empty Markdown file beside it.
+- How pages are shown is at the top of the **More** menu.
+- PDF pages are sharp at every zoom. What is in view is drawn pixel for pixel, up to 800 %.
+- Zooming a full notebook stutters far less, and ink stays sharp very close up.
+- Scrolling prepares the pages you are moving towards.
+- The cabin of Focus Flight sounds like a cabin: a deep rumble, moving air and two engines, in stereo.
+- Setup is smaller. It no longer brings DirectML, which nothing used.
+- Digits have the same width, so numbers no longer jump while they change.
+- Menus are as wide as their words, and scroll only when they have to.
+- Your accent colour reaches the calculator, the flight map and everything selected. Letters and icons in a colour too light for the page get just dark enough to read.
+- "Saved" appears when the notebook really is on the disk, not when saving starts.
+- The selected tool shows your accent colour exactly, on glass as well.
+
+### Fixed
+- With two pages side by side, jumping to a page went much too far down.
+- In a Markdown folder, text could run into a table or a list above it, folding callouts turned into plain lines, and warnings collected exclamation marks.
+- Pictures in a Markdown folder were copied into the app again each time their page changed.
+- A Markdown file that another program takes away and puts back while it syncs keeps its page. A subfolder that cannot be read for a moment no longer counts as deleted.
+- A canvas or database file of another program in a Markdown folder is no longer moved to `.trash` when the app writes one with the same name.
+- A page that lay exactly at its edge could not be dragged back from it.
+- Choosing a Markdown folder a second time could double its pages.
+- Zoomed far out, some full pages were drawn stroke by stroke for as long as you stayed there.
+- After undo, the frame of a selection stayed where the ink had been.
+- The bar of a selection covered its top edge.
+- The break of a long flight showed the time of the flight instead of the break.
+- "1 notes", "1 pages" and the like.
+- Focus Flight forgot all flights when the app was closed.
+- Symbols in formulas of a PDF came after the text instead of inside it when copied.
+- Text on buttons can be read with a very light accent colour.
+- When the computer was slow, two quick strokes could become one and lose their end.
+- The second password field of the lock window could not be reached.
+- Messages stayed much longer than they should on slow computers, and kept the app busy.
+
 ## [0.6.5] - 2026-12-25
 
 ### Added

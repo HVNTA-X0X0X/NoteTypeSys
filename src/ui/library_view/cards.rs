@@ -16,6 +16,7 @@ use crate::model::library::NotebookMeta;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_folder_art;
 use crate::ui::icons::paint_icon;
+use crate::ui::library_pick::{self as pick, Item};
 use crate::ui::live_icons;
 use crate::ui::motion;
 use crate::ui::state::AppScreen;
@@ -94,6 +95,13 @@ pub(super) fn show_library_grid(
         276.0
     };
     let total_items = nb_idxs.len() + folder_idxs.len();
+    let folders = folder_idxs
+        .iter()
+        .filter_map(|i| app.library.folders.get(*i));
+    let notes = nb_idxs.iter().filter_map(|i| app.library.notebooks.get(*i));
+    let order = notes.map(|n| Item::Note(n.id));
+    let order = order.chain(folders.map(|f| Item::Folder(f.id))).collect();
+    pick::begin(app, ui.available_rect_before_wrap(), Some(order), cols);
     let total_rows = total_items.div_ceil(cols);
     let item_gap_y = ui.spacing().item_spacing.y;
 
@@ -159,6 +167,7 @@ pub(super) fn show_library_grid(
         max_height,
         (row_h, total_rows),
         |ui, row_range| {
+            pick::background(ui, app);
             for row_idx in row_range {
                 let start = row_idx * cols;
                 let end = (start + cols).min(total_items);
@@ -346,7 +355,12 @@ pub(super) fn draw_notebook_card(
         let cover_h = 172.0f32;
         let cover_w = 131.0f32;
 
-        let (outer, resp) = ui.allocate_exact_size(Vec2::new(card_w, 176.0), Sense::click());
+        let (outer, resp) = ui.allocate_exact_size(Vec2::new(card_w, 176.0), pick::sense(ui));
+        let face = outer
+            .with_max_y(outer.max.y + 8.0)
+            .with_min_y(outer.min.y - 10.0);
+        let opens = pick::item(ui, app, &resp, Item::Note(nb.id), face);
+        pick::paint(ui, app, Item::Note(nb.id), face);
         // Bottom-aligned in the 166px slot so notebooks and folders share the same baseline.
         let (lift, press) = card_motion(ui, &resp);
         let card_rect = Rect::from_min_size(
@@ -611,7 +625,7 @@ pub(super) fn draw_notebook_card(
                 egui::Align2::CENTER_CENTER,
                 badge_txt,
                 egui::FontId::proportional(9.5),
-                Color32::WHITE,
+                crate::ui::theme::on_accent(),
             );
         }
 
@@ -636,9 +650,10 @@ pub(super) fn draw_notebook_card(
         if star_resp.clicked() {
             if let Some(m) = app.library.notebooks.iter_mut().find(|x| x.id == nb.id) {
                 m.favorite = !m.favorite;
+                motion::pulse(ui.ctx(), star_rect, ACCENT_STAR);
             }
             app.persist_library();
-        } else if resp.clicked() && !nb.trashed {
+        } else if opens && !nb.trashed {
             app.open_notebook_from(ui.ctx(), nb.id, card_rect);
         }
 
@@ -658,7 +673,7 @@ pub(super) fn draw_notebook_card(
             });
         }
 
-        ui.add_space(25.0);
+        ui.add_space(13.0);
         ui.vertical_centered(|ui| {
             let (trect, tw) = card_title(ui, &nb.title, card_w, 19.0, -10.0);
             // The small chevron beside the name opens the same unified item menu as right-click.
@@ -690,7 +705,6 @@ pub(super) fn draw_notebook_card(
                 ui,
                 menu_open_id,
                 "nbmenu_area",
-                (264.0, 4.0),
                 (anchor_rect, true),
                 |ui, close| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -710,7 +724,7 @@ pub(super) fn draw_notebook_card(
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("Restore").size(14.0).color(accent_color()),
+                                RichText::new("Restore").size(14.0).color(accent_ink()),
                             )
                             .frame(false),
                         )
@@ -755,8 +769,13 @@ pub(super) fn draw_folder_card(
     ui.vertical(|ui| {
         hide_while_gathering(ui, crate::ui::state::Undo::Folder(folder.id));
         ui.set_width(card_w);
-        let (outer, resp) = ui.allocate_exact_size(Vec2::new(card_w, 176.0), Sense::click());
+        let (outer, resp) = ui.allocate_exact_size(Vec2::new(card_w, 176.0), pick::sense(ui));
         let (lift, press) = card_motion(ui, &resp);
+        let face = outer
+            .with_max_y(outer.max.y + 8.0)
+            .with_min_y(outer.min.y + 6.0);
+        let opens = pick::item(ui, app, &resp, Item::Folder(folder.id), face);
+        pick::paint(ui, app, Item::Folder(folder.id), face);
         let (folder_w, folder_h) = (150.0, 150.0);
         let folder_rect = Rect::from_min_size(
             Pos2::new(
@@ -809,94 +828,22 @@ pub(super) fn draw_folder_card(
         if star_resp.clicked() {
             if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
                 f.favorite = !f.favorite;
+                motion::pulse(ui.ctx(), star_rect, ACCENT_STAR);
             }
             app.persist_library();
         } else if let Some(nb_id) = peek_out.clicked_notebook
             && !folder.trashed
         {
             app.open_notebook_from(ui.ctx(), nb_id, art_rect);
-        } else if resp.clicked() && !folder.trashed {
+        } else if opens && !folder.trashed {
             app.library_ui.current_folder_id = Some(folder.id);
         }
 
         widgets::clean_context_menu(&resp, ("lib_folder_ctx", folder.id), |ui| {
-            if folder.trashed {
-                if crate::ui::icons::row_for(ui, "Restore Folder").clicked() {
-                    if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
-                        f.trashed = false;
-                    }
-                    app.persist_library();
-                    ui.close();
-                }
-                if crate::ui::icons::row_for(ui, "Delete Permanently").clicked() {
-                    request_trash_delete(
-                        ui.ctx(),
-                        TrashDeleteTarget::Folder {
-                            id: folder.id,
-                            title: folder.name.clone(),
-                        },
-                    );
-                    ui.close();
-                }
-            } else {
-                if crate::ui::icons::row_for(ui, "Open Folder").clicked() {
-                    app.library_ui.current_folder_id = Some(folder.id);
-                    ui.close();
-                }
-                widgets::menu_divider(ui);
-                if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
-                    crate::ui::library_finder::open_edit_folder_modal(ui.ctx(), folder);
-                    ui.close();
-                }
-                if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
-                    crate::ui::library_finder::open_move_folder_modal(ui.ctx(), folder);
-                    ui.close();
-                }
-                if folder.parent_id.is_some()
-                    && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked()
-                {
-                    crate::ui::library_finder::move_folder_out_to_parent(app, folder.id);
-                    ui.close();
-                }
-                widgets::menu_divider(ui);
-                if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
-                    crate::ui::library_finder::export_folder_to_zip(
-                        ui.ctx(),
-                        app,
-                        folder.id,
-                        false,
-                    );
-                    ui.close();
-                }
-                if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
-                    crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, folder.id, true);
-                    ui.close();
-                }
-                widgets::menu_divider(ui);
-                if crate::ui::icons::row_for(
-                    ui,
-                    if folder.favorite {
-                        "Unfavorite"
-                    } else {
-                        "Favorite"
-                    },
-                )
-                .clicked()
-                {
-                    if let Some(f) = app.library.folders.iter_mut().find(|x| x.id == folder.id) {
-                        f.favorite = !f.favorite;
-                    }
-                    app.persist_library();
-                    ui.close();
-                }
-                if crate::ui::icons::row_for(ui, "Move to Trash").clicked() {
-                    trash_folder(ui.ctx(), app, folder, outer);
-                    ui.close();
-                }
-            }
+            folder_menu(ui, app, folder);
         });
 
-        ui.add_space(25.0);
+        ui.add_space(13.0);
         ui.vertical_centered(|ui| {
             let _ = card_title(ui, &folder.name, card_w, 19.0, 0.0);
             ui.label(
@@ -917,6 +864,13 @@ pub(super) fn show_library_list(
     max_height: Option<f32>,
 ) {
     let total_rows = folder_idxs.len() + nb_idxs.len();
+    let folders = folder_idxs
+        .iter()
+        .filter_map(|i| app.library.folders.get(*i));
+    let notes = nb_idxs.iter().filter_map(|i| app.library.notebooks.get(*i));
+    let order = folders.map(|f| Item::Folder(f.id));
+    let order = order.chain(notes.map(|n| Item::Note(n.id))).collect();
+    pick::begin(app, ui.available_rect_before_wrap(), Some(order), 1);
     let row_h = 56.0 + ui.spacing().item_spacing.y;
     let sa = ScrollArea::vertical()
         .auto_shrink([false, false])
@@ -924,6 +878,7 @@ pub(super) fn show_library_list(
     let today = chrono::Local::now().date_naive();
     // One 56 px row per item: mini cover or folder, title over a grey date, then menu and star.
     crate::ui::floating::scroll_rows(ui, sa, max_height, (row_h, total_rows), |ui, row_range| {
+        pick::background(ui, app);
         for pos in row_range {
             if pos < folder_idxs.len() {
                 let Some(f) = clone_visible_folder(app, folder_idxs[pos], use_stress) else {
@@ -949,10 +904,14 @@ pub(super) fn draw_library_folder_row(
     today: chrono::NaiveDate,
 ) {
     let h = 56.0;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::click());
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, 8.0, toolbar_hover());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), pick::sense(ui));
+    let opens = pick::item(ui, app, &resp, Item::Folder(f.id), rect);
+    let hov = motion::hover_fade(ui.ctx(), resp.id.with("row_hov"), resp.hovered());
+    if hov > 0.01 {
+        ui.painter()
+            .rect_filled(rect, 8.0, toolbar_hover().gamma_multiply(hov));
     }
+    pick::paint(ui, app, Item::Folder(f.id), rect);
     let art = Rect::from_center_size(
         Pos2::new(rect.left() + 28.0, rect.center().y),
         Vec2::new(34.0, 30.0),
@@ -1005,65 +964,14 @@ pub(super) fn draw_library_folder_row(
     if sr.clicked() {
         if let Some(x) = app.library.folders.iter_mut().find(|x| x.id == f.id) {
             x.favorite = !x.favorite;
+            motion::pulse(ui.ctx(), star, ACCENT_STAR);
         }
         app.persist_library();
-    } else if resp.clicked() && !f.trashed {
+    } else if opens && !f.trashed {
         app.library_ui.current_folder_id = Some(f.id);
     }
     widgets::clean_context_menu(&resp, ("lib_folder_row_ctx", f.id), |ui| {
-        if f.trashed {
-            if crate::ui::icons::row_for(ui, "Restore Folder").clicked() {
-                if let Some(x) = app.library.folders.iter_mut().find(|x| x.id == f.id) {
-                    x.trashed = false;
-                }
-                app.persist_library();
-                ui.close();
-            }
-            if crate::ui::icons::row_for(ui, "Delete Permanently").clicked() {
-                request_trash_delete(
-                    ui.ctx(),
-                    TrashDeleteTarget::Folder {
-                        id: f.id,
-                        title: f.name.clone(),
-                    },
-                );
-                ui.close();
-            }
-        } else {
-            if crate::ui::icons::row_for(ui, "Open Folder").clicked() {
-                app.library_ui.current_folder_id = Some(f.id);
-                ui.close();
-            }
-            widgets::menu_divider(ui);
-            if crate::ui::icons::row_for(ui, "Edit Name & Color…").clicked() {
-                crate::ui::library_finder::open_edit_folder_modal(ui.ctx(), f);
-                ui.close();
-            }
-            if crate::ui::icons::row_for(ui, "Move Folder…").clicked() {
-                crate::ui::library_finder::open_move_folder_modal(ui.ctx(), f);
-                ui.close();
-            }
-            if f.parent_id.is_some()
-                && crate::ui::icons::row_for(ui, "Move Out to Parent").clicked()
-            {
-                crate::ui::library_finder::move_folder_out_to_parent(app, f.id);
-                ui.close();
-            }
-            widgets::menu_divider(ui);
-            if crate::ui::icons::row_for(ui, "Export ZIP (.notesysnote)…").clicked() {
-                crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, f.id, false);
-                ui.close();
-            }
-            if crate::ui::icons::row_for(ui, "Export ZIP (PDF)…").clicked() {
-                crate::ui::library_finder::export_folder_to_zip(ui.ctx(), app, f.id, true);
-                ui.close();
-            }
-            widgets::menu_divider(ui);
-            if crate::ui::icons::row_for(ui, "Move to Trash").clicked() {
-                trash_folder(ui.ctx(), app, f, rect);
-                ui.close();
-            }
-        }
+        folder_menu(ui, app, f);
     });
     ui.painter().hline(
         rect.left() + 60.0..=rect.right(),
@@ -1079,15 +987,14 @@ pub(super) fn draw_library_notebook_row(
     today: chrono::NaiveDate,
 ) {
     let h = 56.0;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), pick::sense(ui));
     let hov = motion::hover_fade(ui.ctx(), resp.id.with("row_hov"), resp.hovered());
     if hov > 0.01 {
         ui.painter()
             .rect_filled(rect, 8.0, toolbar_hover().gamma_multiply(hov));
     }
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-    }
+    let opens = pick::item(ui, app, &resp, Item::Note(nb.id), rect);
+    pick::paint(ui, app, Item::Note(nb.id), rect);
     let art = Rect::from_center_size(
         Pos2::new(rect.left() + 28.0, rect.center().y),
         Vec2::new(28.0, 38.0),
@@ -1214,7 +1121,6 @@ pub(super) fn draw_library_notebook_row(
         ui,
         menu_open_id,
         "nbmenu_area",
-        (264.0, 4.0),
         (anchor_rect, true),
         |ui, close| {
             ui.spacing_mut().item_spacing.y = 0.0;
@@ -1226,9 +1132,10 @@ pub(super) fn draw_library_notebook_row(
     if sr.clicked() {
         if let Some(x) = app.library.notebooks.iter_mut().find(|x| x.id == nb.id) {
             x.favorite = !x.favorite;
+            motion::pulse(ui.ctx(), star, ACCENT_STAR);
         }
         app.persist_library();
-    } else if resp.clicked() && !cr.clicked() && !nb.trashed {
+    } else if opens && !cr.clicked() && !nb.trashed {
         app.open_notebook_from(ui.ctx(), nb.id, rect);
     }
     ui.painter().hline(
@@ -1245,26 +1152,85 @@ fn hide_while_gathering(ui: &mut Ui, undo: crate::ui::state::Undo) {
     }
 }
 
-fn trash_folder(ctx: &egui::Context, app: &mut NoteSysApp, folder: &Folder, rect: Rect) {
-    crate::ui::dust::scatter(ctx, crate::ui::state::Undo::Folder(folder.id).key(), rect);
-    if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder.id) {
-        f.trashed = true;
+/// The menu of a folder, or of everything that is selected with it.
+pub(crate) fn folder_menu(ui: &mut Ui, app: &mut NoteSysApp, folder: &Folder) {
+    use crate::ui::library_finder as finder;
+    let item = Item::Folder(folder.id);
+    if pick::menu(ui, app, item) {
+        return;
     }
-    app.persist_library();
-    app.notify_undoable(
-        format!("\u{201c}{}\u{201d} moved to Trash", folder.name),
-        crate::ui::state::Undo::Folder(folder.id),
-    );
+    let row = |ui: &mut Ui, icon: &'static str, label: &str| {
+        let danger = icon == "trash";
+        let hit = widgets::cmd_row_svg(ui, icon, label, danger).clicked();
+        if hit {
+            ui.close();
+        }
+        hit
+    };
+    widgets::menu_title(ui, &folder.name);
+    if folder.trashed {
+        if row(ui, "undo", "Restore") {
+            if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder.id) {
+                f.trashed = false;
+            }
+            app.persist_library();
+        }
+        if row(ui, "trash", "Delete Permanently") {
+            let (id, title) = (folder.id, folder.name.clone());
+            request_trash_delete(ui.ctx(), TrashDeleteTarget::Folder { id, title });
+        }
+        return;
+    }
+    if row(ui, "folder", "Open") {
+        app.library_ui.current_folder_id = Some(folder.id);
+    }
+    let any_note = |n: &NotebookMeta| !n.trashed && n.folder_id == Some(folder.id);
+    if app.library.notebooks.iter().any(any_note) && row(ui, "eye", "Quick Look") {
+        pick::look(ui.ctx(), app, &[item]);
+    }
+    if row(ui, "text-box", "Name & Color\u{2026}") {
+        finder::open_edit_folder_modal(ui.ctx(), folder);
+    }
+    if row(ui, "move", "Move to\u{2026}") {
+        finder::open_move_folder_modal(ui.ctx(), folder);
+    }
+    if folder.parent_id.is_some() && row(ui, "export", "Move Out of Folder") {
+        pick::move_out(app, item);
+    }
+    let star = if folder.favorite {
+        "Unfavorite"
+    } else {
+        "Favorite"
+    };
+    if row(ui, "star", star) {
+        if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder.id) {
+            f.favorite = !f.favorite;
+        }
+        app.persist_library();
+    }
+    widgets::menu_divider(ui);
+    if row(ui, "share", "Export as Notes (ZIP)\u{2026}") {
+        finder::export_folder_to_zip(ui.ctx(), app, folder.id, false);
+    }
+    if row(ui, "print", "Export as PDFs (ZIP)\u{2026}") {
+        finder::export_folder_to_zip(ui.ctx(), app, folder.id, true);
+    }
+    widgets::menu_divider(ui);
+    if row(ui, "trash", "Move to Trash") {
+        pick::trash(ui.ctx(), app, &[item]);
+    }
 }
 
 /// Unified item menu opened from either the card chevron or right-click context menu.
-pub(super) fn gpui_item_menu(
+pub(crate) fn gpui_item_menu(
     ui: &mut Ui,
     app: &mut NoteSysApp,
     nb: &NotebookMeta,
     card_rect: Option<Rect>,
 ) {
-    ui.set_min_width(264.0);
+    if pick::menu(ui, app, Item::Note(nb.id)) {
+        return;
+    }
     crate::ui::widgets::menu_title(ui, &nb.title);
     if nb.trashed {
         if crate::ui::widgets::cmd_row_svg(ui, "undo", "Restore", false).clicked() {
@@ -1288,6 +1254,10 @@ pub(super) fn gpui_item_menu(
         app.open_notebook_by_id(nb.id, None);
         ui.close();
     }
+    if crate::ui::widgets::cmd_row_svg(ui, "eye", "Quick Look", false).clicked() {
+        pick::look(ui.ctx(), app, &[Item::Note(nb.id)]);
+        ui.close();
+    }
     if crate::ui::widgets::cmd_row_svg(ui, "text-box", "Rename", false).clicked() {
         app.library_ui.rename_target = Some((nb.id, false, nb.title.clone()));
         ui.close();
@@ -1303,7 +1273,7 @@ pub(super) fn gpui_item_menu(
     if nb.folder_id.is_some()
         && crate::ui::widgets::cmd_row_svg(ui, "folder", "Move Out of Folder", false).clicked()
     {
-        crate::ui::library_finder::move_notebook_out_to_parent(app, nb.id);
+        pick::move_out(app, Item::Note(nb.id));
         ui.close();
     }
     if crate::ui::widgets::cmd_row_svg(

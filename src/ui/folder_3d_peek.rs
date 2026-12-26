@@ -541,11 +541,7 @@ fn paint_front(
     }
     rim(painter, outline, 1.0);
     if rect.width() >= 96.0 && count > 0 {
-        let label = if count == 1 {
-            "1 note".to_owned()
-        } else {
-            format!("{count} notes")
-        };
+        let label = crate::ui::count_of(count, "note");
         painter.text(
             at(-half + 14.0, 16.0),
             egui::Align2::LEFT_CENTER,

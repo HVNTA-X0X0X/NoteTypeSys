@@ -71,6 +71,8 @@ pub struct ToastHost<A> {
     /// Oldest first.
     toasts: Vec<Toast<A>>,
     next: u64,
+    /// When the clocks were last moved, in seconds.
+    seen: f64,
 }
 
 impl<A> Default for ToastHost<A> {
@@ -78,6 +80,7 @@ impl<A> Default for ToastHost<A> {
         Self {
             toasts: Vec::new(),
             next: 0,
+            seen: 0.0,
         }
     }
 }
@@ -129,9 +132,12 @@ impl<A: Copy> ToastHost<A> {
     fn tick(&mut self, dt: f32, held: bool) {
         for t in &mut self.toasts {
             if let Some(gone) = &mut t.leaving {
-                *gone += dt;
+                *gone += dt.min(0.05);
             } else {
-                if !held || t.age < ENTER {
+                if t.age < ENTER {
+                    // One that has just come is seen coming in, however long the window slept.
+                    t.age += dt.min(0.05);
+                } else if !held {
                     t.age += dt;
                 }
                 if t.age > t.life() {
@@ -150,7 +156,9 @@ impl<A: Copy> ToastHost<A> {
             return None;
         }
         let reduced = motion::reduced(ctx);
-        let (dt, pointer) = ctx.input(|i| (i.stable_dt.min(0.05), i.pointer.latest_pos()));
+        let (now, pointer) = ctx.input(|i| (i.time, i.pointer.latest_pos()));
+        let dt = (now - self.seen).max(0.0) as f32;
+        self.seen = now;
         let last = ctx.data(|d| d.get_temp::<Rect>(host));
         let fanned = last.is_some_and(|r| pointer.is_some_and(|p| r.expand(6.0).contains(p)))
             && !motion::touch(ctx);
@@ -338,7 +346,7 @@ impl<A: Copy> ToastHost<A> {
                 .map(|t| t.life() - t.age)
                 .fold(f32::MAX, f32::min);
             crate::perf::request_repaint_after(std::time::Duration::from_secs_f32(
-                next.clamp(0.01, 0.05),
+                next.clamp(0.01, 30.0),
             ));
         }
         chosen
@@ -401,10 +409,48 @@ mod tests {
             h.tick(1.0, true);
         }
         assert_eq!(h.toasts.len(), 2);
-        h.tick(3.5, false);
-        h.tick(LEAVE, false);
+        h.tick(4.0, false);
+        for _ in 0..4 {
+            h.tick(LEAVE, false);
+        }
         assert_eq!(h.toasts.len(), 1);
         assert_eq!(h.toasts[0].text, "Deleted");
+    }
+
+    #[test]
+    fn a_message_goes_on_time_in_a_window_at_rest() {
+        let ctx = Context::default();
+        let area = Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0));
+        let mut h = ToastHost::<u8>::default();
+        let at = |h: &mut ToastHost<u8>, time: f64| {
+            let raw = egui::RawInput {
+                screen_rect: Some(area),
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut out = ctx.run_pass(raw, |ctx| {
+                h.show(ctx, area);
+            });
+            out.textures_delta.clear();
+            h.toasts.len()
+        };
+        at(&mut h, 100.0);
+        h.push(Kind::Info, "Saved", None);
+        assert_eq!(
+            at(&mut h, 200.0),
+            1,
+            "a long sleep before it does not count"
+        );
+        for i in 1..10 {
+            at(&mut h, 200.0 + f64::from(i) * 0.05);
+        }
+        assert_eq!(at(&mut h, 203.0), 1);
+        // No frame in between: nothing else was going on.
+        at(&mut h, 205.0);
+        for i in 1..6 {
+            at(&mut h, 205.0 + f64::from(i) * 0.05);
+        }
+        assert_eq!(at(&mut h, 205.4), 0);
     }
 
     #[test]

@@ -14,7 +14,6 @@ use crate::perf::request_repaint_tier;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
 use crate::ui::motion as ui_motion;
-use crate::ui::theme::accent_color;
 use crate::ui::theme::border_subtle;
 use crate::ui::theme::design_palette;
 use crate::ui::theme::fill_control;
@@ -22,6 +21,7 @@ use crate::ui::theme::mono_family;
 use crate::ui::theme::text_muted;
 use crate::ui::theme::text_primary;
 use crate::ui::theme::token_color;
+use crate::ui::theme::{accent_color, accent_ink};
 use egui::Align2;
 use egui::Color32;
 use egui::CornerRadius;
@@ -242,7 +242,7 @@ pub fn pagination(ui: &mut Ui, id: Id, current: usize, total: usize) -> Option<u
             for page in first..first + count {
                 let location = pos2(x(page as f32), track.center().y);
                 let color = if blob.contains(location) {
-                    Color32::WHITE
+                    crate::ui::theme::on_accent()
                 } else {
                     text_primary()
                 };
@@ -524,7 +524,7 @@ pub fn token_input(
                                     RichText::new(tag)
                                         .size(11.5)
                                         .family(mono_family())
-                                        .color(accent_color()),
+                                        .color(accent_ink()),
                                 );
                                 if button(
                                     ui,

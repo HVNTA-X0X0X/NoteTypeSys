@@ -1,6 +1,6 @@
 # Rules for contributors, human or not
 
-NoteTypeSys v0.6.5 · Rust 2024 (1.95+) · egui 0.38.1 · wgpu 30 · Windows only
+NoteTypeSys v0.7 · Rust 2024 (1.95+) · egui 0.38.1 · wgpu 30 · Windows only
 
 Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). [WINDOWS.md](WINDOWS.md) says how to build.
 

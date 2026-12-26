@@ -211,13 +211,13 @@ impl<'a> DayPicker<'a> {
             let inside = d.month() == month.month();
             let ink = if end {
                 p.circle_filled(c, r, accent_color().gamma_multiply(alpha));
-                Color32::WHITE
+                crate::ui::theme::on_accent()
             } else {
                 if hover == Some(d) {
                     p.circle_filled(c, r, fill_soft());
                 }
                 if d == today {
-                    accent_color()
+                    accent_ink()
                 } else if inside {
                     text_primary()
                 } else {

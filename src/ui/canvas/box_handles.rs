@@ -106,7 +106,7 @@ pub(super) fn show_textbox_handles(
         &painter,
         Rect::from_center_size(knob, Vec2::splat(12.0)),
         crate::ui::icons::IconKind::Rotate,
-        accent_color(),
+        accent_ink(),
     );
     for h in BoxHandle::ALL {
         let c = to_scr(geo.handle_pos(h));
@@ -584,7 +584,7 @@ pub(super) fn show_image_handles(
         &painter,
         Rect::from_center_size(knob, Vec2::splat(12.0)),
         crate::ui::icons::IconKind::Rotate,
-        accent_color(),
+        accent_ink(),
     );
 
     for h in BoxHandle::ALL {

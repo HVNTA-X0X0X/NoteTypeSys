@@ -27,7 +27,7 @@ if ($RuntimeDir) {
 python tools/audit_v38_stack.py
 if ($LASTEXITCODE -ne 0) { throw "NoteTypeSys source audit failed." }
 
-# Sync Cargo.lock cleanly offline if Cargo.toml features/versions changed (e.g. glow removal -> v0.6.5)
+# Sync Cargo.lock cleanly offline if Cargo.toml features/versions changed (e.g. glow removal -> v0.7.0)
 $PSNativeCommandUseErrorActionPreference = $false
 cargo metadata --locked --format-version 1 2>$null | Out-Null
 $lockMismatch = $LASTEXITCODE

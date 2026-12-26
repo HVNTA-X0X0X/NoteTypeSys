@@ -176,6 +176,8 @@ fn job_for(
     };
     let color = crate::engine::smoothing::ink_color(tb.color).to_egui();
     let mut job = egui::text::LayoutJob::default();
+    // What is written must not move about while one types.
+    job.even_rows = false;
     job.wrap.max_width = wrap_width.max(1.0);
     job.halign = match tb.align {
         Align4::Left => egui::Align::LEFT,
@@ -390,11 +392,7 @@ fn capsule_button(
     paint(
         ui.painter(),
         rect,
-        if active {
-            accent_color()
-        } else {
-            text_primary()
-        },
+        if active { accent_ink() } else { text_primary() },
     );
     resp.on_hover_text(tip)
 }
@@ -724,7 +722,7 @@ fn show_capsule(
                                 p,
                                 r.shrink(5.0),
                                 IconKind::Check,
-                                accent_color(),
+                                accent_ink(),
                             )
                         })
                         .clicked()
@@ -1163,7 +1161,7 @@ pub(super) fn show_textbox_editor(
                                             .size(12.0)
                                             .strong()
                                             .family(crate::ui::theme::mono_family())
-                                            .color(accent_color()),
+                                            .color(accent_ink()),
                                     );
                                     ui.label(RichText::new("Tab").size(10.5).color(text_muted()));
                                 });
@@ -1238,7 +1236,11 @@ pub(super) fn show_textbox_editor(
         );
         painter.rect_filled(grip, 8.0, accent_color());
         for dx in [-7.0_f32, 0.0, 7.0] {
-            painter.circle_filled(grip.center() + Vec2::new(dx, 0.0), 1.5, Color32::WHITE);
+            painter.circle_filled(
+                grip.center() + Vec2::new(dx, 0.0),
+                1.5,
+                crate::ui::theme::on_accent(),
+            );
         }
         egui::Area::new(egui::Id::unique(("tb_move", tb_id)))
             .fixed_pos(grip.min - Vec2::splat(4.0))

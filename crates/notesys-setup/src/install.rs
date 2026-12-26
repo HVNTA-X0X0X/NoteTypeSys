@@ -382,6 +382,10 @@ fn extract_bundle_to(install_dir: &Path, bytes: &[u8]) -> Result<u64, String> {
             return Err(e);
         }
     }
+    for name in payload::FORMER_FILES {
+        // A leftover does no harm, so this never fails an update.
+        let _ = remove_installed_file(&install_dir.join(name));
+    }
     Ok(total_size)
 }
 
@@ -621,7 +625,7 @@ pub fn uninstall(
             _ => io_msg("Could not remove", &exe, e),
         })?;
     }
-    for name in payload::RUNTIME_FILES.iter() {
+    for name in payload::RUNTIME_FILES.iter().chain(payload::FORMER_FILES) {
         remove_installed_file(&layout.install_dir.join(name))?;
     }
     progress(Step::Folders, 0.0);
@@ -727,6 +731,11 @@ mod tests {
                 name.as_bytes()
             );
         }
+        let former = layout.install_dir.join(payload::FORMER_FILES[0]);
+        fs::write(&former, b"from an earlier version").unwrap();
+        install(&layout, &quiet(), &bundle, &mut |_, _| {}).unwrap();
+        assert!(!former.exists(), "an update clears what is no longer used");
+        fs::write(&former, b"from an earlier version").unwrap();
         uninstall(&layout, &quiet(), &mut |_, _| {}).unwrap();
         assert!(!layout.install_dir.exists());
     }

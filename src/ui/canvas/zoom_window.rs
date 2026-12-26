@@ -197,7 +197,7 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 painter.rect_filled(
                     advance_zone,
                     CornerRadius::same(4),
-                    Color32::from_rgba_unmultiplied(10, 132, 255, 52),
+                    crate::ui::theme::accent_color().gamma_multiply(0.20),
                 );
                 painter.rect_stroke(
                     advance_zone,
@@ -210,7 +210,7 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     Align2::CENTER_CENTER,
                     "Tap to\nAdvance ->",
                     FontId::proportional(13.0),
-                    accent_color(),
+                    accent_ink(),
                 );
             }
 
@@ -270,7 +270,7 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 if let Some(cap) = app.active_capture.as_mut()
                     && cap.from_zoom_window
                 {
-                    for p in &g.points {
+                    for (i, p) in g.points.iter().enumerate() {
                         let x_mm = (p.pos.x - virtual_origin.x) / z_px_per_mm;
                         let y_mm = (p.pos.y - virtual_origin.y) / z_px_per_mm;
                         if !x_mm.is_finite() || !y_mm.is_finite() {
@@ -297,6 +297,9 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 if dx * dx + dy * dy > 0.0025 {
                                     let s = stab;
                                     cap.samples.push(ema_smooth_point(&last, &raw, s));
+                                }
+                                if g.ended && i + 1 == g.points.len() {
+                                    finish_at_pen(&mut cap.samples, &raw);
                                 }
                             }
                         }

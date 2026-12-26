@@ -382,7 +382,11 @@ pub(super) fn show_math_inline(
                 egui::Align2::CENTER_CENTER,
                 "?",
                 FontId::new(13.0, crate::ui::theme::semibold_family()),
-                if on { Color32::WHITE } else { accent_color() },
+                if on {
+                    crate::ui::theme::on_accent()
+                } else {
+                    accent_ink()
+                },
             );
             if hovered {
                 ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -460,7 +464,7 @@ pub(super) fn show_math_inline(
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("Done").color(accent_color()).strong(),
+                                        RichText::new("Done").color(accent_ink()).strong(),
                                     )
                                     .frame(false),
                                 )

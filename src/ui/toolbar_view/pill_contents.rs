@@ -112,11 +112,7 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
                                 egui::Align2::LEFT_CENTER,
                                 nm,
                                 egui::FontId::proportional(12.5),
-                                if sel {
-                                    accent_on_glass()
-                                } else {
-                                    text_primary()
-                                },
+                                if sel { accent_ink() } else { text_primary() },
                             );
                             if resp.clicked() {
                                 pick = Some(*id);
@@ -270,7 +266,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         nib_r,
         control_radius(12),
         if app.tools.show_pen_popover {
-            accent_on_glass()
+            accent_color()
         } else {
             toolbar_active_pill()
         },
@@ -282,7 +278,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         if app.tools.show_pen_popover {
             Color32::WHITE
         } else {
-            accent_on_glass()
+            accent_ink()
         },
     );
     paint_icon(
@@ -316,7 +312,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         egui::Align2::CENTER_CENTER,
         slot_lbl,
         egui::FontId::new(11.0, semibold_family()),
-        accent_on_glass(),
+        accent_ink(),
     );
     if sl_resp
         .on_hover_text("Toggle Pen 1 / Pen 2 preset")
@@ -346,7 +342,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
             Stroke::new(
                 thick,
                 if active {
-                    accent_on_glass()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -371,7 +367,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         ui.painter().circle_filled(r.center(), 10.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             if active {
@@ -426,7 +422,7 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
             Stroke::new(
                 thick,
                 if active {
-                    accent_on_glass()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -449,7 +445,7 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
         ui.painter().circle_filled(r.center(), 10.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.hl_color_idx = i;
@@ -498,7 +494,7 @@ pub(super) fn show_eraser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
             Stroke::new(
                 2.0_f32,
                 if active {
-                    accent_on_glass()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -542,7 +538,7 @@ pub(super) fn show_tape_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp
         ui.painter().circle_filled(r.center(), 10.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 12.5, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.tape_color = c;
@@ -613,7 +609,7 @@ pub(super) fn show_shapes_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
             .rect_filled(rect, control_radius(8), toolbar_active_pill());
     }
     let ink = if app.tools.shape_fill {
-        accent_on_glass()
+        accent_ink()
     } else {
         icon_fg()
     };
@@ -681,7 +677,7 @@ pub(super) fn show_laser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysAp
         ui.painter().circle_filled(r.center(), 8.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 10.5, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 10.5, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.laser_color = c;
@@ -762,7 +758,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             Stroke::new(
                 1.0_f32,
                 if dd_open {
-                    accent_on_glass().gamma_multiply(0.55)
+                    accent_color().gamma_multiply(0.55)
                 } else {
                     Color32::TRANSPARENT
                 },
@@ -776,7 +772,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
                 Vec2::splat(20.0),
             ),
             active_icon,
-            accent_on_glass(),
+            accent_ink(),
         );
         if dd_resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -913,7 +909,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             Stroke::new(
                 thick,
                 if active {
-                    accent_on_glass()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -943,7 +939,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             Stroke::new(
                 if active { 2.0_f32 } else { 0.0_f32 },
                 if active {
-                    accent_on_glass()
+                    accent_color()
                 } else {
                     Color32::TRANSPARENT
                 },
@@ -991,7 +987,7 @@ pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) 
         ui.painter().circle_filled(r.center(), 11.0, c);
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.hl_color_idx = i;
@@ -1106,7 +1102,7 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             Stroke::new(
                 2.0_f32,
                 if active {
-                    accent_on_glass()
+                    accent_ink()
                 } else {
                     text_secondary()
                 },
@@ -1160,7 +1156,7 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter().circle_filled(r.center(), 11.0, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 14.0, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.tape_color = c;
@@ -1213,7 +1209,10 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 let cnt = cards.len();
                 app.library.set_named(&title).cards.extend(cards);
                 app.persist_library();
-                app.notify(format!("{cnt} cards added to \u{201c}{title}\u{201d}"));
+                app.notify(format!(
+                    "{} added to \u{201c}{title}\u{201d}",
+                    crate::ui::count_of(cnt, "card")
+                ));
             }
         }
     }
@@ -1429,7 +1428,7 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             .rect_filled(rect, control_radius(8), toolbar_active_pill());
     }
     let ink = if app.tools.shape_fill {
-        accent_on_glass()
+        accent_ink()
     } else {
         icon_fg()
     };
@@ -1467,7 +1466,7 @@ fn pen_fill_button(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter()
             .rect_filled(rect, control_radius(8), toolbar_active_pill());
     }
-    let ink = if on { accent_on_glass() } else { icon_fg() };
+    let ink = if on { accent_ink() } else { icon_fg() };
     let c = RgbaColor::rgb(ink.r(), ink.g(), ink.b());
     crate::ui::preview::paint_shape_swatch(
         ui.painter(),
@@ -1510,7 +1509,7 @@ pub(super) fn show_sticky_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.painter().rect_stroke(
                 r,
                 CornerRadius::same(4),
-                Stroke::new(2.0_f32, accent_on_glass()),
+                Stroke::new(2.0_f32, accent_color()),
                 egui::StrokeKind::Outside,
             );
         }
@@ -1653,7 +1652,7 @@ pub(super) fn show_laser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.painter().circle_filled(r.center(), 7.5, c.to_egui());
         if active {
             ui.painter()
-                .circle_stroke(r.center(), 9.5, Stroke::new(2.0_f32, accent_on_glass()));
+                .circle_stroke(r.center(), 9.5, Stroke::new(2.0_f32, accent_color()));
         }
         if resp.clicked() {
             app.tools.laser_color = c;

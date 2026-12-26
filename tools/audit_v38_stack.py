@@ -34,7 +34,8 @@ version = read_cargo_version(ROOT / "Cargo.toml")
 members = read_workspace_members(ROOT / "Cargo.toml")
 
 readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
-if f"v{version}" not in readme_text:
+short = version.removesuffix(".0")
+if f"v{version}" not in readme_text and f"v{short}" not in readme_text:
     errors.append(f"README.md does not mention current version v{version}")
 
 notebro_svgs = sorted((ROOT / "assets/notebro").glob("notebro-*.svg"))

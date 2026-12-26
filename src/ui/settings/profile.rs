@@ -415,7 +415,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 36.0,
             );
             if create.clicked() {
-                app.account_ui.onboarding = Default::default();
+                app.account_ui.welcome = Some(Default::default());
                 app.overlays_ui.settings_open = false;
             }
         });
@@ -435,13 +435,16 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
 pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
     use crate::model::account;
     let Some(acct) = app.account_ui.account.clone() else {
-        super::super::empty::show(
+        if super::super::empty::show(
             ui,
             IconKind::Pen,
             "No profile yet",
             "A profile puts your name and picture on your notes. It stays on this computer.",
-            None,
-        );
+            Some("Make one"),
+        ) {
+            app.overlays_ui.settings_open = false;
+            app.account_ui.welcome = Some(Default::default());
+        }
         return;
     };
     let err_id = egui::Id::unique("account_page_error");

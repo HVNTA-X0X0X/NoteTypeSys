@@ -517,6 +517,8 @@ fn span_format(st: &Style, look: &InlineLook) -> TextFormat {
 
 pub fn inline_job(spans: &[Span], look: &InlineLook) -> LayoutJob {
     let mut job = LayoutJob::default();
+    // What is written must not move about while one types.
+    job.even_rows = false;
     job.wrap.max_width = look.width;
     for s in spans {
         job.append(&s.text, 0.0, span_format(&s.style, look));
@@ -528,6 +530,8 @@ pub fn inline_job(spans: &[Span], look: &InlineLook) -> LayoutJob {
 /// but faint.
 pub fn edit_job(text: &str, look: &InlineLook) -> LayoutJob {
     let mut job = LayoutJob::default();
+    // What is written must not move about while one types.
+    job.even_rows = false;
     job.wrap.max_width = look.width;
     let plain = TextFormat::simple(FontId::new(look.size, look.family.clone()), look.color);
     if !has_markup(text) {
@@ -802,7 +806,12 @@ pub fn todo_mark(ui: &Ui, rect: Rect, done: bool) {
     let p = ui.painter();
     if done {
         p.rect_filled(rect, 4, accent_color());
-        super::icons::paint_icon(p, rect.shrink(3.0), IconKind::Check, Color32::WHITE);
+        super::icons::paint_icon(
+            p,
+            rect.shrink(3.0),
+            IconKind::Check,
+            crate::ui::theme::on_accent(),
+        );
     } else {
         let line = Stroke::new(1.5_f32, text_muted());
         p.rect_stroke(rect, 4, line, egui::StrokeKind::Inside);
@@ -1311,7 +1320,7 @@ fn local_graph(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) 
         );
         let size = if me { 8.0 } else { 5.5 } + if r.hovered() { 1.5 } else { 0.0 };
         let color = if me || r.hovered() {
-            accent_color()
+            accent_ink()
         } else {
             text_secondary()
         };

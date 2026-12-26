@@ -1,4 +1,4 @@
-//! Zero-idle-RAM floating sheets for P0–P4 NoteTypeSys v0.6.5 capabilities:
+//! Zero-idle-RAM floating sheets for P0–P4 NoteTypeSys v0.7 capabilities:
 //! * C005: Page Reformat (A4 ↔ A5 / Letter) with Live Overflow Preview
 //! * C013: Multi-Document Collapse-to-Compare Reading Workspace
 

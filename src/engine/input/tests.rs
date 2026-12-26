@@ -161,6 +161,46 @@ fn palm_is_ignored_while_pen_is_down() {
 }
 
 #[test]
+fn two_strokes_in_one_slow_frame_both_stay_whole() {
+    let button = |x: f32, pressed| Event::PointerButton {
+        pos: Pos2::new(x, 0.0),
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: Default::default(),
+    };
+    let to = |x: f32| Event::PointerMoved(Pos2::new(x, 0.0));
+    let mut events = vec![
+        button(0.0, true),
+        to(5.0),
+        button(9.0, false),
+        to(20.0),
+        button(20.0, true),
+        to(25.0),
+        button(29.0, false),
+        button(40.0, true),
+        to(45.0),
+    ];
+    let mut t = InputTracker::default();
+    let mut strokes = Vec::new();
+    while !events.is_empty() {
+        let rest = second_stroke(&events).map_or(Vec::new(), |at| events.split_off(at));
+        let g = t.process(&events, 1.0, 0.1, cfg(false), &OK).gesture;
+        let g = g.unwrap();
+        let xs: Vec<f32> = g.points.iter().map(|p| p.pos.x).collect();
+        strokes.push((g.started, g.ended, xs));
+        events = rest;
+    }
+    assert_eq!(
+        strokes,
+        [
+            (true, true, vec![0.0, 5.0, 9.0]),
+            (true, true, vec![20.0, 25.0, 29.0]),
+            (true, false, vec![40.0, 45.0]),
+        ]
+    );
+}
+
+#[test]
 fn mouse_draws_without_drag_threshold() {
     let mut t = InputTracker::default();
     let ev = vec![

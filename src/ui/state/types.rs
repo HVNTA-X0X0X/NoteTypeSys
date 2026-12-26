@@ -27,6 +27,8 @@ pub enum Undo {
     Database(Uuid),
     /// The last change to the calendar.
     Event,
+    /// Things in Documents that were moved together.
+    Items,
 }
 
 impl Undo {
@@ -35,7 +37,7 @@ impl Undo {
         egui::Id::unique("notesys_undo").with(match self {
             Self::Edit => Uuid::nil(),
             Self::Notebook(id) | Self::Folder(id) | Self::Page(id) | Self::Database(id) => id,
-            Self::Deck | Self::Event => Uuid::max(),
+            Self::Deck | Self::Event | Self::Items => Uuid::max(),
         })
     }
 }

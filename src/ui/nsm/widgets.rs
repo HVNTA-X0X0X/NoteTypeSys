@@ -215,7 +215,14 @@ pub fn divider(ui: &mut Ui, label: Option<&str>) {
 }
 
 /// Nexus UI Animated Odometer Countdown (`MM:SS` or `HH:MM:SS` with spring digit roll).
-pub fn odometer(ui: &mut Ui, id: Id, total_secs: u64, show_hours: bool, font_size: f32) {
+pub fn odometer(
+    ui: &mut Ui,
+    id: Id,
+    total_secs: u64,
+    show_hours: bool,
+    font_size: f32,
+    ink: Color32,
+) {
     let dt = frame_dt(ui);
     let pref = motion_pref(ui);
     let mut state = ui.ctx().data_mut(|d| {
@@ -227,7 +234,6 @@ pub fn odometer(ui: &mut Ui, id: Id, total_secs: u64, show_hours: bool, font_siz
     }
     ui.ctx().data_mut(|d| d.insert_temp(id, state));
 
-    let pal = design_palette();
     let start = if show_hours { 0 } else { 2 };
     let font = FontId::new(font_size, mono_family());
     let cell_w = (font_size * 0.72).max(14.0);
@@ -237,15 +243,19 @@ pub fn odometer(ui: &mut Ui, id: Id, total_secs: u64, show_hours: bool, font_siz
         ui.spacing_mut().item_spacing.x = 2.0;
         for (i, digit) in state.digits.iter().enumerate().skip(start) {
             if i > start && i.is_multiple_of(2) {
-                ui.label(RichText::new(":").font(font.clone()).color(text_muted()));
+                ui.label(
+                    RichText::new(":")
+                        .font(font.clone())
+                        .color(ink.gamma_multiply(0.6)),
+                );
             }
             let (rect, _) = ui.allocate_exact_size(vec2(cell_w, cell_h), Sense::hover());
             let p = ui.painter();
             p.rect(
                 rect,
                 CornerRadius::same(4),
-                token_color(pal.surface_secondary),
-                Stroke::new(1.0_f32, token_color(pal.border_subtle)),
+                ink.gamma_multiply(0.09),
+                Stroke::new(1.0_f32, ink.gamma_multiply(0.12)),
                 egui::StrokeKind::Inside,
             );
             let v = digit.value.clamp(0.0, 9.0);
@@ -259,7 +269,7 @@ pub fn odometer(ui: &mut Ui, id: Id, total_secs: u64, show_hours: bool, font_siz
                 Align2::CENTER_CENTER,
                 s_lo,
                 font.clone(),
-                text_primary(),
+                ink,
             );
             if frac > 0.02 {
                 buf[0] = b'0' + ((d_lo + 1) % 10);
@@ -269,7 +279,7 @@ pub fn odometer(ui: &mut Ui, id: Id, total_secs: u64, show_hours: bool, font_siz
                     Align2::CENTER_CENTER,
                     s_hi,
                     font.clone(),
-                    text_primary(),
+                    ink,
                 );
             }
         }
@@ -385,7 +395,11 @@ pub fn command_palette_footer(ui: &mut Ui, result_count: usize) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             use std::fmt::Write as _;
             let mut ibuf = StackBuf::<24>::new();
-            let _ = write!(ibuf, "{result_count} items");
+            let _ = write!(
+                ibuf,
+                "{result_count} result{}",
+                if result_count == 1 { "" } else { "s" }
+            );
             ui.label(
                 RichText::new(ibuf.as_str())
                     .size(10.5)

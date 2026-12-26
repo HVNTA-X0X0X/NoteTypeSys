@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::icons::IconKind;
 use super::state::NoteSysApp;
 use super::theme::{
-    ACCENT_DANGER, accent_color, border_subtle, fill_soft, text_muted, text_secondary,
+    ACCENT_DANGER, accent_color, accent_ink, border_subtle, fill_soft, text_muted, text_secondary,
 };
 use super::widgets::{action_button, dropdown, group, row, segmented, settings_sheet, switch};
 use crate::engine::job_pool::JobPool;
@@ -416,7 +416,7 @@ fn wave(ui: &mut Ui, me: &mut RecordingEdit, len: u64) -> Option<u64> {
             let c = Pos2::new(inner.left() + (i as f32 + 0.5) * step, rect.center().y);
             let h = (p * (rect.height() - 28.0)).max(2.0);
             let on = (stretch.left()..=stretch.right()).contains(&c.x);
-            let color = if on { accent_color() } else { text_muted() };
+            let color = if on { accent_ink() } else { text_muted() };
             let bar = Rect::from_center_size(c, Vec2::new((step * 0.6).max(1.0), h));
             paint.rect_filled(bar, 1.5, color);
         }

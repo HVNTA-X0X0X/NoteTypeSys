@@ -572,16 +572,19 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                             ui,
                                                             &mut h,
                                                             &[
-                                                                (false, "Vertical"),
-                                                                (true, "Horizontal"),
+                                                                (false, "Continuous"),
+                                                                (true, "By page"),
                                                             ],
                                                         ) {
-                                                            doc.notebook.scroll_direction = if h {
+                                                            let way = if h {
                                                                 ScrollDirection::Horizontal
                                                             } else {
                                                                 ScrollDirection::Vertical
                                                             };
-                                                            doc.dirty = true;
+                                                            doc.set_layout(
+                                                                doc.notebook.layout_mode,
+                                                                way,
+                                                            );
                                                         }
                                                     }
                                                 });
@@ -1205,8 +1208,11 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             if dock_button(
                                 ui,
                                 IconKind::Lasso,
-                                app.tools.active_tool == ActiveTool::Lasso,
-                                "Freehand Lasso Selection [L]",
+                                matches!(
+                                    app.tools.active_tool,
+                                    ActiveTool::Lasso | ActiveTool::Snapshot
+                                ),
+                                "Select with a box or freehand [L], snip text [X]",
                                 floating::BUTTON,
                                 "Lasso",
                                 "L",
@@ -1497,7 +1503,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 egui::Align2::CENTER_CENTER,
                                 tstr,
                                 egui::FontId::monospace(10.0),
-                                accent_color(),
+                                accent_ink(),
                             );
                         }
                         if flight_button.clicked() {
@@ -1884,10 +1890,19 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                                     app.pdf_ops.open = true;
                                 }
                             }
-                            ActiveTool::Lasso => {
-                                let mut mode = app.tools.lasso_rect;
-                                if super::widgets::segmented(ui, &mut mode, &[(false, "Freehand"), (true, "Rectangle")]) {
-                                    app.tools.lasso_rect = mode;
+                            ActiveTool::Lasso | ActiveTool::Snapshot => {
+                                let snip = app.tools.active_tool == ActiveTool::Snapshot;
+                                let mut mode = if snip { 2 } else { u8::from(!app.tools.lasso_rect) };
+                                if super::widgets::segmented(ui, &mut mode, &[(0, "Box"), (1, "Freehand"), (2, "Snip")]) {
+                                    app.tools.active_tool = if mode == 2 { ActiveTool::Snapshot } else { ActiveTool::Lasso };
+                                    if mode < 2 {
+                                        app.tools.lasso_rect = mode == 0;
+                                    }
+                                }
+                                if snip {
+                                    ui.add_space(4.0);
+                                    ui.label(RichText::new("Drag over text, handwriting or a picture").size(12.0).color(text_secondary()));
+                                    return;
                                 }
                                 ui.add_space(4.0);
                                 if dark_icon_button(ui, IconKind::Gear, app.tools.show_pen_popover, "Lasso options", 28.0).clicked() {
@@ -2102,7 +2117,7 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                                         Vec2::splat(20.0),
                                     ),
                                     icon,
-                                    if on { accent_color() } else { text_secondary() },
+                                    if on { accent_ink() } else { text_secondary() },
                                 );
                                 ui.painter().text(
                                     Pos2::new(r.center().x, r.bottom() - 12.0),
@@ -2270,14 +2285,26 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
     }
 }
 
+/// What has to follow when undo or redo has changed page `p`.
+fn page_went_back(doc: &mut crate::ui::state::OpenDocument, p: usize) {
+    doc.invalidate_quadtree(p);
+    if doc.lasso.page_index == p && !doc.lasso.is_empty() {
+        // The frame goes where the selected things are now, or away with them.
+        doc.lasso.recompute_bounds(&doc.notebook.pages[p]);
+        if doc.lasso.bounds.is_none() {
+            doc.lasso.clear();
+        }
+    }
+    doc.notebook.touch();
+    doc.dirty = true;
+}
+
 pub fn perform_undo(app: &mut NoteSysApp) {
     if let Some(doc) = app.active_doc_mut()
         && let Some(p) = doc.undo.undo(&mut doc.notebook.pages)
     {
-        doc.invalidate_quadtree(p);
         doc.active_page = p;
-        doc.notebook.touch();
-        doc.dirty = true;
+        page_went_back(doc, p);
     }
 }
 
@@ -2285,10 +2312,8 @@ pub fn perform_redo(app: &mut NoteSysApp) {
     if let Some(doc) = app.active_doc_mut()
         && let Some(p) = doc.undo.redo(&mut doc.notebook.pages)
     {
-        doc.invalidate_quadtree(p);
         doc.active_page = p;
-        doc.notebook.touch();
-        doc.dirty = true;
+        page_went_back(doc, p);
     }
 }
 
@@ -2298,9 +2323,7 @@ pub fn perform_page_local_undo(app: &mut NoteSysApp) {
         && let Some(pid) = doc.notebook.pages.get(doc.active_page).map(|pg| pg.id)
         && let Some(p) = doc.undo.undo_for_page(&mut doc.notebook.pages, pid)
     {
-        doc.invalidate_quadtree(p);
-        doc.notebook.touch();
-        doc.dirty = true;
+        page_went_back(doc, p);
         true
     } else {
         false
@@ -2318,9 +2341,7 @@ pub fn perform_page_local_redo(app: &mut NoteSysApp) {
         && let Some(pid) = doc.notebook.pages.get(doc.active_page).map(|pg| pg.id)
         && let Some(p) = doc.undo.redo_for_page(&mut doc.notebook.pages, pid)
     {
-        doc.invalidate_quadtree(p);
-        doc.notebook.touch();
-        doc.dirty = true;
+        page_went_back(doc, p);
         true
     } else {
         false

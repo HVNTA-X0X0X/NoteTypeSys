@@ -4,7 +4,7 @@
 
 - Nothing is drawn while nothing changes.
 - Finished ink is kept on the graphics card. Zooming draws it anew only when it would look blurred.
-- PDF pages are drawn in the background, the visible ones first.
+- PDF pages are drawn in the background, the visible ones first. Zoomed in, only the part on the screen is drawn, at full sharpness.
 - Only changed pages are written when a notebook is saved.
 - Large models are loaded when needed and removed from memory afterwards.
 
@@ -14,31 +14,32 @@
 
 ## Results
 
-Version 0.6.5, release build, 25 December 2026. The machine was a cloud server with 4 virtual cores (Intel Xeon, 2.1 GHz) and 15 GB of memory, and the app ran under Wine. "Usual" is the median. "95 % under" is the time that only one frame in twenty exceeds.
+Version 0.7.0, release build, 26 December 2026. The machine was a cloud server with 4 virtual cores (Intel Xeon, 2.1 GHz) and 15 GB of memory, and the app ran under Wine. "Usual" is the median. "95 % under" is the time that only one frame in twenty exceeds.
 
 | Time for one frame | Usual | 95 % under | Slowest |
 | :--- | ---: | ---: | ---: |
-| Page with 5,000 strokes, nothing happening | 0.99 ms | 1.24 ms | 1.28 ms |
-| Writing on that page | 1.06 ms | 1.55 ms | 3.34 ms |
-| Lifting the pen on that page | 2.66 ms | 3.29 ms | 6.22 ms |
-| Scrolling fast through 100 pages, 80,000 strokes | 1.08 ms | 12.42 ms | 25.66 ms |
-| Zooming the same notebook from 40 to 300 % | 1.30 ms | 20.38 ms | 44.29 ms |
-| Writing while 60 pages (33 MB) are saved | 1.00 ms | 1.53 ms | 13.97 ms |
+| Page with 5,000 strokes, nothing happening | 1.01 ms | 1.18 ms | 1.22 ms |
+| Writing on that page | 1.04 ms | 1.50 ms | 3.21 ms |
+| Lifting the pen on that page | 2.28 ms | 3.23 ms | 3.28 ms |
+| Scrolling fast through 100 pages, 80,000 strokes | 1.12 ms | 13.91 ms | 28.97 ms |
+| Zooming the same notebook from 40 to 300 % | 1.29 ms | 14.52 ms | 41.57 ms |
+| Turning pages in a book, 2,000 strokes on each page | 2.48 ms | 9.32 ms | 47.68 ms |
+| Writing while 60 pages (33 MB) are saved | 1.07 ms | 1.69 ms | 15.23 ms |
 
 A 60 Hz screen allows 16.7 ms for a frame, a 120 Hz screen 8.3 ms.
 
 | Notebook | Size | Open | First save | Save after one more stroke |
 | :--- | ---: | ---: | ---: | ---: |
-| 20 pages with 300 strokes each | 14.9 MB | 46 ms | 396 ms | 43 ms |
-| 200 pages with 300 strokes each | 82.4 MB | 367 ms | 660 ms | 232 ms |
-| 40 pages with 3,000 strokes each | 31.6 MB | 558 ms | 350 ms | 108 ms |
+| 20 pages with 300 strokes each | 14.9 MB | 50 ms | 381 ms | 41 ms |
+| 200 pages with 300 strokes each | 82.4 MB | 324 ms | 646 ms | 192 ms |
+| 40 pages with 3,000 strokes each | 31.6 MB | 525 ms | 303 ms | 100 ms |
 
 | Searching 300 pages of 3 kB | |
 | :--- | ---: |
-| A word that occurs once on each page | 1.14 ms |
-| A pattern | 0.66 ms |
-| Something with very many hits | 26.96 ms |
-| Something that is not there | 0.13 ms |
+| A word that occurs once on each page | 0.56 ms |
+| A pattern | 0.61 ms |
+| Something with very many hits | 21.31 ms |
+| Something that is not there | 0.11 ms |
 
 ### Documents to Markdown
 
@@ -60,7 +61,7 @@ The accuracy of FusionCore, with its tests and limits, is in [its README](../cra
 
 ## Where it is slower
 
-Zooming a page with thousands of strokes: until the sharp picture is ready, a frame takes about 18 ms and at worst 44 ms on this machine, so zooming such a page can stutter for a moment. The first look at a page with 5,000 strokes takes about a second to become fully sharp in the background; you can write meanwhile.
+Zooming a page with thousands of strokes: one frame in 25 takes longer than the 16.7 ms of a 60 Hz screen, at worst 42 ms on this machine, so zooming such a page can stutter for a moment. Scrolling very fast through many full pages does so in one frame of 32. The first look at a page with 5,000 strokes takes about a second to become fully sharp in the background; you can write meanwhile.
 
 ## What is not measured
 

@@ -3,7 +3,7 @@
 //! Eight tools sit around a ring. Hovering (or touching) a wedge highlights it; tapping selects
 //! it and closes the palette. The geometry is pure and tested; `show` draws it as a Mica surface.
 
-use egui::{Align2, Color32, Context, Id, Order, Pos2, Rect, Sense, Vec2};
+use egui::{Align2, Context, Id, Order, Pos2, Rect, Sense, Vec2};
 
 use super::icons::{IconKind, paint_icon};
 use super::state::{ActiveTool, NoteSysApp};
@@ -124,9 +124,9 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
                     cell.shrink(9.0),
                     *icon,
                     if hot {
-                        Color32::WHITE
+                        on_accent()
                     } else if active {
-                        accent_color()
+                        accent_ink()
                     } else {
                         icon_fg()
                     },

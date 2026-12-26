@@ -80,7 +80,7 @@ pub(super) fn year_month(
         month.format("%B").to_string(),
         FontId::new(16.0, semibold_family()),
         if current || head.hovered() {
-            accent_color()
+            accent_ink()
         } else {
             text_primary()
         },
@@ -134,7 +134,7 @@ pub(super) fn year_month(
             d.day(),
             FontId::proportional((cell * 0.38).clamp(10.0, 13.0)),
             if d == today {
-                Color32::WHITE
+                crate::ui::theme::on_accent()
             } else {
                 text_primary()
             },
@@ -251,6 +251,28 @@ pub(super) fn time_field(
                 return Some(next);
             }
         }
+    }
+    // The wheels come with the field, for everyone who would rather turn than type.
+    let mut turned = value;
+    let typed =
+        r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter) || i.key_pressed(Key::Tab));
+    let open = (r.gained_focus() && !typed)
+        .then_some(true)
+        .or(typed.then_some(false));
+    let picked = egui::Popup::from_response(&r)
+        .open_memory(open.map(egui::SetOpenCommand::Bool))
+        .frame(egui::Frame::NONE)
+        .gap(6.0)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .show(|ui| {
+            surfaces::frame(ui, 16, Elevation::Popover, Margin::same(12), |ui| {
+                crate::ui::wheel::time(ui, id.with("wheels"), &mut turned, h12)
+            })
+            .inner
+        });
+    if picked.is_some_and(|p| p.inner) {
+        *text = cal::fmt_time(turned, h12);
+        return Some(turned);
     }
     r.lost_focus().then(|| cal::parse_time(text)).flatten()
 }

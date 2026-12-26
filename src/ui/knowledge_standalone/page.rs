@@ -197,7 +197,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                 Align2::CENTER_CENTER,
                 g,
                 FontId::proportional(badge_sz * 0.48),
-                accent_color(),
+                accent_ink(),
             );
 
             let hovered = cov_resp.hovered()
@@ -325,7 +325,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                         let t_sz = if is_side_peek { 26.0 } else { 36.0 } * scale;
                         if !has_cover {
                             let g = if ks.notes[note_idx].icon.is_empty() { "◇" } else { ks.notes[note_idx].icon.as_str() };
-                            ui.label(RichText::new(g).size(t_sz * 0.85).color(accent_color()));
+                            ui.label(RichText::new(g).size(t_sz * 0.85).color(accent_ink()));
                             ui.add_space(6.0);
                         }
                         ui.add_enabled_ui(!locked, |ui| {
@@ -654,7 +654,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                     let has_open = blk.details.starts_with("http");
                                                     let text_bm_w = (inner_bm_w - if has_open { 96.0 } else { 28.0 }).max(96.0);
                                                     ui.horizontal(|ui| {
-                                                        ui.label(RichText::new("⌘").size(15.0).color(accent_color()));
+                                                        ui.label(RichText::new("⌘").size(15.0).color(accent_ink()));
                                                         ui.vertical(|ui| {
                                                             ui.set_width(text_bm_w);
                                                             ui.add_enabled_ui(!locked, |ui| {
@@ -755,7 +755,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                             if resp.hovered() {
                                                 ui.painter().rect_filled(r, CornerRadius::same(8), fill_soft());
                                             }
-                                            ui.painter().text(pos2(r.left() + 12.0, r.center().y), Align2::CENTER_CENTER, &picon, FontId::proportional(14.0), accent_color());
+                                            ui.painter().text(pos2(r.left() + 12.0, r.center().y), Align2::CENTER_CENTER, &picon, FontId::proportional(14.0), accent_ink());
                                             let link_clip = Rect::from_min_max(pos2(r.left() + 26.0, r.top()), pos2((r.right() - 26.0).max(r.left() + 40.0), r.bottom()));
                                             ui.painter().with_clip_rect(link_clip).text(pos2(r.left() + 28.0, r.center().y), Align2::LEFT_CENTER, lbl, FontId::new(14.0 * scale, page_font_family(page_font, true)), text_primary());
                                             ui.painter().text(pos2(r.right() - 12.0, r.center().y), Align2::RIGHT_CENTER, "↗", FontId::proportional(12.0), text_muted());
@@ -804,7 +804,7 @@ let old_mode = ks.notes[note_idx].blocks[bi].view_override.take();
                                                     .show(ui, |ui| {
                                                         ui.set_width((content_w - 24.0).max(180.0));
                                                         ui.horizontal_wrapped(|ui| {
-                                                            ui.label(RichText::new("↗").size(13.0).color(accent_color()));
+                                                            ui.label(RichText::new("↗").size(13.0).color(accent_ink()));
                                                             egui::ComboBox::from_id_salt(("linked_db_pick", bid))
                                                                 .selected_text(RichText::new(&db.name).size(13.5).family(semibold_family()).color(text_primary()))
                                                                 .width(160.0)
@@ -1424,7 +1424,7 @@ if resp.changed() || picked {
                                                         }
                                                         let badge_r = Rect::from_center_size(pos2(r.left() + 20.0, r.center().y), vec2(26.0, 26.0));
                                                         ui.painter().rect(badge_r, CornerRadius::same(8), bg_library_main(), Stroke::new(1.0_f32, border_subtle()), StrokeKind::Inside);
-                                                        ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, k.badge(), FontId::new(11.0, semibold_family()), accent_color());
+                                                        ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, k.badge(), FontId::new(11.0, semibold_family()), accent_ink());
                                                         ui.painter().text(pos2(r.left() + 42.0, r.top() + 12.0), Align2::LEFT_CENTER, k.label(), FontId::new(12.5, semibold_family()), text_primary());
                                                         ui.painter().text(pos2(r.left() + 42.0, r.bottom() - 10.0), Align2::LEFT_CENTER, k.description(), FontId::proportional(10.5), text_muted());
                                                         if resp.clicked() {
@@ -1754,7 +1754,7 @@ pub(super) fn show_notion_page_properties(
             if let Some(url) =
                 crate::engine::web_clipper::web_address(v).filter(|_| v.starts_with("http"))
             {
-                let open = egui::Button::new(RichText::new("↗").size(13.0).color(accent_color()))
+                let open = egui::Button::new(RichText::new("↗").size(13.0).color(accent_ink()))
                     .frame(false);
                 if ui.add(open).on_hover_text("Open in the browser").clicked() {
                     crate::ui::cloud_page::open_url(&url);

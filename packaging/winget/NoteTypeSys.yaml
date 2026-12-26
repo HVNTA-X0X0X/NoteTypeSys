@@ -1,5 +1,5 @@
 PackageIdentifier: NoteTypeSys.NoteTypeSys
-PackageVersion: 0.6.5
+PackageVersion: 0.7.0
 PackageLocale: en-US
 Publisher: NoteTypeSys
 PackageName: NoteTypeSys
@@ -8,7 +8,7 @@ ShortDescription: Handwritten notes, PDF tools, text documents and a knowledge b
 Installers:
   - Architecture: x64
     InstallerType: inno
-    InstallerUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.6.5/NoteTypeSys-Setup-v0.6.5.exe
+    InstallerUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.7.0/NoteTypeSys-Setup-v0.7.0.exe
     InstallerSha256: REPLACE_FROM_SHA256SUMS_TXT
 ManifestType: singleton
 ManifestVersion: 1.9.0

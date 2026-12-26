@@ -443,7 +443,7 @@ fn demo_notebook() -> crate::model::document::Notebook {
 
 fn prepare(app: &mut NoteSysApp, _ctx: &Context, demo: &mut Demo) {
     demo.prepared = true;
-    app.account_ui.onboarding.done = true;
+    app.account_ui.welcome = None;
     app.account_ui.tour = None;
     if let Ok(t) = std::env::var("NOTESYS_DEMO_THEME") {
         // The app decides light or dark from this setting every frame (1 light, 2 dark, 0 follow the system).

@@ -761,10 +761,10 @@ pub(super) fn paint_stylized_atlas(
     let route_col = token_color(pal.route_done);
     let pending_col = token_color(pal.route_pending);
     let glow_col = token_color(pal.contrail);
-    let badge_col = token_color(pal.tag_iata_bg);
+    let badge_col = accent_color();
     let tag_bg = token_color(pal.tag_bg);
     let tag_fg = token_color(pal.tag_fg);
-    let badge_fg = token_color(pal.tag_iata_fg);
+    let badge_fg = on_accent();
     let plane_top = token_color(pal.plane_body);
     let plane_shade = token_color(pal.plane_wing_shade);
 

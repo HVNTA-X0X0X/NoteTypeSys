@@ -215,7 +215,7 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     RichText::new(&st.chem_eq_out)
                         .size(13.0)
                         .family(semibold_family())
-                        .color(accent_color()),
+                        .color(accent_ink()),
                 );
             }
             ui.horizontal(|ui| {
@@ -254,7 +254,7 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     };
                 }
                 if !st.unit_out.is_empty() {
-                    ui.label(RichText::new(&st.unit_out).strong().color(accent_color()));
+                    ui.label(RichText::new(&st.unit_out).strong().color(accent_ink()));
                 }
             });
             ui.add_space(8.0);
@@ -286,7 +286,7 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 RichText::new(format!("Volume = {vol:.3} u³ · Surface Area = {sa:.3} u²"))
                     .size(12.5)
                     .family(semibold_family())
-                    .color(accent_color()),
+                    .color(accent_ink()),
             );
             if crate::ui::widgets::tool_chip(ui, "Insert 3D Solid onto Page", true).clicked() {
                 bake_solid = true;
@@ -556,7 +556,7 @@ fn show_outline_editor_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     }
                 });
             if !st.status.is_empty() {
-                ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
             }
         },
     );
@@ -763,7 +763,7 @@ fn show_global_snip_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     insert_box = true;
                 }
                 if !st.status.is_empty() {
-                    ui.label(RichText::new(&st.status).size(11.5).color(accent_color()));
+                    ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
                 }
             });
         },

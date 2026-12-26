@@ -48,7 +48,7 @@ pub(super) fn time_grid(
                 Align2::CENTER_CENTER,
                 d.format("%a").to_string(),
                 FontId::proportional(11.5),
-                if on { accent_color() } else { text_secondary() },
+                if on { accent_ink() } else { text_secondary() },
             );
             let nc = pos2(r.center().x, r.top() + 35.0);
             if on {
@@ -61,7 +61,11 @@ pub(super) fn time_grid(
                 Align2::CENTER_CENTER,
                 d.day(),
                 FontId::new(15.0, semibold_family()),
-                if on { Color32::WHITE } else { text_primary() },
+                if on {
+                    crate::ui::theme::on_accent()
+                } else {
+                    text_primary()
+                },
             );
             if resp.clicked() {
                 act.go = Some(*d);
@@ -489,7 +493,7 @@ pub(super) fn time_block(
     };
     if r.height() < 34.0 {
         let row = line(0).with_max_y(text.bottom().max(text.top() + 14.0));
-        let w = text_in(&p, row, &title, bold, l.ink);
+        let w = text_in(&p, row, title, bold, l.ink);
         let rest = row.with_min_x(row.left() + w + 6.0);
         if rest.width() > 40.0 {
             text_in(
@@ -501,7 +505,7 @@ pub(super) fn time_block(
             );
         }
     } else {
-        text_in(&p, line(0), &title, bold, l.ink);
+        text_in(&p, line(0), title, bold, l.ink);
         text_in(
             &p,
             line(1),
@@ -664,7 +668,7 @@ pub(super) fn context(
         .frame(egui::Frame::NONE)
         .show(|ui| {
             surfaces::frame(ui, 12, Elevation::Popover, Margin::same(4), |ui| {
-                ui.set_width(208.0);
+                crate::ui::widgets::fit_menu(ui);
                 if widgets::cmd_row_shortcut(ui, IconKind::Pen, "Open", "", false).clicked() {
                     st.open(ev, item.from, resp.rect, false);
                 }

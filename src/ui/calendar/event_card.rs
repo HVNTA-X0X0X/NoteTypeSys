@@ -162,7 +162,7 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
                 egui::Button::new(
                     RichText::new(format!("{when}   Tab"))
                         .size(12.0)
-                        .color(accent_color()),
+                        .color(accent_ink()),
                 )
                 .fill(accent_color().gamma_multiply(0.10))
                 .corner_radius(8.0),
@@ -368,7 +368,11 @@ pub(super) fn repeat_fields(
                     Align2::CENTER_CENTER,
                     name,
                     FontId::new(11.5, semibold_family()),
-                    if on { Color32::WHITE } else { text_secondary() },
+                    if on {
+                        crate::ui::theme::on_accent()
+                    } else {
+                        text_secondary()
+                    },
                 );
                 if resp.clicked() && ev.repeat_days != bit {
                     ev.repeat_days ^= bit;

@@ -320,7 +320,7 @@ pub fn render_inline_table(
                                                 RichText::new(format!("= {val}"))
                                                     .size(10.5)
                                                     .family(mono_family())
-                                                    .color(accent_color()),
+                                                    .color(accent_ink()),
                                             );
                                         }
                                     }

@@ -464,7 +464,7 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
         ui,
         "Spelling",
         "Checked on this computer, in English.",
-        |ui| spelling(ui),
+        spelling,
     );
     group(ui, "Language", "", |ui| {
         let now = i18n::active().native_name();
@@ -732,6 +732,11 @@ fn password(ui: &mut Ui, app: &mut NoteSysApp) {
             row(ui, first, label, |ui| {
                 ui.add(line_edit(text).password(secret).desired_width(260.0));
             });
+            if label == "New password" && !text.is_empty() {
+                row(ui, false, "", |ui| {
+                    crate::ui::password::meter(ui, text, 260.0)
+                });
+            }
         };
         field(ui, true, "Current password", &mut typed.old, true);
         let changes = typed.asks == Asks::Change;

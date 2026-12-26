@@ -116,7 +116,7 @@ const ROW: f32 = BTN_H;
 const LABEL: f32 = 11.5;
 
 fn accent(selected: bool, fg: Color32) -> Color32 {
-    if selected { fg } else { word_blue() }
+    if selected { fg } else { document_accent() }
 }
 
 fn caret(p: &egui::Painter, c: egui::Pos2, col: Color32) {
@@ -292,7 +292,7 @@ fn item(ui: &mut Ui, label: &str, on: bool) -> bool {
         let fg = paint_chrome(ui, rect, &resp, false);
         if on {
             let c = egui::pos2(rect.left() + 13.0, rect.center().y);
-            let s = Stroke::new(1.6_f32, word_blue());
+            let s = Stroke::new(1.6_f32, document_accent());
             let pts = [
                 Vec2::new(-4.0, 0.0),
                 Vec2::new(-1.0, 3.0),
@@ -343,7 +343,7 @@ fn checkbox(ui: &mut Ui, label: &str, on: &mut bool, tip: &str) {
             Vec2::splat(13.0),
         );
         let (fill, line) = if *on {
-            (word_blue(), word_blue())
+            (document_accent(), document_accent())
         } else {
             (Color32::TRANSPARENT, text_secondary())
         };
@@ -392,7 +392,7 @@ fn spinner(
             egui::pos2(rect.left() + 9.0, rect.center().y),
             Vec2::splat(15.0),
         );
-        art::paint(ui.painter(), ic, a, text_primary(), word_blue());
+        art::paint(ui.painter(), ic, a, text_primary(), document_accent());
         ui.painter().text(
             egui::pos2(rect.left() + 22.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
@@ -495,7 +495,11 @@ fn color_menu(
 }
 
 fn page_sheet(ui: &Ui, r: egui::Rect, on: bool) {
-    let line = if on { word_blue() } else { border_subtle() };
+    let line = if on {
+        document_accent()
+    } else {
+        border_subtle()
+    };
     ui.painter().rect(
         r,
         CornerRadius::same(2),
@@ -532,12 +536,7 @@ pub(super) fn header_btn(
     if ui.is_rect_visible(r) {
         let fg = if solid {
             let hov = crate::ui::motion::hover_fade(ui.ctx(), resp.id.with("hb"), resp.hovered());
-            // The dark theme's blue is too light for a white label.
-            let fill = if is_dark() {
-                Color32::from_rgb(24, 90, 189)
-            } else {
-                word_blue()
-            };
+            let fill = accent_color();
             ui.painter().rect_filled(
                 r,
                 CornerRadius::same(4),
@@ -546,7 +545,7 @@ pub(super) fn header_btn(
             if resp.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             }
-            Color32::WHITE
+            crate::ui::theme::on_accent()
         } else {
             let fg = paint_chrome(ui, r, &resp, on);
             if !on {
@@ -653,7 +652,7 @@ pub(super) fn search_box(ui: &mut Ui, r: egui::Rect) -> bool {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
     }
     let line = if resp.has_focus() {
-        word_blue()
+        document_accent()
     } else {
         border_subtle()
     };

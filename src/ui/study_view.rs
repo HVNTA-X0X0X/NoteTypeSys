@@ -39,6 +39,38 @@ pub struct Review {
     from: Option<Uuid>,
     open: bool,
     before: Option<(Uuid, Box<Flashcard>, bool)>,
+    swipe: Swipe,
+}
+
+/// The card under the finger, and the last one on its way out.
+#[derive(Clone, Debug, Default)]
+struct Swipe {
+    x: f32,
+    leaving: Option<Leaving>,
+}
+
+#[derive(Clone, Debug)]
+struct Leaving {
+    card: Box<Flashcard>,
+    set: String,
+    from: f32,
+    to: f32,
+    since: f64,
+}
+
+/// How far a card has to go before it counts, in points, and how fast is fast enough.
+const SWIPE: f32 = 90.0;
+const FLICK: f32 = 900.0;
+const LEAVING: f32 = 0.24;
+
+/// Right means known, left means again.
+fn swiped(x: f32, speed: f32) -> Option<FsrsRating> {
+    let far = x.abs() > SWIPE || (x.abs() > 24.0 && speed.abs() > FLICK && speed * x > 0.0);
+    match far {
+        true if x > 0.0 => Some(FsrsRating::Good),
+        true => Some(FsrsRating::Again),
+        false => None,
+    }
 }
 
 fn is_new(c: &Flashcard) -> bool {
@@ -369,7 +401,7 @@ fn forecast(ui: &mut Ui, day: chrono::NaiveDate, ahead: &[u32; 14]) {
             Align2::CENTER_CENTER,
             name.chars().next().unwrap_or(' '),
             FontId::proportional(10.5),
-            if i == 0 { accent_color() } else { text_muted() },
+            if i == 0 { accent_ink() } else { text_muted() },
         );
     }
     if let Some(i) = hover.filter(|i| *i < 14) {
@@ -400,11 +432,7 @@ impl SetCard {
             } else {
                 d.title.clone()
             },
-            sub: if n == 1 {
-                "1 card".into()
-            } else {
-                format!("{n} cards")
-            },
+            sub: crate::ui::count_of(n, "card"),
             due: due(&app.library.flashcard_decks, Some(d.id), Utc::now()).len(),
             icon: if d.source_note_id.is_some() {
                 IconKind::Page
@@ -440,7 +468,7 @@ fn set_grid(ui: &mut Ui, list: &[SetCard]) -> Option<Uuid> {
                     egui::StrokeKind::Inside,
                 );
                 let icon = Rect::from_min_size(rect.min + Vec2::new(16.0, 16.0), Vec2::splat(18.0));
-                super::icons::paint_icon(ui.painter(), icon, set.icon, accent_color());
+                super::icons::paint_icon(ui.painter(), icon, set.icon, accent_ink());
                 let name = ui.painter().layout(
                     set.title.clone(),
                     FontId::new(15.0, semibold_family()),
@@ -463,7 +491,7 @@ fn set_grid(ui: &mut Ui, list: &[SetCard]) -> Option<Uuid> {
                         Align2::RIGHT_CENTER,
                         format!("{} due", set.due),
                         FontId::new(12.5, semibold_family()),
-                        accent_color(),
+                        accent_ink(),
                     );
                 }
                 let bar = Rect::from_min_size(
@@ -533,7 +561,7 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let more = action_button(ui, Some(IconKind::MoreDots), "", false);
             egui::Popup::menu(&more).show(|ui| {
-                ui.set_width(240.0);
+                crate::ui::widgets::fit_menu(ui);
                 if n > 0 && cmd_row(ui, IconKind::Play, "Go through all cards", false).clicked() {
                     act = Some(SetAct::Review(true));
                     ui.close();
@@ -731,7 +759,7 @@ fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let more = widgets_icon(ui, IconKind::MoreDots, "Options");
                 egui::Popup::menu(&more).show(|ui| {
-                    ui.set_width(220.0);
+                    crate::ui::widgets::fit_menu(ui);
                     if fixed && cmd_row(ui, IconKind::Page, "Show in the page", false).clicked() {
                         *act = Some(SetAct::Page(c.source_block_id));
                         ui.close();
@@ -759,7 +787,7 @@ fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<
                 });
                 let text = when(c);
                 let color = if text == "Due" || text == "New" {
-                    accent_color()
+                    accent_ink()
                 } else {
                     text_muted()
                 };
@@ -774,7 +802,7 @@ fn widgets_icon(ui: &mut Ui, icon: IconKind, tip: &str) -> egui::Response {
     super::icons::dark_icon_button(ui, icon, false, tip, super::grid::COMPACT)
 }
 
-fn open_page(ctx: &egui::Context, app: &mut NoteSysApp, page: Uuid, block: Option<Uuid>) {
+pub fn open_page(ctx: &egui::Context, app: &mut NoteSysApp, page: Uuid, block: Option<Uuid>) {
     app.library_ui.section = LibrarySection::Knowledge;
     app.knowledge_space.active_section = KnowledgeSection::Notes;
     super::knowledge_panes::open_page(&mut app.knowledge_space, page);
@@ -805,7 +833,10 @@ fn import_anki(app: &mut NoteSysApp) {
         app.notify("There are no cards in this file");
         return;
     }
-    app.notify(format!("{} cards added", deck.cards.len()));
+    app.notify(format!(
+        "{} added",
+        crate::ui::count_of(deck.cards.len(), "card")
+    ));
     app.study.selected_deck_id = Some(deck.id);
     app.library.flashcard_decks.push(deck);
     app.persist_library();
@@ -937,7 +968,8 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.vertical_centered(|ui| {
             let w = ui.available_width().min(620.0);
             ui.set_max_width(w);
-            face(ui, &card, &name, app.study.show_answer);
+            let open = &mut app.study.show_answer;
+            rating = swipe_face(ui, &mut app.study.review, &card, &name, open);
             ui.add_space(16.0);
             if app.study.show_answer {
                 ui.horizontal(|ui| {
@@ -948,7 +980,8 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
                         ACCENT_DANGER,
                         status_warning(),
                         status_success(),
-                        accent_color(),
+                        // Not the accent, which can look like any of the others.
+                        status_easy(),
                     ];
                     for (n, r) in FsrsRating::ALL.into_iter().enumerate() {
                         if rate_button(ui, bw, n, r, &next_text(&card, r), colors[n]) {
@@ -993,6 +1026,14 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
         let today = Local::now().date_naive();
         app.library.exam_stats.answered(right, today);
         let me = &mut app.study.review;
+        let from = std::mem::take(&mut me.swipe.x);
+        me.swipe.leaving = Some(Leaving {
+            card: Box::new(card.clone()),
+            set: name,
+            from,
+            to: if right { 760.0 } else { -760.0 },
+            since: ui.input(|i| i.time),
+        });
         me.before = Some((at.0, Box::new(card), right));
         me.queue.pop_front();
         if right {
@@ -1013,6 +1054,126 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
     if close {
         app.study.review = Review::default();
     }
+}
+
+/// The card on top of the others. It follows the finger, and flies off once it is rated.
+fn swipe_face(
+    ui: &mut Ui,
+    me: &mut Review,
+    card: &Flashcard,
+    set: &str,
+    open: &mut bool,
+) -> Option<FsrsRating> {
+    use egui::emath::TSTransform;
+    let still = super::motion::reduced(ui.ctx());
+    let now = ui.input(|i| i.time);
+    if let Some(l) = &me.swipe.leaving
+        && (still || (now - l.since) as f32 > LEAVING)
+    {
+        me.swipe.leaving = None;
+    }
+    let gone = me.swipe.leaving.as_ref();
+    let gone = gone
+        .map_or(1.0, |l| (now - l.since) as f32 / LEAVING)
+        .clamp(0.0, 1.0);
+    let eased = 1.0 - (1.0 - gone) * (1.0 - gone);
+    let top = ui.cursor().min;
+    let wide = ui.available_width();
+
+    // The edges of the next cards. They come up as the top one leaves.
+    let last = ui
+        .ctx()
+        .data(|d| d.get_temp::<f32>(egui::Id::unique("study_face")));
+    let height = last.unwrap_or(240.0);
+    let behind = me.queue.len().saturating_sub(1).min(2);
+    for i in (1..=behind).rev() {
+        let depth = i as f32 + 1.0 - eased;
+        let inset = 14.0 * depth;
+        let edge = Rect::from_min_size(
+            top + Vec2::new(inset, height - 40.0 + 8.0 * depth),
+            Vec2::new(wide - 2.0 * inset, 40.0),
+        );
+        let alpha = (1.0 - 0.3 * depth).clamp(0.0, 1.0);
+        let fill = card_fill().lerp_to_gamma(text_primary(), 0.05 * depth);
+        ui.painter()
+            .rect_filled(edge, 20.0, fill.gamma_multiply(alpha));
+    }
+
+    let x = me.swipe.x;
+    let grow = 0.96 + 0.04 * eased;
+    let center = Vec2::new(top.x + wide * 0.5, top.y + height * 0.5);
+    let place = TSTransform::new(center * (1.0 - grow) + Vec2::new(x, x.abs() * 0.04), grow);
+    let drawn = ui.with_visual_transform(place, |ui| {
+        face(ui, card, set, *open);
+    });
+    let rect = drawn.response.rect;
+    let height = rect.height();
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(egui::Id::unique("study_face"), height));
+
+    let id = egui::Id::unique(("study_swipe", card.id));
+    let touch = ui.interact(rect, id, Sense::click_and_drag());
+    let mut rating = None;
+    if touch.dragged() {
+        let by = touch.drag_delta().x;
+        // Without an answer in sight it only gives a little.
+        me.swipe.x += if *open { by } else { by * 0.25 };
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+    } else if touch.drag_stopped() {
+        let speed = ui.input(|i| i.pointer.velocity().x);
+        if *open {
+            rating = swiped(x, speed);
+        } else if x.abs() > 12.0 {
+            *open = true;
+        }
+    } else if x != 0.0 {
+        let dt = ui.input(|i| i.stable_dt).min(0.05);
+        me.swipe.x = if x.abs() < 0.5 {
+            0.0
+        } else {
+            x * (-16.0 * dt).exp()
+        };
+        ui.ctx().request_repaint();
+    }
+    if touch.clicked() && !*open {
+        *open = true;
+    }
+
+    // What letting go will do.
+    if *open && x.abs() > 8.0 {
+        let share = (x.abs() / SWIPE).min(1.0);
+        let (color, word) = match x > 0.0 {
+            true => (status_success(), FsrsRating::Good.label()),
+            false => (ACCENT_DANGER, FsrsRating::Again.label()),
+        };
+        let moved = rect.translate(Vec2::new(x, x.abs() * 0.04));
+        let p = ui.painter();
+        let line = egui::Stroke::new(2.0, color.gamma_multiply(share));
+        p.rect_stroke(moved, 20.0, line, egui::StrokeKind::Inside);
+        let at = egui::pos2(moved.center().x, moved.bottom() - 28.0);
+        let font = FontId::new(15.0, semibold_family());
+        let galley = p.layout_no_wrap(word.to_owned(), font, ink_on(color));
+        let pill = Rect::from_center_size(at, galley.size() + Vec2::new(28.0, 12.0));
+        p.rect_filled(pill, pill.height() * 0.5, color.gamma_multiply(share));
+        let ink = ink_on(color).gamma_multiply(share);
+        p.galley_with_override_text_color(pill.center() - galley.size() * 0.5, galley, ink);
+    }
+
+    if let Some(l) = &me.swipe.leaving {
+        let by = Vec2::new(l.from + (l.to - l.from) * eased, 0.0);
+        let mut over = ui.new_child(
+            egui::UiBuilder::new()
+                .id_salt("study_leaving")
+                .max_rect(Rect::from_min_size(top, Vec2::new(wide, height))),
+        );
+        over.disable();
+        over.set_opacity(1.0 - eased);
+        over.with_visual_transform(TSTransform::from_translation(by), |ui| {
+            face(ui, &l.card, &l.set, true);
+        });
+        ui.ctx().request_repaint();
+    }
+    rating
 }
 
 /// Question and answer on one card. The answer slides in below, so that both stay in sight.
@@ -1408,6 +1569,15 @@ mod tests {
     use super::*;
 
     #[test]
+    fn only_a_real_swipe_rates_a_card() {
+        assert_eq!(swiped(60.0, 0.0), None);
+        assert_eq!(swiped(130.0, 0.0), Some(FsrsRating::Good));
+        assert_eq!(swiped(-130.0, 0.0), Some(FsrsRating::Again));
+        assert_eq!(swiped(40.0, 1500.0), Some(FsrsRating::Good));
+        assert_eq!(swiped(40.0, -1500.0), None, "thrown back");
+    }
+
+    #[test]
     fn quiz_prefers_ai_wrong_options_and_falls_back_to_deck_answers() {
         let mut c1 = Flashcard::new("What is F?", "m * a");
         c1.wrong_options = vec!["m / a".into(), "m + a".into(), "a / m".into()];
@@ -1487,5 +1657,39 @@ mod tests {
         s.answered(true, day(5));
         assert_eq!(s.streak(day(5)), 1);
         assert_eq!((s.total_reviewed, s.total_correct), (4, 3));
+    }
+}
+
+impl NoteSysApp {
+    /// Runs before every frame: the flight's clock, and the tasks it shares with the rest.
+    pub fn follow_flight(&mut self, ctx: &egui::Context) {
+        use super::flight::FlightNews;
+        match self.study.flight.tick(ctx) {
+            Some(FlightNews::Landed) => self.notify("Focus flight complete. Welcome back!"),
+            Some(FlightNews::Back(away)) => {
+                let minutes = away.as_secs().div_ceil(60);
+                let word = if minutes == 1 { "minute" } else { "minutes" };
+                self.notify(format!(
+                    "A little turbulence: {minutes} {word} away. Back on course."
+                ));
+            }
+            None => {}
+        }
+        let flight = &mut self.study.flight;
+        let ks = &mut self.knowledge_space;
+        if let Some(id) = flight.task_done.take()
+            && let Some(task) = ks.tasks.iter_mut().find(|t| t.id == id)
+        {
+            task.done = true;
+            ks.dirty = true;
+        }
+        flight.open_tasks.clear();
+        if flight.is_panel_open() && !flight.is_active() {
+            let mut open: Vec<_> = ks.tasks.iter().filter(|t| !t.done).collect();
+            // Those with the nearest date first.
+            open.sort_by_key(|t| (t.due_date.is_none(), t.due_date.as_deref()));
+            let next = open.iter().take(3).map(|t| (t.id, t.title.clone()));
+            flight.open_tasks.extend(next);
+        }
     }
 }

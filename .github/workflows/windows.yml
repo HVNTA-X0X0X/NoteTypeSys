@@ -29,7 +29,7 @@ jobs:
             "=== RUN $i"
             "sxe -c `".echo CRASH; .exr -1; .ecxr; kn 80; .echo ALL; ~*kn 40; lm; q`" -c2 `".echo CRASH2; kn 80; ~*kn 40; q`" av`ng`nq" | Out-File hunt.txt -Encoding ascii
             & $cdb.FullName -lines -G -cf hunt.txt $env:EXE 2>&1 | Out-File cdb$i.log -Encoding utf8
-            Select-String -Path cdb$i.log -Pattern 'CRASH' -Context 0,120 | Select-Object -First 1 | Out-String -Width 220
+            Select-String -Path cdb$i.log -Pattern '^CRASH' -Context 0,120 | Select-Object -First 1 | Out-String -Width 220
             Get-Content cdb$i.log -Tail 15
           }
       - name: One by one

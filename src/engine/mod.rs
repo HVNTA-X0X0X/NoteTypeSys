@@ -2,6 +2,7 @@ pub mod asyncload;
 pub mod audio;
 pub mod block_edit;
 pub mod calendar;
+pub mod com;
 pub mod dictionary;
 pub mod docx;
 pub mod eraser;

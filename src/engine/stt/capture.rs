@@ -180,7 +180,7 @@ impl Resampler16k {
 
 /// Names of the microphones that are connected.
 pub fn microphones() -> Vec<String> {
-    cpal::default_host()
+    crate::engine::com::audio_host()
         .input_devices()
         .map(|all| all.filter_map(|d| d.name().ok()).collect())
         .unwrap_or_default()
@@ -313,7 +313,7 @@ impl MicCapture {
         speech_detected: Arc<AtomicBool>,
         on_speech_tx: Option<mpsc::Sender<Vec<f32>>>,
     ) -> Result<Self, SttError> {
-        let host = cpal::default_host();
+        let host = crate::engine::com::audio_host();
         let chosen = name.and_then(|n| {
             host.input_devices()
                 .ok()?

@@ -107,7 +107,7 @@ pub(super) fn start() -> bool {
         if slot.borrow().is_some() {
             return true;
         }
-        let Some(device) = cpal::default_host().default_output_device() else {
+        let Some(device) = crate::engine::com::audio_host().default_output_device() else {
             return false;
         };
         let Ok(config) = device.default_output_config() else {

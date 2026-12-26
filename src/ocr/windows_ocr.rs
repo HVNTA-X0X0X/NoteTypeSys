@@ -17,6 +17,7 @@ pub fn read(image: &DynamicImage, tag: &str) -> Result<Vec<Line>, String> {
     use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize};
     use windows::core::HSTRING;
 
+    crate::engine::com::keep();
     // SAFETY: Balanced per-call WinRT multithreaded apartment init/uninit on worker thread.
     let init_hr = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
     let need_uninit = init_hr.is_ok();

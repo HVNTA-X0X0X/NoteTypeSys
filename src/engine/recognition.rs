@@ -12,6 +12,7 @@ use windows::core::Result;
 const NO_LANGUAGE: windows::core::HRESULT = windows::core::HRESULT(-2147467259);
 
 pub fn recognize(strokes: &[Stroke]) -> std::result::Result<Vec<RecognizedInkSpan>, String> {
+    super::com::keep();
     // Called on a fresh worker thread. Balance every successful apartment initialization.
     // SAFETY: WinRT RoInitialize/RoUninitialize paired symmetrically on a dedicated worker thread.
     unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(|e| e.to_string())?;

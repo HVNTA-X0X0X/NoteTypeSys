@@ -180,7 +180,7 @@ Bars, menus and the sidebar bend and blur what lies behind them. It is a look yo
 | Paper templates | 93 | **161** |
 | Kinds of block in Knowledge | 22 | **26** |
 | Kinds of database property | 10 | **19** |
-| Automated tests | 947 | **1,314** |
+| Automated tests | 947 | **1,315** |
 | Search in everything with Ctrl+K | – | ✓ |
 | Book view with the cover on the right, and pages that turn like paper | – | ✓ |
 | Calculator, snipping, Focus Flight with a logbook | – | ✓ |
@@ -294,7 +294,7 @@ end
 <details>
 <summary><b>For developers</b></summary>
 
-Rust 2024 with egui 0.38 and wgpu 30, drawing with DirectX 12 and falling back to OpenGL. 14 crates, 1,314 automated tests.
+Rust 2024 with egui 0.38 and wgpu 30, drawing with DirectX 12 and falling back to OpenGL. 14 crates, 1,315 automated tests.
 
 | | |
 | :--- | :--- |

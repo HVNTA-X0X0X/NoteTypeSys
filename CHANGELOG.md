@@ -42,6 +42,7 @@
 - Pictures in a Markdown folder were copied into the app again each time their page changed.
 - A Markdown file that another program takes away and puts back while it syncs keeps its page. A subfolder that cannot be read for a moment no longer counts as deleted.
 - A canvas or database file of another program in a Markdown folder is no longer moved to `.trash` when the app writes one with the same name.
+- Sound devices, handwriting and text recognition of Windows could crash the program when they were used from a second thread.
 - A page that lay exactly at its edge could not be dragged back from it.
 - Choosing a Markdown folder a second time could double its pages.
 - Zoomed far out, some full pages were drawn stroke by stroke for as long as you stayed there.

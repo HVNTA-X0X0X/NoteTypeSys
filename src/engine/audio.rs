@@ -160,7 +160,7 @@ impl AudioEngine {
         self.stop_playback();
         self.last_error = None;
 
-        let host = cpal::default_host();
+        let host = crate::engine::com::audio_host();
         let device = host
             .default_input_device()
             .ok_or_else(|| "No microphone input device found.".to_string())?;
@@ -350,7 +350,7 @@ impl AudioEngine {
             return Err("Audio clip is empty.".into());
         }
 
-        let host = cpal::default_host();
+        let host = crate::engine::com::audio_host();
         let device = host
             .default_output_device()
             .ok_or_else(|| "No audio output device found.".to_string())?;

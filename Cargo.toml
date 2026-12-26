@@ -83,7 +83,7 @@ plist = "1"
 serde_yaml = "0.9.34"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Input_Inking", "Win32_System_WinRT", "implement"] }
+windows = { version = "0.58", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Input_Inking", "Win32_System_Com", "Win32_System_WinRT", "implement"] }
 windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Registry", "Win32_UI_Input_Pointer", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Threading", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_Console", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Globalization"] }
 raw-window-handle = "0.6"
 wgpu = { version = "30", default-features = false, features = ["dx12"] }

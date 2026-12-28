@@ -189,7 +189,7 @@ pub struct Rig {
 }
 
 /// One scratch data folder for every test that builds an app, so nothing ever touches the real
-/// `Documents\NoteTypeSys`. Notebook files are named by id, so tests cannot collide.
+/// `Documents\NoteTypeSys`. Notebook files are named by title, so every rig has its own.
 pub fn test_data_dir() -> &'static std::path::Path {
     static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
@@ -202,8 +202,9 @@ pub fn test_data_dir() -> &'static std::path::Path {
 }
 
 impl Rig {
-    pub fn new(w: Workload) -> Self {
+    pub fn new(mut w: Workload) -> Self {
         let _ = test_data_dir();
+        w.notebook.title = format!("Rig {}", w.notebook.id);
         let ctx = egui::Context::default();
         let mut app = NoteSysApp::with_context(&ctx, None);
         app.library.notebooks.clear();

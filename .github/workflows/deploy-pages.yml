@@ -1,10 +1,12 @@
 name: Deploy GitHub Pages
 
+# The website lives in NoteTypeSys/notetypesys.github.io. This forwards its old address there.
+
 on:
   push:
     branches: ["main"]
     paths:
-      - "docs/**"
+      - "site/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -31,7 +33,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: "docs"
+          path: "site"
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

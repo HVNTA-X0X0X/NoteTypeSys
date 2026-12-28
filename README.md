@@ -16,6 +16,7 @@
 </p>
 
 <p>
+  <a href="https://notetypesys.github.io/"><b>Website</b></a> ·
   <a href="#fast-where-you-feel-it"><b>Speed</b></a> ·
   <a href="#what-you-can-do"><b>Tour</b></a> ·
   <a href="#install"><b>Install</b></a> ·

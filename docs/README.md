@@ -20,3 +20,8 @@
 - [Building](../WINDOWS.md) · [Architecture](ARCHITECTURE.md) · [Rules for contributors](../AGENTS.md)
 - [Design](../DESIGN.md) · [Motion](MOTION.md) · [Translations](LOCALIZATION.md)
 - [Pen input](PEN.md) · [Text recognition](OCR.md) · [Speed](PERFORMANCE.md) · [Demo mode](DEMO.md)
+
+**The website**
+
+- [notetypesys.github.io](https://notetypesys.github.io/) is `site/index.html` in [NoteTypeSys/notetypesys.github.io](https://github.com/NoteTypeSys/notetypesys.github.io). Pushing a change there to `main` publishes it.
+- `site/` in this repository only forwards the old address. Keep it, and leave Pages switched on, or old links stop working.

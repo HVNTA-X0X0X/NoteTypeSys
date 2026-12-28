@@ -99,7 +99,7 @@ pub(super) fn view_table(
         .cloned()
         .collect();
     if props_snapshot.is_empty() {
-        ui.weak("Add a property to display table columns.");
+        ui.weak(crate::i18n::say("Add a property to display table columns."));
         return false;
     }
 
@@ -114,8 +114,8 @@ pub(super) fn view_table(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         let navigate = super::super::nsm::button(ui, (db.id, "grid_navigation"), None,
-            "Select cells", super::super::nsm::ButtonVariant::Secondary, 28.0)
-            .on_hover_text("Arrow keys move · Shift+arrow selects · Enter or F2 edits · Ctrl+C copies · Ctrl+V pastes");
+            crate::i18n::say("Select cells"), super::super::nsm::ButtonVariant::Secondary, 28.0)
+            .tip("Arrow keys move · Shift+arrow selects · Enter or F2 edits · Ctrl+C copies · Ctrl+V pastes");
         grid_focus = navigate.id;
         if navigate.clicked() {
             navigate.request_focus();
@@ -128,7 +128,7 @@ pub(super) fn view_table(
             .stroke(Stroke::new(1.0_f32, border_subtle()))
             .show(ui, |ui| {
                 if ui.add(crate::ui::theme::line_edit(&mut gs.filter)
-                    .frame(egui::Frame::NONE).hint_text("Filter rows…").desired_width(180.0)).changed()
+                    .frame(egui::Frame::NONE).hint_text(crate::i18n::say("Filter rows…")).desired_width(180.0)).changed()
                 {
                     gs.cell_anchor = None;
                     gs.editing_cell = None;
@@ -138,7 +138,7 @@ pub(super) fn view_table(
             ui,
             ("grid_pin", db.id),
             None,
-            if gs.pin_first { "Pinned col 1" } else { "Pin col 1" },
+            if gs.pin_first { crate::i18n::say("Pinned col 1") } else { crate::i18n::say("Pin col 1") },
             if gs.pin_first {
                 super::super::nsm::ButtonVariant::Primary
             } else {
@@ -155,14 +155,14 @@ pub(super) fn view_table(
             super::super::nsm::status_badge(
                 ui,
                 notesys_design_system::nsm::ControlStatus::Loading,
-                &format!("{sel_n} selected"),
+                &crate::i18n::fill("{sel_n} selected", &[&sel_n]),
             );
             if props_snapshot.iter().any(|p| p.kind == PropertyType::Checkbox)
                 && super::super::nsm::button(
                     ui,
                     ("grid_bulk_chk", db.id),
                     Some(super::super::icons::IconKind::Check),
-                    "Toggle Done",
+                    crate::i18n::say("Toggle Done"),
                     super::super::nsm::ButtonVariant::Secondary,
                     28.0,
                 )
@@ -174,7 +174,7 @@ pub(super) fn view_table(
                 ui,
                 ("grid_bulk_del", db.id),
                 Some(super::super::icons::IconKind::Trash),
-                "Delete selected",
+                crate::i18n::say("Delete selected"),
                 super::super::nsm::ButtonVariant::Danger,
                 28.0,
             )
@@ -186,7 +186,7 @@ pub(super) fn view_table(
                 ui,
                 ("grid_bulk_clr", db.id),
                 None,
-                "Clear",
+                crate::i18n::say("Clear"),
                 super::super::nsm::ButtonVariant::Ghost,
                 28.0,
             )
@@ -331,7 +331,7 @@ pub(super) fn view_table(
                 match database_clipboard::copy(db, all_dbs, &rows_view, &props_snapshot, &range) {
                     Ok(text) => {
                         ui.ctx().copy_text(text);
-                        gs.clipboard_feedback = Some("Copied cells".to_owned());
+                        gs.clipboard_feedback = Some(crate::i18n::say("Copied cells").to_owned());
                     }
                     Err(error) => gs.clipboard_feedback = Some(error),
                 }
@@ -341,9 +341,9 @@ pub(super) fn view_table(
                 match database_clipboard::paste(db, &rows_view, &props_snapshot, start, &text) {
                     Ok(result) => {
                         changed |= result.written > 0;
-                        gs.clipboard_feedback = Some(format!(
+                        gs.clipboard_feedback = Some(crate::i18n::fill(
                             "Pasted {} · skipped {}",
-                            result.written, result.skipped
+                            &[&result.written, &result.skipped],
                         ));
                     }
                     Err(error) => gs.clipboard_feedback = Some(error),
@@ -395,7 +395,7 @@ pub(super) fn view_table(
     if max_offset > 0.0 {
         ui.horizontal_wrapped(|ui| {
             ui.label(
-                RichText::new("Horizontal scroll")
+                RichText::new(crate::i18n::say("Horizontal scroll"))
                     .size(11.0)
                     .color(text_muted()),
             );
@@ -405,7 +405,7 @@ pub(super) fn view_table(
                     .width(slider_width)
                     .show_value(false),
             )
-            .on_hover_text("Scroll table columns");
+            .tip("Scroll table columns");
         });
     }
     gs.horizontal_offset = columns.offset;
@@ -425,7 +425,7 @@ pub(super) fn view_table(
         !rows_view.is_empty() && rows_view.iter().all(|ri| gs.selected_rows.contains(ri));
     if selection
         .checkbox(&mut all_visible_selected, "")
-        .on_hover_text("Select all visible rows")
+        .tip("Select all visible rows")
         .changed()
     {
         if all_visible_selected {
@@ -456,7 +456,10 @@ pub(super) fn view_table(
                         .fill(fill_soft())
                         .corner_radius(CornerRadius::same(4)),
                 )
-                .on_hover_text(format!("Sort by {} ({})", p.name, p.kind.label()))
+                .tip(crate::i18n::fill(
+                    "Sort by {} ({})",
+                    &[&p.name, &crate::i18n::say(p.kind.label())],
+                ))
                 .clicked()
             {
                 gs.cell_anchor = None;
@@ -473,7 +476,7 @@ pub(super) fn view_table(
                 egui::WidgetInfo::labeled(
                     egui::Role::Slider,
                     ui.is_enabled(),
-                    format!("Resize {} column", p.name),
+                    crate::i18n::fill("Resize {} column", &[&p.name]),
                 )
             });
             if drag.clicked() {
@@ -522,7 +525,11 @@ pub(super) fn view_table(
         });
     }
     columns.cell(ui, header, num_cols, "header_actions", |ui| {
-        ui.label(RichText::new("Actions").size(11.5).color(text_muted()));
+        ui.label(
+            RichText::new(crate::i18n::say("Actions"))
+                .size(11.5)
+                .color(text_muted()),
+        );
     });
     super::super::nsm::divider(ui, None);
 
@@ -558,7 +565,7 @@ pub(super) fn view_table(
             let mut checked = is_row_selected;
             if selection
                 .checkbox(&mut checked, "")
-                .on_hover_text("Select row")
+                .tip("Select row")
                 .changed()
             {
                 if shift_held && let Some(anchor) = gs.anchor_row {
@@ -619,7 +626,7 @@ pub(super) fn view_table(
                                     })
                                     .truncate(),
                             )
-                            .on_hover_text(if display.is_empty() {
+                            .tip(if display.is_empty() {
                                 &property.name
                             } else {
                                 &display
@@ -657,7 +664,7 @@ pub(super) fn view_table(
             }
 
             columns.cell(ui, row, num_cols, ("row_actions", row_id), |ui| {
-                open_row(ui, db, ri, "Open");
+                open_row(ui, db, ri, crate::i18n::say("Open"));
                 if let Some(button) = &db.row_button
                     && super::super::nsm::button(
                         ui,
@@ -679,7 +686,7 @@ pub(super) fn view_table(
                     super::super::nsm::ButtonVariant::Ghost,
                     24.0,
                 )
-                .on_hover_text("Delete row")
+                .tip("Delete row")
                 .clicked()
                 {
                     delete_row = Some(ri);
@@ -709,7 +716,7 @@ pub(super) fn view_table(
         columns.cell(ui, footer, ci, ("totals", p.id), |ui| {
             let mode = *aggs.get(&p.id).unwrap_or(&0);
             let label = match mode {
-                1 => format!("Count {}", rows_view.len()),
+                1 => crate::i18n::fill("Count {}", &[&rows_view.len()]),
                 2..=5 => {
                     let mut nums = Vec::with_capacity(rows_view.len());
                     for &ri in &rows_view {
@@ -731,18 +738,33 @@ pub(super) fn view_table(
                         }
                     }
                     if nums.is_empty() {
-                        "No nums".to_owned()
+                        crate::i18n::say("No nums").to_owned()
                     } else {
                         match mode {
-                            2 => format!("Sum {:.2}", nums.iter().sum::<f64>()),
-                            3 => format!("Avg {:.2}", nums.iter().sum::<f64>() / nums.len() as f64),
-                            4 => format!(
-                                "Min {:.2}",
-                                nums.iter().copied().fold(f64::INFINITY, f64::min)
+                            2 => crate::i18n::fill(
+                                "Sum {}",
+                                &[&format_args!("{:.2}", nums.iter().sum::<f64>())],
                             ),
-                            _ => format!(
-                                "Max {:.2}",
-                                nums.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+                            3 => crate::i18n::fill(
+                                "Avg {}",
+                                &[&format_args!(
+                                    "{:.2}",
+                                    nums.iter().sum::<f64>() / nums.len() as f64
+                                )],
+                            ),
+                            4 => crate::i18n::fill(
+                                "Min {}",
+                                &[&format_args!(
+                                    "{:.2}",
+                                    nums.iter().copied().fold(f64::INFINITY, f64::min)
+                                )],
+                            ),
+                            _ => crate::i18n::fill(
+                                "Max {}",
+                                &[&format_args!(
+                                    "{:.2}",
+                                    nums.iter().copied().fold(f64::NEG_INFINITY, f64::max)
+                                )],
                             ),
                         }
                     }
@@ -760,7 +782,7 @@ pub(super) fn view_table(
                         .count();
                     format!("{:.0}%", (checked as f64 / total as f64) * 100.0)
                 }
-                _ => "Calculate".to_owned(),
+                _ => crate::i18n::say("Calculate").to_owned(),
             };
             ui.menu_button(
                 RichText::new(label)
@@ -775,8 +797,8 @@ pub(super) fn view_table(
                     for (m, lbl) in [
                         (0u8, "None"),
                         (1, "Count"),
-                        (2, "Sum"),
-                        (3, "Average"),
+                        (2, crate::i18n::say("Sum")),
+                        (3, crate::i18n::say("Average")),
                         (4, "Min"),
                         (5, "Max"),
                         (6, "% Checked"),

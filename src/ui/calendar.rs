@@ -1,6 +1,9 @@
 //! The calendar screen: day, week, month and year, the small month with the calendar list, and the
 //! event card that opens beside whatever was clicked. All date logic is in `engine::calendar`.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
+mod account;
 mod day_grid;
 mod event_card;
 mod month;
@@ -111,6 +114,9 @@ struct State {
     rename: Option<(Uuid, String)>,
     remove: Option<Uuid>,
     subscribe: Option<Subscribe>,
+    connect: Option<account::Connect>,
+    running: Vec<account::Running>,
+    looked_at: f64,
     downloads: Vec<(Uuid, Download)>,
     wheel: f32,
     turned_at: f64,
@@ -133,6 +139,9 @@ impl Default for State {
             rename: None,
             remove: None,
             subscribe: None,
+            connect: None,
+            running: Vec::new(),
+            looked_at: 0.0,
             downloads: Vec::new(),
             wheel: 0.0,
             turned_at: 0.0,
@@ -195,7 +204,7 @@ impl State {
             }
             Change::Delete(id) => {
                 cal::delete_occurrence(&mut ks.events, id, day, scope);
-                self.say_changed(ui, "Event deleted");
+                self.say_changed(ui, crate::i18n::say("Event deleted"));
             }
         }
         ks.dirty = true;
@@ -380,7 +389,9 @@ fn title_of<'a>(ks: &'a KnowledgeSpace, st: &'a State, kind: Kind) -> &'a str {
             .map(String::as_str),
         _ => event_of(ks, st, kind).map(|e| e.title.as_str()),
     };
-    title.filter(|t| !t.is_empty()).unwrap_or("New event")
+    title
+        .filter(|t| !t.is_empty())
+        .unwrap_or(crate::i18n::say("New event"))
 }
 
 struct Look {
@@ -524,6 +535,8 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
     ask_scope(ui, ks, &mut st);
     remove_calendar(ui, ks, &mut st);
     subscribe_dialog(ui, ks, &mut st);
+    account::dialog(ui, ks, &mut st);
+    account::keep_same(ui, ks, &mut st, None);
     finish_downloads(ui, ks, &mut st);
 
     if let Some(v) = act.view.filter(|v| *v != ks.calendar_mode) {
@@ -736,19 +749,16 @@ fn header(
         ButtonVariant::Ghost,
         32.0,
     )
-    .on_hover_text("Calendars and tasks")
+    .tip("Calendars and tasks")
     .clicked()
     {
         ks.calendar_todo_sidebar = !ks.calendar_todo_sidebar;
         ks.dirty = true;
     }
     let (big, small) = match ks.calendar_mode {
-        View::List => (
-            anchor.format("%A, %-d %B").to_string(),
-            anchor.year().to_string(),
-        ),
+        View::List => (anchor.said("%A, %-d %B"), anchor.year().to_string()),
         View::Month => (anchor.year().to_string(), String::new()),
-        View::Columns | View::Grid => (anchor.format("%B").to_string(), anchor.year().to_string()),
+        View::Columns | View::Grid => (anchor.said("%B"), anchor.year().to_string()),
     };
     let wide = rect.width() >= 760.0;
     let size = if wide { 22.0 } else { 17.0 };
@@ -767,7 +777,7 @@ fn header(
             IconKind::Plus,
             true,
             ButtonSize::Md,
-            "New event (N)",
+            crate::i18n::say("New event (N)"),
         );
         if new.clicked() {
             let day = if (0..7).contains(&(today - anchor).num_days()) {
@@ -792,10 +802,10 @@ fn header(
                     "cal_view",
                     &mut view,
                     &[
-                        (View::List, "Day"),
-                        (View::Columns, "Week"),
-                        (View::Grid, "Month"),
-                        (View::Month, "Year"),
+                        (View::List, crate::i18n::say("Day")),
+                        (View::Columns, crate::i18n::say("Week")),
+                        (View::Grid, crate::i18n::say("Month")),
+                        (View::Month, crate::i18n::say("Year")),
                     ],
                 ) {
                     act.view = Some(view);
@@ -805,14 +815,25 @@ fn header(
         super::floating::capsule(ui, super::floating::TOP_CAPSULE, 2.0, |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
             for (by, icon, tip) in [
-                (1, IconKind::ChevronRight, "Forward (Right)"),
-                (0, IconKind::Calendar, "Today (T)"),
-                (-1, IconKind::ChevronLeft, "Back (Left)"),
+                (
+                    1,
+                    IconKind::ChevronRight,
+                    crate::i18n::say("Forward (Right)"),
+                ),
+                (0, IconKind::Calendar, crate::i18n::say("Today (T)")),
+                (-1, IconKind::ChevronLeft, crate::i18n::say("Back (Left)")),
             ] {
                 let clicked = if by == 0 {
-                    nsm::button(ui, "cal_today", None, "Today", ButtonVariant::Ghost, 32.0)
-                        .on_hover_text(tip)
-                        .clicked()
+                    nsm::button(
+                        ui,
+                        "cal_today",
+                        None,
+                        crate::i18n::say("Today"),
+                        ButtonVariant::Ghost,
+                        32.0,
+                    )
+                    .tip(tip)
+                    .clicked()
                 } else {
                     nsm::button(
                         ui,
@@ -822,7 +843,7 @@ fn header(
                         ButtonVariant::Ghost,
                         32.0,
                     )
-                    .on_hover_text(tip)
+                    .tip(tip)
                     .clicked()
                 };
                 if clicked {
@@ -871,12 +892,18 @@ fn options_menu(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         ButtonVariant::Ghost,
         32.0,
     )
-    .on_hover_text("Options, import and export");
+    .tip("Options, import and export");
     menu(&more, 224.0, |ui| {
         for (on, label) in [
-            (&mut ks.calendar_sunday_first, "Week starts on Sunday"),
-            (&mut ks.calendar_12h, "12-hour clock"),
-            (&mut ks.calendar_week_numbers, "Week numbers"),
+            (
+                &mut ks.calendar_sunday_first,
+                crate::i18n::say("Week starts on Sunday"),
+            ),
+            (&mut ks.calendar_12h, crate::i18n::say("12-hour clock")),
+            (
+                &mut ks.calendar_week_numbers,
+                crate::i18n::say("Week numbers"),
+            ),
         ] {
             let trail = widgets::Trail::Check(*on);
             if widgets::menu_item(ui, true, None, label, None, trail).clicked() {
@@ -895,6 +922,10 @@ fn options_menu(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         let row = widgets::cmd_row_shortcut(ui, IconKind::Page, "Add a course outline…", "", false);
         if row.clicked() {
             ks.wants = Some(crate::engine::knowledge_standalone::Wants::Outline);
+        }
+        let row = widgets::cmd_row_shortcut(ui, IconKind::Cloud, "Connect an account…", "", false);
+        if row.clicked() {
+            st.connect = Some(account::Connect::default());
         }
         let row = widgets::cmd_row_shortcut(ui, IconKind::Cloud, "Subscribe to a link…", "", false);
         if row.clicked() {
@@ -934,12 +965,12 @@ fn search_box(
             ButtonVariant::Ghost,
             32.0,
         );
-        if b.on_hover_text("Search events (/)").clicked() {
+        if b.tip("Search events (/)").clicked() {
             st.search = Some(String::new());
         }
         return;
     };
-    let field = ui.add(field(query, "Search events", 176.0));
+    let field = ui.add(field(query, crate::i18n::say("Search events"), 176.0));
     if query.is_empty() && !field.has_focus() && !field.lost_focus() {
         field.request_focus();
     }
@@ -970,7 +1001,10 @@ fn search_box(
                     ui.set_width(304.0);
                     if hits.is_empty() {
                         ui.add_space(8.0);
-                        ui.label(RichText::new("  No matching events").color(text_muted()));
+                        ui.label(
+                            RichText::new(crate::i18n::say("  No matching events"))
+                                .color(text_muted()),
+                        );
                         ui.add_space(8.0);
                     }
                     egui::ScrollArea::vertical()
@@ -1016,7 +1050,7 @@ fn search_box(
 }
 
 fn when_line(ks: &KnowledgeSpace, ev: &KnowledgeEvent, day: NaiveDate) -> String {
-    let mut s = day.format("%a %-d %b %Y").to_string();
+    let mut s = day.said("%a %-d %b %Y");
     if !ev.all_day {
         s.push_str(&format!(
             ", {} – {}",
@@ -1099,7 +1133,7 @@ fn caption(ui: &mut Ui, w: f32, text: &str) -> Rect {
 }
 
 fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
-    let cap = caption(ui, w, "Calendars");
+    let cap = caption(ui, w, crate::i18n::say("Calendars"));
     let mut head = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(cap)
@@ -1113,12 +1147,12 @@ fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
         ButtonVariant::Ghost,
         24.0,
     )
-    .on_hover_text("Add a calendar")
+    .tip("Add a calendar")
     .clicked()
     {
         let used: Vec<CategoryTint> = ks.categories.iter().map(|c| c.tint).collect();
         let c = CalendarCategory {
-            name: "New calendar".to_owned(),
+            name: crate::i18n::say("New calendar").to_owned(),
             tint: *CategoryTint::ALL
                 .iter()
                 .min_by_key(|t| used.iter().filter(|u| u == t).count())
@@ -1202,7 +1236,7 @@ fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
             }
             let dots = Rect::from_center_size(more_r.center(), vec2(14.0, 14.0));
             paint_icon(ui.painter(), dots, IconKind::MoreDots, text_secondary());
-        } else if cat.source_url.is_some() {
+        } else if cat.source_url.is_some() || cat.account.is_some() {
             let cloud = Rect::from_center_size(more_r.center(), vec2(13.0, 13.0));
             paint_icon(ui.painter(), cloud, IconKind::Cloud, text_muted());
         }
@@ -1228,7 +1262,7 @@ fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
                         ui.painter()
                             .circle_stroke(sr.center(), 11.0, Stroke::new(1.5_f32, c));
                     }
-                    if s.on_hover_text(t.label()).clicked() {
+                    if s.tip(crate::i18n::say(t.label())).clicked() {
                         cat.tint = t;
                         dirty = true;
                     }
@@ -1239,7 +1273,7 @@ fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
             if widgets::cmd_row_shortcut(ui, IconKind::Pen, "Rename", "", false).clicked() {
                 st.rename = Some((id, cat.name.clone()));
             }
-            if cat.source_url.is_some()
+            if (cat.source_url.is_some() || cat.account.is_some())
                 && widgets::cmd_row_shortcut(ui, IconKind::Rotate, "Refresh now", "", false)
                     .clicked()
             {
@@ -1258,6 +1292,13 @@ fn calendar_list(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, w: f32) {
     }
     if let Some(id) = export {
         export_dialog(ks, Some(id));
+    }
+    if refresh.is_some_and(|id| {
+        ks.categories
+            .iter()
+            .any(|c| c.id == id && c.account.is_some())
+    }) {
+        account::keep_same(ui, ks, st, refresh);
     }
     let old = Utc::now() - Duration::hours(1);
     for c in &ks.categories {
@@ -1280,7 +1321,7 @@ fn task_list(
     anchor: NaiveDate,
     w: f32,
 ) {
-    caption(ui, w, "Tasks");
+    caption(ui, w, crate::i18n::say("Tasks"));
     let mut open: Vec<&KnowledgeTask> = ks.tasks.iter().collect();
     open.sort_by_key(|t| (t.done, t.due_date.is_none(), t.due_date.clone()));
     for t in open.into_iter().take(14) {
@@ -1297,7 +1338,7 @@ fn task_list(
             let g = ui.painter().text(
                 pos2(right, r.center().y),
                 Align2::RIGHT_CENTER,
-                d.format("%-d %b").to_string(),
+                d.said("%-d %b"),
                 FontId::proportional(11.0),
                 if late { status_danger() } else { text_muted() },
             );
@@ -1317,7 +1358,7 @@ fn task_list(
         }
     }
     ui.add_space(4.0);
-    let hint = anchor.format("Add a task for %-d %b").to_string();
+    let hint = crate::i18n::fill("Add a task for {}", &[&anchor.said("%-d %b")]);
     let field = ui.add(field(&mut st.quick_task, &hint, w));
     if field.lost_focus()
         && ui.input(|i| i.key_pressed(Key::Enter))
@@ -1373,7 +1414,7 @@ fn day_list(ui: &mut Ui, ks: &KnowledgeSpace, st: &mut State, ix: &Index, act: &
             surfaces::frame(ui, 16, Elevation::Popover, Margin::same(12), |ui| {
                 ui.set_width(240.0);
                 ui.spacing_mut().item_spacing.y = 4.0;
-                let title = day.format("%A, %-d %B").to_string();
+                let title = day.said("%A, %-d %B");
                 let head = ui.add(
                     egui::Label::new(
                         RichText::new(title)
@@ -1382,7 +1423,7 @@ fn day_list(ui: &mut Ui, ks: &KnowledgeSpace, st: &mut State, ix: &Index, act: &
                     )
                     .sense(Sense::click()),
                 );
-                if head.on_hover_text("Open this day").clicked() {
+                if head.tip("Open this day").clicked() {
                     act.go = Some(day);
                     act.view = Some(View::List);
                     st.more = None;
@@ -1437,23 +1478,23 @@ fn ask_scope(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         ui.spacing_mut().item_spacing.y = 8.0;
         ui.label(
             RichText::new(if delete {
-                "Delete a repeating event"
+                crate::i18n::say("Delete a repeating event")
             } else {
-                "Change a repeating event"
+                crate::i18n::say("Change a repeating event")
             })
             .font(FontId::new(16.0, semibold_family()))
             .color(text_primary()),
         );
         ui.label(
-            RichText::new("Which of its dates is this for?")
+            RichText::new(crate::i18n::say("Which of its dates is this for?"))
                 .size(13.0)
                 .color(text_secondary()),
         );
         ui.add_space(8.0);
         for (scope, label) in [
-            (Scope::Only, "Only this one"),
-            (Scope::Future, "This and all later ones"),
-            (Scope::All, "All of them"),
+            (Scope::Only, crate::i18n::say("Only this one")),
+            (Scope::Future, crate::i18n::say("This and all later ones")),
+            (Scope::All, crate::i18n::say("All of them")),
         ] {
             if pattern && scope == Scope::Only {
                 continue;
@@ -1464,7 +1505,8 @@ fn ask_scope(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                 answer = Some(Some(scope));
             }
         }
-        if widgets::full_width_button(ui, None, "Cancel", false, false).clicked() {
+        if widgets::full_width_button(ui, None, crate::i18n::say("Cancel"), false, false).clicked()
+        {
             answer = Some(None);
         }
     });
@@ -1561,10 +1603,10 @@ fn keys(
 pub fn export_dialog(ks: &KnowledgeSpace, only: Option<Uuid>) {
     let name = only
         .and_then(|id| ks.categories.iter().find(|c| c.id == id))
-        .map_or("Calendar", |c| c.name.as_str());
+        .map_or(crate::i18n::say("Calendar"), |c| c.name.as_str());
     let Some(dest) = rfd::FileDialog::new()
         .set_file_name(format!("{name}.ics"))
-        .add_filter("Calendar", &["ics"])
+        .add_filter(crate::i18n::say("Calendar"), &["ics"])
         .save_file()
     else {
         return;
@@ -1589,7 +1631,7 @@ pub fn export_dialog(ks: &KnowledgeSpace, only: Option<Uuid>) {
 /// Pick an `.ics` file and add its events to a calendar of the same name. Returns how many.
 pub fn import_dialog(ks: &mut KnowledgeSpace) -> usize {
     let Some(path) = rfd::FileDialog::new()
-        .add_filter("Calendar", &["ics"])
+        .add_filter(crate::i18n::say("Calendar"), &["ics"])
         .pick_file()
     else {
         ks.import_status = None;
@@ -1599,18 +1641,20 @@ pub fn import_dialog(ks: &mut KnowledgeSpace) -> usize {
         Ok(raw) => {
             let name = path
                 .file_stem()
-                .map_or("Imported".into(), |s| s.to_string_lossy().into_owned());
+                .map_or(crate::i18n::say("Imported").into(), |s| {
+                    s.to_string_lossy().into_owned()
+                });
             let id = calendar_named(ks, &name, None);
             let n = ks.import_ics(&String::from_utf8_lossy(&raw), id);
             ks.import_status = Some(match n {
-                0 => "That file holds no events".to_owned(),
-                1 => format!("1 event added to {name}"),
-                n => format!("{n} events added to {name}"),
+                0 => crate::i18n::say("That file holds no events").to_owned(),
+                1 => crate::i18n::fill("1 event added to {name}", &[&name]),
+                n => crate::i18n::fill("{n} events added to {name}", &[&n, &name]),
             });
             n
         }
         Err(e) => {
-            ks.import_status = Some(format!("Could not read the file: {e}"));
+            ks.import_status = Some(crate::i18n::fill("Could not read the file: {e}", &[&e]));
             0
         }
     }
@@ -1618,10 +1662,9 @@ pub fn import_dialog(ks: &mut KnowledgeSpace) -> usize {
 
 pub fn calendar_named(ks: &mut KnowledgeSpace, name: &str, url: Option<String>) -> Uuid {
     if url.is_none()
-        && let Some(c) = ks
-            .categories
-            .iter()
-            .find(|c| c.name.eq_ignore_ascii_case(name) && c.source_url.is_none())
+        && let Some(c) = ks.categories.iter().find(|c| {
+            c.name.eq_ignore_ascii_case(name) && c.source_url.is_none() && c.account.is_none()
+        })
     {
         return c.id;
     }
@@ -1680,8 +1723,11 @@ fn finish_downloads(ui: &Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                 }
                 let why = other
                     .err()
-                    .unwrap_or_else(|| "it is not a calendar".to_owned());
-                st.say(ui, format!("{name} could not be refreshed: {why}"));
+                    .unwrap_or_else(|| crate::i18n::say("it is not a calendar").to_owned());
+                st.say(
+                    ui,
+                    crate::i18n::fill("{name} could not be refreshed: {why}", &[&name, &why]),
+                );
             }
         }
     }
@@ -1697,12 +1743,12 @@ fn subscribe_dialog(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         ui.set_width(384.0);
         ui.spacing_mut().item_spacing.y = 8.0;
         ui.label(
-            RichText::new("Subscribe to a calendar")
+            RichText::new(crate::i18n::say("Subscribe to a calendar"))
                 .font(FontId::new(16.0, semibold_family()))
                 .color(text_primary()),
         );
         ui.label(
-            RichText::new("Paste its https or webcal link. It is refreshed every hour while the calendar is open.")
+            RichText::new(crate::i18n::say("Paste its https or webcal link. It is refreshed every hour while the calendar is open."))
                 .size(13.0)
                 .color(text_secondary()),
         );
@@ -1717,13 +1763,20 @@ fn subscribe_dialog(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                 ui,
                 "cal_sub_go",
                 None,
-                "Subscribe",
+                crate::i18n::say("Subscribe"),
                 ButtonVariant::Primary,
                 32.0,
             )
             .clicked();
-            cancel =
-                nsm::button(ui, "cal_sub_no", None, "Cancel", ButtonVariant::Ghost, 32.0).clicked();
+            cancel = nsm::button(
+                ui,
+                "cal_sub_no",
+                None,
+                crate::i18n::say("Cancel"),
+                ButtonVariant::Ghost,
+                32.0,
+            )
+            .clicked();
         });
     });
     if cancel || modal.should_close() {
@@ -1736,12 +1789,17 @@ fn subscribe_dialog(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
             .or(url.strip_prefix("webcals://"))
             .map_or(url.to_owned(), |rest| format!("https://{rest}"));
         if url.starts_with("https://") || url.starts_with("http://") {
-            let host = url.split('/').nth(2).unwrap_or("Subscribed").to_owned();
+            let host = url
+                .split('/')
+                .nth(2)
+                .unwrap_or(crate::i18n::say("Subscribed"))
+                .to_owned();
             let id = calendar_named(ks, &host, Some(url.clone()));
             st.downloads.push((id, download(ui.ctx(), &url)));
             return;
         }
-        s.error = Some("The link has to start with https:// or webcal://".to_owned());
+        s.error =
+            Some(crate::i18n::say("The link has to start with https:// or webcal://").to_owned());
     }
     st.subscribe = Some(s);
 }
@@ -1753,11 +1811,15 @@ fn remove_calendar(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         return;
     };
     let n = ks.events.iter().filter(|e| e.category_id == id).count();
-    let title = format!("Delete “{}”?", cat.name);
+    let title = crate::i18n::fill("Delete “{}”?", &[&cat.name]);
+    let there = cat.account.is_some();
     let body = match n {
-        0 => "It holds no events.".to_owned(),
-        1 => "Its one event is deleted with it.".to_owned(),
-        n => format!("Its {n} events are deleted with it."),
+        _ if there => {
+            crate::i18n::say("It stays in your account and is only removed from here.").to_owned()
+        }
+        0 => crate::i18n::say("It holds no events.").to_owned(),
+        1 => crate::i18n::say("Its one event is deleted with it.").to_owned(),
+        n => crate::i18n::fill("Its {n} events are deleted with it.", &[&n]),
     };
     let mut answer = None;
     let modal = surfaces::nsm_modal_dialog(ui.ctx(), Id::unique("cal_remove"), |ui| {
@@ -1775,7 +1837,7 @@ fn remove_calendar(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                 ui,
                 "cal_rm_yes",
                 None,
-                "Delete",
+                crate::i18n::say("Delete"),
                 ButtonVariant::Danger,
                 32.0,
             )
@@ -1783,7 +1845,16 @@ fn remove_calendar(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
             {
                 answer = Some(true);
             }
-            if nsm::button(ui, "cal_rm_no", None, "Cancel", ButtonVariant::Ghost, 32.0).clicked() {
+            if nsm::button(
+                ui,
+                "cal_rm_no",
+                None,
+                crate::i18n::say("Cancel"),
+                ButtonVariant::Ghost,
+                32.0,
+            )
+            .clicked()
+            {
                 answer = Some(false);
             }
         });
@@ -1827,11 +1898,16 @@ pub fn due_reminders(ctx: &egui::Context, ks: &KnowledgeSpace) -> Vec<String> {
         .map(|(i, min)| {
             let title = &ks.events[i].title;
             match min {
-                0 => format!("{title} starts now"),
-                1 => format!("{title} starts in 1 minute"),
-                2..=90 => format!("{title} starts in {min} minutes"),
-                91..=2000 => format!("{title} starts in {} hours", (min + 30) / 60),
-                _ => format!("{title} starts in {} days", (min + 720) / 1440),
+                0 => crate::i18n::fill("{title} starts now", &[&title]),
+                1 => crate::i18n::fill("{title} starts in 1 minute", &[&title]),
+                2..=90 => crate::i18n::fill("{title} starts in {min} minutes", &[&title, &min]),
+                91..=2000 => {
+                    crate::i18n::fill("{title} starts in {} hours", &[&title, &((min + 30) / 60)])
+                }
+                _ => crate::i18n::fill(
+                    "{title} starts in {} days",
+                    &[&title, &((min + 720) / 1440)],
+                ),
             }
         })
         .collect()

@@ -141,7 +141,7 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
                         .find(|r| r.0 == app.tools.active_tool)
                         .map(|r| r.2)
                 })
-                .unwrap_or("Tools");
+                .map_or(crate::i18n::say("Tools"), crate::i18n::say);
             painter.text(
                 center,
                 Align2::CENTER_CENTER,
@@ -180,9 +180,15 @@ pub fn show(ctx: &Context, app: &mut NoteSysApp) {
                 |ui| {
                     ui.horizontal(|ui| {
                         let lbl = if app.dial.available {
-                            format!("Dial: {}", app.dial.active_mode.label())
+                            crate::i18n::fill(
+                                "Dial: {}",
+                                &[&crate::i18n::say(app.dial.active_mode.label())],
+                            )
                         } else {
-                            format!("Dial ({})", app.dial.active_mode.label())
+                            crate::i18n::fill(
+                                "Dial ({})",
+                                &[&crate::i18n::say(app.dial.active_mode.label())],
+                            )
                         };
                         if ui.small_button(lbl).clicked() {
                             let a = app.dial.cycle_mode();

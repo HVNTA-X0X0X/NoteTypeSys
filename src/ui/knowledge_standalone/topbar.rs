@@ -1,6 +1,7 @@
 //! The row above a page: where it is, its history and its menu.
 
 use super::*;
+use crate::ui::spoken::Tip as _;
 
 pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
     let mut jump_page: Option<Uuid> = None;
@@ -72,7 +73,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 IconKind::Sidebar,
                                 false,
                                 ButtonSize::Sm,
-                                "Open sidebar (Ctrl+\\)",
+                                crate::i18n::say("Open sidebar (Ctrl+\\)"),
                             )
                             .clicked()
                         {
@@ -81,7 +82,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
 
                         if ks.trash_open {
                             ui.label(
-                                RichText::new("Trash")
+                                RichText::new(crate::i18n::say("Trash"))
                                     .size(13.0)
                                     .family(semibold_family())
                                     .color(text_primary()),
@@ -90,7 +91,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                             match ks.active_section {
                                 KnowledgeSection::Today | KnowledgeSection::Tasks => {
                                     ui.label(
-                                        RichText::new("Home")
+                                        RichText::new(crate::i18n::say("Home"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -98,7 +99,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 KnowledgeSection::Calendar => {
                                     ui.label(
-                                        RichText::new("Calendar")
+                                        RichText::new(crate::i18n::say("Calendar"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -106,7 +107,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 KnowledgeSection::Journal => {
                                     ui.label(
-                                        RichText::new("Journal")
+                                        RichText::new(crate::i18n::say("Journal"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -114,7 +115,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 KnowledgeSection::Tiles => {
                                     ui.label(
-                                        RichText::new("Boards")
+                                        RichText::new(crate::i18n::say("Boards"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -122,7 +123,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 KnowledgeSection::Canvas => {
                                     ui.label(
-                                        RichText::new("Canvas")
+                                        RichText::new(crate::i18n::say("Canvas"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -130,7 +131,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 KnowledgeSection::Graph => {
                                     ui.label(
-                                        RichText::new("Knowledge Graph")
+                                        RichText::new(crate::i18n::say("Knowledge Graph"))
                                             .size(13.0)
                                             .family(semibold_family())
                                             .color(text_primary()),
@@ -142,9 +143,11 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                         .and_then(|id| ks.bases.iter().find(|b| b.id == id))
                                         .or_else(|| ks.bases.first())
                                         .map(|b| b.name.clone())
-                                        .unwrap_or_else(|| "Database".into());
+                                        .unwrap_or_else(|| crate::i18n::say("Database").into());
                                     ui.label(
-                                        RichText::new("Databases").size(12.5).color(text_muted()),
+                                        RichText::new(crate::i18n::say("Databases"))
+                                            .size(12.5)
+                                            .color(text_muted()),
                                     );
                                     ui.label(RichText::new("/").size(12.0).color(text_muted()));
                                     ui.label(
@@ -160,7 +163,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                         .enumerate()
                                         .map(|(idx, (_, ctitle))| {
                                             let lbl = if ctitle.trim().is_empty() {
-                                                "Untitled"
+                                                crate::i18n::say("Untitled")
                                             } else {
                                                 ctitle.as_str()
                                             };
@@ -205,32 +208,32 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 IconKind::MoreDots,
                                 false,
                                 ButtonSize::Sm,
-                                "Page options",
+                                crate::i18n::say("Page options"),
                             );
                             egui::Popup::menu(&more).show(|ui| {
                                 ui.set_width(300.0);
-                                nsm::divider(ui, Some("Style"));
+                                nsm::divider(ui, Some(crate::i18n::say("Style")));
                                 ui.add_space(4.0);
                                 if nsm::button_group(
                                     ui,
                                     ("npg_font_grp", note.id),
                                     &mut note.font,
                                     &[
-                                        (NotionPageFont::Sans, "Default"),
-                                        (NotionPageFont::Serif, "Serif"),
-                                        (NotionPageFont::Mono, "Mono"),
+                                        (NotionPageFont::Sans, crate::i18n::say("Default")),
+                                        (NotionPageFont::Serif, crate::i18n::say("Serif")),
+                                        (NotionPageFont::Mono, crate::i18n::say("Mono")),
                                     ],
                                 ) {
                                     dirty = true;
                                 }
                                 ui.add_space(6.0);
-                                nsm::divider(ui, Some("Page options"));
+                                nsm::divider(ui, Some(crate::i18n::say("Page options")));
                                 ui.add_space(4.0);
                                 if nsm::checkbox(
                                     ui,
                                     ("npg_sm", note.id),
                                     &mut note.small_text,
-                                    "Small text",
+                                    crate::i18n::say("Small text"),
                                 )
                                 .changed()
                                 {
@@ -240,7 +243,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui,
                                     ("npg_fw", note.id),
                                     &mut note.full_width,
-                                    "Full width",
+                                    crate::i18n::say("Full width"),
                                 )
                                 .changed()
                                 {
@@ -250,7 +253,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui,
                                     ("npg_lk", note.id),
                                     &mut note.locked,
-                                    "Lock page",
+                                    crate::i18n::say("Lock page"),
                                 )
                                 .changed()
                                 {
@@ -261,7 +264,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui,
                                     ("npg_vf", note.id),
                                     &mut is_ver,
-                                    "Verify wiki page",
+                                    crate::i18n::say("Verify wiki page"),
                                 )
                                 .changed()
                                 {
@@ -269,53 +272,70 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     dirty = true;
                                 }
                                 ui.add_space(4.0);
-                                nsm::divider(ui, Some("Actions"));
+                                nsm::divider(ui, Some(crate::i18n::say("Actions")));
                                 ui.add_space(4.0);
-                                if ui.button("Save version snapshot").clicked() {
+                                if ui
+                                    .button(crate::i18n::say("Save version snapshot"))
+                                    .clicked()
+                                {
                                     note.sync_body_from_blocks();
                                     note.push_snapshot();
                                     dirty = true;
                                     ui.close();
                                 }
                                 if ui
-                                    .button("Study this page\u{2026}")
-                                    .on_hover_text("Summary, quiz, cards and questions")
+                                    .button(crate::i18n::say("Study this page\u{2026}"))
+                                    .tip("Summary, quiz, cards and questions")
                                     .clicked()
                                 {
                                     note.sync_body_from_blocks();
                                     study_page = true;
                                     ui.close();
                                 }
-                                if ui.button("New page from a video\u{2026}").clicked() {
+                                if ui
+                                    .button(crate::i18n::say("New page from a video\u{2026}"))
+                                    .clicked()
+                                {
                                     video_page = true;
                                     ui.close();
                                 }
-                                if ui.button("New page from the web\u{2026}").clicked() {
+                                if ui
+                                    .button(crate::i18n::say("New page from the web\u{2026}"))
+                                    .clicked()
+                                {
                                     clip_page = true;
                                     ui.close();
                                 }
                                 if has_children
-                                    && ui.button("Show its pages as a database").clicked()
+                                    && ui
+                                        .button(crate::i18n::say("Show its pages as a database"))
+                                        .clicked()
                                 {
                                     as_database = true;
                                     ui.close();
                                 }
                                 ui.separator();
-                                if ui.button("Copy link to this page").clicked() {
+                                if ui
+                                    .button(crate::i18n::say("Copy link to this page"))
+                                    .clicked()
+                                {
                                     crate::ui::web_clip::copy_link(ui.ctx(), note.id, None);
                                     ui.close();
                                 }
                                 if crate::ui::web_clip::source_menu(ui, note) {
                                     ui.close();
                                 }
-                                if ui.button("Export Markdown (.md)").clicked() {
+                                if ui
+                                    .button(crate::i18n::say("Export Markdown (.md)"))
+                                    .clicked()
+                                {
                                     note.sync_body_from_blocks();
                                     let md = note.to_plain_markdown();
                                     let fname =
                                         format!("{}.md", note.title.replace(['/', '\\', ':'], "_"));
                                     if let Some(dest) = rfd::FileDialog::new()
                                         .set_file_name(fname)
-                                        .add_filter("Markdown", &["md"])
+                                        .add_filter(crate::i18n::say("Markdown"), &["md"])
                                         .save_file()
                                     {
                                         crate::engine::job_pool::JobPool::global()
@@ -326,22 +346,25 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui.close();
                                 }
                                 if ui
-                                    .button("Export all pages as a Markdown vault…")
-                                    .on_hover_text(
-                                        "A folder that Obsidian and other Markdown apps can open",
-                                    )
+                                    .button(crate::i18n::say(
+                                        "Export all pages as a Markdown vault…",
+                                    ))
+                                    .tip("A folder that Obsidian and other Markdown apps can open")
                                     .clicked()
                                 {
                                     export_vault = true;
                                     ui.close();
                                 }
-                                if ui.button("Duplicate page").clicked() {
+                                if ui.button(crate::i18n::say("Duplicate page")).clicked() {
                                     duplicate_active = true;
                                     ui.close();
                                 }
                                 ui.separator();
                                 if ui
-                                    .button(RichText::new("Move to Trash").color(status_danger()))
+                                    .button(
+                                        RichText::new(crate::i18n::say("Move to Trash"))
+                                            .color(status_danger()),
+                                    )
                                     .clicked()
                                 {
                                     trash_active = true;
@@ -355,7 +378,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 IconKind::List,
                                 cur_drawer_mode == panes::PANEL_MODE,
                                 ButtonSize::Sm,
-                                "Page panel: outline, links, graph and tags",
+                                crate::i18n::say("Page panel: outline, links, graph and tags"),
                             )
                             .clicked()
                             {
@@ -377,9 +400,9 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 false,
                                 ButtonSize::Sm,
                                 if note.pinned {
-                                    "Remove from Favorites"
+                                    crate::i18n::say("Remove from Favorites")
                                 } else {
-                                    "Add to Favorites"
+                                    crate::i18n::say("Add to Favorites")
                                 },
                             )
                             .clicked()
@@ -393,7 +416,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui,
                                     "ntb_hist",
                                     None,
-                                    &counted("History", note.history.len()),
+                                    &counted(crate::i18n::say("History"), note.history.len()),
                                     if cur_drawer_mode == 2 {
                                         ButtonVariant::Secondary
                                     } else {
@@ -411,7 +434,7 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                     ui,
                                     "ntb_cmts",
                                     None,
-                                    &counted("Comments", open_comments),
+                                    &counted(crate::i18n::say("Comments"), open_comments),
                                     if cur_drawer_mode == 1 {
                                         ButtonVariant::Secondary
                                     } else {
@@ -428,7 +451,9 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
                                 }
                                 if note.locked {
                                     ui.label(
-                                        RichText::new("Locked").size(11.5).color(text_muted()),
+                                        RichText::new(crate::i18n::say("Locked"))
+                                            .size(11.5)
+                                            .color(text_muted()),
                                     );
                                 }
                             }
@@ -470,8 +495,10 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
         let ctx = ui.ctx().clone();
         crate::engine::job_pool::JobPool::global().spawn_background(move || {
             let msg = match crate::engine::knowledge_inline::write_vault(&dir, &files) {
-                Ok(at) => format!("{} pages exported to {}", files.len(), at.display()),
-                Err(e) => format!("Could not export the vault: {e}"),
+                Ok(at) => {
+                    crate::i18n::fill("{} pages exported to {}", &[&files.len(), &at.display()])
+                }
+                Err(e) => crate::i18n::fill("Could not export the vault: {e}", &[&e]),
             };
             ctx.data_mut(|d| d.insert_temp(notice_id(), msg));
             ctx.request_repaint();
@@ -487,19 +514,9 @@ pub(super) fn show_notion_topbar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f3
     }
     if duplicate_active
         && let Some(aid) = ks.active_note_id
-        && let Some(orig) = ks.notes.iter().find(|n| n.id == aid).cloned()
+        && let Some(copy) = sidebar::duplicate_page(ks, aid)
     {
-        let mut copy = orig;
-        copy.id = Uuid::new_v4();
-        copy.title = format!("{} (Copy)", copy.title);
-        for b in &mut copy.blocks {
-            b.id = Uuid::new_v4();
-        }
-        copy.updated_at = Utc::now();
-        let cid = copy.id;
-        ks.notes.push(copy);
-        ks.active_note_id = Some(cid);
-        dirty = true;
+        ks.active_note_id = Some(copy);
     }
     if trash_active && let Some(aid) = ks.active_note_id {
         ks.trash_page(aid);

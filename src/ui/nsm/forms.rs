@@ -14,6 +14,7 @@ use crate::perf::request_repaint_tier;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
 use crate::ui::motion as ui_motion;
+use crate::ui::spoken::Tip as _;
 use crate::ui::theme::border_subtle;
 use crate::ui::theme::design_palette;
 use crate::ui::theme::fill_control;
@@ -86,13 +87,13 @@ pub fn date_field(ui: &mut Ui, id: Id, label: &str, value: &mut String) -> bool 
             }
             let input = ui.add(
                 crate::ui::theme::line_edit(value)
-                    .hint_text("YYYY-MM-DD")
+                    .hint_text(crate::i18n::say("YYYY-MM-DD"))
                     .desired_width(ui.available_width().clamp(32.0, 96.0)),
             );
             input.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, label));
             changed |= input.changed();
             if !value.trim().is_empty() && read(value).is_none() {
-                input.on_hover_text("Enter a date such as 2026-03-14.");
+                input.tip("Enter a date such as 2026-03-14.");
             }
         });
     });
@@ -124,7 +125,7 @@ pub fn pagination(ui: &mut Ui, id: Id, current: usize, total: usize) -> Option<u
                         ButtonVariant::Ghost,
                         28.0,
                     )
-                    .on_hover_text("Previous page")
+                    .tip("Previous page")
                 })
                 .inner
                 .clicked()
@@ -139,7 +140,7 @@ pub fn pagination(ui: &mut Ui, id: Id, current: usize, total: usize) -> Option<u
                 egui::WidgetInfo::labeled(
                     egui::Role::Slider,
                     ui.is_enabled(),
-                    format!("Page {current} of {total}"),
+                    crate::i18n::fill("Page {current} of {total}", &[&current, &total]),
                 )
             });
             let drag_id = id.with("scrub");
@@ -271,7 +272,7 @@ pub fn pagination(ui: &mut Ui, id: Id, current: usize, total: usize) -> Option<u
                         ButtonVariant::Ghost,
                         28.0,
                     )
-                    .on_hover_text("Next page")
+                    .tip("Next page")
                 })
                 .inner
                 .clicked()
@@ -292,7 +293,11 @@ pub fn splitter(ui: &mut Ui, id: Id, rect: Rect, top_to_bottom: bool, span: f32,
     };
     let response = ui.interact(rect.expand2(extra), id, Sense::click_and_drag());
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Slider, ui.is_enabled(), "Resize split view")
+        egui::WidgetInfo::labeled(
+            egui::Role::Slider,
+            ui.is_enabled(),
+            crate::i18n::say("Resize split view"),
+        )
     });
     let engaged = response.hovered() || response.dragged();
     if engaged {
@@ -477,7 +482,9 @@ pub fn input_group(
                         .hint_text(hint)
                         .desired_width((width - 48.0).max(80.0)),
                 );
-                if !value.is_empty() && close_button(ui, ("in_clr", id_salt), "Clear").clicked() {
+                if !value.is_empty()
+                    && close_button(ui, ("in_clr", id_salt), crate::i18n::say("Clear")).clicked()
+                {
                     value.clear();
                     resp.mark_changed();
                 }

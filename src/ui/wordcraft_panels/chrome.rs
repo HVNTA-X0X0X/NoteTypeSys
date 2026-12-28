@@ -14,6 +14,7 @@ use crate::engine::wordcraft::WordDocumentData;
 use crate::engine::wordcraft::extract_bookmarks;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
+use crate::ui::spoken::Tip as _;
 use crate::ui::theme::*;
 use crate::ui::widgets::all_caps_label;
 use crate::ui::widgets::tool_chip;
@@ -120,10 +121,10 @@ pub fn paint_ruler(
     }
     let lh = lh
         .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-        .on_hover_text("Drag left margin");
+        .tip("Drag left margin");
     let rh = rh
         .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-        .on_hover_text("Drag right margin");
+        .tip("Drag right margin");
     p.circle_filled(
         pos2(inner.left(), rect.center().y),
         if lh.hovered() || lh.dragged() {
@@ -155,7 +156,7 @@ pub fn paint_ruler(
         }
         let _ = ih
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-            .on_hover_text("Drag paragraph left indent");
+            .tip("Drag paragraph left indent");
         p.rect_filled(
             Rect::from_center_size(pos2(ind_x, rect.top() + 5.0), vec2(6.0, 5.0)),
             CornerRadius::same(1),
@@ -321,6 +322,100 @@ pub fn paint_wavy_underlines(
     }
 }
 
+/// Lines egui does not draw itself: double, dotted, dashed, wavy and thick ones below letters, and
+/// two through them.
+pub(super) fn paint_letter_effects(
+    painter: &egui::Painter,
+    galley: &egui::Galley,
+    at: Pos2,
+    runs: &crate::engine::richtext::AttrRuns,
+    ink: Color32,
+    tint: impl Fn(u32) -> Color32,
+) {
+    use crate::engine::richtext::{CharStyle, DOUBLE_STRIKE, HIDDEN, STRIKE};
+    let drawn = |st: &CharStyle| {
+        let twice = st.has(STRIKE) && st.fx & DOUBLE_STRIKE != 0;
+        twice || st.line_below().is_some_and(|k| k > 0) || st.fx & HIDDEN != 0
+    };
+    let mut from = 0usize;
+    let ranges: Vec<(usize, usize, CharStyle)> = runs
+        .iter()
+        .map(|&(n, st)| {
+            from += n as usize;
+            (from - n as usize, from, st)
+        })
+        .filter(|r| drawn(&r.2))
+        .collect();
+    let mut first = 0usize;
+    for row in &galley.rows {
+        let letters = row.glyphs.len();
+        let off = at + row.pos.to_vec2();
+        for &(a, b, st) in &ranges {
+            let (a, b) = (a.max(first), b.min(first + letters));
+            if a >= b {
+                continue;
+            }
+            let (g0, g1) = (&row.glyphs[a - first], &row.glyphs[b - first - 1]);
+            let (left, right) = (off.x + g0.pos.x, off.x + g1.max_x());
+            let size = g0.font_height * 0.8;
+            let base = off.y + g0.pos.y;
+            let color = if st.color == 0 { ink } else { tint(st.color) };
+            let pen = Stroke::new((size / 14.0).max(1.0), color);
+            let y = base + size * 0.16;
+            let kind = if st.fx & HIDDEN != 0 {
+                Some(2)
+            } else {
+                st.line_below()
+            };
+            line_below(painter, left, right, y, pen, kind.unwrap_or(0));
+            if st.has(STRIKE) && st.fx & DOUBLE_STRIKE != 0 {
+                let gap = pen.width * 1.4;
+                let mid = base - size * 0.3;
+                painter.hline(left..=right, mid - gap, pen);
+                painter.hline(left..=right, mid + gap, pen);
+            }
+        }
+        first += letters + usize::from(row.ends_with_newline);
+    }
+}
+
+fn line_below(painter: &egui::Painter, left: f32, right: f32, y: f32, pen: Stroke, kind: usize) {
+    let ends = [pos2(left, y), pos2(right, y)];
+    match kind {
+        1 => {
+            painter.hline(left..=right, y - pen.width * 0.5, pen);
+            painter.hline(left..=right, y + pen.width * 2.0, pen);
+        }
+        2 => {
+            let gap = pen.width * 3.0;
+            painter.extend(egui::Shape::dotted_line(
+                &ends,
+                pen.color,
+                gap,
+                pen.width * 0.7,
+            ));
+        }
+        3 => {
+            let long = pen.width * 4.0;
+            painter.extend(egui::Shape::dashed_line(&ends, pen, long, long * 0.6));
+        }
+        4 => {
+            let step = pen.width * 2.2;
+            let n = ((right - left) / step).ceil().max(1.0) as usize;
+            let wave = (0..=n).map(|i| {
+                let up = if i % 2 == 0 { -0.8 } else { 0.8 };
+                pos2((left + step * i as f32).min(right), y + pen.width * up)
+            });
+            painter.add(egui::Shape::line(wave.collect(), pen));
+        }
+        5 => {
+            let pen = Stroke::new(pen.width * 2.2, pen.color);
+            painter.hline(left..=right, y, pen);
+        }
+        _ => {}
+    }
+}
+
 /// Inline Header & Footer quick editor bar (Insert > Header & Footer).
 pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -> bool {
     let mut dirty = false;
@@ -333,7 +428,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(
-                    RichText::new("Header")
+                    RichText::new(crate::i18n::say("Header"))
                         .size(11.5)
                         .strong()
                         .color(text_secondary()),
@@ -341,7 +436,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 if ui
                     .add(
                         crate::ui::theme::line_edit(&mut setup.header)
-                            .hint_text("{title} · {date}")
+                            .hint_text(crate::i18n::say("{title} · {date}"))
                             .desired_width(180.0),
                     )
                     .changed()
@@ -349,7 +444,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     dirty = true;
                 }
                 ui.label(
-                    RichText::new("Footer")
+                    RichText::new(crate::i18n::say("Footer"))
                         .size(11.5)
                         .strong()
                         .color(text_secondary()),
@@ -357,7 +452,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 if ui
                     .add(
                         crate::ui::theme::line_edit(&mut setup.footer)
-                            .hint_text("Page {page} of {pages}")
+                            .hint_text(crate::i18n::say("Page {page} of {pages}"))
                             .desired_width(180.0),
                     )
                     .changed()
@@ -384,7 +479,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         ui,
                         IconKind::Close,
                         false,
-                        "Close Header & Footer bar",
+                        crate::i18n::say("Close Header & Footer bar"),
                         24.0,
                     )
                     .clicked()
@@ -397,7 +492,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new("1st Header")
+                        RichText::new(crate::i18n::say("1st Header"))
                             .size(11.0)
                             .strong()
                             .color(accent_ink()),
@@ -405,7 +500,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     if ui
                         .add(
                             crate::ui::theme::line_edit(&mut setup.first_header)
-                                .hint_text("Leave blank to hide on Page 1")
+                                .hint_text(crate::i18n::say("Leave blank to hide on Page 1"))
                                 .desired_width(172.0),
                         )
                         .changed()
@@ -413,7 +508,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         dirty = true;
                     }
                     ui.label(
-                        RichText::new("1st Footer")
+                        RichText::new(crate::i18n::say("1st Footer"))
                             .size(11.0)
                             .strong()
                             .color(accent_ink()),
@@ -421,7 +516,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     if ui
                         .add(
                             crate::ui::theme::line_edit(&mut setup.first_footer)
-                                .hint_text("First-page footer…")
+                                .hint_text(crate::i18n::say("First-page footer…"))
                                 .desired_width(172.0),
                         )
                         .changed()
@@ -434,7 +529,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new("Even Header")
+                        RichText::new(crate::i18n::say("Even Header"))
                             .size(11.0)
                             .strong()
                             .color(accent_ink()),
@@ -442,7 +537,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     if ui
                         .add(
                             crate::ui::theme::line_edit(&mut setup.even_header)
-                                .hint_text("Even-page header…")
+                                .hint_text(crate::i18n::say("Even-page header…"))
                                 .desired_width(172.0),
                         )
                         .changed()
@@ -450,7 +545,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                         dirty = true;
                     }
                     ui.label(
-                        RichText::new("Even Footer")
+                        RichText::new(crate::i18n::say("Even Footer"))
                             .size(11.0)
                             .strong()
                             .color(accent_ink()),
@@ -458,7 +553,7 @@ pub fn show_hf_inline_bar(ui: &mut Ui, setup: &mut PageSetup, open: &mut bool) -
                     if ui
                         .add(
                             crate::ui::theme::line_edit(&mut setup.even_footer)
-                                .hint_text("Even-page footer…")
+                                .hint_text(crate::i18n::say("Even-page footer…"))
                                 .desired_width(172.0),
                         )
                         .changed()
@@ -493,8 +588,14 @@ pub fn show_nav_pane(
             ui.horizontal(|ui| {
                 all_caps_label(ui, "NAVIGATION", 10.5, text_muted());
                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                    if dark_icon_button(ui, IconKind::Close, false, "Close Navigation Pane", 24.0)
-                        .clicked()
+                    if dark_icon_button(
+                        ui,
+                        IconKind::Close,
+                        false,
+                        crate::i18n::say("Close Navigation Pane"),
+                        24.0,
+                    )
+                    .clicked()
                     {
                         *close_out = true;
                     }
@@ -506,7 +607,7 @@ pub fn show_nav_pane(
                 .max_height((avail_h - 72.0).max(140.0))
                 .show(ui, |ui| {
                     ui.label(
-                        RichText::new("Headings")
+                        RichText::new(crate::i18n::say("Headings"))
                             .size(12.0)
                             .strong()
                             .color(text_primary()),
@@ -565,9 +666,11 @@ pub fn show_nav_pane(
                     }
                     if !any_h {
                         ui.label(
-                            RichText::new("Apply Heading 1–3 styles to navigate sections here.")
-                                .size(11.5)
-                                .color(text_muted()),
+                            RichText::new(crate::i18n::say(
+                                "Apply Heading 1–3 styles to navigate sections here.",
+                            ))
+                            .size(11.5)
+                            .color(text_muted()),
                         );
                     }
                     let bms = extract_bookmarks(text);
@@ -576,7 +679,7 @@ pub fn show_nav_pane(
                         ui.separator();
                         ui.add_space(4.0);
                         ui.label(
-                            RichText::new("Bookmarks")
+                            RichText::new(crate::i18n::say("Bookmarks"))
                                 .size(12.0)
                                 .strong()
                                 .color(text_primary()),
@@ -664,6 +767,9 @@ pub fn show_outline_view(
                         ui.label(RichText::new("•").size(12.0).color(text_muted()));
                     }
                     match &mut word_data.blocks[bi] {
+                        DocBlock::Float(f) => {
+                            ui.label(crate::i18n::say(f.shape.label()));
+                        }
                         DocBlock::Paragraph { text, props, .. } => {
                             let sz = match hl {
                                 1 => 16.0,
@@ -690,7 +796,7 @@ pub fn show_outline_view(
                             {
                                 dirty = true;
                             }
-                            if tool_chip(ui, "←", false).on_hover_text("Promote").clicked() {
+                            if tool_chip(ui, "←", false).tip("Promote").clicked() {
                                 props.heading_level = if props.heading_level <= 1 {
                                     1
                                 } else {
@@ -698,18 +804,16 @@ pub fn show_outline_view(
                                 };
                                 dirty = true;
                             }
-                            if tool_chip(ui, "→", false).on_hover_text("Demote").clicked() {
+                            if tool_chip(ui, "→", false).tip("Demote").clicked() {
                                 props.heading_level = (props.heading_level + 1).min(3);
                                 dirty = true;
                             }
                         }
                         DocBlock::Table(t) => {
                             ui.label(
-                                RichText::new(format!(
+                                RichText::new(crate::i18n::fill(
                                     "[Table: {} ({}×{})]",
-                                    t.caption,
-                                    t.rows.len(),
-                                    t.col_count()
+                                    &[&t.caption, &t.rows.len(), &t.col_count()],
                                 ))
                                 .size(12.0)
                                 .color(accent_ink()),
@@ -717,14 +821,14 @@ pub fn show_outline_view(
                         }
                         DocBlock::Image { caption, .. } => {
                             ui.label(
-                                RichText::new(format!("[Image: {caption}]"))
+                                RichText::new(crate::i18n::fill("[Image: {caption}]", &[&caption]))
                                     .size(12.0)
                                     .color(accent_ink()),
                             );
                         }
                         DocBlock::Equation { latex, .. } => {
                             ui.label(
-                                RichText::new(format!("[Equation: {latex}]"))
+                                RichText::new(crate::i18n::fill("[Equation: {latex}]", &[&latex]))
                                     .size(12.0)
                                     .family(mono_family())
                                     .color(accent_ink()),
@@ -732,21 +836,21 @@ pub fn show_outline_view(
                         }
                         DocBlock::Chart(c) => {
                             ui.label(
-                                RichText::new(format!("[Chart: {}]", c.title))
+                                RichText::new(crate::i18n::fill("[Chart: {}]", &[&c.title]))
                                     .size(12.0)
                                     .color(accent_ink()),
                             );
                         }
                         DocBlock::SmartArt(s) => {
                             ui.label(
-                                RichText::new(format!("[SmartArt: {}]", s.title))
+                                RichText::new(crate::i18n::fill("[SmartArt: {}]", &[&s.title]))
                                     .size(12.0)
                                     .color(accent_ink()),
                             );
                         }
                         DocBlock::WordArt(w) => {
                             ui.label(
-                                RichText::new(format!("[WordArt: {}]", w.text))
+                                RichText::new(crate::i18n::fill("[WordArt: {}]", &[&w.text]))
                                     .size(12.0)
                                     .strong()
                                     .color(accent_ink()),
@@ -754,14 +858,14 @@ pub fn show_outline_view(
                         }
                         DocBlock::FormControl(f) => {
                             ui.label(
-                                RichText::new(format!("[Field: {}]", f.label))
+                                RichText::new(crate::i18n::fill("[Field: {}]", &[&f.label]))
                                     .size(12.0)
                                     .color(accent_ink()),
                             );
                         }
                         DocBlock::PageBreak { .. } => {
                             ui.label(
-                                RichText::new("─── Page Break ───")
+                                RichText::new(crate::i18n::say("─── Page Break ───"))
                                     .size(11.0)
                                     .color(text_muted()),
                             );
@@ -769,9 +873,9 @@ pub fn show_outline_view(
                         DocBlock::SectionBreak { next_page, .. } => {
                             ui.label(
                                 RichText::new(if *next_page {
-                                    "═══ Section Break (Next Page) ═══"
+                                    crate::i18n::say("═══ Section Break (Next Page) ═══")
                                 } else {
-                                    "═══ Section Break (Continuous) ═══"
+                                    crate::i18n::say("═══ Section Break (Continuous) ═══")
                                 })
                                 .size(11.0)
                                 .color(accent_ink()),

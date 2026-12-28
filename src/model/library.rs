@@ -5,6 +5,30 @@ use uuid::Uuid;
 use super::document::{CoverStyle, DocumentKind, PaperSize, PaperTemplate, PaperTheme};
 use super::ink::{Stroke, TextAlign, TextBox, VectorShape};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Sort {
+    #[default]
+    Any,
+    Notebooks,
+    Pdfs,
+    Texts,
+}
+
+/// A folder that fills itself: all documents that fit.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SmartFolder {
+    pub id: Uuid,
+    pub name: String,
+    /// Words that all have to be in the name or the text.
+    pub words: String,
+    /// Tags of which one is enough.
+    pub tags: Vec<String>,
+    pub sort: Sort,
+    /// Changed within so many days; 0 is any time.
+    pub days: u32,
+    pub starred: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Folder {
     pub id: Uuid,
@@ -81,6 +105,9 @@ pub struct NotebookMeta {
     /// stored in the (plaintext) library index.
     #[serde(default)]
     pub locked: bool,
+    /// The file below `notebooks`, with `/` between folders. None: it still has the id as its name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
 }
 
 /// Reusable Element (sticker/stamp) saved from lassoed strokes, shapes, or text.
@@ -149,6 +176,9 @@ pub struct Flashcard {
     /// A stored picture (see `engine::knowledge_blocks`), covered by `occlusion_masks`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub image: Option<String>,
+    /// The picture belongs to the answer.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub image_after: bool,
     /// Which of the cards of a line in a page this is (see `engine::page_cards`).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub source_slot: u8,
@@ -198,6 +228,7 @@ impl Flashcard {
             occlusion_masks: Vec::new(),
             cloze_index: None,
             image: None,
+            image_after: false,
             source_slot: 0,
         }
     }
@@ -305,6 +336,12 @@ pub struct LibraryIndex {
     /// 30 days later). Kept here, not on the items, so older libraries and the file format are untouched.
     #[serde(default)]
     pub trashed_at: std::collections::HashMap<Uuid, DateTime<Utc>>,
+    /// Tabs that stay on the left.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pinned_tabs: Vec<Uuid>,
+    /// Folders that fill themselves.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub smart_folders: Vec<SmartFolder>,
     /// Saved Subject Study Workspaces (C024/F330): remember notebooks, split reference pane, and study deck per subject.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub subject_workspaces: Vec<SubjectWorkspaceProfile>,

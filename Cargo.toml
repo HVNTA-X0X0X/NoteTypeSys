@@ -1,6 +1,6 @@
 [package]
 name = "notesys"
-version = "0.7.0"
+version = "0.7.1"
 rust-version = "1.95"
 edition = "2024"
 license = "MIT"
@@ -37,7 +37,7 @@ url = "2.5.9"
 chrono = { version = "0.4", features = ["serde"] }
 zip = { version = "9.10", default-features = false, features = ["deflate"] }
 crc32fast = "1"
-flate2 = "1.1"
+flate2 = { version = "1.1", features = ["zlib-rs"] }
 lzxc = "=0.2.0"
 lzxd = "=0.2.7"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "webp", "gif"] }
@@ -49,8 +49,13 @@ hayro = "=0.7.1"
 resvg = { version = "0.45", default-features = false }
 ttf-parser = "0.25"
 harfrust = "0.15"
+unicode-bidi = "0.3.18"
 mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
 skrifa = "0.49"
+# Puts only the letters that are used into a PDF, from variable fonts as well.
+subsetter = "0.2"
+# The compression inside new Anki packages.
+ruzstd = { version = "0.9.1", default-features = false, features = ["std", "hash"] }
 tempfile = "3"
 roxmltree = "0.20"
 cpal = "0.15"
@@ -61,6 +66,7 @@ rustc-hash = "2.1"
 smallvec = "1.16"
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "download-binaries", "tls-rustls", "copy-dylibs", "api-20"] }
 fusion-ocr-core = { path = "crates/fusioncore/core" }
+fusion-ocr-preprocess = { path = "crates/fusioncore/preprocess" }
 fusion-ocr-document = { path = "crates/fusioncore/document" }
 fusion-ocr-backends = { path = "crates/fusioncore/backends", features = ["onnx"] }
 fusion-ocr-router = { path = "crates/fusioncore/router", features = ["onnx", "winai"] }
@@ -77,14 +83,15 @@ ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 getrandom = "0.2"
 zeroize = "1"
 cfb = "0.17"
+base64 = "0.22"
 chardetng = "1"
 encoding_rs = "0.8"
 plist = "1"
 serde_yaml = "0.9.34"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams", "UI_Input_Inking", "Win32_System_Com", "Win32_System_WinRT", "implement"] }
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_Registry", "Win32_UI_Input_Pointer", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Threading", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_Console", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Globalization"] }
+windows = { version = "0.58", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Security_Credentials", "Security_Cryptography", "Storage_Streams", "UI_Input_Inking", "Win32_System_Com", "Win32_System_WinRT", "implement"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Registry", "Win32_UI_Input_Pointer", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Threading", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_Console", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Globalization"] }
 raw-window-handle = "0.6"
 wgpu = { version = "30", default-features = false, features = ["dx12"] }
 
@@ -113,17 +120,20 @@ strip = "none"
 embed-resource = "3"
 
 [workspace]
-members = ["crates/notesys-core", "crates/notesys-design-system", "crates/notesys-renderer", "crates/notesys-text", "crates/notesys-print", "crates/notesys-setup", "crates/notesys-pack", "crates/fusioncore/core", "crates/fusioncore/document", "crates/fusioncore/preprocess", "crates/fusioncore/backends", "crates/fusioncore/vlm", "crates/fusioncore/router"]
+members = ["crates/notesys-core", "crates/notesys-design-system", "crates/notesys-renderer", "crates/notesys-text", "crates/notesys-print", "crates/notesys-setup", "crates/notesys-pack", "crates/notesys-shell", "crates/fusioncore/core", "crates/fusioncore/document", "crates/fusioncore/preprocess", "crates/fusioncore/backends", "crates/fusioncore/vlm", "crates/fusioncore/router"]
 exclude = ["vendor"]
 resolver = "2"
 
 # egui paints a whole frame in one go. This copy can stop on the way, so that glass sees what is
 # behind it. The changes are marked "NoteTypeSys".
 [patch.crates-io]
+egui = { path = "vendor/egui" }
 egui-wgpu = { path = "vendor/egui-wgpu" }
 epaint = { path = "vendor/epaint" }
 # The version in use, with the nesting limit of 0.10, so a crafted PDF cannot overflow the stack.
 hayro-syntax = { path = "vendor/hayro-syntax" }
+# The version in use, finding glyphs by name in a table instead of one after the other.
+hayro-interpret = { path = "vendor/hayro-interpret" }
 
 # Argon2 at 64 MiB is unusably slow in an unoptimised build; optimise the crypto crates even in dev.
 [profile.dev.package.argon2]
@@ -169,7 +179,7 @@ opt-level = 3
 # Faster-to-build profile for iterating on performance work. Final numbers use `--release`.
 [profile.perf]
 inherits = "release"
-debug = true
+debug = false
 lto = false
 codegen-units = 16
 incremental = true

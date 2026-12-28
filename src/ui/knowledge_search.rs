@@ -184,7 +184,10 @@ fn search(ks: &KnowledgeSpace, text: &str) -> Vec<Item> {
                 glyph: n.icon.clone(),
                 title: n.title.clone(),
                 marks,
-                place: also.map_or_else(|| place_of(ks, n.id), |a| format!("also “{a}”")),
+                place: also.map_or_else(
+                    || place_of(ks, n.id),
+                    |a| crate::i18n::fill("also “{a}”", &[&a]),
+                ),
             },
         ));
     }
@@ -197,12 +200,13 @@ fn search(ks: &KnowledgeSpace, text: &str) -> Vec<Item> {
                     glyph: String::new(),
                     title: db.name.clone(),
                     marks: m.spans,
-                    place: "Database".into(),
+                    place: crate::i18n::say("Database").into(),
                 },
             ));
         }
     }
     for (section, _, name) in SECTIONS {
+        let name = crate::i18n::say(name);
         if name.to_lowercase().starts_with(&text.to_lowercase())
             && let Some(m) = q.match_text(name)
         {
@@ -213,7 +217,7 @@ fn search(ks: &KnowledgeSpace, text: &str) -> Vec<Item> {
                     glyph: String::new(),
                     title: name.into(),
                     marks: m.spans,
-                    place: "Go to".into(),
+                    place: crate::i18n::say("Go to").into(),
                 },
             ));
         }
@@ -231,7 +235,7 @@ fn search(ks: &KnowledgeSpace, text: &str) -> Vec<Item> {
                     glyph: String::new(),
                     title: name.into(),
                     marks: Vec::new(),
-                    place: "Command".into(),
+                    place: crate::i18n::say("Command").into(),
                 }),
         );
         let mut lines = 0;
@@ -266,7 +270,7 @@ fn search(ks: &KnowledgeSpace, text: &str) -> Vec<Item> {
         out.push(Item {
             goal: Goal::Create(text.to_owned()),
             glyph: "+".into(),
-            title: format!("New page “{text}”"),
+            title: crate::i18n::fill("New page “{text}”", &[&text]),
             marks: Vec::new(),
             place: String::new(),
         });
@@ -434,7 +438,9 @@ pub fn show(ctx: &egui::Context, ks: &mut KnowledgeSpace) {
                         .id(Id::unique("ks_search_field"))
                         .font(FontId::proportional(18.0))
                         .frame(egui::Frame::NONE)
-                        .hint_text("Go to a page, search every word, or do something")
+                        .hint_text(crate::i18n::say(
+                            "Go to a page, search every word, or do something",
+                        ))
                         .desired_width(WIDTH - 72.0),
                 )
             });
@@ -483,8 +489,8 @@ pub fn show(ctx: &egui::Context, ks: &mut KnowledgeSpace) {
                 super::empty::show(
                     ui,
                     IconKind::Search,
-                    "Nothing found",
-                    "Try fewer or other words.",
+                    crate::i18n::say("Nothing found"),
+                    crate::i18n::say("Try fewer or other words."),
                     None,
                 );
             }

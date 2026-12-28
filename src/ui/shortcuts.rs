@@ -51,14 +51,20 @@ pub fn choose(ctx: &egui::Context, app: &mut NoteSysApp, raw: &mut RawInput) -> 
 
 fn assign(app: &mut NoteSysApp, action: KeyAction, combo: KeyCombo) {
     if let Some(other) = app.keys.assign(action, combo) {
-        app.notify(format!("“{}” has no shortcut now", other.label()));
+        app.notify(crate::i18n::fill(
+            "“{}” has no shortcut now",
+            &[&crate::i18n::say(other.label())],
+        ));
     }
     save(app);
 }
 
 fn save(app: &mut NoteSysApp) {
     if let Err(e) = app.keys.save() {
-        app.notify(format!("Could not save the shortcuts: {e}"));
+        app.notify(crate::i18n::fill(
+            "Could not save the shortcuts: {e}",
+            &[&e],
+        ));
     }
 }
 
@@ -79,8 +85,8 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         |ui| {
             ui.label(
             RichText::new(
-                "Select a shortcut and press the new keys. The buttons of a drawing tablet work \
-                 too, if its own settings send keys.",
+                crate::i18n::say("Select a shortcut and press the new keys. The buttons of a drawing tablet work \
+                 too, if its own settings send keys."),
             )
             .size(12.5)
             .color(text_secondary()),
@@ -100,7 +106,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     super::icons::IconKind::Undo,
                                     false,
                                     nsm::ButtonSize::Sm,
-                                    "Back to the original",
+                                    crate::i18n::say("Back to the original"),
                                 )
                                 .clicked()
                             {
@@ -112,8 +118,13 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             }
             if KeyAction::all().any(|a| app.keys.is_changed(a)) {
                 ui.add_space(14.0);
-                reset_all =
-                    widgets::action_button(ui, None, "Reset all shortcuts", false).clicked();
+                reset_all = widgets::action_button(
+                    ui,
+                    None,
+                    crate::i18n::say("Reset all shortcuts"),
+                    false,
+                )
+                .clicked();
             }
         },
     );
@@ -134,7 +145,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 fn keys(ui: &mut egui::Ui, combo: &KeyCombo, choosing: bool, name: &str) -> bool {
     let caps = combo.caps();
     let text = match (choosing, caps.is_empty()) {
-        (true, _) => "Press the new keys…".to_owned(),
+        (true, _) => crate::i18n::say("Press the new keys…").to_owned(),
         (false, true) => "None".to_owned(),
         (false, false) => caps.join("  "),
     };

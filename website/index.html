@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteTypeSys: one app for everything you write</title>
+<meta name="description" content="Handwriting, PDFs, documents, linked notes and your calendar in one native Windows app. Free, open source, and your notes stay on your computer.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="NoteTypeSys">
+<meta property="og:description" content="One app for everything you write. Free and open source, for Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://notetypesys.github.io/">
+<meta property="og:image" content="https://notetypesys.github.io/images/notebook.png">
+<link rel="canonical" href="https://notetypesys.github.io/">
+<link rel="icon" href="images/icon.png">
+<link rel="preload" href="fonts/allo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+<script src="notebro.js" defer></script>
+<script src="writing.js" defer></script>
+<script src="moves.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="bar">
+  <nav aria-label="Main">
+    <a class="name" href="#top">NoteTypeSys</a>
+    <ul>
+      <li><a href="#highlights">Highlights</a></li>
+      <li><a href="#new">New</a></li>
+      <li><a href="#knowledge">Knowledge</a></li>
+      <li><a href="#speed">Speed</a></li>
+      <li><a href="#compare">Compare</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#questions">FAQ</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys">GitHub</a></li>
+    </ul>
+    <select id="tongue" aria-label="Language"></select>
+    <a class="button small" data-setup href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">Download</a>
+  </nav>
+</header>
+
+<i class="far" aria-hidden="true"></i>
+<main id="main">
+<section class="hero" id="top" data-bro="">
+  <canvas id="field" aria-hidden="true"></canvas>
+  <div class="front">
+    <h1><span>NoteTypeSys</span> Best choice you’ve ever made. Full stop.</h1>
+    <div class="console">
+      <dl>
+        <div><dt>Version</dt><dd data-version>newest</dd></div>
+        <div><dt>Runs on</dt><dd>Windows 10, 11</dd></div>
+        <div><dt>Price</dt><dd>$0</dd></div>
+      </dl>
+      <a class="button" data-setup href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">Download for Windows</a>
+    </div>
+  </div>
+</section>
+
+<section class="opening" data-bro="Four apps used to do my job.">
+  <p class="statement">A lecture used to take four apps. One for handwriting, one for PDFs, one for the report, one for the notes that tie it together. We looked at all four, sighed, and built the one they should have been.</p>
+  <img class="screen" src="images/notebook-dark.png" width="1440" height="900" alt="A lecture notebook with a highlighted formula, an underlined heading and a drawn curve">
+</section>
+
+<section class="writing" id="writing" data-bro="Keep scrolling. I am writing." aria-labelledby="write">
+  <h2 class="unseen" id="write">Writing in NoteTypeSys</h2>
+  <div class="stage">
+    <canvas id="ink" role="img" aria-label="A pen writes a page about heat engines. A highlighter goes over the formula, behind the ink, and a circle drawn by hand becomes a perfect one. In the end the page lies in the app."></canvas>
+    <ol class="lines">
+      <li><b>Write.</b> The ink is under your pen, not behind it.</li>
+      <li><b>Press, tilt, lift.</b> Every stroke stays a line you can change later.</li>
+      <li><b>Highlight.</b> Behind the ink, where it belongs.</li>
+      <li><b>Hold still.</b> Your circle becomes a circle.</li>
+      <li><b>And it is all in here.</b></li>
+    </ol>
+    <p class="meter" aria-hidden="true"><span data-stroke></span><i></i></p>
+  </div>
+</section>
+
+<div class="band" aria-hidden="true"><div></div><div></div></div>
+
+<section class="grey" id="highlights" data-bro="Goodnotes counts your notebooks. I just open them.">
+  <div class="wide head">
+    <h2>Six reasons to close the other tabs.</h2>
+    <p class="arrows" data-for="slides"><button type="button" aria-label="Back" data-by="-1"><span data-icon="left"></span></button><button type="button" aria-label="Forward" data-by="1"><span data-icon="right"></span></button></p>
+  </div>
+  <ul class="slides" id="slides" tabindex="0" aria-label="Highlights">
+    <li>
+      <div class="say"><h3>Write as on paper.</h3><p>Six pens, pressure and tilt, and a highlighter that stays behind the ink. Hold still at the end of a stroke and it becomes a clean shape. Paper is considering early retirement.</p><details class="how"><summary>How it works</summary><p>A stroke is kept as points with pressure and tilt, not as a picture. That is why it stays sharp however far you zoom in, and why you can recolour, move or erase it years later.</p></details></div>
+      <div class="crop" style="--w:118%;--x:-9%;--y:-8%"><img src="images/notebook-dark.png" width="1440" height="900" alt="A page with a heading underlined by pen and a highlighted formula"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Snip anything.</h3><p>Draw a box. Its text becomes a card, a task, a translation or a note that links back. Your screenshot folder can finally rest.</p><details class="how"><summary>How it works</summary><p>The text is read by our own recognition, on your computer. It copes with print, scans and handwriting, and what you make from it keeps a link to the exact spot.</p></details></div>
+      <div class="crop" style="--w:128%;--x:-28%;--y:-37%"><img loading="lazy" src="images/snip.png" width="1440" height="900" alt="A box over a problem on a PDF page, with its text and buttons beside it"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Everything a PDF needs.</h3><p>Fill in, combine, split, compress, sign, redact, convert to Word, or lock with AES-256. Marking a PDF is still on Obsidian’s roadmap. It is on our toolbar.</p><details class="how"><summary>How it works</summary><p>Redact removes the words underneath instead of painting a black bar over them. Convert to Word, and a table arrives as a table.</p></details></div>
+      <div class="crop" style="--w:130%;--x:-15%;--y:-13%"><img loading="lazy" src="images/pdf-tools.png" width="1440" height="900" alt="The PDF window with its tools"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Documents with a real ribbon.</h3><p>Tables that calculate, equations, footnotes, citations and tracked changes. Opens and saves Word files. Yes, inside a notes app. We got carried away.</p><details class="how"><summary>How it works</summary><p>Change a number and the table adds up again by itself. Track every change, or lay two versions of a report side by side.</p></details></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/document-dark.png" width="1440" height="895" alt="A text document under a ribbon with styles"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Your day, next to your notes.</h3><p>Type “Lunch with Alex tomorrow 1-2pm” and it is in the calendar. The other four would like you to open another app for that.</p><details class="how"><summary>How it works</summary><p>The sentence is taken apart on your computer: what, when and for how long. Tasks from your notes stand right beside it.</p></details></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" data-clip="images/clips/calendar.mp4" src="images/calendar-dark.png" width="1440" height="900" alt="The calendar in month view with tasks"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Ctrl+K finds it.</h3><p>Looks inside PDFs and handwriting too, and opens the exact page. You do not have to remember where you put it. You never did anyway.</p><details class="how"><summary>How it works</summary><p>Every word goes into an index, so a search looks in one list and not in every file. It also finds pages that mean the same in other words.</p></details></div>
+      <div class="crop" style="--w:145%;--x:-32%;--y:-1%"><img loading="lazy" src="images/search.png" width="1440" height="900" alt="A search that finds a word inside a lecture notebook"></div>
+    </li>
+  </ul>
+</section>
+
+<section class="black fresh" id="new" data-bro="I have a streak of 43 days. Of naps." aria-labelledby="fresh-title">
+  <div class="wide head">
+    <h2 id="fresh-title">New in 0.7.1. We did not sleep much.</h2>
+    <p class="arrows" data-for="fresh"><button type="button" aria-label="Back" data-by="-1"><span data-icon="left"></span></button><button type="button" aria-label="Forward" data-by="1"><span data-icon="right"></span></button></p>
+  </div>
+  <ul class="slides" id="fresh" tabindex="0" aria-label="What’s new">
+    <li>
+      <div class="say"><h3>Your folder. Your files.</h3><p>Pick one folder for everything, even your Obsidian vault. Notebooks carry their real names, and a PDF or Word copy can lie right beside each one.</p><details class="how"><summary>How it works</summary><p>File Explorer shows the first page of a notebook as its picture, and Windows search finds the words inside. Move a file or rename it there, and the app follows.</p></details></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-storage.png" width="1440" height="868" alt="Settings with the folder that holds every note"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Habits, with a streak to protect.</h3><p>Every day, some days, or a few times a week. One tap marks it, a quiet reminder helps, and skipping a day is allowed. Guilt is not a feature.</p></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-habits.png" width="1440" height="868" alt="A list of habits with streaks and the last weeks"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Chemistry that draws itself straight.</h3><p>Drag a bond and it snaps to the right angle. Rings, charges and free pairs are one click. Or type “caffeine”. You were going to anyway.</p><details class="how"><summary>How it works</summary><p>The formula and the molar mass count along while you draw. On the page the molecule stays a drawing you can open and change again.</p></details></div>
+      <div class="crop" style="--w:150%;--x:-25%;--y:-12%"><img loading="lazy" src="images/new-molecule.png" width="1440" height="868" alt="A caffeine molecule on the drawing board"></div>
+    </li>
+    <li>
+      <div class="say"><h3>A bigger bite out of Word.</h3><p>Table styles, your own styles, text effects, pictures you can crop and turn, and a score for how easy your report reads. Word files keep it all.</p></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-table.png" width="1440" height="868" alt="A report with a styled table"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Right where you stopped.</h3><p>Same page, same zoom, same pen, on one card on Home. Every menu shows its shortcut now, and a tip appears only when you could use it.</p></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-continue.png" width="1440" height="868" alt="Home with a card that opens the last page again"></div>
+    </li>
+    <li>
+      <div class="say"><h3>The periodic table, always within reach.</h3><p>One button, and the table and a formula booklet lie beside your work. Every element has its Latin name. Potassium is still Kalium at heart.</p></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-lookup.png" width="1440" height="868" alt="The formula booklet beside a text document"></div>
+    </li>
+    <li>
+      <div class="say"><h3>Boxes, arrows and locked files.</h3><p>Text boxes and shapes go anywhere on the page. Find text by how it looks. Put a password on a Word file, and Word asks for it too.</p></div>
+      <div class="crop" style="--w:100%;--x:0%;--y:0%"><img loading="lazy" src="images/new-shapes.png" width="1440" height="868" alt="A text box and a shape on a page"></div>
+    </li>
+  </ul>
+</section>
+
+<section class="black" id="knowledge" data-bro="Notion asks which pages to take offline. I took all of them.">
+  <p class="over">Knowledge</p>
+  <div class="bro" data-mood="smug"></div>
+  <h2 class="giant">Your second brain. Without the monthly bill.</h2>
+  <p class="copy">Link two pages and <b>both remember it</b>. Then look at them in whatever way helps you think. Coming from Obsidian or Notion? <b>Open your vault as a live folder</b> of Markdown files, or bring in a Notion export. We kept a chair warm for you.</p>
+  <div class="tabs" role="tablist" aria-label="Ways to look at your notes">
+    <button role="tab" id="t0" aria-controls="p0" aria-selected="true">Pages</button>
+    <button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">Graph</button>
+    <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Canvas</button>
+    <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Databases</button>
+    <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Boards</button>
+  </div>
+  <div class="panel" role="tabpanel" id="p0" aria-labelledby="t0">
+    <img loading="lazy" src="images/knowledge-dark.png" width="1440" height="900" alt="A page about cell biology with links, a hint and tasks">
+    <p><b>26 kinds of block.</b> Text, tasks, tables, formulas, hints, and pages inside pages. All of them on a train, in a tunnel, with no signal.</p>
+    <details class="how"><summary>How it works</summary><p>Each block is a piece of its own. Drag it, turn it into something else, or link straight to it.</p></details>
+  </div>
+  <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1" hidden>
+    <img loading="lazy" data-clip="images/clips/graph.mp4" src="images/graph.png" width="1440" height="900" alt="A graph of linked pages">
+    <p><b>See what belongs together.</b> Every link is a line, and every page a point you can open.</p>
+    <details class="how"><summary>How it works</summary><p>The lines come from your links, so there is nothing to maintain. Pages without a link stand alone, which is exactly how you find them.</p></details>
+  </div>
+  <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+    <img loading="lazy" data-clip="images/clips/canvas.mp4" src="images/canvas.png" width="1440" height="900" alt="A canvas with cards joined by arrows">
+    <p><b>Think with your hands.</b> Put cards and pages on an endless surface and draw arrows between them.</p>
+    <details class="how"><summary>How it works</summary><p>A page on the canvas is the page itself, not a copy. Pictures and files lie beside it, and nothing runs out of room.</p></details>
+  </div>
+  <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+    <img loading="lazy" src="images/database.png" width="1440" height="760" alt="A database shown as a board">
+    <p><b>One list, nine views.</b> Table, board, calendar, gallery, timeline and more, with 19 kinds of property. And no loading circle, because there is no server to wait for.</p>
+    <details class="how"><summary>How it works</summary><p>A view is only a way of looking. Filter the board, sort the table, and the entries stay where they are. Each one is also a page you can write in.</p></details>
+  </div>
+  <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+    <img loading="lazy" data-clip="images/clips/boards.mp4" src="images/boards.png" width="1440" height="900" alt="A board with coloured tiles for the week">
+    <p><b>Your week at a glance.</b> Coloured tiles for lists, ideas and the pages you open most.</p>
+  </div>
+</section>
+
+<section class="black" id="speed" data-bro="Race me. Bring a snack.">
+  <p class="over">Speed</p>
+  <h2 class="unseen">One millisecond</h2>
+  <div class="huge" data-dots="1 ms"></div>
+  <p class="copy">That is the processor time for one frame while you write on a page <b>with 5,000 strokes</b>. NoteTypeSys is written in Rust, with <b>no browser inside</b>. Some notes apps are a website in a coat. We noticed.</p>
+
+  <div class="wide race" id="race">
+    <div class="head"><h3>The race: 100 Word, PowerPoint, Excel and PDF files, turned into Markdown</h3><button type="button" class="again" data-again>Again</button></div>
+    <div><p><b data-clock="0.44">0.44 s</b> NoteTypeSys</p><div class="lane"><div class="count" data-count="4" data-lane="0.44" role="img" aria-label="NoteTypeSys: 0.44 seconds"></div><div class="runner" data-mood="run" aria-hidden="true"></div></div></div>
+    <div><p><b data-clock="15.7">15.7 s</b> MarkItDown, by Microsoft</p><div class="count other" data-count="157" data-lane="15.7" role="img" aria-label="MarkItDown: 15.7 seconds"></div></div>
+    <p class="verdict" data-verdict>36 times as fast. NoteBro had time for a nap.</p>
+    <p class="note">This runs in real time, and one dot is a tenth of a second.</p>
+  </div>
+
+  <div class="wide bench">
+    <h3>One file at a time, start-up included. It does not get better for them.</h3>
+    <div class="pairs">
+      <div><h4>Word</h4><p style="--v:186"><b>186 ms</b></p><p class="other" style="--v:875"><b>875 ms</b></p></div>
+      <div><h4>PowerPoint</h4><p style="--v:179"><b>179 ms</b></p><p class="other" style="--v:849"><b>849 ms</b></p></div>
+      <div><h4>Excel</h4><p style="--v:174"><b>174 ms</b></p><p class="other" style="--v:957"><b>957 ms</b></p></div>
+      <div><h4>PDF, 4 pages</h4><p style="--v:219"><b>219 ms</b></p><p class="other" style="--v:1281"><b>1,281 ms</b></p></div>
+    </div>
+    <p class="legend"><span>NoteTypeSys</span><span class="other">MarkItDown</span></p>
+  </div>
+
+  <div class="wide bench">
+    <h3>A 60 Hz screen gives an app 16.7 ms for each frame. We leave the rest to you.</h3>
+    <div class="frames">
+      <p style="--v:1.04"><span>Writing, 5,000 strokes on the page</span><b>1.04 ms</b></p>
+      <p style="--v:1.07"><span>Writing while 33 MB are being saved</span><b>1.07 ms</b></p>
+      <p style="--v:1.12"><span>Flying through 100 pages, 80,000 strokes</span><b>1.12 ms</b></p>
+      <p style="--v:1.29"><span>Zooming that notebook from 40 to 300 %</span><b>1.29 ms</b></p>
+      <p style="--v:2.48"><span>Turning a page like paper</span><b>2.48 ms</b></p>
+      <p class="limit" style="--v:16.7"><span>What the screen would allow</span><b>16.7 ms</b></p>
+    </div>
+  </div>
+
+  <div class="wide bench">
+    <h3>Our toughest rival is our own last version. So we beat that one as well.</h3>
+    <div class="pairs">
+      <div><h4>Drawing a page of 5,000 strokes</h4><p style="--v:266"><b>321 ms</b></p><p class="other" style="--v:1156"><b>1,397 ms</b></p></div>
+      <div><h4>Flying through 100 pages, slow frames</h4><p style="--v:130"><b>2.2 ms</b></p><p class="other" style="--v:1156"><b>19.5 ms</b></p></div>
+      <div><h4>20 full pages of handwriting to PDF</h4><p style="--v:61"><b>0.6 s</b></p><p class="other" style="--v:1156"><b>10.9 s</b></p></div>
+    </div>
+    <p class="legend"><span>0.7.1</span><span class="other">0.7</span></p>
+    <p class="note">The slow frames are the slowest one in twenty. Everything else is the usual time.</p>
+  </div>
+
+  <dl class="wide specs">
+    <div><dd data-number="0.41" data-unit=" ms">0.41 ms</dd><dt>to find a word among 300 pages</dt></div>
+    <div><dd data-number="0.09" data-unit=" ms">0.09 ms</dd><dt>to be sure it is not there</dt></div>
+    <div><dd data-number="1.1" data-unit=" ms">1.1 ms</dd><dt>per letter, searching 3,000 notebooks</dt></div>
+    <div><dd data-number="51" data-unit=" ms">51 ms</dd><dt>to open 20 full pages. A blink takes longer.</dt></div>
+    <div><dd data-number="395" data-unit=" ms">395 ms</dd><dt>to open 200 pages with 60,000 strokes</dt></div>
+    <div><dd data-number="42" data-unit=" ms">42 ms</dd><dt>to save after one more stroke</dt></div>
+    <div><dd data-number="4" data-unit=" ms">4 ms</dd><dt>to turn 31,000 words into a Word file</dt></div>
+    <div><dd data-number="11" data-unit=" ms">11 ms</dd><dt>to open that Word file again</dt></div>
+    <div><dd data-number="47" data-unit=" ms">47 ms</dd><dt>to set the same text as a PDF</dt></div>
+  </dl>
+  <p class="wide note end">Measured with version 0.7.1 on 4 virtual cores of a 2.1 GHz Xeon. Frame times are the usual one, the median. The slowest frame while zooming took 25 ms, and we wrote that down too. MarkItDown is Microsoft’s converter, version 0.1.10. <a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/docs/PERFORMANCE.md">All results, the slow spots included</a></p>
+</section>
+
+<section class="black versus" id="compare" data-bro="I read the price lists so you do not have to.">
+  <p class="over">Compare</p>
+  <div class="bro" data-mood="shades"></div>
+  <h2 class="giant">NoteBro has read the price lists.</h2>
+  <p class="copy">All four are good apps. Somebody has to come second. <b>So we are going to say something.</b></p>
+  <ul class="wide jabs">
+    <li><h3>Goodnotes</h3>
+      <div class="tally" data-tally="3"></div>
+      <p class="jab">Three notebooks for free. You have five subjects. Pick your favourites and tell the other two gently.</p>
+      <p>The free version stops at 3 notebooks, takes in files of up to 5 MB and puts a watermark on what you export. Your iPad and your Windows PC share notes in Pro, for $35.99 a year. <a href="https://support.goodnotes.com/hc/en-us/articles/7104320646799-Goodnotes-FAQs-versions-plans-accounts-and-compatibility">Goodnotes says so</a></p></li>
+    <li><h3>Notability</h3>
+      <div class="tally" data-tally="5"></div>
+      <p class="jab">Five free notes. One for each weekday. Please learn nothing in week two. Your teachers have been informed.</p>
+      <p>The free Starter plan holds 5 notes. For more there are Lite, Plus and Pro, in case you were worried there would be too few plans. <a href="https://notability.com/pricing/compare">Notability says so</a></p></li>
+    <li><h3>Notion</h3>
+      <div class="tally" data-tally="zz"></div>
+      <p class="jab">Works offline. You only have to know today which tunnel you will be in tomorrow.</p>
+      <p>Offline means the pages you chose to download, plus recents and favourites. On the free plan, a file may have 5 MB. That is about one photo of the whiteboard. <a href="https://www.notion.com/pricing">Notion says so</a></p></li>
+    <li><h3>Obsidian</h3>
+      <div class="tally" data-tally="plug"></div>
+      <p class="jab">We like Obsidian. We just also like highlighters, and not having to build the app ourselves.</p>
+      <p>Marking a PDF is still a plan on its roadmap, so until then you go shopping for plugins. Sync starts at $4 a month. Keep your vault, open it here as well, and mark the PDF. <a href="https://obsidian.md/roadmap/">Obsidian says so</a></p></li>
+    <li class="self"><h3>NoteTypeSys</h3>
+      <div class="tally" data-tally="0"></div>
+      <p class="jab">Windows only. Mac, phone and tablet: unannounced. NoteBro is saying nothing.</p>
+      <p>Fair is fair. It is young, made by one student, and Windows still asks whether you really mean to install it. But nobody will ever ask you for money because you started a fourth notebook.</p></li>
+  </ul>
+
+  <div class="wide bench bill" id="bill">
+    <h3>The longest benchmark: four years of university</h3>
+    <div class="frames money">
+      <p style="--v:0"><span>NoteTypeSys, on two computers</span><b data-number="0" data-unit="$">$0</b></p>
+      <p class="other" style="--v:143.96"><span>Goodnotes Pro, iPad and Windows</span><b data-number="143.96" data-unit="$">$143.96</b></p>
+      <p class="other" style="--v:192"><span>Obsidian Sync, from</span><b data-number="192" data-unit="$">$192</b></p>
+    </div>
+    <p class="note">Four times the yearly price below. That is a lot of coffee. NoteBro drinks it.</p>
+  </div>
+
+  <div class="wide sheet" tabindex="0" role="region" aria-label="Comparison table">
+  <table>
+    <thead><tr><td></td><th scope="col">NoteTypeSys</th><th scope="col">Goodnotes</th><th scope="col">Notability</th><th scope="col">Notion</th><th scope="col">Obsidian</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Free version</th><td>Everything</td><td>3 notebooks</td><td>5 notes</td><td>Files up to 5 MB</td><td>Everything but Sync and Publish</td></tr>
+      <tr><th scope="row">Two devices in step</th><td>$0, over a cloud folder you have</td><td>iPad and Windows: $35.99 a year</td><td>With their cloud</td><td>With their cloud</td><td>Sync from $48 a year</td></tr>
+      <tr><th scope="row">Handwriting</th><td>Built in</td><td>Built in</td><td>Built in</td><td>By connecting other apps</td><td>By plugin</td></tr>
+      <tr><th scope="row">Marking PDFs</th><td>Built in</td><td>Built in</td><td>Built in</td><td>None listed on its pages</td><td>Planned, or by plugin</td></tr>
+      <tr><th scope="row">Without internet</th><td>All of it</td><td>Yes</td><td>Yes</td><td>Pages you downloaded</td><td>Yes</td></tr>
+      <tr><th scope="row">Mac, phone and tablet</th><td>UNANNOUNCED</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Code you can read</th><td>All of it, MIT</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="wide note">Looked up on the makers' own pages in December 2026. Prices are in US dollars and change, so check theirs before you decide. We have not timed these four apps: a stopwatch for someone else's app is easy to get wrong, and our own numbers are above. Something out of date? <a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/issues">Tell us</a> and we fix it.</p>
+</section>
+
+<div class="light">
+<section aria-labelledby="more" data-bro="Still going. The others stopped at handwriting.">
+  <div class="wide head">
+    <h2 id="more">Most apps would stop here. Cute.</h2>
+    <p class="arrows" data-for="strip"><button type="button" aria-label="Back" data-by="-1"><span data-icon="left"></span></button><button type="button" aria-label="Forward" data-by="1"><span data-icon="right"></span></button></p>
+  </div>
+  <ul class="strip" id="strip" tabindex="0" aria-label="More features">
+    <li><span data-icon="mic"></span><h3>Lectures you can click</h3><p>Record while you write. Alt-click a word later to hear the moment you wrote it.</p></li>
+    <li><span data-icon="card"></span><h3>Cards that come back</h3><p>Write “Question :: Answer” anywhere. The card returns shortly before you would forget it.</p></li>
+    <li><span data-icon="plane"></span><h3>Focus Flight</h3><p>Study for as long as a real flight takes, and collect the stamp when you land.</p></li>
+    <li><span data-icon="book"></span><h3>Your timetable, awake</h3><p>The notebook of the next lesson is one click away. Exams get a study plan, grades tell you what you still need.</p></li>
+    <li><span data-icon="card"></span><h3>Anki, both ways</h3><p>Bring your packages with pictures and schedule. Take them back out the same way.</p></li>
+    <li><span data-icon="tape"></span><h3>Tape</h3><p>Cover the answers on a page. Tap to look.</p></li>
+    <li><span data-icon="sum"></span><h3>A calculator that takes notes</h3><p>Units, currencies and whole lines of working. One click puts the result on the page.</p></li>
+    <li><span data-icon="book"></span><h3>Pages that turn like paper</h3><p>Read a PDF as a book, two pages side by side, with the cover on its own.</p></li>
+    <li><span data-icon="two"></span><h3>Write together</h3><p>One code connects the computers in your network. Encrypted, and no server in between.</p></li>
+    <li><span data-icon="talk"></span><h3>Dictation, offline</h3><p>Talk in up to 99 languages. The sound never leaves your computer.</p></li>
+    <li><span data-icon="plug"></span><h3>Plugins in Lua</h3><p>Add your own commands. A plugin cannot reach your files or the network.</p></li>
+  </ul>
+</section>
+
+<section class="wide" id="privacy" data-bro="Your notes stay home. So do I.">
+  <p class="over">Privacy</p>
+  <div class="bro left" data-mood="guard"></div>
+  <h2 class="giant">Your notes are files. On your computer. Yours.</h2>
+  <div class="two">
+    <div>
+      <h3>Stays on your computer</h3>
+      <ul>
+        <li>Notebooks, documents, linked notes and calendar</li>
+        <li>Text recognition and dictation</li>
+        <li>Quizzes, summaries and study cards</li>
+        <li>Every PDF tool</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Goes online only when you ask</h3>
+      <ul>
+        <li>A cloud you connect, encrypted first if you choose</li>
+        <li>Downloading a model for recognition or dictation</li>
+        <li>Saving a web page or subscribing to a calendar</li>
+        <li>Translate, which sends that text to MyMemory</li>
+      </ul>
+    </div>
+  </div>
+  <p class="after">No account, no tracking, no “we have updated our terms”. <a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/PRIVACY.md">Every address the app can contact</a> is written down, and the code is open for anyone to check.</p>
+</section>
+
+<section class="wide shell" data-bro="I work without a window. Try that with a website.">
+  <div>
+    <h2>Works without a window, too.</h2>
+    <p>Convert, export and search from the command line. The results lie beside your files. <a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/docs/COMMAND_LINE.md">All commands</a></p>
+  </div>
+  <pre tabindex="0"><code><i># Word, slides, sheets and PDFs to Markdown</i>
+notesys --markdown report.docx slides.pptx paper.pdf
+
+<i># A PDF you can edit in Word</i>
+notesys --word paper.pdf
+
+<i># Search notebooks without opening them</i>
+notesys --search "heat engine" physics.notesysnote</code></pre>
+</section>
+
+<section class="wide" id="download" data-bro="">
+  <h2 class="giant">You have read this far. We both know how this ends.</h2>
+  <div class="bro peek" data-mood="peek"></div>
+  <div class="console big">
+    <p class="number" data-version-dots><span>The newest version</span></p>
+    <dl>
+      <div><dt>Released</dt><dd data-date>see GitHub</dd></div>
+      <div><dt>Size</dt><dd data-size>about 60 MB</dd></div>
+      <div><dt>Runs on</dt><dd>Windows 10, 11, 64-bit</dd></div>
+      <div><dt>License</dt><dd>MIT, open source</dd></div>
+    </dl>
+    <a class="button" data-setup href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">Download the installer</a>
+    <p class="links"><a data-portable hidden href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">Without installing</a> <a data-notes href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">What's new</a> <a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases">Older versions</a></p>
+  </div>
+</section>
+
+<section class="narrow" id="questions" data-bro="Ask me anything. I am usually right.">
+  <h2>Questions, answered.</h2>
+  <details><summary>Is it really free?</summary><p>Yes, all of it. Even the fourth notebook. There is no paid version, no trial and no advertising. It is made by a student and published under the MIT license.</p></details>
+  <details><summary>Windows says it protected my PC. Is something wrong?</summary><p>The installer is not signed yet, because a certificate costs money, so Windows does not know it. Choose <b>More info</b>, then <b>Run anyway</b>. Only do that with a file you downloaded here or from the releases on GitHub.</p></details>
+  <details><summary>Where are my notes stored?</summary><p>In a normal folder on your computer. Knowledge pages can be kept as a live folder of plain Markdown files, for example in an Obsidian vault that you already have.</p></details>
+  <details><summary>Do I need a pen or a touch screen?</summary><p>No. Typing, PDFs, documents, Knowledge and the calendar work with keyboard and mouse. With a pen you also get pressure and tilt.</p></details>
+  <details><summary>Can I bring my notes from another app?</summary><p>From GoodNotes, OneNote, Notability, Evernote, Xournal++, Notion exports and Obsidian folders, and it opens PDF, Word, PowerPoint, EPUB, Markdown and more.</p></details>
+  <details><summary>What if I want to leave?</summary><p>We will act surprised. Then save any notebook as PDF, or as Markdown with SVG drawings and your files. The file format is documented too.</p></details>
+  <details><summary>Does it use AI?</summary><p>There is no chatbot, and nothing is sent to an AI service. Reading handwriting and dictation run on your own computer. Quizzes and summaries are made from your own sentences.</p></details>
+  <details><summary>Is there a version for Mac, iPhone or Android?</summary><p>UNANNOUNCED. Today NoteTypeSys runs on Windows only.</p></details>
+  <details><summary>Can I trust it with important work?</summary><p>It is young. More than 1,800 automated tests run on every change, but not every pen and graphics card has been tried, and nobody outside the project has checked the encryption. Keep a backup, as with any app.</p></details>
+</section>
+</div>
+</main>
+
+<footer>
+  <div class="wide">
+    <div class="bro foot" data-mood="wave" role="img" aria-label="NoteBro, the helper in the app, waving"></div>
+    <div><h2>Product</h2><ul>
+      <li><a data-setup href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/latest">Download</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/CHANGELOG.md">Changelog</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/releases">All versions</a></li></ul></div>
+    <div><h2>Help</h2><ul>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/docs/USER_GUIDE.md">User guide</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/issues">Report a bug</a></li>
+      <li><a href="https://forms.gle/w8CjnG16q9DGMVwU7">Feedback</a></li></ul></div>
+    <div><h2>Project</h2><ul>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys">GitHub</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/PRIVACY.md">Privacy</a></li>
+      <li><a href="https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/LICENSE">License</a></li></ul></div>
+    <p>This page sets no cookies. It asks GitHub for the newest version, so GitHub sees that you were here. NoteTypeSys is not connected to the makers of the other apps named here.</p>
+  </div>
+</footer>
+</body>
+</html>

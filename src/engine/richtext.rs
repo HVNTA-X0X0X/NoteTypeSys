@@ -12,14 +12,42 @@ pub const UNDERLINE: u8 = 4;
 pub const STRIKE: u8 = 8;
 pub const SUPER: u8 = 16;
 pub const SUB: u8 = 32;
+/// Half a point more than `size_pt`, for sizes like 10.5.
+pub const HALF: u8 = 64;
+/// Small letters are drawn as small capitals.
+pub const SMALL_CAPS: u8 = 128;
+/// How large a small capital is.
+pub const SMALL_CAP: f32 = 0.8;
+
+/// A small letter as the capital it is drawn as. The number of letters stays the same.
+pub fn small_cap(c: char) -> Option<char> {
+    let mut up = c.is_lowercase().then(|| c.to_uppercase())?;
+    let first = up.next()?;
+    up.next().is_none().then_some(first)
+}
+
+/// The parts of `s` drawn as they are and those drawn as small capitals.
+pub fn small_cap_parts(s: &str) -> Vec<(bool, String)> {
+    let mut out: Vec<(bool, String)> = Vec::new();
+    for c in s.chars() {
+        let cap = small_cap(c);
+        let shown = cap.unwrap_or(c);
+        match out.last_mut() {
+            Some((small, t)) if *small == cap.is_some() => t.push(shown),
+            _ => out.push((cap.is_some(), shown.to_string())),
+        }
+    }
+    out
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct CharStyle {
     pub flags: u8,
     /// Point size, 0 = document default.
     pub size_pt: u8,
-    /// Font catalog id, 0 = document default.
-    pub font: u8,
+    /// See [`font_name`], 0 = document default.
+    #[serde(with = "font_by_name")]
+    pub font: u16,
     /// 0 = automatic, else 0xFF000000 | rgb.
     pub color: u32,
     /// 0 = none, else 0xFF000000 | rgb.
@@ -27,11 +55,58 @@ pub struct CharStyle {
     /// Letter spacing in tenths of a point (negative = condensed).
     #[serde(default)]
     pub spacing: i8,
+    /// [`CAPS`] and the like, and the kind of line below in the bits of [`LINE`].
+    #[serde(default, skip_serializing_if = "no_fx")]
+    pub fx: u16,
 }
 
+fn no_fx(fx: &u16) -> bool {
+    *fx == 0
+}
+
+/// Letters are drawn as capitals of full size.
+pub const CAPS: u16 = 1;
+pub const DOUBLE_STRIKE: u16 = 2;
+/// Seen while writing, but neither printed nor exported as a PDF.
+pub const HIDDEN: u16 = 4;
+/// How the line below looks: one of [`LINES`], 0 for a plain one.
+pub const LINE: u16 = 0x70;
+/// The lines below as Word names them, in the order of their numbers.
+pub const LINES: [&str; 6] = ["single", "double", "dotted", "dash", "wave", "thick"];
+
 impl CharStyle {
+    /// Which of [`LINES`] is drawn below, if any.
+    pub fn line_below(&self) -> Option<usize> {
+        let kind = usize::from((self.fx & LINE) >> 4).min(LINES.len() - 1);
+        self.has(UNDERLINE).then_some(kind)
+    }
+
+    pub fn set_line_below(&mut self, kind: usize) {
+        self.flags |= UNDERLINE;
+        self.fx = (self.fx & !LINE) | ((kind as u16) << 4 & LINE);
+    }
+
     pub fn has(&self, f: u8) -> bool {
         self.flags & f != 0
+    }
+
+    /// The size in half points, `default_pt` when the letters have none of their own.
+    pub fn half_points(&self, default_pt: u8) -> u16 {
+        if self.size_pt == 0 {
+            u16::from(default_pt) * 2
+        } else {
+            u16::from(self.size_pt) * 2 + u16::from(self.has(HALF))
+        }
+    }
+
+    pub fn set_half_points(&mut self, halves: u16) {
+        self.size_pt = (halves / 2).clamp(1, 255) as u8;
+        self.flags = self.flags & !HALF | if halves % 2 == 1 { HALF } else { 0 };
+    }
+
+    /// The size in points, if the letters have their own.
+    pub fn points(&self) -> Option<f32> {
+        (self.size_pt > 0).then(|| f32::from(self.half_points(0)) / 2.0)
     }
 }
 
@@ -48,7 +123,8 @@ pub struct FlowMeta {
     /// 0 left, 1 center, 2 right, 3 justify
     pub align: u8,
     pub line_spacing: f32,
-    pub default_font: u8,
+    #[serde(with = "font_by_name")]
+    pub default_font: u16,
     pub default_size_pt: u8,
     /// 0 white, 1 cream, 2 dark
     pub paper: u8,
@@ -522,12 +598,53 @@ pub fn find_matches(text: &str, needle: &str, o: FindOpts) -> Result<Vec<(usize,
 
 /// Replace every match, keeping formatting aligned. In regex mode `$1` and `${name}` expand to
 /// captures. Returns how many were replaced.
+#[cfg(test)]
 pub fn replace_matches(
     text: &mut String,
     attrs: &mut Vec<CharStyle>,
     needle: &str,
     with: &str,
     o: FindOpts,
+) -> Result<usize, String> {
+    replace_formatted(text, attrs, needle, with, o, FormatFind::default())
+}
+
+/// What the letters must look like to be found, and how the new ones are to look.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct FormatFind {
+    /// Flags a match must have.
+    pub only: u8,
+    /// Flags the replacement gets.
+    pub add: u8,
+    pub mark: bool,
+}
+
+impl FormatFind {
+    pub fn finds(self, at: Option<&CharStyle>) -> bool {
+        self.only == 0 || at.is_some_and(|s| s.flags & self.only == self.only)
+    }
+
+    pub const fn changes(self) -> bool {
+        self.add != 0 || self.mark
+    }
+
+    pub fn applied(self, mut style: CharStyle) -> CharStyle {
+        style.flags |= self.add;
+        if self.mark {
+            style.bg = 0xFFFF_E566;
+        }
+        style
+    }
+}
+
+/// [`replace_matches`] with formatting. An empty replacement with a format only formats.
+pub fn replace_formatted(
+    text: &mut String,
+    attrs: &mut Vec<CharStyle>,
+    needle: &str,
+    with: &str,
+    o: FindOpts,
+    format: FormatFind,
 ) -> Result<usize, String> {
     if needle.is_empty() {
         return Ok(0);
@@ -545,8 +662,13 @@ pub fn replace_matches(
             }
             let s = cur.advance_to(m.start());
             let e = cur.advance_to(m.end());
+            if !format.finds(attrs.get(s)) {
+                continue;
+            }
             let mut rep = String::new();
-            if o.regex {
+            if with.is_empty() && format.changes() {
+                rep.push_str(m.as_str());
+            } else if o.regex {
                 caps.expand(with, &mut rep);
             } else {
                 rep.push_str(with);
@@ -557,7 +679,7 @@ pub fn replace_matches(
     let n = edits.len();
     // Back to front, so earlier char positions stay valid.
     for (a, b, rep) in edits.into_iter().rev() {
-        let st = attrs.get(a).copied().unwrap_or_default();
+        let st = format.applied(attrs.get(a).copied().unwrap_or_default());
         replace_range(text, attrs, a, b, &rep, st);
     }
     Ok(n)
@@ -623,17 +745,75 @@ fn runs_of(text: &str, attrs: &[CharStyle]) -> Vec<(String, CharStyle)> {
     out
 }
 
-pub fn font_name(id: u8) -> &'static str {
-    match id {
-        1 => "Consolas",
-        2 => "Calibri",
-        3 => "Arial",
-        4 => "Times New Roman",
-        5 => "Georgia",
-        6 => "Segoe UI",
-        7 => "Courier New",
-        8..=10 => "Arial",
-        _ => "Calibri",
+/// Fonts with a number of their own, which older documents use. All others get one from
+/// [`NAMED`] on, which holds until the program ends; files keep their names.
+const FIXED: [(u16, &str); 10] = [
+    (1, "Consolas"),
+    (2, "Calibri"),
+    (3, "Arial"),
+    (4, "Times New Roman"),
+    (5, "Georgia"),
+    (6, "Segoe UI"),
+    (7, "Courier New"),
+    (8, "Allo"),
+    (9, "SF Pro Text"),
+    (10, "SF Pro Display"),
+];
+pub const NAMED: u16 = 100;
+static NAMES: std::sync::RwLock<Vec<&'static str>> = std::sync::RwLock::new(Vec::new());
+
+pub fn font_name(id: u16) -> &'static str {
+    if let Some(at) = id.checked_sub(NAMED) {
+        let names = NAMES.read().unwrap_or_else(|e| e.into_inner());
+        return names.get(usize::from(at)).copied().unwrap_or("Calibri");
+    }
+    FIXED.iter().find(|f| f.0 == id).map_or("Calibri", |f| f.1)
+}
+
+/// The number of the font called `name`. 0 if there is no name.
+pub fn font_id(name: &str) -> u16 {
+    let name = name.trim();
+    if name.is_empty() {
+        return 0;
+    }
+    if let Some(f) = FIXED.iter().find(|f| f.1.eq_ignore_ascii_case(name)) {
+        return f.0;
+    }
+    let mut names = NAMES.write().unwrap_or_else(|e| e.into_inner());
+    let at = names.iter().position(|n| n.eq_ignore_ascii_case(name));
+    let at = at.unwrap_or_else(|| {
+        // A damaged file must not fill the memory with names.
+        if names.len() < 20_000 {
+            names.push(Box::leak(name.to_owned().into_boxed_str()));
+        }
+        names.len() - 1
+    });
+    NAMED + at as u16
+}
+
+/// Fixed numbers are written as before, all other fonts by name.
+mod font_by_name {
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Font {
+        Number(u16),
+        Name(String),
+    }
+
+    pub fn serialize<S: Serializer>(id: &u16, to: S) -> Result<S::Ok, S::Error> {
+        match *id {
+            id if id < super::NAMED => to.serialize_u16(id),
+            id => to.serialize_str(super::font_name(id)),
+        }
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<u16, D::Error> {
+        Ok(match Font::deserialize(from)? {
+            Font::Number(id) => id,
+            Font::Name(name) => super::font_id(&name),
+        })
     }
 }
 
@@ -796,7 +976,8 @@ pub fn to_rtf(text: &str, attrs: &[CharStyle], meta: &FlowMeta) -> String {
     }
     let mut rtf = String::with_capacity(body.len() + 256);
     rtf.push_str("{\\rtf1\\ansi\\deff2{\\fonttbl");
-    for id in 0..8u8 {
+    let used: std::collections::BTreeSet<u16> = attrs.iter().map(|a| a.font).collect();
+    for id in (0..8).chain(used.into_iter().filter(|id| *id > 7)) {
         let _ = write!(rtf, "{{\\f{id}\\fnil {};}}", font_name(id));
     }
     rtf.push_str("}{\\colortbl;");

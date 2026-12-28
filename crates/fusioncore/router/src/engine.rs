@@ -252,6 +252,7 @@ impl FusionOcrEngine {
         Ok(page.apply_incremental_update(dirty_rect, new_elements, generation_id))
     }
 
+    #[allow(clippy::explicit_counter_loop)]
     /// Level 1 immediate stylus-stroke pathway: classifies new strokes into geometric
     /// primitives and appends them while preserving raw stroke IDs as `SourceReference`.
     pub fn update_strokes(&mut self, page: &mut Page, update: &StrokeUpdate) -> Vec<OcrEvent> {

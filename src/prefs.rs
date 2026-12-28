@@ -44,6 +44,8 @@ pub struct Prefs {
     pub welcomed: bool,
     /// Letters deleted while writing turn to dust.
     pub typing_dust: bool,
+    /// Vim keys wherever text is written.
+    pub vim_keys: bool,
     /// `None` follows the operating system's reduced-motion setting.
     pub reduce_motion: Option<bool>,
     pub low_power: Option<bool>,
@@ -62,7 +64,7 @@ pub struct Prefs {
     pub accent_color: [u8; 3],
     /// Colour vibrancy of the interface: 1.0 = as designed, above = more saturated.
     pub vibrancy: f32,
-    /// The interface font (a family installed on the computer); `None` is NoteTypeSys Sans.
+    /// The interface font (a family installed on the computer); `None` is Allo.
     pub ui_font: Option<String>,
     /// How incoming pen samples are smoothed.
     pub writing_feel: crate::engine::smoothing_core::WritingFeel,
@@ -89,6 +91,9 @@ pub struct Prefs {
     /// Last-viewed page index per notebook UUID string, persisted across restarts.
     #[serde(default)]
     pub last_viewed_pages: std::collections::BTreeMap<String, usize>,
+    pub resume: crate::ui::resume::Resume,
+    /// Tips that were given.
+    pub told: crate::ui::tips::Told,
 }
 
 fn default_true_pref() -> bool {
@@ -103,6 +108,7 @@ impl Default for Prefs {
             theme_mode: 0,
             welcomed: false,
             typing_dust: true,
+            vim_keys: false,
             reduce_motion: None,
             low_power: None,
             ui_scale: 1.0,
@@ -131,6 +137,8 @@ impl Default for Prefs {
             toolbar_order: crate::ui::state::DEFAULT_TOOLBAR_ORDER.to_vec(),
             toolbar_hidden: vec![9],
             last_viewed_pages: std::collections::BTreeMap::new(),
+            resume: Default::default(),
+            told: Default::default(),
         }
     }
 }

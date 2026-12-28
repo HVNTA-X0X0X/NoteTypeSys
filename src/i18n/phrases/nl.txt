@@ -1,0 +1,6508 @@
+Paginaformaat wijzigen en zien wat buiten de rand valt
+Nieuw formaat:
+US Letter (216×279 mm)
+Methode:
+Posities behouden
+Passend schalen
+Handschrift opnieuw indelen
+Nu: {}×{} mm → Nieuw: {}×{} mm (aanbevolen schaal {}%)
+Zonder schalen vallen buiten de pagina: {} streken, {} vakken, {} afbeeldingen, {} vormen.
+Er valt niets buiten de pagina
+Toepassen op deze pagina
+Open een pagina uit een notitieboek om het nieuwe formaat te bekijken.
+Documenten naast elkaar vergelijken
+Passages filteren:
+Passages filteren in geopende pdf's en notities…
+Niet-relevante pagina's inklappen
+Bron A
+Vergelijk B
+Open een of meer pdf's of notitieboeken om passages naast elkaar te vergelijken.
+   ⋯ {hidden} pagina's zonder treffer ingeklapt (alleen in de weergave, de pdf blijft gelijk) ⋯
+   ⋯ {hidden} pagina's zonder treffer ingeklapt ⋯
+Paginablokken
+{doc_title} · Pagina {}
+Kennisbank openen…
+  ▸ {float_hidden} ingeklapte blokken
+Gesynchroniseerd
+Omhoog
+Omlaag
+Kopiëren als gesynchroniseerd blok
+Blok niet meer synchroniseren
+Blok verwijderen
+Links:
+Link zonder doel [[{target}]]
+/  Zoek een blok
+Schrijven
+Media
+Paginastructuur
+Tekst
+Lijst met opsommingstekens
+Genummerde lijst
+Te doen
+Geen passende blokken
+Bron van de database
+Het bronnotitieboek is vergrendeld, verwijderd of staat in een andere werkruimte.
+Bronnotitieboek laden
+De brondatabase is niet gevonden.
+Database van de pagina
+Kies een bron voor de database.
+Bestand kiezen…
+Bestand vervangen…
+Afbeeldingen
+Video
+Bijlagen mogen maximaal 32 MB zijn.
+Ongeldige pdf: {error}
+Bijlage
+Open eerst een notitieboek.
+Weergavenaam
+Kopie opslaan…
+Video als bijlage ({} kB)
+Stoppen
+Audio afspelen
+Afbeelding in notitie
+De inhoud van de bijlage zit niet in dit notitieboek.
+Pagina {}
+Andere pagina…
+Pagina kiezen…
+Titel van de bladwijzer
+TeX
+Typ LaTeX (bijv. \\frac{1}{2} a t^2)
+Voeg koppen toe op deze pagina.
+Open een notitieboek om de blokken van de pagina te bewerken.
+Blokken
+Ingesloten blokken controleren
+{} ingesloten blokken gecontroleerd: alles in orde
+Ingesloten blokken: {} niet gevonden, {} in een kringetje
+Kant-en-klare indeling…
+Linkerkolom
+Rechterkolom
+Criterium
+Optie A
+Optie B
+Trefwoorden en vragen
+Uitgebreide notities
+Samenvatting
+{} indelingsblokken ingevoegd
+Nog geen blokken. Kies er hieronder een of begin met een kant-en-klare indeling.
+  ▸ {collapsed_hidden_count} ingeklapte blokken
+Vet
+Cursief
+Onderstrepen
+Doorhalen
+Code in de tekst
+Markeren
+Kopiëren als gesynchroniseerd blok
+Niet meer synchroniseren
+Gesynchroniseerd blok
+Details
+Kopiëren
+Sectie uitklappen
+Sectie inklappen
+Uitklapbare kop
+Uitgelichte notitie…
+Lijstitem…
+Typ '/' voor opdrachten…
+Live inhoud
+De ingesloten inhoud ontbreekt: {missing_id}
+Het blok sluit zichzelf in
+Veranderen in:
+Kolom 1
+Kolom 2
++ Kolom
+- Kolom
+Item
+Waarde
+Voorbeeld
+Totaal
++ Rij
++ Kol.
+Minigrafiek
+Rij {}
+Niet voltooid
+De Europese Centrale Bank was niet bereikbaar
+De download is gestopt
+De koersen konden niet worden gelezen
+Rekenmachine
+Sluiten
+Geschiedenis
+Basis
+Wet.
+Notities
+Eenheden
+Graden
+Radialen
+Rad
+Gra
+Geheugen wissen
+Bij geheugen optellen
+Van geheugen aftrekken
+Geheugen
+Andere functies
+Energie
+Vierkantswortel
+Derdemachtswortel
+N-demachtswortel
+Faculteit
+Maal tien tot de macht
+Toev.
+Willekeurig getal
+Hoeken
+Op de pagina zetten
+Hier komen je berekeningen
+Geschiedenis wissen
+Voor valuta zijn de dagkoersen van de Europese Centrale Bank nodig. Alleen die lijst wordt gedownload, en alleen als jij erom vraagt.
+Koersen downloaden
+({}) {} in {}
+Omwisselen
+Europese Centrale Bank, {}
+Koersen van vandaag ophalen
+Downloaden…
+Afspraak verwijderd
+Nieuwe afspraak
+Nieuwe afspraak (N)
+Dag
+Week
+Maand
+Jaar
+Vooruit (Rechts)
+Vandaag (T)
+Terug (Links)
+Vandaag
+Week begint op zondag
+12-uursklok
+Weeknummers
+Afspraken zoeken
+  Geen passende afspraken
+Agenda’s
+Nieuwe agenda
+Taken
+Taak toevoegen voor {}
+Herhalende afspraak verwijderen
+Herhalende afspraak wijzigen
+Voor welke datums geldt dit?
+Alleen deze
+Deze en alle volgende
+Allemaal
+Annuleren
+Agenda
+Geïmporteerd
+Er staan geen afspraken in dat bestand
+1 afspraak toegevoegd aan {name}
+{n} afspraken toegevoegd aan {name}
+Het bestand kon niet worden gelezen: {e}
+het is geen agenda
+{name} kon niet worden bijgewerkt: {why}
+Abonneren op een agenda
+Plak de https- of webcal-link. Hij wordt elk uur ververst zolang de agenda openstaat.
+Abonneren
+Geabonneerd
+De link moet beginnen met https:// of webcal://
+“{}” verwijderen?
+Hij blijft in je account en verdwijnt alleen hier.
+Er staan geen afspraken in.
+De enige afspraak erin wordt ook verwijderd.
+De {n} afspraken erin worden ook verwijderd.
+Verwijderen
+{title} begint nu
+{title} begint over 1 minuut
+{title} begint over {min} minuten
+{title} begint over {} uur
+{title} begint over {} dagen
+De naam of het wachtwoord klopt niet.
+Agenda-account koppelen
+Naam of e-mailadres
+Wachtwoord
+Opvragen…
+Inloggen
+Toevoegen
+Het adres, de naam en het wachtwoord zijn nodig.
+Het wachtwoord kon niet veilig worden bewaard: {e}
+{} kon niet worden bijgehouden: {e}
+hele dag
+Uit een agenda waarop je geabonneerd bent
+Afspraak toevoegen
+Gereed
+{when}   Tab
+Hele dag
+Begint
+Eindigt
+Herhalen
+Nooit
+Herinneren
+{m} minuten vooraf
+Geen
+Plaats
+Link
+Elke
+Op
+de {}
+de {word} {day}
+de laatste {day}
+Tot
+Voor altijd
+Een datum
+Een aantal keer
+nog {hidden}
+1 item
+{} items
+Nog geen gegevens van de pen. Raak het scherm aan met de pen.
+1024 niveaus (aangepast door Windows; de echte resolutie van het apparaat is niet bekend)
+{} niveaus (Wacom AES 2.0-klasse)
+{} niveaus
+In bereik
+Raakt aan
+Penknop
+Gumknop
+Rechtsklik
+Middelklik
+Gumkant
+Hoogste niveau: {} van {}
+Kanteling  X {}°   Y {}°
+Rotatie  {}°
+Meldingen  {} Hz   ({} per beeld)
+Schrijf hier om druk, kanteling en je knoppen te testen
+Wissen
+Curve
+Zacht
+Lineair
+Stevig
+Aangepast
+Curve herstellen
+Arceren bij kantelen
+Onderste knop
+Bovenste knop
+Ingedrukt houden werkt op het scherm en erboven.
+Een klik opent het ronde palet. Ingedrukt teken je een lasso.
+Herkent
+Druk op de knop…
+Detecteren
+Ingedrukt houden
+Klik
+Dubbelklik
+Alleen klikken boven het scherm
+Tijd voor ingedrukt houden
+Tijd voor dubbelklik
+Aanraken tijdens schrijven
+Toestaan
+Streng
+Inktvoorspelling
+Maximaliseren
+Minimaliseren
+Wijzigen
+Bijsnijden
+Afbeelding verwijderen
+ZWARTLAKKEN
+Definitief zwartgelakt op pagina {}
+Alles selecteren
+Alleen deze
+{} / {} pagina's geselecteerd
+Pagina {}\n{}×{}mm · {}°\n{} items · {} wm
+Document ▾
+{added} pagina's samengevoegd uit {}
+Samenvoegen mislukt: {e}
+{} (uitgelicht)
+Geselecteerde pagina's ▾
+{removed} pagina's verwijderd
+Marges toepassen
+Wit
+Crème
+Leisteen
+Donker
+Boven
+Watermerk toepassen
+Karmijn
+Grijs
+Marineblauw
+Zwart
+Bestand eroverheen leggen…
+Eroverheen leggen
+Pagina 1 op laag '{lname}' gelegd
+Eroverheen leggen mislukt: {e}
+Importeren van de overlay mislukt: {e}
+Gereedschap actief
+Gebied zwartlakken aanzetten
+Alles zwartlakken
+{hits} treffers zwartgelakt
+Woord, BSN of zin…
+Pagina samenvoegen tot één laag
+Samenvoegen tot één laag mislukt: {e}
+Gebalanceerd
+Klein
+Exporteren…
+De export
+Origineel {} kB -> gecomprimeerd {} kB ({}% kleiner)
+Comprimeren mislukt: {e}
+.notes / .pdf kiezen…
+Documenten
+Vergelijken mislukt: {e}
+Laden mislukt: {e}
+vergeleken met {} ({} pagina's)
+Geen verschillen in de tekst op deze pagina.
+Sjabloon bewerken
+Nieuw eigen sjabloon
+Blauw
+Aangepast…
+Zachtblauw
+Blauwgroen
+Licht
+Sjabloon bijwerken
+Sjabloon opslaan
+Nog geen eigen sjablonen. Stel er hierboven een in en sla hem op.
+Pagina invoegen
+Bewerken
+Eigen pagina '{}' ingevoegd
+{} × {} mm  ·  {}  ·  om de {} mm
+Met de hand op het plakbriefje schrijven
+Inkt van plakbriefje wissen
+Plakbriefje verwijderen
+Titel (optioneel)...
+Typ een notitie...
+Antwoorden...
+Jij
+Kleuren met de penkleur
+15% groter
+15% kleiner
+15° draaien
+Horizontaal spiegelen
+Verticaal spiegelen
+Objecten vergrendelen / ontgrendelen
+Handschrift opnieuw indelen en rechtzetten
+Naar voren
+Naar achteren
+Dupliceren
+Link naar deze plek kopiëren
+Knippen
+Plakken
+Selectie vertalen
+Vastleggen als PNG
+Opslaan als element
+Omzetten ▾
+Kaart
+{title}, pagina {}
+PNG exporteren mislukt: {e}
+{} — Pagina {}, selectie
+{moved} penstreken opnieuw ingedeeld en rechtgezet
+{cnt} objecten vastgezet
+{cnt} objecten losgemaakt
+r = {} mm
+Leer het me
+Antwoord verwijderen
+Hoek: {}° (sleep het midden of de rand)
+Gemeten: {cap}
+Nu: {} ({})
+2 punten kiezen
+Toepassen ({d} mm)
+Verwijderen
+Weergave {}
+Naam…
+Aantekeningen zijn verborgen
+Tonen
+Document
+Naast elkaar zetten
+Onder elkaar zetten
+Vensters verwisselen
+Fragment uit {} (p. {})
+{text}\n— Bron: {src_title}, p. {}
+Fragment met bronlink verstuurd uit {src_title}
+Gesplitst scherm sluiten
+Actief
+Opname stoppen
+Teken een kader om wat je wilt vertalen: drukwerk, scans of handschrift
+Vorige pagina
+Pagina {cur} van {total}, Ga naar pagina openen
+Volgende pagina
+Pdf wordt geïndexeerd…
+Uitzoomen
+Zoom {zoom_pct} procent, terug naar 100 procent
+Hele pagina tonen
+Zoom terug naar 100%
+Inzoomen
+Presentatie verlaten
+Pagina {} van {}
+Zoeken in document…
+0 resultaten
+{} van {}
+Zoeken sluiten
+Ga naar pagina (1-{total}):
+Ga
+Typ een paginanummer 1..={total}
+Woordenboek
+Typ een woord (bijv. calibrated)…
+Geen exacte treffer in het offline woordenboek.
+Zoek betekenissen offline op (meer dan 500 academische, wetenschappelijke en technische termen, in het Engels).
+{}° (druk op R om te draaien)
+NoteTypeSys • Presentatie
+{} — NoteTypeSys
+Pagina {} / {}
+Terug naar het hoofdvenster (Esc)
+⇅ Sleep om ruimte toe te voegen of weg te halen
+Kleur {} opgepikt
+Groeperen
+Groep opheffen
+Vereenvoudigen
+Gladmaken
+Omtrek
+{n} streken omgezet in omtrek
+Doorhalen
+Golflijn
+Schoon
+Vertalen
+Opzoeken
+Vervanging toepassen
+Paginanummer
+Externe URL
+Pagina (1..N)
+Link maken
+Openen in browser
+Breuk
+Wortel
+Som
+Vergelijking maken en invoegen
+Hele pagina notes2latex (.tex nakijken en exporteren)…
+Tekenen
+Typen
+Afbeelding importeren
+×  Teken hier
+Ongedaan maken
+Handtekening opslaan
+Getypte handtekening opslaan
+PNG/JPG-bestand kiezen…
+Afbeelding
+Bewaarde handtekeningen ({})
+Stempelen
+Handtekening '{}' geplaatst
+Geen camera gevonden. Een foto maken wordt toch geprobeerd.
+Foto maken en invoegen
+Vernieuwen
+Foto gemaakt met {}
+Achtergrond verwijderen
+Verbeteren
+Stoppen met verbeteren ({n} %)
+Definitief bijsnijden
+Herstellen
+Verbeteren met tekstherkenning op deze computer…
+Herkend op deze computer. Pas het hieronder aan als dat nodig is.
+Typ of verbeter hieronder je tekst of LaTeX.
+Klaar. Kijk het na voordat je de inkt vervangt.
+Handschrift omzetten in wiskunde
+Handschrift omzetten in tekst
+Wiskunde (LaTeX)
+Kleur van de inkt behouden
+Herkende tekst…
+LaTeX herstellen
+Inkt vervangen
+LaTeX hersteld en foutloos.
+LaTeX-controle: {e}
+Kan LaTeX niet tonen: {e}
+Typ eerst tekst voordat je de inkt vervangt.
+{} — Pagina {}
+notes2latex staat klaar: pas de preambule aan of bewerk de .tex direct.
+PREAMBULE EN OVERZICHT VAN DE PAGINA
+Titel van het document
+\\usepackage{physics} opnemen
+\\usepackage{tikz} opnemen
+{} tekstblokken · {} vergelijkingen gevonden
+.tex naar klembord kopiëren
+.tex-bestand opslaan…
+LIVE LATEX-RESULTAAT (.TEX)
+.tex-document gekopieerd.
+LaTeX-document
+Opgeslagen in {}
+Opslaan mislukt: {e}
+Er staat geen tekst in dit kader
+Wiskunde
+Lezen, daarna vertalen…
+Lezen…
+Tekst kopiëren
+Afbeelding kopiëren
+Naar tekstvak
+Flashcard
+Taak
+Naar Kennisbank
+Taak toegevoegd
+Taak toegevoegd voor {}
+Knipsels
+De afbeelding kon niet worden bewaard: {e}
+Notitieboek
+Kleiner
+Groter
+Uitlijning
+Lijst: bolletjes, nummers, streepjes
+Lettertype
+Regel- en letterafstand
+Tekstkleur
+Dicteren stoppen
+Tekstvak verwijderen
+Regelafstand
+Letterafstand
+Afstand herstellen
+Vulling
+Typ hier
+Audio speelt af vanaf {}:{}
+'{}' gestempeld
+Focusmodus aan (tik met 4 vingers of druk op Esc om te stoppen)
+Focusmodus uit
+Pagina {} van {}. {}
+Pagina laden…
+Naar pagina {p_num} gesprongen (Alt+← om terug te gaan)
+Audio naar seconde {} gesprongen
+Audio van dit moment speelt af, seconde {}
+Zoomvenster (om precies te schrijven)
+Zoom:
+<- Links
+Verder ->
+Volgende regel v
+Tik om\nverder te gaan ->
+Randloos volledig scherm sluiten (F11 / Alt+Enter)
+Randloos volledig scherm (F11 / Alt+Enter)
+Verbonden en opgeslagen in {} ✓
+{} is ontgrendeld
+Synchroniseren van {} mislukt: {e}
+synchroniseren mislukt
+{}: {ok} gesynchroniseerd, {failed} mislukt (zie Instellingen > Cloud en synchronisatie)
+Deellink van {title} gekopieerd
+Geen deellink voor {title}: {e}
+{name} uit de cloud gehaald
+{name} kon niet worden opgehaald: {e}
+Slaat op in {where_}
+Uitschakelen
+Inschakelen
+Niet geïnstalleerd of niet aangemeld
+Installeren
+Wacht
+Gekozen bij de installatie: {}. Open de app en meld je aan; daarna slaat NoteTypeSys daar op.
+{} wordt geïnstalleerd met winget. Meld je aan als het opent; NoteTypeSys zet het vanzelf aan.
+Winget kon niet starten: {e}
+Slaat nu ook op in {} ✓
+Verbonden
+Loskoppelen
+Wachten op aanmelding…
+Status
+Aanmelden bij de cloud werkt niet, omdat de kluis ervoor niet opengaat: {e}
+Aanmelding
+Niet beschikbaar
+Elke dag
+Uit
+Verwijderde notitieboeken
+30 dagen in de prullenbak, daarna weg
+Alle clouddiensten
+Overal afmelden
+Google Drive
+Maak in de Google Cloud-console bij Inloggegevens een OAuth-client van het type 'Desktop-app', zet de Drive API aan en plak de client-ID hier. NoteTypeSys ziet alleen de bestanden die het zelf heeft gemaakt, in een map 'NoteTypeSys'.
+OneDrive
+Registreer in Microsoft Entra een app als openbare client met het omleidingsadres http://localhost, voeg de machtiging Files.ReadWrite toe en plak de toepassings-ID hier.
+Wachten…
+Niet verbonden
+Client-ID
+plak de client-ID
+Clientgeheim
+Verbinden…
+Container
+iCloud.com.jouwnaam.notesys
+API-token
+Omgeving
+Ontwikkeling
+Productie
+Adres van de pagina
+Map
+Map kiezen…
+iCloud Drive gebruiken
+Serveradres
+E-mail
+Verbind hierboven een dienst om te synchroniseren
+Alles synchroniseren
+Uit de cloud halen…
+{} heeft nog geen notitieboeken
+Ophalen
+{} MB
+{n} pagina
+{n} pagina's
+{} is hier én in de map gewijzigd. Beide versies blijven bewaard
+{} toegevoegd vanuit de map
+{} staat in de prullenbak, omdat het bestand is verwijderd
+Met deze code open je je notitieboeken als je het wachtwoord vergeet. Je ziet hem maar één keer. Zonder wachtwoord en code kan niemand je cloudkopieën lezen, jij ook niet.
+Je notitieboeken worden weer leesbaar geüpload. Zet versleuteling eerst uit op je andere computers, anders versleutelen die de bestanden opnieuw.
+Notitieboeken en hun namen worden op deze computer versleuteld voordat ze worden geüpload, dus de dienst kan ze niet lezen. Hij ziet wel hoeveel bestanden er zijn, hoe groot ze zijn en wanneer ze veranderen. Leesbare kopieën van eerder blijven in de prullenbak en versiegeschiedenis van de dienst tot je die leegt.
+Herstelcode
+Ik heb hem bewaard
+Opslaan in een bestand…
+Herstelcode van NoteTypeSys\\r\n\\r\n{code}\\r\n
+De code kon niet worden opgeslagen: {e}
+Gekopieerd
+{} is versleuteld
+Openen…
+Wachtwoord of herstelcode
+Cloudkopieën zijn versleuteld
+Cloudkopieën versleutelen
+Aan laten
+Uitzetten…
+Wachtwoord wijzigen…
+Aanzetten…
+Nieuw wachtwoord
+Minstens {MIN_PASSWORD} tekens
+Nog een keer
+Bezig…
+Wachtwoord wijzigen
+Versleutelen
+De wachtwoorden zijn verschillend
+Wijzigen…
+Vastgezette en recente notitieboeken staan hier
+Openen
+Losmaken
+Automatisch importeren
+Map toevoegen…
+Nu controleren
+Nieuw
+Alles importeren
+Nog geen tags
+Notitieboek taggen
+Notitieboek kiezen
+{n} nieuwe bestanden geïmporteerd uit gevolgde mappen
+Studeren
+Examenmodus verlaten (antwoorden tonen)
+Examenmodus starten (antwoorden en tape verbergen)
+Energiebesparing uitzetten
+Energiebesparing aanzetten
+Plug-in
+Macro
+Vak
+Werkruimte van vak herstellen: {}
+Pagina
+Afspraak
+Zoek in notitieboeken, Kennisbank, pagina's en instellingen…
+Zoeken in het opdrachtenpalet
+Ctrl+K
+Navigatie
+Kennisbank
+Focus
+Systeem
+Alles
+OMZETTEN
+Geen passende opdrachten
+Probeer een ander woord of wis het filter om alle gereedschappen en notitieboeken te zien.
+Filter wissen
+Beveiligd met wachtwoord
+Notitieboek openen
+Focus Flight gestart ({mins} min)
+Naamloos tekstdocument
+Naamloos notitieboek
+Naamloos whiteboard
+Notitie {}
+Energiebesparing aan
+Normale prestaties aan
+Studeerruimte
+Punten van penstreken bewerken aan: selecteer 1 streek met de lasso en sleep de punten
+Punten van penstreken bewerken uit
+Begrip herhalen
+Studietimer
+Matrix-achtergrond aan
+Matrix-achtergrond uit
+Donkere modus aan
+Lichte modus aan
+Focusmodus aan
+Wiskundige kromme
+Breedte
+Hoogte
+Sinus
+Cosinus
+Tangens
+Kwadratisch
+Exponentieel
+Gebruik een afbeelding tussen 3 × 3 pixels en 24 megapixel.
+De rand van de afbeelding is al doorzichtig.
+Er steekt niets duidelijk af tegen deze achtergrond.
+Het bewerken van de afbeelding is gestopt.
+Achtergrond van de afbeelding verwijderd. Met Ongedaan maken in het notitieboek komt hij terug.
+De afbeelding is nu groter en scherper. Met Ongedaan maken komt de oude terug.
+Open een notitieboek om databases te maken en te bewerken.
+Nieuwe database
+Database {count}
+CSV importeren
+CSV importeren mislukt: {error}
+Weergave exporteren als CSV
+Maak een database of importeer een CSV om te beginnen.
+CSV exporteren mislukt: {error}
+Databases
+Standaardtabel
++ Weergave
+Naam van de weergave…
+Opties voor weergave
+Datumeigenschap
+Groeperen op
+Zichtbare eigenschappen
+Weergave dupliceren
+Filteren en sorteren
+Eigenschappen
+Rijsjablonen
+Naamloze rij
+Opslaan als rijsjabloon
+Bovenliggend item
+Hangt af van
+Inhoud van de pagina
+Schrijf notities bij deze rij…
+Meten
+Rijen tellen
+Elke rij
+Niets om te tekenen
+Geen rij in deze weergave heeft een waarde voor de grafiek.
+40 van {} groepen zichtbaar
+Filters
+Aan alles voldoen
+Aan iets voldoen
+Eig.
++ Filter
+waarde…
+Filtergroepen
++ Groep
+Groep verwijderen
+Sortering:
++ Sortering
+Eigenschap
++ Regel
++ Geneste groep
+Geneste groep verwijderen
+Eigenschap kiezen
+Standaard
+Eigenschap toevoegen:
+Naam van de kolom…
+Veld {}
+Optie C
+Rijknop
+Bij klikken
+{} omzetten
+{} maken
+Knop verwijderen
+bijv. round(prop("Score") * 1.15)
+Database kiezen
+Relatie
+{} gekoppeld
+Rij
+Doel van de relatie instellen
+Voeg een eigenschap toe om kolommen te tonen.
+Cellen selecteren
+Rijen filteren…
+Kol. 1 vastgezet
+Kol. 1 vastzetten
+{sel_n} geselecteerd
+Gedaan aan/uit
+Selectie verwijderen
+Cellen gekopieerd
+{} geplakt · {} overgeslagen
+Horizontaal schuiven
+Sorteren op {} ({})
+Kolom {} verbreden of versmallen
+Acties
+Aantal {}
+Geen getallen
+Som {}
+Gem. {}
+Min {}
+Max {}
+Berekenen
+Gemiddelde
+Voeg een selectie-eigenschap toe om de bordkolommen te groeperen.
+Zonder categorie
+Naamloos
++ Kaart
+Nieuw item
+Voeg een datumeigenschap toe (JJJJ-MM-DD) om de agendaweergave te gebruiken.
+Ma
+Di
+Wo
+Do
+Vr
+Za
+Zo
+Gepland item
+Niet gepland
+Je kunt maximaal 10.000 cellen tegelijk kopiëren.
+De tekst op het klembord is groter dan 4 MiB.
+Je kunt maximaal 10.000 cellen tegelijk plakken.
+Zoekvraag verbergen
+Zoekvraag bewerken
+Nog geen treffers.
+Volgende maand
+Vorige maand
+Dagen van de maand
+Dicteren is niet gestart: {e}
+Dicteren: {e}
+{} is klaar
+De opname is niet uitgeschreven: {e}
+Instellingen voor dicteren niet opgeslagen: {e}
+Afronden…
+Even klaarzetten, je kunt al praten
+Dicteren (Ctrl+Shift+M)
+Starten
+Microfoon
+Gekozen in Windows
+Taal
+Automatisch
+Stopwoordjes weglaten
+Namen en termen
+Beste
+Downloaden
+In gebruik
+Gebruiken
+Download verwijderen
+Snelle notitie
+Eerst schrijven, dan kiezen waar het heen gaat
+Noteer een gedachte, citaat, taak of [[link]]…
+Nieuw document
+Handgeschreven notitie
+Snel tekenen
+Naar het postvak
+Postvak {}
+De tekening heeft geen afmetingen
+Fijn
+Middel
+Breed
+Pen
+Gum
+Opnieuw
+De tekening kon niet worden bewaard: {e}
+{bytes} bytes
+{} kB
+{} GB
+Laat je bestanden hier los
+Laat je bestand hier los
+{} van {} {}
+{} importeren
+Importeren voltooid
+Dit bestand kon niet worden geïmporteerd
+{} bestanden
+NoteTypeSys-archief compact maken
+Afbeelding omzetten naar PNG
+Afbeelding omzetten naar JPEG
+Afbeelding omzetten naar TIFF
+Markdown of tekst exporteren naar HTML
+CSV omzetten naar JSON
+Tekst uit pdf halen
+Omzetten naar Markdown
+{} opgeslagen
+Omzetten mislukt: {e}
+Het omzetten is gestopt.
+Bestanden omzetten
+Omzetten…
+Bestand kiezen…
+Op deze computer
+Dit soort bestand kan hier niet worden omgezet.
+Leesfout: {e}
+Dit afbeeldingsformaat is niet beschikbaar.
+Schrijffout: {e}
+Fout bij het openen van de pdf: {e}
+Fout in de tekst van de pdf: {e}
+Er zijn {} notitieboeken uit je map toegevoegd
+Raam
+Gangpad
+Cockpit
+Diep werk
+Maken
+Examens voorbereiden
+Een rustige vlucht, je was nooit weg
+Eén keer turbulentie, een minuut lang
+Eén keer turbulentie, {m} minuten lang
+{n} keer turbulentie, samen {} minuten
+Samenvatting van hoofdstuk 3 afmaken
+Hoofdstuk 3 afmaken
+Opgavenblad 7
+Kladversie van het essay
+{km_done}/{km_total} km
+Pauze
+Hervatten
+Kaart
+Van
+Naar
+Examen
+Wat maak je af tijdens deze vlucht?
+Cabinegeluid
+Mini-weergave
+Stoel kiezen
+{} km
+KIES EEN STOEL
+Stoel {}  ·  {}
+Tik op een stoel om te wisselen
+Verder naar instapkaart
+Klaar voor vertrek
+{}  ·  Stoel {}  ·  {} min
+Terug
+Logboek
+Focus Flight (vliegend studeren)
+Instapkaart · {}
+Onderweg · {}
+Wachtpatroon
+Tussenstop: neem pauze
+Veilig geland
+{} · {} km · {} · {}
+Focus Flight groot openen
+Paspoort: {} vluchten · {} minuten focus
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Zwevende weergave
+Nieuwe vlucht
+Eerder landen
+Doel
+Wat maak je af?
+Instapkaart maken
+Instapkaart afscheuren en opstijgen
+Stoel · {}
+INSTAPKAART
+NoteTypeSys  {}
+Gate
+Instappen
+Stoel
+Duur
+{}  ·  {} km  ·  Tik op de kaart om te draaien
+Passagier
+Focuspiloot
+VLUCHTGEGEVENS
+Afstand: {} km hemelsbreed
+Vluchten in paspoort: {}
+Klik op het ticket om terug te draaien
+Terug naar de kaart
+Schuif om in te stappen
+PAUZE · {}
+Bevestigen
+Opgeven
+Vertrokken
+Op kruishoogte
+Nadering
+Geland
+{km_done} / {km_total} km · {pct}%
+Nu instappen
+Aangekomen in {}
+{km} km gevlogen  ·  {mins} min focus  ·  Stoel {}
+vlucht
+vluchten
+Paspoort  ·  {flights} {noun}  ·  {hours} u {rest} min in totaal
+Afgevinkt
+Deze taak afvinken
+Volgende vlucht boeken
+{m} min
+Je eerste stempel is één vlucht ver weg
+Elke voltooide sessie blijft hier bewaard.
+focus
+km gevlogen
+dagen op rij
+{} plaatsen, {} landen
+1 landing
+{times} landingen
+Code, stad of land
+Geen passende luchthavens
+lettertype {}
+Lettertypen zoeken
+Er is geen lettertype met deze naam
+De galerie was niet bereikbaar: {e}
+Toevoegen is mislukt: {e}
+Pagina's voor Kennisbank
+Ze openen als nieuwe pagina die je kunt aanpassen.
+Papier voor notitieboeken
+Je vindt ze bij je eigen papier.
+Plug-ins
+Een nieuwe plug-in blijft uit tot je hem aanzet bij Plug-ins.
+Stijlen voor Kennisbank
+Je eigen stijlblad wordt bewaard als style-before.css.
+ Van {}.
+Gemaakt door anderen
+Deel die van jou
+Zoeken…
+Bijgewerkt
+Kijk of er iets nieuws is
+{name} is een nieuwe pagina in Kennisbank
+dit papier kan niet worden gelezen
+{name} staat bij je eigen papier
+{name} staat bij Plug-ins. Zet hem daar aan.
+Kennisbank ziet er nu uit als {name}
+Zoek in de antwoorden…
+Zoek in de vragen
+Geen passende antwoorden
+Probeer een ander woord of ga terug naar Alle onderwerpen.
+Zoekopdracht wissen
+Kaarten voor vandaag
+Taken
+Recente notities
+Beginnen met een sjabloon
+Gewoonten
+Tegel toevoegen
+{name}: formaat
+Breed
+Hoog
+Groot
+Formaat van {name} wijzigen
+Vandaag niets
+nog {}
+Morgen
+Niets te herhalen
+Alles gedaan · {streak} op rij
+klaar om te herhalen
+klaar · {streak} dagen op rij
+Herhalen
+Taak toevoegen…
+Niets meer te doen
+Pagina's en notitieboeken die je wijzigt, komen hier te staan
+{min} min
+Leesstof, projecten, uitgaven: alles waarvan je er meer hebt
+Het bestand kon niet worden toegevoegd: {e}
+Afbeelding kiezen
+Bestand kiezen
+Deze afbeelding ontbreekt of kan niet worden gelezen.
+Tekening bewerken
+Afbeelding vervangen
+Passend op de pagina
+Bijschrift toevoegen…
+Kopie opslaan
+De kopie kon niet worden opgeslagen: {e}
+Bestandsnaam
+Pagina die hier verschijnt
+Een pagina kan zichzelf niet tonen.
+Er is nog geen pagina met deze naam.
+tag:biology task:open sort:title
+Woorden, tag:, in:, status: of elke eigenschap, task:open, sort:, limit:. Een minteken ervoor sluit dingen uit.
+Titel
+Schrijf iets
+Pagina openen
+Bewerken (Enter)
+Dupliceren (Ctrl+D)
+Verwijderen (Del)
+Nieuwe kaart (of dubbelklik op het canvas)
+Pagina toevoegen
+Ongedaan maken (Ctrl+Z)
+Opnieuw (Ctrl+Shift+Z)
+Dubbelklik ergens om een kaart te schrijven
+Sleep vanaf de rand van een kaart om hem te verbinden
+Automatiseren
+Sorteren
+Zoeken…
+Naam van de weergave
+Indeling
+{} kopie
+Weergave verwijderen
+Aantal rijen
+Datum
+Einde
+Geen begin
+Rijen die je zelf invult
+De pagina's in deze pagina, als rijen
+Pagina's in “{title}”
+Pagina's met een tag
+Zoek of typ een tag…
+Nieuwe tag #{clean} gebruiken
+Alle pagina's met de tag
+Alle pagina's in
+een pagina die weg is
+Kiezen…
+Toon alleen de rijen die kloppen. Datums begrijpen vandaag, morgen en gisteren.
+Waar
+Of
+En
+Aangevinkt
+Niet aangevinkt
+vandaag of 2026-12-31
++ Filter toevoegen
+De eerste sortering beslist. De volgende gelden bij gelijke stand.
+Sorteren op
+Dan op
+Oplopend
+Aflopend
++ Sortering toevoegen
++ Nieuwe eigenschap
+Eigenschap {n}
+Naam
+Eigenschap verwijderen
+Type
+Formule
+{Uren} * 10  of  if({Status}==Klaar, 1, 0)
+Opties
+Voorvoegsel
+Deze database
+Database
+Rijen
+Rijen hier kiezen
+Rijen waarvan “{n}” hierheen linkt
+Voeg eerst een relatie toe. Een samenvatting leest de rijen waarnaar die linkt.
+Waarden tonen
++ Nieuw
+Eigenschap bewerken
+Oplopend sorteren
+Aflopend sorteren
+Sortering verwijderen
+Hierop filteren
+Naar links
+Naar rechts
+Verbergen in deze weergave
+Zoeken of toevoegen…
+“{typed}” toevoegen
+Deze database is verwijderd. Kies een andere bij Eigenschap bewerken.
+Zoek een rij…
+Geen rijen gevonden
+Geen {}
+Geen datum om op te sorteren
+Deze weergave plaatst rijen op datum, maar de database heeft geen datumeigenschap.
+“Deadline” toevoegen
+Volgende
+Deze maand
+Vorige
+rij heeft
+rijen hebben
+{undated} {rows} geen datum in “{col}”.
+Kwartaal
+{} tot {}, {days} dagen
+Nog geen rijen
+Rijen per {}
+{sum} per {}
+1 rij
+Delen
+Toevoegen aan database
+Sjabloon
+Een jaar geleden
+{n} jaar geleden
+Werkruimte
+Plan
+Links bijgewerkt op {count} {}
+plek
+plekken
+Terug (Alt+Links)
+Vooruit (Alt+Rechts)
+Pagina openen in een nieuw tabblad
+Deze pagina bestaat nog niet. Klik om hem te maken.
+Lege pagina
+Link naar pagina
+Link naar nieuwe pagina “{t}”
+Graaf
+Tags
+Paneel sluiten
+Op deze pagina
+Koppen die je aan de pagina toevoegt, staan hier.
+Gelinkt vanuit ({})
+Er linkt nog geen andere pagina hierheen.
+Linkt naar ({})
+Typ [[ in een blok om een pagina te linken.
+Nog niet gemaakt
+Genoemd zonder link ({})
+Typ #tag in een blok of gebruik de eigenschap Tags.
+Alle tags ({})
+Pagina's met #{t}
+Openen als database
+Pagina's die met deze zijn gelinkt, staan eromheen.
+Nog {more} gelinkte pagina's op het tabblad Links.
+Volledige graaf openen
+Opslaan…
+Opgeslagen
+ook “{a}”
+Ga naar
+Opdracht
+Nieuwe pagina “{text}”
+Ga naar een pagina, zoek in elk woord of doe iets
+Niets gevonden
+Probeer minder of andere woorden.
+Zojuist bewerkt
+{} min geleden bewerkt
+{} uur geleden bewerkt
+Bewerkt: {}
+Goedemorgen
+Goedemiddag
+Goedenavond
+Nieuwe pagina
+Sjablonen
+Handschrift
+Verborgen woord
+Tijd
+Schrijf of teken met de pen
+Vraag :: Antwoord, voor je herhalingen
+Een zin met een gat om in te vullen
+Datum van vandaag
+De tijd, als stempel
+Datum en tijd
+Nog geen databases
+Database dupliceren
+Exporteren als CSV…
+Database verwijderen
+Database geëxporteerd
+Het bestand kon niet worden geschreven: {e}
+⚡ Automatiseringen van de database
++ Datum invullen bij Klaar
+Als de status Klaar wordt, vul dan de datum van vandaag in
++ Hoge prioriteit bij toevoegen
+Bij een nieuwe rij hoge prioriteit instellen
+Prioriteit
+Hoog
+Hier staat nog niets
+Elke rij is een eigen pagina.
+Nieuwe rij
+Geen rij past bij de filters
+Filters verwijderen
+Geen rij past bij de zoekopdracht
+Prullenbak
+Prullenbak legen
+De prullenbak is leeg
+Pagina's die je verwijdert, wachten hier tot je ze terughaalt of voorgoed wist.
+Terugzetten
+Pagina's, gelinkte notities, databases, agenda, opmerkingen en geschiedenis in één werkruimte.
+Pagina's openen
+Start openen
+Databases openen
+Agenda openen
+Borden openen
+Canvas openen
+Graaf openen
+Bediening verbergen
+Bediening
+Passend
+Opnieuw indelen
+Alles
+Dichtbij
+Typ [[ in een pagina om een andere te linken. Elke link wordt hier een lijn.
+Je graaf groeit met je links
+Filters en krachten van de graaf
+Notities filteren…
+Losse pagina's tonen
+#tag-knopen tonen
+Pijlen voor de richting
+Namen tonen
+Afstotingskracht
+Afstand tussen links
+Er is geen pagina open
+Kies er links een of begin met een lege.
+Pagina maken
+Omslag wijzigen
+{}  Pictogram wijzigen
++ Omslag toevoegen
++ Subpagina
+↻ Gesynchroniseerd blok plakken
+{} backlinks
+Veranderen in
+Kleur
+↻ Blok kopiëren en synchroniseren
+Link naar deze alinea kopiëren
+In het origineel tonen
+Inspringen
+Terugspringen
+Inhoudsopgave
+Voeg koppen 1 tot 3 toe om de inhoudsopgave te vullen.
+∑  VERGELIJKING ALS BLOK
+Titel van de bladwijzer…
+Openen ↗
+Kolom 1…
+Kolom 2…
+Hetzelfde op {copies} plekken
+Kopiëren en synchroniseren
+Bewerk de gesynchroniseerde inhoud: die verandert meteen op elke pagina…
+Weergave filteren…
+Als pagina openen ↗
+Nieuwe subpagina
+Dagelijkse check-in invoegen
+Datum van vandaag zetten
+Rij toevoegen aan database
+Tekst op de knop…
+Subpagina maken
+Check-in invoegen
+Datum zetten
+Rij toevoegen
+Prioriteit
+Snel item {}
+Gepland
+Kolom {}
+taal (of mermaid)
+Splitsen
+Voorbeeld
+Schrijf een uitgelichte notitie…
+Uitklapbare kop 2…
+Uitklapbaar…
+Binnenin…
+Leeg citaat…
+Lijst
+Kop 1
+Kop 2
+Kop 3
+Rechterkolom…
+Tag toevoegen…
+Leeg
++ Eigenschap toevoegen
+Waarde…
+Zijweergave
+Zijweergave sluiten
+Vergroten ↗
+Centreren ▢
+Middenweergave
+Sluiten (Esc)
+Opzij ◫
+Opmerkingen
+Versiegeschiedenis
+Opmerking toevoegen…
+Plaatsen
+Nog geen opmerkingen
+Schrijf er hierboven een: een vraag, een geheugensteuntje of wat er nog moet gebeuren.
+Heropenen
+Afhandelen ✓
+Nu een versie bewaren
+Nog geen versies
+Een versie bewaart de pagina zoals hij nu is, zodat je ernaar terug kunt.
+{} (kopie)
+Start
+Dagboek
+Favorieten
+Pagina’s
+Weergaven
+Borden
+Canvas
+Importeren
+Map met notities of documenten…
+Notion-export (.zip)…
+Word, PowerPoint, Excel, pdf, EPUB of e-mail…
+Markdown-, CSV- of canvasbestand…
+Nieuwe database {n}
+Importeren…
+Importeren is mislukt: {e}
+Gecontroleerd
+Zijbalk openen (Ctrl+\\)
+Graaf van Kennisbank
+Pagina-opties
+Stijl
+Met schreef
+Mono
+Kleine tekst
+Volledige breedte
+Pagina vergrendelen
+Pagina als gecontroleerd markeren
+Versie bewaren
+Deze pagina leren…
+Nieuwe pagina uit een video…
+Nieuwe pagina van het web…
+De pagina's hierin als database tonen
+Link naar deze pagina kopiëren
+Markdown exporteren (.md)
+Markdown
+Alle pagina's exporteren als Markdown-map…
+Pagina dupliceren
+Naar prullenbak
+Paginapaneel: structuur, links, graaf en tags
+Uit favorieten halen
+Aan favorieten toevoegen
+Vergrendeld
+{} pagina's geëxporteerd naar {}
+De map kon niet worden geëxporteerd: {e}
+Het stijlblad kon niet worden gemaakt: {e}
+Het stijlblad kon niet worden geopend: {e}
+Checklist
+Te doen
+Item toevoegen
+Paginanaam of webadres
+Inklappen
+Nieuw bord
+Leeg bord
+Naam van het bord
+Tegel toevoegen
+1 kolom
+Bord verwijderen
+Verwijderen met alle tegels
+Notities, checklists en links naast elkaar. Sleep ze waar ze passen.
+Een bord voor losse ideeën
+Notitie toevoegen
+Bevestigd
+Onderdeel van de structuur
+Nr. {}
+{}, kaart met twee kanten. Je ziet {side}. Druk op Enter of spatie, of sleep, om hem te draaien.
+Mapnaam
+Snelle kleuren
+Documenten (hoofdniveau)
+De ZIP kon niet worden gemaakt: {e}
+ZIP exporteren mislukt: {e}
+De ZIP kon niet worden afgerond: {e}
+{exported} {ext_tag}-bestanden geëxporteerd naar ZIP ({skipped} overgeslagen)
+{exported} {ext_tag}-bestanden uit “{root_name_worker}” geëxporteerd naar ZIP
+“{root_name}” wordt op de achtergrond geëxporteerd als {ext_tag}-ZIP…
+Lege map
+Map · {}, {}
+Gewijzigd: {}
+Naam en kleur bewerken
+Map verplaatsen…
+Eén niveau omhoog
+ZIP exporteren (.notesysnote)
+ZIP exporteren (pdf)
+Pdf-document
+{kind} · {} pagina's
+Document openen
+Snel bekijken (spatie)
+Verplaatsen naar map…
+Uit de map halen
+Selecteer een map of document\nvoor details en snelle acties.
+{} items
+{what} bij favorieten gezet
+{what} naar “{to}” verplaatst
+{what} in de prullenbak gezet
+Verplaatsen naar {to}
+{n} documenten
+{n} mappen
+{notes} openen
+Snelle weergave
+Nieuwe map met selectie
+Nieuwe map
+Naam wijzigen…
+Verplaatsen naar…
+Favoriet
+{} verplaatsen
+Er is nog geen andere map.
+Vandaag om {}
+Gisteren om {}
+Pdf
+Definitief verwijderen
+Naam en kleur…
+Exporteren als notities (ZIP)…
+Exporteren als pdf's (ZIP)…
+Omzetten naar whiteboard
+Omzetten naar notitieboek
+“{}” in de prullenbak gezet
+Vastzetten
+Zijbalk tonen
+Bibliotheek doorzoeken (Ctrl+F of /)
+Sjablonen voor notitieboeken
+Symbolen
+Wacht tot je je aanmeldt bij {}
+Notities worden ook in je cloud opgeslagen
+Notities staan op deze computer. Voeg een cloud toe bij Instellingen > Cloud en synchronisatie
+Alles terugzetten
+Prullenbak legen?
+Alles in de prullenbak wordt definitief van dit apparaat gewist. Klik ernaast om te annuleren.
+Schuif om de prullenbak te legen
+Tekst
+Snelle notitie {}
+Afbeeldingen
+.inkside importeren als bewerkbaar handschrift
+Plak tekst in de indeling `.inkside`. Die wordt omgezet in penstreken, markeringen, tabellen en tekeningen die je kunt bewerken.
+.inkside-bestand openen…
+Inkside
+Handgeschreven notitieboek maken
+Inkside-notitie
+↑ Eén map omhoog
+Geen resultaten
+Probeer een andere titel, tag of andere woorden.
+Deze map is leeg
+Maak hier een notitieboek of sleep bestanden hierheen.
+Nieuw notitieboek
+Nog niets gedeeld
+Notitieboeken die jij deelt of die anderen met jou delen, staan hier.
+Naar Documenten
+Wat je verwijdert, wacht hier zodat je het terug kunt halen.
+Nog geen favorieten
+Klik op de ster van een notitieboek of map en hij staat hier meteen.
+Je bibliotheek begint hier
+Maak een notitieboek, of sleep een pdf, afbeelding of hele map naar dit venster.
+Pagina's met bladwijzer
+NoteTypeSys
+Zijbalk verbergen
+Vragen
+Toetsen
+Achtergrond
+Rug
+{kind_label} “{title_text}” wordt definitief verwijderd en kan niet worden teruggehaald.
+Ingedrukt houden om voorgoed te verwijderen
+“{title}” definitief verwijderd
+Notitieboek ontgrendelen
+Beveiliging met wachtwoord
+Doorgaan
+Vergrendelen
+Vergrendeling opheffen
+Wachtwoord wijzigen
+Wachtwoord verbergen
+Wachtwoord tonen
+Vergrendel je documenten
+Dit wachtwoord beschermt elk document dat je vergrendelt. Vergeet je het, dan zijn die documenten niet terug te halen.
+Huidig wachtwoord
+Wachtwoord herhalen
+Geheugensteuntje (optioneel)
+Geheugensteuntje (verschijnt na 3 mislukte pogingen, optioneel)
+Typ je wachtwoord
+Windows Hello gebruiken
+Geheugensteuntje: {h}
+{} notitieboeken konden niet opnieuw worden versleuteld
+Wachtwoord gemaakt
+Notitieboek vergrendeld
+Nieuw notitieboek
+Omslag
+Grootte
+Oriëntatie
+Breedte × hoogte (mm)
+Kleur van de omslag
+Accent
+Mijn papier
+De omslag kon niet worden gemaakt: {err}
+Kopie van {}
+“{}” gedupliceerd
+College {} — week {}
+Persoonlijk
+Prullenbak geleegd ({count} documenten definitief verwijderd)
+Links en graaf
+Graaf van de werkruimte
+Graaf van dichtbij
+Obsidian-map indexeren…
+JSON Canvas exporteren (.canvas)
+Map geïndexeerd: {} Markdown-notities, {} namen van bijlagen
+Bijlage gevonden: {}
+Hier worden links tussen je notitieboeken getekend.
+Nog geen notitieboeken om te linken
+Notitieboek zoeken…
+Zoom
+Backlinks
+Genoemd zonder link
+Zonder doel · {title}
+YAML Frontmatter (actief notitieboek)
+waarde of tag1, tag2
+Eigenschap instellen
+JSON Canvas exporteren: {display}…
+Gast
+Dit notitieboek wordt nog geladen. Probeer het zo nog eens.
+Het notitieboek kon niet worden verstuurd: {e}
+{name} doet mee
+Samen bewerken is gestopt. Het notitieboek blijft in je bibliotheek.
+De verbinding is weggevallen.
+{name} is weg
+Het notitieboek kon niet worden gelezen: {e}
+Samen bewerken
+Klaar
+Kies op de andere computer Nieuw, dan Meedoen aan een gedeeld notitieboek, en typ deze code:
+Adres: {}
+Nog niemand anders.
+Stoppen met delen
+Voor computers in hetzelfde netwerk. Alles is met de code versleuteld en er gaat niets via internet.
+Je naam
+“{}” delen
+Delen
+Code
+Adres (optioneel)
+Verbinden…
+Meedoen
+Meedoen
+Hoeken
+Recht
+Rond
+Afstand
+Compact
+Ruim
+Uiterlijk van de app gebruiken
+Balken, menu's en vensters
+Liquid Glass
+Helder glas
+Tint
+Werkbalk
+Tabbladbalk
+Donkere modus
+Grafiet
+Hoog contrast
+Achter de pagina
+’s Nachts donker
+Van / tot
+donker vanaf
+Menu's
+Vensters
+Dichtheid
+Comfortabel
+Linkshandig
+Achtergrond van de bibliotheek
+Achtergrond van de zijbalk
+Kaarten
+Kaartgrootte
+Kolommen in het raster
+NoteBro tonen
+NoteBro als klein pictogram
+NoteBro blijft stil
+Matrix-spoor in documenten
+Animaties
+Volledig
+Beperkt
+Snelheid
+Gewiste letters worden stof
+Wisselen tussen licht en donker
+Opslagteken op tabbladen
+Groen vinkje tonen gedurende
+Dit uiterlijk opslaan als
+Bewaren
+Studie, vergadering, tekenen…
+Toepassen
+Uiterlijk “{n}” toegepast ✓
+NoteTypeSys-uiterlijk
+Exporteren
+Oorspronkelijk uiterlijk
+Ingedrukt houden om het uiterlijk te herstellen
+Afspelen
+Groeien
+Vervagen
+Vlot
+Traag
+Verloop naar
+Accent (gloed, rand, balk)
+volgt het accent van de app
+Slogan
+Versie tonen
+Voortgangsbalk tonen
+Gloed achter het pictogram
+Pictogram landt in de titelbalk
+Hoeken van de kaart
+Oorspronkelijk opstartscherm
+“{}” is klaar
+“{}”: niets te doen voor “{}”
+Macro bewerken
+Macro's
+De macro's konden niet worden opgeslagen: {e}
+Een macro doet meerdere dingen tegelijk met de open pagina.
+Nog geen stappen
+Uitvoeren
+Nieuwe macro
+Eerder
+Macro verwijderen
+Thema wisselen
+Naar lichte modus
+Naar donkere modus
+Luistert · les loopt mee met de inkt
+Stoppen en opslaan
+Les pauzeren
+Les afspelen
++ Markering
+Lesspeler sluiten
+Op tijd
+Studiemotief
+Wetenschappelijke notatie (exact · offline)
+Scheikunde
+Notenbalk / MusicXML
+Wiskundige uitdrukking:
+Presentatie-MathML:
+MathML kopiëren
+Uitdrukking op pagina invoegen
+Niet begrepen: {err}
+Chemische reactie (ook ionen, bijv. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Kloppend (nettolading {})
+Niet kloppend
+Reactie kopiëren
+Tekst op pagina invoegen
+Een molecuul tekenen
+Sleutel
+Viool
+Alt
++ Noot
+Weg
+ ({} halve tonen)
+(lege notenbalk)
+Notenbalk op pagina invoegen
+MusicXML 3.1 kopiëren
+.musicxml exporteren…
+MusicXML
+Exporteren mislukt: {e}
+Er ging iets mis bij het openen van het notitieboek.
+Laden op de achtergrond kon niet starten: {e}
+Het laden van het notitieboek is gestopt.
+{title} openen…
+In de wachtrij
+Archief lezen
+Inhoud controleren
+Notitieboek klaarzetten
+Openen
+{stage_lbl} · {h} · nog {n}
+{stage_lbl} · nog {n} in de wachtrij
+{title} kon niet worden geopend
+Sluiten
+Even gluren
+Boek aan het lezen
+Aan het leren en noteren
+Flashcards aan het herhalen
+Koffiepauze
+Ik moedig je aan!
+Powernap
+Joehoe!
+Luistert naar het dictaat
+Hé! Sleep me waarheen je maar wilt!
+Volle focus! Schuif me opzij als ik in de weg zit.
+Verbanden leggen in Kennisbank?
+Flashcards of Focus Flight? Jij kunt dit.
+Bericht van NoteBro sluiten
+Joehoe! Waar gaan we heen?
+Pas op mijn bladwijzers!
+Neem je me mee voor een ritje?
+Zet me neer waar je wilt!
+Een Focus Flight of nog één pagina?
+Tip: Ctrl+K opent het opdrachtenpalet!
+Ik ga aan de kant voor je tekst en knoppen.
+NoteBro · {}
+Lees een boek
+Oeh, mooi hoofdstuk.
+Leer met mij
+Pen in de aanslag. Focus!
+Flashcards herhalen
+Even het geheugen kraken!
+Verse koffie. Even ademhalen.
+Powernap (0% CPU)
+Stemming van NoteBro (20)…
+Auto (past bij wat je doet)
+Stemming: {}!
+Aan de schermrand plakken
+Terug naar linksonder
+Op volle grootte tonen
+Verkleinen tot pictogram
+Weer praten
+Stil blijven
+NoteBro · {}\nSleep om te verplaatsen, dubbelklik voor een ander formaat, rechtsklik voor snelle opties
+Nog geen gegevens
+Voeg minstens 3 vakken toe voor het radardiagram
+JJJJ-MM-DD
+Pagina {current} van {total}
+Verdeling aanpassen
+Actie
+1 niet-bewaarde wijziging
+Wijzigingen opslaan
+Terugdraaien
+Navigeren
+{} resultaat
+{} resultaten
+Welkom bij NoteTypeSys
+Welkom, {name}!\nOp deze pagina mag je alles uitproberen. Volg de tips hieronder.
+Rondleiding stoppen
+Klaar
+Stap overslaan
+Mijn notities
+Scan {}.jpg
+Windows heeft geen scanner gevonden. Staat hij aan en is hij aangesloten?
+De scanner reageerde niet: {e}
+E-mail
+{} toegevoegd aan Kennisbank
+{} items hernoemen
+Zoeken
+Scannen
+Vervangen door
+Biologie
+{name} is de oude naam, {n}, {nn} en {nnn} tellen, {date} is de laatste wijziging.
+{date} Les {nn}
+Tellen vanaf
+en nog {}
+{} hernoemd
+Tags zoeken
+Is de nieuwe naam al een tag, dan worden ze samengevoegd.
+Naam wijzigen
+Slimme map
+Geen tags. Typ #tag op een pagina of voeg er een toe aan een document.
+#{old} is nu #{new} in {what}
+#{old} verwijderd uit {what}
+Nieuwe slimme map
+Hij vult zichzelf met elk document dat past, waar het ook staat.
+Examens
+Woorden
+in de naam of tekst
+biologie, scheikunde
+Soort
+Gewijzigd
+Alleen favorieten
+{} nu
+Slimme map verwijderen
+Documenten vergelijken…
+Hier staat niets dubbel.
+Deze hebben dezelfde inhoud. De eerste van elke groep is de nieuwste.
+Nieuwste houden, de rest naar de prullenbak
+Geef een pagina de tag #template of zet hem in een map met de naam Templates. Dan staat hij hier.
+Alleen de pagina's uit deze mappen komen op de website. Links naar andere pagina's worden gewone tekst.
+Zonder map
+Je krijgt een map met kant-en-klare pagina's en een zoekfunctie. Zet hem op GitHub Pages, Netlify of andere webruimte. NoteTypeSys uploadt niets.
+Website met {pages} en {} opgeslagen in {}
+Te makkelijk te raden
+Zwak. Een paar extra woorden helpen het meest
+Goed
+Sterk
+“{name}” kan niet worden gelezen: {e}
+Deze pdf kon niet worden verwerkt
+Pdf-bestanden
+Samenvoegen
+Comprimeren
+Omzetten
+Ondertekenen
+In map tonen
+Voeg bestanden samen, laat pagina's weg of draai ze. Laat bestanden hier los of voeg ze toe. De originelen blijven zoals ze zijn.
+Het bestand heeft pagina 1 tot {count}
+{count} pagina's
+{taken} van {count} pagina's
+Rechtsom draaien (nu {}°)
+Alle pagina's
+Een bladwijzer per bestand
+Voor- en achterkanten van een scan
+Achterkanten lopen van laatste naar eerste
+Er zijn {} voorkanten en {} achterkanten. Controleer of er geen pagina ontbreekt.
+Bestanden toevoegen…
+Opslaan als één pdf…
+{} opgeslagen.
+Laat hier een pdf los of kies er een. Het origineel blijft zoals het is.
+Pdf kiezen…
+Na elke
+In deze delen
+Pagina's per bestand
+Delen opslaan…
+1 bestand opslaan…
+{n} bestanden opslaan…
+{n} bestanden opgeslagen.
+Onbekende ondertekenaar
+Opslaan zonder verborgen gegevens…
+Auteur, programma's, datums, namen bij notities en cameragegevens in foto's
+Er waren geen verborgen gegevens.
+Verwijderd: {}.
+Alles ziet er precies hetzelfde uit. Alleen dubbele en slordig ingepakte gegevens verdwijnen.
+Om af te drukken. Afbeeldingen houden alle details die je op papier ziet.
+Om te lezen en te versturen. Op normale grootte zien afbeeldingen er hetzelfde uit.
+Voor de kleinste e-mail. Afbeeldingen worden waziger als je inzoomt.
+Afbeeldingen houden zoveel detail als past. Tekst blijft altijd scherp.
+Zoals ze zijn
+Passend maken
+Hoogstens
+Grootte nu
+Nieuwe grootte
+{size}, {less}% kleiner
+Het bestand is al zo klein als het zo wordt.
+Kleiner wordt dit bestand niet. Splitsen helpt.
+Bewaar als…
+{size} opgeslagen.
+Je privésleutel blijft bij Windows.
+Voor een handtekening is een certificaat nodig. Windows kan er een maken.
+Certificaat
+{} (tot {})
+Nieuw certificaat
+Maken
+Uit een .pfx- of .p12-bestand
+Het wachtwoord ervan
+Op de laatste pagina tonen
+Reden
+Optioneel
+Ondertekenen en opslaan…
+De handtekening kwam niet door de controle, dus er is niets opgeslagen
+Ondertekend als {}.
+Nummers en tekst
+Ruimte voor notities
+Pagina's per vel
+{page}, {pages}, {date} en {file} worden vanzelf ingevuld.
+Bovenaan
+Onderaan
+Links
+Midden
+Rechts
+Eerste nummer
+Cijfers
+Tekstgrootte
+Eerste pagina overslaan
+De pagina's worden groter, en niets erop wordt kleiner.
+Onder
+Rondom
+Hoeveel
+Papier
+Blanco
+Lijnen
+Stippen
+Ruitjes
+vel
+vellen
+{count} pagina's op {sheets} {paper} papier. Druk dubbelzijdig af, gedraaid over de korte kant, en vouw.
+{count} pagina's worden {sides}. Links en formuliervelden worden alleen afgedrukt.
+Op elke kant
+Boekje
+Een kader om elke pagina
+Een Word-document
+Een doorzoekbare pdf
+Word-document opgeslagen.
+Elke pagina van deze pdf is al doorzoekbaar
+Geen tekst gevonden op de pagina's
+1 pagina gelezen.
+{n} pagina's gelezen.
+Pagina {} van {total}
+1 kaart toevoegen
+{n} kaarten toevoegen
+Wat is hier afgedekt?
+{} toegevoegd aan {title}
+Afbeelding kiezen…
+De afbeelding kon niet worden gelezen: {e}
+Pagina uit het notitieboek
+De pagina kon niet worden getekend: {e}
+Kies een schema, een kaart of een pagina. Sleep dan over de delen die je wilt leren.
+Afbeelding om af te dekken
+Sleep over de delen die je wilt leren.
+Klik op een deel om het weer te tonen.
+Deel {}
+Toevoegen aan
+Plug-ins blijven uit in de veilige modus
+De plug-in is er niet meer
+Plug-in: {e}
+Bestanden
+Geëxporteerd
+{} geëxporteerd
+Exporteren is mislukt: {e}
+Er ging iets mis
+er is al een plug-in met deze naam
+Voeg het voorbeeld hieronder toe of zet de map van een plug-in in de map met plug-ins.
+Nog geen plug-ins
+Versie en maker
+Starten is mislukt
+Niet leesbaar
+Map met je plug-ins
+Opnieuw laden
+Voorbeelden
+Opslaan is mislukt: {e}
+geen voorbeeld
+{} mm
+Liniëring
+Staand
+Liggend
+Zoek in {} soorten papier
+Geen papier met die naam
+Stoppen…
+{text}. Stoppen
+pagina
+pagina's
+{width} × {height} px
+{n} pagina's · laden…
+{n} pagina's
+NoteTypeSys-document
+{} pagina's · live
+Sluiten (spatie / Esc)
+Vorig formaat
+Voorbeeld opnieuw laden
+Openen in NoteTypeSys
+Miniaturen tonen of verbergen
+Voorbeeld open houden
+Ingekort
+Regels filteren…
+{} items · {} origineel ({} gecomprimeerd)
+Item
+Voorbeeld laden…
+Geen voorbeeld voor dit item.
+Gereedschap
+Draaiknop: {}
+Draaiknop ({})
+De opname zit niet in dit notitieboek
+Opname
+Sleep de uiteinden om een deel te kiezen
+Alleen dit deel houden
+Dit deel verwijderen
+Splitsen bij de lijn
+Alles samenvoegen
+Stemmen duidelijker maken
+De opname moet eerst worden uitgeschreven.
+Personen
+Sprekers zoeken
+Zelf uitzoeken
+Uitschrijven, {} %
+Uitschrijven
+Inkt tijdens het afspelen tonen zoals die is geschreven
+Stemmen worden duidelijker gemaakt
+Luisteren wie er praat
+De opname is intussen veranderd
+Er was niemand te horen
+Eén spreker
+{n} sprekers. Geef ze een naam boven de tekst.
+Het rooster kon niet worden opgeslagen: {e}
+Kies een notitieboek voor {}
+Nu, tot {}
+Over {away} min
+Morgen om {}
+{} om {}
+Notitieboek openen
+Les
+Twee verschillende weken
+Dit is week {}
+A en B omwisselen
+Nog geen lessen
+Zet je week er één keer in. Dan is het notitieboek van een les één klik weg als hij begint.
+Les toevoegen
+Nog geen notitieboek
+Nog geen examens
+Zeg wanneer een examen is en waar het over gaat. Je krijgt een plan voor elke dag tot dan, en het past zich vanzelf aan als een dag anders loopt.
+Niets gepland voor vandaag
+Vandaag: {}
+Alles herhalen
+Je komt {} tekort voor {}. Geef je dagen hieronder meer tijd of doe minder.
+was op {}
+vandaag. Succes!
+over {n} dagen, {}
+Hoelang je op elke dag van de week wilt leren. Het plan gebruikt niet meer dan dat.
+Maandag
+Dinsdag
+Woensdag
+Donderdag
+Vrijdag
+Zaterdag
+Zondag
+{}, alles herhalen
+Nog geen cijfers
+Voeg je vakken en cijfers toe. Je ziet je gemiddelden en wat je voor de volgende toets nodig hebt.
+Gemiddelde van alle vakken
+Cijfer
+{name}. Klik om te verwijderen.
+Je haalt het, wat het volgende cijfer ook wordt
+Het volgende cijfer moet een {} zijn
+Niet met één cijfer; twee keer een {} is genoeg
+Niet haalbaar met de volgende twee cijfers
+7 dagen
+30 dagen
+Een jaar
+Nog niets geteld
+De tijd die je in een notitieboek schrijft, wordt vanzelf geteld. Die blijft op deze computer.
+Gemiddeld {} per dag
+Telt terwijl je in een notitieboek schrijft, tekent of typt, en stopt na tweeënhalve minuut zonder activiteit. Een notitieboek telt voor het vak waar het bij hoort, of voor de map waarin het zit.
+Andere notitieboeken
+Anders
+Zoek elementen en formules
+Periodiek systeem
+Formuleboekje
+Opzoeken
+Nieuw vak
+{} (map)
+Natuurkunde
+Docent
+Telt mee voor het gemiddelde
+Kleur
+Het eerste opent vanuit het rooster. De tijd in allemaal telt voor dit vak.
+Zoeken
+Vak verwijderen met lessen, examens en cijfers
+Nieuwe les
+Lokaal
+Weken
+Schrijf tijden als 8:15, en het einde na het begin.
+Deze les verwijderen
+Nieuw examen
+Hoofdstuk 4 tot 6
+Datum van het examen
+Benodigde tijd
+Al gedaan
+Het plan houdt deze volgorde aan. De laatste dag is om alles te herhalen.
+Onderwerp, dan Enter
+In de agenda zetten
+Dit examen verwijderen
+{title} staat in de agenda
+Weegt
+Voor
+Toets over warmte
+Een getal van {} tot {}.
+Profiel en info
+Uiterlijk en gevoel
+Opstartscherm
+Penknoppen en druk
+Dicteren
+Eigen sleutels, mappen en tags
+Galerie
+Er is geen instelling met de naam “{}”.
+Interface
+Grootte van de interface
+Liquid Glass, kleuren, beweging
+Accentkleur
+Zoals Windows
+Levendigheid
+Tekstdikte
+Ronding van letters
+Energie besparen
+Terug naar het origineel
+Makkelijker te lezen (dyslexie)
+Alleen de pen schrijft
+Drukgevoeligheid
+Drukcurve
+Pen gevonden
+Gevoel
+Gemiddelde
+Veer
+Middelpunt
+Direct
+Gevoeligheid
+Laag
+Schrijfhand
+Rechts, gehaakt
+Links, gehaakt
+Aanraking na schrijven negeren gedurende
+Met één vinger scrollen
+Tik met twee vingers om ongedaan te maken, met drie voor opnieuw
+Beginnen met
+Documenten in nieuwe tabbladen openen
+Openen wat net is geïmporteerd
+Scrollen
+Omhoog en omlaag
+Opzij
+Aan het einde trekken voor een pagina
+Paginanummers
+Zoomvenster schuift mee terwijl je schrijft
+Vim-toetsen
+Tijd voor nieuwe dagboekregels
+Inkt gladmaken
+Stilhouden om een vorm recht te maken
+Vasthouden gedurende
+Omcirkel iets om het te selecteren
+Punt tonen voordat de pen raakt
+Sommen na een isgelijkteken uitrekenen
+Ongedaan maken en opnieuw
+Navigatiekolom
+Sneltoetsen
+Worst-bibliotheek
+Tijdens het typen corrigeren
+Engels
+Amerikaans
+Brits
+Verbetert
+Weinig
+Veel
+Regels die met een kleine letter beginnen zo laten
+Nu back-up maken
+Opslaan…
+Back-up terugzetten
+Eén keer per dag, als er iets is veranderd. In een gesynchroniseerde map staat de back-up ook op je andere apparaten.
+Map voor back-ups
+Nieuwe werkruimte
+Vergrendelen na
+Meteen
+Uit zoekresultaten laten
+Omslagen vervagen
+Openen met Windows Hello
+Wachtwoord voor notitieboeken
+Nog geen
+Dit haalt het slot van alle notitieboeken.
+Niemand kan een vergeten wachtwoord terughalen.
+Verwijderen…
+Geheugensteuntje
+Wachtwoord verwijderen
+Wachtwoord gewijzigd
+{n} notitieboeken hebben nog het oude wachtwoord.
+{} notitieboeken konden niet worden ontgrendeld, dus het wachtwoord blijft.
+Wachtwoord verwijderd
+Notitieboeken op deze computer
+notitieboek
+notitieboeken
+{} MB in {count} {word}
+Kleiner maken
+Voorbeelden en afbeeldingen van pagina's
+Snelle inkt op volle pagina's
+Opslaan duurt
+Nog niets opgeslagen sinds de start
+Gemiddeld {} ms
+{} notitieboeken zijn {saved} kB kleiner
+Profielkaart
+NoteTypeSys-profiel
+Sinds
+Notitieboeken
+Opslag
+Op dit apparaat
+Profielcode
+Stapels
+Vluchten
+Reeks
+Staat alleen op dit apparaat. Sleep, klik of druk op Enter om de kaart te draaien.
+Teken hier je handtekening…
+Je handtekening
+Klaar met tekenen
+Kaart ondertekenen
+Handtekening bewerken
+Profiel bewerken
+Je naam en foto
+Een profiel zet ze op je notities. Het blijft op deze computer.
+Profiel maken
+Versie
+Vragen en antwoorden
+Nog geen profiel
+Een profiel zet je naam en foto op je notities. Het blijft op deze computer.
+Profiel maken
+Foto wijzigen…
+Foto toevoegen…
+Gebruikersnaam
+Lid sinds
+Accountbestand
+Buiten NoteTypeSys gewijzigd
+De naam of de startdatum in account.json klopt niet met het zegel, dus ze zijn niet te vertrouwen.
+Rondleiding opnieuw
+De taal waarin je met de hand schrijft. Die wordt gebruikt om je notities te doorzoeken en te begrijpen.
+Tekst wordt op deze computer herkend, en alleen als jij erom vraagt. Internet is alleen nodig om de herkenning te downloaden.
+Taal van het handschrift
+Leest met
+Windows. Download 'Drukwerk' voor FusionCore
+Elk onderdeel wordt één keer gedownload en gebruikt alleen geheugen tijdens het lezen.
+Geïnstalleerd
+Even wachten…
+{name} is klaar
+Nieuw document
+Huidig document
+Bestand kiezen…
+Pdf (GoodNotes voor Windows: bewerkbaar exporteren), .goodnotes, .notes, .xopp, Word of afbeelding
+Na deze pagina
+Voor deze pagina
+Aan het einde van het document
+Het bestand wordt een nieuw document in de huidige map.
+Deze pagina exporteren
+Alle pagina's exporteren
+Geselecteerde pagina's exporteren
+Vector
+Bewerkbaar
+Gecomprimeerd
+Voor het archief
+Revisies
+.xopp (bewerkbare inkt en pagina's)
+Gewone bestanden
+Markdown, een tekening van elke pagina (SVG) en alle bijlagen
+Alle pagina's ({pages})
+Huidige pagina
+Pagina's kiezen
+Achtergrond van de pagina meenemen
+Aantekeningen meenemen
+Compressie
+Kleinst
+Eén pagina per laag
+Doorzoekbaar handschrift
+Het hele notitieboek in één archief, met audio en afbeeldingen.
+Inkside-document
+Exporteren naar Inkside mislukt: {e}
+Sleep aan het handvat om gereedschap te ordenen. Verborgen gereedschap blijft bereikbaar met de sneltoets.
+Standaard herstellen
+Kolommen
+Kolommen gelden voor geëxporteerde Word-bestanden; de editor toont één doorlopende kolom.
+Boven
+Onder
+Koptekst, bijv. {title}
+Voettekst, bijv. Pagina {page} van {pages}
+Velden: {page}  {pages}  {title}  {date}
+Alles herstellen
+“{}” heeft nu geen sneltoets
+De sneltoetsen konden niet worden opgeslagen: {e}
+Alle sneltoetsen herstellen
+Druk op de nieuwe toetsen…
+Bladwijzers
+Audio
+Aantekeningen
+Lagen
+Aan de zijkant vastzetten
+Boven de pagina laten zweven
+Paginanavigator
+Met aantekeningen
+Alle pagina's
+Pagina's importeren…
+Pagina's waar je vaak naar teruggaat. Het bladwijzerteken op een miniatuur doet hetzelfde.
+Nog geen bladwijzers
+Bladwijzer op deze pagina
+Kennisbank…
+Pagina toevoegen aan structuur…
+De hoofdstukken van dit notitieboek. Voeg hierboven de huidige pagina toe of neem de eerste regel van elke pagina.
+Nog geen structuur
+Structuur maken
+Hier een subbladwijzer toevoegen
+Omhoog
+Omlaag
+Onder de vorige hangen
+Eén niveau hoger
+Sorteren op paginanummer
+Subonderdeel p.{}
+Aantekeningen zoeken…
+Antwoorden
+Afl.
+Opl.
+Plat
+Kolommen en export
+Eigen kolom
+{n} aantekeningen geïmporteerd uit CSV
+{n} aantekeningen geïmporteerd uit XFDF
+Markeringen, plakbriefjes en antwoorden uit dit notitieboek staan hier.
+Nog geen aantekeningen
+Geen passende aantekeningen
+Alles tonen
+{} antwoorden
+Antwoorden…
+{} aantekeningen  ·  {} antwoorden  ·  Som {}
+Gebruiker
+Aantekening toegepast op {added} pagina's
+Naam van de nieuwe laag…
++ Laag
+Alles tonen
+Alleen actieve
+Toewijzen ({})
+Vragen en antwoorden
+Antwoorden verbergen
+Antwoorden tonen
+Examen verlaten
+Examenmodus
+Nog geen lagen. Typ een naam en klik op '+ Laag' om aantekeningen in pdf-lagen te ordenen.
+Verbergen
+Op
+Neer
+Dup.
+Dekking
+Het notitieboek kon niet worden gemaakt: {e}
+, {} overgeslagen
+Penselen geïmporteerd: {}{}
+Penselen importeren mislukt: {e}
+{} kon niet worden geopend: {e}
+Er is geen pagina “{title}”
+Importeren uit Office mislukt: {e}
+.{ext}-document geïmporteerd
+Importeren mislukt: {e}
+Pdf geïmporteerd ({}, {})
+{title} geïmporteerd
+{title} geïmporteerd, maar {} niet gevonden
+{count} {page_word} in het notitieboek geïmporteerd
+Pagina's importeren mislukt: {e}
+Pagina gekopieerd
+De pagina kon niet worden gekopieerd: {e}
+PNG-afbeelding
+PNG-afbeeldingen in een ZIP
+Vector-pdf
+{label} exporteren…
+Ongeldige doelmap
+{n} {page_word} geëxporteerd als {label}
+SVG exporteren mislukt: {e}
+{ok} {page_word} geëxporteerd als SVG
+{} opgeslagen om {}
+De bestanden konden niet worden opgeslagen: {e}
+Xournal++-document
+{} geëxporteerd zonder {}
+Exporteren naar Xournal++ mislukt: {e}
+Pagina's klaarmaken om af te drukken…
+Afdrukken mislukt: {e}
+Pdf naar de printer gestuurd
+Exporteren mislukt: {error}
+Exporteren mislukt: het proces is gestopt
+De back-up is gestopt
+Automatische back-up mislukt: {message}
+NoteTypeSys-back-up
+Back-up van {} bestanden ({} MB)
+Back-up mislukt: {e}
+{} notitieboeken gecontroleerd en teruggezet uit de back-up ({} bestanden, {} MB)
+Terugzetten mislukt: {e}
+De back-up is niet geldig: {e}
+{} exporteren…
+{} {}-bestanden geëxporteerd
+Tekstrecensies
+NoteTypeSys-notitie
+Kopie om te delen bewaren…
+Kopie om te delen opgeslagen
+Examenmodus aan: antwoorden en tape verborgen
+Examenmodus uit: antwoorden zichtbaar
+Werkruimte van vak '{name}' opgeslagen
+Werkruimte van vak '{}' hersteld
+Fout bij opslaan: {e}
+De bibliotheek kon niet worden opgeslagen: {e}
+Opslaan duurde te lang
+Opname {num}
+Het notitieboek kon niet worden geopend: {e}
+{title} kon niet worden geopend ([{}]): {error}
+Mijn sticker
+De herkenning is gestopt
+Op deze pagina staat geen handschrift
+Handschrift gelezen: 1 regel
+Handschrift gelezen: {n} regels
+De tekstherkenning kon niet starten: {e}
+Tekst herkennen in {}…
+Downloaden van de tekstherkenning mislukt: {e}
+Geen gedrukte tekst gevonden op deze pagina
+1 regel tekst gevonden; de pagina is nu doorzoekbaar
+{n} regels tekst gevonden; de pagina is nu doorzoekbaar
+Tekstherkenning mislukt: {e}
+item
+items
+{gone} {item_word} na 30 dagen uit de prullenbak verwijderd
+Mijn handtekening
+Gebruiker van NoteTypeSys
+Mijn eigen papier
+Automatisch herkennen
+Mappen
+Met ster
+Aanmaakdatum
+Laatst gewijzigd
+Kies de map voor alles in NoteTypeSys
+De variabele NOTESYS_DATA_DIR op deze computer bepaalt deze map, dus hier kun je hem niet wijzigen.
+Eén map voor alles: notitieboeken, tekeningen, pdf's, documenten, Kennisbank, je profiel. Hij mag in een Obsidian-vault of in de map van een cloud-app staan.
+Map voor alles
+Een pdf- of Word-kopie naast elk notitieboek
+De oude map staat er nog
+Naar de prullenbak
+Het kleine pictogram naast de klok herinnert je aan afspraken en taken als NoteTypeSys dicht is, en opent het met één klik. Het start met Windows en gebruikt bijna geen geheugen.
+Herinneren als de app dicht is
+Openen als Windows start
+Windows liet het niet toe: {e}
+Gebruiken
+Verplaatsen
+Deze bibliotheek gebruiken
+Alles verplaatsen
+Nieuwe map
+Kennis als Markdown-bestanden
+Je pagina's in Kennisbank worden gewone .md-bestanden in {}, en de pagina's die er al staan, verschijnen in Kennisbank. Obsidian en NoteTypeSys kunnen er allebei mee werken. Al het andere komt in de map NoteTypeSys daarin.
+Kennisbank verlaat {}. De bestanden blijven daar staan.
+In deze map staat al een NoteTypeSys-bibliotheek. Die wordt geopend zoals hij is. De bibliotheek die je nu hebt, komt er niet bij en blijft staan waar hij staat.
+Alles wordt gekopieerd en elke kopie wordt gecontroleerd. Daarna start NoteTypeSys opnieuw en gebruikt het de nieuwe map. De oude blijft tot je hem weghaalt. Gaat er iets mis, dan verandert er niets.
+In de map van een cloud: maak hem offline beschikbaar en gebruik NoteTypeSys op één computer tegelijk.
+Vraagt GitHub alleen als je op de knop drukt. Het installatieprogramma wordt gecontroleerd voordat het start.
+Downloadpagina openen
+Naar updates zoeken
+Dit is de nieuwste versie
+Versie {} is er
+Als een plug-in of uiterlijk problemen geeft: start zonder. Je notities veranderen niet. Wordt vanzelf aangeboden na twee afgebroken starts.
+De veilige modus staat aan
+Opnieuw starten in veilige modus
+Verlaten
+Opnieuw starten
+Terug naar pagina {pg} (Alt+←)
+Vooruit naar pagina {pg} (Alt+→)
+Kladblok
+Oneindig · N
+Verbergen (Esc / N)
+{inserted} streken van het kladblok op de pagina gezet
+Uitsnede: sleep over een gebied · Esc om te annuleren
+Tint meenemen
+Gebied van {}×{} px vastgelegd (tint: {})
+bijv. a*sin(x) + b, x^2 - 4
+∫ Oppervlakte
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Fout: {e}
+Huidige pagina
+Bereik
+Linkermarge (mm)
+Rechtermarge (mm)
+Bovenmarge (mm)
+Ondermarge (mm)
+{n} pagina's bijgesneden, het origineel blijft bewaard
+Bijsnijden ongedaan gemaakt op {n} pagina's
+{} bewaarde versies · wat gelijk is, kost maar één keer ruimte
+Elke versie bewaart het hele notitieboek zoals het op dat moment was.
+Nog geen versies
+Versie {} · {} pagina's · {} kB ({})
+De versie kon niet worden bewaard: {e}
+Deze pdf heeft geen invulvelden.
+Wachtwoord om te openen:
+Wachtwoord van de eigenaar:
+Lezers mogen:
+Afdrukken
+Wijzigen
+Het hele notitieboek met je notities, versleuteld met AES-256. Een vergeten wachtwoord is niet te herstellen.
+NoteTypeSys rev. {}
+Wijzigingen aan de pdf toegevoegd ({} bytes, SHA {short}…)
+De wijzigingen konden niet worden toegevoegd: {e}
+Formulierwaarden opgeslagen in de pdf
+Pdf met wachtwoord geëxporteerd naar {}
+Schrijven mislukt: {e}
+Versleutelen mislukt: {e}
+Titel:
+Positie:
+Grootte:
+Ronde achtergrond achter de tekst
+Symbool:
+Werkbalk `{}` geactiveerd
+Naam van het nieuwe profiel…
+Actief profiel geëxporteerd als JSON
+Werkbalk `{}` geïmporteerd
+Snelkoppeling op het bureaublad bijgewerkt in {}
+Het programma notesys-syncd houdt een tweede kopie van je bibliotheek bij, bijvoorbeeld op een netwerkschijf, terwijl deze app dicht is.
+Minikaart
+Midden
+Opgaven van het hoofdstuk afmaken
+Studieblok klaar: tijd voor pauze!
+Pauze voorbij: terug naar je doel!
+Pauze
+Studiesessie
+Tijdmeter sluiten
+Doel van de sessie…
+Notities voor de spreker (niet zichtbaar voor publiek)
+Hele pagina
+Sprekersweergave
+Hele scherm
+Steekwoorden om te vertellen…
+Zoeken op betekenis (bijv. behoud van energie, eigenwaarden)…
+Niets hoort daarbij.
+Doorzoekt alle notitieboeken en pagina's, op onderwerp en op woord.
+Jupyter Notebook
+.ipynb geëxporteerd naar {}
+{} cellen geïmporteerd uit .ipynb
+BPM
+Maatsoort:
+Partituur speelt af op {} BPM
+Metronoom {}/4 op {} BPM
+{} — {} ({} hoofdstukken)
+Open een .epub-boek zonder DRM om te lezen of om te zetten met brede schrijfmarges.
+`{}` geladen ({} hoofdstukken)
+Ctrl+Alt+N: snelle notitie schrijven
+Ctrl+Alt+S: tekst of formules van het scherm lezen
+{} = {m} g/mol
+Straal / zijde:
+Hoogte:
+Inhoud = {vol} u³ · Oppervlakte = {sa} u²
+3D-figuur {} op de pagina gezet
+BibTeX-bibliotheek (.bib):
+Tekst met [@key]-verwijzingen:
+Titel van de bladwijzer voor pagina {}…
+Nog geen hoofdstukken in de structuur.
+Document gesplitst in {cnt} notitieboeken per hoofdstuk
+Titel van het begrip…
+Kernfragment van deze pagina…
+Begrip van pagina {}
+Naar het fragment op pagina {} gesprongen
+Het is een formule
+Hier komt de herkende tekst of LaTeX…
+Vastgelegd en herkend op deze computer
+Het bestand
+Er staat geen tekst in dit bestand. Een scan moet eerst worden herkend.
+Cursusprogramma
+Open notitieboek gebruiken
+Datums zoeken
+Geen datums of lestijden gevonden in deze tekst
+Vak
+Alles staat al in {name}
+1 afspraak toevoegen
+{n} afspraken toevoegen
+Terug naar de tekst
+YouTube zei niet hoe de video heet
+Van YouTube
+Naam van de pagina
+0:00\nWelkom terug\n0:05\nVandaag kijken we naar osmose
+Een ogenblik…
+Pagina maken
+Ondertitels uit een bestand…
+Bijschriften
+Niet in mijn notities
+Vragen
+Hier staat nog geen leesbare tekst
+Getypte tekst, tekst uit pdf's, herkend handschrift en uitgeschreven opnamen tellen mee.
+Ze staan al bij je taken
+1 taak toegevoegd
+{n} taken toegevoegd
+Leerset met {}
+Te weinig om samen te vatten
+Een paar hele zinnen is genoeg.
+{}: samenvatting
+Opslaan als pagina
+Toevoegen aan deze pagina
+Hoofdpunten
+Opname wordt uitgeschreven
+Dit werkt op de achtergrond.
+Eén opname is nog niet uitgeschreven
+{n} opnamen zijn nog niet uitgeschreven
+Uitschrijven
+Dit vergelijkt een opname met je notities
+Neem de les op in dit notitieboek, en hier zie je wat je niet hebt opgeschreven.
+Er ontbreekt niets
+Je notities dekken wat er is gezegd.
+Gezegd, maar niet in je notities
+Hier is niets te doen
+Huiswerk, deadlines en regels die met “todo” beginnen, worden gevonden.
+Aan mijn taken toevoegen
+Er konden geen kaarten worden gemaakt
+Regels zoals “Osmose: water gaat door een membraan” worden flashcards.
+Set van {} maken
+Moeilijkheid
+Makkelijk
+Antwoord typen
+Vragen
+Te weinig voor een quiz
+Er zijn een paar begrippen met hun betekenis nodig, of wat hele zinnen.
+Vraag {} van {total}
+{right} goed
+Jouw antwoord
+Controleren
+Net niet
+Het antwoord is: {}
+{right} van {total} goed
+De foute herhalen
+Nieuwe quiz
+Wat is osmose?
+Wat is {term}?
+Vraag het je notities
+Je krijgt de regels die de vraag beantwoorden, geen verzonnen tekst.
+Daar staat hier niets over
+Probeer een ander woord.
+In je notities
+Uit Anki…
+Nieuwe set
+Nog geen kaarten
+Set maken
+Statistieken
+Klaar voor vandaag
+Nog niets te herhalen
+1 kaart te doen
+{n} kaarten te doen
+Ongeveer {mins} min
+{streak} dagen op rij
+Nog {next} in de komende dagen
+{} te doen
+{known}% al drie weken of langer gekend
+Quiz
+{waiting} herhalen
+Niets te doen
+Deze kaarten staan op een pagina. Wijzig ze daar.
+Kaarten uit een afbeelding…
+Vraag
+Antwoord
+In beide richtingen toevoegen
+“{}” verwijderd
+Gepauzeerd
+Over {days} dagen
+Over {} maanden
+Over {} jaar
+Deel van een afbeelding
+Nog geen antwoord
+Pagina {} openen
+Anki
+{} toegevoegd
+. {} daarin bleven achter
+Anki-pakket
+{d} dagen
+{} maanden
+{} jaar
+Tonen waar het vandaan komt
+Antwoord tonen
+Toets {}
+Er was niets te herhalen
+{n} kaarten herhaald
+nog {more}
+Terug naar Studeren
+Nog geen herhalingen
+{} herhalingen, {right}% gekend
+Herhalingen (8 weken)
+Herhalingen per dag
+Hoe goed je de kaarten kent
+Gekend
+Aan het leren
+Nog niet gezien
+Geheugentrechter
+Alle kaarten
+Herhaald
+FSRS-geheugencurve
+Moeilijkheid en stabiliteit
+Stabiliteit
+Kennis per stapel
+{score} van {total} goed
+Terug naar de set
+minuut
+minuten
+Figuur {id}: {name}
+Podcast opgeslagen in {}
+{} — Leerstapel
+flashcard
+flashcards
+{count} {noun} gemaakt in Studeren!
+Tabel {n}
+Tabel van {r}×{c} ingevoegd
+Goedgekeurd
+Concept
+In beoordeling
+Definitief
+Beoordelaar
+Typ een naam…
+{display} exporteren…
+OpenDocument
+Vervangen mislukt: {e}
+Geen treffers voor “{}”
+alinea
+alinea's
+{total_rep} keer vervangen in {touched_paras} {p_lbl} (Ctrl+Z om ongedaan te maken)
+Inhoudsopgave\n{toc}
+Tekst van de voetnoot
+Tekst van de eindnoot
+Schrijver
+Autocorrectie ({})
+woord
+woorden
+  ·  Wijzigingen bijhouden: aan
+Pagina {cur_page} van {est_total_pages}    {} {words_lbl}{tc_tag}
+Pagina {cur_page} van {est_total_pages}    {} {words_lbl}  ·  {} tekens  ·  {}  ·  {dir_tag}{tc_tag}
+Synchroniseren...
+Indexeren...
+Lezen
+Er is geen tekst om te bewaren.
+Tabel van {hr} × {hc} invoegen
+Bestand
+Invoegen
+Verwijzingen
+Verzendlijsten
+Beeld
+Naamloos document
+Opslaan (Ctrl+S)
+Opnieuw (Ctrl+Y)
+Lint tonen (Ctrl+F1)
+Lint verbergen (Ctrl+F1)
+Opmerkingen ({n})
+Opmerkingen tonen
+Tekengrootte
+Grotere tekst
+Kleinere tekst
+Pa's wijze lynx bezag vroom 0123
+Subscript
+Kleine hoofdletters
+Superscript
+Alle opmaak wissen
+TEKSTKLEUR
+Auto
+MARKERING
+Hoofdletters van de selectie wijzigen
+Letters
+Smal
+Extra
+Vaste letterafstand
+Regels  
+Links uitlijnen (Ctrl+L)
+Centreren (Ctrl+E)
+Rechts (Ctrl+R)
+Uitvullen
+Minder inspringen (Shift+Tab)
+Meer inspringen (Tab)
+Paginakleur
+Vorige
+Opmaak
+Vervangen
+Alles vervangen
+Alleen zoeken
+Kopie opslaan om te delen
+Hoe wijzigingen worden gemaakt
+Opdrachten zoeken
+Afdrukken (Ctrl+P)
+Pagina-\ninstelling
+Paginaformaat, marges, kop- en voetteksten
+Kopie opslaan als
+Kopie in deze indeling opslaan
+Nieuw\nvenster
+Dit document in een tweede venster openen
+Help
+Hulp en veelgestelde vragen
+Beveiliging\nopheffen
+Beveiligen
+Document alleen-lezen maken
+Klembord
+Plakken als gewone tekst (Ctrl+Shift+V)
+Knippen (Ctrl+X)
+Kopiëren (Ctrl+C)
+Opmaak kopiëren
+Bewerken
+Zoeken (Ctrl+F)
+Vervangen (Ctrl+H)
+Navigatiedeelvenster tonen
+Spraak
+Editor
+Spelling en grammatica verbeteren tijdens het typen
+Paneel Lettertype en stijl
+Vet (Ctrl+B)
+Cursief (Ctrl+I)
+Onderstrepen (Ctrl+U)
+Geen kleur
+Markeerkleur
+Tekstkleur
+Hoofdlettergebruik
+Zoals in een zin
+Elk Woord Met Hoofdletter
+Meer effecten
+Alinea
+Instellingen voor alinea en tabs
+Opsommingstekens
+Nummering
+Nummerindeling
+Minder inspringen
+Meer inspringen
+Rechts uitlijnen (Ctrl+R)
+Regel- en alinea-afstand
+Arcering
+Randen
+Onderrand
+Bovenrand
+Linkerrand
+Rechterrand
+Buitenranden
+Geen rand
+Regels sorteren
+A tot Z
+Z tot A
+Opmaaktekens tonen
+Ruimte voor alinea verwijderen
+Ruimte voor alinea toevoegen
+Ruimte na alinea verwijderen
+Ruimte na alinea toevoegen
+Stijlen
+Meer stijlen
+Alineastijlen
+Je eigen stijlen, bewaard in dit document
+Mijn\nstijlen
+Naam voor hoe deze alinea eruitziet
+Houden
+Voorblad
+Voorblad invoegen
+# Titel van het document\nOndertitel\n\nAuteur · {date}\n\n────────────────────────────────────────\n\n
+Lege pagina
+Een lege pagina invoegen
+Pagina-einde
+Nieuwe pagina beginnen (Ctrl+Enter)
+Tabellen
+Tabel
+Tabel invoegen
+Tekst naar tabel
+Maakt een tabel van de gekozen regels, met een kolom bij elke tab, puntkomma of komma
+Illustraties
+Afbeelding van deze computer invoegen
+Schema van een proces, cyclus, hiërarchie of matrix
+Grafiek
+Staaf-, lijn- of cirkeldiagram
+Formulier
+Invulbare formuliervelden
+Selectievakje
+Keuzelijst
+Datumkiezer
+Tekstveld
+Links
+Link invoegen
+Bladwijzer
+Bladwijzer invoegen
+Opmerking
+Koptekst en voettekst
+Koptekst
+Koptekst bewerken
+Voettekst
+Voettekst bewerken
+Pagina's nummeren
+Boven aan de pagina
+Onder aan de pagina
+Paginanummers verwijderen
+Uitgelichte notitie
+Uitgelichte notitie invoegen
+Decoratieve tekst invoegen
+Initiaal
+De eerste letter van de alinea vergroten
+Handtekeningregel
+Handtekeningregel invoegen
+\n\n____________________________\nHandtekening · {}\n
+Datum en tijd
+Huidige datum of tijd invoegen
+Vormen
+Tekstvakken en vormen op elke plek van de pagina
+Tekstblokken
+Tekst die je bewaart voor elk document, zoals een briefhoofd of een groet
+Mijn\nteksten
+Naam voor de gekozen alinea’s
+Symbolen
+Vergelijking
+Vergelijking invoegen
+Symbool
+Symbool invoegen
+Kruisverwijzing
+Verwijzen naar een kop, bladwijzer, tabel of figuur
+Opmerking bij de selectie
+Documentopmaak
+Thema's
+Kleuren van het document
+Lettertypen
+Lettertype voor alle tekst zonder eigen lettertype
+Alinea-afstand
+Afstand voor het hele document
+Geen ruimte tussen alinea's
+Ruim
+Dubbel
+Achtergrond van de pagina
+Watermerk
+Tekst achter elke pagina
+Geen watermerk
+Vertrouwelijk
+Eigen tekst
+Pagina-\nkleur
+Kleur van het papier
+Warm crème
+Donker leisteen
+Pagina-\nranden
+Lijn om elke pagina
+Haarlijn
+Kader
+Deze stijlset op het document toepassen
+Pagina-instelling
+Alle pagina-instellingen
+Marges
+Paginamarges
+Smal
+Normaal
+Staand of liggend
+Papierformaat
+Eigen formaat
+Tekstkolommen
+Eén
+Twee
+Drie
+Einden
+Pagina- en sectie-einden
+Pagina-einde
+Sectie: volgende pagina
+Sectie: liggende pagina
+Sectie: twee kolommen
+Regelnummers
+Regels nummeren
+Geldt voor Word- en webexport; de editor zelf breekt geen woorden af
+Woordafbreking
+Voor
+Na
+Paginering
+Zwevende regels voorkomen
+Nooit één losse regel op een pagina laten staan
+Bij volgende houden
+Op de pagina van de volgende alinea blijven
+Pagina-einde ervoor
+Deze alinea op een nieuwe pagina beginnen
+Schikken
+Tekst-\nterugloop
+Selecteer een afbeelding en kies hoe de tekst eromheen loopt
+In de tekst
+Afbeelding links, tekst rechts
+Afbeelding rechts, tekst links
+Uitlijnen
+Uitlijning van de afbeelding
+Breedte van de afbeelding
+{}% van de tekstbreedte
+Inhoudsopgave
+Inhouds-\nopgave
+Inhoudsopgave maken uit de koppen
+Tekst toevoegen
+Niveau van deze alinea in de inhoudsopgave
+Niet in de inhoudsopgave tonen
+Niveau 1
+Niveau 2
+Niveau 3
+Tabel bijwerken
+Inhoudsopgave opnieuw maken
+Voetnoten
+Voetnoot\ninvoegen
+Een voetnoot invoegen
+Eindnoot invoegen
+Een eindnoot invoegen
+Volgende noot
+Naar het volgende nootteken
+Noten tonen
+Naar de tekst van de noot
+Citaten en bibliografie
+Citaat\ninvoegen
+Een bron citeren
+Nieuwe bron toevoegen…
+Bronnen beheren
+Bronnenlijst bewerken
+Citeerstijl
+Bibliografie
+Bronnenlijst invoegen
+Bijschrift\ninvoegen
+Een figuur, tabel of vergelijking nummeren
+Figuur
+Lijst met figuren
+Lijst met figuren invoegen of bijwerken
+Index
+Item\nmarkeren
+Een term voor de index markeren
+Index invoegen
+De index invoegen
+Index bijwerken
+De index opnieuw maken
+Bronvermelding
+Citaat\nmarkeren
+Een juridisch citaat markeren
+Tabel invoegen
+De bronvermelding invoegen
+De bronvermelding opnieuw maken
+Enveloppen
+Envelop maken
+Etiketten
+Vel met etiketten maken
+Afdruk samenvoegen starten
+Afdruk\nsamenvoegen
+Kiezen wat je samenvoegt
+Brief
+Enveloppen of etiketten
+Adressen\nbewerken
+Adressenlijst (CSV)
+Velden schrijven en invoegen
+Adres-\nblok
+Velden voor naam en bedrijf invoegen
+Begroetings-\nregel
+Begroeting met de naam van de ontvanger invoegen
+Veld\ninvoegen
+Kolom uit de adressenlijst invoegen
+Voeg eerst ontvangers toe…
+Voorbeeld bekijken
+Voorbeeld\nbekijken
+De brief voor één ontvanger tonen
+Eerste ontvanger
+Vorige ontvanger
+Volgende ontvanger
+Laatste ontvanger
+Ontvanger zoeken
+Adressenlijst filteren
+Voltooien en\nsamenvoegen
+De lijst nakijken en het samengevoegde document maken
+Controle
+Spelling en\ngrammatica
+Synoniemen
+Synoniemen opzoeken
+Woorden tellen
+Woorden, tekens en leestijd
+Tekens
+Tekens zonder spaties
+Zinnen
+Alinea's
+Auteur, onderwerp en trefwoorden, bewaard in Word- en pdf-bestanden
+Mooie aanhalingstekens
+Gekrulde aanhalingstekens, streepjes en symbolen tijdens het typen
+Voorlezen
+Stoppen met\nvoorlezen
+Voor-\nlezen
+Het document hardop voorlezen
+Toegankelijkheid
+Toegankelijkheid\ncontroleren
+Problemen vinden voor lezers met een beperking
+Op dit apparaat vertalen
+Nieuwe\nopmerking
+Opmerkingen verwijderen
+Deze opmerking verwijderen
+Afgehandelde opmerkingen verwijderen
+Alle opmerkingen verwijderen
+Vorige opmerking
+Volgende opmerking
+Bijhouden
+Wijzigingen\nbijhouden
+Elke wijziging vastleggen
+Markeringen zichtbaar
+Revisievenster
+Wijzigingen accepteren of weigeren
+Vergelijken
+Vergelijken met een andere versie
+Samenvatten
+Op dit apparaat samenvatten
+Flashcards
+Kaarten maken van regels als "Term: betekenis"
+Podcast
+Een gesproken studiepodcast van dit document opslaan
+Lees-\nmodus
+Lezen zonder bewerkingsknoppen
+Afdruk-\nweergave
+Pagina's zoals ze worden afgedrukt
+Web-\nweergave
+Eén pagina zo breed als het venster
+Koppen als structuur
+Alleen tekst
+Volledig
+Alles behalve de pagina verbergen
+Donkere modus
+Modus\nwisselen
+Donkere of witte pagina
+Paginabeweging
+Verticaal
+Pagina's onder elkaar
+Naast\nelkaar
+Pagina's naast elkaar
+Liniaal
+Liniaal tonen
+Rasterlijnen
+Rasterlijnen op de pagina tonen
+Navigatiedeelvenster
+Koppen en bladwijzers tonen
+Werkelijke grootte
+Eén pagina
+Een hele pagina in het venster passen
+Paginabreedte
+De paginabreedte in het venster passen
+Begin van het document in beeld houden
+Geschiedenis van pagina {page_num}
+Zet één streek, tekstvak, vorm of afbeelding uit een eerdere versie terug en houd je nieuwere wijzigingen.
+Ze worden vanzelf gemaakt terwijl je deze pagina wijzigt.
+Versie {} van {}
+Ouder
+Nieuwer
+Huidig
+Gekozen versie
+Nieuwste
+Geen verschillen
+Deze versie is gelijk aan de huidige pagina.
+Teruggezet uit Time Machine: {}
+Markering {idx} ({} s)
+Lesbladwijzer bewaard op {} s
+Accessoires
+Dicteren stoppen
+Dicteren
+Spraak naar tekst · Ctrl+Shift+M
+Ctrl+Shift+T
+{due} te herhalen
+Grafieken en algebra
+Scheikunde, eenheden en ruimtefiguren
+Diagram uit tekst
+Zoeken op betekenis
+Rekencellen
+Notatie en metronoom
+Citaten
+Van het scherm lezen
+Ctrl+Alt+S
+Pdf-bestanden samenvoegen, verkleinen of ondertekenen
+Pdf-formulieren en -wachtwoorden
+Pdf-inhoud
+EPUB-boek
+Opname bewerken
+Links en sneltoetsen
+Schrijf terwijl er wordt opgenomen. Tik later op een streek en je hoort wat er toen werd gezegd.
+Nog geen opnamen
+Opname starten
+Klik met rechts op een opname om die te bewerken of te verwijderen.
+Ondertitelbestanden
+Ondertitels konden niet worden toegevoegd: {error}
+Transcript
+Ondertitels toevoegen
+Het bewaarde ondertitelbestand is te groot voor een voorbeeld.
+Het bewaarde ondertitelbestand kon niet worden gelezen.
+Afspelen volgen
+Vorig resultaat (Shift+Enter)
+Volgend resultaat (Enter)
+Handschrift, getypte notities, pdf-tekst en titels uit de inhoud.
+Vind hier alles
+Geen titel in de inhoud past
+1 pagina gevonden
+{} gevonden
+Meer
+Delen en exporteren
+Wiskunde en slimme hulpmiddelen
+Elementen
+Laatste pagina
+Huidig sjabloon
+{} pagina toegevoegd
+Pagina draaien
+90° rechtsom
+90° linksom
+Pagina 90° rechtsom gedraaid ✓
+Pagina 90° linksom gedraaid ✓
+Pagina 180° gedraaid ✓
+Bepaalde dingen verwijderen
+Potlood
+Markeerstift
+Tape
+Plaknotities
+Items van de pagina verwijderen ({count})
+Sjabloon wijzigen
+Papier
+Papier kon niet worden geïmporteerd: {e}
+Ga naar pagina
+Pagina (1-{total})
+Pagina {page_num} van {total}
+Eén pagina
+Twee pagina's
+Boek
+Doorlopend
+Per pagina
+Verwijderde pagina's ({})
+Pagina {} terugzetten
+Ctrl+Shift+D
+Donker papier
+Sepia
+Hoog contrast
+Eigen tint
+Live, in hetzelfde netwerk
+Wachten op anderen
+Een kopie sturen als .notes-bestand
+Bewerkbare vector, opent in Figma of Inkscape
+Eén bestand met alles erin
+Markeringen, opmerkingen, antwoorden en metingen
+Paginabereik
+Deze pagina afdrukken
+Alle pagina's afdrukken
+Heel scherm spiegelen
+Het publiek ziet wat jij ziet
+Gepresenteerde pagina spiegelen
+Het publiek ziet de knoppen en menu's niet
+Volledige pagina spiegelen
+Het publiek ziet geen knoppen, menu's of zoom
+Rekenhulp
+Hulp bij wiskunde (alles op deze computer)
+Probeer: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Typ een uitdrukking, vergelijking, 18% of 250 of 5 km to mi
+Ook: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Antwoord: {}
+Controle:
+OCR en handschrift
+Tekstherkenning
+Herkenning annuleren
+Tekst op deze pagina herkennen
+Tekst op alle pagina's herkennen
+Handschrift op deze computer herkennen
+Rechtgezette handgeschreven regels: {fixed}
+Gevonden regels: {}; ze staan al recht
+Verfraaide handgeschreven streken: {touched}
+Objecten 15 mm omlaag geschoven: {moved}
+Objecten 15 mm omhoog geschoven: {moved}
+Streken aangepast aan de alineabreedte: {moved}
+Gespiegelde streken: {}
+90° gedraaide streken: {}
+Vertalen openen… (Ctrl+Shift+T)
+Studiehulp
+Studiemateriaal maken
+{} — Flashcards
+Gemaakt in Studeren: {n} {noun}
+Taken en datums
+Taken en datums op deze computer
+Geen nieuwe taken of datums (gebruik [ ] of TODO:)
+Taken uit het notitieboek toegevoegd: {added}
+Taak verwijderen
+Elementen en stickers
+Kies hieronder een element en klik op de pagina om het te plaatsen.
+Tag:
+{} · {}×{} mm
+Element verwijderen
+Klaar om te plaatsen
+Documentmenu
+Tabblad sluiten
+Terug naar de bibliotheek
+Locatie
+Laatst bewerkt
+Scrollen
+Tabblad losmaken
+Tabblad vastzetten
+Bewaren mislukt · Opnieuw
+Niet bewaard
+Het periodiek systeem en het formuleboekje
+Nieuw tabblad met snel notitieboek
+Notities worden op deze computer bewaard. Klik om een cloud toe te voegen
+Wijzigingen gaan naar je cloud. Klik om offline te werken
+Je werkt offline. Klik om online te gaan en je wijzigingen te versturen
+Opdrachtenpalet (Ctrl+K)
+Notitieboek in een tweede venster openen
+Scherm splitsen (naast elkaar / onder elkaar)
+Open nog een document om het scherm te splitsen
+Zijbalk tonen of verbergen (miniaturen / bladwijzers / inhoud)
+Zoeken in document (Ctrl+F)
+Vertalen (Ctrl+Shift+T)
+· Tekstdocument
+Pen (vulpen / balpen / penseel / potlood) [P]
+Gum (precies / hele streek / alleen markeerstift) [E]
+Markeerstift (achter de tekst + rechte lijn) [H]
+Meetkundige vormen [S]
+Selecteren met kader of uit de vrije hand [L], tekst uitknippen [X]
+Lasso
+Elementen (stickers en stempels om te hergebruiken)
+Afbeelding invoegen
+Tekstvak [T]
+Tekstvak
+Plaknotitie en opmerkingen
+Studietape (tik om te onthullen)
+Studietape
+Laserpointer (stip / spoor dat in 1,5 s vervaagt)
+Opname stoppen
+Accessoires: audio, liniaal, zoomvenster
+Pagina-opties (bladwijzer, draaien, dupliceren, sjabloon, leegmaken)
+Delen en exporteren (vector-pdf / .notes-archief)
+Pagina toevoegen (ervoor / erna / achteraan)
+Kennisbank (blokken, links en graaf, databases)
+Audio opnemen
+Focus Flight
+Alleen lezen: klik om te bewerken
+Een tabel op deze pagina invoegen
+Tik ergens op de pagina om een tekstvak toe te voegen
+Opties voor zwartmaken…
+Rechthoekige lasso (klik voor vrije hand)
+Lasso uit de vrije hand (klik voor rechthoek)
+Lasso-opties
+Kies rechts een sticker en klik op de pagina
+Hand: sleep om te verschuiven, Ctrl+wiel om te zoomen
+Alleen lezen: sleep om te scrollen
+Sleep een kader om zwart te maken
+Opties…
+Vrije hand
+Knipsel
+Sleep over tekst, handschrift of een afbeelding
+Elementen: kies rechts een sticker en klik op de pagina
+Lasso
+Rechthoekig
+Basislijnen uitlijnen
+Gelijke afstand
+Pijlen
+Vergelijkingen
+Tekstvakken
+Eigen kleur
+Hex:
+Laatste wijziging op alleen deze pagina ongedaan gemaakt
+Niets ongedaan te maken op deze pagina
+Wijziging op deze pagina opnieuw uitgevoerd
+Niets opnieuw uit te voeren op deze pagina
+Geïmporteerd penseel
+MODUS
+Gum wegleggen na het gummen
+In een rechte lijn tekenen
+Waskrijt
+Wassing
+Inschakelen
+Tekenen en vasthouden (vorm klikt vast)
+Omcirkelen om te selecteren
+Zwevende cursor
+Cirkel
+Stip
+Kruis
+Nog geen Procreate-penselen. Importeer een .brush- of .brushset-bestand en het staat hier.
+Importeren…
+Procreate-penselen
+Map openen
+Bewaard in {}
+{active_label}: klik voor stijlen en instellingen
+{mm} mm
+Kleurenwiel en hexcode
+Rechte lijn: AAN
+Rechte lijn: UIT
+Eigen kleur voor de markeerstift
+Instellingen en voorbeeld
+Gum ({}): klik voor modus en automatisch wegleggen
+{eraser_mm} mm
+Rechte tape
+Alle tape verbergen / onthullen
+Alle tape van de pagina verwijderen
+Gevuld
+Alleen omtrek
+Assenstelsel invoegen
+Modus: spoor (klik voor stip)
+Modus: stip (klik voor spoor)
+Liniaal
+Passer
+Raster om op vast te klikken
+Schaal kalibreren…
+Lijnpatroon (doorgetrokken / gestreept / gestippeld)
+Peninstellingen
+Rechte lijn
+Gummodus
+Automatisch wegleggen
+Streken van het type {lbl} wel of niet gummen
+Pagina wissen
+Patroon van de studietape
+Alles verbergen
+Alles onthullen
+Tape naar flashcards
+Toegevoegd aan “{title}”: {}
+Alles verwijderen
+Lijnpatroon
+Vulling van de vorm
+Pijlpunt
+Dekking {}%
+Geknikt
+Recht
+Gebogen
+Gewoon
+Pijl
+Beide
+Een assenstelsel invoegen (x- en y-as met streepjes)
+Vult wat de pen omsluit
+Vullen wat de pen omsluit
+Tekst vastzetten
+ rijen
+ kolommen
+Een tabel met bewerkbare cellen op deze pagina invoegen
+Spoor
+Duur s
+Niveau:
+Aan notities
+Aan pdf
+Gradenboog
+Passer
+Geodriehoek
+Bij het importeren zat een beschadigd bestand.
+Geïmporteerd notitieboek ({})
+bestand
+bestanden
+Voegt de penselen toe aan je pennen
+Komt op de pagina waar je loslaat
+Wordt een tekstvak op de pagina
+Voegt de pagina's toe aan dit notitieboek
+Opent als notitieboek. Houd Shift ingedrukt om de pagina's hier toe te voegen
+Wordt omgezet in notitieboeken, inclusief mappen
+Opent de map in de Kennisbank
+Notities, pdf, Office-bestanden, afbeeldingen of een map
+Notities omgezet: {} · mappen behouden: {} · bestanden in de notities: {}
+Waarschuwingen
+Mislukte opnieuw proberen
+de mislukte bestanden
+Talen omwisselen
+Selectie gebruiken
+Paginatekst gebruiken
+Aanwijzen op pdf of pagina
+Typ, plak of selecteer tekst uit een notitie of pdf om te vertalen…
+Vertalen…
+De tekst wordt voor de vertaling naar de onlinedienst MyMemory gestuurd.
+De bron- en doeltaal zijn allebei {}. Kies een andere doeltaal.
+Herkend: {} (dat is al de doeltaal).
+Herkend: {}
+Invoegen als notitie
+Adres
+Afbeeldingen bewaren
+Pagina bewaren
+Uit een bewaard bestand…
+Webpagina
+Maak een nieuwe bladwijzer in je browser en plak dit als adres. Eén klik stuurt de pagina waarop je bent naar NoteTypeSys. Woorden die je hebt geselecteerd, worden met hun adres gekopieerd.
+Bewaren in NoteTypeSys
+Knop kopiëren
+Daar bewaren
+Kopieën zoeken
+Wayback Machine
+Het bestand kan niet worden gelezen: {e}
+Pagina bewaard
+Pagina bewaard. Eén afbeelding kon niet worden opgehaald en is een link
+Pagina bewaard. {n} afbeeldingen konden niet worden opgehaald en zijn links
+Origineel openen
+Archief
+Kopieën zoeken op archive.is
+Bewaren op archive.is
+Bewaren op de Wayback Machine
+Leuk je te ontmoeten, {name}!
+Dat heb ik zelf gelezen. Fout? Schrijf het opnieuw of verbeter het hieronder.
+Hoi, {name}!
+Mooie naam.
+Wat een mooi handschrift
+Nu ken ik je pen.
+Hoi! Hoe heet je?
+Schrijf het hier, met een pen, je vinger of de muis.
+Kies je kleur
+Ik draag hem ook.
+Hoe moet het eruitzien?
+Probeer ze allemaal. Je kunt niets stukmaken.
+Pak een notitie en laat die in de map vallen
+Bestanden, mappen en pagina's verplaats je allemaal zo.
+Vlekkeloos!
+Sleep er meer tegelijk door er een kader omheen te trekken.
+Precies zo
+Ga door…
+Waar beginnen we mee?
+Alles blijft op deze computer. Geen account, geen cloud, tenzij je dat wilt.
+of typ het
+Hallo!
+Een lege pagina
+Begin met schrijven
+Een bestand openen
+Pdf, afbeelding, Word
+Laat het me zien
+Twee minuten, zelf proberen
+Alleen kijken
+Ik kom er wel uit
+Bewaar alles in een andere map, zoals een Obsidian-kluis…
+Overslaan
+Je naam kon niet worden bewaard: {e}
+Mijn eerste notitieboek
+{title} · {date}
+Pagina {page} van {pages}
+Balk voor kop- en voettekst sluiten
+1e koptekst
+Laat leeg om op pagina 1 te verbergen
+1e voettekst
+Voettekst van de eerste pagina…
+Even koptekst
+Koptekst van even pagina's…
+Even voettekst
+Voettekst van even pagina's…
+Navigatievenster sluiten
+Koppen
+Gebruik de stijlen Kop 1–3 om hier door de onderdelen te bladeren.
+[Tabel: {} ({}×{})]
+[Afbeelding: {caption}]
+[Vergelijking: {latex}]
+[Grafiek: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Veld: {}]
+─── Pagina-einde ───
+═══ Sectie-einde (volgende pagina) ═══
+═══ Sectie-einde (doorlopend) ═══
+Bij: “{}”
+Voeg een opmerking toe…
+Plaatsen
+Opmerking verwijderen
+Afhandelen
+Bijhouden: aan
+Bijhouden: uit
+Alles accepteren
+Alles afwijzen
+Geen openstaande wijzigingen.
+WCAG AA geslaagd · 0 problemen
+probleem
+problemen
+Auteur (achternaam, voornaam)
+Uitgever
+Bron toevoegen
+{} citeren
+Bron verwijderen
+Ontvangers als csv (bewaard bij het document)
+Ontvangers filteren…
+Sorteren A→Z
+Sorteren Z→A
+Bedrijf
+Voorbeeld: aan
+Voorbeeld: uit
+Voltooien en gefilterde samenvoegen
+.docx / .odt / .txt openen…
+Of plak de herziene tekst om te vergelijken:
+Plak de tweede versie…
+{} verschillen
+Synoniemen zoeken…
+Typ een woord om synoniemen te zien.
+Geen synoniemen voor “{word}”.
+Actief blok nr. {}
+Uitlijnen:
+Stijl:
+Tekst
+Bij volgende alinea houden
+Pagina-einde ervoor
+Linkerrand voor uitgelichte notitie
+Kies een alinea om uitlijning, afstand, inspringing en tabs te wijzigen.
+Voeg koppen, bladwijzers, tabellen, figuren of vergelijkingen toe om kruisverwijzingen in te voegen.
+Afzender
+Ontvanger
+Envelop toevoegen
+Geselecteerde blokken {}–{}
+↳ de hele alinea bewerk je op de vorige pagina…
+↳ vervolg van de vorige pagina
+Begin met schrijven…
+Nieuwe opmerking
+Alinea dupliceren
+Plakopties:
+Alleen tekst (Ctrl+Shift+V)
+Oorspronkelijke opmaak (Ctrl+V)
+Tekst naast de figuur…
+Bijschrift van de figuur…
+Afbeelding verwijderen
+Bijschrift…
+Vergelijking verwijderen
+Sectie
+Volgende pagina
+ · Liggend
+ · Staand
+ · {c} kol.
+Item {n}
+Grafiek verwijderen
+Kiezen…
+Besturingselement verwijderen
+Stap {}
+SmartArt verwijderen
+WordArt-tekst…
+WordArt verwijderen
+Beschrijving voor schermlezers
+{} (vervolg · rijen {}–{})
++ Bladwijzer
++ Cel
++ Kromme
++ ALS-regel
++ Deze pagina linken
++ Knooppunt
++ Paginanr.
++ Punt
+2D-grafiek (y = f(x))
+Etikettenvel 3×2
+6 geeft 000123, zoals bij genummerde bewijsstukken
+Er wordt al een pdf geïmporteerd
+Een database houdt dingen van één soort bij elkaar: leeswerk, projecten, uitgaven. De + naast Databases maakt er ook een van de pagina's met een bepaalde tag.
+Er wordt al een map als zip geëxporteerd…
+Een map die Obsidian en andere Markdown-apps kunnen openen
+Een lange regel wordt ingekort zodat die op de flashcard past.
+Een notitieboek dat op twee computers is gewijzigd, wordt per pagina samengevoegd; is dezelfde pagina op beide gewijzigd, dan blijven beide versies bestaan. Voordat er iets wordt vervangen, komt er een kopie van je bestand bij de back-ups in de cloudmap.
+Er wordt een notitieboek bewaard. Probeer het zo opnieuw.
+Een pakket (.apkg) of tekstbestand dat uit Anki is geëxporteerd
+Een rustende hand wordt van een vinger onderscheiden door de grootte, de plek naast de pen en het moment.
+Info
+Accepteren
+Acties…
+Huidige pagina samengevoegd tot één vaste laag
+Voeg regels ‘Begrip: definitie’ toe om flashcards te maken.
+Voeg notities ‘Begrip: definitie’ toe om flashcards te maken.
+Pagina toevoegen
+Subpagina toevoegen
+Agenda toevoegen
+Cursusoverzicht toevoegen…
+Pagina hierin toevoegen
+Eigenschap toevoegen
+Stap toevoegen
+Weergave toevoegen
+Blok eronder toevoegen (/)
+Voeg eerst koppen (1–3) toe en daarna de inhoudsopgave
+Iets op deze datum toevoegen
+Pagina toevoegen
+Pagina aan inhoud toevoegen
+Onderaan de pagina toegevoegd
+Toegevoegd aan Knipsels in de Kennisbank
+Aan de pagina toegevoegd
+Objecten uitlijnen
+De notitieboeken zijn al zo klein mogelijk
+Een SRT- of WebVTT-bestand
+Er loopt nog een andere export
+Uiterlijk bewaard
+Apple biedt andere programma's geen toegang tot zijn cloud, dus NoteTypeSys gebruikt de iCloud Drive-map die iCloud voor Windows (of een Mac) synchroniseert. Notitieboeken worden naar de map “NoteTypeSys” daarin gekopieerd en Apples programma uploadt ze. Deellinks maak je in Verkenner.
+Studielagen toegepast
+Gekopieerde opmaak toegepast
+Op alle pagina's toepassen
+Bijsnijden toepassen
+Gebied zwartmaken
+Notities opnieuw ordenen
+Pijltjes verplaatsen · Shift+pijl selecteert · Enter of F2 bewerkt · Ctrl+C kopieert · Ctrl+V plakt
+Zoals wanneer je de hele stapel omdraait
+Atlas-thema
+SRT of WebVTT toevoegen
+Automatische flashcards
+Automatische back-up
+Automatisch volgt Windows. Je pagina's houden in elke modus hun eigen papierkleur.
+Terug naar boven
+Synchroniseren op de achtergrond
+Diagram op de pagina zetten
+Grafiek op de pagina zetten
+Grafiek als vectorvormen op de pagina gezet
+Mermaid-diagram op de pagina gezet
+Kloppend maken
+Biologie 101\nMa, wo 10:00-11:15 Lokaal 204\nTussentoets: 12 maart, 10:00\nVerslag inleveren 3 april
+Onveilige link geblokkeerd (alleen http/https/mailto/tel mag)
+Instapkaart
+Boarding voltooid! Focus Flight van 25 min gestart.
+Vet maken
+Mindmap maken
+Knop voor je browser
+Knoppen, schakelaars en wat geselecteerd is. De kleuren van je inkt veranderen nooit.
+Per vak
+Cabinegeluid
+Agenda's en taken
+Kalibreren op pagina
+Camera
+Vastleggen als png
+Nu een versie bewaren
+Versie van het notitieboek bewaard
+Flashcard toegevoegd aan Knipsels
+Flashcard toegevoegd. Schrijf het antwoord bij Studeren.
+Flashcards uit een afbeelding
+Flashcards voor de komende zeven dagen
+Streek gladmaken
+Kleur wijzigen
+Wachtwoord wijzigen…
+Wijzigingen gaan beide kanten op: wat je hier toevoegt, staat op je telefoon, en omgekeerd.
+Controleer ((block-uuid))-inbeddingen op kapotte en rondlopende links
+Op deze computer nagekeken, in het Engels.
+Reacties kloppend maken en molaire massa
+Kies ‘Vergrendelen’ in het menu van een notitieboek om er een te maken.
+Kies eerst een spraakmodel
+Kies een kleur
+Penpunt kiezen
+Kies het programma van een cursus of plak het. Lessen, tentamens en deadlines worden eruit gelezen en jij controleert ze voordat er iets wordt toegevoegd.
+Kiezen welke pagina's je ziet
+Geselecteerd door te omcirkelen
+Opruimen
+Alle streken en objecten van deze pagina wissen en de pagina houden
+Pagina leegmaken of weggooien
+Leeggemaakt. Ze worden opnieuw gemaakt als je ze nodig hebt.
+Klik op 2 referentiepunten op de pagina
+Klik op het tweede punt
+Klik voor punten, Enter om te stoppen
+Klik om te kopiëren
+Klik om als LaTeX te kopiëren
+Klik om te sluiten
+Klik om LaTeX te bewerken
+Klik: notitieboek openen. Rechtsklik: les wijzigen.
+Huidige klonen
+Splitsing sluiten
+Tabblad sluiten (Ctrl+W)
+Cloud en back-up
+Samenwerken
+Verkleinen tot minipaneel
+Verzameling
+Kleur en toepassen
+Kleuren
+Lekker plekje!
+Opdrachten (Ctrl+K)
+Verkleinen maakt notitieboeken zo klein mogelijk en controleert elk ervan voordat het oude bestand wordt vervangen.
+Vergelijken met bestand
+Compressieniveau
+Antwoorden verbergen en studietape weer afdekken om zelf te oefenen
+Account koppelen…
+Bestand omzetten
+Geselecteerd handschrift omzetten in tekst of LaTeX-formules in dezelfde kleur
+Streek omzetten in gevulde omtrek
+Omzetten in notitieboek om in te schrijven
+Omzetten in formule (LaTeX)
+Omzetten in tekst
+Omgezette notities
+MusicXML 3.1 gekopieerd
+MathML gekopieerd
+Snelkoppelingen voor de Windows-taakbalk gekopieerd
+Opdracht voor `notesys-syncd` gekopieerd
+Opname gekopieerd
+Reactie gekopieerd
+Opgeschoonde tekst gekopieerd
+LaTeX-document (.tex) gekopieerd
+Documenttekst gekopieerd
+Citaten en bibliografie met opmaak gekopieerd
+Stijl van markering gekopieerd: klik op het doel om te plakken
+Stijl van vorm gekopieerd: klik op het doel om te plakken
+Stijl van streek gekopieerd: klik op het doel om te plakken
+Tekst gekopieerd
+Wat je zei is gekopieerd: er was geen cursor om bij te typen
+Gekopieerd. Plak het in een pagina of tekstdocument.
+Script voor snelkoppelingen kopiëren
+LaTeX kopiëren
+Pagina kopiëren
+Bereik kopiëren
+Herkende Markdown kopiëren
+Verwijzingen kopiëren
+Deellink kopiëren
+Link naar deze passage kopiëren
+Fragment met link naar deze pagina naar het andere paneel kopiëren
+Documenttekst kopiëren
+Link kopiëren
+Link naar dit moment kopiëren
+Opdracht kopiëren
+Het bestand om te dupliceren is niet gevonden.
+Er kon geen nieuw venster worden geopend
+Cursus naar agenda
+Dek eerst iets af met studietape
+Tekst en symbool op de omslag
+Snelkoppeling op bureaublad maken / vernieuwen
+Lagen maken voor vragen, antwoorden, uitleg en eigen notities
+Flashcard met link naar de selectie maken
+Deze pagina maken
+Snel kladblok gemaakt
+Afbeelding bijsnijden
+Afbeelding bijsnijden
+Pagina's bijsnijden
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Eigen papiersoorten
+Eigen papiersoorten…
+Eigen handtekeningen
+Eigen papiersoort bewaard
+Werkbalk aanpassen
+Filter wisselen: alle / bladwijzers / met aantekeningen
+Afspeelsnelheid wisselen
+Database-opties
+Kleinere letters
+Del
+Verwijderen en samenvoegen
+Pagina verwijderen
+Alinea verwijderen
+Bereik verwijderen
+Selectie verwijderen
+Kaart verwijderen
+Laag verwijderen
+Opname verwijderen
+Rij verwijderen
+Set verwijderen
+Tabel verwijderen
+Niveau omlaag
+Dichtheid verandert de tussenruimte en de hoogte van de knoppen samen.
+Desktop-apps
+Bestemming
+Vensters met een andere schaal
+Ontwikkeling
+1e pagina anders
+Richting
+Document samenstellen
+Document samenstellen…
+Het document is tijdens de herkenning gewijzigd. Voer die opnieuw uit.
+Dubbelklik om te openen · Spatie voor snel bekijken
+Sleep de kaart naar een andere kolom
+Linkermarge slepen
+Linkerinspringing slepen
+Rechtermarge slepen
+Sleep naar een rand (boven / onder / links / rechts) · Klik om te wisselen
+Sleep om het blok te verplaatsen
+Tekening
+Tekent met je eigen drukcurve. Houd een zijknop ingedrukt om die te testen.
+Lesbladwijzer zetten
+Kladstreken naar de pagina brengen
+Pagina dupliceren
+Laag dupliceren
+Dubbele
+GROOTTE VAN DE GUM
+Randen
+Map bewerken
+Pdf-tekst bewerken
+Samen bewerken…
+Opname bewerken…
+Bewerken…
+Details van element
+Lege database
+Leeg document
+End-to-endversleuteling
+De afbeelding wordt verbeterd. Je kunt gewoon doorwerken.
+Typ een datum zoals 2026-03-14.
+Voer het wachtwoord nog één keer in als je weer een vergrendeld notitieboek opent
+Gumkant en timing
+Berekenen
+Elke pagina is een gewoon .md-bestand in een map die je kiest. Wijzigingen gaan beide kanten op, dus je kunt ook in een ander programma schrijven. Verandert een pagina op beide plekken, dan blijven beide versies bestaan. Verwijderde bestanden gaan naar een map .trash.
+Elke vraag komt uit je eigen regels, er is dus niets verzonnen.
+Elk stuk tape op deze pagina wordt een flashcard met wat eronder zit
+Alles wat je zegt, wordt op deze computer verstaan. Internet is maar één keer nodig, om een model te downloaden.
+Focus verlaten
+Alles uitklappen
+Kaart van de Focus Flight vergroten
+.ics exporteren
+.ipynb exporteren…
+Alles exporteren…
+Csv exporteren
+Verkleinde pdf exporteren
+JSON exporteren
+NoteTypeSys-notitie exporteren
+Tekstrecensies exporteren (.md)
+XFDF exporteren
+Alles als .ics exporteren…
+Als .ics exporteren…
+Exporteren als svg
+Exporteren voor Anki…
+Bereik exporteren
+Exporteren met wachtwoord
+MusicXML 3.1 geëxporteerd
+Svg geëxporteerd
+Databaseweergave geëxporteerd
+XFDF-aantekeningen exporteren…
+Uiterlijk exporteren…
+Markeringen als csv exporteren…
+Taken en datums naar .ics exporteren…
+Tekstrecensies exporteren…
+Uitdrukking
+Uitbreiden (boven / rechts / onder / links, mm)
+Externe link
+Selectie naar nieuw document halen
+Pipet
+Afbeelding kon niet worden gelezen
+Vallende letters achter de bibliotheek
+Citaten uit Zotero op deze computer halen (poort 23119)
+Ingevuld vanuit de andere database
+Zoeken en zwartmaken
+Pagina zoeken…
+Vingers
+Rond het inloggen af in je browser en kom dan terug
+Eerst een vak, dan de tentamens
+Eerst een vak, dan de lessen
+Alles verbeteren
+Pdf samenvoegen en verkleinen
+Deze pagina samenvoegen
+Het exporteren van de map als zip is onverwacht gestopt
+Map verplaatst
+Vliegtuig volgen
+Huidige ondertitel volgen
+Voor Nextcloud, ownCloud, een documentsysteem van je werk of elke server met WebDAV. Log in met je e-mailadres en wachtwoord (of een app-wachtwoord). Het wachtwoord wordt versleuteld bewaard, nooit in een instellingenbestand. Deellinks werken met Nextcloud en ownCloud.
+Bijvoorbeeld 1-3, 7
+Voor pagina's waar je moet inloggen: bewaar ze in de browser met Ctrl+S
+Om te presenteren: elke pagina wordt herhaald met telkens één zichtbare laag erbij.
+Gevonden
+Vier keer zo groot, scherper en met minder ruis. Werkt zonder internet.
+Van webcam…
+FusionCore
+Hiermee doorgaan
+Alle flashcards doornemen
+Naar pagina (Ctrl+G)
+Ga naar de bovenliggende map. Laat hier dingen vallen om ze eruit te halen.
+Grieks
+Geselecteerde streken groeperen
+Streken gegroepeerd
+Het handschrift past al binnen de alineabreedte
+Kop- en voettekst
+Hihi! Pas op, je kietelt mijn bladwijzers.
+Hé! Versleep me of klik met rechts voor snelle hulpmiddelen!
+Sneltoetsen die in elke app werken
+Zo wordt een trillende hand gestabiliseerd terwijl je schrijft. Grijs is de hand, in kleur wat op de pagina komt.
+Afbeelding ingevoegd: sleep de grepen om te schalen, draaien, maximaliseren of minimaliseren
+.bib / .json importeren…
+.ics-bestand importeren…
+.ipynb importeren…
+BibTeX of Zotero CSL-JSON importeren
+JSON importeren
+Importverslag
+XFDF importeren
+Importeren mislukt. De omzetter is onverwacht gestopt.
+Waarheen importeren
+Papierafbeelding importeren…
+Importeren in NoteTypeSys
+.notes-archief geïmporteerd
+EPUB-boek geïmporteerd als notitieboek met brede marges
+Bewerkbaar Office-document geïmporteerd
+Afbeelding geïmporteerd
+Pdf op de achtergrond importeren…
+Notitieboek op de achtergrond importeren…
+In een sjabloon worden {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} en {{author}} vanzelf ingevuld. Ook {{date:DD.MM.YYYY}} en {{date+7}} werken.
+In documenten en pagina's
+In dit bestand
+In dit notitieboek
+In de selectie opgenomen
+Neemt al herkende tekst op in de tekstlaag van de pdf (WinAnsi / Latin-1).
+Grotere letters
+Inkt
+3D-figuur op de pagina zetten
+Bibliografie invoegen
+Hyperlink invoegen
+Markdown als tekst invoegen
+Pagina erna invoegen
+Pagina ervoor invoegen
+Alinea erboven invoegen
+Alinea eronder invoegen
+Herkende inkt als tekstvak invoegen
+Watermolecuul (H₂O) invoegen
+Blok eronder invoegen
+Regel ALS...DAN...ANDERS invoegen
+Van webcam invoegen
+Op deze pagina zetten
+SmartArt-diagram ingevoegd
+WordArt-kop ingevoegd
+Knipsel op de pagina gezet
+Formulierveld ingevoegd
+Notenbalk op de pagina gezet
+Molecuul op de pagina gezet
+Slim veld op de pagina gezet
+Interactieve grafiek ingevoegd
+Notatie op de pagina gezet
+LaTeX-vergelijking ingevoegd
+Vertaling op de pagina gezet
+Ruimtefiguren in 3D
+Interactieve formuliervelden
+Introductie
+Items verwijderd
+Meedoen aan een gedeeld notitieboek…
+Tekstgereedschap actief houden om meer tekstvakken achter elkaar te plaatsen
+Bewaar een uiterlijk voor studeren, vergaderen of tekenen en wissel met één klik. Het bevat alles op deze pagina en het startscherm.
+Sneltoetsen (Ctrl+/)
+Kennisbank als website
+Bekende werkelijke lengte
+LaTeX-vergelijking
+LaTeX gekopieerd
+LaTeX-vergelijking…
+Label
+Talen
+Soort lasso
+Naam van de laag
+Minder achtergrondruis en gerommel, duidelijkere medeklinkers en zachte stemmen dichterbij.
+Bibliotheek
+Heft de beperkingen hieronder op. Laat je het leeg, dan kan niemand dat.
+Regelafstand (mm)
+Doel van de link
+Link gekopieerd
+Link gekopieerd. Plak hem in een pagina van de Kennisbank
+Link naar deze pagina
+Links en notitieboeken openen nu met deze app
+Liquid Glass buigt en vervaagt live wat achter balken, menu's en panelen zit. De spaarstand houdt ze ondoorzichtig.
+Luisteren
+Voorbeeld van het papier
+Vergeleken tekst laden als bijgehouden revisie
+Nu vergrendelen
+Vergrendeling verwijderd
+Vergrendelde notitieboeken
+Bekijk deze nog eens
+Uiterlijk geïmporteerd ✓
+Scanner zoeken…
+MIDDEL
+Link maken…
+Beheren
+Sjablonen voor notitieboeken beheren
+Vulling van de marge
+Marges (mm)
+Marges vergroot
+Lijst met markeringen
+Hoofdlettergevoelig
+Materiaal
+MathML gekopieerd
+Pdf / .notes samenvoegen…
+Rechts samenvoegen
+Naar beneden samenvoegen
+Samenvoegen →
+Samenvoegen ↓
+Mindmap van fragmenten
+Molaire massa
+Meer bij Sjablonen…
+Meer opties
+Meer hulpmiddelen
+Beweging en feedback
+Naar voren halen
+Map verplaatsen naar
+Hierheen verplaatsen
+Naar achteren zetten
+Pagina naar prullenbak
+Alinea omlaag
+Alinea omhoog
+Naar een andere map verplaatsen
+Selectie naar actieve laag verplaatst
+Namen en vaktermen worden gespeld zoals je ze hier schrijft. Scheid ze met komma's.
+Smalle kolom
+Nieuwe .notes- en pdf-bestanden in deze mappen worden aangeboden om te importeren (of vanzelf geïmporteerd).
+Nieuw venster
+Nieuwe flashcard
+Nieuw cijfer
+Nieuw op deze dag
+Nieuwe komen van het project op GitHub, alleen als je erom vraagt. Elk bestand wordt gecontroleerd voordat het wordt toegevoegd.
+Nieuwe snelle notitie
+Volgende wijziging
+Volgende week
+Goed gedaan! Overwinningsdansje!
+Geen penselen in dat bestand
+Geen vulling
+Geen glas, geen vervaging en alleen korte overgangen. De batterij gaat langer mee.
+Geen handgeschreven regels op deze pagina
+Geen handgeschreven streken op deze pagina
+Geen tekst op de pagina. Voeg hierboven een inhoudsregel toe.
+Geen spraak in deze opname
+Er hoefden geen streken te worden verfraaid
+Er is geen tabblad gesloten
+Geen ontgrendelde objecten op de onderste helft van de pagina
+Geen geldige pagina's in het bereik
+NoteTypeSys heeft geen server. Het praat rechtstreeks met de dienst die je kiest, en Windows bewaart je aanmelding versleuteld op deze computer.
+NoteTypeSys bewaart in je eigen iCloud-database via CloudKit JS. Apple staat dat alleen webpagina's toe, dus NoteTypeSys opent een kleine pagina in je browser en iCloud synchroniseert zolang dat tabblad open is. Nodig: een gratis CloudKit-container, een API-token en het adres van de pagina, toegestaan in Apples CloudKit Dashboard (zie docs/CLOUD_SETUP.md). Laat leeg om de iCloud Drive-map hieronder te gebruiken.
+Kleur van het notitieboek
+Niets gewijzigd sinds de laatste versie
+Notitieboeken en mappen
+NoteBro is het kleine maatje in de hoek.
+Notities worden ook gekopieerd naar een map “NoteTypeSys” in de map die deze programma's synchroniseren, zodat hun eigen app ze uploadt. De installatie kan ze voor je installeren; hier zet je ze per stuk aan.
+Notities uit een video
+Notities → LaTeX (notes2latex)
+Er wordt niets verstuurd.
+Notion-export, Obsidian-kluis, documenten, e-mails of tabellen
+Herkenning geannuleerd
+Objecten uitlijnen
+Oneven/even
+Open op YouTube de beschrijving en kies “Transcript tonen”. Kopieer het en plak het hier. Je krijgt een pagina met de hoofdpunten, en elke tijd leidt naar het juiste moment.
+Eén zipbestand met al je notitieboeken en mappen.
+Weer online. Je wijzigingen worden verstuurd
+Alleen in ontwikkelversies: vult de bibliotheek met extreme gegevens.
+Open alleen links die je vertrouwt.
+.epub openen…
+Instellingen openen
+Open eerst een document
+Open eerst een notitieboek
+Open eerst een notitieboek om een pagina naar LaTeX om te zetten
+Open eerst een notitieboek of pagina
+Open een notitieboek om een macro uit te voeren
+Open een notitieboek om plug-ins te gebruiken
+Open nog een document om het scherm te splitsen.
+Openen als volledige pagina
+Openen in nieuw venster
+Openen in de browser
+Links en notities met deze app openen
+Rij als pagina openen
+Link openen
+Deze dag openen
+Deze pagina openen
+Transcript openen
+Notitieboek geopend
+Opent de webpagina bij deze woorden
+Opties, importeren en exporteren
+Of een nieuwe naam
+Eroverheen leggen en vullen
+Over laag heen leggen
+Pdf-hulpmiddelen
+Het importeren van de pdf is gestopt
+Pdf-hulpmiddelen
+Pdf-hulpmiddelen…
+PENSTIJL
+PROCREATE-PENSEEL
+EIGENSCHAPPEN
+Acties voor pagina en document
+Paginakleur
+Schaal van de pagina en vensters
+Aantekeningen van de pagina gewist
+Pagina gekopieerd. Gebruik Pagina toevoegen om te plakken.
+Pagina van een sjabloon
+Pagina naar de prullenbak verplaatst
+Pagina naar LaTeX (notes2latex)…
+Pagina’s en marges
+Pagina's met honderden streken worden als afbeelding bewaard, zodat schrijven en scrollen soepel blijven.
+Handpalm
+Handpalm en inkt
+Papierkleur
+Papierformaat
+Papiersjablonen…
+Wachtwoord gewijzigd. De herstelcode blijft hetzelfde
+.inkside plakken…
+Gekopieerde pagina plakken
+Tekstvak op pagina geplakt
+Patroon
+Gebieden en tekst blijvend zwartmaken
+Eenheden omrekenen voor natuurkunde en techniek
+2 kalibratiepunten gekozen: voer de bekende afstand in
+Afbeelding toegevoegd. Klik erop om grootte en plek te wijzigen
+Afbeelding gekopieerd
+Afbeelding geplakt. Sleep de grepen om te schalen of te draaien.
+Vastgezette items, recente bestanden, gevolgde mappen en tags blijven op deze computer; ze worden nooit geüpload.
+Plaats
+Metronoom afspelen (4 maten)
+Notatie afspelen
+Speelt een zachte cabinebrom terwijl je je concentreert
+Plug-ins worden in Lua geschreven, en veel die voor Xournal++ zijn gemaakt werken ook. Eenvoudige, die alleen tekst wijzigen, zijn een JSON-bestand. Ze kunnen het open notitieboek wijzigen, maar niet bij je bestanden of het internet. Vind hun opdrachten met Ctrl+K.
+Wijs een item aan om de regel te zien waaruit het is gelezen.
+Meerstemmige piano voor notatie
+In tweede venster openen
+Presentatiemodus
+Presentatiemodus (volledig scherm). Esc stopt de presentatie.
+Voorinstelling
+Naam van voorinstelling
+Voorinstellingen
+Reactie op druk
+Vorige wijziging
+Vorige week
+Profiel
+Niveau omhoog
+Pagina niveau omhoog
+Openbare archieven
+Symbolische algebra (afleiden · integreren · oplossen)
+Vragen en antwoorden
+Snel zoeken…
+Snelle notitie
+Punten van de streek vereenvoudigen
+Het scherm lezen
+Alleen-lezenmodus
+Lezen
+De tekst op deze pagina wordt gelezen…
+Recent
+Recente sjablonen
+Whiteboard centreren
+Tekst herkennen (OCR)
+Herkende Markdown gekopieerd
+Audio opnemen
+Audio opnemen in dit notitieboek
+Opname bewaard. Tik op je inkt om het moment te horen.
+De podcast wordt opgenomen…
+Prullenbak van Windows
+Gebied zwartmaken
+Beperkt: geen schuiven of stuiteren, alleen korte overgangen. Uit: alles wisselt direct. De animatie-instelling van Windows wordt altijd gevolgd.
+Pagina opnieuw ingedeeld (ongedaan met Ctrl+Z)
+Nu vernieuwen
+Reguliere expressie
+Afwijzen
+Einde verwijderen
+Verwijdert op deze computer een egale achtergrond tot aan de rand
+Filter verwijderen
+Link verwijderen
+Eigenschap verwijderen
+Sjabloon verwijderen
+Verwijder het wachtwoord voordat je een vergrendeld notitieboek dupliceert.
+Tegel verwijderen
+Dit penseel uit de bibliotheek verwijderen
+Gesloten tabblad opnieuw openen (Ctrl+Shift+R)
+Handschrift vervangen door LaTeX in dezelfde kleur (dubbelklik om te bewerken)
+Handschrift vervangen door een bewerkbaar tekstvak
+Vervangende tekst
+Bijsnijden herstellen
+Draaiing herstellen
+Standaarduiterlijk van NoteTypeSys herstellen
+Zoom herstellen (Ctrl+0)
+Zoom passend maken
+Oplossen en opmaken
+Versie van het notitieboek hersteld
+Resultaat
+Terug naar de vorige pen zodra je de pen of muis optilt
+Wijzigingen in uiterlijk ongedaan gemaakt
+Kaarten herhalen
+Versies vergelijken
+90° draaien
+90° linksom draaien
+90° rechtsom draaien
+90° rechtsom draaien
+90° linksom draaien
+Route en focus
+Lijnkleur
+INSTELLINGEN
+Veilige modus
+Een kopie van de pdf bewaren…
+Een webpagina bewaren
+Een webpagina bewaren…
+Bewaren als element
+Nu bewaren
+Bewaren duurde te lang. Je wijzigingen blijven open; klik op Opnieuw voordat je sluit.
+In de cloud bewaren
+Website bewaren…
+.notesysnote-archief bewaard
+.tex-document bewaard
+Bewaarde sjablonen
+Bewaard als pagina in de Kennisbank
+Verkleinde pdf bewaard
+Bewaarde uiterlijken
+Geselecteerde objecten bewaard als png
+Bewaard bij Elementen!
+Bewaard in het postvak van de Kennisbank
+Bewaarde versies
+Gangbare schalen
+Verkleinen (20%)
+Verkleinen tot miniatuur
+Vergroten (20%)
+Vergroten tot de pagina gevuld is
+Notitieboek scannen
+Beide helften samen scrollen
+Tabelkolommen scrollen
+Afspraken zoeken (/)
+Help en veelgestelde vragen
+Locatie kiezen
+Selecteer een vorm, afbeelding, tekstvak of plaknotitie om te vergrendelen
+Kies een sneltoets en druk op de nieuwe toetsen. De knoppen van een tekentablet werken ook, als die in zijn eigen instellingen toetsen stuurt.
+Alle zichtbare rijen selecteren
+Selecteer eerst handgeschreven streken met de lasso
+Rij selecteren
+Selecteer eerst streken met de lasso
+Tekst selecteren
+Selectie verwijderd
+Fragment sturen
+Document naar de printer sturen…
+Laag actief maken
+Verhouding van de splitsing instellen
+De datum instellen
+Verzamelingen
+Instellingen
+Vorm
+Delen…
+Snelkoppeling en synchroniseren op de achtergrond
+Aantekeningen tonen
+Opnamen tonen
+Een kleine aftelling tonen als de grote weergave gesloten is
+Alle notities tonen
+Alles tonen
+In de agenda tonen
+In de pagina tonen
+Links naar deze pagina tonen
+De stappen tonen
+Ondertekenen als
+Log één keer in op de webpagina die opent. Vanaf dan worden notities daar een paar seconden na elke wijziging bewaard, en altijd ook op deze computer.
+Handtekening
+Handtekeningen…
+Afgemeld bij alle clouddiensten
+Formaat (B × H, mm)
+Slimme inkt: handschrift verfraaien
+Slimme inkt: verticale ruimte invoegen (+15 mm)
+Slimme inkt: geselecteerde streken spiegelen
+Slimme inkt: geselecteerd handschrift herschikken
+Slimme inkt: verticale ruimte weghalen (−15 mm)
+Slimme inkt: geselecteerde streken 90° draaien
+Slimme inkt: geschreven regels rechtzetten
+Raster om op vast te klikken
+Meetkundige vorm vastgeklikt
+Verbindingslijn vastgeklikt
+Knipsel: tekst of afbeelding kopiëren
+Zacht reageert op een lichte aanraking, Stevig vraagt meer kracht. Bij Eigen sleep je zelf de curve.
+Brontekst
+Ruimte
+Spraakmodel
+Spelling
+Splitsen bij selectie
+Splitsen per hoofdstuk
+Op pagina stempelen
+Focus Flight van 25 min starten
+Begin met een ervan en wijzig wat je wilt.
+Nieuwe telgroep gestart
+Stappen, van boven naar beneden
+Naam van de sticker
+Wat je eerder losliet, wordt nog omgezet
+Strikt negeert één vinger naast een zwevende pen, maar laat knijpen met twee vingers toe.
+Studieset
+Dit notitieboek studeren
+Pen en handpalm
+Vakken
+Abonneren op een link…
+Voorgesteld voor deze route
+Samenvatting, quiz, flashcards en vragen
+Luchthavens omwisselen
+Document in deze helft wisselen
+Naar weergave in het midden
+Naar paneel aan de zijkant
+Synchroniseren
+Nu synchroniseren
+Samen scrollen
+Zotero synchroniseren
+Synchroniseren…
+Neemt om de beurt een pagina uit elk bestand
+Tempo tikken
+Taak klaar
+Taak klaar.
+Taken met een datum staan ook in de agenda.
+Begrippen
+Testvlak
+Tekst en stijl
+Tekst en pictogram
+Tekst gekopieerd
+De accentkleur en licht / donker staan onder Weergave. Hier wijzig je de balken en vlakken.
+De bestanden blijven waar ze zijn
+Het installatieprogramma opent. NoteTypeSys sluit nu
+Het notitieboek wordt nog geopend. Probeer het zo opnieuw
+Het notitieboek is gesloten voordat de opname was uitgeschreven
+De notitieboeken komen niet meer overeen. Samen bewerken is gestopt.
+De oude map staat in de Prullenbak van Windows
+De pagina's blijven waar ze zijn
+De alinea is weg. Dit is de pagina waar hij stond
+De pen op dit moment
+De opname is uitgeschreven
+Het gedeelde notitieboek is gesloten. Samen bewerken is gestopt.
+De stemmen zijn nu duidelijker
+Thema
+Er zitten geen flashcards in dit bestand
+Er staat nog geen les in het rooster
+Er is geen afbeelding om te plakken
+Er is nog geen opname in dit notitieboek
+Er was geen tekst om te wijzigen op deze pagina
+Deze openen in je browser, waar het archief kan vragen of je geen robot bent. Iedereen kan lezen wat daar wordt bewaard, en het archief bepaalt hoelang. Je eigen kopie hangt daar niet van af.
+Ze sluiten en vragen opnieuw om het wachtwoord als je ze zo lang niet hebt gebruikt.
+Dikkere vectorstreek (druk blijft behouden)
+Dunnere vectorstreek (druk blijft behouden)
+Dit notitieboek is in de cloud gewijzigd terwijl je bezig was; jouw wijzigingen blijven en worden erbovenop bewaard
+Deze pagina bestaat niet meer
+Deze pagina staat in de Prullenbak
+Deze afbeelding kan niet worden gelezen
+Tijd om te studeren
+Wisselen tussen pen 1 en pen 2
+Zijbalk tonen of verbergen
+Oplopend / aflopend sorteren
+Onderdeel in- of uitklappen
+Tonen of verbergen
+Gereedschap
+Werkbalk aanpassen
+Werkbalkprofielen
+Onderwerpen
+Rondleiding klaar. Bekijk hem opnieuw via Instellingen > Account.
+Vertaald met de offline woordenlijst
+Vertalen…
+Vertaling
+Vertaling gekopieerd
+Kalibreren met twee punten
+Groep opgeheven
+Beschadigd of niet-ondersteund afbeeldingsbestand
+Bewaakte mappen
+WebDAV
+Waarmee elke nieuwe dag begint
+Wat er is
+Als alleen de pen schrijft, scrollen en zoomen je vingers en laten ze nooit een spoor na.
+Waar alles staat
+Welke wil je hier zien?
+Wie er praat
+Hele woorden
+Kolom verbreden
+Windows Hello kent een oud wachtwoord. Voer het nieuwe in.
+Met Windows
+Woordenboek
+Je werkt offline. Wijzigingen blijven op deze computer tot je online gaat
+Werkruimten
+Formulierwaarden in de pdf schrijven
+Schrijf het nog eens
+Schrijf of selecteer met de lasso minstens 2 streken om te herschikken
+Schrijf eerst iets en maak er dan een podcast van
+Schrijf “Vraag :: Antwoord” op een pagina en het wordt hier een flashcard. “Dit notitieboek studeren” maakt flashcards van een notitieboek.
+Schrijfgevoel
+Je mag deze leeg laten.
+Je krijgt het artikel als pagina in de Kennisbank, zonder menu's en reclame. Het blijft op deze computer en is offline te lezen.
+Je bent klaar. Veel plezier met NoteTypeSys!
+Je inkt, de tekst en de bladwijzers blijven bij het geluid waar ze bij horen.
+Je gebruikersnaam en startdatum zijn vastgelegd toen de account werd gemaakt en kunnen niet worden gewijzigd.
+Zoomvenster
+Inzoomen (Ctrl++)
+Uitzoomen (Ctrl+-)
+Passend op whiteboard
+iCloud Drive
+iCloud met je eigen container
+↳ samengevoegd
+− Kol.
+− Knooppunt
+− Rij
+Het nieuwe bestand heeft geen geldige handtekening, want het is niet het bestand dat is ondertekend.
+Gemaakt op deze computer: het bewijst dat het bestand sindsdien niet is gewijzigd, maar niemand anders bevestigt de naam. Je privésleutel blijft in Windows.
+Bij elke regel staat wie er praat. Stemmen die op elkaar lijken kunnen worden verwisseld, dus geef het aantal personen op als je dat weet.
+Webknipsels
+Tekst, koppen, lijsten, tabellen en afbeeldingen zijn in Word te bewerken. Regels kunnen op andere plekken afbreken dan in de pdf.
+Voor scans. De pagina's zien er hetzelfde uit, maar je kunt de tekst zoeken en kopiëren. Alles wordt op deze computer gelezen.
+Slim papier
+{} teken
+{} tekens
+{} woord
+{} woorden
+{} backlink
+{} backlinks
+Opnieuw
+Moeilijk
+Grammatica
+Leestekens
+APA 7e
+IEEE
+MLA 9e
+Chicago
+Telefoon
+Dikte
+Niet-metaal
+Edelgas
+Alkalimetaal
+Aardalkalimetaal
+Metalloïde
+Overig metaal
+Overgangsmetaal
+Lanthanide
+Actinide
+Eigenschappen onbekend
+Precies
+Streek
+Alleen markeerstift
+Alleen tekstrevisie
+JPEG-afbeelding
+TIFF-afbeelding
+HB-grafiet
+6B zacht
+Kleurpotlood
+Waskrijt
+Waterverf
+Fijn, scherp grafiet met lichte arcering als je kantelt
+Zacht, fluwelig donker grafiet voor expressieve schetsen
+Wasachtig kleurpotlood met natuurlijke papierkorrel
+Breed waskrijt met grove korrel
+Doorzichtige lagen met natuurlijke natte randen
+bevat
+bevat niet
+is
+is niet
+is na
+is meer dan
+is voor
+is minder dan
+is leeg
+is niet leeg
+Hemel
+Roze
+Mint
+Amber
+Lavendel
+Koraal
+Geen omslag
+Zonsondergang
+Oceaan
+Bos
+Middernacht
+Takenlijst
+Inklapbare lijst
+Inklapbare kop
+Citaat
+Code / Mermaid
+Scheidingslijn
+Vergelijking als blok
+Webbladwijzer
+2 kolommen
+Actieknop
+Subpagina
+Gekoppelde database
+Ingesloten pagina
+Live zoeken
+Blok met gewone tekst
+Grote kop
+Middelgrote kop
+Kleine kop
+Eenvoudig opsommingsteken
+Lijst met automatische nummering
+Taken bijhouden met een vakje
+Onderdeel dat je kunt inklappen
+Kop die je kunt inklappen
+Laat belangrijke tekst opvallen
+Bewaar een citaat of fragment
+Stukje code of offline Mermaid-diagram
+Scheid blokken met een lijn
+Automatische inhoud van de koppen op de pagina
+Wiskundige formule / TeX apart weergegeven
+Bewaar een kaart met een klikbare link
+Twee kolommen naast elkaar
+Eén keer bewerken, overal bijgewerkt
+Automatisering met 1 klik (rij / pagina / regel toevoegen)
+Bewerkbare rijen en kolommen
+Een subpagina insluiten
+Een gekoppelde database met 9 weergaven insluiten
+Afbeelding met bijschrift
+Voeg elk bestand toe aan de pagina
+Toon hier een andere pagina
+Een lijst met pagina's of taken die zichzelf bijwerkt
+Lesaantekeningen
+Projectcentrum
+Weekplanner
+Vergadernotities
+Lees- en studielijst
+Bord
+Tijdlijn
+Feed
+Getal
+Keuze
+Meerkeuze
+URL
+Unieke ID
+Samenvatting van relatie
+Persoon
+Beoordeling
+Voortgang
+Gemaakt op
+Bewerkt op
+Alles tellen
+Waarden tellen
+Lege tellen
+% gevuld
+% klaar
+Mediaan
+Min
+Max
+Dagplanner
+Project
+Weekoverzicht
+Pagina 10 mm bijsnijden
+Hele pagina weer tonen
+Een versie bewaren
+Alle tape onthullen
+Alle tape afdekken
+Flashcards van de tape maken
+Handschrift rechtzetten
+Tekst in een lijst veranderen
+Tekst in een checklist veranderen
+Focusmodus aan- of uitzetten
+Exportvenster openen
+Knop op de pen
+Tijdelijk hele streken gummen
+Tijdelijk precies gummen
+Slimme lasso
+Handje
+Laatste gereedschap
+Door favoriete kleuren gaan
+Rond menu met gereedschap
+Laserpointer
+Uitgeschakeld
+Eindpunt
+Hoek
+Inhoud
+Kubus / prisma
+Cilinder
+Kegel
+Bol
+Vierkante piramide
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+Het snelst en nauwkeurigst. Duits, Engels en nog 23 Europese talen.
+99 talen. Langzamer, voor talen die Parakeet niet kent.
+99 talen. Kleine download, meer fouten.
+Geen download. Begrijpt alleen eenvoudig dicteren.
+Normaal
+Ondertitel
+Blokcitaat
+Uitgelicht kader
+Codeblok
+Les
+Opdracht
+Duits
+Frans
+Spaans
+Italiaans
+Portugees
+Nederlands
+Pools
+Russisch
+Japans
+Koreaans
+Chinees
+Arabisch
+Turks
+Lengte
+Gewicht
+Temperatuur
+Oppervlakte
+Volume
+Gegevens
+Energie
+Druk
+Kracht
+Hoek
+Valuta
+Puntjes (…)
+Streepjes (—)
+Lijn (_)
+Modern
+Minimaal
+Harvard
+Ingevoegd
+Verwijderd
+Alle markeringen
+Eenvoudig
+Geen markeringen
+Origineel
+Office
+Zwitsers
+Redactioneel
+Botanisch
+Monochroom
+Academisch
+Reviseren
+Lezen
+Rechthoek
+Afgeronde rechthoek
+Ellips
+Lijn
+i. ii. iii.
+Fout
+Waarschuwing
+Tip
+In de regel
+Links, tekst eromheen
+Rechts, tekst eromheen
+Staaf
+Cirkel
+Proces
+Cyclus
+Hiërarchie
+Matrix
+Schaduw
+Banier
+Whiteboard
+Tekstdocument
+Standaard
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Letter (8,5 x 11 in)
+Tabloid (11 x 17 in)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8,5 x 14 in)
+Halve letter (5,5 x 8,5 in)
+Junior Legal (5 x 8 in)
+Executive (7,25 x 10,5 in)
+Systeemkaart (3 x 5 in)
+Dia 16:9
+Dia 4:3
+Vierkant (210 x 210 mm)
+Telefoon / staand 9:16
+Helder
+Kraftpapier
+Donkerblauw
+Bosgroen
+Bordeaux
+Antraciet
+Warm crème
+Leiblauw
+Meerkeuze
+Aantal
+% aangevinkt
+aangevinkt
+Kop
+Inklapbaar
+Database in de pagina
+Opsomming
+Bestandsbijlage
+Audio (WAV)
+Kruimelpad
+Vulpen
+Balpen
+Penseelpen
+Technische fineliner
+Kalligrafiepen
+Driehoek
+Veelhoek
+Dubbele pijl
+Vijfhoek
+Zeshoek
+Beslissing
+Begin / Einde
+Boog
+Tekstballon
+Verbindingslijn
+Verbinding in twee richtingen
+Verbinding zonder pijl
+Wolk
+Gebroken lijn
+Doorgetrokken
+Gestreept
+Gestippeld
+Streep-stip
+Geen arcering
+Diag. 45°
+Diag. 135°
+Horizontaal
+Gesloten
+Ruit
+Schuine streep
+Doorhalen
+Golven
+Schaakbord
+Sterren
+Hartjes
+Zoeken en opdrachten
+Snel vastleggen
+Dicteren starten of stoppen
+Alleen op deze pagina ongedaan maken
+Zoeken in document
+Naar pagina
+Een woord opzoeken
+Volgend tabblad
+Tekst of afbeelding uitknippen
+Examenmodus
+Millimeter (mm)
+Centimeter (cm)
+Meter (m)
+Kilometer (km)
+Inch (in)
+Voet (ft)
+Yard (yd)
+Lengte van gebroken lijn
+Omtrek
+Oppervlakte van veelhoek
+Oppervlakte van rechthoek
+Gewoon spoor
+Witte gloed
+Basis
+Planners
+Huis en geld
+Dagboeken en trackers
+Werk
+Wiskunde en grafieken
+Muziek
+Enter
+Ctrl+D
+Rustig
+Zwaaien
+Nadenken
+Juichen
+Dansen
+Opgewonden
+Lachen
+Verliefd
+Trots
+Zelfvoldaan
+Knipogen
+Slokje koffie
+Powernap
+Verdrietig
+Bezorgd
+Chagrijnig
+Geschrokken
+Duizelig
+Hé!!
+Pdf's
+Niets dan papier
+Stippen om de 6 mm
+Stippen 5 mm
+Stippen om de 5 mm
+Stippen 7 mm
+Stippen om de 7 mm
+Stippen 1 cm
+Stippen om de 10 mm
+Geruit
+Ruitjes van 5 mm
+Smal gelijnd
+Lijnen om de 7 mm en een kantlijn
+Breed gelijnd
+Lijnen om de 9 mm en een kantlijn
+Gewone lijnen
+Lijnen om de 7 mm van rand tot rand, zonder kantlijn
+Schrift 7 mm
+Lijnen om de 7 mm met titelregel en kantlijn
+Schrift 5 mm
+Smalle lijnen om de 5 mm en een kantlijn
+Isometrisch
+Driehoeken van 6 mm om in 3D te tekenen
+Isometrische stippen
+Stippen in driehoeken van 6 mm
+Zeshoeken 7 mm
+Zeshoeken voor organische chemie
+Zeshoeken 1/8 in
+Kleine zeshoeken
+Zeshoeken 1/4 in
+Middelgrote zeshoeken
+Zeshoeken 1/2 in
+Grote zeshoeken voor kaarten en spellen
+Zeshoeken 1 in
+Heel grote zeshoeken voor kaarten en spellen
+Gelijnd met titel
+Titel en datum boven lijnen om de 8 mm
+Cornell
+Trefwoorden, gelijnde notities en een samenvatting
+Cornell geruit
+Trefwoorden, geruite notities en een samenvatting
+Cornell met stippen
+Trefwoorden, notities met stippen en een samenvatting
+Kantnotities
+Lijnen met een brede kolom voor opmerkingen
+Lijnen met drie niveaus om in te springen
+Lijnen en ruitjes
+Woorden links, sommen en schetsen rechts
+Dia's en notities
+Drie dia's met lijnen ernaast
+Twee kolommen
+Begrippen links, notities rechts
+Drie kolommen
+Drie gelijnde kolommen
+Eén kolom
+Lijnen om de 8 mm tussen twee kantlijnen
+Schets en lijnen
+Boven ruimte om te tekenen, onder lijnen
+Schrijfblok
+Brede lijnen met dubbele kantlijn
+Steno, 2 kolommen
+Gelijnd voor Gregg-steno
+Steno, 3 kolommen
+Gelijnd voor Pitman-steno
+Studieplanner
+Vakken, taken, deadlines en wat je moet herhalen
+Beoordeel elk onderwerp en plan de dagen voor het tentamen
+Lesrooster
+Maandag tot en met vrijdag, uur per uur
+Opdrachten
+Wat wanneer klaar moet zijn en hoe het ging
+Cijfers
+Cijfers met weging en een grafiek
+De periode in één oogopslag
+Achttien weken met onderwerpen, deadlines en tentamens
+10-minutenplanner
+Taken naast een dag in vakjes van tien minuten
+Focusrondes
+Taken met rondes van 25 minuten om af te vinken
+Kaartjes met vraag en antwoord
+Woordjes
+Woord, betekenis en een voorbeeld
+Foutenlogboek
+Wat er misging naast het goede antwoord
+Opgaven
+Geruite werkruimte en een vak voor elk antwoord
+Formuleblad
+Tien formules met ruimte voor uitleg
+Weet ik, wil ik weten, geleerd
+Voor en na een nieuw onderwerp
+Woordkaart
+Definitie, kenmerken, voorbeelden en tegenstellingen
+Practicumverslag
+Van de vraag tot de conclusie
+Essayplanner
+Stelling, drie argumenten met bewijs, conclusie
+Boeknotities
+Samenvatting, notities met paginanummers en citaten
+Mijlpalen van de scriptie
+Hoofdstukken met datums en een woordengrafiek
+Dagplanning
+Rooster, top drie, takenlijst en notities
+Tijdblokken
+Een ruim rooster met prioriteiten ernaast
+Drie belangrijke dingen, taken, telefoontjes en wachten op
+Focusdag
+Eén blok tegelijk, met pauzes en successen
+Takenlijst
+Vakjes over de hele pagina
+Taken op prioriteit
+Moet, zou moeten en kan
+Hoofd leegmaken
+Eerst alles eruit, dan ordenen
+Week, vanaf maandag
+Een kaart per dag en een voor doelen
+Week, vanaf zondag
+Week in rijen
+Een rij per dag met lijnen en vakjes
+Week in kolommen
+Zeven kolommen met notities en vakjes
+Weekrooster
+Zeven dagen per uur, van 6 tot 22
+Terugblik op de week
+Wat goed ging, wat lastig was, wat er komt
+Maand, vanaf maandag
+Een maand over de hele pagina
+Maand, vanaf zondag
+Een maand met ruimte voor notities
+Maandlogboek
+Een regel per dag naast de taken van de maand
+Alles in één
+Maand, week, takenlijst en notities
+Drie maanden met doelen en een terugblik
+Het jaar in één oogopslag
+Twaalf kleine maanden
+Toekomstlogboek
+Lijnen voor elke maand van het jaar
+Een maand met rondjes voor elke gewoonte
+Stemming
+Kleur elke dag in zoals die was
+Het jaar in pixels
+Een vakje voor elke dag van het jaar
+Slaap
+Wanneer je sliep en hoe uitgerust je wakker werd
+Water en energie
+Acht glazen en je energie, dag na dag
+Eetdagboek
+Maaltijden, honger en water
+Zorg voor jezelf
+Stemming, water, lijf, hoofd en mensen
+Medicijnen
+Doses en tijden door de week
+Twaalf maanden op één pagina
+Training
+Oefeningen met elk vier sets
+Hardlooplogboek
+Routes, tijden en tempo
+Voortgangsgrafiek
+Teken een lijn naar een doel
+Vijfminutendagboek
+Een paar regels 's ochtends en 's avonds
+Dankbaarheid
+Drie goede dingen voor elke dag van de week
+Dromendagboek
+De droom, wie erin zat en een schets
+Reisdagboek
+Een foto, de dag en een moment om te onthouden
+Leeslogboek
+Boeken, schrijvers en een waardering
+Films en series
+Wat je keek en hoe je het vond
+Doelen
+Drie doelen met redenen, stappen en voortgang
+Maaltijdplanner
+Zeven dagen eten en wat je moet kopen
+Boodschappenlijst
+Vakjes geordend per schap
+Recept
+Ingrediënten, stappen en notities voor de volgende keer
+Baklogboek
+Gewichten, percentages, tijden en het resultaat
+Maandbudget
+Inkomsten, sparen en uitgaven, gepland en echt
+Uitgaven
+Wat je betaalde, wanneer en hoe
+Rekeningen
+Vink elke rekening per maand af
+Abonnementen
+Prijzen, verlengingen en of je ze houdt
+Spaardoel
+Kleur een rondje als je spaart
+Schulden aflossen
+Vier schulden met een balk om in te kleuren
+Kasboek
+Datum, omschrijving, af, bij en saldo
+Paklijst
+Alles voor een reis, geordend
+Reisplan
+De reis, een week met dagen en wat er te zien is
+Schoonmaakplan
+Dagelijkse, wekelijkse, maandelijkse en jaarlijkse klussen
+Feestplanner
+Gasten, programma, klussen en kosten
+Notities naast besluiten, taken en open vragen
+Agenda van de vergadering
+Punten met personen, minuten en resultaten
+Projectopdracht
+Probleem, omvang, mijlpalen en risico's
+Lanceerplan
+Vier fasen en hun mijlpalen
+Te doen, bezig en klaar, met kaarten
+Gantt-diagram
+Taken over twaalf weken
+Routekaart
+Een jaar met plannen voor vijf teams
+Doelen en resultaten
+Drie doelen met hun belangrijkste resultaten
+SMART-doel
+Maak een doel specifiek en meetbaar
+Beslismatrix
+Weeg tot vier opties af
+Voors en tegens
+Voor, tegen en de beslissing
+Urenstaat
+Uren per project voor een week
+Contacten
+Namen, nummers, adressen en verjaardagen
+Storyboard
+Zes brede kaders met lijnen eronder
+Strip
+Een pagina met kaders
+Telefoonschermen
+Lege telefoons om apps te schetsen
+Webpagina
+Een leeg browservenster om sites te schetsen
+Mindmap
+Een hoofdidee met zes takken
+Stroomschema
+De gebruikelijke vormen boven een bord met stippen
+SWOT
+Sterktes, zwaktes, kansen en bedreigingen
+Prioriteitenmatrix
+Dringend en belangrijk, in vier vakken
+Bedrijfsmodel
+Negen bouwstenen van een bedrijf
+Lean Canvas
+Een nieuw idee op één pagina
+Empathiekaart
+Wat iemand zegt, denkt, doet en voelt
+Gebruikersreis
+Vijf fasen, van ontdekken tot doorvertellen
+Terugblik
+Houden, veranderen en proberen
+Vijf keer waarom
+Van een probleem naar de oorzaak
+Oorzaak en gevolg
+Zes soorten oorzaken voor één probleem
+Venndiagram
+Drie verzamelingen en wat ze delen
+SIPOC
+Leveranciers, invoer, proces, uitvoer en klanten
+Trechter
+Vijf stappen, van zien tot terugkomen
+Assenstelsel
+Genummerde assen op ruitjes van 5 mm
+Kleine grafieken
+Meerdere assenstelsels op één pagina
+Eenheidscirkel
+De gangbare hoeken in graden
+Poolgrafiek
+Cirkels met om de 30 graden een straal
+Getallenlijnen
+Rijen met genummerde lijnen
+Millimeterpapier 1 mm
+Ruitjes van 1 mm met een dikkere lijn om de 10 mm
+Ruitjespapier 5 mm
+Ruitjes van 5 mm met een dikkere lijn om de 25 mm
+Ruitjespapier 1 cm
+Ruitjes van 1 cm
+Ruitjespapier 1/8 in
+Ruitjes van 1/8 in met een dikkere lijn om de inch
+Ruitjespapier 1/4 in
+Ruitjes van 1/4 in met een dikkere lijn om de inch
+Half-logaritmisch
+Logaritmisch omhoog, gelijkmatig opzij
+Dubbel-logaritmisch
+Logaritmisch in beide richtingen
+Ingenieursblok
+Omkaderde ruitjes van 5 mm met kop
+Drie lijnen als hulp voor letters
+Kalligrafie
+Schuine hulplijnen voor spitse pennen
+Chinese karakters
+Vakjes van 14 mm met hulplijnen
+Japans manuscript
+Genkoyoshi-vakjes
+Koreaanse lettergrepen
+Vakjes van 13 mm met hulplijnen
+Notenbalken
+Notenbalken met vijf lijnen
+Piano
+Viool- en bassleutel in paren
+Songtekst en akkoorden
+Een strook voor akkoorden boven elke regel
+Gitaarakkoorden
+Lege akkoordschema's
+Gitaartabs
+Tablatuur met zes lijnen
+Gitaarpartituur
+Een notenbalk boven de tablatuur
+Drums
+Zes stemmen over zestien stappen
+Jan
+Feb
+Mrt
+Apr
+Mei
+Jun
+Jul
+Aug
+Sep
+Okt
+Nov
+Dec
+Onderwerp
+Trefwoorden
+Opmerkingen
+Dia's en notities
+College
+Lesrooster
+Periode
+Inleveren
+Toets of verslag
+Punten
+Hoe het gaat
+De periode in één oogopslag
+Inleveren
+Eenheid
+Woord
+Betekenis
+Voorbeeld
+Practicumverslag
+Experiment
+Hypothese
+Materialen
+Methode
+Metingen en schets
+Conclusie
+Essayplanner
+Inleiding en stelling
+Argument
+Bewijs en bron
+Opgaven
+Fouten om van te leren
+Vraag en mijn antwoord
+Goede antwoord en waarom
+Weet ik, wil ik weten, geleerd
+Wat ik weet
+Wat ik wil weten
+Wat ik geleerd heb
+Woordkaart
+Definitie
+Kenmerken
+Geen voorbeelden
+Formules
+Boeknotities
+In drie zinnen
+Mensen en plaatsen
+Notities, met paginanummer
+Zinnen om te bewaren
+10-minutenplanner
+Doel van de dag
+Totale tijd
+Notitie voor mezelf
+Focusrondes
+Rondes van 25 minuten
+Wat me afleidde
+Volgende keer
+Studieplanner
+Week van
+Onderwerp of taak
+Moeilijk, nog eens bekijken
+Vragen om te stellen
+Tentamenvoorbereiding
+Meenemen
+Zwakke punten
+Herhalen
+Oefenen
+Mijlpalen van de scriptie
+Hoofdstuk of taak
+Woorden per week
+Dagplanning
+Tijdblokken
+Rooster
+Top drie
+Drie belangrijke dingen
+Telefoontjes en berichten
+Wachten op
+Focusdag
+Alles wat in mijn hoofd zit
+Alleen deze drie
+Eén blok tegelijk
+Water
+Pauzes en bewegen
+Wat goed ging
+Weekplanner
+Doelen en notities
+Week in kolommen
+Weekrooster
+Alles op één pagina
+Deze week
+Het jaar in één oogopslag
+Kwartaalplanner
+Waar dit kwartaal voor is
+Terugkijken
+Toekomstlogboek
+Maandlogboek
+Dagen
+Naar volgende maand
+Ging goed
+Was lastig
+Nog open
+Iets om naar uit te kijken
+Hoofd leegmaken
+Haal het uit je hoofd
+Nu doen
+Later doen
+Loslaten
+Taken op prioriteit
+Moet
+Zou moeten
+Kan
+Maaltijdplanner
+Ontbijt
+Lunch
+Avondeten
+Tussendoor
+Kopen
+Boodschappenlijst
+Fruit en groente
+Zuivel en eieren
+Brood
+Vlees en vis
+Voorraadkast
+Diepvries
+Drinken
+Huishouden
+Porties
+Voorbereiden
+Koken
+Oven
+Ingrediënten
+Stappen
+Notities voor de volgende keer
+Baklogboek
+Ingrediënt
+Stap
+Kamertemperatuur
+Gebakken
+Gewicht erna
+Hoe het gelukt is
+Foto
+Maandbudget
+Inkomsten
+Werkelijk
+Sparen
+Uitgaven
+In
+Uit
+Over
+Wat
+Categorie
+Betaald met
+Bedrag
+Rekening
+Prijs
+Hoe vaak
+Verlenging
+Houden?
+Spaardoel
+Sparen voor
+Kleur per keer één rondje
+Totaal tot nu toe
+Schulden aflossen
+Vrij op
+Schuld aan
+Rente
+Per maand
+Afgelost op
+Paklijst
+Reis
+Papieren en geld
+Kleding
+Toilettas
+Elektronica
+Gezondheid
+Voor onderweg
+Voor vertrek
+Op het laatste moment
+Schoonmaakplan
+Elke week
+Elke maand
+Elk seizoen
+Eén keer per jaar
+Feestplanner
+Komen
+Eten
+Programma
+Eten en drinken
+Versiering
+Kosten
+Betaald
+Reisplan
+Van, naar
+Heenreis
+Verblijf
+Terugreis
+Dag 1
+Dag 2
+Dag 3
+Dag 4
+Dag 5
+Dag 6
+Dag 7
+Ochtend
+Middag
+Avond
+Geboekt
+Niet te missen
+Nummers en adressen
+Rekening
+Omschrijving
+Af
+Bij
+Het jaar in pixels
+Wat de kleuren betekenen
+Geweldig
+Gaat wel
+Slecht
+Legenda
+Wat het verschil maakte
+Uitgerust
+Water en energie
+Een dag voor mij
+Hoofd
+Dankbaar voor
+Ik laat los
+Medicijn en dosis
+Hoe ik me voelde, bijwerkingen, vragen
+Warming-up
+Begin en eind
+Lichaamsgewicht
+Oefening
+Set 1
+Set 2
+Set 3
+Set 4
+Rust
+Cardio
+Hoe het voelde
+Hardlooplogboek
+Route
+Afstand
+Tempo
+Hartslag
+Gevoel
+Totale afstand
+Langste loop
+Beste tempo
+Voortgangsgrafiek
+Notitie
+Eetdagboek
+Honger ervoor, vol erna
+Dromendagboek
+Wat er gebeurde
+Schets
+Vijfminutendagboek
+Ochtend: ik ben dankbaar voor
+Vandaag wordt mooi als
+Avond: goede dingen van vandaag
+Morgen doe ik beter
+Reisdagboek
+Foto of schets
+Gezien en gedaan
+Gegeten
+De dag
+Moment om te onthouden
+Hoe goed was het
+Leeslogboek
+Films en series
+Uit
+Waarom het ertoe doet
+Volgende stappen
+Agenda van de vergadering
+Wie
+Minuten
+Vergadernotities
+Besloten
+Open vragen
+Projectopdracht
+Het probleem en wie het heeft
+Klaar betekent
+Hoort er niet bij
+Mijlpaal
+Wanneer
+Risico's
+Geld en mensen
+Lanceerplan
+Product
+Lancering
+Bouwen
+Bezig
+Beslismatrix
+Wat telt
+Optie D
+Wat we kozen en waarom
+Specifiek: wat precies?
+Meetbaar: hoe weet ik het?
+Haalbaar: wat heb ik nodig?
+Relevant: waarom telt het?
+Tijdgebonden: voor wanneer?
+Voors en tegens
+Tegen
+Vijf keer waarom
+Het probleem
+Wat we veranderen
+Urenstaat
+Verjaardag
+Scène
+Telefoonschermen
+App
+Wat er gebeurt
+Sterktes
+Zwaktes
+Kansen
+Bedreigingen
+Prioriteitenmatrix
+Nu doen: dringend en belangrijk
+Plannen: belangrijk, niet dringend
+Doorgeven: dringend, niet belangrijk
+Laten vallen: geen van beide
+Lean canvas
+Bedrijfsmodel
+Probleem
+Oplossing
+Kerncijfers
+Wat het bijzonder maakt
+Voorsprong
+Kanalen
+Klanten
+Kosten
+Partners
+Activiteiten
+Middelen
+Waarde die we bieden
+Klantrelaties
+Empathiekaart
+Zegt
+Denkt
+Doet
+Voelt
+Pijnpunten
+Winst
+Team
+Proberen
+Wie doet wat tot de volgende keer
+Ontwerp
+Technologie
+Marketing
+Januari t/m maart
+April t/m juni
+Juli t/m september
+Oktober t/m december
+Doelen en kernresultaten
+Gantt-diagram
+Gebruikersreis
+Ontdekt het
+Denkt erover na
+Koopt
+Gebruikt
+Vertelt het door
+Problemen
+Ideeën
+Leveranciers
+Invoer
+Uitvoer
+Campagne
+Ziet het
+Raakt geïnteresseerd
+Wil het
+Koopt het
+Komt terug
+Oorzaak en gevolg
+Machines
+Metingen
+Venndiagram
+Hoofdidee
+Begin of einde
+Eenheidscirkel
+Grafieken
+Nummer
+Tempo
+Akkoorden
+Crash
+Hi-hat
+Snare
+Tom
+Floortom
+Basdrum
+DATUM ________   WATER  o o o o o o o o
+Waterstof
+Helium
+Lithium
+Beryllium
+Boor
+Koolstof
+Stikstof
+Zuurstof
+Fluor
+Neon
+Natrium
+Magnesium
+Aluminium
+Silicium
+Fosfor
+Zwavel
+Chloor
+Argon
+Kalium
+Calcium
+Scandium
+Titanium
+Vanadium
+Chroom
+Mangaan
+IJzer
+Kobalt
+Nikkel
+Koper
+Zink
+Gallium
+Germanium
+Arseen
+Seleen
+Broom
+Krypton
+Rubidium
+Strontium
+Yttrium
+Zirkonium
+Niobium
+Molybdeen
+Technetium
+Ruthenium
+Rodium
+Palladium
+Zilver
+Cadmium
+Indium
+Tin
+Antimoon
+Telluur
+Jood
+Xenon
+Cesium
+Barium
+Lanthaan
+Cerium
+Praseodymium
+Neodymium
+Promethium
+Samarium
+Europium
+Gadolinium
+Terbium
+Dysprosium
+Holmium
+Erbium
+Thulium
+Ytterbium
+Lutetium
+Hafnium
+Tantaal
+Wolfraam
+Renium
+Osmium
+Iridium
+Platina
+Goud
+Kwik
+Thallium
+Lood
+Bismut
+Polonium
+Astaat
+Radon
+Francium
+Radium
+Actinium
+Thorium
+Protactinium
+Uranium
+Neptunium
+Plutonium
+Americium
+Curium
+Berkelium
+Californium
+Einsteinium
+Fermium
+Mendelevium
+Nobelium
+Lawrencium
+Rutherfordium
+Dubnium
+Seaborgium
+Bohrium
+Hassium
+Meitnerium
+Darmstadtium
+Röntgenium
+Copernicium
+Nihonium
+Flerovium
+Moscovium
+Livermorium
+Tennessine
+Oganesson
+Wiskunde
+Algebra
+Abc-formule
+Binomen
+Verschil van kwadraten
+Machten
+Wortels als machten
+Logaritme van een product
+Ander grondtal
+Derde macht van een som
+Formules van Viète
+Rijen
+Rekenkundige som
+Meetkundige som
+q is niet 1
+Oneindige meetkundige reeks
+voor |q| < 1
+Meetkunde
+Pythagoras
+c ligt tegenover de rechte hoek
+Goniometrie
+Sinusregel
+Cosinusregel
+Identiteit
+Dubbele hoek
+Som van hoeken
+Analyse
+Afgeleide
+Machtsregel
+Productregel
+Quotiëntregel
+Kettingregel
+Hoofdstelling
+Partieel integreren
+Taylorreeks
+Afgeleiden
+Integralen
+n is niet −1
+Vectoren
+Inproduct
+Uitproduct
+Steekproefvariantie
+Correlatie
+Kansrekening
+Combinaties
+Bayes
+Binomiale verdeling
+Normale verdeling
+Coördinaten
+Afstand tussen twee punten
+Helling
+Rechte lijn
+Cirkelvergelijking
+Mechanica
+Constante versnelling
+s in m, v in m/s, a in m/s²
+Zonder tijd
+Tweede wet van Newton
+F in N, m in kg
+W in J
+Bewegingsenergie
+E in J
+Hoogte-energie
+P in W
+Impuls
+Cirkelbeweging
+Zwaartekracht
+Eenparige beweging
+p in Pa
+Druk in een vloeistof
+Opwaartse kracht
+Wrijving
+Warmte
+Ideaal gas
+Eerste hoofdwet
+Hoogste rendement
+temperaturen in K
+Elektriciteit
+Wet van Ohm
+U in V, R in Ω, I in A
+In serie
+Parallel
+Wet van Coulomb
+Condensator
+C in F
+Kracht op een lading
+B in T
+Inductie
+Lading
+Transformator
+Golven en licht
+Snelheid van een golf
+Slinger
+Breking
+Lens
+Dopplereffect
+Moderne natuurkunde
+Energie van licht
+Massa en energie
+Materiegolven
+Verval
+Halveringstijd
+Foto-elektrisch effect
+Constanten
+Lichtsnelheid
+Gravitatieconstante
+Constante van Planck
+Elementaire lading
+Constante van Boltzmann
+Constante van Avogadro
+Gasconstante
+Elektrische veldconstante
+Magnetische veldconstante
+Elektronmassa
+Protonmassa
+Standaardzwaartekracht
+Hoeveelheden
+n in mol, M in g/mol
+Concentratie
+c in mol/L
+Deeltjes
+Verdunning
+Zuren en evenwicht
+bij 25 °C
+Buffer
+Evenwicht
+voor aA + bB ⇌ cC + dD
+Energie en snelheid
+Gibbs-energie
+Arrhenius
+Nernst
+Hoe stel ik mijn pen in?
+Instellingen › Penknoppen en druk toont wat de pen stuurt en laat je druk en zijknoppen instellen. Welke vingers mogen schrijven en hoe je handpalm wordt genegeerd, staat onder Instellingen › Pen.
+Waar wordt mijn werk bewaard en hoe krijg ik het eruit?
+Alles wordt vanzelf bewaard in Documenten\\NoteTypeSys, of in de map die je kiest onder Instellingen › Profiel. Exporteren maakt pdf, Word, afbeeldingen en meer. “Gewone bestanden” schrijft Markdown, een tekening van elke pagina en alle bijlagen, die elk programma kan openen.
+Hoe maak ik van een pdf een Word-document of een scan doorzoekbaar?
+Druk op Ctrl+K en typ “PDF”. Daar kun je pdf's ook samenvoegen, splitsen, verkleinen, nummeren, opschonen en ondertekenen. De originelen veranderen nooit.
+Hoe kom ik bij de graaf, databases en taken?
+Kies links Kennisbank. Of druk op Ctrl+K en typ wat je zoekt, zoals “graaf”.
+Hoe maak ik flashcards?
+Schrijf “Vraag :: Antwoord” op een regel van een pagina in de Kennisbank, of laat Studeren flashcards van een notitieboek maken. Studeren toont welke aan de beurt zijn.
+Wat werkt zonder internet?
+Schrijven, zoeken, tekstherkenning, dicteren, studiehulp en alle pdf-hulpmiddelen. Modellen voor herkenning en dicteren download je één keer in Instellingen. Vertalen, cloudsynchronisatie, webpagina's bewaren en gekoppelde agenda's hebben internet nodig, en Vertalen stuurt de tekst naar de dienst MyMemory.
+Welke sneltoetsen moet ik kennen?
+Ctrl+K vindt alles. Ctrl+F: zoeken · Ctrl+Z en Ctrl+Y: ongedaan en opnieuw · Ctrl+Tab: volgend tabblad · Ctrl+W: tabblad sluiten · Ctrl+Shift+N: snelle notitie · P, H, E, L: pen, markeerstift, gum, lasso. Je wijzigt ze onder Toetsen.
+Millimeter
+Centimeter
+Meter
+Kilometer
+Inch
+Voet
+Yard
+Mijl
+Zeemijl
+Micrometer
+Nanometer
+Lichtjaar
+Milligram
+Gram
+Kilogram
+Ton
+Ounce
+Pond
+Stone
+Kelvin
+Vierkante centimeter
+Vierkante meter
+Hectare
+Vierkante kilometer
+Vierkante voet
+Acre
+Vierkante mijl
+Milliliter
+Liter
+Kubieke meter
+Kubieke centimeter
+Theelepel (VS)
+Eetlepel (VS)
+Cup (VS)
+Pint (VS)
+Gallon (VS)
+Milliseconde
+Seconde
+Uur
+Jaar
+Kilometer per uur
+Meter per seconde
+Mijl per uur
+Knoop
+Bit
+Byte
+Kilobyte
+Megabyte
+Gigabyte
+Terabyte
+Kibibyte
+Mebibyte
+Gibibyte
+Joule
+Kilojoule
+Calorie
+Kilocalorie
+Wattuur
+Kilowattuur
+Elektronvolt
+Watt
+Kilowatt
+Paardenkracht
+Pascal
+Kilopascal
+Bar
+Atmosfeer
+Pond per vierkante inch
+Millimeter kwik
+Newton
+Kilonewton
+Pondkracht
+Celsius
+Fahrenheit
+Taak voor vandaag
+Nu
+{} herinneringen
+NoteTypeSys openen
+Snelle notitie
+Pagina van vandaag
+Afsluiten tot Windows opnieuw start
+5 minuten ervoor
+15 minuten ervoor
+30 minuten ervoor
+1 uur ervoor
+1 dag ervoor
+1 week ervoor
+Fineliner
+“{title}” staat in de Prullenbak
+“{name}” verwijderd
+Regenbooginkt: elke streek krijgt een nieuwe kleur
+Regenbooginkt uit
+Veilige modus: plug-ins en je uiterlijk staan uit
+{n} flashcard
+{n} flashcards
+{n} notitie
+{n} notities
+{n} link
+{n} links
+{n} bestand
+{n} bestanden
+{n} rij
+{n} rijen
+{n} item
+{n} items
+{n} map
+{n} document
+{n} kolom
+{n} kolommen
+{n} geluid
+{n} geluiden
+“{}” is nu een tekstvak op de pagina
+Afbeeldingen op de pagina: {}. Sleep de grepen om ze te schalen of te draaien.
+NoteTypeSys is de laatste keren niet goed gestart.
+In veilige modus starten? Dan blijven plug-ins en je eigen uiterlijk weg. Je notities veranderen niet.
+Je bibliotheek is niet te vinden:
+Is de schijf aangesloten en is je cloud-app klaar met opstarten? NoteTypeSys heeft niets verwijderd.
+Opnieuw proberen: nog eens kijken
+Doorgaan: aanwijzen waar de bibliotheek nu staat
+Annuleren: sluiten
+De bibliotheek blijft waar hij was. {}
+Je bibliotheek staat nu in {}
+NoteTypeSys kon niet starten
+Het grafische stuurprogramma reageerde niet. Werk het bij en start NoteTypeSys opnieuw.
+Op deze computer opgeslagen
+Bij het openen
+Scriptie
+Bron
+Nachtlijnen
+Blauwdruk
+Kraftpapier met stippen
+Assenstelsel
+Regelnummers
+Nette leestekens
+Regels naar taken
+Krant
+Grote letters
+Van de vraag tot het resultaat, met een lijst van waar docenten op letten.
+Mijlpalen, opzet, besprekingen en een bronnentabel die zichzelf invult.
+Eén pagina voor elke tekst die je leest. De scriptiepagina verzamelt ze.
+Wat je bijblijft van een boek, en je bibliotheek gesorteerd op beoordeling.
+Onderwerpen, kaarten, oude fouten en de avond ervoor.
+Dagen, inpakken, boekingen en wie wat betaalde.
+Keuzes naast elkaar, en een terugblik na drie maanden.
+Voor vier personen, met een lijst om af te vinken.
+Donker papier met rustige lijnen.
+Blauw papier met ruitjes van 5 mm, liggend.
+Bruin papier met stippen, A5.
+Tekent een assenstelsel in de grootte die je kiest.
+Zet het nummer onder aan elke pagina.
+Nummert elke vijfde regel, zoals in schoolboeken.
+Echte streepjes, beletseltekens en enkele spaties.
+Zet een vakje voor elke regel.
+Donkerrode koppen.
+Blauwe koppen die lichter worden.
+Alles een flinke stap groter.
+Begin met een lege pagina
+Inhoud, formules, uitklapvragen en een controlelijst
+Samenvatting, doelen in 2 kolommen, mijlpalen en acties
+Prioriteiten, uitklapbare dagfocus en terugblik
+Agenda, beslissingen en verdeelde actiepunten
+Bronnentabel met bladwijzers en inzichten
+Lesnotities
+Vat de kern direct na de les in één zin samen.
+Oefenvraag 1
+Schrijf je antwoord uit het hoofd op voordat je uitklapt.
+Kernbegrippen en formules
+Definitie en eenheden
+Jezelf overhoren
+Herhaallijst
+Belangrijke formules samenvatten
+3 oefenopgaven maken
+Missie: leg omvang, mijlpalen en resultaten duidelijk vast.
+Een nette eerste versie opleveren
+Niets gaat stuk
+Omvang
+Snel, want alles staat lokaal
+Heldere pagina's
+Streefdatum
+Opbouw en ontwerp
+Uitvoering van de kern
+Afwerken en opleveren
+Week 1
+Week 2
+Week 3
+Bezig
+Mijlpalen
+Volgende stappen
+Openstaande punten doornemen
+Randgevallen controleren
+Maandag: focus en voorbereiding
+Tijd voor het belangrijkste
+Deadlines nalopen
+Tussenstand halverwege de week
+Inbox leegmaken en planning bijstellen
+De 3 belangrijkste doelen deze week
+Belangrijkste mijlpaal afronden
+Elke dag studeren
+Weekoverzicht op zondag
+Belangrijk: spreek de volgende stappen af voor je afsluit.
+Agenda
+Stand van zaken
+Open vragen
+Beslissingen
+Actiepunten
+Samenvatting sturen en opvolgen
+Samenvatting hoofdstuk 4
+Artikel
+Naslagwerk
+Verzamel boeken, artikelen, colleges en inzichten op één plek.
+Leg hier vast wat je wilt onthouden.
+De drie belangrijkste
+Vandaag gedaan
+Afspreken wat het moet doen
+Eerste versie
+Voor het examen
+Elk hoofdstuk samenvatten
+De kaarten doornemen
+Zwakke punten oefenen
+Geheugensteuntjes
+Studiegewoonten
+Drie rondes van 25 minuten
+Een pauze met water en een wandeling
+Mijn bord
+Welkom
+[!tip] ✦ Deze pagina is van jou: pas haar aan of verwijder haar. Verder is er niets ingevuld.
+Probeer het hier
+Typ `/` op een lege regel om een kop, een tabel, een taak of iets anders toe te voegen
+Typ `[[` om naar een andere pagina te linken. Bestaat die nog niet, dan ontstaat ze als je de link volgt
+Druk op **Ctrl K** en typ een paar letters om overal te komen
+Open de **Agenda** en typ ‘Lunch met Sam morgen om 13:00’
+Open het **Dagboek** en schrijf één regel over vandaag
+Schrijf een vraag, ` :: ` en het antwoord op één regel. Het wordt een kaart, en **Herhalen** stelt de vraag op het juiste moment
+Kom je van een andere app?
+Kies **Importeren** onder aan de zijbalk. Een Notion-export, een Obsidian-vault en losse Markdown- of CSV-bestanden werken allemaal. Links, afbeeldingen, tabellen en databases komen mee.
+Alles wat nog moet gebeuren
+Taken van je andere pagina's verschijnen hier vanzelf. Vink er een af en die is daar ook afgevinkt.
+[!note]- Sneltoetsen tijdens het schrijven
+`#`, `##` of `###` en een spatie maken koppen
+`[]` en een spatie maken een taak
+`-` en een spatie maken een lijst, `>` en een spatie een citaat
+`---` trekt een lijn, `$$` begint een formule
+**Tab** en **Shift Tab** laten een regel in- en uitspringen
+Het adres moet met https:// beginnen
+De server antwoordt niet als een agenda
+De server verwijst naar een andere site
+Daar is geen agenda gevonden
+Gesynchroniseerd met {} ✓
+Probleem bij synchroniseren: {e}
+Versleuteling staat uit
+Versleuteling staat aan
+Verbinding met {} verbroken
+Verbonden met {}
+Link voor {title} gekopieerd
+Drive gaf geen link
+Het pakket is beschadigd: {e}
+Het pakket is te groot
+Dit is geen Anki-pakket
+Er zitten geen kaarten in dit pakket
+Het pakket kon niet worden gemaakt: {e}
+Vul je naam in.
+Die naam is te lang (hoogstens {NAME_MAX} tekens).
+Gebruik alleen letters, cijfers, punten, streepjes en onderstrepingstekens.
+Het account kon niet worden opgeslagen: {e}
+De opname is leeg.
+Geen apparaat voor geluidsuitvoer gevonden.
+Geen microfoon gevonden.
+De opname kon niet starten: {e}
+Het geluid kon niet worden afgespeeld: {e}
+De back-up bevat geen NoteTypeSys-bestanden om terug te zetten
+De back-up is groter dan de grens van 2 GiB
+Dit is geen back-up van een NoteTypeSys-bibliotheek
+Hiervoor is geen koers
+Naamloze afspraak
+Naamloos document
+Naamloze notitie
+Naamloos item
+Er ontbreekt iets aan het eind
+Het einde is niet te begrijpen
+De filters zijn te diep genest
+Dit is te diep genest
+Deze base is niet te lezen: {e}
+Dit is een JavaScript-programma. NoteTypeSys voert geen programma's uit in pagina's.
+In de selectie viel niets te lezen
+Deze afbeelding is al groot genoeg om scherp te zijn.
+Deze afbeelding is te klein.
+Niet-ondersteund formaat: .{ext}
+{} is niet te lezen: {e}
+Het bestand is geen tekst
+Het bestand is niet dat uit de lijst en is dus niet toegevoegd
+Het bestand is te groot
+De galerij kon niet worden gelezen
+De pdf kon niet worden gelezen: {e}
+De pdf kon niet worden geëxporteerd: {e}
+Laag {}
+Geïmporteerd document
+Geïmporteerde tabel
+De werkmap bevat alleen lege bladen.
+De map is niet te lezen: {e}
+Het bestand was beschadigd. De kopie van gisteren is geopend.
+Geen gedeeld notitieboek in dit netwerk gevonden. Probeer het adres dat de andere computer toont.
+Het adres ziet er zo uit: 192.168.1.20:50123.
+De code klopt niet.
+De andere computer antwoordt niet. Misschien houdt de firewall het tegen.
+Dit is geen code
+Dit notitieboek is al vergrendeld.
+Dit notitieboek is vergrendeld.
+Verkeerd wachtwoord.
+Voer een wachtwoord in.
+De twee wachtwoorden komen niet overeen.
+Er is geen document geopend
+Dit is geen e-mail
+Er staan geen notities in dit bestand
+Delen door nul
+Modulo nul
+De uitdrukking is leeg
+Deze wortel van een negatief getal is niet reëel
+Het sluithaakje ')' ontbreekt
+Het sluithaakje `)` ontbreekt
+Onverwacht teken '{c}'
+Onbekende naam '{name}'
+Geen elementaire primitieve gevonden
+Geen oplossing
+Geen oplossing (evenwijdige lijnen)
+Oneindig veel oplossingen (samenvallende lijnen)
+Oneindig veel oplossingen (altijd waar)
+Geen reële wortel gevonden.
+Voer een uitdrukking of vergelijking in.
+De vergelijking kon niet worden berekend.
+Niet te begrijpen: {e}
+Nog te weinig tekst om samen te vatten.
+Haakjes uitgewerkt
+Machtsverheffen
+Begin met {}
+Er is niets verstaan
+Niets om te converteren
+De opname kon niet worden gelezen: {e}
+Download gestopt
+Geen ruimte voor het model: {e}
+Het model kon niet worden gedownload: {last}
+Het spraakmodel is onvolledig
+Exporteer haar uit Notability als ‘Note’: NTB-bestanden zijn nog niet te lezen
+Opnamen worden niet overgenomen
+De notitie is beschadigd
+De notitie is leeg
+De notitie is te groot
+Dit is geen notitie uit Notability
+De notitie is beschadigd of niet volledig opgeslagen.
+Dit is geen NoteTypeSys-notitie.
+De presentatie bevat geen dia's
+Er is geen tekst om toe te voegen
+Gewijzigd na ondertekening, of beschadigd. Vertrouw er niet op.
+Dat certificaat staat niet meer op deze computer
+Die naam kan niet worden gebruikt
+Het bestand bevat geen certificaat dat vandaag kan ondertekenen
+Het wachtwoord is verkeerd, of dit is geen certificaatbestand
+Windows kon het bestand niet ondertekenen
+Windows kon het certificaat niet maken
+Er staat niets in deze pdf dat Word kan tonen
+De laatste pagina in de Kennisbank
+De dagboekpagina van vandaag
+Er zijn geen penselen in dat bestand gevonden.
+Dat bestand is geen Procreate-penseel.
+Het handschrift kon niet worden gelezen: {e}
+Kies eerst een deel van de opname
+Zet de lijn waar de opname gesplitst moet worden
+Er is maar één opname
+Er zou niets van de opname overblijven
+Dit is geen PowerPoint-bestand
+Dit is geen Excel-bestand
+Het bestand is beschadigd
+Het kopiëren is gestopt
+Er is al een ander bestand {}
+In deze map staat geen NoteTypeSys-bibliotheek.
+Windows kon de oude map niet naar de prullenbak verplaatsen
+Je bibliotheek staat al in deze map
+Ondertitels mogen hoogstens 2 MiB groot zijn.
+Er staan geen ondertitels in deze tekst
+Voer tekst in om te vertalen.
+Netwerkfout: {e}
+De verbinding is te vroeg verbroken. Probeer het opnieuw
+Het bestand is niet het gepubliceerde. Het is verwijderd
+Geen camera gevonden
+De camera gaf geen beeld: {msg}
+Het bestand heeft een naam nodig
+Die pagina bestaat niet
+De CSV heeft geen kolommen
+Offline
+Elke {n} dagen
+Elke {n} weken
+Elke {n} maanden
+Elke {n} jaar
+tot {}
+{n} keer
+Ammoniak
+Koolstofdioxide
+Salpeterzuur
+Zwavelzuur
+Fosforzuur
+Methaan
+Ethaan
+Propaan
+Butaan
+Isobutaan
+Octaan
+Etheen
+Ethyn
+Methanol
+Ethanol
+Glycerol
+Formaldehyde
+Aceetaldehyde
+Aceton
+Mierenzuur
+Azijnzuur
+Melkzuur
+Citroenzuur
+Ethylacetaat
+Di-ethylether
+Chloroform
+Ureum
+Benzeen
+Tolueen
+Fenol
+Aniline
+Naftaleen
+Cyclohexaan
+Pyridine
+Glycine
+Alanine
+Glucose
+Aspirine
+Paracetamol
+Ibuprofen
+Cafeïne
+Dopamine
+Adrenaline
+Trefwoorden
+Deze back-up is vanbinnen veel groter dan zou moeten
+De lijst met notitieboeken in deze back-up is beschadigd
+Een andere app heeft een pdf gewijzigd. Die is bewaard als ‘{}’
+Er kon geen kopie worden gemaakt: {}
+{} (uit Word)
+‘{}’ is hier en in Word gewijzigd. De Word-versie is nu een eigen document
+Vóór de wijzigingen uit Word
+‘{}’ heeft de wijzigingen uit Word
+Er is één notitieboek uit je map toegevoegd
+{n} dag op rij¦{n} dagen op rij
+{n} week op rij¦{n} weken op rij
+{n} keer per week¦{n} keer per week
+{n} keer per dag
+Gewoonte
+Vorige week
+{n} weken geleden
+{streak}! Ik ben trots op je.
+Kleine dingen, elke dag
+Vink een gewoonte af als je klaar bent en zie de reeks groeien. Vrije dagen onderbreken hem niet.
+Gewoonte toevoegen
+20 pagina’s lezen
+Een glas water drinken
+Woordjes leren
+Vandaag niets te doen
+{a} van {b} gedaan vandaag
+Langste lopende reeks: {name}, {streak}
+Het hele jaar tonen
+Toch geen vrije dag
+Vandaag vrij nemen
+Huidige reeks
+Langste reeks
+Voltooide dagen
+Nieuwe gewoonte
+Sommige dagen
+Per week
+Keer per week
+Keer per dag
+Herinner me
+Om
+Alleen op dagen dat ze nog openstaat. Wil je ook een herinnering als NoteTypeSys dicht is, zet dan ‘Herinneren als de app dicht is’ aan bij Instellingen.
+Schrijf de tijd als 19:30.
+Deze gewoonte en haar dagen verwijderen
+Tijd voor: {name}
+Tijd voor: {name}. Tot nu toe {streak}
+Voeg gewoonten toe onder Studeren › Gewoonten.
+Matrix-spoor verbergen
+Matrix-spoor tonen
+Enkele binding
+Dubbele binding
+Drievoudige binding
+Binding naar je toe
+Binding van je af
+Benzeenring
+Ring van {n}
+Positiever
+Negatiever
+Vrije elektronenparen
+C uitschrijven
+Naam of SMILES
+Dit is geen bekende naam en ook geen SMILES.
+Klik of sleep om de eerste binding te tekenen, of kies hierboven een molecuul.
+{n} g/mol
+Een atoom heeft te veel bindingen.
+Elke H tekenen
+H verbergen
+Kopiëren als afbeelding
+Alle hoeken opnieuw zetten
+Molfile openen…
+Dit bestand bevat geen leesbare structuur.
+Opslaan als molfile…
+Molecuul
+Verder met ‘{name}’
+Pagina {a} van {b}
+Notitieboeken en whiteboards als pdf, tekstdocumenten als Word-bestand, altijd bijgewerkt, voor elke andere app en voor de zoekfunctie van Windows. Wijzig je een Word-kopie, dan komen de wijzigingen in je document. Vergrendelde notitieboeken hebben geen kopie.
+Alles in hoofdletters
+Dubbel doorgehaald
+Verborgen tekst
+Enkel onderstreept
+Dubbel onderstreept
+Gestippeld onderstreept
+Met streepjes onderstreept
+Golvend onderstreept
+Dik onderstreept
+Makkelijk te lezen
+Pittig
+Moeilijk te lezen
+Leesgemak volgens Flesch: 100 is heel makkelijk, 0 heel moeilijk
+Moet die lijn recht? Houd de pen aan het eind even stil.
+De markeerstift kan rechte lijnen trekken. De schakelaar staat onder de kleuren.
+Sneller: {key} maakt de laatste stap ongedaan.
+Sneller: {a} is de gum en {b} de pen.
+Heb je dat vaak nodig? Bewaar het onder Elementen, dan is één tik genoeg.
+Molecuul…
+De afbeelding ontbreekt
+Afbeelding bewerken
+Naar rechts draaien
+Naar links draaien
+Spiegelen
+Op zijn kop zetten
+Lichter
+Donkerder
+Meer contrast
+Zwart-wit
+Tabelstijl
+Strepen
+Rij erboven invoegen
+Rij eronder invoegen
+Kolom links invoegen
+Kolom rechts invoegen
+Cellen samenvoegen
+Cel splitsen
+Sorteren van A tot Z
+Sorteren van Z tot A
+Tabel kopiëren
+Omzetten in tekst
+Rijen verwijderen
+Kolommen verwijderen
+Celkleur
+Stijl bewaren
+Molfile
+Executive
+Tabloid
+Vloeibaar
+Gas
+Radioactief
+Kunstmatig
+Latijnse naam
+Atoomnummer
+Atoommassa
+Toestand bij 20 °C
+Smeltpunt
+Kookpunt
+Eerste ionisatie-energie
+Natuurlijke nucliden
+Langstlevende radioactieve nuclide
+Elektronenconfiguratie
+Oxidatiegetallen
+Elektronegativiteit (Pauling)
+Elektronegativiteit (Allred-Rochow)
+Atoomstraal
+Covalente straal
+Ionstraal
+Vanderwaalsstraal
+Standaardpotentiaal
+Aandeel in de aardkorst
+{} g per ton
+Essentieel voor al het leven
+Essentieel voor minstens één soort
+Biologische functie vermoed
+In levende wezens
+Essentieel
+Waarschijnlijk essentieel
+Voor de mens
+Overzicht
+Alle gegevens
+Metaal
+Stralen op volgorde: atoom, covalent, vanderwaals.
+voor ax² + bx + c = 0
+voor x² + px + q = 0
+water: c = 4182 J/(kg K)
+6,022 · 10²³ per mol
+Dit element invoegen
+Hele tabel invoegen
+Klik om het in het document te zetten
+Geel
+Achter de tekst
+Dit bestand heeft een wachtwoord
+Zonder het wachtwoord kan niemand het bestand openen, jij ook niet.
+Opslaan met wachtwoord
+Dat wachtwoord klopt niet.
+Dit bestand is op een oudere manier beveiligd die hier niet te openen is.
+Word met wachtwoord (.docx)
+Alle geïnstalleerde schriften (meertalig)
+Elke server die CalDAV begrijpt.
+Altijd
+Taal van de app
+Aan het begin
+Automatisering
+Balpen
+Door je pagina's bladeren
+Penseelpen
+Bulgaars
+Rekencellen en Jupyter-bestanden
+Rekenmachine, eenheden en valuta
+Tekenpunt met vaste breedte
+Kalligrafiepen
+Vastleggen
+Andere inkt kiezen
+Een pdf controleren, opschonen of ondertekenen
+Kies Vormen en sleep op de pagina. Probeer de stroomschemavormen aan het eind van de strook.
+Kies de gum en gum een deel van wat je schreef uit.
+Kies de markeerstift, het pictogram naast de pen.
+Kies het T-gereedschap, tik op de pagina, typ een zin en tik buiten het vak.
+Citaten (BibTeX, APA, IEEE, MLA, Chicago)
+Pdf's samenvoegen of splitsen
+Een pdf verkleinen
+Huidige pagina omzetten in LaTeX (notes2latex)
+Deel van de pagina als afbeelding kopiëren
+Cursusprogramma naar agenda
+Dekkend oliekrijt met gelijke breedte
+Kroatisch
+Tsjechisch
+Deens
+Snelkoppeling en synchroniseren op de achtergrond
+Diagrammen
+Een diagram uit tekst tekenen (Mermaid)
+Een vorm tekenen
+Een opname bewerken
+Mijn stijlblad bewerken
+Tekst en symbool op de omslag bewerken
+Pdf-inhoud bewerken of per hoofdstuk splitsen
+De punten van een streek bewerken
+Samen bewerken in dit netwerk
+Verende haren en spits toelopende einden
+Engels (VK)
+Engels (VS)
+Moeilijk leesbaar Engels handschrift. Andere talen worden minder goed gelezen.
+EPUB-boek (.epub)
+Gummen
+Elk jaar
+Alles
+Tentamens en studieplan
+Agenda exporteren (.ics)…
+Een formulier invullen of met wachtwoord exporteren
+Filter
+Dubbele zoeken
+Zoeken in document (Ctrl+F)
+Vindt de regels op een pagina en leest gedrukte tekst in 50 talen. De andere bouwen hierop voort.
+Fins
+Maakt gebogen en gekreukte pagina's vlak voordat ze worden gelezen.
+Focusmodus (tik met vier vingers)
+Vulpen
+Naar borden
+Naar agenda
+Naar canvas
+Naar databases
+Naar graaf
+Naar startpagina van Kennisbank
+Naar startpagina van bibliotheek
+Naar pagina's
+Naar Bewaard voor later (Favorieten)
+Naar taken
+Naar het dagboek
+Cijfers en gemiddelden
+Een functie tekenen of algebra oplossen
+Groen
+HB, 6B, kleur, krijt en waterverf
+Help en veelgestelde vragen
+Zwevende balk verbergen (vlucht loopt door)
+Hongaars
+Agenda importeren (.ics)…
+Geïmporteerd penseel
+Geïmporteerd document
+Wiskunde, scheikunde of muzieknotatie invoegen
+Aankruisvak op slim papier invoegen
+Studietimer op slim papier invoegen
+Sneltoetsen
+Koreaans, Cyrillisch, Grieks, Arabisch, Hindi, Thai, Tamil en Telugu.
+Laserpointer
+Laatste 30 dagen
+Laatste 7 dagen
+Vorig jaar
+Links naar notities en bestandstypen in Windows
+Vergrendelen
+Een gescande pdf doorzoekbaar maken
+Maak het van jou
+Ruimte op de pagina maken of weghalen
+Tags beheren
+Mascotte
+Meer schriften
+Heeft een app-wachtwoord uit de eigen instellingen nodig.
+Heeft een app-specifiek wachtwoord van account.apple.com nodig.
+Nieuwe afspraak
+Nieuwe notitie in Kennisbank
+Nieuw snel kladblok
+Nieuw tekstdocument
+Nieuw whiteboard
+Noors
+Notatie
+Grote weergave van Focus Flight openen
+Notitieboek van deze les openen
+Planning van vandaag openen
+Links, backlinks en JSON Canvas openen
+Inhoudsoverzichten
+Pagina uit het transcript van een video (YouTube)
+Pagina van mijn eigen sjabloon
+Paginageschiedenis
+Paginanummers, ruimte voor notities, boekje
+Verschuiven
+.inkside plakken als bewerkbaar handschrift
+Potlood en krijt
+Periodiek systeem en formules
+Foto's
+Kies de pen (bovenbalk) en schrijf een woord met je pen, vinger of muis.
+Roze
+Platte tekst (.txt)
+Notatie en metronoom afspelen
+Gedrukte en handgeschreven formules, als LaTeX.
+Paars
+Snel vastleggen (Ctrl+Shift+N)
+Een EPUB-boek lezen
+Tekst of formules van het scherm lezen (Ctrl+Alt+S)
+Rood
+Alleen op huidige pagina opnieuw uitvoeren
+Paginaformaat wijzigen (A4 / A5 / Letter)
+Gesloten tabblad opnieuw openen
+Onderzoek
+NoteBro terug naar de hoek
+De flashcards van vandaag herhalen
+Opgemaakte tekst (.rtf)
+Roemeens
+Als website bewaren
+Huidige tabbladen en stapel bewaren als werkruimte per vak
+Bewaarde versies van dit notitieboek
+Scannen met een scanner
+In open notities zoeken op betekenis
+Selecteren en verplaatsen
+Kladblok tonen of verbergen (N)
+Studietimer tonen of verbergen
+Slowaaks
+Sloveens
+Gespleten punt met inktvloei en schakering
+Opnamepaneel openen / sluiten
+Focus Flight van 25 min starten (ZRH → NRT)
+Vlucht van 50 min diep werk starten
+Plaknotitie
+Studietijd
+Studietijd per vak
+Samenvatting, quiz, flashcards en vragen bij dit notitieboek of deze pagina
+Zweeds
+Tik op een andere kleur of dikte in de penstrook onder de bovenbalk.
+Tik rechtsboven op de maan voor de donkere modus. Accentkleuren staan in Instellingen.
+Tik op de knop pagina+ rechts in de bovenbalk.
+Tik helemaal links op de zijbalkknop voor miniaturen en de inhoud.
+Tekstdocumenten
+Het adres van je cloud en /remote.php/dav
+Randloos volledig scherm (F11 / Alt+Enter)
+Wisselen tussen donker en licht
+Achtergrond met Matrix-spoor aan / uit
+Spraak dicteren aan / uit (Ctrl+Shift+M)
+Schuin afgesneden brede punt
+Van een pdf een Word-document maken
+Tekst typen
+Oekraïens
+Alleen op huidige pagina ongedaan maken
+Uit favorieten halen
+Gebruik de lasso of omcirkel wat je schreef gewoon met de pen. Sleep het dan om te verplaatsen.
+Gebruikt een penseel uit je Procreate-bibliotheek
+Webpagina (.html)
+Word-document (.docx)
+Op de pagina van vandaag schrijven
+Ja
+Weergave
+Gemaakt
+Privacy
+Rooster
+Ontgrendelen

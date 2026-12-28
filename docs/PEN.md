@@ -27,7 +27,7 @@ Pens report their buttons in different ways: as barrel switch, eraser switch, ri
 | 2 | Lasso | Menu around the tip |
 | Eraser end | Erases whole strokes | |
 
-If a button does nothing, open **Settings › Pen buttons & pressure**, press it and watch which lamp lights. **Detect** then learns it.
+If a button does nothing, open **Settings › Pen & touch › Pen buttons & pressure**, press it and watch which lamp lights. **Detect** then learns it.
 
 ## Check a new device
 

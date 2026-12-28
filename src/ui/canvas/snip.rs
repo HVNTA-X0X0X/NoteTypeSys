@@ -3,6 +3,7 @@
 //! Printed PDF text is taken as it is written in the file. Everything else, handwriting included, is
 //! read from the picture by the local text recognition. Nothing leaves the computer.
 
+use crate::i18n::Said as _;
 use std::cell::Cell;
 use std::sync::mpsc;
 
@@ -41,6 +42,8 @@ pub struct Snip {
     reading: bool,
     /// Why there is no text.
     note: String,
+    /// The text goes on to the translator as soon as it is there.
+    translate: bool,
     said: mpsc::Receiver<Said>,
 }
 
@@ -147,6 +150,30 @@ fn needs_eyes(page: &Page, rect: [f32; 4]) -> bool {
 
 /// Cuts `rect` out of page `page` of the document in tab `tab` and starts to read it.
 pub(super) fn start(ctx: &Context, app: &mut NoteSysApp, tab: usize, page: usize, rect: [f32; 4]) {
+    begin(ctx, app, tab, page, rect, false);
+}
+
+/// Translates what is in `rect`: printed text at once, scans, pictures and handwriting after they
+/// have been read.
+pub(super) fn translate(
+    ctx: &Context,
+    app: &mut NoteSysApp,
+    tab: usize,
+    page: usize,
+    rect: [f32; 4],
+) {
+    app.text_select.snip = None;
+    begin(ctx, app, tab, page, rect, true);
+}
+
+fn begin(
+    ctx: &Context,
+    app: &mut NoteSysApp,
+    tab: usize,
+    page: usize,
+    rect: [f32; 4],
+    translate: bool,
+) {
     let Some(doc) = app.open_docs.get(tab) else {
         return;
     };
@@ -169,7 +196,7 @@ pub(super) fn start(ctx: &Context, app: &mut NoteSysApp, tab: usize, page: usize
     let again = app.text_select.snip.as_ref();
     let math = match again.filter(|s| s.page_id == page_id && s.rect == rect) {
         Some(s) => s.math,
-        None => is_formula(&text),
+        None => !translate && is_formula(&text),
     };
     let read = text.is_empty() || math;
     let said = look(
@@ -192,6 +219,7 @@ pub(super) fn start(ctx: &Context, app: &mut NoteSysApp, tab: usize, page: usize
         math,
         reading: read,
         note: String::new(),
+        translate,
         said,
     });
 }
@@ -334,9 +362,19 @@ pub(super) fn show(ctx: &Context, app: &mut NoteSysApp) {
                 s.reading = false;
                 match read {
                     Ok(text) => s.text = text,
-                    Err(why) => s.note = why,
+                    Err(why) => s.note = crate::i18n::heard(&why).into_owned(),
                 }
             }
+        }
+    }
+    if s.translate && !s.reading {
+        s.translate = false;
+        if !s.text.trim().is_empty() {
+            app.open_translate(Some(s.text));
+            return;
+        }
+        if s.note.is_empty() {
+            s.note = crate::i18n::say("There is no text in this box").to_owned();
         }
     }
     let Some(on_page) = s.on_screen.get() else {
@@ -378,18 +416,38 @@ pub(super) fn show(ctx: &Context, app: &mut NoteSysApp) {
                 |ui| {
                     ui.set_width(wide - 24.0);
                     ui.horizontal(|ui| {
-                        again =
-                            widgets::segmented(ui, &mut s.math, &[(false, "Text"), (true, "Math")]);
+                        again = widgets::segmented(
+                            ui,
+                            &mut s.math,
+                            &[
+                                (false, crate::i18n::say("Text")),
+                                (true, crate::i18n::say("Math")),
+                            ],
+                        );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            close |= dark_icon_button(ui, IconKind::Close, false, "Close", 26.0)
-                                .clicked();
+                            close |= dark_icon_button(
+                                ui,
+                                IconKind::Close,
+                                false,
+                                crate::i18n::say("Close"),
+                                26.0,
+                            )
+                            .clicked();
                         });
                     });
                     ui.add_space(8.0);
                     if s.reading {
                         ui.horizontal(|ui| {
                             ui.add(egui::Spinner::new().size(14.0).color(accent_ink()));
-                            ui.label(RichText::new("Reading…").size(12.5).color(text_muted()));
+                            ui.label(
+                                RichText::new(if s.translate {
+                                    crate::i18n::say("Reading, then translating…")
+                                } else {
+                                    crate::i18n::say("Reading…")
+                                })
+                                .size(12.5)
+                                .color(text_muted()),
+                            );
                         });
                     } else if s.text.is_empty() {
                         ui.label(RichText::new(&s.note).size(12.5).color(text_muted()));
@@ -409,20 +467,50 @@ pub(super) fn show(ctx: &Context, app: &mut NoteSysApp) {
                     let picture = s.picture.is_some();
                     let rows = [
                         [
-                            (IconKind::Copy, "Copy text", words, Act::CopyText),
-                            (IconKind::Image, "Copy picture", picture, Act::CopyPicture),
+                            (
+                                IconKind::Copy,
+                                crate::i18n::say("Copy text"),
+                                words,
+                                Act::CopyText,
+                            ),
+                            (
+                                IconKind::Image,
+                                crate::i18n::say("Copy picture"),
+                                picture,
+                                Act::CopyPicture,
+                            ),
                         ],
                         [
-                            (IconKind::TextBox, "To text box", words, Act::Box),
-                            (IconKind::AddPage, "Put on page", picture, Act::Place),
+                            (
+                                IconKind::TextBox,
+                                crate::i18n::say("To text box"),
+                                words,
+                                Act::Box,
+                            ),
+                            (
+                                IconKind::AddPage,
+                                crate::i18n::say("Put on page"),
+                                picture,
+                                Act::Place,
+                            ),
                         ],
                         [
-                            (IconKind::Flashcards, "Flash card", picture, Act::Card),
+                            (
+                                IconKind::Flashcards,
+                                crate::i18n::say("Flash card"),
+                                picture,
+                                Act::Card,
+                            ),
                             (IconKind::Translate, "Translate", words, Act::Translate),
                         ],
                         [
-                            (IconKind::Check, "Task", words, Act::Task),
-                            (IconKind::Page, "To Knowledge", picture, Act::Knowledge),
+                            (IconKind::Check, crate::i18n::say("Task"), words, Act::Task),
+                            (
+                                IconKind::Page,
+                                crate::i18n::say("To Knowledge"),
+                                picture,
+                                Act::Knowledge,
+                            ),
                         ],
                     ];
                     ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
@@ -486,8 +574,8 @@ fn task_from(text: &str, today: chrono::NaiveDate) -> (KnowledgeTask, String) {
     let title = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let due = crate::engine::study::find_date(&title, today);
     let said = due.map_or_else(
-        || "Task added".to_owned(),
-        |d| format!("Task added for {}", d.format("%-d %B")),
+        || crate::i18n::say("Task added").to_owned(),
+        |d| crate::i18n::fill("Task added for {}", &[&(d.said("%-d %B"))]),
     );
     let task = KnowledgeTask {
         title: title.chars().take(200).collect(),
@@ -524,6 +612,7 @@ fn keep(space: &mut KnowledgeSpace, s: &Snip, from: &str, picture: String) {
     }
     note.blocks
         .push(NotionBlock::new(NotionBlockKind::Paragraph, source));
+    note.sync_body_from_blocks();
     note.updated_at = chrono::Utc::now();
     space.dirty = true;
 }
@@ -558,11 +647,14 @@ fn run(ctx: &Context, app: &mut NoteSysApp, s: &Snip, act: Act) -> bool {
                     card.image = Some(name);
                     card.source_notebook_id = Some(s.notebook);
                     card.source_page = Some(s.page);
-                    app.library.set_named("Snips").cards.push(card);
+                    app.library
+                        .set_named(crate::i18n::say("Snips"))
+                        .cards
+                        .push(card);
                     app.persist_library();
                     app.notify("Card added to Snips");
                 }
-                Err(e) => app.notify(format!("Could not keep the picture: {e}")),
+                Err(e) => app.notify(crate::i18n::fill("Could not keep the picture: {e}", &[&e])),
             }
             return true;
         }
@@ -579,13 +671,16 @@ fn run(ctx: &Context, app: &mut NoteSysApp, s: &Snip, act: Act) -> bool {
                 return false;
             };
             let from = app.library.notebooks.iter().find(|n| n.id == s.notebook);
-            let from = from.map_or_else(|| "Notebook".to_owned(), |n| n.title.clone());
+            let from = from.map_or_else(
+                || crate::i18n::say("Notebook").to_owned(),
+                |n| n.title.clone(),
+            );
             match crate::engine::knowledge_blocks::store_bytes("snip.png", &bytes) {
                 Ok(name) => {
                     keep(&mut app.knowledge_space, s, &from, name);
                     app.notify("Added to Snips in Knowledge");
                 }
-                Err(e) => app.notify(format!("Could not keep the picture: {e}")),
+                Err(e) => app.notify(crate::i18n::fill("Could not keep the picture: {e}", &[&e])),
             }
             return true;
         }
@@ -687,6 +782,29 @@ mod tests {
         assert!(!is_formula(
             "A heat engine takes heat\nfrom a\nhot reservoir"
         ));
+    }
+
+    #[test]
+    fn a_kept_snip_is_in_the_text_that_search_reads() {
+        let snip = |text: &str| Snip {
+            text: text.to_owned(),
+            notebook: Uuid::nil(),
+            page: 0,
+            page_id: Uuid::nil(),
+            rect: [0.0; 4],
+            on_screen: Cell::new(None),
+            picture: None,
+            math: false,
+            reading: false,
+            note: String::new(),
+            translate: false,
+            said: mpsc::channel().1,
+        };
+        let mut space = KnowledgeSpace::default();
+        keep(&mut space, &snip("heat engine"), "Physics", String::new());
+        keep(&mut space, &snip("entropy"), "Physics", String::new());
+        let note = space.notes.iter().find(|n| n.title == "Snips").unwrap();
+        assert!(note.body.contains("heat engine") && note.body.contains("entropy"));
     }
 
     #[test]

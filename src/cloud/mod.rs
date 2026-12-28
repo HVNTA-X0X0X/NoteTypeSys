@@ -12,6 +12,7 @@
 //! * [`localindex`]: recents, pins, monitored folders and tags that live on this computer.
 
 pub mod autosync;
+pub mod caldav;
 pub mod cloudkit;
 pub mod gate;
 pub mod http;

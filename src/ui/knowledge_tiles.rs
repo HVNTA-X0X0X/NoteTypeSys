@@ -1,5 +1,6 @@
 //! Tile boards: small boards of notes, checklists and links in columns, moved by dragging.
 
+use crate::ui::spoken::Tip as _;
 use egui::{
     Align, Color32, CornerRadius, CursorIcon, FontId, Frame, Id, Key, Layout, Margin, Rect,
     RichText, ScrollArea, Sense, Stroke, Ui, pos2, vec2,
@@ -55,7 +56,7 @@ fn place(board: &mut TileBoard, id: Uuid, column: usize, at: usize) -> bool {
 fn kind_name(kind: TileKind) -> &'static str {
     match kind {
         TileKind::Note => "Note",
-        TileKind::Checklist => "Checklist",
+        TileKind::Checklist => crate::i18n::say("Checklist"),
         TileKind::Links => "Links",
     }
 }
@@ -128,7 +129,7 @@ fn checklist(ui: &mut Ui, tile: &mut TileCard, ink: Color32, width: f32, acts: &
                     ink
                 })
                 .desired_width(width - 32.0);
-            text = text.hint_text("To do");
+            text = text.hint_text(crate::i18n::say("To do"));
             let resp = ui.add(text);
             if item.done && !item.text.is_empty() && !has_focus {
                 let galley =
@@ -155,7 +156,7 @@ fn checklist(ui: &mut Ui, tile: &mut TileCard, ink: Color32, width: f32, acts: &
         focus(ui, i.saturating_sub(1));
         acts.dirty = true;
     }
-    if quiet_button(ui, "Add item", ink).clicked() {
+    if quiet_button(ui, crate::i18n::say("Add item"), ink).clicked() {
         tile.checklist.push(TileCheckItem::default());
         focus(ui, tile.checklist.len() - 1);
         acts.dirty = true;
@@ -205,14 +206,14 @@ fn links(ui: &mut Ui, tile: &mut TileCard, ink: Color32, width: f32, acts: &mut 
                 IconKind::Close,
                 ink.gamma_multiply(if xr.hovered() { 1.0 } else { 0.5 }),
             );
-            if xr.on_hover_text("Remove link").clicked() {
+            if xr.tip("Remove link").clicked() {
                 remove = Some(i);
                 continue;
             }
         }
         if resp
             .on_hover_cursor(CursorIcon::PointingHand)
-            .on_hover_text(address)
+            .tip(address)
             .clicked()
         {
             acts.follow = Some(target_of(address));
@@ -232,7 +233,7 @@ fn links(ui: &mut Ui, tile: &mut TileCard, ink: Color32, width: f32, acts: &mut 
             .margin(Margin::ZERO)
             .font(FontId::proportional(13.0))
             .text_color(ink)
-            .hint_text("Page name or web address")
+            .hint_text(crate::i18n::say("Page name or web address"))
             .desired_width(width),
     );
     if resp.lost_focus()
@@ -271,19 +272,19 @@ fn tile_menu(ui: &mut Ui, tile: &mut TileCard, acts: &mut Acts) {
                 6.0
             };
             ui.painter().circle_filled(r.center(), size, bar);
-            if resp.on_hover_text(t.label()).clicked() {
+            if resp.tip(crate::i18n::say(t.label())).clicked() {
                 tile.tint = t;
                 acts.dirty = true;
             }
         }
     });
     ui.separator();
-    if ui.button("Duplicate").clicked() {
+    if ui.button(crate::i18n::say("Duplicate")).clicked() {
         acts.copy = Some(tile.id);
         ui.close();
     }
     if ui
-        .button(RichText::new("Delete").color(status_danger()))
+        .button(RichText::new(crate::i18n::say("Delete")).color(status_danger()))
         .clicked()
     {
         acts.remove = Some(tile.id);
@@ -331,7 +332,7 @@ fn tile(ui: &mut Ui, tile: &mut TileCard, width: f32, acts: &mut Acts) -> Rect {
                         .frame(Frame::NONE)
                         .margin(Margin::ZERO)
                         .text_color(ink)
-                        .hint_text("Title")
+                        .hint_text(crate::i18n::say("Title"))
                         .desired_width((w - 120.0).max(48.0)),
                 );
                 acts.dirty |= title.changed();
@@ -354,8 +355,12 @@ fn tile(ui: &mut Ui, tile: &mut TileCard, width: f32, acts: &mut Acts) -> Rect {
                         icon,
                         ink.gamma_multiply(0.7),
                     );
-                    let tip = if tile.collapsed { "Show" } else { "Fold away" };
-                    if fold.on_hover_text(tip).clicked() {
+                    let tip = if tile.collapsed {
+                        crate::i18n::say("Show")
+                    } else {
+                        crate::i18n::say("Fold away")
+                    };
+                    if fold.tip(tip).clicked() {
                         tile.collapsed = !tile.collapsed;
                         acts.dirty = true;
                     }
@@ -383,7 +388,7 @@ fn tile(ui: &mut Ui, tile: &mut TileCard, width: f32, acts: &mut Acts) -> Rect {
                             .text_color(ink)
                             .desired_rows(3)
                             .desired_width(w)
-                            .hint_text("Write something"),
+                            .hint_text(crate::i18n::say("Write something")),
                     );
                     acts.dirty |= note.changed();
                 }
@@ -411,22 +416,22 @@ fn boards_row(ui: &mut Ui, ks: &mut KnowledgeSpace) {
             ui,
             "kt_new_board",
             Some(IconKind::Plus),
-            "New board",
+            crate::i18n::say("New board"),
             ButtonVariant::Ghost,
             28.0,
         );
         egui::Popup::menu(&new).show(|ui| {
             ui.set_min_width(200.0);
-            if ui.button("Empty board").clicked() {
+            if ui.button(crate::i18n::say("Empty board")).clicked() {
                 add = Some(TileBoard {
-                    name: "New board".into(),
+                    name: crate::i18n::say("New board").into(),
                     ..Default::default()
                 });
                 ui.close();
             }
             ui.separator();
             for t in TileBoardTemplate::ALL {
-                if ui.button(t.label()).clicked() {
+                if ui.button(crate::i18n::say(t.label())).clicked() {
                     add = Some(TileBoard::from_template(t));
                     ui.close();
                 }
@@ -469,7 +474,7 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                             ))
                             .frame(Frame::NONE)
                             .margin(Margin::ZERO)
-                            .hint_text("Board name")
+                            .hint_text(crate::i18n::say("Board name"))
                             .desired_width((inner - 280.0).max(160.0)),
                     );
                     acts.dirty |= name.changed();
@@ -478,7 +483,7 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                             ui,
                             "kt_add",
                             Some(IconKind::Plus),
-                            "Add tile",
+                            crate::i18n::say("Add tile"),
                             ButtonVariant::Primary,
                             32.0,
                         );
@@ -515,7 +520,7 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                             ui.set_min_width(168.0);
                             for n in 1..=4usize {
                                 let label = if n == 1 {
-                                    "1 column".to_owned()
+                                    crate::i18n::say("1 column").to_owned()
                                 } else {
                                     crate::ui::count_of(n, "column")
                                 };
@@ -527,9 +532,13 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                             }
                             if several {
                                 ui.separator();
-                                let danger = RichText::new("Delete board").color(status_danger());
+                                let danger = RichText::new(crate::i18n::say("Delete board"))
+                                    .color(status_danger());
                                 ui.menu_button(danger, |ui| {
-                                    if ui.button("Delete it with all its tiles").clicked() {
+                                    if ui
+                                        .button(crate::i18n::say("Delete it with all its tiles"))
+                                        .clicked()
+                                    {
                                         delete = true;
                                         ui.close();
                                     }
@@ -619,13 +628,15 @@ fn columns(ui: &mut Ui, board: &mut TileBoard, width: f32, acts: &mut Acts) {
                 }
             });
             if board.tiles.is_empty() {
-                let text = "Notes, checklists and links side by side. Drag them where they fit.";
+                let text = crate::i18n::say(
+                    "Notes, checklists and links side by side. Drag them where they fit.",
+                );
                 if super::empty::show(
                     ui,
                     IconKind::StickyNote,
-                    "A board for loose ideas",
+                    crate::i18n::say("A board for loose ideas"),
                     text,
-                    Some("Add a note"),
+                    Some(crate::i18n::say("Add a note")),
                 ) {
                     board.tiles.push(TileCard {
                         title: String::new(),

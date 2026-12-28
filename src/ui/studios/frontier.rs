@@ -11,6 +11,8 @@ use crate::ui::theme::*;
 // PDF Digital Signatures, Native EPUB Reader, Windows Shell URI)
 // ============================================================================
 
+use crate::engine::everywhere;
+
 const ID_SEMANTIC_SEARCH: &str = "power_semantic_search_sheet";
 const ID_REACTIVE_CELLS: &str = "power_reactive_cells_sheet";
 const ID_MUSIC_SYNTH: &str = "power_music_synth_sheet";
@@ -21,7 +23,8 @@ const ID_WIN_SHELL: &str = "power_win_shell_sheet";
 struct SemanticSearchState {
     open: bool,
     query: String,
-    hits: Vec<crate::engine::semantic_search::SemanticHit>,
+    hits: Vec<everywhere::Found>,
+    asked: bool,
 }
 
 #[derive(Clone, Default)]
@@ -119,7 +122,7 @@ fn show_semantic_search_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
     let mut run_search = false;
-    let mut jump_target: Option<(Uuid, usize)> = None;
+    let mut jump_target: Option<everywhere::Place> = None;
     let out = crate::ui::widgets::settings_sheet(
         ctx,
         "hybrid_semantic_search_sheet",
@@ -132,9 +135,9 @@ fn show_semantic_search_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 let te = ui.add(
                     crate::ui::theme::line_edit(&mut st.query)
                         .desired_width(380.0)
-                        .hint_text(
+                        .hint_text(crate::i18n::say(
                             "Search by meaning (e.g. energy conservation, matrix eigenvalues)…",
-                        ),
+                        )),
                 );
                 if (te.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
                     || crate::ui::widgets::tool_chip(ui, "Search", true).clicked()
@@ -145,28 +148,28 @@ fn show_semantic_search_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(6.0);
             egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                 if st.hits.is_empty() {
-                    ui.label(RichText::new("Looks through every notebook you have open, by topic as well as by word.").color(text_muted()));
+                    let text = if st.asked {
+                        crate::i18n::say("Nothing goes with that.")
+                    } else {
+                        crate::i18n::say("Looks through all notebooks and pages, by topic as well as by word.")
+                    };
+                    ui.label(RichText::new(text).color(text_muted()));
                 }
                 for hit in &st.hits {
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(format!(
-                                "{} · p.{} (score {:.2})",
-                                hit.notebook_title,
-                                hit.page_index + 1,
-                                hit.score
-                            ))
+                            RichText::new(&hit.name)
                             .family(semibold_family())
                             .size(12.0),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if crate::ui::widgets::tool_chip(ui, "Jump", false).clicked() {
-                                jump_target = Some((hit.notebook_id, hit.page_index));
+                            if crate::ui::widgets::tool_chip(ui, "Open", false).clicked() {
+                                jump_target = Some(hit.place);
                             }
                         });
                     });
-                    if !hit.snippet.is_empty() {
-                        ui.label(RichText::new(&hit.snippet).size(11.0).color(text_secondary()));
+                    if !hit.text.is_empty() {
+                        ui.label(RichText::new(&hit.text).size(11.0).color(text_secondary()));
                     }
                     ui.separator();
                 }
@@ -174,24 +177,18 @@ fn show_semantic_search_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         },
     );
     if run_search {
-        let mut docs: Vec<(Uuid, String, usize, String)> = Vec::new();
-        for d in &app.open_docs {
-            for (pi, pg) in d.notebook.pages.iter().enumerate() {
-                docs.push((
-                    d.notebook.id,
-                    d.notebook.title.clone(),
-                    pi,
-                    pg.searchable_text(),
-                ));
-            }
+        thread_local! {
+            static NOTES: std::cell::RefCell<everywhere::Meaning> = std::cell::RefCell::default();
         }
-        st.hits = crate::engine::semantic_search::hybrid_semantic_search(&st.query, &docs, 20);
+        st.hits = NOTES.with(|n| {
+            let mut n = n.borrow_mut();
+            n.renew(&app.library, &app.knowledge_space);
+            n.search(&st.query, 20)
+        });
+        st.asked = true;
     }
-    if let Some((nb_id, p_idx)) = jump_target
-        && let Some(ti) = app.open_docs.iter().position(|d| d.notebook.id == nb_id)
-    {
-        app.active_tab = ti;
-        app.open_docs[ti].jump_to_page_with_history(p_idx);
+    if let Some(place) = jump_target {
+        crate::ui::command_palette::go(ctx, app, place);
         st.open = false;
     }
     if out.done || out.cancel {
@@ -291,7 +288,7 @@ fn show_reactive_cells_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
     if export_ipynb
         && let Some(dest) = rfd::FileDialog::new()
-            .add_filter("Jupyter Notebook", &["ipynb"])
+            .add_filter(crate::i18n::say("Jupyter Notebook"), &["ipynb"])
             .set_file_name("notesys_cells.ipynb")
             .save_file()
     {
@@ -299,27 +296,27 @@ fn show_reactive_cells_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             crate::engine::atomic_save::write_atomic_checked(&dest, j.as_bytes(), None).map(|_| ())
         }) {
             Ok(()) => {
-                st.status = format!("Exported .ipynb to {}", dest.display());
+                st.status = crate::i18n::fill("Exported .ipynb to {}", &[&dest.display()]);
                 app.notify(st.status.clone());
             }
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     if import_ipynb
         && let Some(src) = rfd::FileDialog::new()
-            .add_filter("Jupyter Notebook", &["ipynb"])
+            .add_filter(crate::i18n::say("Jupyter Notebook"), &["ipynb"])
             .pick_file()
         && let Ok(raw) = std::fs::read_to_string(&src)
     {
         match crate::engine::reactive_cells::ReactiveSheet::import_ipynb(&raw) {
             Ok(loaded) => {
                 st.sheet = loaded;
-                st.status = format!(
+                st.status = crate::i18n::fill(
                     "Imported {} reactive cells from .ipynb",
-                    st.sheet.cells.len()
+                    &[&st.sheet.cells.len()],
                 );
             }
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     if out.done || out.cancel {
@@ -353,7 +350,7 @@ fn show_music_synth_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     .hint_text("e.g. C4+E4+G4 F4+A4+C5 G4 C5"),
             );
             ui.horizontal(|ui| {
-                ui.add(egui::Slider::new(&mut st.bpm, 40.0..=240.0).text("BPM"));
+                ui.add(egui::Slider::new(&mut st.bpm, 40.0..=240.0).text(crate::i18n::say("BPM")));
                 if crate::ui::widgets::tool_chip(ui, "Tap Tempo", false).clicked() {
                     let now = ctx.input(|i| i.time);
                     st.tap_times.push(now);
@@ -370,7 +367,7 @@ fn show_music_synth_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Time Sig:");
+                ui.label(crate::i18n::say("Time Sig:"));
                 ui.add(
                     egui::DragValue::new(&mut st.beats_per_bar)
                         .range(2..=12)
@@ -392,21 +389,29 @@ fn show_music_synth_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     if play_score {
         match crate::engine::music_synth::synthesize_sequence_wav(&st.score, st.bpm) {
             Ok(wav) => match app.audio.play_wav_bytes(Uuid::new_v4(), &wav, 0) {
-                Ok(()) => st.status = format!("Playing score at {:.0} BPM", st.bpm),
-                Err(e) => st.status = e,
+                Ok(()) => {
+                    st.status = crate::i18n::fill(
+                        "Playing score at {} BPM",
+                        &[&format_args!("{:.0}", st.bpm)],
+                    )
+                }
+                Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
             },
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     if play_metronome {
         match crate::engine::music_synth::synthesize_metronome_wav(st.bpm, st.beats_per_bar, 4) {
             Ok(wav) => match app.audio.play_wav_bytes(Uuid::new_v4(), &wav, 0) {
                 Ok(()) => {
-                    st.status = format!("Metronome {}/4 @ {:.0} BPM", st.beats_per_bar, st.bpm)
+                    st.status = crate::i18n::fill(
+                        "Metronome {}/4 @ {} BPM",
+                        &[&st.beats_per_bar, &format_args!("{:.0}", st.bpm)],
+                    )
                 }
-                Err(e) => st.status = e,
+                Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
             },
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     if out.done || out.cancel {
@@ -447,11 +452,9 @@ fn show_epub_reader_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(6.0);
             if let Some(ref book) = st.book {
                 ui.label(
-                    RichText::new(format!(
+                    RichText::new(crate::i18n::fill(
                         "{} — {} ({} chapters)",
-                        book.title,
-                        book.author,
-                        book.chapters.len()
+                        &[&book.title, &book.author, &book.chapters.len()],
                     ))
                     .family(semibold_family()),
                 );
@@ -476,7 +479,7 @@ fn show_epub_reader_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         }
                     });
             } else {
-                ui.label(RichText::new("Open any DRM-free .epub textbook to read or convert with wide ink margins.").color(text_muted()));
+                ui.label(RichText::new(crate::i18n::say("Open any DRM-free .epub textbook to read or convert with wide ink margins.")).color(text_muted()));
             }
             if !st.status.is_empty() {
                 ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
@@ -491,10 +494,13 @@ fn show_epub_reader_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         match crate::engine::epub_reader::load_epub_file(&path) {
             Ok(book) => {
                 st.chapter_idx = 0;
-                st.status = format!("Loaded `{}` ({} chapters)", book.title, book.chapters.len());
+                st.status = crate::i18n::fill(
+                    "Loaded `{}` ({} chapters)",
+                    &[&book.title, &book.chapters.len()],
+                );
                 st.book = Some(book);
             }
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     if convert_nb && let Some(ref book) = st.book {
@@ -539,14 +545,21 @@ fn show_win_shell_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 {
                     match crate::engine::win_shell::register_windows_uri_and_file_assoc() {
                         Ok(()) => app.notify("Links and notebooks now open with this app"),
-                        Err(e) => app.notify(format!("Windows did not allow it: {e}")),
+                        Err(e) => {
+                            app.notify(crate::i18n::fill("Windows did not allow it: {e}", &[&e]))
+                        }
                     }
                 }
             });
             ui.add_space(8.0);
             crate::ui::widgets::section_label(ui, "Hotkeys that work in any app");
-            ui.label(RichText::new("Ctrl+Alt+N: write a quick note").size(12.0));
-            ui.label(RichText::new("Ctrl+Alt+S: read text or maths from the screen").size(12.0));
+            ui.label(RichText::new(crate::i18n::say("Ctrl+Alt+N: write a quick note")).size(12.0));
+            ui.label(
+                RichText::new(crate::i18n::say(
+                    "Ctrl+Alt+S: read text or maths from the screen",
+                ))
+                .size(12.0),
+            );
             ui.add_space(6.0);
             if crate::ui::widgets::tool_chip(ui, "Copy Jump-List Shortcuts Script", false).clicked()
             {

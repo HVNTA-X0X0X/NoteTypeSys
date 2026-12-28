@@ -55,10 +55,17 @@ const RECOGNITION_LANGUAGES: &[&str] = &[
 ];
 
 pub(super) fn language(ui: &mut Ui, app: &mut NoteSysApp) {
-    let about = "The language your handwriting is written in. It is used to search and understand your notes.";
+    let about = crate::i18n::say(
+        "The language your handwriting is written in. It is used to search and understand your notes.",
+    );
     group(ui, "", about, |ui| {
         for (i, lang) in RECOGNITION_LANGUAGES.iter().enumerate() {
-            if check_row(ui, i == 0, lang, app.tools.recognition_language == *lang) {
+            if check_row(
+                ui,
+                i == 0,
+                crate::i18n::say(lang),
+                app.tools.recognition_language == *lang,
+            ) {
                 app.tools.recognition_language = (*lang).to_owned();
             }
         }
@@ -114,59 +121,77 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     let busy = app.ocr_ui.download_rx.is_some();
     let ctx = ui.ctx().clone();
     let ready = Pack::Print.is_there(&dir);
-    let about = "Text is recognized on this computer, and only when you ask for it. The internet is only used to download what reads it.";
+    let about = crate::i18n::say(
+        "Text is recognized on this computer, and only when you ask for it. The internet is only used to download what reads it.",
+    );
     group(ui, "Reading", about, |ui| {
         let language = app.tools.recognition_language.clone();
-        if nav_row(ui, true, "Handwriting language", &language) {
+        if nav_row(
+            ui,
+            true,
+            crate::i18n::say("Handwriting language"),
+            &language,
+        ) {
             app.overlays_ui.settings_page = SettingsPage::Language;
         }
-        row(ui, false, "Reads with", |ui| {
+        row(ui, false, crate::i18n::say("Reads with"), |ui| {
             value(
                 ui,
                 if ready {
                     "FusionCore"
                 } else {
-                    "Windows. Download \u{201c}Print\u{201d} for FusionCore"
+                    crate::i18n::say("Windows. Download \u{201c}Print\u{201d} for FusionCore")
                 },
             );
         });
-        row(ui, false, "Memory", |ui| {
+        row(ui, false, crate::i18n::say("Memory"), |ui| {
             let sizes = [(256, "256 MB"), (560, "560 MB"), (1500, "1.5 GB")];
             nsm::button_group(ui, "set_ocr_budget", &mut app.ocr_ui.budget_mb, &sizes);
         });
     });
-    let about = "Each one is downloaded once and only takes memory while it reads.";
+    let about =
+        crate::i18n::say("Each one is downloaded once and only takes memory while it reads.");
     group(ui, "FusionCore", about, |ui| {
         for (i, (pack, name, about)) in PACKS.into_iter().enumerate() {
+            let (name, about) = (crate::i18n::say(name), crate::i18n::say(about));
             detail_row(
                 ui,
                 i == 0,
                 name,
-                &format!("{} MB", pack.megabytes()),
+                &crate::i18n::fill("{} MB", &[&pack.megabytes()]),
                 about,
                 |ui| {
                     if pack.is_there(&dir) {
                         ui.label(
-                            egui::RichText::new("Installed")
+                            egui::RichText::new(crate::i18n::say("Installed"))
                                 .size(FONT_ROW)
                                 .color(status_success_text()),
                         );
                         return;
                     }
-                    let label = if busy { "Wait\u{2026}" } else { "Download" };
+                    let label = if busy {
+                        crate::i18n::say("Wait\u{2026}")
+                    } else {
+                        crate::i18n::say("Download")
+                    };
                     let get = ui.add_enabled_ui(!busy, |ui| action_button(ui, None, label, false));
                     if get.inner.clicked() {
                         let dir = dir.clone();
-                        fetch(app, &ctx, format!("{name} is ready"), move || {
-                            Pack::Print.download(&dir)?;
-                            pack.download(&dir)
-                        });
+                        fetch(
+                            app,
+                            &ctx,
+                            crate::i18n::fill("{name} is ready", &[&name]),
+                            move || {
+                                Pack::Print.download(&dir)?;
+                                pack.download(&dir)
+                            },
+                        );
                     }
                 },
             );
         }
-        row(ui, false, "Folder", |ui| {
-            if action_button(ui, None, "Show", false).clicked() {
+        row(ui, false, crate::i18n::say("Folder"), |ui| {
+            if action_button(ui, None, crate::i18n::say("Show"), false).clicked() {
                 super::open_folder(&dir);
             }
             value(ui, &dir.display().to_string());

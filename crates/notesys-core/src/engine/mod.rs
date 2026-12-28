@@ -3,6 +3,8 @@
 pub mod dictionary;
 #[path = "../../../../src/engine/docx.rs"]
 pub mod docx;
+#[path = "../../../../src/engine/docx_lock.rs"]
+pub mod docx_lock;
 #[path = "../../../../src/engine/eraser.rs"]
 pub mod eraser;
 #[path = "../../../../src/engine/fuzzy.rs"]
@@ -29,6 +31,8 @@ pub mod pdf_io;
 pub mod pdf_objects;
 #[path = "../../../../src/engine/pdf_text.rs"]
 pub mod pdf_text;
+#[path = "../../../../src/engine/pdf_type.rs"]
+pub mod pdf_type;
 #[path = "../../../../src/engine/pen_native_core.rs"]
 pub mod pen_native_core;
 #[path = "../../../../src/engine/pen_types.rs"]
@@ -69,6 +73,8 @@ pub mod data_detect;
 pub mod dial;
 #[path = "../../../../src/engine/doc_builder.rs"]
 pub mod doc_builder;
+#[path = "../../../../src/engine/elements.rs"]
+pub mod elements;
 #[path = "../../../../src/engine/epub_reader.rs"]
 pub mod epub_reader;
 #[path = "../../../../src/engine/formats.rs"]
@@ -125,8 +131,6 @@ pub mod spreadsheet;
 pub mod stem_tools;
 #[path = "../../../../src/engine/stylus_predict.rs"]
 pub mod stylus_predict;
-#[path = "../../../../src/engine/updater.rs"]
-pub mod updater;
 #[path = "../../../../src/engine/vault.rs"]
 pub mod vault;
 #[path = "../../../../src/engine/web_address.rs"]

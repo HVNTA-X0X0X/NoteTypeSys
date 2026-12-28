@@ -186,6 +186,12 @@ fn walk_all(root: &Path) -> std::io::Result<(Vec<(String, Sig)>, Vec<String>)> {
             };
             let rel = format!("{at}{name}");
             if kind.is_dir() {
+                // The library itself may be kept in the vault. It is not part of Knowledge.
+                if name == crate::model::storage::FOLDER
+                    && entry.path().join("library_index.json").is_file()
+                {
+                    continue;
+                }
                 dirs.push((entry.path(), format!("{rel}/")));
             } else if kind.is_file()
                 && let Some(s) = sig(&entry.path())

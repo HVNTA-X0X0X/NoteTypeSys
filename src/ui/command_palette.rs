@@ -67,6 +67,7 @@ enum Action {
     SaveSubjectWorkspace,
     RestoreSubjectWorkspace(uuid::Uuid),
     AcademicNotation,
+    Molecule,
     PageLocalUndo,
     PageLocalRedo,
     TimeMachine,
@@ -108,6 +109,12 @@ enum Action {
     CourseOutline,
     VideoNotes,
     OpenStemLab,
+    School(super::school::Tab),
+    LessonNow,
+    Organize(super::organize::Ask),
+    ReopenTab,
+    EditStyle,
+    Scan,
     OpenMermaidStudio,
     OpenBibtexManager,
     OpenPdfOutlineEditor,
@@ -311,6 +318,64 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
     ),
     ("STEM", "Chemistry, units and solids", Action::OpenStemLab),
     (
+        "Study",
+        "Open the notebook for this lesson",
+        Action::LessonNow,
+    ),
+    (
+        "Library",
+        "Manage tags",
+        Action::Organize(super::organize::Ask::Tags),
+    ),
+    (
+        "Library",
+        "New smart folder",
+        Action::Organize(super::organize::Ask::SmartFolder),
+    ),
+    (
+        "Library",
+        "Find duplicates",
+        Action::Organize(super::organize::Ask::Twins),
+    ),
+    ("Workspace", "Reopen closed tab", Action::ReopenTab),
+    ("Library", "Scan with a scanner", Action::Scan),
+    (
+        "Knowledge",
+        "Page from my own template",
+        Action::Organize(super::organize::Ask::PageFromTemplate),
+    ),
+    (
+        "Knowledge",
+        "Save as a website",
+        Action::Organize(super::organize::Ask::Publish),
+    ),
+    ("Knowledge", "Edit my style sheet", Action::EditStyle),
+    (
+        "Study",
+        "Timetable",
+        Action::School(super::school::Tab::Timetable),
+    ),
+    (
+        "Study",
+        "Exams and study plan",
+        Action::School(super::school::Tab::Exams),
+    ),
+    (
+        "Study",
+        "Grades and averages",
+        Action::School(super::school::Tab::Grades),
+    ),
+    (
+        "Study",
+        "Study time per subject",
+        Action::School(super::school::Tab::Time),
+    ),
+    (
+        "Study",
+        "Periodic table and formulas",
+        Action::School(super::school::Tab::LookUp),
+    ),
+    (
         "Diagrams",
         "Draw a diagram from text (Mermaid)",
         Action::OpenMermaidStudio,
@@ -363,6 +428,7 @@ const STATIC_COMMANDS: &[(&str, &str, Action)] = &[
         "Insert maths, chemistry or music notation",
         Action::AcademicNotation,
     ),
+    ("Notation", "Draw a molecule", Action::Molecule),
     ("History", "Page history", Action::TimeMachine),
     ("History", "Undo on Active Page Only", Action::PageLocalUndo),
     ("History", "Redo on Active Page Only", Action::PageLocalRedo),
@@ -499,11 +565,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     // Dynamic stateful toggles (borrowed static str, zero allocation)
     push_if_match(
         &mut results,
-        "Study",
+        crate::i18n::say("Study"),
         Cow::Borrowed(if app.study.exam_mode {
-            "Exit Exam Mode (Restore Answers)"
+            crate::i18n::say("Exit Exam Mode (Restore Answers)")
         } else {
-            "Enter Exam Mode (Conceal Answers & Tape)"
+            crate::i18n::say("Enter Exam Mode (Conceal Answers & Tape)")
         }),
         Action::ToggleExamMode,
         &needle,
@@ -512,9 +578,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         &mut results,
         "System",
         Cow::Borrowed(if app.tools.low_power {
-            "Disable Low-Power Mode"
+            crate::i18n::say("Disable Low-Power Mode")
         } else {
-            "Enable Low-Power Mode"
+            crate::i18n::say("Enable Low-Power Mode")
         }),
         Action::ToggleLowPower,
         &needle,
@@ -523,11 +589,23 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     if !needle.is_empty() && app.screen == AppScreen::Workspace {
         for (plugin, command, label) in super::plugins::commands() {
             let action = Action::Plugin(plugin, command);
-            push_if_match(&mut results, "Plugin", Cow::Owned(label), action, &needle);
+            push_if_match(
+                &mut results,
+                crate::i18n::say("Plugin"),
+                Cow::Owned(label),
+                action,
+                &needle,
+            );
         }
         for (id, name) in super::macros::list() {
             let action = Action::RunMacro(id);
-            push_if_match(&mut results, "Macro", Cow::Owned(name), action, &needle);
+            push_if_match(
+                &mut results,
+                crate::i18n::say("Macro"),
+                Cow::Owned(name),
+                action,
+                &needle,
+            );
         }
     }
 
@@ -535,7 +613,13 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         if results.len() >= MAX_RESULTS {
             break;
         }
-        push_if_match(&mut results, cat, Cow::Borrowed(title), action, &needle);
+        let (cat, own) = (crate::i18n::say(cat), crate::i18n::say(title));
+        // The English name finds a command in every language.
+        if matches_needle_ascii_ci(title, &needle) {
+            results.push((cat, Cow::Borrowed(own), action));
+        } else {
+            push_if_match(&mut results, cat, Cow::Borrowed(own), action, &needle);
+        }
     }
 
     if results.len() < MAX_RESULTS {
@@ -544,11 +628,14 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 break;
             }
             if matches_needle_ascii_ci(&sw.name, &needle)
-                || matches_needle_ascii_ci("Subject", &needle)
+                || matches_needle_ascii_ci(crate::i18n::say("Subject"), &needle)
             {
                 results.push((
-                    "Subject",
-                    Cow::Owned(format!("Restore Subject Workspace: {}", sw.name)),
+                    crate::i18n::say("Subject"),
+                    Cow::Owned(crate::i18n::fill(
+                        "Restore Subject Workspace: {}",
+                        &[&sw.name],
+                    )),
                     Action::RestoreSubjectWorkspace(sw.id),
                 ));
             }
@@ -585,7 +672,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
                 let meta = active_nbs[idx];
                 results.push((
-                    "Notebook",
+                    crate::i18n::say("Notebook"),
                     Cow::Borrowed(meta.title.as_str()),
                     Action::OpenNotebook(meta.id),
                 ));
@@ -597,7 +684,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
                 push_if_match(
                     &mut results,
-                    "Notebook",
+                    crate::i18n::say("Notebook"),
                     Cow::Borrowed(meta.title.as_str()),
                     Action::OpenNotebook(meta.id),
                     &needle,
@@ -614,11 +701,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
         results.extend(found.iter().map(|f| {
             let kind = match f.place {
-                everywhere::Place::Notebook(..) => "Notebook",
-                everywhere::Place::Note(..) => "Page",
-                everywhere::Place::Deck(_) => "Card",
-                everywhere::Place::Task(_) => "Task",
-                everywhere::Place::Event(_) => "Event",
+                everywhere::Place::Notebook(..) => crate::i18n::say("Notebook"),
+                everywhere::Place::Note(..) => crate::i18n::say("Page"),
+                everywhere::Place::Deck(_) => crate::i18n::say("Card"),
+                everywhere::Place::Task(_) => crate::i18n::say("Task"),
+                everywhere::Place::Event(_) => crate::i18n::say("Event"),
             };
             let title = format!("{}  \u{b7}  {}", f.name, f.text);
             (kind, Cow::Owned(title), Action::Go(f.place))
@@ -669,18 +756,18 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     let resp = ui.add(
                         crate::ui::theme::line_edit(&mut query)
                             .frame(egui::Frame::NONE)
-                            .hint_text("Search notebooks, Knowledge, Pages, Settings…")
+                            .hint_text(crate::i18n::say("Search notebooks, Knowledge, Pages, Settings…"))
                             .desired_width((ui.available_width() - 96.0).max(120.0)),
                     );
-                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Command Palette search"));
+                    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::TextInput, true, crate::i18n::say("Command Palette search")));
                     if PALETTE_JUST_OPENED.swap(false, Ordering::Relaxed) {
                         resp.request_focus();
                     }
-                    super::nsm::keycap(ui, "Ctrl+K");
+                    super::nsm::keycap(ui, crate::i18n::say("Ctrl+K"));
                     super::nsm::keycap(ui, "ESC");
                 });
                 ui.add_space(4.0);
-                let scope_queries = ["", "Navigation", "Knowledge", "Focus", "System"];
+                let scope_queries = ["", crate::i18n::say("Navigation"), crate::i18n::say("Knowledge"), crate::i18n::say("Focus"), crate::i18n::say("System")];
                 let mut scope_idx = scope_queries
                     .iter()
                     .position(|q| (q.is_empty() && needle.is_empty()) || (!q.is_empty() && needle == q.to_ascii_lowercase()))
@@ -689,7 +776,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui,
                     egui::Id::unique("cmd_palette_scope_tabs"),
                     &mut scope_idx,
-                    &["All", "Pages", "Knowledge", "Focus", "System"],
+                    &[crate::i18n::say("All"), "Pages", crate::i18n::say("Knowledge"), crate::i18n::say("Focus"), crate::i18n::say("System")],
                 ) {
                     query = scope_queries[scope_idx].to_owned();
                 }
@@ -708,11 +795,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             ui.horizontal(|ui| {
-                                ui.label(RichText::new("CONVERT").size(10.5).family(mono_family()).color(accent_ink()));
+                                ui.label(RichText::new(crate::i18n::say("CONVERT")).size(10.5).family(mono_family()).color(accent_ink()));
                                 ui.add_space(8.0);
                                 ui.label(RichText::new(&conv).size(14.0).family(mono_family()).strong().color(text_primary()));
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                    if ui.small_button("Copy").clicked() {
+                                    if ui.small_button(crate::i18n::say("Copy")).clicked() {
                                         ui.ctx().copy_text(conv.clone());
                                     }
                                 });
@@ -728,9 +815,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         && super::empty::show(
                             ui,
                             super::icons::IconKind::Search,
-                            "No matching commands",
-                            "Try another keyword or clear your filter to view all tools and notebooks.",
-                            Some("Clear filter"),
+                            crate::i18n::say("No matching commands"),
+                            crate::i18n::say("Try another keyword or clear your filter to view all tools and notebooks."),
+                            Some(crate::i18n::say("Clear filter")),
                         )
                     {
                         query.clear();
@@ -818,9 +905,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui.label(RichText::new(&meta.title).strong());
                                 let pages = crate::ui::count_of(meta.page_count, "page");
                                 super::nsm::status_badge(ui, ControlStatus::Idle,
-                                    if meta.locked { "Password protected" } else { &pages });
+                                    if meta.locked { crate::i18n::say("Password protected") } else { &pages });
                                 if super::nsm::button(ui, (meta.id, "preview_open"), None,
-                                    "Open notebook", ButtonVariant::Secondary, 28.0).clicked()
+                                    crate::i18n::say("Open notebook"), ButtonVariant::Secondary, 28.0).clicked()
                                 {
                                     chosen_action = Some(Action::OpenNotebook(meta.id));
                                 }
@@ -863,7 +950,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 }
 
 /// Opens the very place where something was found.
-fn go(ctx: &egui::Context, app: &mut NoteSysApp, place: everywhere::Place) {
+pub(super) fn go(ctx: &egui::Context, app: &mut NoteSysApp, place: everywhere::Place) {
     use everywhere::Place;
     match place {
         Place::Notebook(id, page) => {
@@ -912,7 +999,10 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         }
         Action::FocusFlight(mins) => {
             app.study.flight.quick_start(mins);
-            app.notify(format!("Focus Flight started ({mins} min)"));
+            app.notify(crate::i18n::fill(
+                "Focus Flight started ({mins} min)",
+                &[&mins],
+            ));
         }
         Action::EditTogether => app.live.show(),
         Action::Calculator => app.calculator.toggle(ctx),
@@ -952,14 +1042,14 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         }
         Action::NewTextDocument => {
             let nb = crate::model::document::Notebook::new_text_document(
-                "Untitled Text Document",
+                crate::i18n::say("Untitled Text Document"),
                 app.library_ui.current_folder_id,
             );
             app.create_and_open_notebook(nb, crate::model::archive::NotebookAssets::default());
         }
         Action::NewNotebook => {
             let nb = crate::model::document::Notebook::new(
-                "Untitled Notebook",
+                crate::i18n::say("Untitled Notebook"),
                 app.library_ui.current_folder_id,
                 crate::model::document::CoverStyle::Navy,
                 crate::model::document::PaperSize::A4,
@@ -970,7 +1060,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         }
         Action::NewWhiteboard => {
             let mut nb = crate::model::document::Notebook::new(
-                "Untitled Whiteboard",
+                crate::i18n::say("Untitled Whiteboard"),
                 app.library_ui.current_folder_id,
                 crate::model::document::CoverStyle::Navy,
                 crate::model::document::PaperSize::A4,
@@ -982,7 +1072,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         }
         Action::NewKnowledgeNote => {
             let mut n = crate::engine::knowledge_standalone::KnowledgeNote::default();
-            n.title = format!("Note {}", chrono::Local::now().format("%H:%M"));
+            n.title = crate::i18n::fill("Note {}", &[&(chrono::Local::now().format("%H:%M"))]);
             let id = n.id;
             app.knowledge_space.notes.insert(0, n);
             app.knowledge_space.active_note_id = Some(id);
@@ -1033,9 +1123,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
             crate::perf::set_low_power(app.tools.low_power);
             app.ink_cache.clear();
             app.notify(if app.tools.low_power {
-                "Low-Power Mode enabled"
+                crate::i18n::say("Low-Power Mode enabled")
             } else {
-                "Standard Performance Mode enabled"
+                crate::i18n::say("Standard Performance Mode enabled")
             });
         }
         Action::ToggleExamMode => app.toggle_exam_mode(),
@@ -1043,11 +1133,12 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
             let name = app
                 .active_doc()
                 .map(|d| d.notebook.title.clone())
-                .unwrap_or_else(|| "Study Workspace".into());
+                .unwrap_or_else(|| crate::i18n::say("Study Workspace").into());
             app.save_subject_workspace(name);
         }
         Action::RestoreSubjectWorkspace(id) => app.restore_subject_workspace(id),
         Action::AcademicNotation => super::notation_sheet::open(),
+        Action::Molecule => super::molecule::open(app),
         Action::PageLocalUndo => super::toolbar_view::perform_page_local_undo(app),
         Action::PageLocalRedo => super::toolbar_view::perform_page_local_redo(app),
         Action::TimeMachine => super::time_machine::open(),
@@ -1071,9 +1162,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
                 doc.stroke_node_edit = !doc.stroke_node_edit;
                 let on = doc.stroke_node_edit;
                 app.notify(if on {
-                    "Stroke Control-Point Editing ON — select 1 stroke with Lasso to drag nodes"
+                    crate::i18n::say("Stroke Control-Point Editing ON — select 1 stroke with Lasso to drag nodes")
                 } else {
-                    "Stroke Control-Point Editing OFF"
+                    crate::i18n::say("Stroke Control-Point Editing OFF")
                 });
             }
         }
@@ -1100,7 +1191,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
                 let f = if kind == 0 {
                     crate::model::document::SmartPaperField {
                         id: uuid::Uuid::new_v4(),
-                        label: "Review Concept".into(),
+                        label: crate::i18n::say("Review Concept").into(),
                         x: 20.0,
                         y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
                         width: 68.0,
@@ -1110,7 +1201,7 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
                 } else {
                     crate::model::document::SmartPaperField {
                         id: uuid::Uuid::new_v4(),
-                        label: "Study Timer".into(),
+                        label: crate::i18n::say("Study Timer").into(),
                         x: 110.0,
                         y: 26.0 + (doc.notebook.pages[p].smart_fields.len() as f32) * 14.0,
                         width: 68.0,
@@ -1136,9 +1227,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
             let on = a.show_matrix_bg;
             crate::appearance::set(a);
             app.notify(if on {
-                "Matrix trail background enabled"
+                crate::i18n::say("Matrix trail background enabled")
             } else {
-                "Matrix trail background disabled"
+                crate::i18n::say("Matrix trail background disabled")
             });
         }
         Action::OpenWorkspaceLinks => {
@@ -1156,9 +1247,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
                 next_mode,
             );
             app.notify(if next_mode == 2 {
-                "Dark mode enabled"
+                crate::i18n::say("Dark mode enabled")
             } else {
-                "Light mode enabled"
+                crate::i18n::say("Light mode enabled")
             });
         }
         Action::LibraryHome => {
@@ -1183,6 +1274,12 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         Action::CourseOutline => crate::ui::study_import::open_outline(app),
         Action::VideoNotes => crate::ui::study_import::open_video(app),
         Action::OpenAnkiFsrs => super::study_view::review_due(app),
+        Action::School(tab) => super::school::show(app, tab),
+        Action::LessonNow => super::school::open_lesson(app),
+        Action::Organize(what) => super::organize::ask(ctx, app, what),
+        Action::ReopenTab => app.reopen_tab(),
+        Action::Scan => super::organize::scan(ctx, app),
+        Action::EditStyle => super::knowledge_style::edit(app),
         Action::OpenStemLab => super::studios::open_stem_lab_sheet(ctx),
         Action::OpenMermaidStudio => super::studios::open_mermaid_studio_sheet(ctx),
         Action::OpenBibtexManager => super::studios::open_bibtex_sheet(ctx),
@@ -1200,9 +1297,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         Action::ToggleFocusMode => {
             app.tools.canvas_focus_mode = !app.tools.canvas_focus_mode;
             app.notify(if app.tools.canvas_focus_mode {
-                "Focus Mode ON"
+                crate::i18n::say("Focus Mode ON")
             } else {
-                "Focus Mode OFF"
+                crate::i18n::say("Focus Mode OFF")
             });
         }
         Action::Settings => app.overlays_ui.settings_open = true,

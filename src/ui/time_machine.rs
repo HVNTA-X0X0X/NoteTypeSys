@@ -57,7 +57,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.set_width(540.0);
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(format!("Page {page_num} History"))
+                        RichText::new(crate::i18n::fill("Page {page_num} History", &[&page_num]))
                             .size(15.0)
                             .family(semibold_family())
                             .color(text_primary()),
@@ -70,7 +70,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     });
                 });
                 ui.label(
-                    RichText::new("Restore a single stroke, text box, shape, or image from an earlier snapshot while keeping newer edits.")
+                    RichText::new(crate::i18n::say("Restore a single stroke, text box, shape, or image from an earlier snapshot while keeping newer edits."))
                         .size(12.0)
                         .color(text_muted()),
                 );
@@ -80,40 +80,40 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     super::empty::show(
                         ui,
                         super::icons::IconKind::Clock,
-                        "No snapshots yet",
-                        "They are taken by themselves while you change this page.",
+                        crate::i18n::say("No snapshots yet"),
+                        crate::i18n::say("They are taken by themselves while you change this page."),
                         None,
                     );
                 } else {
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new(format!("Snapshot {} of {}", rev_idx + 1, snap_count))
+                            RichText::new(crate::i18n::fill("Snapshot {} of {}", &[&(rev_idx + 1), &snap_count]))
                                 .size(12.0)
                                 .family(mono_family())
                                 .color(text_secondary()),
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.add_enabled_ui(rev_idx + 1 < snap_count, |ui| {
-                                if super::nsm::button(ui, "tm_older", None, "Older", super::nsm::ButtonVariant::Secondary, 26.0).clicked() {
+                                if super::nsm::button(ui, "tm_older", None, crate::i18n::say("Older"), super::nsm::ButtonVariant::Secondary, 26.0).clicked() {
                                     rev_idx += 1;
                                 }
                             });
                             ui.add_enabled_ui(rev_idx > 0, |ui| {
-                                if super::nsm::button(ui, "tm_newer", None, "Newer", super::nsm::ButtonVariant::Secondary, 26.0).clicked() {
+                                if super::nsm::button(ui, "tm_newer", None, crate::i18n::say("Newer"), super::nsm::ButtonVariant::Secondary, 26.0).clicked() {
                                     rev_idx -= 1;
                                 }
                             });
                         });
                     });
-                    super::nsm::timeline(ui, &[("Current page", "Live"), ("Selected snapshot", if rev_idx == 0 { "Latest" } else { "Earlier" })], 1);
+                    super::nsm::timeline(ui, &[(crate::i18n::say("Current page"), crate::i18n::say("Live")), (crate::i18n::say("Selected snapshot"), if rev_idx == 0 { crate::i18n::say("Latest") } else { crate::i18n::say("Earlier") })], 1);
                     super::nsm::divider(ui, None);
                     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                         if diffs.is_empty() {
                             super::empty::show(
                                 ui,
                                 super::icons::IconKind::Check,
-                                "No differences",
-                                "This snapshot matches the current page.",
+                                crate::i18n::say("No differences"),
+                                crate::i18n::say("This snapshot matches the current page."),
                                 None,
                             );
                         }
@@ -126,7 +126,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         ui,
                                         ("tm_restore", di),
                                         Some(super::icons::IconKind::Undo),
-                                        "Restore",
+                                        crate::i18n::say("Restore"),
                                         super::nsm::ButtonVariant::Secondary,
                                         26.0,
                                     )
@@ -153,7 +153,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         doc.invalidate_quadtree(p);
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!("Restored {} from Time Machine", item.kind_label()));
+        app.notify(crate::i18n::fill(
+            "Restored {} from Time Machine",
+            &[&item.kind_label()],
+        ));
     }
 
     ctx.data_mut(|d| d.insert_temp(rev_idx_id, rev_idx));

@@ -62,6 +62,9 @@ fn picture(ui: &mut Ui, name: &str, room: Vec2, sense: Sense) -> Option<(Rect, e
 /// The picture of a card with its parts covered. The one in question is open with the answer.
 pub fn face(ui: &mut Ui, card: &Flashcard, open: bool) {
     let Some(name) = &card.image else { return };
+    if card.image_after && !open {
+        return;
+    }
     let room = Vec2::new(ui.available_width(), 340.0);
     let Some((pic, _)) = picture(ui, name, room, Sense::hover()) else {
         return;
@@ -92,6 +95,56 @@ pub fn face(ui: &mut Ui, card: &Flashcard, open: bool) {
     }
 }
 
+/// The picture of a card for another app: with its question and with its answer.
+pub fn for_export(card: &Flashcard) -> crate::engine::anki_package::Pictures {
+    let Some(name) = &card.image else {
+        return [None, None];
+    };
+    let bytes = crate::engine::knowledge_blocks::stored_file(name)
+        .and_then(|path| std::fs::read(path).ok());
+    let Some(bytes) = bytes else {
+        return [None, None];
+    };
+    if card.occlusion_masks.is_empty() {
+        let whole = Some((name.clone(), bytes));
+        return if card.image_after {
+            [None, whole]
+        } else {
+            [whole, None]
+        };
+    }
+    let Ok(whole) = image::load_from_memory(&bytes) else {
+        return [None, None];
+    };
+    let whole = whole.to_rgba8();
+    let (w, h) = (whole.width() as f32, whole.height() as f32);
+    let this = card.cloze_index.map(usize::from);
+    [false, true].map(|open| {
+        let mut pic = whole.clone();
+        for (i, m) in card.occlusion_masks.iter().enumerate() {
+            let asked = this == Some(i);
+            if asked && open {
+                continue;
+            }
+            let color = if asked {
+                [10, 122, 255, 255]
+            } else {
+                [120, 120, 128, 255]
+            };
+            let across = (m.x * w).max(0.0) as u32..((m.x + m.w) * w).clamp(0.0, w) as u32;
+            for y in (m.y * h).max(0.0) as u32..((m.y + m.h) * h).clamp(0.0, h) as u32 {
+                for x in across.clone() {
+                    pic.put_pixel(x, y, image::Rgba(color));
+                }
+            }
+        }
+        let mut png = std::io::Cursor::new(Vec::new());
+        pic.write_to(&mut png, image::ImageFormat::Png).ok()?;
+        let side = if open { "answer" } else { "question" };
+        Some((format!("{}-{side}.png", card.id), png.into_inner()))
+    })
+}
+
 pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     if !app.picture_cards.open {
         return;
@@ -99,9 +152,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     let mut me = std::mem::take(&mut app.picture_cards);
     let n = me.masks.len();
     let done = match n {
-        0 => "Close".to_owned(),
-        1 => "Add 1 card".to_owned(),
-        n => format!("Add {n} cards"),
+        0 => crate::i18n::say("Close").to_owned(),
+        1 => crate::i18n::say("Add 1 card").to_owned(),
+        n => crate::i18n::fill("Add {n} cards", &[&n]),
     };
     let sheet = settings_sheet(
         ctx,
@@ -127,7 +180,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         None => app.library.set_named("Pictures"),
     };
     for (i, m) in me.masks.iter().enumerate() {
-        let mut c = Flashcard::new("What is covered here?", m.label.trim());
+        let mut c = Flashcard::new(crate::i18n::say("What is covered here?"), m.label.trim());
         c.image.clone_from(&me.image);
         c.occlusion_masks.clone_from(&me.masks);
         c.cloze_index = Some(i as u8);
@@ -137,9 +190,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
     let title = deck.title.clone();
     app.persist_library();
-    app.notify(format!(
+    app.notify(crate::i18n::fill(
         "{} added to {title}",
-        crate::ui::count_of(n, "card")
+        &[&(crate::ui::count_of(n, "card")), &title],
     ));
 }
 
@@ -150,31 +203,43 @@ fn store(app: &mut NoteSysApp, me: &mut PictureCards, name: &str, bytes: &[u8]) 
             me.masks.clear();
             me.from = None;
         }
-        Err(e) => app.notify(format!("Could not keep the picture: {e}")),
+        Err(e) => app.notify(crate::i18n::fill("Could not keep the picture: {e}", &[&e])),
     }
 }
 
 fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
     ui.horizontal(|ui| {
         let first = me.image.is_none();
-        if action_button(ui, Some(IconKind::Image), "Choose a picture\u{2026}", first).clicked()
+        if action_button(
+            ui,
+            Some(IconKind::Image),
+            crate::i18n::say("Choose a picture\u{2026}"),
+            first,
+        )
+        .clicked()
             && let Some(path) = rfd::FileDialog::new()
-                .add_filter("Pictures", &files::IMAGE_TYPES)
+                .add_filter(crate::i18n::say("Pictures"), &files::IMAGE_TYPES)
                 .pick_file()
         {
             match std::fs::read(&path) {
                 Ok(bytes) => store(app, me, &path.to_string_lossy(), &bytes),
-                Err(e) => app.notify(format!("Could not read the picture: {e}")),
+                Err(e) => app.notify(crate::i18n::fill("Could not read the picture: {e}", &[&e])),
             }
         }
-        if action_button(ui, None, "Paste", false).clicked() {
+        if action_button(ui, None, crate::i18n::say("Paste"), false).clicked() {
             match super::state::clipboard_png() {
                 Some(png) => store(app, me, "pasted.png", &png),
                 None => app.notify("There is no picture to paste"),
             }
         }
         if !app.open_docs.is_empty()
-            && action_button(ui, Some(IconKind::Page), "Page of the notebook", false).clicked()
+            && action_button(
+                ui,
+                Some(IconKind::Page),
+                crate::i18n::say("Page of the notebook"),
+                false,
+            )
+            .clicked()
         {
             let page = app.active_doc().map(|d| {
                 let i = d.active_page;
@@ -187,7 +252,9 @@ fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
                     store(app, me, "page.png", &png);
                     me.from = Some((id, i));
                 }
-                Some((_, _, Err(e))) => app.notify(format!("Could not draw the page: {e}")),
+                Some((_, _, Err(e))) => {
+                    app.notify(crate::i18n::fill("Could not draw the page: {e}", &[&e]))
+                }
                 None => {}
             }
         }
@@ -195,9 +262,9 @@ fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
     ui.add_space(10.0);
     let Some(name) = me.image.clone() else {
         ui.label(
-            egui::RichText::new(
+            egui::RichText::new(crate::i18n::say(
                 "Pick a diagram, a map or a page. Then drag over the parts you want to learn.",
-            )
+            ))
             .color(text_secondary()),
         );
         return;
@@ -207,13 +274,19 @@ fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
     let Some((pic, resp)) = shown.inner else {
         return;
     };
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, "Picture to cover"));
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Image,
+            true,
+            crate::i18n::say("Picture to cover"),
+        )
+    });
     edit_masks(ui, me, pic, &resp);
     ui.label(
         egui::RichText::new(if me.masks.is_empty() {
-            "Drag over the parts you want to learn."
+            crate::i18n::say("Drag over the parts you want to learn.")
         } else {
-            "Click a part to uncover it again."
+            crate::i18n::say("Click a part to uncover it again.")
         })
         .size(12.5)
         .color(text_muted()),
@@ -221,19 +294,25 @@ fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
     if !me.masks.is_empty() {
         group(ui, "What is there", "You can leave these empty.", |ui| {
             for (i, m) in me.masks.iter_mut().enumerate() {
-                row(ui, i == 0, &format!("Part {}", i + 1), |ui| {
-                    ui.add(
-                        line_edit(&mut m.label)
-                            .hint_text("Name")
-                            .desired_width(320.0),
-                    );
-                });
+                row(
+                    ui,
+                    i == 0,
+                    &crate::i18n::fill("Part {}", &[&(i + 1)]),
+                    |ui| {
+                        ui.add(
+                            line_edit(&mut m.label)
+                                .hint_text(crate::i18n::say("Name"))
+                                .desired_width(320.0),
+                        );
+                    },
+                );
             }
         });
     }
     group(ui, "", "", |ui| {
-        row(ui, true, "Add to", |ui| {
-            let mut sets: Vec<(Option<Uuid>, String)> = vec![(None, "Pictures".into())];
+        row(ui, true, crate::i18n::say("Add to"), |ui| {
+            let mut sets: Vec<(Option<Uuid>, String)> =
+                vec![(None, crate::i18n::say("Pictures").into())];
             let own = app.library.own_sets().filter(|d| d.title != "Pictures");
             sets.extend(own.map(|d| (Some(d.id), d.title.clone())));
             let list: Vec<(Option<Uuid>, &str)> =
@@ -241,7 +320,7 @@ fn sources_and_masks(ui: &mut Ui, app: &mut NoteSysApp, me: &mut PictureCards) {
             let label = list
                 .iter()
                 .find(|s| s.0 == me.set)
-                .map_or("Pictures", |s| s.1);
+                .map_or(crate::i18n::say("Pictures"), |s| s.1);
             dropdown(ui, "picture_cards_set", label, &mut me.set, &list);
         });
     });

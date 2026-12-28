@@ -1,6 +1,7 @@
 //! Lua plugins in the app: running their commands on the open notebook, their dialogs, and
 //! Settings > Plugins.
 
+use crate::ui::spoken::Tip as _;
 use std::cell::RefCell;
 use std::collections::{BTreeSet, VecDeque};
 use std::path::PathBuf;
@@ -75,6 +76,7 @@ impl State {
         let on: BTreeSet<String> = std::fs::read(folder().join("enabled.json"))
             .ok()
             .and_then(|json| serde_json::from_slice(&json).ok())
+            .filter(|_| !crate::starting::is_safe())
             .unwrap_or_default();
         self.entries = lua_plugins::find(&folder())
             .into_iter()
@@ -103,6 +105,9 @@ impl State {
     }
 
     fn remember(&self) -> Result<(), String> {
+        if crate::starting::is_safe() {
+            return Err(crate::i18n::say("Plugins stay off in safe mode").into());
+        }
         let on: Vec<&str> = (self.entries.iter())
             .filter(|e| e.on)
             .map(|e| e.about.name.as_str())
@@ -246,14 +251,14 @@ fn call(app: &mut NoteSysApp, plugin: usize, callback: &str, argument: Argument)
     let result = STATE.with_borrow(|state| {
         match state.entries.get(plugin).and_then(|e| e.plugin.as_ref()) {
             Some(Ok(p)) => p.call(callback, argument, host),
-            _ => Err("The plugin is no longer there".into()),
+            _ => Err(crate::i18n::say("The plugin is no longer there").into()),
         }
     });
     match result {
         Ok(after) => take_over(app, plugin, after),
         Err(e) => {
             log_warn!("plugin", "{e}");
-            app.notify(format!("Plugin: {e}"));
+            app.notify(crate::i18n::fill("Plugin: {e}", &[&e]));
         }
     }
 }
@@ -319,7 +324,7 @@ fn take_over(app: &mut NoteSysApp, plugin: usize, after: Host) {
                     .collect();
                 let mut dialog = rfd::FileDialog::new();
                 if !endings.is_empty() {
-                    dialog = dialog.add_filter("Files", &endings);
+                    dialog = dialog.add_filter(crate::i18n::say("Files"), &endings);
                 }
                 let path = dialog.pick_file();
                 let path = path.map_or(String::new(), |p| p.to_string_lossy().into_owned());
@@ -334,9 +339,12 @@ fn take_over(app: &mut NoteSysApp, plugin: usize, after: Host) {
                     continue;
                 };
                 let message = match crate::cli::write(&job, *notebook, &doc.assets) {
-                    Ok(files) if files.len() == 1 => "Exported".to_owned(),
-                    Ok(files) => format!("Exported {}", crate::ui::count_of(files.len(), "file")),
-                    Err(e) => format!("Could not export: {e}"),
+                    Ok(files) if files.len() == 1 => crate::i18n::say("Exported").to_owned(),
+                    Ok(files) => crate::i18n::fill(
+                        "Exported {}",
+                        &[&(crate::ui::count_of(files.len(), "file"))],
+                    ),
+                    Err(e) => crate::i18n::fill("Could not export: {e}", &[&e]),
                 };
                 app.notify(message);
             }
@@ -401,7 +409,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     let mut answer = None;
     let (_, closed) = super::surfaces::nsm_modal_shell(ctx, "plugin_question", 360.0, |ui| {
         if question.error {
-            ui.label(RichText::new("Something went wrong").strong());
+            ui.label(RichText::new(crate::i18n::say("Something went wrong")).strong());
             ui.add_space(4.0);
         }
         ui.label(&question.message);
@@ -424,6 +432,29 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         None if !closed => STATE.with_borrow_mut(|state| state.questions.push_front(question)),
         None => {}
     }
+}
+
+/// A plugin from the gallery. Own changes to one of the same name are not lost.
+pub fn install(item: &crate::engine::gallery::Item, text: &str) -> Result<(), String> {
+    let write = |file: &std::path::Path, text: &str| {
+        let same = std::fs::read_to_string(file).is_ok_and(|t| t == text);
+        if file.exists() && !same {
+            return Err(crate::i18n::say("there is another plugin with this name").to_owned());
+        }
+        std::fs::write(file, text).map_err(|e| e.to_string())
+    };
+    std::fs::create_dir_all(folder()).map_err(|e| e.to_string())?;
+    if item.file.ends_with(".json") {
+        write(&folder().join(&item.file), text)?;
+    } else {
+        let own = folder().join(&item.name);
+        std::fs::create_dir_all(&own).map_err(|e| e.to_string())?;
+        let (ini, main) = crate::engine::gallery::plugin_files(item, text);
+        write(&own.join("main.lua"), &main)?;
+        write(&own.join("plugin.ini"), &ini)?;
+    }
+    STATE.with_borrow_mut(State::reload);
+    Ok(())
 }
 
 fn add_example() -> Result<(), String> {
@@ -451,8 +482,8 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             state.reload();
         }
         if state.entries.is_empty() && state.texts.is_empty() {
-            let text = "Add the example below, or put the folder of a plugin into the plugins folder.";
-            super::empty::show(ui, IconKind::Elements, "No plugins yet", text, None);
+            let text = crate::i18n::say("Add the example below, or put the folder of a plugin into the plugins folder.");
+            super::empty::show(ui, IconKind::Elements, crate::i18n::say("No plugins yet"), text, None);
         }
         let mut toggled = false;
         for entry in &mut state.entries {
@@ -469,7 +500,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                     switch(ui, &mut entry.on).changed()
                 });
                 if !details.is_empty() {
-                    row(ui, false, "Version and author", |ui| {
+                    row(ui, false, crate::i18n::say("Version and author"), |ui| {
                         ui.label(RichText::new(&details).color(text_muted()));
                     });
                 }
@@ -488,9 +519,9 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                         }
                     }
                     Some(Err(e)) => {
-                        row(ui, false, "Could not start", |ui| {
+                        row(ui, false, crate::i18n::say("Could not start"), |ui| {
                             ui.add(egui::Label::new(RichText::new(e).color(text_muted())).truncate())
-                                .on_hover_text(e);
+                                .tip(e);
                         });
                     }
                     None => {}
@@ -510,7 +541,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 }),
                 Err(e) => group(ui, "", e, |ui| {
                     row(ui, true, &text.file, |ui| {
-                        ui.label(RichText::new("Not readable").color(text_muted()));
+                        ui.label(RichText::new(crate::i18n::say("Not readable")).color(text_muted()));
                     });
                 }),
             }
@@ -523,16 +554,16 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             "Manage",
             "Plugins are written in Lua, and many made for Xournal++ work too. Simple ones that only change text are a JSON file. They can change the open notebook, but not reach your files or the internet. Find their commands with Ctrl+K.",
             |ui| {
-                row(ui, true, "Folder with your plugins", |ui| {
-                    if action_button(ui, None, "Reload", false).clicked() {
+                row(ui, true, crate::i18n::say("Folder with your plugins"), |ui| {
+                    if action_button(ui, None, crate::i18n::say("Reload"), false).clicked() {
                         state.reload();
                     }
-                    if action_button(ui, None, "Show", false).clicked() {
+                    if action_button(ui, None, crate::i18n::say("Show"), false).clicked() {
                         super::settings::open_folder(&folder());
                     }
                 });
-                row(ui, false, "Examples", |ui| {
-                    if action_button(ui, None, "Add", false).clicked() {
+                row(ui, false, crate::i18n::say("Examples"), |ui| {
+                    if action_button(ui, None, crate::i18n::say("Add"), false).clicked() {
                         problem = add_example().err();
                         state.reload();
                     }
@@ -541,7 +572,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         );
     });
     if let Some(e) = problem {
-        app.notify(format!("Could not save: {e}"));
+        app.notify(crate::i18n::fill("Could not save: {e}", &[&e]));
     }
 }
 

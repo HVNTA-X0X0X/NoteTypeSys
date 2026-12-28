@@ -102,6 +102,7 @@ pub struct ToolConfig {
     pub welcomed: bool,
     /// Letters deleted while writing turn to dust.
     pub typing_dust: bool,
+    pub vim_keys: bool,
     /// 0 = follow the system, 1 = light, 2 = dark.
     pub theme_mode: u8,
     /// In dark mode, also draw white pages dark (off by default: pages stay paper-white).
@@ -253,6 +254,7 @@ impl Default for ToolConfig {
             low_power: crate::perf::detect_low_power_default(),
             welcomed: false,
             typing_dust: true,
+            vim_keys: false,
             lasso_rect: true,
             theme_mode: 0,
             rainbow_ink: false,
@@ -278,7 +280,7 @@ impl Default for ToolConfig {
             ui_font: None,
             writing_feel: Default::default(),
             app_language: None,
-            recognition_language: "Auto Detect".to_string(),
+            recognition_language: crate::i18n::say("Auto Detect").to_string(),
             index_handwriting: true,
             start_with: crate::prefs::StartWith::default(),
             pull_to_add_page: true,

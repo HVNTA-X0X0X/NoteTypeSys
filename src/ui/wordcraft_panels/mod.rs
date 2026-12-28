@@ -7,10 +7,15 @@
 
 mod chrome;
 mod drawer;
+mod floating;
 mod flow_editor;
 mod inline_objects;
+mod picture;
+mod reach;
+mod table;
 
 pub use chrome::{paint_ruler, show_hf_inline_bar, show_nav_pane, show_outline_view};
 pub use drawer::show_word_drawer;
 pub use flow_editor::{block_edit_id, show_block_flow_document};
 pub(crate) use flow_editor::{clear_caches, forget_kept_text};
+pub use table::{chosen as chosen_cells, marked_letters};

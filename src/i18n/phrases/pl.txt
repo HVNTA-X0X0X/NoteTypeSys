@@ -1,0 +1,6508 @@
+Zmień format strony i zobacz, co wystaje
+Nowy format:
+US Letter (216×279 mm)
+Metoda:
+Zachowaj położenie
+Dopasuj skalę
+Ułóż pismo na nowo
+Teraz: {}×{} mm → Nowy: {}×{} mm (zalecana skala {}%)
+Bez skalowania poza stronę wyjdą kreski: {}, pola: {}, obrazy: {}, kształty: {}.
+Nic nie wystaje poza stronę
+Zastosuj na bieżącej stronie
+Otwórz stronę notatnika, aby zobaczyć nowy format.
+Porównaj dokumenty obok siebie
+Filtr fragmentów:
+Filtruj fragmenty w otwartych PDF-ach i notatkach…
+Zwiń strony bez związku
+Źródło A
+Porównaj B
+Otwórz jeden lub więcej PDF-ów albo notatników, aby porównać odległe fragmenty obok siebie.
+   ⋯ zwinięte strony bez trafień: {hidden} (tylko w widoku, PDF bez zmian) ⋯
+   ⋯ zwinięte strony bez trafień: {hidden} ⋯
+Bloki strony
+{doc_title} · Strona {}
+Otwórz Bazę wiedzy…
+  ▸ zwinięte bloki: {float_hidden}
+Zsynchronizowano
+W górę
+W dół
+Kopiuj jako blok synchronizowany
+Przestań synchronizować blok
+Usuń blok
+Linki:
+Link donikąd [[{target}]]
+/  Znajdź blok
+Pisanie
+Multimedia
+Struktura strony
+Tekst
+Lista punktowana
+Lista numerowana
+Do zrobienia
+Brak pasujących bloków
+Źródło bazy danych
+Notatnik źródłowy jest zablokowany, usunięty albo w innym miejscu.
+Wczytaj notatnik źródłowy
+Nie znaleziono źródłowej bazy danych.
+Baza danych strony
+Wybierz źródło bazy danych.
+Wybierz plik…
+Zamień plik…
+Obrazy
+Wideo
+Załączniki mogą mieć do 32 MB.
+Nieprawidłowy PDF: {error}
+Załącznik
+Najpierw otwórz notatnik.
+Nazwa wyświetlana
+Zapisz kopię…
+Film w załączniku ({} KB)
+Zatrzymaj
+Odtwórz dźwięk
+Obraz w notatce
+W tym notatniku nie ma zawartości załącznika.
+Strona {}
+Zmień stronę…
+Wybierz stronę…
+Tytuł zakładki
+TeX
+Wpisz LaTeX (np. \\frac{1}{2} a t^2)
+Dodaj nagłówki na tej stronie.
+Otwórz notatnik, aby edytować bloki strony.
+Bloki
+Sprawdź osadzone bloki
+Sprawdzone osadzone bloki: {}. Wszystko w porządku
+Osadzone bloki: brakujące {}, zapętlone {}
+Gotowy układ…
+Lewa kolumna
+Prawa kolumna
+Kryterium
+Opcja A
+Opcja B
+Hasła i pytania
+Szczegółowe notatki
+Podsumowanie
+Wstawione bloki układu: {}
+Nie ma jeszcze bloków. Wybierz blok poniżej albo gotowy układ i zacznij pisać.
+  ▸ zwinięte bloki: {collapsed_hidden_count}
+Pogrubienie
+Kursywa
+Podkreślenie
+Przekreślenie
+Kod w tekście
+Zakreśl
+Kopiuj jako blok synchronizowany
+Przestań synchronizować
+Blok synchronizowany
+Szczegóły
+Kopiuj
+Rozwiń sekcję
+Zwiń sekcję
+Rozwijany nagłówek
+Wyróżniona notatka…
+Element listy…
+Wpisz „/”, aby zobaczyć polecenia…
+Treść na żywo
+Brakuje osadzonej treści: {missing_id}
+Blok osadza sam siebie
+Zamień w:
+Kolumna 1
+Kolumna 2
++ Kolumna
+- Kolumna
+Element
+Wartość
+Przykład
+Razem
++ Wiersz
++ Kol.
+Miniwykres
+Wiersz {}
+Nieukończone
+Nie udało się połączyć z Europejskim Bankiem Centralnym
+Pobieranie zostało przerwane
+Nie udało się odczytać kursów
+Kalkulator
+Zamknij
+Historia
+Zwykły
+Nauk.
+Notatki
+Jednostki
+Stopnie
+Radiany
+Rad
+Sto
+Wyczyść pamięć
+Dodaj do pamięci
+Odejmij od pamięci
+Pamięć
+Inne funkcje
+Zasilanie
+Pierwiastek kwadratowy
+Pierwiastek sześcienny
+Dowolny pierwiastek
+Silnia
+Razy dziesięć do potęgi
+Los.
+Liczba losowa
+Kąty
+Umieść na stronie
+Tutaj pojawią się obliczenia
+Wyczyść historię
+Waluty potrzebują dziennych kursów Europejskiego Banku Centralnego. Pobierana jest tylko ta lista i tylko na Twoją prośbę.
+Pobierz kursy
+({}) {} w {}
+Zamień
+Europejski Bank Centralny, {}
+Pobierz dzisiejsze kursy
+Pobieranie…
+Usunięto wydarzenie
+Nowe wydarzenie
+Nowe wydarzenie (N)
+Dzień
+Tydzień
+Miesiąc
+Rok
+Dalej (w prawo)
+Dzisiaj (T)
+Wstecz (w lewo)
+Dzisiaj
+Tydzień zaczyna się w niedzielę
+Zegar 12-godzinny
+Numery tygodni
+Szukaj wydarzeń
+  Brak pasujących wydarzeń
+Kalendarze
+Nowy kalendarz
+Zadania
+Dodaj zadanie na {}
+Usuń powtarzane wydarzenie
+Zmień powtarzane wydarzenie
+Których dat to dotyczy?
+Tylko tej
+Tej i wszystkich późniejszych
+Wszystkich
+Anuluj
+Kalendarz
+Zaimportowano
+W tym pliku nie ma wydarzeń
+Dodano 1 wydarzenie do: {name}
+Dodano wydarzenia do „{name}”: {n}
+Nie udało się odczytać pliku: {e}
+to nie jest kalendarz
+Nie udało się odświeżyć „{name}”: {why}
+Subskrybuj kalendarz
+Wklej link https lub webcal. Odświeża się co godzinę, gdy kalendarz jest otwarty.
+Subskrybuj
+Subskrypcja dodana
+Link musi zaczynać się od https:// lub webcal://
+Usunąć „{}”?
+Zostanie na Twoim koncie i zniknie tylko stąd.
+Nie ma w nim wydarzeń.
+Usunięte zostanie też jego jedyne wydarzenie.
+Usunięte zostaną też jego wydarzenia ({n}).
+Usuń
+{title} zaczyna się teraz
+{title} zaczyna się za 1 minutę
+{title} zaczyna się za {min} min
+{title} zaczyna się za {} godz.
+{title} zaczyna się za {} dni
+Nazwa lub hasło nie zostały przyjęte.
+Połącz konto kalendarza
+Nazwa lub e-mail
+Hasło
+Sprawdzanie…
+Zaloguj się
+Dodaj
+Potrzebne są adres, nazwa i hasło.
+Nie udało się bezpiecznie zapisać hasła: {e}
+Nie udało się zaktualizować „{}”: {e}
+cały dzień
+Z subskrybowanego kalendarza
+Dodaj wydarzenie
+Gotowe
+{when}   Tab
+Cały dzień
+Początek
+Koniec
+Powtarzaj
+Nigdy
+Przypomnij
+{m} min wcześniej
+Brak
+Miejsce
+Link
+Co
+Dnia
+{}. dnia
+{word} {day}
+ostatni {day}
+Do
+Bez końca
+Do daty
+Określoną liczbę razy
+jeszcze {hidden}
+1 wpis
+Wpisy: {}
+Brak danych z pióra. Dotknij piórem ekranu.
+1024 poziomy (dostosowane przez Windows; prawdziwa rozdzielczość urządzenia jest nieznana)
+Poziomy: {} (klasa Wacom AES 2.0)
+Poziomy: {}
+W zasięgu
+Dotyka
+Przycisk
+Przycisk gumki
+Kliknięcie prawym
+Kliknięcie środkowym
+Strona z gumką
+Najwyższy osiągnięty poziom: {} z {}
+Pochylenie  X {}°   Y {}°
+Obrót  {}°
+Sygnały  {} Hz   ({} na klatkę)
+Pisz tutaj, aby sprawdzić nacisk, pochylenie i przyciski
+Wyczyść
+Krzywa
+Miękka
+Liniowa
+Twarda
+Własna
+Przywróć krzywą
+Cieniowanie przy pochyleniu
+Dolny przycisk
+Górny przycisk
+Przytrzymanie działa przy dotyku i nad ekranem.
+Kliknięcie otwiera okrągłą paletę. Przytrzymanie rysuje lasso.
+Rozpoznaje
+Naciśnij przycisk…
+Wykryj
+Przytrzymanie
+Kliknięcie
+Podwójne kliknięcie
+Klikaj tylko nad ekranem
+Czas przytrzymania
+Czas podwójnego kliknięcia
+Dotyk podczas pisania
+Pozwól
+Ściśle
+Przewidywanie kreski
+Maksymalizuj
+Minimalizuj
+Zmień
+Przytnij
+Usuń obraz
+ZAMAŻ
+Trwale zamazano na stronie {}
+Zaznacz wszystko
+Tylko bieżąca
+Zaznaczone strony: {} / {}
+Strona {}\n{}×{}mm · {}°\nelementy: {} · znaki wodne: {}
+Dokument ▾
+Dołączone strony: {added}, z pliku {}
+Nie udało się połączyć: {e}
+{} (wyodrębnione)
+Zaznaczone strony ▾
+Usunięte strony: {removed}
+Zastosuj marginesy
+Biały
+Kremowy
+Łupkowy
+Ciemny
+Nad
+Dodaj znak wodny
+Karmazynowy
+Szary
+Granatowy
+Czarny
+Nałóż plik…
+Nałóż
+Nałożono stronę 1 na warstwę „{lname}”
+Nie udało się nałożyć: {e}
+Nie udało się zaimportować nakładki: {e}
+Narzędzie aktywne
+Włącz zamazywanie obszaru
+Zamaż wszystko
+Zamazane trafienia: {hits}
+Słowo, PESEL, zdanie…
+Spłaszcz stronę
+Nie udało się spłaszczyć: {e}
+Wyważony
+Mały
+Eksportuj…
+Eksport
+Oryginał {} KB -> po kompresji {} KB ({}% mniej)
+Nie udało się skompresować: {e}
+Wybierz .notes / .pdf…
+Dokumenty
+Nie udało się porównać: {e}
+Nie udało się wczytać: {e}
+w porównaniu z {} (strony: {})
+Tekst na tej stronie się nie różni.
+Edytuj szablon
+Nowy własny szablon
+Niebieski
+Własny…
+Jasnoniebieski
+Morski
+Jasny
+Zaktualizuj szablon
+Zapisz szablon
+Nie ma jeszcze własnych szablonów. Przygotuj szablon powyżej i zapisz.
+Wstaw stronę
+Edytuj
+Wstawiono własną stronę „{}”
+{} × {} mm  ·  {}  ·  co {} mm
+Pisz odręcznie na karteczce
+Wyczyść tusz na karteczce
+Usuń karteczkę
+Tytuł (opcjonalnie)...
+Napisz notatkę...
+Odpowiedz...
+Ty
+Pokoloruj kolorem pióra
+Powiększ o 15%
+Pomniejsz o 15%
+Obróć o 15°
+Odbij w poziomie
+Odbij w pionie
+Zablokuj / odblokuj obiekty
+Ułóż i wyprostuj pismo
+Na wierzch
+Pod spód
+Duplikuj
+Kopiuj link do tego miejsca
+Wytnij
+Wklej
+Przetłumacz zaznaczenie
+Zapisz jako PNG
+Zapisz jako element
+Zamień ▾
+Karta
+{title}, strona {}
+Nie udało się wyeksportować PNG: {e}
+{} — Strona {}, zaznaczenie
+Ułożone i wyprostowane kreski: {moved}
+Zablokowane obiekty: {cnt}
+Odblokowane obiekty: {cnt}
+r = {} mm
+Naucz mnie
+Usuń odpowiedź
+Kąt: {}° (przeciągnij środek lub krawędź)
+Zmierzono: {cap}
+Teraz: {} ({})
+Wybierz 2 punkty
+Zastosuj ({d} mm)
+Usuń
+Widok {}
+Nazwa…
+Adnotacje są ukryte
+Pokaż
+Dokument
+Ustaw obok siebie
+Ustaw jedno nad drugim
+Zamień panele
+Fragment z {} (s. {})
+{text}\n— Źródło: {src_title}, s. {}
+Wysłano fragment z linkiem do źródła: {src_title}
+Zamknij podzielony ekran
+Aktywne
+Zatrzymaj nagrywanie
+Narysuj ramkę wokół tego, co chcesz przetłumaczyć: druk, skan lub pismo odręczne
+Poprzednia strona
+Strona {cur} z {total}, otwórz Przejdź do strony
+Następna strona
+Indeksowanie PDF-a…
+Pomniejsz
+Powiększenie {zoom_pct} procent, wróć do 100 procent
+Pokaż całą stronę
+Wróć do 100%
+Powiększ
+Zakończ prezentację
+Strona {} z {}
+Szukaj w dokumencie…
+0 wyników
+{} z {}
+Zamknij wyszukiwanie
+Przejdź do strony (1-{total}):
+Przejdź
+Wpisz numer strony 1..={total}
+Słownik
+Wpisz słowo (np. calibrated)…
+Brak dokładnego trafienia w słowniku offline.
+Sprawdzaj definicje bez internetu (ponad 500 terminów akademickich, naukowych i technicznych, po angielsku).
+{}° (naciśnij R, aby obrócić)
+NoteTypeSys • Prezentacja
+{} — NoteTypeSys
+Strona {} / {}
+Wróć do głównego okna (Esc)
+⇅ Przeciągnij, aby dodać lub usunąć miejsce
+Pobrano kolor {}
+Grupuj
+Rozgrupuj
+Uprość
+Wygładź
+Kontur
+Zamieniono kreski na kontury: {n}
+Przekreśl
+Falista linia
+Wyczyść
+Przetłumacz
+Definicja
+Zastosuj zamianę
+Numer strony
+Zewnętrzny URL
+Strona (1..N)
+Utwórz link
+Otwórz w przeglądarce
+Ułamek
+Pierw.
+Suma
+Utwórz i wstaw równanie
+Cała strona notes2latex (sprawdź i wyeksportuj .tex)…
+Rysuj
+Wpisz
+Importuj obraz
+×  Podpisz tutaj
+Cofnij
+Zapisz podpis
+Zapisz wpisany podpis
+Wybierz plik PNG/JPG…
+Obraz
+Zapisane podpisy ({})
+Wstaw
+Wstawiono podpis „{}”
+Nie znaleziono kamery. Zdjęcie i tak zostanie wypróbowane.
+Zrób zdjęcie i wstaw
+Odśwież
+Zdjęcie zrobione kamerą {}
+Usuń tło
+Popraw jakość
+Przerwij poprawianie ({n} %)
+Przytnij na stałe
+Resetuj
+Poprawianie rozpoznaniem na tym komputerze…
+Rozpoznano na tym komputerze. W razie potrzeby popraw poniżej.
+Wpisz lub popraw poniżej tekst albo LaTeX.
+Gotowe. Sprawdź lub popraw, zanim zastąpisz tusz.
+Zamień pismo na matematykę
+Zamień pismo na tekst
+Matematyka (LaTeX)
+Zachowaj kolor tuszu
+Rozpoznany tekst…
+Napraw LaTeX
+Zastąp tusz
+LaTeX naprawiony i bez błędów.
+Kontrola LaTeX-a: {e}
+Nie można pokazać LaTeX-a: {e}
+Wpisz jakiś tekst, zanim zastąpisz tusz.
+{} — Strona {}
+notes2latex gotowe: zmień preambułę lub edytuj .tex na żywo.
+PREAMBUŁA I PODSUMOWANIE STRONY
+Tytuł dokumentu
+Dołącz \\usepackage{physics}
+Dołącz \\usepackage{tikz}
+Znalezione bloki tekstu: {} · równania: {}
+Kopiuj .tex do schowka
+Zapisz plik .tex…
+WYNIK LATEX (.TEX) NA ŻYWO
+Skopiowano dokument .tex.
+Dokument LaTeX
+Zapisano w {}
+Nie udało się zapisać: {e}
+W tej ramce nie ma tekstu
+Matematyka
+Czytanie, potem tłumaczenie…
+Czytanie…
+Kopiuj tekst
+Kopiuj obraz
+Do pola tekstowego
+Fiszka
+Zadanie
+Do Bazy wiedzy
+Dodano zadanie
+Dodano zadanie na {}
+Wycinki
+Nie udało się zachować obrazu: {e}
+Notatnik
+Mniejszy
+Większy
+Wyrównanie
+Lista: punkty, numery, myślniki
+Czcionka
+Odstępy wierszy i liter
+Kolor tekstu
+Zatrzymaj dyktowanie
+Usuń pole tekstowe
+Odstęp między wierszami
+Odstęp między literami
+Przywróć odstępy
+Wypełnienie
+Pisz tutaj
+Odtwarzanie dźwięku od {}:{}
+Wstawiono „{}”
+Tryb skupienia włączony (dotknij 4 palcami lub naciśnij Esc, aby wyjść)
+Tryb skupienia wyłączony
+Strona {} z {}. {}
+Wczytywanie strony…
+Strona {p_num} (Alt+←, aby wrócić)
+Dźwięk od sekundy {}
+Odtwarzanie dźwięku z tej chwili, sekunda {}
+Okno powiększenia (do dokładnego pisania)
+Powiększenie:
+<- W lewo
+Dalej ->
+Następny wiersz v
+Dotknij,\naby przejść dalej ->
+Zamknij pełny ekran bez ramek (F11 / Alt+Enter)
+Pełny ekran bez ramek (F11 / Alt+Enter)
+Połączono i zapisano w {} ✓
+Odblokowano: {}
+Nie udało się zsynchronizować „{}”: {e}
+błąd synchronizacji
+{}: zsynchronizowane {ok}, nieudane {failed} (zobacz Ustawienia > Chmura i synchronizacja)
+Skopiowano link do „{title}”
+Brak linku do „{title}”: {e}
+Pobrano z chmury: {name}
+Nie udało się pobrać „{name}”: {e}
+Zapisuje w {where_}
+Wyłącz
+Włącz
+Nie zainstalowano lub brak logowania
+Zainstaluj
+Oczekiwanie
+Wybrano przy instalacji: {}. Otwórz aplikację i zaloguj się; wtedy NoteTypeSys zacznie tam zapisywać.
+Instalowanie {} przez winget. Zaloguj się, gdy się otworzy; NoteTypeSys włączy to samo.
+Nie udało się uruchomić winget: {e}
+Zapisuje teraz także w {} ✓
+Połączono
+Rozłącz
+Oczekiwanie na logowanie…
+Stan
+Logowanie do chmury nie działa, bo nie można otworzyć jego sejfu: {e}
+Logowanie
+Niedostępne
+Codziennie
+Wył.
+Usunięte notatniki
+30 dni w koszu, potem znika
+Wszystkie usługi w chmurze
+Wyloguj wszędzie
+Google Drive
+Utwórz w konsoli Google Cloud, w sekcji Dane logowania, klienta OAuth typu „Aplikacja komputerowa”, włącz Drive API i wklej tu jego identyfikator. NoteTypeSys widzi tylko pliki, które sam utworzył, w folderze „NoteTypeSys”.
+OneDrive
+Zarejestruj w Microsoft Entra aplikację jako klienta publicznego z adresem przekierowania http://localhost, dodaj uprawnienie Files.ReadWrite i wklej tu jej identyfikator.
+Czekam…
+Nie połączono
+Identyfikator klienta
+wklej identyfikator klienta
+Klucz tajny klienta
+Połącz…
+Kontener
+iCloud.com.twojanazwa.notesys
+Token API
+Środowisko
+Testowe
+Produkcyjne
+Adres strony
+Folder
+Wybierz folder…
+Użyj iCloud Drive
+Adres serwera
+E-mail
+Połącz powyżej usługę, aby zacząć synchronizację
+Synchronizuj wszystko
+Pobierz z chmury…
+{} nie ma jeszcze notatników
+Pobierz
+{} MB
+{n} strona
+{n} strona¦{n} strony¦{n} stron
+„{}” zmieniono tutaj i w folderze. Obie wersje zostają
+Dodano z folderu: {}
+„{}” jest w koszu, bo plik został usunięty
+Ten kod otwiera notatniki, gdy zapomnisz hasła. Pokazuje się tylko raz. Bez hasła i kodu nikt nie odczyta kopii w chmurze, nawet Ty.
+Notatniki zostaną znów przesłane w czytelnej postaci. Najpierw wyłącz szyfrowanie na innych komputerach, bo inaczej zaszyfrują pliki ponownie.
+Notatniki i ich nazwy są szyfrowane na tym komputerze, zanim zostaną przesłane, więc usługa nie może ich odczytać. Nadal widzi, ile jest plików, jak są duże i kiedy się zmieniają. Wcześniejsze czytelne kopie zostają w koszu i historii wersji usługi, dopóki ich nie opróżnisz.
+Kod odzyskiwania
+Mam go zapisany
+Zapisz do pliku…
+Kod odzyskiwania NoteTypeSys\\r\n\\r\n{code}\\r\n
+Nie udało się zapisać kodu: {e}
+Skopiowano
+„{}” jest zaszyfrowany
+Otwieranie…
+Hasło lub kod odzyskiwania
+Kopie w chmurze są zaszyfrowane
+Szyfruj kopie w chmurze
+Zostaw włączone
+Wyłącz…
+Zmień hasło…
+Włącz…
+Nowe hasło
+Minimalna liczba znaków: {MIN_PASSWORD}
+Jeszcze raz
+Pracuję…
+Zmień hasło
+Zaszyfruj
+Hasła się różnią
+Zmień…
+Tutaj pojawiają się przypięte i ostatnie notatniki
+Otwórz
+Odepnij
+Automatyczny import
+Dodaj folder…
+Sprawdź teraz
+Nowy
+Importuj wszystko
+Nie ma jeszcze tagów
+Otaguj notatnik
+Wybierz notatnik
+Nowe pliki z obserwowanych folderów: {n}
+Nauka
+Wyjdź z trybu egzaminu (pokaż odpowiedzi)
+Włącz tryb egzaminu (ukryj odpowiedzi i taśmy)
+Wyłącz oszczędzanie energii
+Włącz oszczędzanie energii
+Wtyczka
+Makro
+Przedmiot
+Przywróć przestrzeń przedmiotu: {}
+Strona
+Wydarzenie
+Szukaj w notatnikach, Bazie wiedzy, stronach i ustawieniach…
+Wyszukiwanie w palecie poleceń
+Ctrl+K
+Nawigacja
+Baza wiedzy
+Skupienie
+System
+Wszystko
+ZAMIEŃ
+Brak pasujących poleceń
+Spróbuj innego słowa albo wyczyść filtr, aby zobaczyć wszystkie narzędzia i notatniki.
+Wyczyść filtr
+Chronione hasłem
+Otwórz notatnik
+Focus Flight wystartował ({mins} min)
+Dokument tekstowy bez tytułu
+Notatnik bez tytułu
+Tablica bez tytułu
+Notatka {}
+Oszczędzanie energii włączone
+Zwykła wydajność włączona
+Przestrzeń do nauki
+Edycja punktów kreski włączona: zaznacz lassem 1 kreskę i przeciągnij jej punkty
+Edycja punktów kreski wyłączona
+Powtórz pojęcie
+Minutnik do nauki
+Tło w stylu Matrixa włączone
+Tło w stylu Matrixa wyłączone
+Tryb ciemny włączony
+Tryb jasny włączony
+Tryb skupienia włączony
+Krzywa matematyczna
+Szerokość
+Wysokość
+Sinus
+Cosinus
+Tangens
+Kwadratowa
+Wykładnicza
+Użyj obrazu od 3 × 3 pikseli do 24 megapikseli.
+Brzeg obrazu jest już przezroczysty.
+Nic wyraźnie nie odcina się od tego tła.
+Przetwarzanie obrazu się zatrzymało.
+Usunięto tło obrazu. Cofnij w notatniku je przywróci.
+Obraz jest teraz większy i ostrzejszy. Cofnij przywróci poprzedni.
+Otwórz notatnik, aby tworzyć i edytować bazy danych.
+Nowa baza danych
+Baza danych {count}
+Importuj CSV
+Nie udało się zaimportować CSV: {error}
+Eksportuj widok jako CSV
+Utwórz bazę danych albo zaimportuj CSV, aby zacząć.
+Nie udało się wyeksportować CSV: {error}
+Bazy danych
+Zwykła tabela
++ Widok
+Nazwa widoku…
+Opcje widoku
+Właściwość z datą
+Grupuj według
+Widoczne właściwości
+Duplikuj widok
+Filtruj i sortuj
+Właściwości
+Szablony wierszy
+Wiersz bez tytułu
+Zapisz jako szablon wiersza
+Element nadrzędny
+Zależy od
+Treść strony
+Napisz notatki do tego wiersza…
+Zmierz
+Liczba wierszy
+Każdy wiersz
+Nie ma czego rysować
+Żaden wiersz tego widoku nie ma wartości do wykresu.
+Widoczne grupy: 40 z {}
+Filtry
+Wszystkie warunki
+Dowolny warunek
+Wł.
++ Filtr
+wartość…
+Grupy filtrów
++ Grupa
+Usuń grupę
+Sortowanie:
++ Sortowanie
+Właściwość
++ Reguła
++ Grupa zagnieżdżona
+Usuń grupę zagnieżdżoną
+Wybierz właściwość
+Domyślne
+Dodaj właściwość:
+Nazwa kolumny…
+Pole {}
+Opcja C
+Przycisk wiersza
+Po kliknięciu
+Przełącz {}
+Utwórz {}
+Usuń przycisk
+np. round(prop("Wynik") * 1.15)
+Wybierz bazę danych
+Relacja
+Połączone: {}
+Wiersz
+Ustaw cel relacji
+Dodaj właściwość, aby pokazać kolumny.
+Zaznacz komórki
+Filtruj wiersze…
+Kol. 1 przypięta
+Przypnij kol. 1
+Zaznaczone: {sel_n}
+Przełącz „zrobione”
+Usuń zaznaczone
+Skopiowano komórki
+Wklejone: {} · pominięte: {}
+Przewijanie w poziomie
+Sortuj według {} ({})
+Zmień szerokość kolumny {}
+Akcje
+Liczba {}
+Brak liczb
+Suma {}
+Śr. {}
+Min {}
+Maks. {}
+Oblicz
+Średnia
+Dodaj właściwość wyboru, aby grupować kolumny tablicy.
+Bez kategorii
+Bez tytułu
++ Karta
+Nowy element
+Dodaj właściwość z datą (RRRR-MM-DD), aby użyć widoku kalendarza.
+Pon
+Wt
+Śr
+Czw
+Pt
+Sob
+Nd
+Zaplanowany element
+Bez terminu
+Naraz można skopiować do 10 000 komórek.
+Tekst w schowku przekracza 4 MiB.
+Naraz można wkleić do 10 000 komórek.
+Ukryj zapytanie
+Edytuj zapytanie
+Na razie nic nie pasuje.
+Następny miesiąc
+Poprzedni miesiąc
+Dni miesiąca
+Dyktowanie się nie uruchomiło: {e}
+Dyktowanie: {e}
+Gotowe: {}
+Nagranie nie zostało spisane: {e}
+Nie zapisano ustawień dyktowania: {e}
+Kończę…
+Przygotowuję się, możesz już mówić
+Dyktuj (Ctrl+Shift+M)
+Start
+Mikrofon
+Wybrany w Windows
+Język
+Automatycznie
+Pomijaj „yyy” i „eee”
+Nazwy i terminy
+Najlepszy
+Pobierz
+W użyciu
+Użyj
+Usuń pobrany plik
+Szybki zapis
+Najpierw napisz, potem zdecyduj, gdzie to trafi
+Zapisz myśl, cytat, zadanie lub [[link]]…
+Nowy dokument
+Notatka odręczna
+Szybki rysunek
+Wyślij do skrzynki
+Skrzynka {}
+Rysunek nie ma rozmiaru
+Cienka
+Średnia
+Szeroka
+Pióro
+Gumka
+Ponów
+Nie udało się zachować rysunku: {e}
+{bytes} B
+{} KB
+{} GB
+Upuść pliki tutaj
+Upuść plik tutaj
+{} z {} {}
+Importowanie: {}
+Import zakończony
+Nie udało się zaimportować tego pliku
+Pliki: {}
+Zmniejsz archiwum NoteTypeSys
+Zamień obraz na PNG
+Zamień obraz na JPEG
+Zamień obraz na TIFF
+Eksportuj Markdown lub tekst do HTML
+Zamień CSV na JSON
+Wyodrębnij tekst z PDF
+Zamień na Markdown
+Zapisano: {}
+Nie udało się zamienić: {e}
+Zamiana została przerwana.
+Konwerter plików
+Zamienianie…
+Wybierz plik…
+Na tym komputerze
+Tego rodzaju pliku nie da się tu zamienić.
+Błąd odczytu: {e}
+Ten format obrazu nie jest dostępny.
+Błąd zapisu: {e}
+Błąd otwierania PDF-a: {e}
+Błąd tekstu w PDF-ie: {e}
+Dodane notatniki z twojego folderu: {}
+Okno
+Przejście
+Kokpit
+Głęboka praca
+Tworzenie
+Przygotowanie do egzaminu
+Spokojny lot, bez odrywania się
+Jedna turbulencja, przez minutę
+Jedna turbulencja, {m} min
+Turbulencje: {n}, razem {} min
+Dokończyć streszczenie rozdziału 3
+Dokończyć rozdział 3
+Zestaw zadań 7
+Szkic wypracowania
+{km_done}/{km_total} km
+Pauza
+Wznów
+Mapa
+Z
+Do
+Egzamin
+Co skończysz podczas tego lotu?
+Dźwięk kabiny
+Mini wskaźnik
+Wybierz miejsce
+{} km
+WYBIERZ MIEJSCE
+Miejsce {}  ·  {}
+Dotknij miejsca, aby je zmienić
+Dalej do karty pokładowej
+Zgoda na start
+{}  ·  Miejsce {}  ·  {} min
+Wstecz
+Dziennik lotów
+Focus Flight (nauka w locie)
+Karta pokładowa · {}
+W locie · {}
+Oczekiwanie w powietrzu
+Międzylądowanie: zrób przerwę
+Bezpiecznie na ziemi
+{} · {} km · {} · {}
+Otwórz duży Focus Flight
+Paszport: loty {} · minuty skupienia {}
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Pływający wskaźnik
+Nowy lot
+Wyląduj wcześniej
+Cel
+Co skończysz?
+Wystaw kartę pokładową
+Oderwij kartę i startuj
+Miejsce · {}
+KARTA POKŁADOWA
+NoteTypeSys  {}
+Bramka
+Wejście na pokład
+Miejsce
+Czas
+{}  ·  {} km  ·  Dotknij karty, aby ją odwrócić
+Pasażer
+Pilot skupienia
+DANE LOTU
+Odległość: {} km w linii prostej
+Loty w paszporcie: {}
+Kliknij bilet, aby go odwrócić
+Wróć do mapy
+Przesuń, aby wejść na pokład
+PRZERWA · {}
+Potwierdź
+Zrezygnuj
+Start
+Przelot
+Podejście
+Lądowanie
+{km_done} / {km_total} km · {pct}%
+Wejdź na pokład
+Witaj w: {}
+Przeleciane {km} km  ·  {mins} min skupienia  ·  Miejsce {}
+lot
+loty
+Paszport  ·  {flights} {noun}  ·  razem {hours} godz. {rest} min
+Odhaczone
+Odhacz to zadanie
+Zarezerwuj następny lot
+{m} min
+Pierwszą pieczątkę dzieli od Ciebie jeden lot
+Tu zostaje każda ukończona sesja.
+w skupieniu
+przelecianych km
+dni z rzędu
+Miejsca: {}, kraje: {}
+1 lądowanie
+Lądowania: {times}
+Kod, miasto lub kraj
+Brak pasujących lotnisk
+czcionka {}
+Szukaj czcionek
+Żadna czcionka nie ma takiej nazwy
+Nie udało się połączyć z galerią: {e}
+Nie udało się dodać: {e}
+Strony do Bazy wiedzy
+Otwierają się jako nowa strona, którą możesz zmieniać.
+Papiery do notatników
+Znajdziesz je przy własnych papierach.
+Wtyczki
+Nowa wtyczka jest wyłączona, dopóki nie włączysz jej w sekcji Wtyczki.
+Style do Bazy wiedzy
+Własny arkusz stylów zostaje jako style-before.css.
+ Autor: {}.
+Zrobione przez innych
+Udostępnij swoje
+Szukam…
+Aktualne
+Sprawdź nowości
+„{name}” to nowa strona w Bazie wiedzy
+tego papieru nie da się odczytać
+„{name}” jest wśród Twoich papierów
+„{name}” jest w sekcji Wtyczki. Tam ją włącz.
+Baza wiedzy wygląda teraz jak „{name}”
+Szukaj w odpowiedziach…
+Szukaj w pytaniach
+Brak pasujących odpowiedzi
+Spróbuj innego słowa albo wróć do Wszystkich tematów.
+Wyczyść wyszukiwanie
+Fiszki na dziś
+Do zrobienia
+Ostatnie notatki
+Zacznij od szablonu
+Nawyki
+Dodaj kafelek
+{name}: rozmiar
+Szeroki
+Wysoki
+Duży
+Zmień rozmiar: {name}
+Dziś nic
+jeszcze {}
+Jutro
+Nic do powtórki
+Wszystko zrobione · seria: {streak}
+gotowe do powtórki
+gotowe · dni z rzędu: {streak}
+Powtórka
+Dodaj zadanie…
+Nic już nie zostało
+Tu pojawiają się strony i notatniki, które zmieniasz
+{min} min
+Lektury, projekty, wydatki: wszystko, czego masz więcej
+Nie udało się dodać pliku: {e}
+Wybierz obraz
+Wybierz plik
+Brakuje tego obrazu albo nie da się go odczytać.
+Edytuj rysunek
+Zamień obraz
+Dopasuj do strony
+Dodaj podpis…
+Zapisz kopię
+Nie udało się zapisać kopii: {e}
+Nazwa pliku
+Strona, która się tu pojawi
+Strona nie może pokazywać samej siebie.
+Nie ma jeszcze strony o tej nazwie.
+tag:biology task:open sort:title
+Słowa, tag:, in:, status: lub dowolna właściwość, task:open, sort:, limit:. Minus z przodu coś wyklucza.
+Tytuł
+Napisz coś
+Otwórz stronę
+Edytuj (Enter)
+Duplikuj (Ctrl+D)
+Usuń (Del)
+Nowa karta (albo kliknij dwukrotnie płótno)
+Dodaj stronę
+Cofnij (Ctrl+Z)
+Ponów (Ctrl+Shift+Z)
+Kliknij dwukrotnie w dowolnym miejscu, aby napisać kartę
+Przeciągnij od boku karty, aby ją połączyć
+Automatyzuj
+Sortuj
+Szukaj…
+Nazwa widoku
+Układ
+{} kopia
+Usuń widok
+Liczba wierszy
+Data
+Koniec
+Brak początku
+Wiersze, które wypełniasz
+Strony wewnątrz tej strony jako wiersze
+Strony w „{title}”
+Strony z tagiem
+Znajdź lub wpisz tag…
+Użyj nowego taga #{clean}
+Każda strona z tagiem
+Każda strona w
+strona, której już nie ma
+Wybierz…
+Pokaż tylko pasujące wiersze. Daty rozumieją: dzisiaj, jutro i wczoraj.
+Gdzie
+Lub
+I
+Zaznaczone
+Niezaznaczone
+dzisiaj lub 2026-12-31
++ Dodaj filtr
+Decyduje pierwsze sortowanie. Kolejne rozstrzygają remisy.
+Sortuj według
+Potem według
+Rosnąco
+Malejąco
++ Dodaj sortowanie
++ Nowa właściwość
+Właściwość {n}
+Nazwa
+Usuń właściwość
+Typ
+Formuła
+{Godziny} * 10  lub  if({Status}==Gotowe, 1, 0)
+Opcje
+Przedrostek
+Ta baza danych
+Baza danych
+Wiersze
+Wybierz wiersze tutaj
+Wiersze, których „{n}” prowadzi tutaj
+Najpierw dodaj relację. Zestawienie czyta wiersze, do których ona prowadzi.
+Pokaż wartości
++ Nowy
+Edytuj właściwość
+Sortuj rosnąco
+Sortuj malejąco
+Usuń sortowanie
+Filtruj według tego
+Przesuń w lewo
+Przesuń w prawo
+Ukryj w tym widoku
+Znajdź lub dodaj…
+Dodaj „{typed}”
+Ta baza danych została usunięta. Wybierz inną w Edytuj właściwość.
+Znajdź wiersz…
+Nie znaleziono wierszy
+Brak: {}
+Brak daty
+Ten widok układa wiersze według daty, a baza danych nie ma właściwości z datą.
+Dodaj „Termin”
+Dalej
+Ten miesiąc
+Poprzedni
+wiersz bez daty
+wiersze bez daty
+{undated} {rows} w „{col}”.
+Kwartał
+{} do {}, {days} dni
+Nie ma jeszcze wierszy
+Wiersze według: {}
+{sum} według: {}
+1 wiersz
+Udostępnij
+Dodaj do bazy danych
+Szablon
+Rok temu
+Lat temu: {n}
+Przestrzeń
+Plan
+Zaktualizowano linki: {count} {}
+miejsce
+miejsca
+Wstecz (Alt+Lewo)
+Dalej (Alt+Prawo)
+Otwórz stronę w nowej karcie
+Ta strona jeszcze nie istnieje. Kliknij, aby ją utworzyć.
+Pusta strona
+Link do strony
+Link do nowej strony „{t}”
+Graf
+Tagi
+Zamknij panel
+Na tej stronie
+Tu pojawiają się nagłówki dodane na stronie.
+Linki stąd do tej strony ({})
+Żadna inna strona jeszcze tu nie prowadzi.
+Linki do ({})
+Wpisz [[ w bloku, aby połączyć stronę.
+Jeszcze nieutworzona
+Wspomniana bez linku ({})
+Wpisz #tag w bloku lub użyj właściwości Tagi.
+Wszystkie tagi ({})
+Strony z #{t}
+Otwórz jako bazę danych
+Strony połączone z tą pojawiają się wokół niej.
+Jeszcze {more} połączonych stron w karcie Linki.
+Otwórz cały graf
+Zapisywanie…
+Zapisano
+też „{a}”
+Przejdź do
+Polecenie
+Nowa strona „{text}”
+Przejdź do strony, szukaj w każdym słowie albo zrób coś
+Nic nie znaleziono
+Spróbuj krócej lub innymi słowami.
+Zmieniono przed chwilą
+Zmieniono {} min temu
+Zmieniono {} godz. temu
+Zmieniono: {}
+Dzień dobry
+Miłego popołudnia
+Dobry wieczór
+Nowa strona
+Szablony
+Pismo odręczne
+Ukryte słowo
+Czas
+Pisz lub rysuj piórem
+Pytanie :: Odpowiedź, do powtórek
+Zdanie z luką do uzupełnienia
+Dzisiejsza data
+Godzina jako znacznik
+Data i godzina
+Nie ma jeszcze baz danych
+Duplikuj bazę danych
+Eksportuj jako CSV…
+Usuń bazę danych
+Wyeksportowano bazę danych
+Nie udało się zapisać pliku: {e}
+⚡ Automatyzacje bazy danych
++ Wpisz datę po ukończeniu
+Gdy status zmieni się na Gotowe, wpisz dzisiejszą datę
++ Wysoki priorytet przy dodaniu
+Po dodaniu wiersza ustaw wysoki priorytet
+Priorytet
+Wysoki
+Nic tu jeszcze nie ma
+Każdy wiersz to osobna strona.
+Nowy wiersz
+Żaden wiersz nie pasuje do filtrów
+Usuń filtry
+Żaden wiersz nie pasuje do wyszukiwania
+Kosz
+Opróżnij kosz
+Kosz jest pusty
+Usunięte strony czekają tutaj, aż je przywrócisz albo usuniesz na dobre.
+Przywróć
+Strony, połączone notatki, bazy danych, kalendarz, komentarze i historia w jednym miejscu.
+Otwórz strony
+Otwórz start
+Otwórz bazy danych
+Otwórz kalendarz
+Otwórz tablice
+Otwórz płótno
+Otwórz graf
+Ukryj sterowanie
+Sterowanie
+Dopasuj
+Ułóż na nowo
+Cały
+W pobliżu
+Wpisz [[ na stronie, aby połączyć inną. Każdy link staje się tu linią.
+Twój graf rośnie z linkami
+Filtry i siły grafu
+Filtruj notatki…
+Pokaż strony bez linków
+Pokaż węzły #tag
+Strzałki kierunku
+Pokaż nazwy
+Siła odpychania
+Długość linków
+Żadna strona nie jest otwarta
+Wybierz stronę po lewej albo zacznij od pustej.
+Utwórz stronę
+Zmień okładkę
+{}  Zmień ikonę
++ Dodaj okładkę
++ Podstrona
+↻ Wklej blok synchronizowany
+Linki zwrotne: {}
+Zamień w
+Kolor
+↻ Kopiuj i synchronizuj blok
+Kopiuj link do tego akapitu
+Pokaż w oryginale
+Zwiększ wcięcie
+Zmniejsz wcięcie
+Spis treści
+Dodaj nagłówki 1–3, aby wypełnić spis treści.
+∑  RÓWNANIE BLOKOWE
+Tytuł zakładki…
+Otwórz ↗
+Kolumna 1…
+Kolumna 2…
+Tak samo w miejscach: {copies}
+Kopiuj i synchronizuj
+Edytuj synchronizowaną treść: zmienia się od razu na każdej stronie…
+Filtruj widok…
+Otwórz jako stronę ↗
+Nowa podstrona
+Wstaw dzienny wpis
+Wstaw dzisiejszą datę
+Dodaj wiersz do bazy danych
+Tekst przycisku…
+Utwórz podstronę
+Wstaw wpis
+Wstaw datę
+Dodaj wiersz
+Priorytet
+Szybki element {}
+Zaplanowane
+Kolumna {}
+język (lub mermaid)
+Podziel
+Podgląd
+Napisz wyróżnioną notatkę…
+Rozwijany nagłówek 2…
+Rozwijane…
+W środku…
+Pusty cytat…
+Lista
+Nagłówek 1
+Nagłówek 2
+Nagłówek 3
+Prawa kolumna…
+Dodaj tag…
+Puste
++ Dodaj właściwość
+Wartość…
+Podgląd z boku
+Zamknij podgląd z boku
+Rozwiń ↗
+Wyśrodkuj ▢
+Podgląd na środku
+Zamknij (Esc)
+Z boku ◫
+Komentarze
+Historia wersji
+Dodaj komentarz…
+Opublikuj
+Nie ma jeszcze komentarzy
+Napisz powyżej: pytanie, przypomnienie albo to, co zostało do zrobienia.
+Otwórz ponownie
+Załatwione ✓
+Zapisz wersję teraz
+Nie ma jeszcze wersji
+Wersja zachowuje stronę w obecnym stanie, aby można było do niej wrócić.
+{} (kopia)
+Start
+Dziennik
+Ulubione
+Strony
+Widoki
+Tablice
+Płótno
+Importuj
+Folder z notatkami lub dokumentami…
+Eksport z Notion (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB lub e-mail…
+Plik Markdown, CSV lub płótna…
+Nowa baza danych {n}
+Importowanie…
+Nie udało się zaimportować: {e}
+Sprawdzona
+Otwórz pasek boczny (Ctrl+\\)
+Graf Bazy wiedzy
+Opcje strony
+Styl
+Szeryfowa
+Mono
+Mały tekst
+Pełna szerokość
+Zablokuj stronę
+Oznacz jako sprawdzoną
+Zapisz wersję
+Ucz się z tej strony…
+Nowa strona z filmu…
+Nowa strona z internetu…
+Pokaż jej strony jako bazę danych
+Kopiuj link do tej strony
+Eksportuj Markdown (.md)
+Markdown
+Eksportuj wszystkie strony jako folder Markdown…
+Duplikuj stronę
+Przenieś do kosza
+Panel strony: konspekt, linki, graf i tagi
+Usuń z ulubionych
+Dodaj do ulubionych
+Zablokowana
+Wyeksportowane strony: {}, do {}
+Nie udało się wyeksportować folderu: {e}
+Nie udało się utworzyć arkusza stylów: {e}
+Nie udało się otworzyć arkusza stylów: {e}
+Lista kontrolna
+Do zrobienia
+Dodaj element
+Nazwa strony lub adres internetowy
+Zwiń
+Nowa tablica
+Pusta tablica
+Nazwa tablicy
+Dodaj kafelek
+1 kolumna
+Usuń tablicę
+Usuń ją ze wszystkimi kafelkami
+Notatki, listy i linki obok siebie. Przeciągnij je tam, gdzie pasują.
+Tablica na luźne pomysły
+Dodaj notatkę
+Potwierdzone
+Sekcja konspektu
+Nr {}
+{}, karta dwustronna. Widać: {side}. Naciśnij Enter lub spację albo przeciągnij, aby ją odwrócić.
+Nazwa folderu
+Szybkie kolory
+Dokumenty (poziom główny)
+Nie udało się utworzyć pliku ZIP: {e}
+Nie udało się wyeksportować do ZIP: {e}
+Nie udało się dokończyć pliku ZIP: {e}
+Wyeksportowane pliki {ext_tag} do ZIP: {exported} (pominięte: {skipped})
+Wyeksportowane pliki {ext_tag} do ZIP: {exported}, z „{root_name_worker}”
+Eksportowanie „{root_name}” w tle do ZIP z plikami {ext_tag}…
+Pusty folder
+Folder · {}, {}
+Zmieniono: {}
+Edytuj nazwę i kolor
+Przenieś folder…
+Przenieś poziom wyżej
+Eksportuj ZIP (.notesysnote)
+Eksportuj ZIP (PDF)
+Dokument PDF
+{kind} · strony: {}
+Otwórz dokument
+Szybki podgląd (spacja)
+Przenieś do folderu…
+Wyjmij z folderu
+Zaznacz folder lub dokument,\naby zobaczyć szczegóły i szybkie akcje.
+Elementy: {}
+{what} w ulubionych
+{what} w „{to}”
+{what} w koszu
+Przenieś do: {to}
+Dokumenty: {n}
+Foldery: {n}
+Otwórz: {notes}
+Szybki podgląd
+Nowy folder z zaznaczonymi
+Nowy folder
+Zmień nazwę…
+Przenieś do…
+Ulubione
+Przenieś {}
+Nie ma jeszcze innego folderu.
+Dzisiaj o {}
+Wczoraj o {}
+PDF
+Usuń na zawsze
+Nazwa i kolor…
+Eksportuj jako notatki (ZIP)…
+Eksportuj jako PDF-y (ZIP)…
+Zamień na tablicę
+Zamień na notatnik
+„{}” w koszu
+Przypnij
+Pokaż pasek boczny
+Szukaj w bibliotece (Ctrl+F lub /)
+Szablony notatników
+Ikony
+Oczekiwanie na zalogowanie do {}
+Notatki zapisują się też w Twojej chmurze
+Notatki są zapisane na tym komputerze. Dodaj chmurę w Ustawienia > Chmura i synchronizacja
+Przywróć wszystko
+Opróżnić kosz?
+Wszystko z kosza zostanie na zawsze usunięte z tego urządzenia. Kliknij obok, aby anulować.
+Przesuń, aby opróżnić kosz
+Tekst
+Szybka notatka {}
+Obrazy
+Importuj .inkside jako edytowalne pismo
+Wklej tekst w formacie `.inkside`. Zamieni się w kreski, zakreślenia, tabele i rysunki, które możesz edytować.
+Otwórz plik .inkside…
+Inkside
+Utwórz notatnik odręczny
+Notatka Inkside
+↑ Folder wyżej
+Brak wyników
+Spróbuj innego tytułu, taga lub innych słów.
+Ten folder jest pusty
+Utwórz tu notatnik lub przeciągnij pliki i notatniki.
+Nowy notatnik
+Nic jeszcze nie udostępniono
+Tu są notatniki, które udostępniasz albo które udostępniono Tobie.
+Przejdź do Dokumentów
+To, co usuwasz, czeka tutaj, abyś mógł to przywrócić.
+Nie ma jeszcze ulubionych
+Kliknij gwiazdkę przy notatniku lub folderze, a od razu się tu pojawi.
+Twoja biblioteka zaczyna się tutaj
+Utwórz notatnik lub przeciągnij do okna PDF, obraz albo cały folder.
+Strony z zakładką
+NoteTypeSys
+Ukryj pasek boczny
+Pytania
+Klawisze
+Tło
+Grzbiet
+{kind_label} „{title_text}” zostanie usunięty na zawsze i nie da się go odzyskać.
+Przytrzymaj, aby usunąć na dobre
+Usunięto na zawsze: „{title}”
+Odblokuj notatnik
+Ochrona hasłem
+Dalej
+Zablokuj
+Usuń blokadę
+Zmień hasło
+Ukryj hasło
+Pokaż hasło
+Zablokuj swoje dokumenty
+To hasło chroni każdy zablokowany dokument. Jeśli je zapomnisz, zablokowanych dokumentów nie da się odzyskać.
+Obecne hasło
+Powtórz hasło
+Podpowiedź (opcjonalnie)
+Podpowiedź (po 3 nieudanych próbach, opcjonalnie)
+Wpisz hasło
+Użyj Windows Hello
+Podpowiedź: {h}
+Notatniki, których nie udało się ponownie zaszyfrować: {}
+Hasło utworzone
+Notatnik zablokowany
+Nowy notatnik
+Okładka
+Rozmiar
+Orientacja
+Szerokość × wysokość (mm)
+Kolor okładki
+Akcent
+Moje papiery
+Nie udało się utworzyć okładki: {err}
+Kopia: {}
+Zduplikowano „{}”
+Wykład {} — tydzień {}
+Osobiste
+Opróżniono kosz (dokumenty usunięte na zawsze: {count})
+Linki i graf
+Graf przestrzeni
+Graf w pobliżu
+Zindeksuj folder Obsidian…
+Eksportuj JSON Canvas (.canvas)
+Zindeksowano folder: notatki Markdown {}, nazwy załączników {}
+Znaleziono załącznik: {}
+Tu rysowane są linki między Twoimi notatnikami.
+Nie ma jeszcze notatników do połączenia
+Znajdź notatnik…
+Powiększenie
+Linki zwrotne
+Wzmianki bez linku
+Bez celu · {title}
+YAML Frontmatter (aktywny notatnik)
+wartość lub tag1, tag2
+Ustaw właściwość
+Eksportowanie JSON Canvas: {display}…
+Gość
+Ten notatnik wciąż się wczytuje. Spróbuj za chwilę.
+Nie udało się wysłać notatnika: {e}
+Dołączył(a) {name}
+Wspólna edycja się skończyła. Notatnik zostaje w Twojej bibliotece.
+Połączenie zostało przerwane.
+Wyszedł(-szła) {name}
+Nie udało się odczytać notatnika: {e}
+Edytujcie razem
+Gotowe
+Na drugim komputerze wybierz Nowy, potem Dołącz do wspólnego notatnika i wpisz ten kod:
+Adres: {}
+Na razie nikogo więcej.
+Zakończ udostępnianie
+Dla komputerów w tej samej sieci. Wszystko jest zaszyfrowane kodem i nic nie idzie przez internet.
+Twoje imię
+Udostępnij „{}”
+Udostępnij
+Kod
+Adres (opcjonalnie)
+Łączenie…
+Dołącz
+Dołącz
+Rogi
+Ostre
+Zaokrąglone
+Odstęp
+Zwarty
+Przestronny
+Użyj wyglądu aplikacji
+Paski, menu i okna
+Liquid Glass
+Przezroczyste szkło
+Odcień
+Pasek narzędzi
+Pasek kart
+Tryb ciemny
+Grafitowy
+Wysoki kontrast
+Za stroną
+Ciemny nocą
+Od / do
+ciemny od
+Menu
+Okna
+Gęstość
+Wygodny
+Leworęczny
+Tło biblioteki
+Tło paska bocznego
+Fiszki
+Rozmiar kart
+Kolumny siatki
+Pokaż NoteBro
+NoteBro jako mała ikona
+NoteBro milczy
+Ślad Matrix w dokumentach
+Animacje
+Pełny
+Ograniczony
+Prędkość
+Usunięte litery zmieniają się w pył
+Przełączanie jasny/ciemny
+Znak zapisu na kartach
+Pokazuj zielony znacznik przez
+Zapisz ten wygląd jako
+Zapisz
+Nauka, spotkanie, rysowanie…
+Zastosuj
+Zastosowano wygląd „{n}” ✓
+Wygląd NoteTypeSys
+Eksportuj
+Oryginalny wygląd
+Przytrzymaj, aby przywrócić wygląd
+Odtwórz
+Rośnij
+Zanikaj
+Żwawo
+Powoli
+Gradient do
+Kolor akcentu (poświata, krawędź, pasek)
+taki jak akcent aplikacji
+Hasło reklamowe
+Pokaż wersję
+Pokaż pasek postępu
+Poświata za ikoną
+Ikona ląduje w pasku tytułu
+Rogi karty
+Oryginalny ekran startowy
+„{}” gotowe
+„{}”: nic do zrobienia dla „{}”
+Edytuj makro
+Makra
+Nie udało się zapisać makr: {e}
+Makro robi kilka rzeczy naraz na otwartej stronie.
+Nie ma jeszcze kroków
+Uruchom
+Nowe makro
+Wcześniej
+Usuń makro
+Zmień motyw
+Przełącz na jasny
+Przełącz na ciemny
+Słucham · wykład połączony z tuszem
+Zatrzymaj i zapisz
+Wstrzymaj wykład
+Odtwórz wykład
++ Znacznik
+Zamknij odtwarzacz
+Punktualnie
+Motyw nauki
+Zapis naukowy (dokładny · offline)
+Chemia
+Pięciolinia / MusicXML
+Wyrażenie matematyczne:
+MathML do wyświetlania:
+Kopiuj MathML
+Wstaw wyrażenie na stronę
+Nie rozumiem: {err}
+Reakcja chemiczna (także jony, np. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Zbilansowana (ładunek netto {})
+Niezbilansowana
+Kopiuj reakcję
+Wstaw tekst na stronę
+Narysuj cząsteczkę
+Klucz
+Wiolinowy
+Altowy
++ Nuta
+Usuń ostatnią
+ ({} półtonów)
+(pusta pięciolinia)
+Wstaw pięciolinię na stronę
+Kopiuj MusicXML 3.1
+Eksportuj .musicxml…
+MusicXML
+Nie udało się wyeksportować: {e}
+Coś poszło nie tak przy otwieraniu notatnika.
+Nie udało się rozpocząć wczytywania w tle: {e}
+Wczytywanie notatnika zostało przerwane.
+Otwieranie: {title}…
+W kolejce
+Czytanie archiwum
+Sprawdzanie zawartości
+Przygotowanie notatnika
+Otwieranie
+{stage_lbl} · {h} · jeszcze {n}
+{stage_lbl} · w kolejce jeszcze {n}
+Nie udało się otworzyć: {title}
+Odrzuć
+Podglądam
+Czytam książkę
+Uczę się i notuję
+Powtarzam fiszki
+Przerwa na kawę
+Kibicuję Ci!
+Drzemka
+Juhuu!
+Słucham dyktowania
+Hej! Przeciągnij mnie, gdzie chcesz!
+Pełne skupienie! Odsuń mnie, jeśli przeszkadzam.
+Łączysz kropki w Bazie wiedzy?
+Fiszki czy Focus Flight? Dasz radę.
+Zamknij wiadomość NoteBro
+Juhuu! Dokąd lecimy?
+Uważaj na moje zakładki!
+Zabierasz mnie na przejażdżkę?
+Zostaw mnie, gdzie chcesz!
+Focus Flight czy jeszcze jedna strona?
+Wskazówka: Ctrl+K otwiera paletę poleceń!
+Usuwam się z drogi Twojemu tekstowi i przyciskom.
+NoteBro · {}
+Czytaj książkę
+Ooo, dobry rozdział.
+Ucz się ze mną
+Pióro gotowe. Skupiamy się!
+Powtarzaj fiszki
+Czas ruszyć pamięć!
+Świeża kawa. Weź oddech.
+Drzemka (0% CPU)
+Nastrój NoteBro (20)…
+Auto (pasuje do zajęcia)
+Nastrój: {}!
+Przyciągaj do krawędzi ekranu
+Wróć do lewego dolnego rogu
+Pokaż w pełnym rozmiarze
+Zmniejsz do małej ikony
+Znów mów
+Milcz
+NoteBro · {}\nPrzeciągnij, aby przesunąć, kliknij dwukrotnie, aby zmienić rozmiar, prawym otworzysz szybkie narzędzia
+Nie ma jeszcze danych
+Dodaj co najmniej 3 przedmioty, aby zobaczyć wykres radarowy
+RRRR-MM-DD
+Strona {current} z {total}
+Zmień podział
+Akcja
+1 niezapisana zmiana
+Zapisz zmiany
+Cofnij zmiany
+Nawiguj
+{} wynik
+{} wyniki¦{} wyniki¦{} wyników
+Witaj w NoteTypeSys
+Witaj, {name}!\nNa tej stronie możesz wszystko wypróbować. Zajrzyj do wskazówek poniżej.
+Zakończ przewodnik
+Zakończ
+Pomiń krok
+Moje notatki
+Skan {}.jpg
+Windows nie znalazł skanera. Czy jest włączony i podłączony?
+Nie udało się połączyć ze skanerem: {e}
+Poczta
+Dodano do Bazy wiedzy: {}
+Zmień nazwy elementów: {}
+Znajdź
+Skanuj
+Zamień na
+Biologia
+{name} to stara nazwa, {n}, {nn} i {nnn} liczą, {date} to ostatnia zmiana.
+{date} Wykład {nn}
+Licz od
+i jeszcze {}
+Zmienione nazwy: {}
+Szukaj tagów
+Nowa nazwa, która już jest tagiem, łączy oba.
+Zmień nazwę
+Inteligentny folder
+Brak tagów. Wpisz #tag na stronie lub dodaj go do dokumentu.
+#{old} to teraz #{new} w: {what}
+Usunięto #{old} z: {what}
+Nowy inteligentny folder
+Sam zapełnia się każdym pasującym dokumentem, gdziekolwiek on jest.
+Egzaminy
+Słowa
+w nazwie lub tekście
+biologia, chemia
+Rodzaj
+Zmieniono
+Tylko ulubione
+Teraz: {}
+Usuń inteligentny folder
+Porównywanie dokumentów…
+Nic się tu nie powtarza.
+Te mają tę samą treść. Pierwszy w każdej grupie jest najnowszy.
+Zostaw najnowszy, resztę przenieś do kosza
+Nadaj stronie tag #template albo umieść ją w folderze Templates. Wtedy pojawi się tutaj.
+Na stronę internetową trafią tylko strony z tych folderów. Linki do innych stron będą zwykłym tekstem.
+Bez folderu
+Dostajesz folder z gotowymi stronami i wyszukiwarką. Umieść go na GitHub Pages, Netlify lub dowolnym serwerze. NoteTypeSys niczego nie wysyła.
+Strona internetowa ({pages} i {}) zapisana w {}
+Zbyt łatwe do odgadnięcia
+Słabe. Najbardziej pomoże kilka słów więcej
+Dobre
+Silne
+Nie da się odczytać „{name}”: {e}
+Nie udało się przetworzyć tego PDF-a
+Pliki PDF
+Połącz
+Skompresuj
+Zamień
+Podpisz
+Pokaż w folderze
+Połącz pliki, pomiń strony lub je obróć. Upuść pliki tutaj albo je dodaj. Oryginały się nie zmienią.
+Plik ma strony od 1 do {count}
+Strony: {count}
+Strony: {taken} z {count}
+Obróć w prawo (teraz {}°)
+Wszystkie strony
+Zakładka dla każdego pliku
+Przody i tyły skanu
+Tyły idą od ostatniego do pierwszego
+Przody: {}, tyły: {}. Sprawdź, czy nie brakuje żadnej strony.
+Dodaj pliki…
+Zapisz jako jeden PDF…
+Zapisano: {}.
+Upuść tu PDF lub go wybierz. Oryginał się nie zmieni.
+Wybierz PDF…
+Co
+Na te części
+Strony w pliku
+Zapisz części…
+Zapisz 1 plik…
+Zapisz pliki: {n}…
+Zapisane pliki: {n}.
+Nieznany podpisujący
+Zapisz bez ukrytych danych…
+Autor, programy, daty, nazwiska przy notatkach i dane aparatu w zdjęciach
+Nie było ukrytych danych.
+Usunięto: {}.
+Wszystko wygląda dokładnie tak samo. Znikają tylko dane powtórzone i słabo spakowane.
+Do druku. Obrazy zachowują szczegóły widoczne na papierze.
+Do czytania i wysyłania. W normalnym rozmiarze obrazy wyglądają tak samo.
+Do najlżejszego e-maila. Po powiększeniu obrazy są mniej ostre.
+Obrazy zachowują tyle szczegółów, ile się zmieści. Tekst zawsze jest ostry.
+Bez zmian
+Zmieść w rozmiarze
+Najwyżej
+Obecny rozmiar
+Nowy rozmiar
+{size}, o {less}% mniej
+Plik jest już tak mały, jak się w ten sposób da.
+Mniejszy ten plik nie będzie. Pomoże podział.
+Zapisz jako…
+Zapisano {size}.
+Twój klucz prywatny zostaje w Windows.
+Podpis wymaga certyfikatu. Windows może go utworzyć.
+Certyfikat
+{} (do {})
+Nowy certyfikat
+Utwórz
+Z pliku .pfx lub .p12
+Jego hasło
+Pokaż na ostatniej stronie
+Powód
+Opcjonalnie
+Podpisz i zapisz…
+Podpis nie przeszedł kontroli, więc nic nie zapisano
+Podpisano jako {}.
+Numery i tekst
+Miejsce na notatki
+Strony na arkusz
+{page}, {pages}, {date} i {file} wypełniają się same.
+U góry
+U dołu
+Lewo
+Środek
+Po prawej
+Pierwszy numer
+Cyfry
+Rozmiar tekstu
+Pomiń pierwszą stronę
+Strony się powiększają, a nic na nich się nie zmniejsza.
+Poniżej
+Dookoła
+Ile
+Papier
+Puste
+Linie
+Kropki
+Kratka
+kartce
+kartkach
+{count} str. na {sheets} {paper} papieru. Drukuj dwustronnie, z obrotem wzdłuż krótszej krawędzi, i złóż.
+{count} str. zmieni się w {sides}. Linki i pola formularzy będą tylko wydrukowane.
+Na każdej stronie kartki
+Broszura
+Ramka wokół każdej strony
+Dokument Word
+PDF z wyszukiwaniem
+Zapisano dokument Word.
+Każdą stronę tego PDF-a można już przeszukiwać
+Na stronach nie znaleziono tekstu
+Odczytano 1 stronę.
+Odczytane strony: {n}.
+Strona {} z {total}
+Dodaj 1 fiszkę
+Dodaj fiszki: {n}
+Co jest tu zakryte?
+Dodano {} do „{title}”
+Wybierz obraz…
+Nie udało się odczytać obrazu: {e}
+Strona notatnika
+Nie udało się narysować strony: {e}
+Wybierz schemat, mapę lub stronę. Potem przeciągnij po częściach, których chcesz się nauczyć.
+Obraz do zakrycia
+Przeciągnij po częściach, których chcesz się nauczyć.
+Kliknij część, aby ją odkryć.
+Część {}
+Dodaj do
+W trybie bezpiecznym wtyczki są wyłączone
+Tej wtyczki już nie ma
+Wtyczka: {e}
+Pliki
+Wyeksportowano
+Wyeksportowano: {}
+Nie udało się wyeksportować: {e}
+Coś poszło nie tak
+jest już inna wtyczka o tej nazwie
+Dodaj przykład poniżej albo umieść folder wtyczki w folderze wtyczek.
+Nie ma jeszcze wtyczek
+Wersja i autor
+Nie udało się uruchomić
+Nie da się odczytać
+Folder z Twoimi wtyczkami
+Wczytaj ponownie
+Przykłady
+Nie udało się zapisać: {e}
+brak podglądu
+{} mm
+Liniatura
+Pionowo
+Poziomo
+Szukaj wśród papierów ({})
+Brak papieru o tej nazwie
+Zatrzymuję…
+{text}. Zatrzymaj
+strona
+strony
+{width} × {height} px
+Strony: {n} · wczytywanie…
+Strony: {n}
+Dokument NoteTypeSys
+Strony: {} · na żywo
+Zamknij (spacja / Esc)
+Przywróć rozmiar
+Odśwież podgląd
+Otwórz w NoteTypeSys
+Pokaż lub ukryj miniatury
+Zostaw podgląd otwarty
+Skrócono
+Filtruj wiersze…
+Wpisy: {} · oryginalnie {} (po kompresji {})
+Wpis
+Wczytywanie podglądu…
+Brak podglądu dla tego elementu.
+Narzędzia
+Pokrętło: {}
+Pokrętło ({})
+Nagrania nie ma w tym notatniku
+Nagranie
+Przeciągnij końce, aby wybrać fragment
+Zostaw tylko ten fragment
+Usuń ten fragment
+Podziel w miejscu linii
+Połącz wszystko
+Popraw wyrazistość głosów
+Najpierw trzeba spisać nagranie.
+Osoby
+Znajdź mówiących
+Ustal automatycznie
+Spisywanie, {} %
+Spisz
+Podczas odtwarzania pokazuj tusz tak, jak powstawał
+Poprawianie wyrazistości głosów
+Nasłuchiwanie, kto mówi
+Nagranie w międzyczasie się zmieniło
+Nikogo nie słychać
+Jedna osoba mówi
+Liczba mówiących: {n}. Nadaj im imiona nad tekstem.
+Nie udało się zapisać planu lekcji: {e}
+Wybierz notatnik do: {}
+Teraz, do {}
+Za {away} min
+Jutro o {}
+{} o {}
+Otwórz notatnik
+Lekcja
+Dwa różne tygodnie
+To jest tydzień {}
+Zamień A i B
+Nie ma jeszcze lekcji
+Wpisz tu swój tydzień tylko raz. Potem notatnik do lekcji jest o jedno kliknięcie, gdy się zaczyna.
+Dodaj lekcję
+Nie ma jeszcze notatnika
+Nie ma jeszcze egzaminów
+Podaj, kiedy jest egzamin i czego dotyczy. Dostaniesz plan na każdy dzień, a on sam się zmieni, gdy dzień potoczy się inaczej.
+Na dziś nic nie zaplanowano
+Dzisiaj: {}
+Powtórz wszystko
+Brakuje {} na: {}. Przeznacz niżej więcej czasu na dni albo zrób mniej.
+odbył się {}
+dzisiaj. Powodzenia!
+za {n} dni, {}
+Ile chcesz się uczyć każdego dnia tygodnia. Plan nie wykorzysta więcej.
+Poniedziałek
+Wtorek
+Środa
+Czwartek
+Piątek
+Sobota
+Niedziela
+{}, powtórz wszystko
+Nie ma jeszcze ocen
+Dodaj przedmioty i oceny. Zobaczysz średnie i to, czego trzeba na następnym sprawdzianie.
+Średnia ze wszystkich przedmiotów
+Ocena
+{name}. Kliknij, aby usunąć.
+Osiągniesz to niezależnie od następnej oceny
+Następna ocena musi być {}
+Jedna ocena nie wystarczy; dwa razy {} tak
+Poza zasięgiem przy dwóch następnych ocenach
+7 dni
+30 dni
+Rok
+Nic jeszcze nie policzono
+Czas pisania w notatniku liczy się sam. Zostaje na tym komputerze.
+Średnio {} dziennie
+Liczy się, gdy piszesz, rysujesz lub piszesz na klawiaturze w notatniku, i zatrzymuje po dwóch i pół minuty przerwy. Notatnik liczy się do swojego przedmiotu albo do folderu, w którym jest.
+Inne notatniki
+Inne
+Szukaj pierwiastków i wzorów
+Układ okresowy
+Zbiór wzorów
+Sprawdź
+Nowy przedmiot
+{} (folder)
+Fizyka
+Nauczyciel
+Liczy się do średniej
+Kolor
+Pierwszy otwiera się z planu lekcji. Czas we wszystkich liczy się do tego przedmiotu.
+Szukaj
+Usuń przedmiot z lekcjami, egzaminami i ocenami
+Nowa lekcja
+Sala
+Tygodnie
+Wpisuj godziny tak: 8:15, a koniec po początku.
+Usuń tę lekcję
+Nowy egzamin
+Rozdziały 4–6
+Data egzaminu
+Potrzebny czas
+Już zrobione
+Plan idzie w tej kolejności. Ostatni dzień jest na powtórkę wszystkiego.
+Temat, potem Enter
+Dodaj do kalendarza
+Usuń ten egzamin
+{title} jest w kalendarzu
+Waga
+Za
+Sprawdzian z ciepła
+Liczba od {} do {}.
+Profil i informacje
+Wygląd i styl
+Ekran startowy
+Przyciski i nacisk pióra
+Dyktowanie
+Klucze, foldery i tagi
+Galeria
+Żadne ustawienie nie nazywa się „{}”.
+Interfejs
+Rozmiar interfejsu
+Liquid Glass, kolory, ruch
+Kolor akcentu
+Jak w Windows
+Intensywność
+Grubość tekstu
+Zaokrąglenie liter
+Oszczędzanie energii
+Wróć do oryginału
+Łatwiejsze czytanie (dysleksja)
+Pisze tylko pióro
+Czułość na nacisk
+Krzywa nacisku
+Znaleziono pióro
+Wyczucie
+Średnia
+Sprężyna
+Punkt środkowy
+Bezpośrednio
+Czułość
+Niska
+Ręka pisząca
+Prawa, zagięta
+Lewa, zagięta
+Ignoruj dotyk po pisaniu przez
+Przewijaj jednym palcem
+Dotknij dwoma palcami, aby cofnąć, trzema, aby ponowić
+Zaczynaj od
+Otwieraj w nowych kartach
+Otwieraj to, co właśnie zaimportowano
+Przewijanie
+W górę i w dół
+Na boki
+Pociągnij na końcu, by dodać stronę
+Numery stron
+Przesuwaj okno powiększenia podczas pisania
+Klawisze Vim
+Godzina przed nowymi wierszami dziennika
+Wygładzanie
+Przytrzymaj, aby wyprostować kształt
+Przytrzymaj przez
+Zakreśl coś, aby to zaznaczyć
+Pokaż końcówkę, zanim pióro dotknie
+Obliczaj po znaku równości
+Cofnij i ponów
+Pasek boczny
+Skróty klawiszowe
+Biblioteka Worst
+Poprawiaj podczas pisania
+Angielski
+Amerykański
+Brytyjski
+Poprawia
+Mało
+Dużo
+Nie zmieniaj wierszy zaczynających się małą literą
+Utwórz kopię
+Zapisz…
+Przywróć z kopii
+Raz dziennie, jeśli coś się zmieniło. W synchronizowanym folderze kopia jest też na innych urządzeniach.
+Folder kopii
+Nowy obszar roboczy
+Zablokuj po
+Od razu
+Pomijaj w wyszukiwaniu
+Rozmyj okładki
+Otwieraj przez Windows Hello
+Hasło do notatników
+Jeszcze nie ma
+To zdejmie blokadę ze wszystkich notatników.
+Nikt nie odzyska hasła, które zapomnisz.
+Usuń…
+Podpowiedź
+Usuń hasło
+Hasło zmienione
+Notatniki ze starym hasłem: {n}.
+Nie udało się odblokować notatników ({}), więc hasło zostaje.
+Hasło usunięte
+Notatniki na tym komputerze
+notatnik
+notatniki
+{} MB, {count} {word}
+Zmniejsz
+Podglądy i obrazy stron
+Szybki tusz na pełnych stronach
+Zapisywanie trwa
+Od startu nic nie zapisano
+Średnio {} ms
+Notatniki ({}) są mniejsze o {saved} KB
+Karta profilu
+Profil NoteTypeSys
+Od
+Notatniki
+Pamięć
+Na tym urządzeniu
+Kod profilu
+Talie
+Loty
+Seria
+Zapisane tylko na tym urządzeniu. Przeciągnij, kliknij lub naciśnij Enter, aby odwrócić kartę.
+Narysuj tu swój podpis…
+Twój podpis
+Podpis gotowy
+Podpisz kartę
+Edytuj podpis
+Edytuj profil
+Twoje imię i zdjęcie
+Profil dodaje je do notatek. Zostaje na tym komputerze.
+Utwórz profil
+Wersja
+Pytania i odpowiedzi
+Nie ma jeszcze profilu
+Profil dodaje do notatek Twoje imię i zdjęcie. Zostaje na tym komputerze.
+Utwórz profil
+Zmień zdjęcie…
+Dodaj zdjęcie…
+Nazwa użytkownika
+Z nami od
+Plik konta
+Zmieniono poza NoteTypeSys
+Nazwa lub data dołączenia w account.json nie zgadza się z pieczęcią, więc nie można im ufać.
+Powtórz prezentację
+Język Twojego pisma odręcznego. Służy do przeszukiwania i rozumienia notatek.
+Tekst jest rozpoznawany na tym komputerze i tylko na Twoją prośbę. Internet służy jedynie do pobrania rozpoznawania.
+Język pisma
+Czyta za pomocą
+Windows. Pobierz „Druk”, aby używać FusionCore
+Każde pobiera się raz i zajmuje pamięć tylko podczas czytania.
+Zainstalowano
+Chwileczkę…
+Gotowe: {name}
+Nowy dokument
+Bieżący dokument
+Wybierz plik…
+PDF (GoodNotes dla Windows: eksport edytowalny), .goodnotes, .notes, .xopp, Word lub obraz
+Po bieżącej stronie
+Przed bieżącą stroną
+Na końcu dokumentu
+Plik staje się nowym dokumentem w bieżącym folderze.
+Eksportuj tę stronę
+Eksportuj wszystkie strony
+Eksportuj zaznaczone strony
+Wektorowy
+Edytowalny
+Skompresowany
+Do archiwum
+Recenzje
+.xopp (edytowalny tusz i strony)
+Zwykłe pliki
+Markdown, rysunek każdej strony (SVG) i wszystkie załączniki
+Wszystkie strony ({pages})
+Bieżąca strona
+Wybrane strony
+Dołącz tło strony
+Dołącz adnotacje
+Kompresja
+Najmniejszy
+Jedna strona na warstwę
+Pismo z wyszukiwaniem
+Cały notatnik w jednym archiwum, z dźwiękiem i obrazami.
+Dokument Inkside
+Eksport do Inkside nie powiódł się: {e}
+Przeciągnij uchwyt, aby ułożyć narzędzia. Ukryte są nadal dostępne przez skrót.
+Przywróć domyślne
+Kolumny
+Kolumny dotyczą eksportu do Worda; edytor pokazuje jedną ciągłą kolumnę.
+Góra
+Dół
+Nagłówek, np. {title}
+Stopka, np. Strona {page} z {pages}
+Pola: {page}  {pages}  {title}  {date}
+Przywróć domyślne
+„{}” nie ma teraz skrótu
+Nie udało się zapisać skrótów: {e}
+Przywróć wszystkie skróty
+Naciśnij nowe klawisze…
+Zakładki
+Dźwięk
+Adnotacje
+Warstwy
+Zadokuj z boku
+Unoś nad stroną
+Nawigator stron
+Z adnotacjami
+Wszystkie strony
+Importuj strony…
+Strony, do których często wracasz. Znak zakładki na miniaturze robi to samo.
+Nie ma jeszcze zakładek
+Dodaj zakładkę do tej strony
+Baza wiedzy…
+Dodaj stronę do konspektu…
+Rozdziały tego notatnika. Dodaj powyżej bieżącą stronę albo weź pierwszy wiersz każdej strony.
+Nie ma jeszcze konspektu
+Utwórz konspekt
+Dodaj tu podzakładkę
+W górę
+W dół
+Zagnieźdź pod poprzednią
+Poziom wyżej
+Sortuj według numeru strony
+Podsekcja s.{}
+Szukaj adnotacji…
+Odpowiedzi
+Mal.
+Ros.
+Płasko
+Kolumny i eksport
+Własna kolumna
+Zaimportowane adnotacje z CSV: {n}
+Zaimportowane adnotacje z XFDF: {n}
+Tu są zakreślenia, karteczki i odpowiedzi z tego notatnika.
+Nie ma jeszcze adnotacji
+Brak pasujących adnotacji
+Pokaż wszystkie
+Odpowiedzi: {}
+Odpowiedz…
+Adnotacje: {}  ·  odpowiedzi: {}  ·  suma: {}
+Użytkownik
+Adnotacja na stronach: {added}
+Nazwa nowej warstwy…
++ Warstwa
+Pokaż wszystkie
+Tylko aktywna
+Przypisz ({})
+Pytania i odpowiedzi
+Ukryj odpowiedzi
+Pokaż odpowiedzi
+Zakończ egzamin
+Tryb egzaminu
+Nie ma jeszcze warstw. Wpisz nazwę i kliknij „+ Warstwa”, aby układać adnotacje w warstwach PDF.
+Ukryj
+Góra
+Dół
+Dupl.
+Krycie
+Nie udało się utworzyć notatnika: {e}
+, pominięte: {}
+Zaimportowane pędzle: {}{}
+Nie udało się zaimportować pędzli: {e}
+Nie udało się otworzyć „{}”: {e}
+Nie ma strony „{title}”
+Nie udało się zaimportować z Office: {e}
+Zaimportowano dokument .{ext}
+Import nie powiódł się: {e}
+Zaimportowano PDF ({}, {})
+Zaimportowano: {title}
+Zaimportowano „{title}”, ale nie znaleziono: {}
+Zaimportowano do notatnika: {count} {page_word}
+Nie udało się zaimportować stron: {e}
+Skopiowano stronę
+Nie udało się skopiować strony: {e}
+Obraz PNG
+Obrazy PNG w pliku ZIP
+Wektorowy PDF
+Eksportowanie: {label}…
+Nieprawidłowy folder docelowy
+Wyeksportowano: {n} {page_word} jako {label}
+Nie udało się wyeksportować SVG: {e}
+Wyeksportowano jako SVG: {ok} {page_word}
+Zapisano {} o {}
+Nie udało się zapisać plików: {e}
+Dokument Xournal++
+Wyeksportowano {} bez: {}
+Eksport do Xournal++ nie powiódł się: {e}
+Przygotowanie stron do druku…
+Drukowanie nie powiodło się: {e}
+Wysłano PDF do druku
+Eksport nie powiódł się: {error}
+Eksport nie powiódł się: proces został przerwany
+Tworzenie kopii zapasowej przerwano
+Automatyczna kopia zapasowa nie powiodła się: {message}
+Kopia zapasowa NoteTypeSys
+Kopia zapasowa, pliki: {} ({} MB)
+Kopia zapasowa nie powiodła się: {e}
+Sprawdzone i przywrócone notatniki: {} (pliki: {}, {} MB)
+Przywracanie nie powiodło się: {e}
+Kopia zapasowa jest nieprawidłowa: {e}
+Eksportowanie: {}…
+Wyeksportowane pliki: {} ({})
+Recenzje tekstu
+Notatka NoteTypeSys
+Zapisuję kopię do udostępnienia…
+Zapisano kopię do udostępnienia
+Tryb egzaminu włączony: odpowiedzi i taśmy ukryte
+Tryb egzaminu wyłączony: odpowiedzi widoczne
+Zapisano przestrzeń przedmiotu „{name}”
+Przywrócono przestrzeń przedmiotu „{}”
+Błąd zapisu: {e}
+Nie udało się zapisać biblioteki: {e}
+Zapisywanie trwało zbyt długo
+Nagranie {num}
+Nie udało się otworzyć notatnika: {e}
+Nie udało się otworzyć „{title}” ([{}]): {error}
+Moja naklejka
+Rozpoznawanie zostało przerwane
+Na tej stronie nie ma pisma odręcznego
+Odczytano pismo: 1 wiersz
+Odczytano pismo, wiersze: {n}
+Nie udało się uruchomić rozpoznawania: {e}
+Rozpoznawanie tekstu: {}…
+Nie udało się pobrać modelu rozpoznawania: {e}
+Na tej stronie nie znaleziono druku
+Znaleziono 1 wiersz tekstu; stronę można teraz przeszukiwać
+Znalezione wiersze tekstu: {n}; stronę można teraz przeszukiwać
+Rozpoznawanie tekstu nie powiodło się: {e}
+element
+elementy
+Po 30 dniach usunięto z kosza: {gone} {item_word}
+Mój podpis
+Użytkownik NoteTypeSys
+Mój własny papier
+Wykrywanie automatyczne
+Foldery
+Z gwiazdką
+Data utworzenia
+Ostatnia zmiana
+Wybierz folder na wszystko z NoteTypeSys
+Ten folder ustala zmienna NOTESYS_DATA_DIR na tym komputerze, więc nie da się go tu zmienić.
+Jeden folder na wszystko: notatniki, rysunki, PDF-y, dokumenty, Bazę wiedzy, Twój profil. Może być w sejfie Obsidiana albo w folderze aplikacji chmurowej.
+Folder na wszystko
+Kopia PDF lub Word obok każdego notatnika
+Stary folder wciąż tam jest
+Do kosza
+Mała ikona przy zegarze przypomina o wydarzeniach i zadaniach, gdy NoteTypeSys jest zamknięty, i otwiera go jednym kliknięciem. Uruchamia się z Windows i prawie nie zajmuje pamięci.
+Przypominaj, gdy aplikacja jest zamknięta
+Otwieraj przy starcie Windows
+Windows na to nie pozwolił: {e}
+Użyj
+Przenieś
+Użyj tej biblioteki
+Przenieś wszystko
+Nowy folder
+Wiedza jako pliki Markdown
+Strony Bazy wiedzy staną się zwykłymi plikami .md w {}, a strony, które już tam są, pojawią się w Bazie wiedzy. Mogą na nich pracować i Obsidian, i NoteTypeSys. Wszystko inne trafi do folderu NoteTypeSys w środku.
+Baza wiedzy opuszcza {}. Pliki tam zostają.
+W tym folderze jest już biblioteka NoteTypeSys. Zostanie otwarta bez zmian. Obecna biblioteka nie zostanie do niej dodana i zostanie na swoim miejscu.
+Wszystko jest kopiowane, a każda kopia sprawdzana. Potem NoteTypeSys uruchamia się ponownie i używa nowego folderu. Stary zostaje, dopóki go nie usuniesz. Jeśli coś pójdzie nie tak, nic się nie zmieni.
+W folderze chmury: udostępnij go offline i używaj NoteTypeSys tylko na jednym komputerze naraz.
+Pyta GitHuba tylko po naciśnięciu przycisku. Instalator jest sprawdzany przed uruchomieniem.
+Otwórz stronę pobierania
+Sprawdź aktualizacje
+To najnowsza wersja
+Jest wersja {}
+Gdy wtyczka lub wygląd sprawia kłopoty: uruchamia bez nich. Notatki się nie zmieniają. Proponowany sam po dwóch przerwanych uruchomieniach.
+Tryb bezpieczny jest włączony
+Uruchom ponownie w trybie bezpiecznym
+Wyjdź
+Uruchom ponownie
+Powrót na stronę {pg} (Alt+←)
+Dalej na stronę {pg} (Alt+→)
+Brudnopis
+Bez końca · N
+Ukryj (Esc / N)
+Kreski z brudnopisu wstawione na stronę: {inserted}
+Wycinek: przeciągnij po obszarze · Esc anuluje
+Dołącz odcień
+Zapisano obszar {}×{} px (odcień: {})
+np. a*sin(x) + b, x^2 - 4
+∫ Pole
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Błąd: {e}
+Bieżąca strona
+Zakres
+Lewy margines (mm)
+Prawy margines (mm)
+Górny margines (mm)
+Dolny margines (mm)
+Przycięte strony: {n}, oryginał zostaje
+Cofnięto przycięcie na stronach: {n}
+Zapisane wersje: {} · to samo zajmuje miejsce tylko raz
+Każda zachowuje cały notatnik z tamtej chwili.
+Nie ma jeszcze wersji
+Wersja {} · strony: {} · {} KB ({})
+Nie udało się zapisać wersji: {e}
+Ten PDF nie ma pól do wypełnienia.
+Hasło do otwarcia:
+Hasło właściciela:
+Czytelnicy mogą:
+Drukować
+Zmieniać
+Cały notatnik z notatkami, zaszyfrowany AES-256. Zapomnianego hasła nie da się odzyskać.
+NoteTypeSys wer. {}
+Dopisano zmiany do PDF-a ({} B, SHA {short}…)
+Nie udało się dopisać zmian: {e}
+Zapisano wartości formularza w PDF-ie
+Wyeksportowano PDF z hasłem do {}
+Nie udało się zapisać: {e}
+Nie udało się zaszyfrować: {e}
+Tytuł:
+Położenie:
+Rozmiar:
+Zaokrąglone tło za napisem
+Symbol:
+Włączono pasek narzędzi `{}`
+Nazwa nowego profilu…
+Wyeksportowano aktywny profil jako JSON
+Zaimportowano pasek narzędzi `{}`
+Zaktualizowano skrót na pulpicie: {}
+Program notesys-syncd utrzymuje drugą kopię biblioteki, na przykład na dysku sieciowym, gdy aplikacja jest zamknięta.
+Minimapa
+Środek
+Dokończyć ćwiczenia z rozdziału
+Blok nauki ukończony, czas na przerwę!
+Koniec przerwy, wracamy do celu!
+Przerwa
+Sesja nauki
+Zamknij minutnik
+Cel sesji…
+Notatki prezentera (niewidoczne dla publiczności)
+Cała strona
+Widok prezentera
+Cały ekran
+Hasła i myśli do omówienia…
+Szukaj według znaczenia (np. zasada zachowania energii, wartości własne)…
+Nic do tego nie pasuje.
+Przeszukuje wszystkie notatniki i strony, według tematu i według słów.
+Jupyter Notebook
+Wyeksportowano .ipynb do {}
+Zaimportowane komórki z .ipynb: {}
+BPM
+Metrum:
+Odtwarzanie partytury, {} BPM
+Metronom {}/4, {} BPM
+{} — {} (rozdziały: {})
+Otwórz książkę .epub bez DRM, aby ją czytać lub zamienić na wersję z szerokimi marginesami.
+Wczytano `{}` (rozdziały: {})
+Ctrl+Alt+N: szybka notatka
+Ctrl+Alt+S: odczytaj tekst lub wzory z ekranu
+{} = {m} g/mol
+Promień / bok:
+Wysokość:
+Objętość = {vol} u³ · Powierzchnia = {sa} u²
+Wstawiono na stronę bryłę 3D: {}
+Biblioteka BibTeX (.bib):
+Tekst z cytowaniami [@klucz]:
+Tytuł zakładki dla strony {}…
+Nie ma jeszcze rozdziałów w konspekcie.
+Podzielono dokument na notatniki z rozdziałami: {cnt}
+Tytuł pojęcia…
+Kluczowy fragment tej strony…
+Pojęcie ze strony {}
+Przejście do fragmentu na stronie {}
+To jest wzór
+Tu pojawi się rozpoznany tekst lub LaTeX…
+Zapisano i rozpoznano na tym komputerze
+Plik
+W tym pliku nie ma tekstu. Skan trzeba najpierw rozpoznać.
+Program kursu
+Użyj otwartego notatnika
+Znajdź daty
+W tym tekście nie znaleziono dat ani godzin zajęć
+Kurs
+Wszystko jest już w „{name}”
+Dodaj 1 wydarzenie
+Dodaj wydarzenia: {n}
+Wróć do tekstu
+YouTube nie podał tytułu filmu
+Z YouTube
+Nazwa strony
+0:00\nWitajcie ponownie\n0:05\nDzisiaj zajmiemy się osmozą
+Chwileczkę…
+Utwórz stronę
+Napisy z pliku…
+Podpisy
+Brak w moich notatkach
+Zapytaj
+Nie ma tu jeszcze czytelnego tekstu
+Liczy się tekst wpisany, tekst z PDF-ów, rozpoznane pismo i spisane nagrania.
+Są już w Twoich zadaniach
+Dodano 1 zadanie
+Dodane zadania: {n}
+Zestaw do nauki: {}
+Za mało, aby podsumować
+Wystarczy kilka pełnych zdań.
+{}: podsumowanie
+Zapisz jako stronę
+Dodaj do tej strony
+Najważniejsze punkty
+Spisywanie nagrania
+To działa w tle.
+Jedno nagranie nie jest jeszcze spisane
+Nagrania do spisania: {n}
+Spisz
+To porównuje nagranie z Twoimi notatkami
+Nagraj lekcję w tym notatniku, a tu pojawi się to, czego nie zapisano.
+Niczego nie brakuje
+Twoje notatki zawierają to, co zostało powiedziane.
+Powiedziane, ale nie ma w notatkach
+Nie ma tu nic do zrobienia
+Znajdowane są prace domowe, terminy i wiersze zaczynające się od „todo”.
+Dodaj do moich zadań
+Nie udało się utworzyć fiszek
+Wiersze takie jak „Osmoza: woda przenika przez błonę” stają się fiszkami.
+Utwórz zestaw: {}
+Trudność
+Łatwe
+Wpisz odpowiedź
+Pytania
+Za mało na quiz
+Potrzeba kilku pojęć ze znaczeniem albo kilku pełnych zdań.
+Pytanie {} z {total}
+Dobrze: {right}
+Twoja odpowiedź
+Sprawdź
+Nie całkiem
+Odpowiedź: {}
+Dobrze: {right} z {total}
+Powtórz błędne
+Nowy quiz
+Co to jest osmoza?
+Co to jest {term}?
+Zapytaj swoje notatki
+Dostajesz wiersze, które odpowiadają na pytanie, a nie zmyślony tekst.
+Nic tu o tym nie ma
+Spróbuj innego słowa.
+W Twoich notatkach
+Z Anki…
+Nowy zestaw
+Nie ma jeszcze fiszek
+Utwórz zestaw
+Statystyki
+Na dziś wszystko
+Nie ma jeszcze nic do powtórki
+1 fiszka na dziś
+{n} fiszki na dziś¦{n} fiszki na dziś¦{n} fiszek na dziś
+Około {mins} min
+Dni z rzędu: {streak}
+W najbliższych dniach jeszcze {next}
+Na dziś: {}
+{known}% znanych od co najmniej trzech tygodni
+Quiz
+Powtórz {waiting}
+Nic na dziś
+Te fiszki są zapisane na stronie. Zmień je tam.
+Fiszki z obrazu…
+Pytanie
+Odpowiedź
+Dodaj w obu kierunkach
+Usunięto „{}”
+Wstrzymano
+Za {days} dni
+Za {} mies.
+Lata: {}
+Część obrazu
+Nie ma jeszcze odpowiedzi
+Otwórz stronę {}
+Anki
+Dodano: {}
+. Pominięto w nich: {}
+Pakiet Anki
+{d} dni
+{} mies.
+lata: {}
+Pokaż źródło
+Pokaż odpowiedź
+Klawisz {}
+Nie było nic do powtórki
+Powtórzone fiszki: {n}
+jeszcze {more}
+Wróć do Nauki
+Nie ma jeszcze powtórek
+Powtórki: {}, znane {right}%
+Powtórki (8 tygodni)
+Powtórki dziennie
+Jak dobrze znasz fiszki
+Opanowane
+W nauce
+Jeszcze niewidziane
+Lejek pamięci
+Wszystkie fiszki
+Powtórzone
+Krzywa pamięci FSRS
+Trudność i trwałość
+Trwałość
+Znajomość talii
+Dobrze: {score} z {total}
+Wróć do zestawu
+minuta
+minuty
+Rysunek {id}: {name}
+Zapisano podcast w {}
+{} — Talia do nauki
+fiszka
+fiszki
+Nowe w Nauce: {count} {noun}!
+Tabela {n}
+Wstawiono tabelę {r}×{c}
+Zatwierdzony
+Szkic
+W recenzji
+Ostateczny
+Recenzent
+Wpisz nazwę…
+Eksportowanie: {display}…
+OpenDocument
+Zamiana nie powiodła się: {e}
+Brak wyników dla „{}”
+akapit
+akapity
+Zamiany: {total_rep}, zmienione: {touched_paras} {p_lbl} (Ctrl+Z cofa)
+Spis treści\n{toc}
+Tekst przypisu dolnego
+Tekst przypisu końcowego
+Autor
+Autokorekta ({})
+słowo
+słowa
+  ·  Śledzenie zmian: wł.
+Strona {cur_page} z {est_total_pages}    {} {words_lbl}{tc_tag}
+Strona {cur_page} z {est_total_pages}    {} {words_lbl}  ·  znaki: {}  ·  {}  ·  {dir_tag}{tc_tag}
+Synchronizacja...
+Indeksowanie...
+Czytaj
+Nie ma tekstu do zachowania.
+Wstaw tabelę {hr} × {hc}
+Plik
+Wstawianie
+Odwołania
+Korespondencja
+Widok
+Dokument bez tytułu
+Zapisz (Ctrl+S)
+Ponów (Ctrl+Y)
+Pokaż wstążkę (Ctrl+F1)
+Ukryj wstążkę (Ctrl+F1)
+Komentarze ({n})
+Pokaż komentarze
+Rozmiar czcionki
+Większa czcionka
+Mniejsza czcionka
+Zażółć gęślą jaźń 0123
+Indeks dolny
+Kapitaliki
+Indeks górny
+Wyczyść całe formatowanie
+KOLOR TEKSTU
+Auto
+ZAKREŚLENIE
+Zmień wielkość liter w zaznaczeniu
+Litery
+Wąsko
+Ekstra
+Gotowy odstęp liter
+Wiersze  
+Wyrównaj do lewej (Ctrl+L)
+Wyśrodkuj (Ctrl+E)
+Do prawej (Ctrl+R)
+Wyjustuj
+Zmniejsz wcięcie (Shift+Tab)
+Zwiększ wcięcie (Tab)
+Kolor strony
+Poprz.
+Formatowanie
+Zamień
+Zamień wszystko
+Znajdź tylko
+Zapisz kopię do udostępnienia
+Jak wprowadzane są zmiany
+Szukaj poleceń
+Drukuj (Ctrl+P)
+Ustawienia\nstrony
+Rozmiar strony, marginesy, nagłówki i stopki
+Zapisz kopię jako
+Zapisz kopię w tym formacie
+Nowe\nokno
+Otwórz ten dokument w drugim oknie
+Pomoc
+Pomoc i częste pytania
+Wyłącz\nochronę
+Chroń
+Dokument tylko do odczytu
+Schowek
+Wklej jako zwykły tekst (Ctrl+Shift+V)
+Wytnij (Ctrl+X)
+Kopiuj (Ctrl+C)
+Malarz formatów
+Edytowanie
+Znajdź (Ctrl+F)
+Zamień (Ctrl+H)
+Pokaż okienko nawigacji
+Głos
+Edytor
+Poprawiaj pisownię i gramatykę podczas pisania
+Panel czcionki i stylu
+Pogrubienie (Ctrl+B)
+Kursywa (Ctrl+I)
+Podkreślenie (Ctrl+U)
+Bez koloru
+Kolor zakreślenia
+Kolor czcionki
+Zmień wielkość liter
+Jak w zdaniu
+Każde Słowo Wielką Literą
+Więcej efektów
+Akapit
+Ustawienia akapitu i tabulatorów
+Punktowanie
+Numerowanie
+Format numerów
+Zmniejsz wcięcie
+Zwiększ wcięcie
+Wyrównaj do prawej (Ctrl+R)
+Odstępy wierszy i akapitów
+Cieniowanie
+Obramowania
+Dolna krawędź
+Górna krawędź
+Lewa krawędź
+Prawa krawędź
+Krawędzie zewnętrzne
+Bez obramowania
+Sortuj wiersze
+Od A do Z
+Od Z do A
+Pokaż znaki formatowania
+Usuń odstęp przed akapitem
+Dodaj odstęp przed akapitem
+Usuń odstęp po akapicie
+Dodaj odstęp po akapicie
+Style
+Więcej stylów
+Style akapitu
+Twoje własne style, zapisane w tym dokumencie
+Moje\nstyle
+Nazwa wyglądu tego akapitu
+Zachować
+Strona tytułowa
+Wstaw stronę tytułową
+# Tytuł dokumentu\nPodtytuł\n\nAutor · {date}\n\n────────────────────────────────────────\n\n
+Pusta strona
+Wstaw pustą stronę
+Podział strony
+Zacznij nową stronę (Ctrl+Enter)
+Tabele
+Tabela
+Wstaw tabelę
+Tekst na tabelę
+Tworzy tabelę z wybranych wierszy, z kolumną przy każdym tabulatorze, średniku lub przecinku
+Ilustracje
+Wstaw obraz z tego komputera
+Schemat procesu, cyklu, hierarchii lub macierzy
+Wykres
+Wykres słupkowy, liniowy lub kołowy
+Formularz
+Pola formularza do wypełnienia
+Pole wyboru
+Lista rozwijana
+Wybór daty
+Pole tekstowe
+Linki
+Wstaw link
+Zakładka
+Wstaw zakładkę
+Komentarz
+Nagłówek i stopka
+Nagłówek
+Edytuj nagłówek
+Stopka
+Edytuj stopkę
+Numeruj strony
+U góry strony
+U dołu strony
+Usuń numery stron
+Wyróżniona notatka
+Wstaw wyróżnioną notatkę
+Wstaw ozdobny tekst
+Inicjał
+Powiększ pierwszą literę akapitu
+Wiersz podpisu
+Wstaw wiersz podpisu
+\n\n____________________________\nPodpis · {}\n
+Data i godzina
+Wstaw bieżącą datę lub godzinę
+Kształty
+Pola tekstowe i kształty w dowolnym miejscu strony
+Bloki tekstu
+Tekst zachowany do każdego dokumentu, na przykład nagłówek listu albo pozdrowienie
+Moje\nteksty
+Nazwa wybranych akapitów
+Symbole
+Równanie
+Wstaw równanie
+Symbol
+Wstaw symbol
+Odsyłacz
+Odwołaj się do nagłówka, zakładki, tabeli lub rysunku
+Skomentuj zaznaczenie
+Formatowanie dokumentu
+Motywy
+Kolory dokumentu
+Czcionki
+Czcionka całego tekstu bez własnej czcionki
+Odstępy akapitów
+Odstępy w całym dokumencie
+Bez odstępów między akapitami
+Luźne
+Podwójne
+Tło strony
+Znak wodny
+Tekst za każdą stroną
+Bez znaku wodnego
+Poufne
+Własny tekst
+Kolor\nstrony
+Kolor papieru
+Ciepły kremowy
+Ciemny łupek
+Krawędzie\nstrony
+Linia wokół każdej strony
+Cienka linia
+Ramka
+Zastosuj ten zestaw stylów w dokumencie
+Ustawienia strony
+Wszystkie ustawienia strony
+Marginesy
+Marginesy strony
+Wąskie
+Średnie
+Pionowo lub poziomo
+Rozmiar papieru
+Własny rozmiar
+Kolumny tekstu
+Jedna
+Dwie
+Trzy
+Podziały
+Podziały stron i sekcji
+Podział strony
+Sekcja: następna strona
+Sekcja: strona pozioma
+Sekcja: dwie kolumny
+Numery wierszy
+Numeruj wiersze
+Działa w eksporcie do Worda i do internetu; sam edytor nie dzieli słów
+Dzielenie wyrazów
+Przed
+Po
+Podział na strony
+Kontrola samotnych wierszy
+Nigdy nie zostawiaj jednego wiersza na stronie
+Razem z następnym
+Zostań na stronie następnego akapitu
+Podział strony przed
+Zacznij ten akapit na nowej stronie
+Rozmieść
+Zawijaj\ntekst
+Zaznacz obraz i wybierz, jak tekst go opływa
+W wierszu z tekstem
+Obraz po lewej, tekst po prawej
+Obraz po prawej, tekst po lewej
+Wyrównaj
+Wyrównanie obrazu
+Szerokość obrazu
+{}% szerokości tekstu
+Spis treści
+Spis\ntreści
+Wstaw spis treści z nagłówków
+Dodaj tekst
+Poziom tego akapitu w spisie treści
+Nie pokazuj w spisie treści
+Poziom 1
+Poziom 2
+Poziom 3
+Aktualizuj tabelę
+Utwórz spis treści od nowa
+Przypisy
+Wstaw\nprzypis
+Wstaw przypis dolny
+Wstaw przypis końcowy
+Wstaw przypis na końcu dokumentu
+Następny przypis
+Przejdź do następnego znaku przypisu
+Pokaż przypisy
+Przejdź do tekstu przypisu
+Cytaty i bibliografia
+Wstaw\ncytat
+Zacytuj źródło
+Dodaj nowe źródło…
+Zarządzaj źródłami
+Edytuj listę źródeł
+Styl cytowania
+Bibliografia
+Wstaw listę źródeł
+Wstaw\npodpis
+Ponumeruj rysunek, tabelę lub równanie
+Rysunek
+Spis ilustracji
+Wstaw lub zaktualizuj spis ilustracji
+Indeks
+Oznacz\nwpis
+Oznacz hasło do indeksu
+Wstaw indeks
+Wstaw indeks haseł
+Aktualizuj indeks
+Utwórz indeks od nowa
+Wykaz źródeł prawnych
+Oznacz\ncytat
+Oznacz cytat prawny
+Wstaw tabelę
+Wstaw wykaz źródeł prawnych
+Utwórz wykaz źródeł prawnych od nowa
+Koperty
+Utwórz kopertę
+Etykiety
+Utwórz arkusz etykiet
+Rozpocznij korespondencję seryjną
+Korespondencja\nseryjna
+Wybierz, co scalić
+List
+Koperty lub etykiety
+Edytuj\nadresatów
+Lista adresatów (CSV)
+Pisz i wstawiaj pola
+Blok\nadresu
+Wstaw pola nazwiska i firmy
+Wiersz\npozdrowienia
+Wstaw powitanie z nazwiskiem adresata
+Wstaw\npole
+Wstaw kolumnę z listy adresatów
+Najpierw dodaj adresatów…
+Podgląd wyników
+Podgląd\nwyników
+Pokaż list dla jednego adresata
+Pierwszy adresat
+Poprzedni adresat
+Następny adresat
+Ostatni adresat
+Znajdź adresata
+Filtruj listę adresatów
+Zakończ\ni scal
+Sprawdź listę i utwórz scalony dokument
+Sprawdzanie
+Pisownia i\ngramatyka
+Synonimy
+Wyszukaj synonimy
+Liczba słów
+Słowa, znaki i czas czytania
+Znaki
+Znaki bez spacji
+Zdania
+Akapity
+Autor, temat i słowa kluczowe, zapisywane w plikach Word i PDF
+Cudzysłowy drukarskie
+Właściwe cudzysłowy, myślniki i symbole podczas pisania
+Mowa
+Przestań\nczytać
+Czytaj\nna głos
+Czytaj dokument na głos
+Dostępność
+Sprawdź\ndostępność
+Znajdź problemy dla osób z niepełnosprawnościami
+Tłumacz na tym urządzeniu
+Nowy\nkomentarz
+Usuń komentarze
+Usuń ten komentarz
+Usuń załatwione komentarze
+Usuń wszystkie komentarze
+Poprzedni komentarz
+Następny komentarz
+Śledzenie
+Śledź\nzmiany
+Zapisuj każdą zmianę
+Widoczne adnotacje
+Okienko recenzji
+Przyjmij lub odrzuć zmiany
+Porównaj
+Porównaj z inną wersją
+Streść
+Streść na tym urządzeniu
+Fiszki
+Twórz fiszki z wierszy „Pojęcie: definicja”
+Podcast
+Zapisz podcast do nauki z tego dokumentu
+Tryb\nczytania
+Czytaj bez narzędzi do edycji
+Układ\nwydruku
+Strony tak, jak się drukują
+Układ\nsieci Web
+Jedna strona na szerokość okna
+Nagłówki jako konspekt
+Sam tekst
+Pełne skupienie
+Ukryj wszystko poza stroną
+Tryb ciemny
+Przełącz\ntryby
+Ciemna lub biała strona
+Ruch strony
+Pionowo
+Strony jedna pod drugą
+Obok\nsiebie
+Strony jedna obok drugiej
+Linijka
+Pokaż linijkę
+Linie siatki
+Pokaż linie siatki na stronie
+Okienko nawigacji
+Pokaż nagłówki i zakładki
+Rzeczywisty rozmiar
+Jedna strona
+Zmieść całą stronę w oknie
+Szerokość strony
+Dopasuj szerokość strony do okna
+Początek dokumentu zawsze na widoku
+Historia strony {page_num}
+Przywróć jedną kreskę, pole tekstowe, kształt lub obraz ze starszej wersji i zachowaj nowsze zmiany.
+Tworzą się same, gdy zmieniasz tę stronę.
+Wersja {} z {}
+Starsza
+Nowsza
+Obecna
+Wybrana wersja
+Najnowsza
+Brak różnic
+Ta wersja jest taka sama jak obecna strona.
+Przywrócono z Time Machine: {}
+Znacznik {idx} ({} s)
+Zapisano zakładkę wykładu przy {} s
+Akcesoria
+Zatrzymaj dyktowanie
+Dyktuj
+Mowa na tekst · Ctrl+Shift+M
+Ctrl+Shift+T
+na dziś: {due}
+Wykresy i algebra
+Chemia, jednostki i bryły
+Diagram z tekstu
+Szukanie według znaczenia
+Komórki obliczeniowe
+Notacja i metronom
+Cytowania
+Odczyt z ekranu
+Ctrl+Alt+S
+Łącz, kompresuj lub podpisuj pliki PDF
+Formularze i hasła PDF
+Konspekt PDF
+Książka EPUB
+Edytuj nagranie
+Linki i skróty klawiszowe
+Pisz podczas nagrywania. Potem dotknij kreski, a usłyszysz, co wtedy mówiono.
+Nie ma jeszcze nagrań
+Zacznij nagrywać
+Kliknij nagranie prawym przyciskiem, aby je edytować lub usunąć.
+Pliki z napisami
+Nie udało się dołączyć napisów: {error}
+Transkrypcja
+Dołącz napisy
+Zapisany plik z napisami jest za duży na podgląd.
+Nie udało się odczytać zapisanego pliku z napisami.
+Podążaj za odtwarzaniem
+Poprzedni wynik (Shift+Enter)
+Następny wynik (Enter)
+Pismo odręczne, notatki pisane, tekst z PDF-ów i tytuły z konspektu.
+Znajdź tu cokolwiek
+Żaden tytuł z konspektu nie pasuje
+Znaleziono 1 stronę
+Znaleziono: {}
+Więcej
+Udostępnij i eksportuj
+Matematyka i sprytne narzędzia
+Elementy
+Ostatnia strona
+Obecny szablon
+Dodano {} stronę
+Obróć stronę
+90° w prawo
+90° w lewo
+Obrócono stronę o 90° w prawo ✓
+Obrócono stronę o 90° w lewo ✓
+Obrócono stronę o 180° ✓
+Usuń tylko niektóre rzeczy
+Ołówek
+Zakreślacz
+Taśma
+Karteczki
+Usuń elementy strony ({count})
+Zmień szablon
+Papier
+Nie udało się zaimportować papieru: {e}
+Przejdź do strony
+Strona (1-{total})
+Strona {page_num} z {total}
+Jedna strona
+Dwie strony
+Książka
+Ciągle
+Strona po stronie
+Usunięte strony ({})
+Przywróć stronę {}
+Ctrl+Shift+D
+Ciemny papier
+Sepia
+Wysoki kontrast
+Własny odcień
+Na żywo, w tej samej sieci
+Czekam na innych
+Wyślij kopię jako plik .notes
+Edytowalny wektor, otwiera się w Figmie lub Inkscape
+Jeden plik ze wszystkim w środku
+Zakreślenia, komentarze, odpowiedzi i pomiary
+Zakres stron
+Drukuj tę stronę
+Drukuj wszystkie strony
+Pokaż cały ekran
+Publiczność widzi to samo co Ty
+Pokaż prezentowaną stronę
+Publiczność nie widzi przycisków i menu
+Pokaż pełną stronę
+Publiczność nie widzi przycisków, menu ani powiększenia
+Pomoc matematyczna
+Pomoc z matematyki (wszystko na tym komputerze)
+Spróbuj: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Wpisz wyrażenie, równanie, 18% of 250 lub 5 km to mi
+Także: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Wynik: {}
+Sprawdzenie:
+OCR i pismo odręczne
+Rozpoznawanie tekstu
+Anuluj rozpoznawanie
+Rozpoznaj tekst na tej stronie
+Rozpoznaj tekst na wszystkich stronach
+Rozpoznaj pismo na tym komputerze
+Wyprostowane wiersze pisma: {fixed}
+Znalezione wiersze: {}; są już równe
+Upiększone kreski: {touched}
+Obiekty przesunięte w dół o 15 mm: {moved}
+Obiekty przesunięte w górę o 15 mm: {moved}
+Kreski dopasowane do szerokości akapitu: {moved}
+Odbite kreski: {}
+Kreski obrócone o 90°: {}
+Otwórz Tłumacz… (Ctrl+Shift+T)
+Narzędzia do nauki
+Tworzenie materiałów do nauki
+{} — Fiszki
+Utworzono w Nauce: {n} {noun}
+Zadania i daty
+Zadania i daty na tym komputerze
+Brak nowych zadań i dat (użyj [ ] lub TODO:)
+Zadania dodane z notatnika: {added}
+Usuń zadanie
+Elementy i naklejki
+Wybierz element poniżej i kliknij na stronie, aby go wstawić.
+Tag:
+{} · {}×{} mm
+Usuń element
+Gotowy do wstawienia
+Menu dokumentu
+Zamknij kartę
+Wróć do biblioteki
+Położenie
+Ostatnia zmiana
+Przewijanie
+Odepnij kartę
+Przypnij kartę
+Nie zapisano · Ponów
+Niezapisane
+Układ okresowy i tablice wzorów
+Nowa karta z szybkim notatnikiem
+Notatki są zapisane na tym komputerze. Kliknij, aby dodać chmurę
+Zmiany trafiają do Twojej chmury. Kliknij, aby pracować offline
+Pracujesz offline. Kliknij, aby połączyć się i wysłać zmiany
+Paleta poleceń (Ctrl+K)
+Otwórz notatnik w drugim oknie
+Podziel ekran (obok siebie / jeden pod drugim)
+Otwórz drugi dokument, aby podzielić ekran
+Pokaż lub ukryj pasek boczny (miniatury / zakładki / konspekt)
+Szukaj w dokumencie (Ctrl+F)
+Tłumacz (Ctrl+Shift+T)
+· Dokument tekstowy
+Pióro (wieczne / długopis / pędzel / ołówek) [P]
+Gumka (precyzyjna / cała kreska / tylko zakreślacz) [E]
+Zakreślacz (pod tekstem + prosta linia) [H]
+Figury geometryczne [S]
+Zaznacz ramką lub odręcznie [L], wytnij tekst [X]
+Lasso
+Elementy (naklejki i pieczątki wielokrotnego użytku)
+Wstaw obraz
+Pole tekstowe [T]
+Pole tekstowe
+Karteczka i komentarze
+Taśma do nauki (dotknij, aby odkryć)
+Taśma do nauki
+Wskaźnik laserowy (punkt / smuga znikająca w 1,5 s)
+Zatrzymaj nagrywanie
+Akcesoria: dźwięk, linijka, okno powiększenia
+Opcje strony (zakładka, obrót, duplikat, szablon, czyszczenie)
+Udostępnij i eksportuj (wektorowy PDF / archiwum .notes)
+Dodaj stronę (przed / po / na końcu)
+Baza wiedzy (bloki, linki i graf, bazy danych)
+Nagraj dźwięk
+Focus Flight
+Tylko do odczytu: kliknij, aby edytować
+Wstaw tabelę na tę stronę
+Dotknij dowolnego miejsca na stronie, aby dodać pole tekstowe
+Opcje zaczerniania…
+Lasso prostokątne (kliknij, aby odręczne)
+Lasso odręczne (kliknij, aby prostokątne)
+Opcje lassa
+Wybierz naklejkę po prawej i kliknij na stronie
+Rączka: przeciągnij, aby przesunąć, Ctrl+kółko powiększa
+Tylko do odczytu: przeciągnij, aby przewinąć
+Przeciągnij ramkę, aby zaczernić
+Opcje…
+Odręczne
+Wycinek
+Przeciągnij po tekście, piśmie lub obrazie
+Elementy: wybierz naklejkę po prawej i kliknij na stronie
+Lasso
+Prostokątne
+Wyrównaj linie bazowe
+Równe odstępy
+Strzałki
+Równania
+Pola tekstowe
+Własny kolor
+Hex:
+Cofnięto ostatnią zmianę tylko na tej stronie
+Na tej stronie nie ma czego cofnąć
+Ponowiono zmianę na tej stronie
+Na tej stronie nie ma czego ponowić
+Zaimportowany pędzel
+TRYB
+Odłóż gumkę po wymazaniu
+Rysuj prostą linię
+Kredka
+Lawowanie
+Włącz
+Narysuj i przytrzymaj (dopasuje kształt)
+Zakreśl, aby zaznaczyć
+Kursor nad ekranem
+Kółko
+Kropka
+Krzyżyk
+Nie ma jeszcze pędzli Procreate. Zaimportuj plik .brush lub .brushset, a pojawi się tutaj.
+Importuj…
+Pędzle Procreate
+Otwórz folder
+Zapisane w {}
+{active_label}: kliknij, aby zobaczyć style i ustawienia
+{mm} mm
+Koło kolorów i kod hex
+Prosta linia: WŁ.
+Prosta linia: WYŁ.
+Własny kolor zakreślacza
+Ustawienia i podgląd
+Gumka ({}): kliknij, aby zmienić tryb i odkładanie
+{eraser_mm} mm
+Prosta taśma
+Ukryj / odkryj całą taśmę
+Usuń całą taśmę ze strony
+Wypełniony
+Tylko kontur
+Wstaw układ współrzędnych
+Tryb: smuga (kliknij, aby punkt)
+Tryb: punkt (kliknij, aby smuga)
+Linijka
+Cyrkiel
+Siatka przyciągania
+Kalibruj skalę…
+Rodzaj linii (ciągła / kreskowana / kropkowana)
+Ustawienia pióra
+Prosta linia
+Tryb gumki
+Odkładaj samo
+Wymazuj lub nie kreski typu {lbl}
+Wyczyść stronę
+Wzór taśmy do nauki
+Ukryj wszystko
+Odkryj wszystko
+Taśma na fiszki
+Dodano do „{title}”: {}
+Usuń wszystko
+Rodzaj linii
+Wypełnienie kształtu
+Grot strzałki
+Krycie {}%
+Łamana
+Prosta
+Zakrzywiona
+Zwykła
+Strzałka
+Oba
+Wstaw układ współrzędnych (osie x / y z podziałką)
+Wypełniam to, co obrysuje pióro
+Wypełnij to, co obrysuje pióro
+Przypnij tekst
+ wiersze
+ kolumny
+Wstaw na tę stronę tabelę z edytowalnymi komórkami
+Smuga
+Czas s
+Poziom:
+Do notatek
+Do PDF-a
+Kątomierz
+Cyrkiel
+Ekierka
+Import natrafił na uszkodzony plik.
+Zaimportowany notatnik ({})
+plik
+pliki
+Dodaje pędzle do Twoich piór
+Trafia na stronę tam, gdzie upuścisz
+Staje się polem tekstowym na stronie
+Dodaje swoje strony do tego notatnika
+Otwiera się jako notatnik. Przytrzymaj Shift, aby dodać strony tutaj
+Zamienia się w notatniki, razem z folderami
+Otwiera folder w Bazie wiedzy
+Notatki, PDF, pliki Office, obrazy lub folder
+Zamienione notatki: {} · zachowane foldery: {} · pliki w notatkach: {}
+Ostrzeżenia
+Ponów nieudane
+nieudane pliki
+Zamień języki
+Użyj zaznaczenia
+Użyj tekstu strony
+Zaznacz na PDF-ie lub stronie
+Wpisz, wklej lub zaznacz tekst z notatki albo PDF-a, aby go przetłumaczyć…
+Tłumaczę…
+Tekst trafia do tłumaczenia do internetowej usługi MyMemory.
+Język źródłowy i docelowy to {}. Wybierz inny język docelowy.
+Wykryto: {} (to już język docelowy).
+Wykryto: {}
+Wstaw jako notatkę
+Adres
+Zachowaj obrazy
+Zapisz stronę
+Z zapisanego pliku…
+Strona internetowa
+Utwórz nową zakładkę w przeglądarce i wklej to jako adres. Jedno kliknięcie wysyła bieżącą stronę do NoteTypeSys. Zaznaczone słowa kopiują się razem z adresem.
+Zapisz w NoteTypeSys
+Kopiuj przycisk
+Zapisz tam
+Znajdź kopie
+Wayback Machine
+Nie da się odczytać pliku: {e}
+Zapisano stronę
+Zapisano stronę. Jednego obrazu nie udało się pobrać i jest linkiem
+Zapisano stronę. Obrazy, których nie udało się pobrać i są linkami: {n}
+Otwórz oryginał
+Archiwum
+Znajdź kopie na archive.is
+Zapisz na archive.is
+Zapisz w Wayback Machine
+Miło Cię poznać, {name}!
+Sam to przeczytałem. Źle? Napisz jeszcze raz albo popraw poniżej.
+Cześć, {name}!
+Dobre imię.
+Piękne pismo
+Znam już Twoje pióro.
+Cześć! Jak masz na imię?
+Napisz tutaj, piórem, palcem albo myszą.
+Wybierz swój kolor
+Też go założę.
+Jak to ma wyglądać?
+Wypróbuj wszystkie. Niczego nie zepsujesz.
+Złap notatkę i upuść ją w folderze
+Tak samo przenosi się pliki, foldery i strony.
+Bezbłędnie!
+Obrysuj kilka ramką i przeciągnij je naraz.
+Właśnie tak
+Dalej…
+Od czego zaczynamy?
+Wszystko zostaje na tym komputerze. Bez konta i bez chmury, chyba że zechcesz.
+albo wpisz z klawiatury
+Cześć!
+Pusta strona
+Zacznij pisać
+Otwórz plik
+PDF, obraz, Word
+Oprowadź mnie
+Dwie minuty, w praktyce
+Tylko popatrzę
+Poradzę sobie
+Trzymaj wszystko w innym folderze, na przykład w sejfie Obsidiana…
+Pomiń
+Nie udało się zapisać imienia: {e}
+Mój pierwszy notatnik
+{title} · {date}
+Strona {page} z {pages}
+Zamknij pasek nagłówka i stopki
+1. nagłówek
+Zostaw puste, aby ukryć na stronie 1
+1. stopka
+Stopka pierwszej strony…
+Nagłówek parzysty
+Nagłówek stron parzystych…
+Stopka parzysta
+Stopka stron parzystych…
+Zamknij okienko nawigacji
+Nagłówki
+Użyj stylów Nagłówek 1–3, aby przechodzić tu między częściami.
+[Tabela: {} ({}×{})]
+[Obraz: {caption}]
+[Równanie: {latex}]
+[Wykres: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Pole: {}]
+─── Podział strony ───
+═══ Podział sekcji (następna strona) ═══
+═══ Podział sekcji (ciągły) ═══
+Do: „{}”
+Dodaj komentarz do recenzji…
+Opublikuj
+Usuń komentarz
+Załatwione
+Śledzenie: wł.
+Śledzenie: wył.
+Przyjmij wszystko
+Odrzuć wszystko
+Brak oczekujących zmian.
+WCAG AA spełnione · 0 problemów
+problem
+problemy
+Autor (nazwisko, imię)
+Wydawca
+Dodaj źródło
+Zacytuj {}
+Usuń źródło
+Adresaci w CSV (zapisani z dokumentem)
+Filtruj adresatów…
+Sortuj A→Z
+Sortuj Z→A
+Firma
+Podgląd: wł.
+Podgląd: wył.
+Zakończ i scal przefiltrowane
+Otwórz .docx / .odt / .txt…
+Albo wklej poprawiony tekst do porównania:
+Wklej drugą wersję…
+Różnice: {}
+Szukaj synonimów…
+Wpisz słowo, aby zobaczyć synonimy.
+Brak synonimów dla „{word}”.
+Aktywny blok nr {}
+Wyrównanie:
+Styl:
+Tekst
+Razem z następnym akapitem
+Podział strony przed
+Lewa krawędź wyróżnienia
+Wybierz akapit, aby zmienić wyrównanie, odstępy, wcięcia i tabulatory.
+Dodaj nagłówki, zakładki, tabele, rysunki lub równania, aby wstawiać odsyłacze.
+Nadawca
+Adresat
+Dodaj kopertę
+Zaznaczone bloki {}–{}
+↳ cały akapit edytujesz na poprzedniej stronie…
+↳ ciąg dalszy z poprzedniej strony
+Zacznij pisać…
+Nowy komentarz
+Duplikuj akapit
+Opcje wklejania:
+Tylko tekst (Ctrl+Shift+V)
+Zachowaj formatowanie (Ctrl+V)
+Tekst obok rysunku…
+Podpis rysunku…
+Usuń obraz
+Podpis…
+Usuń równanie
+Sekcja
+Następna strona
+ · Poziomo
+ · Pionowo
+ · {c} kol.
+Element {n}
+Usuń wykres
+Wybierz…
+Usuń pole
+Krok {}
+Usuń SmartArt
+Tekst WordArt…
+Usuń WordArt
+Opis dla czytników ekranu
+{} (cd. · wiersze {}–{})
++ Zakładka
++ Komórka
++ Krzywa
++ Reguła JEŻELI
++ Połącz tę stronę
++ Węzeł
++ Nr strony
++ Punkt
+Wykres 2D (y = f(x))
+Arkusz etykiet 3×2
+6 daje 000123, jak przy numerowanych dowodach
+Trwa już import PDF-a
+Baza danych trzyma razem rzeczy jednego rodzaju: lektury, projekty, wydatki. Plus przy Bazach danych tworzy też bazę ze stron z wybranym tagiem.
+Eksport folderu do ZIP już trwa w tle…
+Folder, który otworzy Obsidian i inne aplikacje Markdown
+Długi wiersz jest skracany, aby zmieścił się na fiszce.
+Notatnik zmieniony na dwóch komputerach jest łączony strona po stronie; jeśli ta sama strona zmieniła się na obu, zostają obie wersje. Zanim coś zostanie zastąpione, kopia Twojego pliku trafia do kopii zapasowych w folderze chmury.
+Notatnik właśnie się zapisuje. Spróbuj za chwilę.
+Pakiet (.apkg) lub plik tekstowy wyeksportowany z Anki
+Opartą dłoń odróżnia od palca wielkość, położenie obok pióra i chwila dotknięcia.
+Informacje
+Przyjmij
+Akcje…
+Bieżąca strona spłaszczona do jednej warstwy
+Dodaj wiersze „Pojęcie: definicja”, aby tworzyć fiszki.
+Dodaj notatki „Pojęcie: definicja”, aby tworzyć fiszki.
+Dodaj stronę
+Dodaj podstronę
+Dodaj kalendarz
+Dodaj plan kursu…
+Dodaj stronę w środku
+Dodaj właściwość
+Dodaj krok
+Dodaj widok
+Dodaj blok poniżej (/)
+Najpierw dodaj nagłówki (1–3), potem wstaw spis treści
+Dodaj coś w tym dniu
+Dodaj stronę
+Dodaj stronę do konspektu
+Dodano na końcu strony
+Dodano do Wycinków w Bazie wiedzy
+Dodano do strony
+Wyrównaj obiekty
+Notatniki są już tak małe, jak to możliwe
+Plik SRT lub WebVTT
+Inny eksport jeszcze trwa
+Wygląd zapisany
+Apple nie udostępnia chmury innym programom, więc NoteTypeSys używa folderu iCloud Drive, który synchronizuje iCloud dla Windows (lub Mac). Notatniki są kopiowane do jego folderu „NoteTypeSys”, a wysyła je program Apple. Linki do udostępniania tworzy się w Eksploratorze plików.
+Zastosowano warstwy do nauki
+Zastosowano skopiowany format
+Zastosuj do wszystkich stron
+Zastosuj przycięcie
+Zaczernij obszar
+Ułóż notatki na nowo
+Strzałki przesuwają · Shift+strzałka zaznacza · Enter lub F2 edytuje · Ctrl+C kopiuje · Ctrl+V wkleja
+Jak po odwróceniu całego stosu
+Motyw Atlas
+Dołącz SRT lub WebVTT
+Automatyczne fiszki
+Automatyczna kopia
+Automatyczny podąża za Windows. Strony w każdym trybie zachowują kolor papieru.
+Wróć na górę
+Synchronizacja w tle
+Wstaw diagram na stronę
+Wstaw wykres na stronę
+Wykres wstawiony na stronę jako kształty wektorowe
+Diagram Mermaid wstawiony na stronę
+Zbilansuj
+Biologia 101\nPn, śr 10:00-11:15 Sala 204\nKolokwium: 12 marca, 10:00\nEsej do 3 kwietnia
+Zablokowano niebezpieczny link (dozwolone tylko http/https/mailto/tel)
+Karta pokładowa
+Wejście na pokład zakończone! Rusza Focus Flight na 25 min.
+Pogrub zakres
+Utwórz mapę myśli
+Przycisk do przeglądarki
+Przyciski, przełączniki i to, co zaznaczone. Kolory Twojego tuszu nigdy się nie zmieniają.
+Według przedmiotu
+Dźwięk kabiny
+Kalendarze i zadania
+Kalibruj na stronie
+Aparat
+Zapisz jako PNG
+Zapisz wersję teraz
+Zapisano wersję notatnika
+Dodano fiszkę do Wycinków
+Dodano fiszkę. Odpowiedź wpisz w Nauce.
+Fiszki z obrazu
+Fiszki na najbliższe siedem dni
+Wygładź kreskę
+Zmień kolor
+Zmień hasło…
+Zmiany idą w obie strony: to, co dodasz tutaj, jest w telefonie i odwrotnie.
+Sprawdź, czy wstawki ((block-uuid)) nie są zepsute lub zapętlone
+Sprawdzane na tym komputerze, po angielsku.
+Bilansowanie reakcji i masa molowa
+Wybierz „Zablokuj” w menu notatnika, aby je utworzyć.
+Najpierw wybierz model mowy
+Wybierz dowolny kolor
+Wybierz końcówkę pióra
+Wybierz program kursu albo go wklej. Zostaną z niego odczytane zajęcia, egzaminy i terminy, a Ty sprawdzisz je przed dodaniem.
+Wybierz, które strony widać
+Zaznaczono przez zakreślenie
+Porządki
+Wyczyść kreski i obiekty z tej strony, a stronę zostaw
+Wyczyść lub wyrzuć stronę
+Wyczyszczono. Utworzą się znowu, gdy będą potrzebne.
+Kliknij 2 punkty odniesienia na stronie
+Kliknij drugi punkt
+Klikaj, aby dodać punkty, Enter kończy
+Kliknij, aby skopiować
+Kliknij, aby skopiować jako LaTeX
+Kliknij, aby zamknąć
+Kliknij, aby edytować LaTeX
+Klik: otwórz notatnik. Prawy przycisk: zmień lekcję.
+Klonuj bieżący
+Zamknij podział
+Zamknij kartę (Ctrl+W)
+Chmura i kopia
+Współpraca
+Zwiń do małego panelu
+Kolekcja
+Kolor i zastosuj
+Kolory
+Ale tu wygodnie!
+Polecenia (Ctrl+K)
+Zmniejszanie pakuje notatniki jak najciaśniej i sprawdza każdy, zanim zastąpi stary plik.
+Porównaj z plikiem
+Stopień kompresji
+Ukryj odpowiedzi i zakryj taśmę, aby poćwiczyć samodzielnie
+Połącz konto…
+Konwertuj plik
+Zamień zaznaczone pismo w tekst lub wzory LaTeX w tym samym kolorze
+Zamień kreskę w wypełniony kontur
+Zamień w notatnik do pisania
+Zamień we wzór (LaTeX)
+Zamień na tekst
+Zamienione notatki
+Skopiowano MusicXML 3.1
+Skopiowano MathML
+Skopiowano skróty paska zadań Windows
+Skopiowano polecenie `notesys-syncd`
+Skopiowano wycinek
+Skopiowano reakcję chemiczną
+Skopiowano oczyszczony tekst
+Skopiowano dokument LaTeX (.tex)
+Skopiowano tekst dokumentu
+Skopiowano cytaty i bibliografię z formatem
+Skopiowano styl adnotacji: kliknij cel, aby wkleić
+Skopiowano styl kształtu: kliknij cel, aby wkleić
+Skopiowano styl kreski: kliknij cel, aby wkleić
+Skopiowano tekst
+Skopiowano Twoje słowa: nie było kursora, przy którym można pisać
+Skopiowano. Wklej na stronę lub do dokumentu tekstowego.
+Kopiuj skrypt skrótów
+Kopiuj LaTeX
+Kopiuj stronę
+Kopiuj zakres
+Kopiuj rozpoznany Markdown
+Kopiuj odwołania
+Kopiuj link do udostępnienia
+Kopiuj link do tego fragmentu
+Kopiuj do drugiego okna fragment z linkiem do tej strony
+Kopiuj tekst dokumentu
+Kopiuj link
+Kopiuj link do tej chwili
+Kopiuj polecenie
+Nie znaleziono pliku do zduplikowania.
+Nie udało się otworzyć nowego okna
+Kurs do kalendarza
+Najpierw zakryj coś taśmą do nauki
+Tekst i symbol na okładce
+Utwórz / odśwież skrót na pulpicie
+Utwórz warstwy: pytania, odpowiedzi, wyjaśnienia i własne notatki
+Utwórz fiszkę z linkiem do zaznaczenia
+Utwórz tę stronę
+Utworzono szybki brudnopis
+Przytnij obraz
+Przytnij obraz
+Przytnij strony
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Własne papiery
+Własne papiery…
+Własne podpisy
+Zapisano własny papier
+Dostosuj pasek narzędzi
+Zmień filtr: wszystkie / z zakładką / z adnotacjami
+Zmień szybkość odtwarzania
+Opcje bazy danych
+Mniejsza czcionka
+Del
+Usuń i połącz
+Usuń stronę
+Usuń akapit
+Usuń zakres
+Usuń zaznaczone
+Usuń fiszkę
+Usuń warstwę
+Usuń nagranie
+Usuń wiersz
+Usuń zestaw
+Usuń tabelę
+Niższy poziom
+Zagęszczenie zmienia razem odstępy i wysokość przycisków.
+Aplikacje na komputer
+Cel
+Okna w innej skali
+Dla programistów
+Inna 1. strona
+Kierunek
+Kreator dokumentu
+Kreator dokumentu…
+Dokument zmienił się podczas rozpoznawania. Uruchom je ponownie.
+Kliknij dwukrotnie, aby otworzyć · Spacja to szybki podgląd
+Przeciągnij kartę do innej kolumny
+Przeciągnij lewy margines
+Przeciągnij lewe wcięcie
+Przeciągnij prawy margines
+Przeciągnij do krawędzi (góra / dół / lewo / prawo) · Kliknij, aby zmienić
+Przeciągnij, aby przestawić blok
+Rysunek
+Rysuje z Twoją krzywą nacisku. Przytrzymaj przycisk boczny, aby go sprawdzić.
+Dodaj zakładkę wykładu
+Przenieś kreski z brudnopisu na stronę
+Duplikuj stronę
+Duplikuj warstwę
+Duplikaty
+ROZMIAR GUMKI
+Krawędzie
+Edytuj folder
+Edytuj tekst PDF
+Edytujcie razem…
+Edytuj nagranie…
+Edytuj…
+Szczegóły elementu
+Pusta baza danych
+Pusty dokument
+Szyfrowanie end-to-end
+Poprawiam obraz. Możesz dalej pracować.
+Wpisz datę, na przykład 2026-03-14.
+Wpisz hasło jeszcze raz przy następnym otwarciu zablokowanego notatnika
+Końcówka z gumką i czasy
+Oblicz
+Każda strona to zwykły plik .md w wybranym folderze. Zmiany idą w obie strony, więc możesz pisać też w innym edytorze. Jeśli strona zmieni się w obu miejscach, zostają obie wersje. Usunięte pliki trafiają do folderu .trash.
+Każde pytanie pochodzi z Twoich notatek, więc nic nie jest zmyślone.
+Każdy kawałek taśmy na tej stronie staje się fiszką z tym, co jest pod spodem
+Wszystko, co mówisz, jest rozumiane na tym komputerze. Internet jest potrzebny tylko raz, do pobrania modelu.
+Wyjdź ze skupienia
+Rozwiń wszystko
+Powiększ mapę Focus Flight
+Eksportuj .ics
+Eksportuj .ipynb…
+Eksportuj wszystko…
+Eksportuj CSV
+Eksportuj skompresowany PDF
+Eksportuj JSON
+Eksportuj notatkę NoteTypeSys
+Eksportuj recenzje tekstu (.md)
+Eksportuj XFDF
+Eksportuj wszystko jako .ics…
+Eksportuj jako .ics…
+Eksportuj jako SVG
+Eksportuj do Anki…
+Eksportuj zakres
+Eksportuj z hasłem
+Wyeksportowano MusicXML 3.1
+Wyeksportowano SVG
+Wyeksportowano widok bazy danych
+Eksportowanie adnotacji XFDF…
+Eksportowanie wyglądu…
+Eksportowanie adnotacji do CSV…
+Eksportowanie zadań i dat do .ics…
+Eksportowanie recenzji tekstu…
+Wyrażenie
+Poszerz (góra / prawo / dół / lewo, mm)
+Link zewnętrzny
+Wydziel zaznaczone do nowego dokumentu
+Pipeta
+Nie udało się odczytać obrazu
+Spadające litery za biblioteką
+Pobierz cytowania z Zotero na tym komputerze (port 23119)
+Uzupełniane z drugiej bazy danych
+Znajdź i zaczernij
+Znajdź stronę…
+Palce
+Dokończ logowanie w przeglądarce i wróć tutaj
+Najpierw przedmiot, potem jego egzaminy
+Najpierw przedmiot, potem jego lekcje
+Popraw wszystko
+Spłaszcz i zmniejsz PDF
+Spłaszcz tę stronę
+Eksport folderu do ZIP nagle się zatrzymał
+Przeniesiono folder
+Podążaj za samolotem
+Podążaj za bieżącym napisem
+Dla Nextcloud, ownCloud, firmowego systemu dokumentów lub dowolnego serwera z WebDAV. Zaloguj się e-mailem i hasłem (albo hasłem aplikacji). Hasło jest zapisane w postaci zaszyfrowanej, nigdy w pliku ustawień. Linki do udostępniania działają z Nextcloud i ownCloud.
+Na przykład 1-3, 7
+Strony wymagające logowania: zapisz je w przeglądarce klawiszami Ctrl+S
+Do prezentacji: każda strona powtarza się i za każdym razem pokazuje o jedną warstwę więcej.
+Znalezione
+Cztery razy większy, ostrzejszy i mniej zaszumiony. Działa bez internetu.
+Z kamery…
+FusionCore
+Kontynuuj z tym
+Przejrzyj wszystkie fiszki
+Przejdź do strony (Ctrl+G)
+Przejdź do folderu wyżej. Upuść coś tutaj, aby to wyjąć.
+Grecki
+Zgrupuj zaznaczone kreski
+Zgrupowano kreski
+Pismo mieści się już w szerokości akapitu
+Nagłówek i stopka
+Hihi! Ostrożnie, łaskoczesz moje zakładki.
+Hej! Przeciągnij mnie albo kliknij prawym po szybkie narzędzia!
+Skróty działające w każdej aplikacji
+Tak wygładzana jest drżąca ręka podczas pisania. Szara linia to ręka, kolorowa trafia na stronę.
+Wstawiono obraz: przeciągnij uchwyty, aby go skalować, obrócić, zmaksymalizować lub zminimalizować
+Importuj .bib / .json…
+Importuj plik .ics…
+Importuj .ipynb…
+Importuj BibTeX lub Zotero CSL-JSON
+Importuj JSON
+Raport z importu
+Importuj XFDF
+Import nie powiódł się. Konwerter nagle się zatrzymał.
+Miejsce importu
+Importuj obraz papieru…
+Importuj do NoteTypeSys
+Zaimportowano archiwum .notes
+Zaimportowano książkę EPUB jako notatnik z szerokimi marginesami
+Zaimportowano edytowalny dokument Office
+Zaimportowano obraz
+Importowanie PDF-a w tle…
+Importowanie notatnika w tle…
+W szablonie {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} i {{author}} wypełniają się same. Działają też {{date:DD.MM.YYYY}} i {{date+7}}.
+W dokumentach i na stronach
+W tym pliku
+W tym notatniku
+W zaznaczeniu
+Dodaje do warstwy tekstowej PDF-a to, co już rozpoznano (WinAnsi / Latin-1).
+Większa czcionka
+Atrament
+Wstaw bryłę 3D na stronę
+Wstaw bibliografię
+Wstaw hiperłącze
+Wstaw Markdown jako tekst
+Wstaw stronę po tej
+Wstaw stronę przed tą
+Wstaw akapit powyżej
+Wstaw akapit poniżej
+Wstaw rozpoznane pismo jako pole tekstowe
+Wstaw cząsteczkę wody (H₂O)
+Wstaw blok poniżej
+Wstaw regułę JEŻELI...TO...INACZEJ
+Wstaw z kamery
+Wstaw na tę stronę
+Wstawiono diagram SmartArt
+Wstawiono nagłówek WordArt
+Wstawiono wycinek na stronę
+Wstawiono pole formularza
+Wstawiono pięciolinię na stronę
+Wstawiono cząsteczkę na stronę
+Wstawiono inteligentne pole na stronę
+Wstawiono interaktywny wykres
+Wstawiono notację na stronę
+Wstawiono równanie LaTeX
+Wstawiono tłumaczenie na stronę
+Bryły geometryczne 3D
+Interaktywne pola formularza
+Wprowadzenie
+Usunięto elementy
+Dołącz do wspólnego notatnika…
+Zostaw włączone narzędzie tekstu, aby wstawić kilka pól pod rząd
+Zachowaj wygląd do nauki, spotkań lub rysowania i przełączaj go jednym kliknięciem. Obejmuje wszystko z tej strony i ekran startowy.
+Skróty klawiszowe (Ctrl+/)
+Baza wiedzy jako strona internetowa
+Znana rzeczywista długość
+Równanie LaTeX
+Skopiowano LaTeX
+Równanie LaTeX…
+Etykieta
+Języki
+Rodzaj lassa
+Nazwa warstwy
+Mniej szumu i dudnienia, wyraźniejsze spółgłoski, a ciche głosy brzmią bliżej.
+Biblioteka
+Znosi ograniczenia poniżej. Jeśli zostawisz puste, nikt tego nie zrobi.
+Odstęp linii (mm)
+Cel linku
+Skopiowano link
+Skopiowano link. Wklej go na stronę w Bazie wiedzy
+Link do tej strony
+Linki i notatniki otwierają się teraz w tej aplikacji
+Liquid Glass na żywo załamuje i rozmywa to, co jest za paskami, menu i oknami. W trybie oszczędzania są nieprzezroczyste.
+Słucham
+Podgląd papieru
+Wczytaj porównany tekst jako śledzoną zmianę
+Zablokuj teraz
+Zdjęto blokadę
+Zablokowane notatniki
+Spójrz na te jeszcze raz
+Zaimportowano wygląd ✓
+Szukam skanera…
+ŚREDNI
+Tworzę link…
+Zarządzaj
+Zarządzaj szablonami notatników
+Wypełnienie marginesu
+Marginesy (mm)
+Poszerzono marginesy
+Lista adnotacji
+Wielkość liter
+Materiał
+Skopiowano MathML
+Scal PDF / .notes…
+Scal w prawo
+Scal w dół
+Scal →
+Scal ↓
+Mapa myśli z fragmentów
+Masa molowa
+Więcej w Szablonach…
+Więcej opcji
+Więcej narzędzi
+Ruch i reakcje
+Przesuń wcześniej
+Przenieś folder do
+Przenieś tutaj
+Przesuń dalej
+Przenieś stronę do kosza
+Przesuń akapit w dół
+Przesuń akapit w górę
+Przenieś do innego folderu
+Przeniesiono zaznaczenie na aktywną warstwę
+Imiona i trudne pojęcia są pisane tak, jak wpiszesz je tutaj. Oddziel je przecinkami.
+Wąska kolumna
+Nowe pliki .notes i PDF w tych folderach są proponowane do importu (albo importowane same).
+Nowe okno
+Nowa fiszka
+Nowa ocena
+Nowe w tym dniu
+Nowości pochodzą z projektu na GitHubie i tylko na Twoją prośbę. Każdy plik jest sprawdzany przed dodaniem.
+Nowa szybka notatka
+Następna zmiana
+W przyszłym tygodniu
+Świetna robota! Mały taniec zwycięstwa!
+W tym pliku nie ma pędzli
+Bez wypełnienia
+Bez szkła, bez rozmycia i tylko krótkie przejścia. Bateria trzyma dłużej.
+Na tej stronie nie ma odręcznych wierszy
+Na tej stronie nie ma odręcznych kresek
+Brak tekstu na stronie. Dodaj powyżej pozycję konspektu.
+W tym nagraniu nie ma mowy
+Żadna kreska nie wymagała poprawek
+Nie zamknięto żadnej karty
+W dolnej połowie strony nie ma odblokowanych obiektów
+Brak prawidłowych stron w zakresie
+NoteTypeSys nie ma serwera. Łączy się prosto z wybraną usługą, a Windows przechowuje zaszyfrowane logowanie na tym komputerze.
+NoteTypeSys zapisuje w Twojej prywatnej bazie iCloud przez CloudKit JS. Apple pozwala na to tylko stronom internetowym, więc NoteTypeSys otwiera małą stronę w przeglądarce, a iCloud synchronizuje, dopóki ta karta jest otwarta. Potrzebny jest darmowy kontener CloudKit, token API i adres strony dozwolony w CloudKit Dashboard (zobacz docs/CLOUD_SETUP.md). Zostaw puste, aby użyć folderu iCloud Drive poniżej.
+Kolor notatnika
+Bez zmian od ostatniej wersji
+Notatniki i foldery
+NoteBro to mały towarzysz w rogu.
+Notatki są też kopiowane do folderu „NoteTypeSys” w folderze, który synchronizują te programy, a wysyła je ich aplikacja. Instalator może je zainstalować za Ciebie; tutaj włączysz każdy z osobna.
+Notatki z filmu
+Notatki → LaTeX (notes2latex)
+Nic nie jest nigdzie wysyłane.
+Eksport z Notion, sejf Obsidiana, dokumenty, e-maile lub tabele
+Anulowano rozpoznawanie
+Wyrównanie obiektów
+Nieparzyste/parzyste
+Na YouTube otwórz opis i wybierz „Pokaż transkrypcję”. Skopiuj ją i wklej tutaj. Dostaniesz stronę z najważniejszymi punktami, a każdy czas prowadzi do swojego momentu.
+Jeden plik ZIP ze wszystkimi notatnikami i folderami.
+Znów online. Wysyłam Twoje zmiany
+Tylko w wersjach dla programistów: wypełnia bibliotekę skrajnymi danymi.
+Otwieraj tylko linki, którym ufasz.
+Otwórz .epub…
+Otwórz Ustawienia
+Najpierw otwórz dokument
+Najpierw otwórz notatnik
+Najpierw otwórz notatnik, aby zamienić stronę na LaTeX
+Najpierw otwórz notatnik lub stronę
+Otwórz notatnik, aby uruchomić makro
+Otwórz notatnik, aby używać wtyczek
+Otwórz drugi dokument, aby podzielić ekran.
+Otwórz jako pełną stronę
+Otwórz w nowym oknie
+Otwórz w przeglądarce
+Otwieraj linki i notatki w tej aplikacji
+Otwórz wiersz jako stronę
+Otwórz link
+Otwórz ten dzień
+Otwórz tę stronę
+Otwórz transkrypcję
+Otwarto notatnik
+Otwiera stronę internetową w miejscu tych słów
+Opcje, import i eksport
+Albo nowa nazwa
+Nałóż i wypełnij
+Nałóż na warstwę
+Narzędzia PDF
+Import PDF-a zatrzymał się
+Narzędzia PDF
+Narzędzia PDF…
+STYL PIÓRA
+PĘDZEL PROCREATE
+WŁAŚCIWOŚCI
+Akcje strony i dokumentu
+Kolor strony
+Skala strony i okna
+Wyczyszczono adnotacje strony
+Skopiowano stronę. Wklej ją przez Dodaj stronę.
+Strona z szablonu
+Przeniesiono stronę do kosza
+Strona do LaTeX (notes2latex)…
+Strony i marginesy
+Strony z setkami kresek są przechowywane jako obraz, dzięki czemu pisanie i przewijanie pozostają płynne.
+Dłoń
+Dłoń i tusz
+Kolor papieru
+Rozmiar papieru
+Szablony papieru…
+Zmieniono hasło. Kod odzyskiwania pozostaje ten sam
+Wklej .inkside…
+Wklej skopiowaną stronę
+Wklejono pole tekstowe na stronę
+Wzór
+Trwałe zaczernianie obszarów i tekstu
+Przelicznik jednostek dla fizyki i techniki
+Wybrano 2 punkty kalibracji: podaj znaną odległość
+Dodano obraz. Kliknij go, aby zmienić rozmiar i miejsce
+Skopiowano obraz
+Wklejono obraz. Przeciągnij uchwyty, aby zmienić rozmiar lub obrócić.
+Przypięte i ostatnie elementy, obserwowane foldery i tagi zostają na tym komputerze; nigdy nie są wysyłane.
+Położenie
+Odtwórz metronom (4 takty)
+Odtwórz notację
+Cicho odtwarza szum kabiny, gdy się skupiasz
+Wtyczki pisze się w Lua, a wiele zrobionych dla Xournal++ też działa. Proste, które tylko zmieniają tekst, to plik JSON. Mogą zmieniać otwarty notatnik, ale nie mają dostępu do Twoich plików ani internetu. Ich polecenia znajdziesz przez Ctrl+K.
+Wskaż pozycję, aby zobaczyć wiersz, z którego ją odczytano.
+Polifoniczne pianino do notacji
+Otwórz w drugim oknie
+Tryb prezentacji
+Tryb prezentacji (pełny ekran). Esc kończy prezentację.
+Zestaw ustawień
+Nazwa zestawu
+Zestawy ustawień
+Reakcja na nacisk
+Poprzednia zmiana
+Poprzedni tydzień
+Profil
+Wyższy poziom
+Wyższy poziom strony
+Archiwa publiczne
+Algebra symboliczna (pochodne · całki · równania)
+Pytania i odpowiedzi
+Szybkie szukanie…
+Szybka notatka
+Uprość punkty kreski
+Odczytaj ekran
+Tryb tylko do odczytu
+Czytanie
+Odczytuję tekst z tej strony…
+Ostatnie
+Ostatnie szablony
+Wyśrodkuj tablicę
+Rozpoznaj tekst (OCR)
+Skopiowano rozpoznany Markdown
+Nagraj dźwięk
+Nagrywam dźwięk w tym notatniku
+Zapisano nagranie. Dotknij pisma, aby usłyszeć tę chwilę.
+Nagrywam podcast…
+Kosz systemu Windows
+Zaczernij obszar
+Ograniczone: bez przesuwania i odbijania, tylko krótkie przejścia. Wyłączone: wszystko zmienia się od razu. Ustawienie animacji Windows jest zawsze brane pod uwagę.
+Ułożono stronę na nowo (cofniesz przez Ctrl+Z)
+Odśwież teraz
+Wyrażenie regularne
+Odrzuć
+Usuń podział
+Usuwa na tym komputerze jednolite tło sięgające krawędzi
+Usuń filtr
+Usuń link
+Usuń właściwość
+Usuń szablon
+Usuń hasło, zanim zduplikujesz zablokowany notatnik.
+Usuń kafelek
+Usuń ten pędzel z biblioteki
+Otwórz ponownie zamkniętą kartę (Ctrl+Shift+R)
+Zamieniono pismo na LaTeX w tym samym kolorze (kliknij dwukrotnie, aby edytować)
+Zamieniono pismo na edytowalne pole tekstowe
+Tekst zastępczy
+Cofnij przycięcie
+Cofnij obrót
+Przywróć domyślny wygląd NoteTypeSys
+Resetuj powiększenie (Ctrl+0)
+Dopasuj powiększenie
+Rozwiąż i sformatuj
+Przywrócono wersję notatnika
+Wynik
+Wracaj do poprzedniego pióra po podniesieniu rysika lub myszy
+Cofnięto zmiany wyglądu
+Powtórz fiszki
+Porównanie wersji
+Obróć o 90°
+Obróć o 90° w lewo
+Obróć o 90° w prawo
+Obróć o 90° w prawo
+Obróć o 90° w lewo
+Trasa i skupienie
+Kolor linii
+USTAWIENIA
+Tryb awaryjny
+Zapisz kopię PDF-a…
+Zapisz stronę internetową
+Zapisz stronę internetową…
+Zapisz jako element
+Zapisz teraz
+Zapisywanie trwało za długo. Zmiany są nadal otwarte; kliknij Ponów, zanim zamkniesz.
+Zapisz w chmurze
+Zapisz witrynę…
+Zapisano archiwum .notesysnote
+Zapisano dokument .tex
+Zapisane szablony
+Zapisano jako stronę w Bazie wiedzy
+Zapisano skompresowany PDF
+Zapisane wyglądy
+Zapisano zaznaczone obiekty jako PNG
+Zapisano w Elementach!
+Zapisano w skrzynce Bazy wiedzy
+Zapisane wersje
+Typowe skale
+Zmniejsz (20%)
+Zmniejsz do miniatury
+Powiększ (20%)
+Powiększ, aż wypełni stronę
+Skanuj notatnik
+Przewijaj obie połowy razem
+Przewijaj kolumny tabeli
+Szukaj wydarzeń (/)
+Pomoc i częste pytania
+Wybierz miejsce
+Zaznacz kształt, obraz, pole tekstowe lub karteczkę do zablokowania
+Wybierz skrót i naciśnij nowe klawisze. Działają też przyciski tabletu graficznego, jeśli w jego ustawieniach wysyłają klawisze.
+Zaznacz wszystkie widoczne wiersze
+Najpierw zaznacz pismo za pomocą lassa
+Zaznacz wiersz
+Najpierw zaznacz kreski za pomocą lassa
+Zaznacz tekst
+Usunięto zaznaczenie
+Wyślij fragment
+Wysyłam dokument do drukarki…
+Ustaw jako aktywną warstwę
+Ustaw proporcje podziału
+Ustaw datę
+Zbiory
+Ustawienia
+Kształt
+Udostępnij…
+Skrót i synchronizacja w tle
+Pokaż adnotacje
+Pokaż nagrania
+Pokazuj małe odliczanie, gdy duży widok jest zamknięty
+Pokaż wszystkie notatki
+Pokaż wszystko
+Pokaż w kalendarzu
+Pokaż na stronie
+Pokaż linki do tej strony
+Pokaż kroki
+Podpisz jako
+Zaloguj się raz na stronie, która się otworzy. Od tej pory notatki zapisują się tam kilka sekund po każdej zmianie, a zawsze także na tym komputerze.
+Podpis
+Podpisy…
+Wylogowano ze wszystkich usług w chmurze
+Rozmiar (szer. × wys., mm)
+Sprytny tusz: upiększ pismo
+Sprytny tusz: wstaw odstęp w pionie (+15 mm)
+Sprytny tusz: odbij zaznaczone kreski
+Sprytny tusz: ułóż zaznaczone pismo na nowo
+Sprytny tusz: usuń odstęp w pionie (−15 mm)
+Sprytny tusz: obróć zaznaczone kreski o 90°
+Sprytny tusz: wyprostuj wiersze pisma
+Siatka przyciągania
+Dopasowano figurę geometryczną
+Przyczepiono łącznik
+Wycinek: kopiuj tekst lub obraz
+Miękki reaguje na lekki dotyk, Twardy wymaga więcej siły. We Własnym przeciągasz krzywą.
+Tekst źródłowy
+Miejsce
+Model mowy
+Pisownia
+Podziel w miejscu zaznaczenia
+Podziel na rozdziały
+Przystaw na stronie
+Zacznij Focus Flight na 25 min
+Zacznij od jednego i zmień, co chcesz.
+Rozpoczęto nową grupę liczenia
+Kroki, od góry do dołu
+Nazwa naklejki
+Wciąż zamieniam to, co upuszczono wcześniej
+Ścisłe ignoruje pojedynczy palec obok uniesionego pióra, ale nadal pozwala na gest dwoma palcami.
+Zestaw do nauki
+Ucz się z tego notatnika
+Pióro i dłoń
+Przedmioty
+Subskrybuj link…
+Propozycje na tę trasę
+Streszczenie, quiz, fiszki i pytania
+Zamień lotniska
+Zmień dokument w tej połowie
+Przełącz na widok pośrodku
+Przełącz na panel z boku
+Synchronizuj
+Synchronizuj teraz
+Wspólne przewijanie
+Synchronizuj Zotero
+Synchronizacja…
+Bierze po kolei po jednej stronie z każdego pliku
+Wystukaj tempo
+Zadanie zrobione
+Zadanie zrobione.
+Zadania z datą są też w kalendarzu.
+Pojęcia
+Pole próbne
+Tekst i styl
+Tekst i ikona
+Skopiowano tekst
+Kolor akcentu oraz jasny / ciemny są w Wyglądzie. Tutaj zmienisz paski i tła.
+Pliki zostają tam, gdzie są
+Otwiera się instalator. NoteTypeSys teraz się zamknie
+Notatnik jeszcze się otwiera. Spróbuj za chwilę
+Notatnik zamknięto, zanim spisano jego nagranie
+Notatniki już się nie zgadzają. Zakończono wspólną edycję.
+Stary folder jest w Koszu systemu Windows
+Strony zostają tam, gdzie są
+Tego akapitu już nie ma. Oto jego strona
+Pióro w tej chwili
+Nagranie zostało spisane
+Wspólny notatnik zamknięto. Zakończono wspólną edycję.
+Głosy są teraz wyraźniejsze
+Motyw
+W tym pliku nie ma fiszek
+W planie lekcji nie ma jeszcze żadnej lekcji
+Nie ma obrazu do wklejenia
+W tym notatniku nie ma jeszcze nagrań
+Na tej stronie nie było tekstu do zmiany
+Otwierają się w przeglądarce, gdzie archiwum może poprosić o potwierdzenie, że nie jesteś robotem. Każdy może czytać to, co tam zapisano, a archiwum decyduje, jak długo to przechowa. Twoja własna kopia od tego nie zależy.
+Zamykają się i znów proszą o hasło, gdy nie używasz ich przez ten czas.
+Grubsza kreska wektorowa (zachowuje nacisk)
+Cieńsza kreska wektorowa (zachowuje nacisk)
+Ten notatnik zmienił się w chmurze podczas edycji; Twoje zmiany zostają i zapiszą się na wierzchu
+Ta strona już nie istnieje
+Ta strona jest w Koszu
+Nie da się odczytać tego obrazu
+Czas na naukę
+Przełącz pióro 1 / pióro 2
+Pokaż lub ukryj pasek boczny
+Przełącz sortowanie rosnąco / malejąco
+Rozwiń lub zwiń część
+Pokaż lub ukryj
+Narzędzie
+Dostosuj pasek narzędzi
+Profile paska narzędzi
+Tematy
+Koniec oprowadzania. Powtórzysz je w każdej chwili w Ustawienia > Konto.
+Przetłumaczono słownikiem offline
+Tłumacz…
+Tłumaczenie
+Skopiowano tłumaczenie
+Kalibracja dwoma punktami
+Rozgrupowano kreski
+Uszkodzony lub nieobsługiwany plik obrazu
+Obserwowane foldery
+WebDAV
+Od czego zaczyna się każdy nowy dzień
+Co tu jest
+Gdy pisze tylko pióro, palce przewijają i powiększają, ale nigdy nie zostawiają śladu.
+Gdzie wszystko jest
+Które chcesz tu widzieć?
+Kto mówi
+Całe słowa
+Poszerz kolumnę
+Windows Hello zna stare hasło. Wpisz nowe.
+Z systemem Windows
+Słownik
+Pracujesz offline. Zmiany zostają na tym komputerze, dopóki się nie połączysz
+Obszary robocze
+Zapisz wartości formularza w PDF-ie
+Napisz jeszcze raz
+Napisz lub zaznacz lassem co najmniej 2 kreski, aby je ułożyć
+Najpierw coś napisz, a potem zrób z tego podcast
+Napisz „Pytanie :: Odpowiedź” na dowolnej stronie, a stanie się tu fiszką. „Ucz się z tego notatnika” tworzy fiszki z notatnika.
+Wrażenie pisania
+Możesz zostawić te pola puste.
+Artykuł trafia do Bazy wiedzy jako strona, bez menu i reklam. Zostaje na tym komputerze i można go czytać offline.
+Gotowe. Miłego korzystania z NoteTypeSys!
+Twój tusz, tekst i zakładki zostają przy dźwięku, do którego należą.
+Nazwa użytkownika i data dołączenia zostały ustalone przy zakładaniu konta i nie można ich zmienić.
+Okno powiększenia
+Powiększ (Ctrl++)
+Pomniejsz (Ctrl+-)
+Dopasuj do tablicy
+iCloud Drive
+iCloud z własnym kontenerem
+↳ scalone
+− Kol.
+− Węzeł
+− Wiersz
+Nowy plik nie ma ważnego podpisu, bo nie jest plikiem, który podpisano.
+Utworzony na tym komputerze: dowodzi, że plik od tej pory się nie zmienił, ale nikt inny nie potwierdza nazwiska. Twój klucz prywatny zostaje w Windows.
+Przy każdym wierszu tekstu widać, kto mówi. Podobne głosy mogą się pomylić, więc podaj liczbę osób, jeśli ją znasz.
+Wycinki z sieci
+Tekst, nagłówki, listy, tabele i obrazy można edytować w Wordzie. Wiersze mogą się łamać w innych miejscach niż w PDF-ie.
+Do skanów. Strony wyglądają tak samo, ale ich tekst można wyszukać i skopiować. Wszystko jest odczytywane na tym komputerze.
+Inteligentny papier
+{} znak
+{} znak¦{} znaki¦{} znaków
+{} słowo
+{} słowo¦{} słowa¦{} słów
+{} link zwrotny
+{} link zwrotny¦{} linki zwrotne¦{} linków zwrotnych
+Jeszcze raz
+Trudne
+Gramatyka
+Interpunkcja
+APA 7. wyd.
+IEEE
+MLA 9. wyd.
+Chicago
+Telefon
+Grubość
+Niemetal
+Gaz szlachetny
+Metal alkaliczny
+Metal ziem alkalicznych
+Półmetal
+Inny metal
+Metal przejściowy
+Lantanowiec
+Aktynowiec
+Właściwości nieznane
+Precyzyjna
+Kreska
+Tylko zakreślacz
+Tylko recenzja tekstu
+Obraz JPEG
+Obraz TIFF
+Grafit HB
+Miękki 6B
+Kredka ołówkowa
+Kredka świecowa
+Akwarela
+Drobny, ostry grafit z delikatnym cieniowaniem przy pochyleniu
+Miękki, aksamitny, ciemny grafit do wyrazistych szkiców
+Woskowa kredka z naturalną fakturą papieru
+Szeroka kredka świecowa o grubej fakturze
+Przejrzyste warstwy z naturalnie mokrymi krawędziami
+zawiera
+nie zawiera
+jest
+nie jest
+jest po
+jest większe niż
+jest przed
+jest mniejsze niż
+jest puste
+nie jest puste
+Niebo
+Róż
+Mięta
+Bursztyn
+Lawenda
+Koral
+Bez okładki
+Zachód słońca
+Ocean
+Las
+Północ
+Lista zadań
+Lista zwijana
+Nagłówek zwijany
+Cytat
+Kod / Mermaid
+Linia podziału
+Równanie w bloku
+Zakładka internetowa
+2 kolumny
+Przycisk akcji
+Podstrona
+Połączona baza danych
+Osadzona strona
+Wyszukiwanie na żywo
+Zwykły blok tekstu
+Duży nagłówek
+Średni nagłówek
+Mały nagłówek
+Zwykły punkt listy
+Lista numerowana automatycznie
+Śledź zadania polem wyboru
+Część, którą można zwinąć
+Nagłówek, który można zwinąć
+Wyróżnij to, co ważne
+Zachowaj cytat lub fragment
+Kawałek kodu lub diagram Mermaid offline
+Oddziel bloki od siebie
+Automatyczny konspekt z nagłówków strony
+Wyróżniony wzór matematyczny / TeX
+Zapisz klikalną kartę z linkiem
+Dwie kolumny obok siebie
+Zmieniasz raz, aktualizuje się na wszystkich stronach
+Automatyzacja jednym kliknięciem (dodaj wiersz / stronę / wpis)
+Edytowalne wiersze i kolumny
+Osadź podstronę
+Osadź połączoną bazę danych z 9 widokami
+Obraz z podpisem
+Dołącz do strony dowolny plik
+Pokaż tutaj inną stronę
+Lista stron lub zadań, która sama się aktualizuje
+Notatki z zajęć
+Centrum projektu
+Planer tygodnia
+Notatki ze spotkania
+Lista lektur i nauki
+Tablica
+Oś czasu
+Kanał
+Liczba
+Wybór
+Wybór wielokrotny
+URL
+Unikalny identyfikator
+Podsumowanie relacji
+Osoba
+Ocena
+Postęp
+Data utworzenia
+Data edycji
+Policz wszystko
+Policz wartości
+Policz puste
+% wypełnionych
+% zrobionych
+Mediana
+Min.
+Maks.
+Plan dnia
+Projekt
+Przegląd tygodnia
+Przytnij stronę o 10 mm
+Znów pokaż całą stronę
+Zapisz wersję
+Odkryj całą taśmę
+Zakryj całą taśmę
+Utwórz fiszki z taśmy
+Wyprostuj pismo
+Zamień tekst w listę
+Zamień tekst w listę zadań
+Włącz lub wyłącz tryb skupienia
+Otwórz okno eksportu
+Przycisk na piórze
+Chwilowa gumka całych kresek
+Chwilowa gumka precyzyjna
+Sprytne lasso
+Rączka
+Ostatnie narzędzie
+Zmieniaj ulubione kolory
+Kołowe menu narzędzi
+Wskaźnik laserowy
+Wyłączone
+Koniec
+Róg
+Treść
+Sześcian / graniastosłup
+Walec
+Stożek
+Kula
+Ostrosłup czworokątny
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+Najszybszy i najdokładniejszy. Niemiecki, angielski i 23 inne języki europejskie.
+99 języków. Wolniejszy, do języków, których Parakeet nie zna.
+99 języków. Mały plik do pobrania, więcej błędów.
+Bez pobierania. Rozumie tylko proste dyktowanie.
+Normalny
+Podtytuł
+Cytat blokowy
+Wyróżniona ramka
+Blok kodu
+Lekcja
+Praca do oddania
+Niemiecki
+Francuski
+Hiszpański
+Włoski
+Portugalski
+Niderlandzki
+Polski
+Rosyjski
+Japoński
+Koreański
+Chiński
+Arabski
+Turecki
+Długość
+Masa
+Temperatura
+Powierzchnia
+Objętość
+Dane
+Energia
+Ciśnienie
+Siła
+Kąt
+Waluta
+Kropki (…)
+Kreski (—)
+Linia (_)
+Nowoczesny
+Minimalistyczny
+Harvard
+Wstawione
+Usunięte
+Wszystkie zmiany
+Proste
+Bez zmian
+Oryginał
+Office
+Szwajcarski
+Redakcyjny
+Botaniczny
+Monochromatyczny
+Akademicki
+Recenzowanie
+Czytanie
+Prostokąt
+Prostokąt zaokrąglony
+Elipsa
+Liniowy
+i. ii. iii.
+Błąd
+Ostrzeżenie
+Wskazówka
+W wierszu
+Po lewej, tekst dookoła
+Po prawej, tekst dookoła
+Słupkowy
+Kołowy
+Proces
+Cykl
+Hierarchia
+Macierz
+Cień
+Baner
+Tablica
+Dokument tekstowy
+Standardowy
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Letter (8,5 x 11 in)
+Tabloid (11 x 17 in)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8,5 x 14 in)
+Pół Letter (5,5 x 8,5 in)
+Junior Legal (5 x 8 in)
+Executive (7,25 x 10,5 in)
+Fiszka (3 x 5 in)
+Slajd 16:9
+Slajd 4:3
+Kwadrat (210 x 210 mm)
+Telefon / pionowo 9:16
+Jasny
+Papier pakowy
+Granatowy
+Leśna zieleń
+Bordowy
+Grafitowy
+Ciepły krem
+Szaroniebieski
+Wybór wielokrotny
+Liczba
+% zaznaczonych
+zaznaczone
+Nagłówek
+Zwijane
+Baza danych na stronie
+Punkt
+Załączony plik
+Dźwięk (WAV)
+Ścieżka nawigacji
+Pióro wieczne
+Długopis
+Pisak pędzelkowy
+Cienkopis techniczny
+Pióro kaligraficzne
+Trójkąt
+Wielokąt
+Podwójna strzałka
+Pięciokąt
+Sześciokąt
+Decyzja
+Start / Koniec
+Łuk
+Dymek
+Łącznik
+Łącznik dwustronny
+Łącznik bez strzałki
+Chmura
+Łamana
+Ciągła
+Kreskowana
+Kropkowana
+Kreska-kropka
+Bez kreskowania
+Ukośnie 45°
+Ukośnie 135°
+Poziomo
+Zamknięty
+Romb
+Ukośnik
+Przekreślenie
+Fale
+Szachownica
+Gwiazdki
+Serduszka
+Szukanie i polecenia
+Szybki zapis
+Zacznij lub zatrzymaj dyktowanie
+Cofnij tylko na tej stronie
+Znajdź w dokumencie
+Przejdź do strony
+Sprawdź słowo
+Następna karta
+Wytnij tekst lub obraz
+Tryb egzaminu
+Milimetry (mm)
+Centymetry (cm)
+Metry (m)
+Kilometry (km)
+Cale (in)
+Stopy (ft)
+Jardy (yd)
+Długość łamanej
+Obwód
+Pole wielokąta
+Pole prostokąta
+Zwykła smuga
+Biała poświata
+Podstawowe
+Planery
+Dom i pieniądze
+Dzienniki i śledzenie
+Praca
+Matematyka i wykresy
+Muzyka
+Enter
+Ctrl+D
+Spokojny
+Macha
+Myśli
+Kibicuje
+Tańczy
+Podekscytowany
+Śmieje się
+Zachwycony
+Dumny
+Zadowolony z siebie
+Puszcza oko
+Łyk kawy
+Drzemka
+Smutny
+Zmartwiony
+Naburmuszony
+Przestraszony
+Zakręcony
+Hej!!
+Pliki PDF
+Nic, tylko papier
+Kropki co 6 mm
+Kropki 5 mm
+Kropki co 5 mm
+Kropki 7 mm
+Kropki co 7 mm
+Kropki 1 cm
+Kropki co 10 mm
+Kratka
+Kratki 5 mm
+Wąska linia
+Linie co 7 mm i margines
+Szeroka linia
+Linie co 9 mm i margines
+Zwykłe linie
+Linie co 7 mm od krawędzi do krawędzi, bez marginesu
+Zeszyt 7 mm
+Linie co 7 mm z linią tytułu i marginesem
+Zeszyt 5 mm
+Gęste linie co 5 mm i margines
+Izometryczny
+Trójkąty 6 mm do rysowania w 3D
+Izometryczny w kropki
+Kropki w trójkątach 6 mm
+Sześciokąty 7 mm
+Sześciokąty do chemii organicznej
+Sześciokąty 1/8 in
+Małe sześciokąty
+Sześciokąty 1/4 in
+Średnie sześciokąty
+Sześciokąty 1/2 in
+Duże sześciokąty do map i gier
+Sześciokąty 1 in
+Bardzo duże sześciokąty do map i gier
+Linie z tytułem
+Tytuł i data nad liniami co 8 mm
+Cornell
+Hasła, notatki w linie i podsumowanie
+Cornell w kratkę
+Hasła, notatki w kratkę i podsumowanie
+Cornell w kropki
+Hasła, notatki w kropki i podsumowanie
+Notatki z boku
+Linie z szeroką kolumną na uwagi
+Linie z trzema stopniami wcięcia
+Linie i kratka
+Słowa po lewej, obliczenia i szkice po prawej
+Slajdy i notatki
+Trzy slajdy z liniami obok
+Dwie kolumny
+Pojęcia po lewej, notatki po prawej
+Trzy kolumny
+Trzy kolumny w linie
+Jedna kolumna
+Linie co 8 mm między dwoma marginesami
+Szkic i linie
+U góry miejsce na rysunek, na dole linie
+Blok prawniczy
+Szerokie linie z podwójnym marginesem
+Stenografia, 2 kolumny
+Linie do stenografii Gregga
+Stenografia, 3 kolumny
+Linie do stenografii Pitmana
+Planer nauki
+Przedmioty, zadania, terminy i co powtórzyć
+Oceń każdy temat i zaplanuj dni przed egzaminem
+Plan zajęć
+Od poniedziałku do piątku, lekcja po lekcji
+Prace do oddania
+Co i na kiedy oddać oraz jak poszło
+Oceny
+Oceny z wagami i wykres
+Semestr na pierwszy rzut oka
+Osiemnaście tygodni tematów, terminów i egzaminów
+Planer 10-minutowy
+Zadania obok dnia w kratkach po dziesięć minut
+Rundy skupienia
+Zadania z rundami po 25 minut do odhaczenia
+Karty z pytaniem i odpowiedzią
+Słówka
+Słowo, znaczenie i przykład
+Dziennik błędów
+Co poszło źle obok dobrej odpowiedzi
+Zestaw zadań
+Miejsce w kratkę i ramka na każdą odpowiedź
+Arkusz wzorów
+Dziesięć wzorów z miejscem na objaśnienia
+Wiem, chcę wiedzieć, umiem
+Przed nowym tematem i po nim
+Mapa słowa
+Definicja, cechy, przykłady i przeciwieństwa
+Sprawozdanie z laboratorium
+Od pytania do wniosku
+Plan rozprawki
+Teza, trzy argumenty z dowodami, wniosek
+Notatki z książki
+Streszczenie, notatki z numerami stron i cytaty
+Etapy pracy dyplomowej
+Rozdziały z datami i wykres liczby słów
+Plan na dzień
+Godziny, trzy najważniejsze, zadania i notatki
+Bloki czasu
+Szeroki plan dnia z priorytetami obok
+Trzy ważne sprawy, zadania, telefony i oczekujące
+Dzień skupienia
+Blok po bloku, z przerwami i sukcesami
+Do zrobienia
+Pola do odhaczenia na całej stronie
+Zadania według ważności
+Trzeba, warto i można
+Opróżnij głowę
+Wyrzuć wszystko, potem poukładaj
+Tydzień od poniedziałku
+Karta na każdy dzień i jedna na cele
+Tydzień od niedzieli
+Tydzień w wierszach
+Wiersz na każdy dzień z liniami i polami
+Tydzień w kolumnach
+Siedem kolumn z notatkami i polami
+Rozkład tygodnia
+Siedem dni godzina po godzinie, od 6 do 22
+Podsumowanie tygodnia
+Co się udało, co było trudne, co dalej
+Miesiąc od poniedziałku
+Miesiąc na całą stronę
+Miesiąc od niedzieli
+Miesiąc z miejscem na notatki
+Dziennik miesiąca
+Wiersz na każdy dzień obok zadań miesiąca
+Wszystko w jednym
+Miesiąc, tydzień, zadania i notatki
+Trzy miesiące z celami i spojrzeniem wstecz
+Rok na pierwszy rzut oka
+Dwanaście małych miesięcy
+Plany na przyszłość
+Linie na każdy miesiąc roku
+Miesiąc kółek dla każdego nawyku
+Nastrój
+Pokoloruj każdy dzień według tego, jaki był
+Rok w pikselach
+Jedna mała kratka na każdy dzień roku
+Sen
+Godziny snu i to, jak wypoczęta była pobudka
+Woda i energia
+Osiem szklanek i Twoja energia, dzień po dniu
+Dziennik jedzenia
+Posiłki, głód i woda
+Dbanie o siebie
+Nastrój, woda, ciało, głowa i ludzie
+Leki
+Dawki i godziny w ciągu tygodnia
+Dwanaście miesięcy na jednej stronie
+Trening
+Ćwiczenia po cztery serie
+Dziennik biegania
+Trasy, czasy i tempo
+Wykres postępów
+Narysuj linię prowadzącą do celu
+Pięciominutowy dziennik
+Kilka zdań rano i wieczorem
+Wdzięczność
+Trzy dobre rzeczy na każdy dzień tygodnia
+Dziennik snów
+Sen, kto w nim był i szkic
+Dziennik podróży
+Zdjęcie, dzień i chwila do zapamiętania
+Dziennik lektur
+Książki, autorzy i ocena
+Filmy i seriale
+Co obejrzano i jak się podobało
+Cele
+Trzy cele z powodami, krokami i postępem
+Plan posiłków
+Siedem dni posiłków i co kupić
+Lista zakupów
+Pola ułożone według półek
+Przepis
+Składniki, kroki i uwagi na następny raz
+Dziennik wypieków
+Wagi, procenty, czasy i efekt
+Budżet miesiąca
+Dochody, oszczędności i wydatki, planowane i faktyczne
+Wydatki
+Co opłacono, kiedy i jak
+Rachunki
+Odhaczaj każdy rachunek co miesiąc
+Subskrypcje
+Ceny, odnowienia i czy warto zostawić
+Cel oszczędzania
+Pokoloruj kółko, gdy coś odłożysz
+Spłata długów
+Cztery długi z paskiem do wypełnienia
+Księga rachunkowa
+Data, opis, wydatek, wpływ i saldo
+Lista do spakowania
+Wszystko na wyjazd, poukładane
+Plan podróży
+Dojazd, tydzień dni i co zobaczyć
+Plan sprzątania
+Prace na dzień, tydzień, miesiąc i rok
+Plan wydarzenia
+Goście, program, zadania i koszty
+Notatki obok decyzji, zadań i otwartych pytań
+Porządek spotkania
+Punkty z osobami, minutami i wynikami
+Opis projektu
+Problem, zakres, kamienie milowe i ryzyka
+Plan startu
+Cztery etapy i ich kamienie milowe
+Do zrobienia, w toku i zrobione, z kartami
+Wykres Gantta
+Zadania na dwanaście tygodni
+Mapa działań
+Rok planów dla pięciu zespołów
+Cele i wyniki
+Trzy cele z kluczowymi wynikami
+Cel SMART
+Zrób z celu coś konkretnego i mierzalnego
+Macierz decyzji
+Porównaj do czterech możliwości
+Za i przeciw
+Za, przeciw i decyzja
+Karta czasu pracy
+Godziny według projektów na tydzień
+Kontakty
+Imiona, numery, adresy i urodziny
+Storyboard
+Sześć szerokich kadrów z liniami pod spodem
+Komiks
+Strona z kadrami
+Ekrany telefonu
+Puste telefony do szkicowania aplikacji
+Strona internetowa
+Puste okno przeglądarki do szkicowania stron
+Mapa myśli
+Główna myśl z sześcioma gałęziami
+Schemat blokowy
+Typowe kształty nad tablicą w kropki
+SWOT
+Mocne i słabe strony, szanse i zagrożenia
+Macierz priorytetów
+Pilne i ważne, w czterech częściach
+Model biznesowy
+Dziewięć elementów biznesu
+Lean Canvas
+Nowy pomysł na jednej stronie
+Mapa empatii
+Co ktoś mówi, myśli, robi i czuje
+Podróż użytkownika
+Pięć etapów, od odkrycia do polecenia innym
+Retrospektywa
+Zachować, zmienić i spróbować
+Pięć razy dlaczego
+Od problemu do jego przyczyny
+Przyczyna i skutek
+Sześć rodzajów przyczyn jednego problemu
+Diagram Venna
+Trzy zbiory i to, co mają wspólne
+SIPOC
+Dostawcy, wejścia, proces, wyjścia i klienci
+Lejek
+Pięć kroków, od zobaczenia do powrotu
+Układ współrzędnych
+Osie z liczbami na kratkach 5 mm
+Małe wykresy
+Kilka układów osi na jednej stronie
+Okrąg jednostkowy
+Typowe kąty w stopniach
+Wykres biegunowy
+Okręgi z promieniem co 30 stopni
+Osie liczbowe
+Rzędy osi z liczbami
+Papier milimetrowy 1 mm
+Kratki 1 mm z mocniejszą linią co 10 mm
+Kratka 5 mm
+Kratki 5 mm z mocniejszą linią co 25 mm
+Kratka 1 cm
+Kratki 1 cm
+Kratka 1/8 in
+Kratki 1/8 in z mocniejszą linią co cal
+Kratka 1/4 in
+Kratki 1/4 in z mocniejszą linią co cal
+Półlogarytmiczny
+Logarytmicznie w pionie, równo w poziomie
+Podwójnie logarytmiczny
+Logarytmicznie w obu kierunkach
+Blok inżynierski
+Kratki 5 mm w ramce z nagłówkiem
+Trzy linie pomagające w pisaniu liter
+Kaligrafia
+Ukośne linie do stalówek szpiczastych
+Znaki chińskie
+Kwadraty 14 mm z liniami pomocniczymi
+Japoński rękopis
+Kratki genkoyoshi
+Sylaby koreańskie
+Kwadraty 13 mm z liniami pomocniczymi
+Pięciolinie
+Zwykłe pięciolinie
+Fortepian
+Klucz wiolinowy i basowy parami
+Tekst i akordy
+Pasek na akordy nad każdym wierszem
+Akordy gitarowe
+Puste schematy akordów
+Tabulatura gitarowa
+Tabulatura z sześcioma liniami
+Partytura gitarowa
+Pięciolinia nad swoją tabulaturą
+Perkusja
+Sześć głosów na szesnastu krokach
+Sty
+Lut
+Mar
+Kwi
+Maj
+Cze
+Lip
+Sie
+Wrz
+Paź
+Lis
+Gru
+Temat
+Hasła
+Uwagi
+Slajdy i notatki
+Wykład
+Plan zajęć
+Semestr
+Termin
+Test lub praca
+Punkty
+Jak idzie
+Semestr na pierwszy rzut oka
+Oddać
+Jednostka
+Słowo
+Znaczenie
+Przykład
+Sprawozdanie z laboratorium
+Doświadczenie
+Hipoteza
+Materiały
+Metoda
+Pomiary i szkic
+Wniosek
+Plan rozprawki
+Wstęp i teza
+Argument
+Dowód i źródło
+Zestaw zadań
+Błędy, z których się uczę
+Pytanie i moja odpowiedź
+Dobra odpowiedź i dlaczego
+Wiem, chcę wiedzieć, umiem
+Co wiem
+Co chcę wiedzieć
+Czego się uczę
+Mapa słowa
+Definicja
+Cechy
+Złe przykłady
+Wzory
+Notatki z książki
+W trzech zdaniach
+Ludzie i miejsca
+Notatki z numerem strony
+Zdania warte zachowania
+Planer 10-minutowy
+Cel dnia
+Łączny czas
+Notatka dla mnie
+Rundy skupienia
+Rundy po 25 minut
+Co mnie rozproszyło
+Następnym razem
+Planer nauki
+Tydzień od
+Temat lub zadanie
+Trudne, wrócić do tego
+Pytania do zadania
+Przygotowanie do egzaminu
+Zabrać
+Słabe punkty
+Powtórzyć
+Poćwiczyć
+Etapy pracy dyplomowej
+Rozdział lub zadanie
+Słowa na tydzień
+Plan na dzień
+Bloki czasu
+Godziny
+Trzy najważniejsze
+Trzy ważne sprawy
+Telefony i wiadomości
+Czekam na
+Dzień skupienia
+Wszystko, co mam w głowie
+Tylko te trzy
+Blok po bloku
+Woda
+Przerwy i ruch
+Co się udało
+Planer tygodnia
+Cele i notatki
+Tydzień w kolumnach
+Rozkład tygodnia
+Wszystko na jednej stronie
+Ten tydzień
+Rok na pierwszy rzut oka
+Planer kwartału
+Po co jest ten kwartał
+Spojrzenie wstecz
+Plany na przyszłość
+Dziennik miesiąca
+Dni
+Na następny miesiąc
+Udało się
+Było trudne
+Wciąż otwarte
+Na co się cieszę
+Opróżnij głowę
+Wyrzuć to z głowy
+Zrobić teraz
+Zrobić później
+Odpuścić
+Zadania według ważności
+Trzeba
+Warto
+Można
+Plan posiłków
+Śniadanie
+Obiad
+Kolacja
+Przekąski
+Do kupienia
+Lista zakupów
+Owoce i warzywa
+Nabiał i jajka
+Pieczywo
+Mięso i ryby
+Spiżarnia
+Mrożonki
+Napoje
+Dom
+Porcje
+Przygotowanie
+Gotowanie
+Piekarnik
+Składniki
+Kroki
+Uwagi na następny raz
+Dziennik wypieków
+Składnik
+Krok
+Temperatura pokojowa
+Czas pieczenia
+Waga po
+Jak wyszło
+Zdjęcie
+Budżet miesiąca
+Dochody
+Faktycznie
+Oszczędności
+Wydatki
+Wpływy
+Wydatki
+Zostaje
+Co
+Kategoria
+Zapłacono
+Kwota
+Rachunek
+Cena
+Jak często
+Odnowienie
+Zostawić?
+Cel oszczędzania
+Odkładam na
+Za każdym razem pokoloruj kółko
+Razem do tej pory
+Spłata długów
+Koniec do
+Dług wobec
+Odsetki
+Miesięcznie
+Spłacono dnia
+Lista do spakowania
+Wyjazd
+Dokumenty i pieniądze
+Ubrania
+Kosmetyczka
+Elektronika
+Zdrowie
+Na drogę
+Przed wyjściem
+W ostatniej chwili
+Plan sprzątania
+Co tydzień
+Co miesiąc
+Co kwartał
+Raz w roku
+Plan wydarzenia
+Przyjdą
+Jedzenie
+Program
+Jedzenie i napoje
+Dekoracje
+Koszt
+Zapłacone
+Plan podróży
+Skąd, dokąd
+Dojazd
+Nocleg
+Powrót
+Dzień 1
+Dzień 2
+Dzień 3
+Dzień 4
+Dzień 5
+Dzień 6
+Dzień 7
+Rano
+Po południu
+Wieczorem
+Zarezerwowane
+Trzeba zobaczyć
+Numery i adresy
+Konto
+Opis
+Wydatek
+Wpływ
+Rok w pikselach
+Co znaczą kolory
+Świetnie
+W porządku
+Źle
+Legenda
+Co miało znaczenie
+Wypoczynek
+Woda i energia
+Dzień dla mnie
+Głowa
+Doceniam
+Odpuszczam
+Lek i dawka
+Samopoczucie, skutki uboczne, pytania
+Rozgrzewka
+Początek i koniec
+Masa ciała
+Ćwiczenie
+Seria 1
+Seria 2
+Seria 3
+Seria 4
+Przerwa
+Kardio
+Jak było
+Dziennik biegania
+Trasa
+Dystans
+Tempo
+Tętno
+Wrażenie
+Łączny dystans
+Najdłuższy bieg
+Najlepsze tempo
+Wykres postępów
+Notatka
+Dziennik jedzenia
+Głód przed, sytość po
+Dziennik snów
+Co się działo
+Szkic
+Pięciominutowy dziennik
+Rano: doceniam
+Dziś będzie super, jeśli
+Wieczorem: dobre rzeczy dnia
+Jutro zrobię lepiej
+Dziennik podróży
+Zdjęcie lub szkic
+Zobaczone i zrobione
+Zjedzone
+Dzień
+Chwila do zapamiętania
+Jak dobrze było
+Dziennik lektur
+Filmy i seriale
+Skończone
+Dlaczego to ważne
+Następne kroki
+Porządek spotkania
+Kto
+Minuty
+Notatki ze spotkania
+Ustalono
+Otwarte pytania
+Opis projektu
+Problem i kogo dotyczy
+Gotowe, gdy
+Poza zakresem
+Kamień milowy
+Kiedy
+Ryzyka
+Pieniądze i ludzie
+Plan startu
+Produkt
+Start
+Budowa
+W toku
+Macierz decyzji
+Co się liczy
+Opcja D
+Co wybraliśmy i dlaczego
+Konkretny: co dokładnie?
+Mierzalny: po czym to poznam?
+Osiągalny: czego potrzebuję?
+Istotny: dlaczego jest ważny?
+Określony w czasie: do kiedy?
+Za i przeciw
+Przeciw
+Pięć razy dlaczego
+Problem
+Co zmieniamy
+Karta czasu pracy
+Urodziny
+Scena
+Ekrany telefonu
+Aplikacja
+Co się dzieje
+Mocne strony
+Słabe strony
+Szanse
+Zagrożenia
+Macierz priorytetów
+Zrób teraz: pilne i ważne
+Zaplanuj: ważne, niepilne
+Przekaż: pilne, nieważne
+Odpuść: ani jedno, ani drugie
+Lean canvas
+Model biznesowy
+Problem
+Rozwiązanie
+Kluczowe liczby
+Co jest w tym wyjątkowe
+Przewaga na starcie
+Kanały
+Klienci
+Koszty
+Partnerzy
+Działania
+Zasoby
+Wartość, którą dajemy
+Relacje z klientami
+Mapa empatii
+Mówi
+Myśli
+Robi
+Czuje
+Kłopoty
+Korzyści
+Zespół
+Spróbować
+Kto co robi do następnego razu
+Projekt
+Technologia
+Marketing
+Styczeń – marzec
+Kwiecień – czerwiec
+Lipiec – wrzesień
+Październik – grudzień
+Cele i kluczowe wyniki
+Wykres Gantta
+Podróż użytkownika
+Odkrywa
+Zastanawia się
+Kupuje
+Używa
+Poleca innym
+Kłopoty
+Pomysły
+Dostawcy
+Wejścia
+Wyjścia
+Kampania
+Widzi
+Interesuje się
+Chce
+Kupuje
+Wraca
+Przyczyna i skutek
+Maszyny
+Pomiary
+Diagram Venna
+Główna myśl
+Start lub koniec
+Okrąg jednostkowy
+Wykresy
+Piosenka
+Tempo
+Akordy
+Crash
+Hi-hat
+Werbel
+Tom
+Tom stojący
+Stopa
+DATA ________   WODA  o o o o o o o o
+Wodór
+Hel
+Lit
+Beryl
+Bor
+Węgiel
+Azot
+Tlen
+Fluor
+Neon
+Sód
+Magnez
+Glin
+Krzem
+Fosfor
+Siarka
+Chlor
+Argon
+Potas
+Wapń
+Skand
+Tytan
+Wanad
+Chrom
+Mangan
+Żelazo
+Kobalt
+Nikiel
+Miedź
+Cynk
+Gal
+German
+Arsen
+Selen
+Brom
+Krypton
+Rubid
+Stront
+Itr
+Cyrkon
+Niob
+Molibden
+Technet
+Ruten
+Rod
+Pallad
+Srebro
+Kadm
+Ind
+Cyna
+Antymon
+Tellur
+Jod
+Ksenon
+Cez
+Bar
+Lantan
+Cer
+Prazeodym
+Neodym
+Promet
+Samar
+Europ
+Gadolin
+Terb
+Dysproz
+Holm
+Erb
+Tul
+Iterb
+Lutet
+Hafn
+Tantal
+Wolfram
+Ren
+Osm
+Iryd
+Platyna
+Złoto
+Rtęć
+Tal
+Ołów
+Bizmut
+Polon
+Astat
+Radon
+Frans
+Rad
+Aktyn
+Tor
+Protaktyn
+Uran
+Neptun
+Pluton
+Ameryk
+Kiur
+Berkel
+Kaliforn
+Einstein
+Ferm
+Mendelew
+Nobel
+Lorens
+Rutherford
+Dubn
+Seaborg
+Bohr
+Has
+Meitner
+Darmsztadt
+Roentgen
+Kopernik
+Nihon
+Flerow
+Moskow
+Liwermor
+Tenes
+Oganeson
+Matematyka
+Algebra
+Wzór kwadratowy
+Dwumiany
+Różnica kwadratów
+Potęgi
+Pierwiastki jako potęgi
+Logarytm iloczynu
+Zmiana podstawy
+Sześcian sumy
+Wzory Viète’a
+Ciągi
+Suma arytmetyczna
+Suma geometryczna
+q różne od 1
+Nieskończony szereg geometryczny
+dla |q| < 1
+Geometria
+Pitagoras
+c leży naprzeciw kąta prostego
+Trygonometria
+Twierdzenie sinusów
+Twierdzenie cosinusów
+Tożsamość
+Podwojony kąt
+Suma kątów
+Analiza
+Pochodna
+Pochodna potęgi
+Pochodna iloczynu
+Pochodna ilorazu
+Reguła łańcuchowa
+Podstawowe twierdzenie
+Przez części
+Szereg Taylora
+Pochodne
+Całki
+n różne od −1
+Wektory
+Iloczyn skalarny
+Iloczyn wektorowy
+Wariancja z próby
+Korelacja
+Prawdopodobieństwo
+Kombinacje
+Bayes
+Rozkład dwumianowy
+Rozkład normalny
+Współrzędne
+Odległość dwóch punktów
+Nachylenie
+Prosta
+Równanie okręgu
+Mechanika
+Stałe przyspieszenie
+s w m, v w m/s, a w m/s²
+Bez czasu
+Druga zasada Newtona
+F w N, m w kg
+W w J
+Energia kinetyczna
+E w J
+Energia potencjalna
+P w W
+Pęd
+Ruch po okręgu
+Grawitacja
+Ruch jednostajny
+p w Pa
+Ciśnienie w cieczy
+Siła wyporu
+Tarcie
+Ciepło
+Gaz doskonały
+Pierwsza zasada
+Największa sprawność
+temperatury w K
+Elektryczność
+Prawo Ohma
+U w V, R w Ω, I w A
+Szeregowo
+Równolegle
+Prawo Coulomba
+Kondensator
+C w F
+Siła działająca na ładunek
+B w T
+Indukcja
+Ładunek
+Transformator
+Fale i światło
+Prędkość fali
+Wahadło
+Załamanie
+Soczewka
+Efekt Dopplera
+Fizyka współczesna
+Energia światła
+Masa i energia
+Fale materii
+Rozpad
+Okres połowicznego rozpadu
+Efekt fotoelektryczny
+Stałe
+Prędkość światła
+Stała grawitacji
+Stała Plancka
+Ładunek elementarny
+Stała Boltzmanna
+Stała Avogadra
+Stała gazowa
+Przenikalność elektryczna próżni
+Przenikalność magnetyczna próżni
+Masa elektronu
+Masa protonu
+Przyspieszenie ziemskie
+Ilości
+n w mol, M w g/mol
+Stężenie
+c w mol/L
+Cząstki
+Rozcieńczanie
+Kwasy i równowaga
+w 25 °C
+Bufor
+Równowaga
+dla aA + bB ⇌ cC + dD
+Energia i szybkość
+Energia Gibbsa
+Arrhenius
+Nernst
+Jak ustawić pióro?
+Ustawienia › Przyciski i nacisk pióra pokazuje, co wysyła pióro, i pozwala ustawić nacisk oraz przyciski boczne. Które palce mogą pisać i jak ignorowana jest dłoń, ustawisz w Ustawienia › Pióro.
+Gdzie zapisuje się moja praca i jak ją stamtąd wyjąć?
+Wszystko zapisuje się samo w Dokumenty\\NoteTypeSys albo w folderze wybranym w Ustawienia › Profil. Eksport tworzy PDF, Word, obrazy i nie tylko. „Zwykłe pliki” zapisuje Markdown, rysunek każdej strony i wszystkie załączniki, które otworzy każdy program.
+Jak zamienić PDF w dokument Word albo przeszukiwać skan?
+Naciśnij Ctrl+K i wpisz „PDF”. Możesz tam też łączyć, dzielić, kompresować, numerować, czyścić i podpisywać pliki PDF. Oryginały nigdy się nie zmieniają.
+Jak dojść do grafu, baz danych i zadań?
+Wybierz Bazę wiedzy po lewej. Albo naciśnij Ctrl+K i wpisz, czego szukasz, na przykład „graf”.
+Jak robić fiszki?
+Napisz „Pytanie :: Odpowiedź” w wierszu strony w Bazie wiedzy albo pozwól Nauce zrobić fiszki z notatnika. Nauka pokazuje te na dziś.
+Co działa bez internetu?
+Pisanie, szukanie, rozpoznawanie tekstu, dyktowanie, narzędzia do nauki i wszystkie narzędzia PDF. Modele do rozpoznawania i dyktowania pobiera się raz w Ustawieniach. Tłumacz, synchronizacja z chmurą, zapisywanie stron internetowych i podłączone kalendarze potrzebują internetu, a Tłumacz wysyła tekst do usługi MyMemory.
+Jakie skróty warto znać?
+Ctrl+K znajduje wszystko. Ctrl+F: szukaj · Ctrl+Z i Ctrl+Y: cofnij i ponów · Ctrl+Tab: następna karta · Ctrl+W: zamknij kartę · Ctrl+Shift+N: szybka notatka · P, H, E, L: pióro, zakreślacz, gumka, lasso. Zmienisz je w Klawiszach.
+Milimetry
+Centymetry
+Metry
+Kilometry
+Cale
+Stopy
+Jardy
+Mile
+Mile morskie
+Mikrometry
+Nanometry
+Lata świetlne
+Miligramy
+Gramy
+Kilogramy
+Tony
+Uncje
+Funty
+Kamienie
+Kelwiny
+Centymetry kwadratowe
+Metry kwadratowe
+Hektary
+Kilometry kwadratowe
+Stopy kwadratowe
+Akry
+Mile kwadratowe
+Mililitry
+Litry
+Metry sześcienne
+Centymetry sześcienne
+Łyżeczki (USA)
+Łyżki (USA)
+Szklanki (USA)
+Pinty (USA)
+Galony (USA)
+Milisekundy
+Sekundy
+Godziny
+Lata
+Kilometry na godzinę
+Metry na sekundę
+Mile na godzinę
+Węzły
+Bity
+Bajty
+Kilobajty
+Megabajty
+Gigabajty
+Terabajty
+Kibibajty
+Mebibajty
+Gibibajty
+Dżule
+Kilodżule
+Kalorie
+Kilokalorie
+Watogodziny
+Kilowatogodziny
+Elektronowolty
+Waty
+Kilowaty
+Konie mechaniczne
+Paskale
+Kilopaskale
+Bary
+Atmosfery
+Funty na cal kwadratowy
+Milimetry słupa rtęci
+Niutony
+Kiloniutony
+Funty-siły
+Stopnie Celsjusza
+Stopnie Fahrenheita
+Zadanie na dziś
+Teraz
+Przypomnienia: {}
+Otwórz NoteTypeSys
+Szybka notatka
+Dzisiejsza strona
+Zamknij do następnego startu Windows
+5 minut wcześniej
+15 minut wcześniej
+30 minut wcześniej
+1 godzinę wcześniej
+1 dzień wcześniej
+1 tydzień wcześniej
+Cienkopis
+„{title}” jest w Koszu
+Usunięto „{name}”
+Tęczowy tusz: każda kreska ma nowy kolor
+Tęczowy tusz wyłączony
+Tryb bezpieczny: wtyczki i Twój wygląd są wyłączone
+{n} fiszka
+{n} fiszka¦{n} fiszki¦{n} fiszek
+{n} notatka
+{n} notatka¦{n} notatki¦{n} notatek
+{n} link
+{n} link¦{n} linki¦{n} linków
+{n} plik
+{n} plik¦{n} pliki¦{n} plików
+{n} wiersz
+{n} wiersz¦{n} wiersze¦{n} wierszy
+{n} element
+{n} element¦{n} elementy¦{n} elementów
+{n} folder
+{n} dokument
+{n} kolumna
+{n} kolumna¦{n} kolumny¦{n} kolumn
+{n} dźwięk
+{n} dźwięk¦{n} dźwięki¦{n} dźwięków
+„{}” to teraz pole tekstowe na stronie
+Obrazy na stronie: {}. Przeciągnij uchwyty, aby je skalować lub obracać.
+NoteTypeSys ostatnio nie uruchomił się poprawnie.
+Uruchomić w trybie awaryjnym? Bez wtyczek i bez Twojego wyglądu. Notatki się nie zmienią.
+Nie można znaleźć Twojej biblioteki:
+Czy dysk jest podłączony, a aplikacja chmury już się uruchomiła? NoteTypeSys niczego nie usunął.
+Ponów próbę: sprawdź jeszcze raz
+Kontynuuj: wskaż, gdzie jest teraz biblioteka
+Anuluj: zamknij
+Biblioteka pozostaje tam, gdzie była. {}
+Twoja biblioteka jest teraz w {}
+Nie można uruchomić NoteTypeSys
+Sterownik karty graficznej nie odpowiedział. Zaktualizuj go i ponownie uruchom NoteTypeSys.
+Zapisano na tym komputerze
+Przy otwieraniu
+Praca dyplomowa
+Źródło
+Nocne linie
+Papier kreślarski
+Papier pakowy w kropki
+Osie współrzędnych
+Numery wierszy
+Porządna typografia
+Wiersze na zadania
+Gazeta
+Duży druk
+Od pytania do wyniku, z listą tego, na co patrzą nauczyciele.
+Etapy, plan, spotkania i tabela źródeł, która wypełnia się sama.
+Jedna strona na każdy przeczytany tekst. Strona pracy zbiera je razem.
+To, co zostaje z książki, i twoja biblioteka ułożona według ocen.
+Tematy, fiszki, dawne błędy i wieczór przed egzaminem.
+Dni, pakowanie, rezerwacje i kto za co zapłacił.
+Możliwości obok siebie i spojrzenie wstecz po trzech miesiącach.
+Dla czterech osób, z listą do odhaczania.
+Ciemny papier z delikatnymi liniami.
+Niebieski papier w kratkę 5 mm, poziomo.
+Brązowy papier w kropki, A5.
+Rysuje układ współrzędnych w wybranym rozmiarze.
+Wpisuje numer na dole każdej strony.
+Numeruje co piąty wiersz, jak w podręcznikach.
+Prawdziwe myślniki, wielokropki i pojedyncze spacje.
+Stawia kratkę przed każdym wierszem.
+Ciemnoczerwone nagłówki.
+Niebieskie nagłówki, coraz jaśniejsze.
+Wszystko o wyraźny stopień większe.
+Zacznij od pustej strony
+Spis treści, wzory, rozwijane pytania i lista powtórkowa
+Skrót, cele w 2 kolumnach, tabela etapów i działania
+Priorytety, rozwijane cele dnia i refleksja
+Porządek obrad, decyzje i przydzielone zadania
+Tabela źródeł z zakładkami i wnioskami
+Notatki z lekcji
+Zaraz po lekcji streść główną myśl w jednym zdaniu.
+Pytanie powtórkowe 1
+Zapisz odpowiedź z pamięci, zanim rozwiniesz.
+Kluczowe pojęcia i wzory
+Definicja i jednostki
+Sprawdź się
+Lista powtórkowa
+Streścić najważniejsze wzory
+Rozwiązać 3 zadania
+Misja: jasno określić zakres, etapy i rezultaty.
+Dostarczyć dopracowaną pierwszą wersję
+Nic się nie psuje
+Zakres
+Szybko, bo wszystko jest lokalnie
+Przejrzyste strony
+Termin
+Architektura i projekt
+Wykonanie głównej części
+Szlif i oddanie
+Tydzień 1
+Tydzień 2
+Tydzień 3
+W toku
+Etapy
+Następne kroki
+Przejrzeć otwarte sprawy
+Sprawdzić przypadki graniczne
+Poniedziałek: skupienie i przygotowanie
+Czas na najważniejsze
+Sprawdzić terminy
+Podsumowanie w środku tygodnia
+Opróżnić skrzynkę i poprawić plan
+3 najważniejsze cele tygodnia
+Ukończyć główny etap
+Uczyć się codziennie
+Przegląd tygodnia w niedzielę
+Kluczowa decyzja: ustalić następne kroki przed zakończeniem.
+Porządek obrad
+Aktualny stan
+Otwarte pytania
+Decyzje
+Zadania
+Wysłać podsumowanie i dopilnować zadań
+Streszczenie rozdziału 4
+Artykuł
+Poradnik
+Zbieraj książki, artykuły, wykłady i wnioski w jednym miejscu.
+Zapisz tu to, co warto zapamiętać.
+Trzy najważniejsze
+Zrobione dzisiaj
+Ustalić, co ma robić
+Pierwsza wersja
+Przed egzaminem
+Streścić każdy rozdział
+Przejrzeć fiszki
+Poćwiczyć słabe strony
+Skojarzenia
+Nawyki nauki
+Trzy rundy po 25 minut
+Przerwa na wodę i spacer
+Moja tablica
+Witaj
+[!tip] ✦ Ta strona jest twoja: zmień ją albo usuń. Nic więcej nie zostało wypełnione.
+Wypróbuj tutaj
+Wpisz `/` w pustym wierszu, aby dodać nagłówek, tabelę, zadanie lub coś innego
+Wpisz `[[`, aby połączyć inną stronę. Jeśli jeszcze jej nie ma, powstanie po kliknięciu linku
+Naciśnij **Ctrl K** i wpisz kilka liter, aby przejść w dowolne miejsce
+Otwórz **Kalendarz** i wpisz „Obiad z Samem jutro o 13:00”
+Otwórz **Dziennik** i napisz jedno zdanie o dzisiejszym dniu
+Napisz pytanie, ` :: ` i odpowiedź w jednym wierszu. Powstanie fiszka, a **Powtórka** zapyta o nią we właściwym czasie
+Przechodzisz z innej aplikacji?
+Wybierz **Importuj** na dole paska bocznego. Działa eksport z Notion, skarbiec Obsidiana oraz pojedyncze pliki Markdown i CSV. Linki, obrazy, tabele i bazy danych też się przeniosą.
+Wszystko, co jeszcze do zrobienia
+Zadania z innych stron pojawiają się tu same. Odhacz jedno, a będzie odhaczone także tam.
+[!note]- Skróty podczas pisania
+`#`, `##` lub `###` i spacja tworzą nagłówki
+`[]` i spacja tworzą zadanie
+`-` i spacja tworzą listę, `>` i spacja cytat
+`---` rysuje linię, `$$` zaczyna wzór
+**Tab** i **Shift Tab** zwiększają i zmniejszają wcięcie
+Adres musi zaczynać się od https://
+Serwer nie odpowiada jak kalendarz
+Serwer kieruje do innej witryny
+Nie znaleziono tam kalendarza
+Zsynchronizowano z {} ✓
+Problem z synchronizacją: {e}
+Szyfrowanie jest wyłączone
+Szyfrowanie jest włączone
+Rozłączono z {}
+Połączono z {}
+Skopiowano link do {title}
+Dysk nie podał linku
+Pakiet jest uszkodzony: {e}
+Pakiet jest za duży
+To nie jest pakiet Anki
+W tym pakiecie nie ma fiszek
+Nie udało się utworzyć pakietu: {e}
+Wpisz swoje imię.
+Nazwa jest za długa (najwyżej {NAME_MAX} znaków).
+Używaj tylko liter, cyfr, kropek, myślników i podkreśleń.
+Nie udało się zapisać konta: {e}
+Nagranie jest puste.
+Nie znaleziono urządzenia wyjścia dźwięku.
+Nie znaleziono mikrofonu.
+Nie udało się rozpocząć nagrywania: {e}
+Nie udało się odtworzyć dźwięku: {e}
+Kopia nie zawiera plików NoteTypeSys do przywrócenia
+Kopia przekracza limit 2 GiB
+To nie jest kopia biblioteki NoteTypeSys
+Brak kursu
+Wydarzenie bez tytułu
+Dokument bez tytułu
+Notatka bez tytułu
+Element bez tytułu
+Na końcu czegoś brakuje
+Końcówka jest niezrozumiała
+Filtry są zbyt głęboko zagnieżdżone
+Zbyt głębokie zagnieżdżenie
+Nie można odczytać tej bazy: {e}
+To program w JavaScripcie. NoteTypeSys nie uruchamia programów na stronach.
+W zaznaczeniu nie udało się nic odczytać
+Ten obraz jest już dość duży, by był ostry.
+Ten obraz jest za mały.
+Nieobsługiwany format: .{ext}
+Nie można odczytać {}: {e}
+Plik nie jest tekstem
+Plik nie jest tym z listy, więc go nie dodano
+Plik jest za duży
+Nie udało się odczytać galerii
+Nie udało się odczytać PDF-a: {e}
+Nie udało się wyeksportować PDF-a: {e}
+Warstwa {}
+Zaimportowany dokument
+Zaimportowana tabela
+Skoroszyt zawiera tylko puste arkusze.
+Nie można odczytać folderu: {e}
+Plik był uszkodzony. Otwarto wczorajszą kopię.
+W tej sieci nie ma udostępnionego notesu. Spróbuj adresu wyświetlonego na drugim komputerze.
+Adres wygląda tak: 192.168.1.20:50123.
+Kod jest nieprawidłowy.
+Drugi komputer nie odpowiada. Może blokuje go zapora.
+To nie jest kod
+Ten notes jest już zablokowany.
+Ten notes jest zablokowany.
+Nieprawidłowe hasło.
+Wpisz hasło.
+Hasła nie są takie same.
+Żaden dokument nie jest otwarty
+To nie jest wiadomość e-mail
+W tym pliku nie ma notatek
+Dzielenie przez zero
+Modulo przez zero
+Wyrażenie jest puste
+Ten pierwiastek z liczby ujemnej nie jest rzeczywisty
+Brakuje zamykającego nawiasu ')'
+Brakuje zamykającego nawiasu `)`
+Nieoczekiwany znak '{c}'
+Nieznana nazwa '{name}'
+Nie znaleziono elementarnej funkcji pierwotnej
+Brak rozwiązania
+Brak rozwiązania (proste równoległe)
+Nieskończenie wiele rozwiązań (proste pokrywają się)
+Nieskończenie wiele rozwiązań (tożsamość)
+Nie znaleziono pierwiastka rzeczywistego.
+Wpisz wyrażenie lub równanie.
+Nie udało się obliczyć równania.
+Nie da się zrozumieć: {e}
+Za mało tekstu do streszczenia.
+Nawiasy obliczone
+Potęgowanie
+Zacznij od {}
+Nic nie zrozumiano
+Nie ma czego konwertować
+Nie udało się odczytać nagrania: {e}
+Pobieranie zatrzymane
+Brak miejsca na model: {e}
+Nie udało się pobrać modelu: {last}
+Model mowy jest niekompletny
+Wyeksportuj ją z Notability jako „Note”: plików NTB nie da się jeszcze odczytać
+Nagrania nie są przenoszone
+Notatka jest uszkodzona
+Notatka jest pusta
+Notatka jest za duża
+To nie jest notatka z Notability
+Notatka jest uszkodzona lub nie została w pełni zapisana.
+To nie jest notatka NoteTypeSys.
+Prezentacja nie zawiera slajdów
+Nie ma tekstu do dodania
+Zmieniono po podpisaniu albo uszkodzono. Nie polegaj na nim.
+Tego certyfikatu nie ma już na tym komputerze
+Tej nazwy nie można użyć
+Plik nie zawiera certyfikatu, którym można dziś podpisać
+Hasło jest błędne albo to nie jest plik certyfikatu
+System Windows nie mógł podpisać pliku
+System Windows nie mógł utworzyć certyfikatu
+W tym PDF-ie nie ma nic, co Word mógłby pokazać
+Ostatnia strona w Bazie wiedzy
+Dzisiejsza strona dziennika
+W tym pliku nie znaleziono pędzli.
+Ten plik nie jest pędzlem Procreate.
+Nie udało się odczytać pisma: {e}
+Najpierw wybierz fragment nagrania
+Przesuń linię tam, gdzie podzielić nagranie
+Jest tylko jedno nagranie
+Z nagrania nic by nie zostało
+To nie jest plik PowerPoint
+To nie jest plik Excel
+Plik jest uszkodzony
+Kopiowanie przerwano
+Istnieje już inny plik {}
+W tym folderze nie ma biblioteki NoteTypeSys.
+System Windows nie mógł przenieść starego folderu do kosza
+Twoja biblioteka jest już w tym folderze
+Napisy mogą mieć najwyżej 2 MiB.
+W tym tekście nie ma napisów
+Wpisz tekst do przetłumaczenia.
+Błąd sieci: {e}
+Połączenie zostało przerwane. Spróbuj ponownie
+Plik nie jest tym, który opublikowano. Został usunięty
+Nie wykryto kamery
+Kamera nie dostarczyła obrazu: {msg}
+Plik musi mieć nazwę
+Nie ma takiej strony
+Plik CSV nie ma kolumn
+Offline
+Co {n} dzień¦Co {n} dni¦Co {n} dni
+Co {n} tydzień¦Co {n} tygodnie¦Co {n} tygodni
+Co {n} miesiąc¦Co {n} miesiące¦Co {n} miesięcy
+Co {n} rok¦Co {n} lata¦Co {n} lat
+do {}
+{n} raz¦{n} razy¦{n} razy
+Amoniak
+Dwutlenek węgla
+Kwas azotowy
+Kwas siarkowy
+Kwas fosforowy
+Metan
+Etan
+Propan
+Butan
+Izobutan
+Oktan
+Eten
+Etyn
+Methanol
+Etanol
+Glicerol
+Formaldehyd
+Aldehyd octowy
+Acetone
+Kwas mrówkowy
+Kwas octowy
+Kwas mlekowy
+Kwas cytrynowy
+Octan etylu
+Eter dietylowy
+Chloroform
+Mocznik
+Benzen
+Toluen
+Fenol
+Anilina
+Naftalen
+Cykloheksan
+Pirydyna
+Glicyna
+Alanina
+Glukoza
+Aspiryna
+Paracetamol
+Ibuprofen
+Kofeina
+Dopamina
+Adrenalina
+Słowa kluczowe
+Ta kopia zapasowa jest w środku znacznie większa, niż powinna
+Lista notatników w tej kopii zapasowej jest uszkodzona
+Inna aplikacja zmieniła plik PDF. Zachowano go jako „{}”
+Nie udało się utworzyć kopii: {}
+{} (z Worda)
+„{}” zmieniono tutaj i w Wordzie. Wersja z Worda jest teraz osobnym dokumentem
+Przed zmianami z Worda
+„{}” zawiera już zmiany z Worda
+Dodano jeden notatnik z twojego folderu
+{n} dzień z rzędu¦{n} dni z rzędu¦{n} dni z rzędu
+{n} tydzień z rzędu¦{n} tygodnie z rzędu¦{n} tygodni z rzędu
+{n} raz w tygodniu¦{n} razy w tygodniu¦{n} razy w tygodniu
+{n} razy dziennie
+Nawyk
+Zeszły tydzień
+{n} tyg. temu
+{streak}! Jestem z ciebie dumny.
+Małe rzeczy, każdego dnia
+Odhacz nawyk, gdy go wykonasz, i patrz, jak rośnie seria. Dni wolne jej nie przerywają.
+Dodaj nawyk
+Przeczytać 20 stron
+Wypić szklankę wody
+Uczyć się słówek
+Na dziś nic nie ma
+Dziś zrobione: {a} z {b}
+Najdłuższa trwająca seria: {name}, {streak}
+Pokaż cały rok
+Jednak nie dzień wolny
+Zrób dziś wolne
+Obecna seria
+Najdłuższa seria
+Wykonane dni
+Nowy nawyk
+Wybrane dni
+Na tydzień
+Razy w tygodniu
+Razy dziennie
+Przypominaj mi
+O
+Tylko w dni, gdy nawyk nie jest jeszcze wykonany. Aby dostać przypomnienie przy zamkniętym NoteTypeSys, włącz w Ustawieniach „Przypominaj, gdy aplikacja jest zamknięta”.
+Wpisz godzinę tak: 19:30.
+Usuń ten nawyk i jego dni
+Pora na: {name}
+Pora na: {name}. Dotąd {streak}
+Nawyki dodasz w Nauka › Nawyki.
+Ukryj ślad Matrix
+Pokaż ślad Matrix
+Wiązanie pojedyncze
+Wiązanie podwójne
+Wiązanie potrójne
+Wiązanie do przodu
+Wiązanie do tyłu
+Pierścień benzenowy
+Pierścień: {n}
+Bardziej dodatni
+Bardziej ujemny
+Wolne pary elektronowe
+Zapisuj C
+Nazwa lub SMILES
+To nie jest znana nazwa ani zapis SMILES.
+Kliknij lub przeciągnij, by narysować pierwsze wiązanie, albo wybierz cząsteczkę powyżej.
+{n} g/mol
+Atom ma za dużo wiązań.
+Rysuj każdy H
+Ukryj H
+Kopiuj jako obraz
+Ustaw wszystkie kąty od nowa
+Otwórz molfile…
+W tym pliku nie ma czytelnej struktury.
+Zapisz jako molfile…
+Cząsteczka
+Wróć do „{name}”
+Strona {a} z {b}
+Notatniki i tablice jako PDF, dokumenty tekstowe jako pliki Worda, zawsze aktualne, dla każdej innej aplikacji i dla wyszukiwarki Windows. Gdy zmienisz kopię w Wordzie, zmiany trafią do twojego dokumentu. Zablokowane notatniki nie mają kopii.
+Wersaliki
+Podwójne przekreślenie
+Tekst ukryty
+Podkreślenie zwykłe
+Podkreślenie podwójne
+Podkreślenie kropkowane
+Podkreślenie kreskowane
+Podkreślenie faliste
+Podkreślenie grube
+Łatwy w czytaniu
+Wymagający
+Trudny w czytaniu
+Czytelność według Flescha: 100 to bardzo łatwy, 0 bardzo trudny
+Linia ma być prosta? Na końcu przytrzymaj pióro nieruchomo.
+Zakreślacz potrafi rysować proste linie. Przełącznik jest pod jego kolorami.
+Szybciej: {key} cofa ostatni krok.
+Szybciej: {a} to gumka, a {b} to pióro.
+Często tego używasz? Zapisz to w Elementach, wystarczy wtedy jedno dotknięcie.
+Cząsteczka…
+Brakuje obrazu
+Edytuj obraz
+Obróć w prawo
+Obróć w lewo
+Odbij w poziomie
+Odbij w pionie
+Jaśniej
+Ciemniej
+Większy kontrast
+Czarno-biały
+Styl tabeli
+Paski
+Wstaw wiersz powyżej
+Wstaw wiersz poniżej
+Wstaw kolumnę po lewej
+Wstaw kolumnę po prawej
+Scal komórki
+Podziel komórkę
+Sortuj od A do Z
+Sortuj od Z do A
+Kopiuj tabelę
+Zamień na tekst
+Usuń wiersze
+Usuń kolumny
+Kolor komórki
+Zachowaj styl
+Molfile
+Executive
+Tabloid
+Ciecz
+Gaz
+Promieniotwórczy
+Sztuczny
+Nazwa łacińska
+Liczba atomowa
+Masa atomowa
+Stan skupienia w 20 °C
+Temperatura topnienia
+Temperatura wrzenia
+Pierwsza energia jonizacji
+Nuklidy naturalne
+Najtrwalszy nuklid promieniotwórczy
+Konfiguracja elektronowa
+Stopnie utlenienia
+Elektroujemność (Pauling)
+Elektroujemność (Allred-Rochow)
+Promień atomowy
+Promień kowalencyjny
+Promień jonowy
+Promień van der Waalsa
+Potencjał standardowy
+Udział w skorupie ziemskiej
+{} g na tonę
+Niezbędny dla wszystkich organizmów
+Niezbędny dla co najmniej jednego gatunku
+Podejrzewana rola biologiczna
+W organizmach
+Niezbędny
+Prawdopodobnie niezbędny
+Dla człowieka
+Przegląd
+Wszystkie dane
+Metal
+Promienie kolejno: atomowy, kowalencyjny, van der Waalsa.
+dla ax² + bx + c = 0
+dla x² + px + q = 0
+woda: c = 4182 J/(kg K)
+6,022 · 10²³ na mol
+Wstaw ten pierwiastek
+Wstaw cały układ
+Kliknij, aby wstawić do dokumentu
+Żółty
+Za tekstem
+Ten plik ma hasło
+Bez hasła nikt nie otworzy pliku, ty też nie.
+Zapisz z hasłem
+To hasło jest nieprawidłowe.
+Ten plik jest zablokowany w starszy sposób, którego nie da się tu otworzyć.
+Word z hasłem (.docx)
+Wszystkie zainstalowane pisma (wiele języków)
+Dowolny serwer obsługujący CalDAV.
+W dowolnym czasie
+Język aplikacji
+Na początku
+Automatyzacja
+Długopis
+Przeglądaj swoje strony
+Pisak pędzelkowy
+Bułgarski
+Komórki obliczeniowe i pliki Jupyter
+Kalkulator, jednostki i waluty
+Końcówka kreślarska o stałej grubości
+Pióro kaligraficzne
+Zapisz
+Zmień tusz
+Sprawdź, wyczyść lub podpisz plik PDF
+Wybierz Kształty i przeciągnij po stronie. Wypróbuj kształty schematu blokowego na końcu paska.
+Wybierz gumkę i wymaż część tego, co napisano.
+Wybierz zakreślacz, ikonę obok pióra.
+Wybierz narzędzie T, dotknij strony, wpisz zdanie i dotknij poza polem.
+Cytowania (BibTeX, APA, IEEE, MLA, Chicago)
+Łącz lub dziel pliki PDF
+Skompresuj plik PDF
+Zamień bieżącą stronę na LaTeX (notes2latex)
+Kopiuj część strony jako obraz
+Program kursu do kalendarza
+Kryjąca pastela olejna o równej grubości
+Chorwacki
+Czeski
+Duński
+Skrót na pulpicie i synchronizacja w tle
+Diagramy
+Narysuj diagram z tekstu (Mermaid)
+Narysuj kształt
+Edytuj nagranie
+Edytuj mój arkusz stylów
+Edytuj tekst i symbol okładki
+Edytuj konspekt PDF lub podziel na rozdziały
+Edytuj punkty kreski
+Edytujcie razem w tej sieci
+Sprężyste włosie i zwężane końce
+Angielski (Wielka Brytania)
+Angielski (USA)
+Nieczytelne pismo po angielsku. Inne języki są odczytywane gorzej.
+Książka EPUB (.epub)
+Wymaż
+Co roku
+Wszystko
+Egzaminy i plan nauki
+Eksportuj kalendarz (.ics)…
+Wypełnij formularz lub eksportuj z hasłem
+Filtr
+Znajdź duplikaty
+Znajdź w dokumencie (Ctrl+F)
+Znajduje wiersze na stronie i czyta druk w 50 językach. Pozostałe z niego korzystają.
+Fiński
+Prostuje wygięte i pogniecione strony, zanim zostaną odczytane.
+Tryb skupienia (dotknięcie czterema palcami)
+Pióro wieczne
+Przejdź do tablic
+Przejdź do kalendarza
+Przejdź do płótna
+Przejdź do baz danych
+Przejdź do grafu
+Przejdź do początku Bazy wiedzy
+Przejdź do początku biblioteki
+Przejdź do stron
+Przejdź do Zapisane na później (Ulubione)
+Przejdź do zadań
+Przejdź do dziennika
+Oceny i średnie
+Narysuj wykres funkcji lub rozwiąż zadanie z algebry
+Zielony
+HB, 6B, kredki, świecówki i akwarele
+Pomoc i częste pytania
+Ukryj pływający pasek (lot trwa dalej)
+Węgierski
+Importuj kalendarz (.ics)…
+Zaimportowany pędzel
+Zaimportowany dokument
+Wstaw matematykę, chemię lub nuty
+Wstaw pole wyboru na inteligentny papier
+Wstaw minutnik nauki na inteligentny papier
+Skróty klawiszowe
+Koreański, cyrylica, grecki, arabski, hindi, tajski, tamilski i telugu.
+Wskaźnik laserowy
+Ostatnie 30 dni
+Ostatnie 7 dni
+Zeszły rok
+Linki do notatek i typy plików w Windows
+Zablokuj
+Spraw, by zeskanowany PDF dało się przeszukać
+Urządź po swojemu
+Dodaj lub usuń miejsce na stronie
+Zarządzaj tagami
+Maskotka
+Więcej pism
+Wymaga hasła aplikacji z jej ustawień.
+Wymaga hasła do aplikacji z account.apple.com.
+Nowe wydarzenie w kalendarzu
+Nowa notatka w Bazie wiedzy
+Nowy szybki brudnopis
+Nowy dokument tekstowy
+Nowa tablica
+Norweski
+Notacja
+Otwórz duży widok Focus Flight
+Otwórz notatnik do tej lekcji
+Otwórz dzisiejszy plan
+Otwórz linki, linki zwrotne i JSON Canvas
+Konspekty
+Strona z transkrypcji filmu (YouTube)
+Strona z mojego szablonu
+Historia strony
+Numery stron, miejsce na notatki, broszura
+Przesuwanie
+Wklej .inkside jako edytowalne pismo
+Ołówek i kredki
+Układ okresowy i wzory
+Zdjęcia
+Wybierz pióro (górny pasek) i napisz słowo rysikiem, palcem lub myszą.
+Różowy
+Zwykły tekst (.txt)
+Odtwórz notację i metronom
+Drukowane i odręczne wzory jako LaTeX.
+Fioletowy
+Szybki zapis (Ctrl+Shift+N)
+Czytaj książkę EPUB
+Odczytaj tekst lub wzory z ekranu (Ctrl+Alt+S)
+Czerwony
+Ponów tylko na bieżącej stronie
+Zmień rozmiar strony (A4 / A5 / Letter)
+Otwórz ponownie zamkniętą kartę
+Badania
+Odstaw NoteBro do rogu
+Powtórz fiszki na dziś
+Tekst sformatowany (.rtf)
+Rumuński
+Zapisz jako stronę internetową
+Zapisz karty i talię jako przestrzeń przedmiotu
+Zapisane wersje tego notatnika
+Skanuj skanerem
+Szukaj według znaczenia w otwartych notatkach
+Zaznacz i przesuń
+Pokaż lub ukryj brudnopis (N)
+Pokaż lub ukryj minutnik nauki
+Słowacki
+Słoweński
+Rozcięta stalówka z przepływem i cieniowaniem tuszu
+Otwórz / zamknij panel nagrywania
+Zacznij Focus Flight na 25 min (ZRH → NRT)
+Zacznij lot głębokiej pracy na 50 min
+Karteczka
+Czas nauki
+Czas nauki według przedmiotu
+Streszczenie, quiz, fiszki i pytania do tego notatnika lub strony
+Szwedzki
+Dotknij innego koloru lub grubości na pasku pióra pod górnym paskiem.
+Dotknij księżyca w prawym górnym rogu, aby włączyć tryb ciemny. Kolory akcentu są w Ustawieniach.
+Dotknij przycisku strona+ po prawej stronie górnego paska.
+Dotknij przycisku paska bocznego po lewej, aby pokazać miniatury i konspekt.
+Dokumenty tekstowe
+Adres Twojej chmury i /remote.php/dav
+Pełny ekran bez ramki (F11 / Alt+Enter)
+Przełącz tryb ciemny / jasny
+Tło ze smugą Matrix wł. / wył.
+Dyktowanie głosem wł. / wył. (Ctrl+Shift+M)
+Ścięta szeroka stalówka
+Zamień PDF w dokument Word
+Pisz tekst
+Ukraiński
+Cofnij tylko na bieżącej stronie
+Usuń z ulubionych
+Użyj lassa albo po prostu obrysuj tekst piórem. Potem przeciągnij, aby go przesunąć.
+Używa pędzla z Twojej biblioteki Procreate
+Strona internetowa (.html)
+Dokument Word (.docx)
+Pisz na dzisiejszej stronie
+Tak
+Wygląd
+Utworzono
+Prywatność
+Plan lekcji
+Odblokuj

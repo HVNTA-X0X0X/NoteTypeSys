@@ -238,7 +238,10 @@ pub fn show_drafting_instruments(
         painter.text(
             Pos2::new((pivot.x + tip.x) * 0.5, (pivot.y + tip.y) * 0.5 - 12.0),
             egui::Align2::CENTER_BOTTOM,
-            format!("r = {:.1} mm", app.compass.radius_mm),
+            crate::i18n::fill(
+                "r = {} mm",
+                &[&format_args!("{:.1}", app.compass.radius_mm)],
+            ),
             FontId::proportional(11.5),
             ac,
         );

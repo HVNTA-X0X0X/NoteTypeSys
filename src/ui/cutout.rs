@@ -41,7 +41,7 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
         .map_err(|e| e.to_string())?;
     let (w, h) = reader.into_dimensions().map_err(|e| e.to_string())?;
     if w < 3 || h < 3 || u64::from(w) * u64::from(h) > 24_000_000 {
-        return Err("Use an image between 3 × 3 and 24 megapixels.".into());
+        return Err(crate::i18n::say("Use an image between 3 × 3 and 24 megapixels.").into());
     }
     let mut rgba = image::load_from_memory(input)
         .map_err(|e| e.to_string())?
@@ -68,7 +68,7 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
     }
     let (n, sum) = bins.into_iter().max_by_key(|v| v.0).unwrap_or((0, [0; 3]));
     if n == 0 {
-        return Err("The image border is already transparent.".into());
+        return Err(crate::i18n::say("The image border is already transparent.").into());
     }
     let bg = sum.map(|v| (v / u64::from(n)) as i32);
 
@@ -128,7 +128,9 @@ pub fn segment_subject(input: &[u8]) -> Result<Vec<u8>, String> {
     }
 
     if removed == 0 || is_bg.iter().all(|&b| b) {
-        return Err("No distinct foreground found against this background.".into());
+        return Err(
+            crate::i18n::say("No distinct foreground found against this background.").into(),
+        );
     }
 
     // Stage 2: Apply mask + 1px soft alpha feather on foreground boundary pixels adjacent to background
@@ -211,7 +213,7 @@ pub fn poll(app: &mut NoteSysApp) {
     let Some(job) = &app.cutout_job else { return };
     let result = match job.rx.try_recv() {
         Err(TryRecvError::Empty) => return,
-        Err(TryRecvError::Disconnected) => Err("Image worker stopped.".into()),
+        Err(TryRecvError::Disconnected) => Err(crate::i18n::say("Image worker stopped.").into()),
         Ok(r) => r,
     };
     let Some(job) = app.cutout_job.take() else {
@@ -261,11 +263,13 @@ pub fn poll(app: &mut NoteSysApp) {
     let (prefix, done) = match job.what {
         What::RemoveBackground => (
             "cutout",
-            "Removed image background. Use Undo in the notebook to restore it.",
+            crate::i18n::say("Removed image background. Use Undo in the notebook to restore it."),
         ),
         What::Enhance => (
             "enhanced",
-            "The picture is larger and clearer now. Undo brings back the old one.",
+            crate::i18n::say(
+                "The picture is larger and clearer now. Undo brings back the old one.",
+            ),
         ),
     };
     let name = format!("{prefix}_{}.png", Uuid::new_v4());

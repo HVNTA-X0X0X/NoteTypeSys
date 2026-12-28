@@ -1,3 +1,4 @@
+use crate::ui::spoken::Tip as _;
 use egui::{Color32, Painter, Pos2, Rect, Response, Sense, Ui, Vec2};
 
 use super::motion;
@@ -42,12 +43,15 @@ pub enum IconKind {
     StarFilled,
     Trash,
     Flashcards,
+    /// Look up: the periodic table and the formula booklet.
+    Book,
     Gear,
     Grid,
     List,
     Close,
     Plus,
     Bookmark,
+    Link,
     BookmarkFilled,
     ChevronLeft,
     ChevronRight,
@@ -126,6 +130,7 @@ pub enum IconKind {
     Trophy,
     Magnet,
     Rainbow,
+    Molecule,
 }
 
 impl IconKind {
@@ -168,12 +173,14 @@ impl IconKind {
             I::StarFilled => "star-filled",
             I::Trash => "trash",
             I::Flashcards => "flashcards",
+            I::Book => "book",
             I::Gear => "gear",
             I::Grid => "grid",
             I::List => "list",
             I::Close => "close",
             I::Plus => "plus",
             I::Bookmark => "bookmark",
+            I::Link => "link",
             I::BookmarkFilled => "bookmark-filled",
             I::ChevronLeft => "chevron-left",
             I::ChevronRight => "chevron-right",
@@ -251,6 +258,7 @@ impl IconKind {
             I::Trophy => "trophy",
             I::Magnet => "magnet",
             I::Rainbow => "rainbow",
+            I::Molecule => "molecule",
         }
     }
 
@@ -293,12 +301,14 @@ impl IconKind {
             StarFilled,
             Trash,
             Flashcards,
+            Book,
             Gear,
             Grid,
             List,
             Close,
             Plus,
             Bookmark,
+            Link,
             BookmarkFilled,
             ChevronLeft,
             ChevronRight,
@@ -499,7 +509,7 @@ pub fn toolbar_icon_button(
     tooltip: &str,
     size: f32,
 ) -> Response {
-    toolbar_icon(ui, icon, active, tooltip, size, false).on_hover_text(tooltip)
+    toolbar_icon(ui, icon, active, tooltip, size, false).tip(tooltip)
 }
 
 pub fn dock_icon_button(
@@ -593,7 +603,7 @@ pub fn tab_bar_icon_button(
             },
         },
     )
-    .on_hover_text(tooltip)
+    .tip(tooltip)
 }
 
 /// A toolbar icon button whose glyph keeps one colour (for destructive actions).
@@ -618,7 +628,7 @@ pub fn icon_button_tinted(
             fg_active: color,
         },
     )
-    .on_hover_text(tooltip)
+    .tip(tooltip)
 }
 
 /// Adaptive surface icon button (used inside floating pills, light/dark panels, and library header).
@@ -650,7 +660,7 @@ pub fn dark_icon_button(
             fg_active: super::theme::accent_color(),
         },
     )
-    .on_hover_text(tooltip)
+    .tip(tooltip)
 }
 
 /// Capsule button: leading icon, label and an optional trailing icon (for example a chevron).
@@ -750,7 +760,8 @@ pub fn menu_row_tinted(
     label: &str,
     tint: Option<Color32>,
 ) -> Response {
-    super::widgets::menu_row(ui, |p, r, c| paint_icon(p, r, icon, c), label, tint)
+    let keys = crate::model::keybindings::menu_hint(label);
+    super::widgets::menu_row(ui, |p, r, c| paint_icon(p, r, icon, c), label, &keys, tint)
 }
 
 /// The icon for a known command label, so every menu and drawer row carries one.
@@ -814,15 +825,17 @@ pub fn row_for(ui: &mut Ui, label: &str) -> Response {
     menu_row_tinted(
         ui,
         ic,
-        label,
+        crate::i18n::say(label),
         is_destructive(label).then_some(ACCENT_DANGER),
     )
 }
 
 /// A compact (24 px) icon button for tight rows, with the label as its tooltip.
 pub fn compact_for(ui: &mut Ui, label: &str) -> Response {
-    match icon_for_label(label) {
-        Some(icon) if is_destructive(label) => {
+    let (icon, danger) = (icon_for_label(label), is_destructive(label));
+    let label = crate::i18n::say(label);
+    match icon {
+        Some(icon) if danger => {
             icon_button_tinted(ui, icon, label, super::grid::COMPACT, ACCENT_DANGER)
         }
         Some(icon) => dark_icon_button(ui, icon, false, label, super::grid::COMPACT),

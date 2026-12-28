@@ -10,6 +10,7 @@ use crate::perf::request_repaint_tier;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
 use crate::ui::kokonut;
+use crate::ui::spoken::Tip as _;
 use crate::ui::theme::accent_color;
 use crate::ui::theme::border_subtle;
 use crate::ui::theme::design_palette;
@@ -161,7 +162,7 @@ pub fn close_button(
         ButtonVariant::Ghost,
         ButtonSize::Sm.height_px(),
     )
-    .on_hover_text(tip)
+    .tip(tip)
 }
 
 /// BoardUI square icon-only button (`Icon Button`) with 1 px hairline and tactile press.
@@ -178,7 +179,7 @@ pub fn icon_button(
     } else {
         ButtonVariant::Secondary
     };
-    button(ui, id_salt, Some(icon), "", variant, size.height_px()).on_hover_text(tip)
+    button(ui, id_salt, Some(icon), "", variant, size.height_px()).tip(tip)
 }
 
 /// BoardUI single or centered-label content divider (`Divider`).
@@ -334,7 +335,7 @@ pub fn unsaved_bar(
                     use std::fmt::Write as _;
                     let mut ubuf = StackBuf::<40>::new();
                     let label = if edited_count == 1 {
-                        "1 unsaved change"
+                        crate::i18n::say("1 unsaved change")
                     } else {
                         let _ = write!(ubuf, "{edited_count} unsaved changes");
                         ubuf.as_str()
@@ -345,7 +346,7 @@ pub fn unsaved_bar(
                             ui,
                             (&id_salt, "save"),
                             None,
-                            "Save changes",
+                            crate::i18n::say("Save changes"),
                             ButtonVariant::Primary,
                             28.0,
                         )
@@ -357,7 +358,7 @@ pub fn unsaved_bar(
                             ui,
                             (&id_salt, "revert"),
                             None,
-                            "Revert",
+                            crate::i18n::say("Revert"),
                             ButtonVariant::Ghost,
                             28.0,
                         )
@@ -385,21 +386,34 @@ pub fn command_palette_footer(ui: &mut Ui, result_count: usize) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         keycap(ui, "↑↓");
-        ui.label(RichText::new("Navigate").size(11.0).color(text_muted()));
+        ui.label(
+            RichText::new(crate::i18n::say("Navigate"))
+                .size(11.0)
+                .color(text_muted()),
+        );
         ui.add_space(4.0);
         keycap(ui, "↵");
-        ui.label(RichText::new("Open").size(11.0).color(text_muted()));
+        ui.label(
+            RichText::new(crate::i18n::say("Open"))
+                .size(11.0)
+                .color(text_muted()),
+        );
         ui.add_space(4.0);
         keycap(ui, "ESC");
-        ui.label(RichText::new("Close").size(11.0).color(text_muted()));
+        ui.label(
+            RichText::new(crate::i18n::say("Close"))
+                .size(11.0)
+                .color(text_muted()),
+        );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             use std::fmt::Write as _;
             let mut ibuf = StackBuf::<24>::new();
-            let _ = write!(
-                ibuf,
-                "{result_count} result{}",
-                if result_count == 1 { "" } else { "s" }
-            );
+            let many = crate::i18n::say(if result_count == 1 {
+                "{} result"
+            } else {
+                "{} results"
+            });
+            let _ = write!(ibuf, "{}", many.replace("{}", &result_count.to_string()));
             ui.label(
                 RichText::new(ibuf.as_str())
                     .size(10.5)
@@ -434,12 +448,6 @@ pub fn status_ticker(ui: &mut Ui, id: Id, messages: &[&'static str], show_elapse
     kokonut::ai_text_loading(ui, id, messages, show_elapsed);
 }
 
-/// Unified interactive spread page-flip reading viewer.
-#[inline]
-pub fn page_flip(ui: &mut Ui, id: Id, pages: &[&str], current_spread: &mut usize) {
-    kokonut::page_flip_book(ui, id, pages, current_spread);
-}
-
 /// Unified shared refractive Liquid Slider (keyboard arrows/Home/End + logarithmic + step support).
 #[inline]
 pub fn slider<'a, T: egui::emath::Numeric>(
@@ -469,7 +477,11 @@ pub fn copy_button(ui: &mut Ui, id: Id, text: &str, label: &str) -> bool {
         } else {
             IconKind::Copy
         }),
-        if copied { "Copied" } else { label },
+        if copied {
+            crate::i18n::say("Copied")
+        } else {
+            label
+        },
         if copied {
             ButtonVariant::Primary
         } else {

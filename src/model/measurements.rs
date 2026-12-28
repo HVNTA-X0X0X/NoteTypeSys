@@ -230,7 +230,7 @@ impl MeasurementKind {
 }
 
 /// Vector measurement annotation stored in page-space millimeters.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Measurement {
     pub id: Uuid,

@@ -163,7 +163,7 @@ impl Live {
     fn own_name(&self) -> String {
         let name = self.name.trim();
         if name.is_empty() {
-            "Guest".into()
+            crate::i18n::say("Guest").into()
         } else {
             name.into()
         }
@@ -190,9 +190,13 @@ fn wake(ctx: &egui::Context) -> Wake {
 
 fn start(app: &mut NoteSysApp, ctx: &egui::Context) -> Result<(), String> {
     let name = app.live.own_name();
-    let doc = app.active_doc_mut().ok_or("Open a notebook first.")?;
+    let doc = app
+        .active_doc_mut()
+        .ok_or(crate::i18n::say("Open a notebook first."))?;
     if !doc.unhydrated_pages.is_empty() {
-        return Err("This notebook is still loading. Try again in a moment.".into());
+        return Err(
+            crate::i18n::say("This notebook is still loading. Try again in a moment.").into(),
+        );
     }
     let code = live_net::new_code()?;
     let mut run = Running::new(Net::host(&code, &name, wake(ctx))?, true, code);
@@ -224,7 +228,7 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
         app.live.joining = None;
         match done {
             Ok(net) => app.live.running = Some(Running::new(net, false, String::new())),
-            Err(e) => app.live.error = e,
+            Err(e) => app.live.error = crate::i18n::heard(&e).into_owned(),
         }
     }
     let Some(mut run) = app.live.running.take() else {
@@ -262,25 +266,30 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                     let book = archive::encode_notesysnote(&doc.notebook, &doc.assets);
                     match book {
                         Ok(b) => run.net.send(Some(id), [&[BOOK], &b[..]].concat()),
-                        Err(e) => app.notify(format!("The notebook could not be sent: {e}")),
+                        Err(e) => app.notify(crate::i18n::fill(
+                            "The notebook could not be sent: {e}",
+                            &[&e],
+                        )),
                     }
-                    app.notify(format!("{name} joined"));
+                    app.notify(crate::i18n::fill("{name} joined", &[&name]));
                     run.people.insert(id, name);
                     run.tell_people(&own);
                 }
             }
             Event::Left(id) => {
                 if !run.host {
-                    let end = "Editing together has ended. The notebook stays in your library.";
+                    let end = crate::i18n::say(
+                        "Editing together has ended. The notebook stays in your library.",
+                    );
                     app.notify(if run.shared.is_some() {
                         end
                     } else {
-                        "The connection broke off."
+                        crate::i18n::say("The connection broke off.")
                     });
                     return;
                 }
                 if let Some(name) = run.people.remove(&id) {
-                    app.notify(format!("{name} left"));
+                    app.notify(crate::i18n::fill("{name} left", &[&name]));
                     run.tell_people(&own);
                 }
             }
@@ -347,7 +356,8 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                             app.live.open = false;
                         }
                         Err(e) => {
-                            app.live.error = format!("The notebook could not be read: {e}");
+                            app.live.error =
+                                crate::i18n::fill("The notebook could not be read: {e}", &[&e]);
                             return;
                         }
                     },
@@ -374,10 +384,21 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         let me = &mut app.live;
         ui.spacing_mut().item_spacing.y = 8.0;
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Edit Together").size(17.0).strong());
+            ui.label(
+                RichText::new(crate::i18n::say("Edit Together"))
+                    .size(17.0)
+                    .strong(),
+            );
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                close = nsm::button(ui, "live done", None, "Done", ButtonVariant::Ghost, 28.0)
-                    .clicked();
+                close = nsm::button(
+                    ui,
+                    crate::i18n::say("live done"),
+                    None,
+                    crate::i18n::say("Done"),
+                    ButtonVariant::Ghost,
+                    28.0,
+                )
+                .clicked();
             });
         });
         let note = |ui: &mut egui::Ui, text: &str| {
@@ -387,44 +408,55 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             if run.host {
                 note(
                     ui,
-                    "On the other computer, choose New, then Join a Shared Notebook, and type this code:",
+                    crate::i18n::say(
+                        "On the other computer, choose New, then Join a Shared Notebook, and type this code:",
+                    ),
                 );
                 ui.vertical_centered(|ui| {
                     ui.add_space(8.0);
                     ui.label(RichText::new(&run.code).monospace().size(28.0).strong());
-                    note(ui, &format!("Address: {}", run.net.addr));
+                    note(ui, &crate::i18n::fill("Address: {}", &[&run.net.addr]));
                     ui.add_space(8.0);
                 });
             }
             let names = run.names();
             section_label(ui, "In this notebook");
             if names.is_empty() {
-                note(ui, "Nobody else yet.");
+                note(ui, crate::i18n::say("Nobody else yet."));
             }
             for name in names {
                 ui.label(name);
             }
-            stop =
-                nsm::button(ui, "live stop", None, "Stop", ButtonVariant::Danger, 36.0).clicked();
+            stop = nsm::button(
+                ui,
+                crate::i18n::say("live stop"),
+                None,
+                crate::i18n::say("Stop"),
+                ButtonVariant::Danger,
+                36.0,
+            )
+            .clicked();
             return;
         }
         note(
             ui,
-            "For computers in the same network. Everything is encrypted with the code and nothing goes over the internet.",
+            crate::i18n::say(
+                "For computers in the same network. Everything is encrypted with the code and nothing goes over the internet.",
+            ),
         );
         ui.horizontal(|ui| {
-            ui.label("Your name");
+            ui.label(crate::i18n::say("Your name"));
             ui.add(line_edit(&mut me.name).char_limit(40).desired_width(200.0));
         });
         if let Some(title) = &title {
             section_label(ui, "Share");
-            let label = format!(
-                "Share \u{201c}{}\u{201d}",
-                title.chars().take(28).collect::<String>()
+            let label = crate::i18n::fill(
+                "Share “{}”",
+                &[&(title.chars().take(28).collect::<String>())],
             );
             begin = nsm::button(
                 ui,
-                "live share",
+                crate::i18n::say("live share"),
                 Some(IconKind::People),
                 &label,
                 ButtonVariant::Primary,
@@ -434,7 +466,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
         section_label(ui, "Join");
         ui.horizontal(|ui| {
-            ui.label("Code");
+            ui.label(crate::i18n::say("Code"));
             ui.add(
                 line_edit(&mut me.code)
                     .hint_text("7KQ2M-XR9TD")
@@ -443,7 +475,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             );
             ui.add(
                 line_edit(&mut me.address)
-                    .hint_text("Address (optional)")
+                    .hint_text(crate::i18n::say("Address (optional)"))
                     .char_limit(64)
                     .desired_width(150.0),
             );
@@ -451,16 +483,16 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         if me.joining.is_some() {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Connecting\u{2026}");
+                ui.label(crate::i18n::say("Connecting\u{2026}"));
             });
         } else {
             let ready = live_net::read_code(&me.code).is_some();
             ui.add_enabled_ui(ready, |ui| {
                 enter = nsm::button(
                     ui,
-                    "live join",
+                    crate::i18n::say("live join"),
                     None,
-                    "Join",
+                    crate::i18n::say("Join"),
                     ButtonVariant::Secondary,
                     36.0,
                 )

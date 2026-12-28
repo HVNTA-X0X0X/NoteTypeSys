@@ -29,12 +29,13 @@ pub enum Status {
 
 impl Status {
     pub fn text(&self) -> String {
+        use crate::i18n::{fill, say};
         match self {
-            Status::SavedLocally => "Saved locally".into(),
-            Status::Syncing => "Syncing...".into(),
-            Status::Synced(p) => format!("Synced to {} \u{2713}", p.join(" + ")),
-            Status::Offline => "Offline".into(),
-            Status::Error(e) => format!("Sync problem: {e}"),
+            Status::SavedLocally => say("Saved locally").into(),
+            Status::Syncing => say("Syncing...").into(),
+            Status::Synced(p) => fill("Synced to {} ✓", &[&p.join(" + ")]),
+            Status::Offline => say("Offline").into(),
+            Status::Error(e) => fill("Sync problem: {e}", &[e]),
         }
     }
 }

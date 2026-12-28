@@ -912,6 +912,7 @@ fn import_from(
     let mut tables: Vec<String> = Vec::new();
     let mut boards: Vec<String> = Vec::new();
     let mut others: Vec<String> = Vec::new();
+    let mut bases: Vec<String> = Vec::new();
     for name in names {
         let (dir, stem, ext) = split_name(&name);
         let low = name.to_lowercase();
@@ -934,6 +935,13 @@ fn import_from(
             }
             "csv" => tables.push(name),
             "canvas" => boards.push(name),
+            "base" => {
+                let title = stem.to_owned();
+                index.pages.insert(low.clone(), title.clone());
+                let short = low.rsplit('/').next().unwrap_or(&low).to_owned();
+                index.pages.entry(short).or_insert(title);
+                bases.push(name);
+            }
             _ => {
                 let short = low.rsplit('/').next().unwrap_or(&low).to_owned();
                 index.files.entry(short).or_insert_with(|| name.clone());
@@ -946,7 +954,7 @@ fn import_from(
         }
     }
     // Not a vault, but documents: each becomes a page. In a vault they stay what they are.
-    if pages.is_empty() && tables.is_empty() && boards.is_empty() {
+    if pages.is_empty() && tables.is_empty() && boards.is_empty() && bases.is_empty() {
         for some in others.chunks(16) {
             use rayon::prelude::*;
             let read: Vec<_> = some.iter().map(|n| (n, source.read(n))).collect();
@@ -1019,6 +1027,18 @@ fn import_from(
         let own = name.rsplit_once('.').map_or(name.as_str(), |(p, _)| p);
         folder.entry(own.to_owned()).or_insert(id);
         ids.insert(name.to_lowercase(), id);
+    }
+    // A base becomes a page that shows it.
+    for name in &bases {
+        let (dir, stem, _) = split_name(name);
+        let Some(bytes) = source.read(name) else {
+            done.skipped += 1;
+            continue;
+        };
+        let text = String::from_utf8_lossy(&bytes);
+        let page = format!("```base\n{}\n```", text.trim_end());
+        add_markdown_page(ks, stem, &page, folder.get(dir).copied());
+        done.pages += 1;
     }
     for name in &tables {
         // Notion writes the visible rows and all rows; the second one has everything.

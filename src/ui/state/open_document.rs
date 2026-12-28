@@ -415,31 +415,44 @@ impl OpenDocument {
         self.dirty = true;
     }
 
+    /// How far to scroll for the top of this page.
+    pub fn top_of(&self, page: usize) -> f32 {
+        use crate::model::document::ScrollDirection;
+        if self.notebook.scroll_direction != ScrollDirection::Vertical {
+            return 0.0;
+        }
+        let pages = &self.notebook.pages;
+        let layout = self.notebook.layout_mode;
+        let high = |i: usize| pages[i].effective_dimensions_mm().1;
+        let mut top = 0.0;
+        let mut at = 0;
+        // Pages that lie side by side are one row.
+        while at < layout.spread(page, pages.len()).0 {
+            let (a, b) = layout.spread(at, pages.len());
+            let row = b.map_or(high(a), |b| high(a).max(high(b)));
+            top += row * self.zoom * crate::ui::canvas::BASE_PX_PER_MM
+                + crate::ui::canvas::PAGE_GAP_PX;
+            at = b.unwrap_or(a) + 1;
+        }
+        -top
+    }
+
     pub fn go_to_page(&mut self, target: usize) {
         self.flip = None;
         self.active_page = target.min(self.notebook.pages.len().saturating_sub(1));
         if self.notebook.kind != crate::model::document::DocumentKind::Whiteboard {
             self.pan_x = 0.;
-            self.pan_y = if self.notebook.scroll_direction
-                == crate::model::document::ScrollDirection::Vertical
-            {
-                let pages = &self.notebook.pages;
-                let layout = self.notebook.layout_mode;
-                let high = |i: usize| pages[i].effective_dimensions_mm().1;
-                let mut top = 0.0;
-                let mut at = 0;
-                // Pages that lie side by side are one row.
-                while at < layout.spread(self.active_page, pages.len()).0 {
-                    let (a, b) = layout.spread(at, pages.len());
-                    let row = b.map_or(high(a), |b| high(a).max(high(b)));
-                    top += row * self.zoom * crate::ui::canvas::BASE_PX_PER_MM
-                        + crate::ui::canvas::PAGE_GAP_PX;
-                    at = b.unwrap_or(a) + 1;
-                }
-                -top
-            } else {
-                0.
-            };
+            self.pan_y = self.top_of(self.active_page);
+        }
+    }
+
+    /// Moves this height of the page, in millimetres, to the upper third of the window.
+    pub fn show_height(&mut self, mm: f32) {
+        let vertical =
+            self.notebook.scroll_direction == crate::model::document::ScrollDirection::Vertical;
+        if vertical && self.notebook.kind != crate::model::document::DocumentKind::Whiteboard {
+            let above = (mm - 40.0).max(0.0);
+            self.pan_y -= above * self.zoom * crate::ui::canvas::BASE_PX_PER_MM;
         }
     }
 

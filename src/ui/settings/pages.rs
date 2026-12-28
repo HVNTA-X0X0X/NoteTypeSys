@@ -1,5 +1,6 @@
 //! The pages of Settings that belong to no other part of the app.
 
+use crate::ui::spoken::Tip as _;
 use egui::{Color32, Pos2, Sense, Stroke, Ui, Vec2};
 
 use super::SettingsPage;
@@ -7,6 +8,7 @@ use crate::appearance;
 use crate::engine::autocorrect::{self, CheckLevel, EnglishVariant};
 use crate::engine::smoothing::SmoothLevel;
 use crate::engine::smoothing_core::WritingFeel;
+use crate::engine::windows_hello;
 use crate::i18n::{self, Key, t};
 use crate::ui::icons::IconKind;
 use crate::ui::state::NoteSysApp;
@@ -36,13 +38,17 @@ pub(super) fn appearance(ui: &mut Ui, app: &mut NoteSysApp) {
         "Theme",
         "Automatic follows Windows. Your pages keep their own paper colour in every mode.",
         |ui| {
-            row(ui, true, "Interface", |ui| theme_mode(ui, app));
-            row(ui, false, "Interface size", |ui| interface_size(ui, app));
+            row(ui, true, crate::i18n::say("Interface"), |ui| {
+                theme_mode(ui, app)
+            });
+            row(ui, false, crate::i18n::say("Interface size"), |ui| {
+                interface_size(ui, app)
+            });
             if nav_row(
                 ui,
                 false,
                 SettingsPage::Look.title(),
-                "Liquid Glass, colours, motion",
+                crate::i18n::say("Liquid Glass, colours, motion"),
             ) {
                 app.overlays_ui.settings_page = SettingsPage::Look;
             }
@@ -56,37 +62,49 @@ pub(super) fn appearance(ui: &mut Ui, app: &mut NoteSysApp) {
         "Accent",
         "Buttons, switches and what is selected. The colours of your ink never change.",
         |ui| {
-            row(ui, true, "Accent colour", |ui| {
+            row(ui, true, crate::i18n::say("Accent colour"), |ui| {
                 ui.color_edit_button_srgb(&mut app.tools.accent_color)
-                    .on_hover_text("Choose any colour");
+                    .tip("Choose any colour");
                 // The row runs from right to left.
                 for (rgb, name) in ACCENTS.into_iter().rev() {
+                    let name = crate::i18n::say(name);
                     swatch(ui, app, rgb, name);
                 }
                 if let Some(windows) = app.os_accent_cached {
-                    swatch(ui, app, windows, "Same as Windows");
+                    swatch(ui, app, windows, crate::i18n::say("Same as Windows"));
                 }
             });
-            row(ui, false, "Vibrancy", |ui| {
+            row(ui, false, crate::i18n::say("Vibrancy"), |ui| {
                 reset(ui, &mut app.tools.vibrancy, 1.0);
                 ui.add(LiquidSlider::new(&mut app.tools.vibrancy, 0.4..=2.0).fixed_decimals(1));
             });
         },
     );
     group(ui, "Text", "", |ui| {
-        font_axis(ui, app, true, "Text weight", 300.0..=600.0, |look| {
-            &mut look.text_weight
-        });
-        font_axis(ui, app, false, "Letter roundness", 0.0..=100.0, |look| {
-            &mut look.letter_roundness
-        });
+        font_axis(
+            ui,
+            app,
+            true,
+            crate::i18n::say("Text weight"),
+            300.0..=600.0,
+            |look| &mut look.text_weight,
+        );
+        font_axis(
+            ui,
+            app,
+            false,
+            crate::i18n::say("Letter roundness"),
+            0.0..=100.0,
+            |look| &mut look.letter_roundness,
+        );
+        easy_reading(ui, app);
     });
     group(
         ui,
         "Power",
         "No glass, no blur and only short fades. The battery lasts longer.",
         |ui| {
-            row(ui, true, "Low power", |ui| {
+            row(ui, true, crate::i18n::say("Low power"), |ui| {
                 if switch(ui, &mut app.tools.low_power).changed() {
                     crate::perf::set_low_power(app.tools.low_power);
                     app.ink_cache.clear();
@@ -130,7 +148,7 @@ fn swatch(ui: &mut Ui, app: &mut NoteSysApp, rgb: [u8; 3], name: &str) {
         ui.painter().circle_stroke(rect.center(), 10.0, ring);
     }
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
-    if response.on_hover_text(name).clicked() {
+    if response.tip(name).clicked() {
         app.tools.accent_color = rgb;
     }
 }
@@ -144,7 +162,7 @@ fn reset(ui: &mut Ui, current: &mut f32, to: f32) {
             IconKind::Undo,
             false,
             nsm::ButtonSize::Sm,
-            "Back to the original",
+            crate::i18n::say("Back to the original"),
         )
         .clicked()
     {
@@ -214,6 +232,23 @@ fn font_axis(
     });
 }
 
+fn easy_reading(ui: &mut Ui, app: &mut NoteSysApp) {
+    row(
+        ui,
+        false,
+        crate::i18n::say("Easier to read (dyslexia)"),
+        |ui| {
+            let mut look = appearance::get();
+            if switch(ui, &mut look.easy_reading).changed() {
+                appearance::set(look);
+                ui.ctx().set_fonts(base_font_definitions());
+                app.font_book.reset();
+                crate::ui::canvas::clear_canvas_caches();
+            }
+        },
+    );
+}
+
 // ---- Pen & touch ----
 
 pub(super) fn pen(ui: &mut Ui, app: &mut NoteSysApp) {
@@ -225,19 +260,19 @@ pub(super) fn pen(ui: &mut Ui, app: &mut NoteSysApp) {
         "Pen",
         "When only the pen writes, fingers scroll and zoom and never leave a mark.",
         |ui| {
-            row(ui, true, "Only the pen writes", |ui| {
+            row(ui, true, crate::i18n::say("Only the pen writes"), |ui| {
                 switch(ui, &mut app.tools.strict_palm_rejection);
             });
-            row(ui, false, "Pressure sensitivity", |ui| {
+            row(ui, false, crate::i18n::say("Pressure sensitivity"), |ui| {
                 switch(ui, &mut app.tools.pressure_enabled);
             });
-            row(ui, false, "Pressure curve", |ui| {
+            row(ui, false, crate::i18n::say("Pressure curve"), |ui| {
                 let curves = [
                     (Curve::Linear, "Linear"),
-                    (Curve::Soft, "Soft"),
-                    (Curve::Firm, "Firm"),
-                    (Curve::Exponential, "Wide"),
-                    (Curve::Custom, "Custom"),
+                    (Curve::Soft, crate::i18n::say("Soft")),
+                    (Curve::Firm, crate::i18n::say("Firm")),
+                    (Curve::Exponential, crate::i18n::say("Wide")),
+                    (Curve::Custom, crate::i18n::say("Custom")),
                 ];
                 nsm::button_group(
                     ui,
@@ -247,7 +282,7 @@ pub(super) fn pen(ui: &mut Ui, app: &mut NoteSysApp) {
                 );
             });
             let found = if app.pen_input.session.native_seen {
-                "Pen found"
+                crate::i18n::say("Pen found")
             } else {
                 ""
             };
@@ -261,14 +296,14 @@ pub(super) fn pen(ui: &mut Ui, app: &mut NoteSysApp) {
         "Writing feel",
         "How a shaky hand is steadied while you write. Grey is the hand, and the colour is what lands on the page.",
         |ui| {
-            row(ui, true, "Feel", |ui| {
+            row(ui, true, crate::i18n::say("Feel"), |ui| {
                 let feels = [
-                    (WritingFeel::Balanced, "Balanced"),
-                    (WritingFeel::ArithmeticMean, "Mean"),
-                    (WritingFeel::SpringMass, "Spring"),
+                    (WritingFeel::Balanced, crate::i18n::say("Balanced")),
+                    (WritingFeel::ArithmeticMean, crate::i18n::say("Mean")),
+                    (WritingFeel::SpringMass, crate::i18n::say("Spring")),
                     (WritingFeel::CubicSpline, "Spline"),
-                    (WritingFeel::MidpointBezier, "Midpoint"),
-                    (WritingFeel::Direct, "Direct"),
+                    (WritingFeel::MidpointBezier, crate::i18n::say("Midpoint")),
+                    (WritingFeel::Direct, crate::i18n::say("Direct")),
                 ];
                 if nsm::button_group(ui, "set_writing_feel", &mut app.tools.writing_feel, &feels) {
                     let midpoint = app.tools.writing_feel == WritingFeel::MidpointBezier;
@@ -284,34 +319,43 @@ pub(super) fn pen(ui: &mut Ui, app: &mut NoteSysApp) {
         "Palm",
         "A resting hand is told from a finger by its size, its place next to the pen and its timing.",
         |ui| {
-            row(ui, true, "Sensitivity", |ui| {
-                let levels = [(0u8, "Low"), (1, "Medium"), (2, "High")];
+            row(ui, true, crate::i18n::say("Sensitivity"), |ui| {
+                let levels = [
+                    (0u8, crate::i18n::say("Low")),
+                    (1, crate::i18n::say("Medium")),
+                    (2, crate::i18n::say("High")),
+                ];
                 app.tools.palm_sensitivity = app.tools.palm_sensitivity.min(2);
                 nsm::button_group(ui, "set_palm", &mut app.tools.palm_sensitivity, &levels);
             });
-            row(ui, false, "Writing hand", |ui| {
+            row(ui, false, crate::i18n::say("Writing hand"), |ui| {
                 let hands = [
-                    (Hand::Right, "Right"),
-                    (Hand::Left, "Left"),
-                    (Hand::RightHook, "Right, hooked"),
-                    (Hand::LeftHook, "Left, hooked"),
+                    (Hand::Right, crate::i18n::say("Right")),
+                    (Hand::Left, crate::i18n::say("Left")),
+                    (Hand::RightHook, crate::i18n::say("Right, hooked")),
+                    (Hand::LeftHook, crate::i18n::say("Left, hooked")),
                 ];
                 nsm::button_group(ui, "set_writing_hand", &mut app.tools.writing_hand, &hands);
             });
-            row(ui, false, "Ignore touch after writing for", |ui| {
-                let slider = LiquidSlider::new(&mut app.tools.palm_window_s, 0.0..=1.5);
-                ui.add(slider.fixed_decimals(1).suffix(" s"));
-            });
+            row(
+                ui,
+                false,
+                crate::i18n::say("Ignore touch after writing for"),
+                |ui| {
+                    let slider = LiquidSlider::new(&mut app.tools.palm_window_s, 0.0..=1.5);
+                    ui.add(slider.fixed_decimals(1).suffix(" s"));
+                },
+            );
         },
     );
     group(ui, "Fingers", "", |ui| {
-        row(ui, true, "Scroll with one finger", |ui| {
+        row(ui, true, crate::i18n::say("Scroll with one finger"), |ui| {
             switch(ui, &mut app.tools.finger_pans);
         });
         row(
             ui,
             false,
-            "Tap with two fingers to undo, three to redo",
+            crate::i18n::say("Tap with two fingers to undo, three to redo"),
             |ui| {
                 switch(ui, &mut app.tools.tap_gestures);
             },
@@ -368,10 +412,10 @@ fn feel_preview(ui: &mut Ui, feel: WritingFeel, steady: f32) {
 // ---- Editing ----
 
 pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
-    group(ui, "Opening", "", |ui| {
-        row(ui, true, "Start with", |ui| {
+    group(ui, "When opening", "", |ui| {
+        row(ui, true, crate::i18n::say("Start with"), |ui| {
             let choice = &mut app.tools.start_with;
-            let label = choice.label();
+            let label = crate::i18n::say(choice.label());
             dropdown_sized(
                 ui,
                 "set_start_with",
@@ -381,16 +425,30 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
                 230.0,
             );
         });
-        row(ui, false, "Open documents in new tabs", |ui| {
-            switch(ui, &mut app.tools.open_docs_as_tabs);
-        });
-        row(ui, false, "Open what was just imported", |ui| {
-            switch(ui, &mut app.tools.auto_open_imported);
-        });
+        row(
+            ui,
+            false,
+            crate::i18n::say("Open documents in new tabs"),
+            |ui| {
+                switch(ui, &mut app.tools.open_docs_as_tabs);
+            },
+        );
+        row(
+            ui,
+            false,
+            crate::i18n::say("Open what was just imported"),
+            |ui| {
+                switch(ui, &mut app.tools.auto_open_imported);
+            },
+        );
     });
+    crate::ui::storage_page::with_windows(ui, app);
     group(ui, "Pages", "", |ui| {
-        row(ui, true, "Scroll", |ui| {
-            let ways = [(false, "Up and down"), (true, "Sideways")];
+        row(ui, true, crate::i18n::say("Scroll"), |ui| {
+            let ways = [
+                (false, crate::i18n::say("Up and down")),
+                (true, crate::i18n::say("Sideways")),
+            ];
             nsm::button_group(
                 ui,
                 "set_scroll_dir",
@@ -398,56 +456,97 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
                 &ways,
             );
         });
-        row(ui, false, "Pull at the end to add a page", |ui| {
-            switch(ui, &mut app.tools.pull_to_add_page);
-        });
-        row(ui, false, "Page numbers", |ui| {
+        row(
+            ui,
+            false,
+            crate::i18n::say("Pull at the end to add a page"),
+            |ui| {
+                switch(ui, &mut app.tools.pull_to_add_page);
+            },
+        );
+        row(ui, false, crate::i18n::say("Page numbers"), |ui| {
             switch(ui, &mut app.tools.show_page_number);
         });
-        row(ui, false, "Move the zoom window along as you write", |ui| {
-            switch(ui, &mut app.tools.zoom_auto_advance);
+        row(
+            ui,
+            false,
+            crate::i18n::say("Move the zoom window along as you write"),
+            |ui| {
+                switch(ui, &mut app.tools.zoom_auto_advance);
+            },
+        );
+        row(ui, false, crate::i18n::say("Vim keys"), |ui| {
+            switch(ui, &mut app.tools.vim_keys);
         });
-        row(ui, false, "Time in front of new journal lines", |ui| {
-            if switch(ui, &mut app.knowledge_space.journal_times).changed() {
-                app.knowledge_space.dirty = true;
-            }
-        });
+        row(
+            ui,
+            false,
+            crate::i18n::say("Time in front of new journal lines"),
+            |ui| {
+                if switch(ui, &mut app.knowledge_space.journal_times).changed() {
+                    app.knowledge_space.dirty = true;
+                }
+            },
+        );
     });
     group(ui, "Ink", "", |ui| {
-        row(ui, true, "Ink smoothing", |ui| {
+        row(ui, true, crate::i18n::say("Ink smoothing"), |ui| {
             let levels = [
-                (SmoothLevel::None, "Off"),
-                (SmoothLevel::Subtle, "Low"),
-                (SmoothLevel::Medium, "Medium"),
-                (SmoothLevel::High, "High"),
+                (SmoothLevel::None, crate::i18n::say("Off")),
+                (SmoothLevel::Subtle, crate::i18n::say("Low")),
+                (SmoothLevel::Medium, crate::i18n::say("Medium")),
+                (SmoothLevel::High, crate::i18n::say("High")),
             ];
             nsm::button_group(ui, "set_ink_smooth", &mut app.tools.ink_smoothing, &levels);
         });
-        row(ui, false, "Hold still to straighten a shape", |ui| {
-            switch(ui, &mut app.tools.draw_and_hold);
-        });
+        row(
+            ui,
+            false,
+            crate::i18n::say("Hold still to straighten a shape"),
+            |ui| {
+                switch(ui, &mut app.tools.draw_and_hold);
+            },
+        );
         if app.tools.draw_and_hold {
-            row(ui, false, "Hold for", |ui| {
+            row(ui, false, crate::i18n::say("Hold for"), |ui| {
                 let slider = LiquidSlider::new(&mut app.tools.hold_snap_ms, 250..=900);
                 ui.add(slider.suffix(" ms"));
             });
         }
-        row(ui, false, "Circle something to select it", |ui| {
-            switch(ui, &mut app.tools.circle_to_lasso);
-        });
-        row(ui, false, "Show the tip before the pen touches", |ui| {
-            switch(ui, &mut app.tools.show_hover_preview);
-        });
-        row(ui, false, "Answer sums after an equals sign", |ui| {
-            switch(ui, &mut app.tools.math_inline);
-        });
+        row(
+            ui,
+            false,
+            crate::i18n::say("Circle something to select it"),
+            |ui| {
+                switch(ui, &mut app.tools.circle_to_lasso);
+            },
+        );
+        row(
+            ui,
+            false,
+            crate::i18n::say("Show the tip before the pen touches"),
+            |ui| {
+                switch(ui, &mut app.tools.show_hover_preview);
+            },
+        );
+        row(
+            ui,
+            false,
+            crate::i18n::say("Answer sums after an equals sign"),
+            |ui| {
+                switch(ui, &mut app.tools.math_inline);
+            },
+        );
     });
     group(ui, "Toolbar", "", |ui| {
-        let sides = [(false, "Left"), (true, "Right")];
-        row(ui, true, "Undo and redo", |ui| {
+        let sides = [
+            (false, crate::i18n::say("Left")),
+            (true, crate::i18n::say("Right")),
+        ];
+        row(ui, true, crate::i18n::say("Undo and redo"), |ui| {
             nsm::button_group(ui, "set_undo_pos", &mut app.tools.undo_redo_right, &sides);
         });
-        row(ui, false, "Sidebar", |ui| {
+        row(ui, false, crate::i18n::say("Sidebar"), |ui| {
             nsm::button_group(
                 ui,
                 "set_sidebar_pos",
@@ -455,7 +554,7 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
                 &sides,
             );
         });
-        if nav_row(ui, false, "Keyboard shortcuts", "") {
+        if nav_row(ui, false, crate::i18n::say("Keyboard shortcuts"), "") {
             app.overlays_ui.settings_open = false;
             crate::ui::shortcuts::open(ui.ctx());
         }
@@ -482,7 +581,7 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
         "Developer",
         "Only in debug builds: fills the library with extreme data.",
         |ui| {
-            row(ui, true, "Worst library", |ui| {
+            row(ui, true, crate::i18n::say("Worst library"), |ui| {
                 switch(ui, &mut app.library_ui.stress);
             });
         },
@@ -492,27 +591,32 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
 fn spelling(ui: &mut Ui) {
     let before = autocorrect::global_options();
     let mut now = before;
-    row(ui, true, "Correct while typing", |ui| {
+    row(ui, true, crate::i18n::say("Correct while typing"), |ui| {
         switch(ui, &mut now.enabled);
     });
-    row(ui, false, "English", |ui| {
+    row(ui, false, crate::i18n::say("English"), |ui| {
         let kinds = [
-            (EnglishVariant::Us, "American"),
-            (EnglishVariant::Uk, "British"),
+            (EnglishVariant::Us, crate::i18n::say("American")),
+            (EnglishVariant::Uk, crate::i18n::say("British")),
         ];
         nsm::button_group(ui, "set_ac_variant", &mut now.variant, &kinds);
     });
-    row(ui, false, "Corrects", |ui| {
+    row(ui, false, crate::i18n::say("Corrects"), |ui| {
         let levels = [
-            (CheckLevel::Light, "Little"),
+            (CheckLevel::Light, crate::i18n::say("Little")),
             (CheckLevel::Standard, "Standard"),
-            (CheckLevel::Thorough, "A lot"),
+            (CheckLevel::Thorough, crate::i18n::say("A lot")),
         ];
         nsm::button_group(ui, "set_ac_level", &mut now.level, &levels);
     });
-    row(ui, false, "Keep lines that start in lowercase", |ui| {
-        switch(ui, &mut now.casual);
-    });
+    row(
+        ui,
+        false,
+        crate::i18n::say("Keep lines that start in lowercase"),
+        |ui| {
+            switch(ui, &mut now.casual);
+        },
+    );
     if now != before {
         autocorrect::set_global_options(now);
     }
@@ -562,8 +666,11 @@ pub(super) fn app_language(ui: &mut Ui, app: &mut NoteSysApp) {
     });
     if let Some(code) = chosen {
         app.tools.app_language = code.map(str::to_owned);
-        i18n::set_preference(code);
-        app.wide_glyphs_dirty |= i18n::active().needs_wide_fonts();
+        crate::starting::speak(code);
+        if i18n::active().needs_wide_fonts() {
+            super::super::theme::forget_wide_glyphs();
+            app.wide_glyphs_dirty = true;
+        }
     }
     ui.data_mut(|d| d.insert_temp(id, filter));
 }
@@ -576,28 +683,32 @@ pub(super) fn backup(ui: &mut Ui, app: &mut NoteSysApp) {
         "Library",
         "One ZIP file with all your notebooks and folders.",
         |ui| {
-            row(ui, true, "Back up now", |ui| {
-                if action_button(ui, None, "Save\u{2026}", false).clicked() {
+            row(ui, true, crate::i18n::say("Back up now"), |ui| {
+                if action_button(ui, None, crate::i18n::say("Save\u{2026}"), false).clicked() {
                     app.backup_library_dialog();
                 }
             });
-            row(ui, false, "Restore from a backup", |ui| {
-                if action_button(ui, None, "Choose\u{2026}", false).clicked() {
+            row(ui, false, crate::i18n::say("Restore from a backup"), |ui| {
+                if action_button(ui, None, crate::i18n::say("Choose\u{2026}"), false).clicked() {
                     app.restore_library_dialog();
                 }
             });
         },
     );
     let folder = app.export_backup.backup_folder.clone();
-    let about = "Once a day, if something has changed. In a folder that is synced, the backup is on your other devices too.";
+    let about = crate::i18n::say(
+        "Once a day, if something has changed. In a folder that is synced, the backup is on your other devices too.",
+    );
     group(ui, "Automatic backup", about, |ui| {
-        row(ui, true, "Folder for backups", |ui| {
+        row(ui, true, crate::i18n::say("Folder for backups"), |ui| {
             let label = if folder.is_some() {
                 "Change\u{2026}"
             } else {
                 "Choose\u{2026}"
             };
-            if folder.is_some() && action_button(ui, None, "Turn off", false).clicked() {
+            if folder.is_some()
+                && action_button(ui, None, crate::i18n::say("Turn off"), false).clicked()
+            {
                 app.set_backup_folder(None);
             }
             if action_button(ui, None, label, false).clicked()
@@ -607,7 +718,7 @@ pub(super) fn backup(ui: &mut Ui, app: &mut NoteSysApp) {
             }
             value(
                 ui,
-                &folder.map_or("Off".into(), |f| f.display().to_string()),
+                &folder.map_or(crate::i18n::say("Off").into(), |f| f.display().to_string()),
             );
         });
     });
@@ -616,18 +727,29 @@ pub(super) fn backup(ui: &mut Ui, app: &mut NoteSysApp) {
         for (i, name) in names.iter().enumerate() {
             check_row(ui, i == 0, name, *name == app.library.active_workspace);
         }
-        row(ui, names.is_empty(), "New workspace", |ui| {
-            let name = app.library_ui.new_workspace_name.trim().to_owned();
-            let ready = !name.is_empty() && !names.contains(&name);
-            let add = ui.add_enabled_ui(ready, |ui| action_button(ui, None, "Add", false));
-            if add.inner.clicked() {
-                app.library.workspaces.push(name);
-                app.library_ui.new_workspace_name.clear();
-                app.persist_library();
-            }
-            let field = line_edit(&mut app.library_ui.new_workspace_name);
-            ui.add(field.hint_text("Name").desired_width(160.0));
-        });
+        row(
+            ui,
+            names.is_empty(),
+            crate::i18n::say("New workspace"),
+            |ui| {
+                let name = app.library_ui.new_workspace_name.trim().to_owned();
+                let ready = !name.is_empty() && !names.contains(&name);
+                let add = ui.add_enabled_ui(ready, |ui| {
+                    action_button(ui, None, crate::i18n::say("Add"), false)
+                });
+                if add.inner.clicked() {
+                    app.library.workspaces.push(name);
+                    app.library_ui.new_workspace_name.clear();
+                    app.persist_library();
+                }
+                let field = line_edit(&mut app.library_ui.new_workspace_name);
+                ui.add(
+                    field
+                        .hint_text(crate::i18n::say("Name"))
+                        .desired_width(160.0),
+                );
+            },
+        );
     });
 }
 
@@ -660,9 +782,9 @@ pub(super) fn privacy(ui: &mut Ui, app: &mut NoteSysApp) {
         "Locked notebooks",
         "They close and ask for the password again when you have not used them for this long.",
         |ui| {
-            row(ui, true, "Lock after", |ui| {
+            row(ui, true, crate::i18n::say("Lock after"), |ui| {
                 let times = [
-                    (0, "At once"),
+                    (0, crate::i18n::say("At once")),
                     (1, "1 min"),
                     (2, "2 min"),
                     (5, "5 min"),
@@ -671,12 +793,27 @@ pub(super) fn privacy(ui: &mut Ui, app: &mut NoteSysApp) {
                 ];
                 nsm::button_group(ui, "set_autolock", &mut now.auto_lock_minutes, &times);
             });
-            row(ui, false, "Leave them out of the search", |ui| {
-                switch(ui, &mut now.hide_locked_in_search);
-            });
-            row(ui, false, "Blur their covers", |ui| {
+            row(
+                ui,
+                false,
+                crate::i18n::say("Leave them out of the search"),
+                |ui| {
+                    switch(ui, &mut now.hide_locked_in_search);
+                },
+            );
+            row(ui, false, crate::i18n::say("Blur their covers"), |ui| {
                 switch(ui, &mut now.blur_locked_in_library);
             });
+            if windows_hello::available() {
+                row(
+                    ui,
+                    false,
+                    crate::i18n::say("Open them with Windows Hello"),
+                    |ui| {
+                        switch(ui, &mut now.windows_hello);
+                    },
+                );
+            }
         },
     );
     let parts = |p: &crate::model::masterlock::PrivacySettings| {
@@ -684,8 +821,16 @@ pub(super) fn privacy(ui: &mut Ui, app: &mut NoteSysApp) {
             p.auto_lock_minutes,
             p.hide_locked_in_search,
             p.blur_locked_in_library,
+            p.windows_hello,
         )
     };
+    if now.windows_hello != before.windows_hello {
+        if now.windows_hello {
+            app.notify("Enter the password once more, the next time you open a locked notebook");
+        } else {
+            windows_hello::forget();
+        }
+    }
     if parts(&now) != parts(&before)
         && let Err(e) = app.master.set_privacy(now)
     {
@@ -699,8 +844,8 @@ pub(super) fn privacy(ui: &mut Ui, app: &mut NoteSysApp) {
             "Password",
             "Choose Add lock in the menu of a notebook to make one.",
             |ui| {
-                row(ui, true, "Password for notebooks", |ui| {
-                    value(ui, "None yet")
+                row(ui, true, crate::i18n::say("Password for notebooks"), |ui| {
+                    value(ui, crate::i18n::say("None yet"))
                 });
             },
         );
@@ -712,17 +857,17 @@ fn password(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut typed: Typed = ui.data(|d| d.get_temp(id)).unwrap_or_default();
     let about = match typed.asks {
         _ if !typed.problem.is_empty() => typed.problem.clone(),
-        Asks::Delete => "This takes the lock off every notebook.".into(),
-        _ => "Nobody can recover a password that you forget.".into(),
+        Asks::Delete => crate::i18n::say("This takes the lock off every notebook.").into(),
+        _ => crate::i18n::say("Nobody can recover a password that you forget.").into(),
     };
     let (mut go, mut cancel) = (false, false);
     group(ui, "Password", &about, |ui| {
         if typed.asks == Asks::Nothing {
-            row(ui, true, "Password for notebooks", |ui| {
-                if action_button(ui, None, "Delete\u{2026}", false).clicked() {
+            row(ui, true, crate::i18n::say("Password for notebooks"), |ui| {
+                if action_button(ui, None, crate::i18n::say("Delete\u{2026}"), false).clicked() {
                     typed.asks = Asks::Delete;
                 }
-                if action_button(ui, None, "Change\u{2026}", false).clicked() {
+                if action_button(ui, None, crate::i18n::say("Change\u{2026}"), false).clicked() {
                     typed.asks = Asks::Change;
                 }
             });
@@ -738,21 +883,39 @@ fn password(ui: &mut Ui, app: &mut NoteSysApp) {
                 });
             }
         };
-        field(ui, true, "Current password", &mut typed.old, true);
+        field(
+            ui,
+            true,
+            crate::i18n::say("Current password"),
+            &mut typed.old,
+            true,
+        );
         let changes = typed.asks == Asks::Change;
         if changes {
-            field(ui, false, "New password", &mut typed.new, true);
-            field(ui, false, "Once more", &mut typed.again, true);
-            field(ui, false, "Hint", &mut typed.hint, false);
+            field(
+                ui,
+                false,
+                crate::i18n::say("New password"),
+                &mut typed.new,
+                true,
+            );
+            field(
+                ui,
+                false,
+                crate::i18n::say("Once more"),
+                &mut typed.again,
+                true,
+            );
+            field(ui, false, crate::i18n::say("Hint"), &mut typed.hint, false);
         }
         row(ui, false, "", |ui| {
             let label = if changes {
-                "Change password"
+                crate::i18n::say("Change password")
             } else {
-                "Delete password"
+                crate::i18n::say("Delete password")
             };
             go = action_button_colored(ui, None, label, changes, !changes).clicked();
-            cancel = action_button(ui, None, "Cancel", false).clicked();
+            cancel = action_button(ui, None, crate::i18n::say("Cancel"), false).clicked();
         });
     });
     if go {
@@ -774,6 +937,7 @@ fn password(ui: &mut Ui, app: &mut NoteSysApp) {
 fn settle(app: &mut NoteSysApp, typed: &Typed) -> Result<&'static str, String> {
     use crate::model::masterlock::{change_password_everywhere, delete_password_everywhere};
 
+    windows_hello::forget();
     let paths = app.all_notebook_paths();
     let Typed {
         old,
@@ -785,77 +949,107 @@ fn settle(app: &mut NoteSysApp, typed: &Typed) -> Result<&'static str, String> {
     if typed.asks == Asks::Change {
         let failed = change_password_everywhere(&mut app.master, &paths, old, new, again, hint)?;
         return match failed.len() {
-            0 => Ok("Password changed"),
-            n => Err(format!("{n} notebooks still have the old password.")),
+            0 => Ok(crate::i18n::say("Password changed")),
+            n => Err(crate::i18n::fill(
+                "{n} notebooks still have the old password.",
+                &[&n],
+            )),
         };
     }
     let failed = delete_password_everywhere(&mut app.master, &paths, old)?;
     if !failed.is_empty() {
-        return Err(format!(
+        return Err(crate::i18n::fill(
             "{} notebooks could not be unlocked, so the password stays.",
-            failed.len()
+            &[&failed.len()],
         ));
     }
     let ids: Vec<_> = app.library.notebooks.iter().map(|n| n.id).collect();
     for id in ids {
         app.refresh_lock_meta(id);
     }
-    Ok("Password deleted")
+    Ok(crate::i18n::say("Password deleted"))
 }
 
 // ---- Storage & speed ----
 
 pub(super) fn storage(ui: &mut Ui, app: &mut NoteSysApp) {
+    crate::ui::storage_page::updates(ui, app);
+    crate::ui::storage_page::rows(ui, app);
     group(
         ui,
         "Storage",
         "Compacting packs notebooks as small as they get, and checks each one before it replaces the old file.",
         |ui| {
-            row(ui, true, "Notebooks on this computer", |ui| {
-                let bytes: u64 = app
-                    .library
-                    .notebooks
-                    .iter()
-                    .map(|n| n.file_size_bytes)
-                    .sum();
-                let count = app.library.notebooks.len();
-                let word = if count == 1 { "notebook" } else { "notebooks" };
-                value(
-                    ui,
-                    &format!("{:.1} MB in {count} {word}", bytes as f64 / 1_048_576.0),
-                );
-            });
-            row(ui, false, "Make them smaller", |ui| {
-                if action_button(ui, None, "Compact", false).clicked() {
+            row(
+                ui,
+                true,
+                crate::i18n::say("Notebooks on this computer"),
+                |ui| {
+                    let bytes: u64 = app
+                        .library
+                        .notebooks
+                        .iter()
+                        .map(|n| n.file_size_bytes)
+                        .sum();
+                    let count = app.library.notebooks.len();
+                    let word = if count == 1 {
+                        crate::i18n::say("notebook")
+                    } else {
+                        crate::i18n::say("notebooks")
+                    };
+                    value(
+                        ui,
+                        &crate::i18n::fill(
+                            "{} MB in {count} {word}",
+                            &[
+                                &format_args!("{:.1}", bytes as f64 / 1_048_576.0),
+                                &count,
+                                &word,
+                            ],
+                        ),
+                    );
+                },
+            );
+            row(ui, false, crate::i18n::say("Make them smaller"), |ui| {
+                if action_button(ui, None, crate::i18n::say("Compact"), false).clicked() {
                     compact(app);
                 }
             });
-            row(ui, false, "Previews and pictures of pages", |ui| {
-                if action_button(ui, None, "Clear", false).clicked() {
-                    app.lib_thumbs.clear();
-                    app.ink_cache.clear();
-                    app.trim_memory_caches(ui.ctx(), true);
-                    app.notify("Cleared. They are made again when you need them.");
-                }
-            });
+            row(
+                ui,
+                false,
+                crate::i18n::say("Previews and pictures of pages"),
+                |ui| {
+                    if action_button(ui, None, crate::i18n::say("Clear"), false).clicked() {
+                        app.lib_thumbs.clear();
+                        app.ink_cache.clear();
+                        app.trim_memory_caches(ui.ctx(), true);
+                        app.notify("Cleared. They are made again when you need them.");
+                    }
+                },
+            );
         },
     );
+    crate::ui::storage_page::safe_mode(ui, app);
     group(
         ui,
         "Speed",
         "Pages with hundreds of strokes are kept as pictures, so that writing and scrolling stay smooth.",
         |ui| {
-            row(ui, true, "Fast ink on full pages", |ui| {
+            row(ui, true, crate::i18n::say("Fast ink on full pages"), |ui| {
                 if switch(ui, &mut app.ink_cache.enabled).changed() && !app.ink_cache.enabled {
                     app.ink_cache.clear();
                 }
             });
-            row(ui, false, "Saving takes", |ui| {
+            row(ui, false, crate::i18n::say("Saving takes"), |ui| {
                 let times = app.save_log.iter().map(|d| d.as_secs_f32() * 1000.0);
                 let (count, sum) = times.fold((0, 0.0), |(n, sum), ms| (n + 1, sum + ms));
                 let text = match count {
-                    0 => "Nothing saved since the start".to_owned(),
-                    n => format!("{:.0} ms on average", sum / n as f32),
+                    0 => crate::i18n::say("Nothing saved since the start").to_owned(),
+                    n => crate::i18n::fill(
+                        "{} ms on average",
+                        &[&format_args!("{:.0}", sum / n as f32)],
+                    ),
                 };
                 value(ui, &text);
             });
@@ -873,9 +1067,9 @@ fn compact(app: &mut NoteSysApp) {
         app.notify("All notebooks are as small as they get");
     } else {
         let saved = done.bytes_before.saturating_sub(done.bytes_after) as f64 / 1024.0;
-        app.notify(format!(
-            "{} notebooks are {saved:.0} KB smaller",
-            done.files_compacted
+        app.notify(crate::i18n::fill(
+            "{} notebooks are {saved} KB smaller",
+            &[&done.files_compacted, &format_args!("{:.0}", saved)],
         ));
     }
 }

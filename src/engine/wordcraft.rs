@@ -5,6 +5,9 @@
 //! pagination with keep-with-next & page-bottom footnotes, OMML math export, native Vector PDF 1.4
 //! with embedded raster images & vector charts, and OpenDocument Text (`.odt`) export.
 
+#[path = "wordcraft/floating.rs"]
+mod floating;
+pub use floating::*;
 #[path = "wordcraft/odt.rs"]
 mod odt;
 #[path = "wordcraft/pdf_export.rs"]
@@ -171,15 +174,6 @@ impl TabLeader {
         }
     }
     #[inline]
-    pub const fn glyph(self) -> &'static str {
-        match self {
-            Self::None => "    ",
-            Self::Dots => " ………… ",
-            Self::Dashes => " ──── ",
-            Self::Underscore => " ____ ",
-        }
-    }
-    #[inline]
     pub const fn ooxml_val(self) -> &'static str {
         match self {
             Self::None => "none",
@@ -276,9 +270,25 @@ pub enum DocTableStyle {
     Grid,
     Minimal,
     Accent,
+    /// Lines between the rows only.
+    Lines,
+    /// A head in the accent colour with white letters.
+    Bold,
+    /// No lines at all, for laying things out side by side.
+    Plain,
 }
 
 impl DocTableStyle {
+    pub const ALL: [Self; 7] = [
+        Self::Modern,
+        Self::Grid,
+        Self::Minimal,
+        Self::Accent,
+        Self::Lines,
+        Self::Bold,
+        Self::Plain,
+    ];
+
     #[inline]
     pub const fn label(self) -> &'static str {
         match self {
@@ -286,8 +296,27 @@ impl DocTableStyle {
             Self::Grid => "Grid",
             Self::Minimal => "Minimal",
             Self::Accent => "Accent",
+            Self::Lines => "Lines",
+            Self::Bold => "Bold",
+            Self::Plain => "Plain",
         }
     }
+}
+
+/// How a cell looks where it differs from the rest of its table.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CellLook {
+    /// How each letter looks, where they differ; empty where all look like `style`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub runs: crate::engine::richtext::AttrRuns,
+    pub style: CharStyle,
+    /// 0 = the table's, else 0xFF000000 | rgb.
+    pub fill: u32,
+    /// 0 left, 1 centre, 2 right.
+    pub align: u8,
+    /// 0 top, 1 middle, 2 bottom.
+    pub valign: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -305,6 +334,9 @@ pub struct DocTable {
     pub row_spans: Vec<Vec<u8>>,
     /// Proportional column width weights.
     pub col_weights: Vec<f32>,
+    /// How single cells look; short or empty where nothing was changed.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub looks: Vec<Vec<CellLook>>,
 }
 
 impl Default for DocTable {
@@ -459,6 +491,7 @@ pub enum DocBlock {
     SmartArt(DocSmartArt),
     WordArt(DocWordArt),
     FormControl(DocFormControl),
+    Float(Floating),
     PageBreak {
         id: u32,
     },
@@ -472,6 +505,22 @@ pub enum DocBlock {
 
 impl DocBlock {
     #[inline]
+    pub fn set_id(&mut self, new: u32) {
+        match self {
+            Self::Paragraph { id, .. }
+            | Self::Image { id, .. }
+            | Self::Equation { id, .. }
+            | Self::PageBreak { id }
+            | Self::SectionBreak { id, .. } => *id = new,
+            Self::Table(t) => t.id = new,
+            Self::Chart(c) => c.id = new,
+            Self::SmartArt(s) => s.id = new,
+            Self::WordArt(w) => w.id = new,
+            Self::FormControl(f) => f.id = new,
+            Self::Float(f) => f.id = new,
+        }
+    }
+
     pub fn id(&self) -> u32 {
         match self {
             Self::Paragraph { id, .. }
@@ -484,6 +533,7 @@ impl DocBlock {
             Self::SmartArt(s) => s.id,
             Self::WordArt(w) => w.id,
             Self::FormControl(f) => f.id,
+            Self::Float(f) => f.id,
         }
     }
 
@@ -495,6 +545,12 @@ impl DocBlock {
                 let n = char_len(text);
                 out.push_str(text);
                 attrs.extend(decode_runs(runs, n));
+            }
+            DocBlock::Float(f) => {
+                if !f.text.trim().is_empty() {
+                    out.push_str(&f.text);
+                    attrs.extend(std::iter::repeat_n(CharStyle::default(), char_len(&f.text)));
+                }
             }
             DocBlock::PageBreak { .. }
             | DocBlock::SectionBreak {
@@ -849,6 +905,7 @@ fn estimate_block_height_px(
             let (lines, lh, extra) = paragraph_line_metrics(blk, body_w_px, meta, setup, zoom);
             lines as f32 * lh + extra
         }
+        DocBlock::Float(_) => 0.0,
         DocBlock::Table(t) => 46.0 + (t.rows.len().max(1) as f32) * 30.0,
         DocBlock::Image { width_pct, .. } => {
             (body_w_px * width_pct.clamp(0.2, 1.0) * 0.56).clamp(110.0, 380.0) + 48.0
@@ -952,7 +1009,8 @@ pub fn paginate_blocks(
             let header_chrome = 50.0_f32;
             let total_rows = tbl.rows.len();
             let full_h = header_chrome + (total_rows as f32) * row_h;
-            if full_h > max_h && total_rows > 3 {
+            // What does not fit on the rest of the page goes on over it, as in Word.
+            if used_h + full_h > max_h && total_rows > 3 {
                 let mut r_cursor = 0usize;
                 while r_cursor < total_rows {
                     let rem_h = max_h - used_h;
@@ -974,7 +1032,11 @@ pub fn paginate_blocks(
                         );
                         continue;
                     }
-                    let take = fit_rows.max(2).min(total_rows - r_cursor);
+                    let mut take = fit_rows.max(2).min(total_rows - r_cursor);
+                    // Never one row alone on the next page.
+                    if total_rows - r_cursor - take == 1 && take > 2 {
+                        take -= 1;
+                    }
                     let r_end = r_cursor + take;
                     let Some(pg) = pages.last_mut() else { break };
                     if !pg.block_indices.contains(&bi) {
@@ -1569,60 +1631,8 @@ fn parse_csv_row(line: &str) -> Vec<String> {
 }
 
 // ============================================================================
-// 11. Native Multi-Page Vector PDF 1.4 Exporter (With REAL Raster Image XObjects,
-//     Rasterized LaTeX Equations, Vector Charts, Bold/Italic/Color Runs & Columns!)
+// 11. Pictures for the PDF export
 // ============================================================================
-
-/// Encodes UTF-8 text into PDF WinAnsiEncoding (`Windows-1252`) string literal bytes, preserving
-/// German (`äöüÄÖÜß`), French (`éèêëàâçîïôùûœ`), typographic dashes/quotes (`—–“”‘’…•€©®™`).
-fn pdf_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 8);
-    for ch in s.chars() {
-        let b: Option<u8> = match ch {
-            '(' => {
-                out.push_str("\\(");
-                continue;
-            }
-            ')' => {
-                out.push_str("\\)");
-                continue;
-            }
-            '\\' => {
-                out.push_str("\\\\");
-                continue;
-            }
-            c if c.is_ascii() && (c as u32) >= 32 => {
-                out.push(c);
-                continue;
-            }
-            '\u{20AC}' => Some(0x80), // €
-            '\u{2026}' => Some(0x85), // …
-            '\u{2018}' => Some(0x91), // ‘
-            '\u{2019}' => Some(0x92), // ’
-            '\u{201C}' => Some(0x93), // “
-            '\u{201D}' => Some(0x94), // ”
-            '\u{2022}' => Some(0x95), // •
-            '\u{2013}' => Some(0x96), // –
-            '\u{2014}' => Some(0x97), // —
-            '\u{2122}' => Some(0x99), // ™
-            '\u{0152}' => Some(0x8C), // Œ
-            '\u{0153}' => Some(0x9C), // œ
-            c if (c as u32) >= 0xA0 && (c as u32) <= 0xFF => Some(c as u8), // Latin-1: äöüÄÖÜßéèêàç©®§°±
-            _ => Some(b' '),
-        };
-        if let Some(byte) = b {
-            let _ = write!(out, "\\{:03o}", byte);
-        }
-    }
-    out
-}
-
-struct PdfImageXObj {
-    name: String,
-    width: u32,
-    height: u32,
-    compressed_rgb: Vec<u8>,
-}
 
 fn decode_rgb_for_pdf(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let img = image::load_from_memory(bytes).ok()?.into_rgba8();
@@ -1727,6 +1737,7 @@ pub fn format_list_marker(index_1based: usize, indent_mm: f32, scheme: ListSchem
 /// Collects live Cross-Reference targets (Headings, Bookmarks, Tables, Figures, Equations) across `blocks`.
 pub fn collect_cross_ref_targets(blocks: &[DocBlock]) -> Vec<(String, String)> {
     let mut out = Vec::new();
+    let mut tables = 0u32;
     let mut eq_n = 0usize;
     for blk in blocks {
         match blk {
@@ -1746,10 +1757,12 @@ pub fn collect_cross_ref_targets(blocks: &[DocBlock]) -> Vec<(String, String)> {
                 }
             }
             DocBlock::Table(t) => {
-                out.push((
-                    format!("Table: {}", t.caption),
-                    format!("(see {})", t.caption),
-                ));
+                tables += 1;
+                let name = match t.caption.trim() {
+                    "" => format!("Table {tables}"),
+                    named => named.to_owned(),
+                };
+                out.push((format!("Table: {name}"), format!("(see {name})")));
             }
             DocBlock::Image { caption, .. } if !caption.trim().is_empty() => {
                 out.push((format!("Figure: {caption}"), format!("(see {caption})")));
@@ -2109,9 +2122,41 @@ pub const QUICK_SYMBOLS: &[(&str, &str)] = &[
     ("•", "Bullet"),
 ];
 
+/// A paragraph style with a name of its own.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OwnStyle {
+    pub name: String,
+    pub look: CharStyle,
+    pub props: ParaProps,
+}
+
+/// What a file says about itself, as under File > Info in Word.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct About {
+    pub author: String,
+    pub subject: String,
+    pub keywords: String,
+    pub remarks: String,
+}
+
+impl About {
+    pub fn is_empty(&self) -> bool {
+        [&self.author, &self.subject, &self.keywords, &self.remarks]
+            .iter()
+            .all(|s| s.trim().is_empty())
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct WordDocumentData {
+    /// Styles the reader made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub own_styles: Vec<OwnStyle>,
+    #[serde(default, skip_serializing_if = "About::is_empty")]
+    pub about: About,
     #[serde(default)]
     pub theme: DocTheme,
     pub style_set: DocStyleSet,
@@ -2128,6 +2173,9 @@ pub struct WordDocumentData {
     pub objects: Vec<DocEmbeddedObject>,
     /// Unified Native Block-Flow Document Tree (every paragraph carries its own per-character `AttrRuns`!).
     pub blocks: Vec<DocBlock>,
+    /// What pictures show, for those who cannot see them, by the picture's file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub alts: BTreeMap<String, String>,
     /// Lossless third-party OOXML parts preserved across `.docx` import/export round-trips.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub passthrough_parts: BTreeMap<String, Vec<u8>>,
@@ -2136,9 +2184,12 @@ pub struct WordDocumentData {
 
 impl WordDocumentData {
     pub fn is_default(&self) -> bool {
-        self.theme == DocTheme::Office
+        self.own_styles.is_empty()
+            && self.about.is_empty()
+            && self.theme == DocTheme::Office
             && self.style_set == DocStyleSet::Modern
             && self.passthrough_parts.is_empty()
+            && self.alts.is_empty()
             && self.citation_style == CitationStyle::Apa7
             && self.sources.is_empty()
             && self.comments.is_empty()
@@ -2651,8 +2702,8 @@ mod tests {
         );
 
         let mut t = DocTable::new(1, 3, 3);
-        assert!(t.merge_right(0, 0));
-        assert!(t.merge_down(1, 0));
+        assert!(t.merge_area((0, 0), (0, 1)));
+        assert!(t.merge_area((1, 0), (2, 0)));
         assert_eq!(t.row_span_at(1, 0), 2);
         assert_eq!(t.row_span_at(2, 0), 0);
         assert!(t.split_cell(1, 0));
@@ -2665,10 +2716,6 @@ mod tests {
         assert!(odt.starts_with(b"PK"));
         let (odt_txt, odt_wd) = import_odt(&odt).unwrap();
         assert!(odt_txt.contains("Hello world") && !odt_wd.blocks.is_empty());
-        assert!(
-            pdf_escape("Zürich — naïve €").contains("\\374")
-                && pdf_escape("Zürich — naïve €").contains("\\227")
-        );
         let pdf = export_text_document_pdf(
             "Report",
             "",
@@ -2677,7 +2724,7 @@ mod tests {
             &wd,
             &NotebookAssets::default(),
         );
-        assert!(pdf.starts_with(b"%PDF-1.4") && pdf.ends_with(b"%%EOF\n"));
+        assert!(pdf.starts_with(b"%PDF-1.") && pdf.ends_with(b"%%EOF"));
 
         // Verify mid-table splitting + cross-paragraph char selection + pixel-exact tab fill!
         let mut big_tbl = DocTable::new(9, 25, 2);

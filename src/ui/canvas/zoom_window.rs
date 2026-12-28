@@ -36,13 +36,17 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             // Top control bar for Zoom Window
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Zoom Window (Precision Writing Box)")
+                    RichText::new(crate::i18n::say("Zoom Window (Precision Writing Box)"))
                         .size(12.5)
                         .strong()
                         .color(text_primary()),
                 );
                 ui.separator();
-                ui.label(RichText::new("Zoom:").size(11.5).color(text_secondary()));
+                ui.label(
+                    RichText::new(crate::i18n::say("Zoom:"))
+                        .size(11.5)
+                        .color(text_secondary()),
+                );
                 ui.add(
                     crate::ui::widgets::LiquidSlider::new(
                         &mut app.zoom_window.magnification,
@@ -51,20 +55,20 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     .suffix("x")
                     .fixed_decimals(1),
                 );
-                if ui.small_button("<- Left").clicked() {
+                if ui.small_button(crate::i18n::say("<- Left")).clicked() {
                     app.zoom_window.box_x_mm = (app.zoom_window.box_x_mm - 20.0).max(4.0);
                 }
-                if ui.small_button("Advance ->").clicked() {
+                if ui.small_button(crate::i18n::say("Advance ->")).clicked() {
                     advance_zoom_window(&mut app.zoom_window, page_w, page_h, line_step);
                 }
-                if ui.small_button("Next Line v").clicked() {
+                if ui.small_button(crate::i18n::say("Next Line v")).clicked() {
                     app.zoom_window.box_x_mm = 16.0;
                     app.zoom_window.box_y_mm =
                         (app.zoom_window.box_y_mm + line_step).min((page_h - 32.0).max(8.0));
                     app.zoom_window.show_auto_advance_zone = false;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.small_button("Close").clicked() {
+                    if ui.small_button(crate::i18n::say("Close")).clicked() {
                         app.zoom_window.open = false;
                     }
                 });
@@ -208,7 +212,7 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 painter.text(
                     advance_zone.center(),
                     Align2::CENTER_CENTER,
-                    "Tap to\nAdvance ->",
+                    crate::i18n::say("Tap to\nAdvance ->"),
                     FontId::proportional(13.0),
                     accent_ink(),
                 );

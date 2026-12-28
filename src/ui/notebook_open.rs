@@ -274,8 +274,10 @@ impl NotebookOpener {
                     Err(_) => Err(crate::model::archive::ArchiveOpenError {
                         stage: OpenStage::Failed,
                         code: ArchiveOpenErrorCode::Internal,
-                        message: "Notebook opener encountered an unexpected internal error."
-                            .to_owned(),
+                        message: crate::i18n::say(
+                            "Notebook opener encountered an unexpected internal error.",
+                        )
+                        .to_owned(),
                         file_size_bytes: None,
                     }),
                 };
@@ -327,7 +329,7 @@ impl NotebookOpener {
                 id,
                 title: title_err,
                 stage: OpenStage::Failed,
-                error: format!("Could not start background loader thread: {e}"),
+                error: crate::i18n::fill("Could not start background loader thread: {e}", &[&e]),
             });
             if let Some(ref c) = wake_err {
                 c.request_repaint();
@@ -372,7 +374,8 @@ impl NotebookOpener {
                     Err(mpsc::TryRecvError::Disconnected) => {
                         if let Some(p_owned) = keep_pending.take() {
                             let st = OpenStage::from_u8(p_owned.stage.load(Ordering::Relaxed));
-                            let err = "Notebook loader stopped unexpectedly.".to_owned();
+                            let err = crate::i18n::say("Notebook loader stopped unexpectedly.")
+                                .to_owned();
                             self.last_error = Some((p_owned.title.clone(), err.clone()));
                             outcomes.push(OpenOutcome::Failed {
                                 generation: p_owned.generation,
@@ -400,7 +403,9 @@ impl NotebookOpener {
         if let Some(pending) = self.pending.as_ref() {
             let elapsed_ms = pending.started.elapsed().as_millis();
             let title = pending.title.clone();
-            let page_hint = pending.target_page.map(|p| format!("Page {}", p + 1));
+            let page_hint = pending
+                .target_page
+                .map(|p| crate::i18n::fill("Page {}", &[&(p + 1)]));
             let queued_more = self.queue.len();
             let mut cancel_now = false;
             if elapsed_ms >= 60 {
@@ -444,27 +449,40 @@ impl NotebookOpener {
                                     }
                                     ui.vertical(|ui| {
                                         ui.label(
-                                            RichText::new(format!("Opening {title}…"))
-                                                .size(13.0)
-                                                .family(semibold_family())
-                                                .color(text_primary()),
+                                            RichText::new(crate::i18n::fill(
+                                                "Opening {title}…",
+                                                &[&title],
+                                            ))
+                                            .size(13.0)
+                                            .family(semibold_family())
+                                            .color(text_primary()),
                                         );
                                         let stage_lbl = match OpenStage::from_u8(
                                             pending.stage.load(Ordering::Relaxed),
                                         ) {
-                                            OpenStage::Queued => "Queued",
-                                            OpenStage::Reading => "Reading archive",
-                                            OpenStage::Validating => "Validating manifest",
-                                            OpenStage::Initializing => "Initializing notebook",
-                                            _ => "Opening",
+                                            OpenStage::Queued => crate::i18n::say("Queued"),
+                                            OpenStage::Reading => {
+                                                crate::i18n::say("Reading archive")
+                                            }
+                                            OpenStage::Validating => {
+                                                crate::i18n::say("Validating manifest")
+                                            }
+                                            OpenStage::Initializing => {
+                                                crate::i18n::say("Initializing notebook")
+                                            }
+                                            _ => crate::i18n::say("Opening"),
                                         };
                                         let sub = match (page_hint.as_deref(), queued_more) {
                                             (Some(h), 0) => format!("{stage_lbl} · {h}"),
-                                            (Some(h), n) => {
-                                                format!("{stage_lbl} · {h} · +{n} more")
-                                            }
+                                            (Some(h), n) => crate::i18n::fill(
+                                                "{stage_lbl} · {h} · +{n} more",
+                                                &[&stage_lbl, &h, &n],
+                                            ),
                                             (None, 0) => stage_lbl.to_owned(),
-                                            (None, n) => format!("{stage_lbl} · +{n} more queued"),
+                                            (None, n) => crate::i18n::fill(
+                                                "{stage_lbl} · +{n} more queued",
+                                                &[&stage_lbl, &n],
+                                            ),
                                         };
                                         ui.label(
                                             RichText::new(sub)
@@ -477,7 +495,7 @@ impl NotebookOpener {
                                         ui,
                                         "cancel_nb_open",
                                         Some(IconKind::Close),
-                                        "Cancel",
+                                        crate::i18n::say("Cancel"),
                                         ButtonVariant::Secondary,
                                         28.0,
                                     )
@@ -514,10 +532,13 @@ impl NotebookOpener {
                                 ui.spacing_mut().item_spacing.x = 12.0;
                                 ui.vertical(|ui| {
                                     ui.label(
-                                        RichText::new(format!("Could not open {title}"))
-                                            .size(13.0)
-                                            .family(semibold_family())
-                                            .color(token_color(design_palette().danger)),
+                                        RichText::new(crate::i18n::fill(
+                                            "Could not open {title}",
+                                            &[&title],
+                                        ))
+                                        .size(13.0)
+                                        .family(semibold_family())
+                                        .color(token_color(design_palette().danger)),
                                     );
                                     ui.label(RichText::new(&err).size(11.5).color(text_muted()));
                                 });
@@ -525,7 +546,7 @@ impl NotebookOpener {
                                     ui,
                                     "dismiss_nb_err",
                                     None,
-                                    "Dismiss",
+                                    crate::i18n::say("Dismiss"),
                                     ButtonVariant::Ghost,
                                     28.0,
                                 )

@@ -1,6 +1,7 @@
 //! The graph of all links.
 
 use super::*;
+use crate::ui::spoken::Tip as _;
 
 pub(super) fn show_knowledge_graph_view(
     ui: &mut Ui,
@@ -231,7 +232,7 @@ pub(super) fn show_knowledge_graph_view(
             ui.set_min_height(40.0);
             ui.spacing_mut().item_spacing.x = 8.0;
             ui.label(
-                RichText::new("Graph")
+                RichText::new(crate::i18n::say("Graph"))
                     .size(SCREEN_TITLE)
                     .family(display_family())
                     .color(text_primary()),
@@ -252,9 +253,9 @@ pub(super) fn show_knowledge_graph_view(
                     "og_ctrl_tog",
                     Some(IconKind::Filter),
                     if sim.controls_open {
-                        "Hide Controls"
+                        crate::i18n::say("Hide Controls")
                     } else {
-                        "Controls"
+                        crate::i18n::say("Controls")
                     },
                     if sim.controls_open {
                         ButtonVariant::Primary
@@ -267,9 +268,16 @@ pub(super) fn show_knowledge_graph_view(
                 {
                     sim.controls_open = !sim.controls_open;
                 }
-                if nsm::button(ui, "og_fit", None, "Fit", ButtonVariant::Ghost, 28.0)
-                    .on_hover_text("Show every note")
-                    .clicked()
+                if nsm::button(
+                    ui,
+                    "og_fit",
+                    None,
+                    crate::i18n::say("Fit"),
+                    ButtonVariant::Ghost,
+                    28.0,
+                )
+                .tip("Show every note")
+                .clicked()
                 {
                     sim.fit_pending = true;
                 }
@@ -277,11 +285,11 @@ pub(super) fn show_knowledge_graph_view(
                     ui,
                     "og_reheat",
                     None,
-                    "Re-layout",
+                    crate::i18n::say("Re-layout"),
                     ButtonVariant::Ghost,
                     28.0,
                 )
-                .on_hover_text("Arrange the notes again")
+                .tip("Arrange the notes again")
                 .clicked()
                 {
                     sim.settled = false;
@@ -298,7 +306,10 @@ pub(super) fn show_knowledge_graph_view(
                         ui,
                         "og_scope_grp",
                         &mut sim.local_only,
-                        &[(false, "Global"), (true, "Local")],
+                        &[
+                            (false, crate::i18n::say("Global")),
+                            (true, crate::i18n::say("Local")),
+                        ],
                     );
                 });
             });
@@ -560,12 +571,14 @@ pub(super) fn show_knowledge_graph_view(
         }
 
         if vis_indices.is_empty() {
-            let text = "Type [[ in a page to link another one. Every link becomes a line here.";
+            let text = crate::i18n::say(
+                "Type [[ in a page to link another one. Every link becomes a line here.",
+            );
             super::super::empty::show_in(
                 ui,
                 rect,
                 IconKind::GraphNetwork,
-                "Your graph grows with links",
+                crate::i18n::say("Your graph grows with links"),
                 text,
                 None,
             );
@@ -580,7 +593,7 @@ pub(super) fn show_knowledge_graph_view(
                     surfaces::frame(ui, 12, Elevation::Popover, Margin::same(12), |ui| {
                         ui.set_width(ctrl_w - 24.0);
                         ui.label(
-                            RichText::new("Graph filters & forces")
+                            RichText::new(crate::i18n::say("Graph filters & forces"))
                                 .size(10.0)
                                 .family(semibold_family())
                                 .color(text_muted()),
@@ -588,14 +601,23 @@ pub(super) fn show_knowledge_graph_view(
                         ui.add_space(6.0);
                         ui.add(
                             crate::ui::theme::line_edit(&mut sim.search)
-                                .hint_text("Filter notes…")
+                                .hint_text(crate::i18n::say("Filter notes…"))
                                 .desired_width(ctrl_w - 24.0),
                         );
                         ui.add_space(6.0);
-                        let _ =
-                            nsm::checkbox(ui, "og_orphans", &mut sim.show_orphans, "Show orphans");
-                        if nsm::checkbox(ui, "og_tags", &mut sim.show_tags, "Show #tag nodes")
-                            .changed()
+                        let _ = nsm::checkbox(
+                            ui,
+                            "og_orphans",
+                            &mut sim.show_orphans,
+                            crate::i18n::say("Show orphans"),
+                        );
+                        if nsm::checkbox(
+                            ui,
+                            "og_tags",
+                            &mut sim.show_tags,
+                            crate::i18n::say("Show #tag nodes"),
+                        )
+                        .changed()
                         {
                             sim.settled = false;
                         }
@@ -603,12 +625,17 @@ pub(super) fn show_knowledge_graph_view(
                             ui,
                             "og_arrows",
                             &mut sim.show_arrows,
-                            "Directional arrows",
+                            crate::i18n::say("Directional arrows"),
                         );
-                        let _ = nsm::checkbox(ui, "og_labels", &mut sim.show_labels, "Show labels");
+                        let _ = nsm::checkbox(
+                            ui,
+                            "og_labels",
+                            &mut sim.show_labels,
+                            crate::i18n::say("Show labels"),
+                        );
                         ui.add_space(8.0);
                         ui.label(
-                            RichText::new("Repel force")
+                            RichText::new(crate::i18n::say("Repel force"))
                                 .size(11.0)
                                 .color(text_secondary()),
                         );
@@ -622,7 +649,7 @@ pub(super) fn show_knowledge_graph_view(
                             sim.settled = false;
                         }
                         ui.label(
-                            RichText::new("Link distance")
+                            RichText::new(crate::i18n::say("Link distance"))
                                 .size(11.0)
                                 .color(text_secondary()),
                         );

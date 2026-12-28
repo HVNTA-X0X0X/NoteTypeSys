@@ -1,0 +1,3 @@
+{ "name": "Tidy typing", "description": "Real dashes, dots and single blanks in the selected text.",
+  "actions": [ { "replace": { "from": " - ", "to": " – " } }, { "replace": { "from": "...", "to": "…" } },
+               { "replace": { "from": "  ", "to": " " } } ] }

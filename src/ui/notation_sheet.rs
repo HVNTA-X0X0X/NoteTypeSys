@@ -34,7 +34,7 @@ struct NotationState {
 
 impl Default for NotationState {
     fn default() -> Self {
-        let mut staff = MusicStaff::new("Study Motif", Clef::Treble);
+        let mut staff = MusicStaff::new(crate::i18n::say("Study Motif"), Clef::Treble);
         staff
             .notes
             .push(MusicNote::new(PitchStep::C, 0, 4, NoteDuration::Quarter));
@@ -85,7 +85,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 .show_or_glass(ui, crate::ui::surfaces::Elevation::Sheet, |ui| {
                     ui.set_width(580.0);
                     ui.horizontal(|ui| {
-                        ui.strong(RichText::new("Academic Notation (Deterministic · Offline)").size(15.0));
+                        ui.strong(RichText::new(crate::i18n::say("Academic Notation (Deterministic · Offline)")).size(15.0));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.small_button("×").clicked() {
                                 close = true;
@@ -95,15 +95,15 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         if super::widgets::tab(ui, "MathML", st.tab == 0).clicked() { st.tab = 0; }
-                        if super::widgets::tab(ui, "Chemistry", st.tab == 1).clicked() { st.tab = 1; }
-                        if super::widgets::tab(ui, "Music Staff / MusicXML", st.tab == 2).clicked() { st.tab = 2; }
+                        if super::widgets::tab(ui, crate::i18n::say("Chemistry"), st.tab == 1).clicked() { st.tab = 1; }
+                        if super::widgets::tab(ui, crate::i18n::say("Music Staff / MusicXML"), st.tab == 2).clicked() { st.tab = 2; }
                     });
                     ui.separator();
                     ui.add_space(4.0);
 
                     match st.tab {
                         0 => {
-                            ui.label("Manual mathematical expression:");
+                            ui.label(crate::i18n::say("Manual mathematical expression:"));
                             ui.add(
                                 crate::ui::theme::line_edit(&mut st.math_expr)
                                     .desired_width(f32::INFINITY)
@@ -112,26 +112,26 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             ui.add_space(6.0);
                             match crate::engine::math::expr_to_mathml(&st.math_expr) {
                                 Ok(ml) => {
-                                    ui.label(RichText::new("Presentation MathML:").size(12.0).color(text_secondary()));
+                                    ui.label(RichText::new(crate::i18n::say("Presentation MathML:")).size(12.0).color(text_secondary()));
                                     let mut ro = ml.as_str();
                                     ui.add_sized([ui.available_width(), 90.0], egui::TextEdit::multiline(&mut ro).code_editor());
                                     ui.horizontal(|ui| {
-                                        if ui.button("Copy MathML").clicked() {
+                                        if ui.button(crate::i18n::say("Copy MathML")).clicked() {
                                             ctx.copy_text(ml.clone());
                                             app.notify("Copied Presentation MathML to clipboard");
                                         }
-                                        if !app.open_docs.is_empty() && ui.button("Insert Expression on Page").clicked() {
+                                        if !app.open_docs.is_empty() && ui.button(crate::i18n::say("Insert Expression on Page")).clicked() {
                                             insert_text = Some(st.math_expr.trim().to_string());
                                         }
                                     });
                                 }
                                 Err(err) => {
-                                    ui.colored_label(ACCENT_DANGER, format!("Parse error: {err}"));
+                                    ui.colored_label(ACCENT_DANGER, crate::i18n::fill("Parse error: {err}", &[&err]));
                                 }
                             }
                         }
                         1 => {
-                            ui.label("Manual chemical reaction (supports ions e.g. Fe^2+ + 2 OH^- -> Fe(OH)2):");
+                            ui.label(crate::i18n::say("Manual chemical reaction (supports ions e.g. Fe^2+ + 2 OH^- -> Fe(OH)2):"));
                             ui.add(
                                 crate::ui::theme::line_edit(&mut st.chem_expr)
                                     .desired_width(f32::INFINITY)
@@ -143,11 +143,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     if res.balanced {
                                         super::widgets::status_pill(
                                             ui,
-                                            &format!("Balanced (net charge {:+})", res.left_charge),
+                                            &crate::i18n::fill("Balanced (net charge {})", &[&format_args!("{:+}", res.left_charge)]),
                                             status_success_text(),
                                         );
                                     } else {
-                                        super::widgets::status_pill(ui, "Unbalanced", ACCENT_DANGER);
+                                        super::widgets::status_pill(ui, crate::i18n::say("Unbalanced"), ACCENT_DANGER);
                                         for d in &res.diagnostics {
                                             ui.colored_label(ACCENT_DANGER, format!("• {d}"));
                                         }
@@ -162,44 +162,15 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui.monospace(summary);
                                     ui.add_space(6.0);
                                     ui.horizontal(|ui| {
-                                        if ui.button("Copy Reaction").clicked() {
+                                        if ui.button(crate::i18n::say("Copy Reaction")).clicked() {
                                             ctx.copy_text(st.chem_expr.trim().to_string());
                                             app.notify("Copied chemical reaction");
                                         }
-                                        if !app.open_docs.is_empty() && ui.button("Insert Text on Page").clicked() {
+                                        if !app.open_docs.is_empty() && ui.button(crate::i18n::say("Insert Text on Page")).clicked() {
                                             insert_text = Some(st.chem_expr.trim().to_string());
                                         }
-                                        if !app.open_docs.is_empty()
-                                            && ui.button("Insert Water (H₂O) Molecule Diagram").clicked()
-                                            && let Some(doc) = app.active_doc_mut()
-                                            && doc.active_page < doc.notebook.pages.len()
-                                        {
-                                            let p = doc.active_page;
-                                            doc.push_undo_snapshot(p);
-                                            use crate::model::document::{CanvasNotationKind, CanvasNotationObject, ChemAtomNode, ChemBondEdge};
-                                            doc.notebook.pages[p].canvas_notations.push(CanvasNotationObject {
-                                                id: uuid::Uuid::new_v4(),
-                                                x: 36.0,
-                                                y: 42.0,
-                                                width: 64.0,
-                                                height: 44.0,
-                                                kind: CanvasNotationKind::ChemMolecule {
-                                                    title: st.chem_expr.trim().to_string(),
-                                                    atoms: vec![
-                                                        ChemAtomNode { symbol: "O".into(), nx: 0.50, ny: 0.34 },
-                                                        ChemAtomNode { symbol: "H".into(), nx: 0.24, ny: 0.72 },
-                                                        ChemAtomNode { symbol: "H".into(), nx: 0.76, ny: 0.72 },
-                                                    ],
-                                                    bonds: vec![
-                                                        ChemBondEdge { a: 0, b: 1, order: 1 },
-                                                        ChemBondEdge { a: 0, b: 2, order: 1 },
-                                                    ],
-                                                },
-                                                layer_id: doc.notebook.active_layer_id,
-                                            });
-                                            doc.notebook.touch();
-                                            doc.dirty = true;
-                                            app.notify("Inserted graphical Chemistry Molecule on page");
+                                        if ui.button(crate::i18n::say("Draw a molecule")).clicked() {
+                                            super::molecule::open(app);
                                             close = true;
                                         }
                                     });
@@ -211,10 +182,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         }
                         _ => {
                             ui.horizontal_wrapped(|ui| {
-                                ui.label("Title");
+                                ui.label(crate::i18n::say("Title"));
                                 ui.add(crate::ui::theme::line_edit(&mut st.staff.title).desired_width(150.0));
-                                ui.label("Clef");
-                                for (c, lbl) in [(Clef::Treble, "Treble"), (Clef::Bass, "Bass"), (Clef::Alto, "Alto")] {
+                                ui.label(crate::i18n::say("Clef"));
+                                for (c, lbl) in [(Clef::Treble, crate::i18n::say("Treble")), (Clef::Bass, "Bass"), (Clef::Alto, crate::i18n::say("Alto"))] {
                                     if ui.selectable_label(st.staff.clef == c, lbl).clicked() {
                                         st.staff.clef = c;
                                     }
@@ -244,10 +215,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         st.pick_dur = dur;
                                     }
                                 }
-                                if ui.button("+ Note").clicked() {
+                                if ui.button(crate::i18n::say("+ Note")).clicked() {
                                     st.staff.notes.push(MusicNote::new(st.pick_step, st.pick_alter, st.pick_octave, st.pick_dur));
                                 }
-                                if !st.staff.notes.is_empty() && ui.small_button("Pop").clicked() {
+                                if !st.staff.notes.is_empty() && ui.small_button(crate::i18n::say("Pop")).clicked() {
                                     st.staff.notes.pop();
                                 }
                             });
@@ -260,7 +231,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 .map(|(i, n)| {
                                     let acc = match n.alter { -1 => "♭", 1 => "♯", _ => "" };
                                     let iv = if i > 0 {
-                                        format!(" ({:+} st)", st.staff.notes[i - 1].interval_semitones(n))
+                                        crate::i18n::fill(" ({} st)", &[&format_args!("{:+}", st.staff.notes[i - 1].interval_semitones(n))])
                                     } else {
                                         String::new()
                                     };
@@ -268,12 +239,12 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 })
                                 .collect::<Vec<_>>()
                                 .join(" · ");
-                            ui.monospace(if note_line.is_empty() { "(empty staff)".into() } else { note_line });
+                            ui.monospace(if note_line.is_empty() { crate::i18n::say("(empty staff)").into() } else { note_line });
                             ui.add_space(6.0);
                             let xml = st.staff.to_musicxml();
                             ui.horizontal(|ui| {
                                 if !app.open_docs.is_empty()
-                                    && ui.button("Insert 5-Line Staff on Page").clicked()
+                                    && ui.button(crate::i18n::say("Insert 5-Line Staff on Page")).clicked()
                                     && let Some(doc) = app.active_doc_mut()
                                     && doc.active_page < doc.notebook.pages.len()
                                 {
@@ -293,19 +264,19 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     app.notify("Inserted graphical 5-line Music Staff on page");
                                     close = true;
                                 }
-                                if ui.button("Copy MusicXML 3.1").clicked() {
+                                if ui.button(crate::i18n::say("Copy MusicXML 3.1")).clicked() {
                                     ctx.copy_text(xml.clone());
                                     app.notify("Copied MusicXML 3.1 to clipboard");
                                 }
-                                if ui.button("Export .musicxml…").clicked()
+                                if ui.button(crate::i18n::say("Export .musicxml…")).clicked()
                                     && let Some(path) = rfd::FileDialog::new()
                                         .set_file_name(format!("{}.musicxml", st.staff.title))
-                                        .add_filter("MusicXML", &["musicxml", "xml"])
+                                        .add_filter(crate::i18n::say("MusicXML"), &["musicxml", "xml"])
                                         .save_file()
                                 {
                                     match crate::model::archive::write_file_atomically(&path, xml.as_bytes()) {
                                         Ok(()) => app.notify("Exported MusicXML 3.1"),
-                                        Err(e) => app.notify(format!("Export failed: {e}")),
+                                        Err(e) => app.notify(crate::i18n::fill("Export failed: {e}", &[&e])),
                                     }
                                 }
                             });

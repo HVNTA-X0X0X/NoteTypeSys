@@ -5,16 +5,18 @@
 //! - [`page_view`]: WYSIWYG paginated canvas layout and direct rich-text editing
 
 mod page_view;
+mod parts;
 mod ribbon;
 mod ribbon_art;
 mod session;
-use session::CATALOG;
 
+pub(in crate::ui) use ribbon::swatches;
 pub use session::{EditorSession, FontBook};
 
 use crate::engine::intelligence::generate_flashcards_from_notebook;
 use crate::engine::intelligence::local_summarize;
 use crate::engine::richtext::*;
+use crate::engine::wordcraft::DocViewMode;
 use crate::model::library::FlashcardDeck;
 use crate::ui::state::NoteSysApp;
 use crate::ui::theme::*;
@@ -24,6 +26,7 @@ use egui::Frame;
 use egui::Key;
 use egui::Margin;
 use egui::Modifiers;
+use egui::RichText;
 use egui::Ui;
 use page_view::page;
 use ribbon::find_bar;
@@ -38,9 +41,19 @@ fn podcast_msg_id() -> egui::Id {
 #[derive(Clone)]
 pub(super) enum Act {
     Toggle(u8),
-    Size(u8),
+    /// Bits of `CharStyle::fx` to change, and what they become.
+    Effect(u16, u16),
+    /// One of the reader's own styles, by its place.
+    OwnStyle(usize),
+    /// Keeps how the paragraph looks under this name.
+    KeepStyle(String),
+    /// Keeps the chosen paragraphs under this name, for every document.
+    KeepPart(String),
+    PutPart(usize),
+    /// In half points.
+    Size(u16),
     SizeDelta(i8),
-    Font(u8),
+    Font(u16),
     Color(u32),
     Highlight(u32),
     ClearFormat,
@@ -72,6 +85,8 @@ pub(super) enum Act {
     ApplyAutoFormat,
     TranslateDoc,
     InsertGridTable(usize, usize),
+    /// The chosen lines become a table.
+    TextToTable,
     InsertImage,
     InsertEquation,
     InsertChart,
@@ -84,18 +99,143 @@ pub(super) enum Act {
     /// Opens this document in a second window.
     NewWindow,
     /// Document-wide font and size for text without its own.
-    DefaultFont(u8),
+    DefaultFont(u16),
     DefaultSize(u8),
     PastePlain,
     DropCap,
     InsertSmartArt,
     InsertWordArt,
+    InsertFloat(crate::engine::wordcraft::FloatShape),
     DeleteCrossSel,
 }
 
 pub(super) use crate::engine::styles::{
     ParaStyle, counts, next_footnote_number, outline, reading_time_label, toc_text,
 };
+
+/// Pictures that can be put into a text document.
+pub const PICTURES: [&str; 8] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
+
+/// Its name, the file, and how many of its dots make one of 96 to the inch.
+type Brought = Vec<(String, Vec<u8>, f32)>;
+
+fn picture_name(path: &std::path::Path) -> String {
+    let name = path.file_stem().unwrap_or_default();
+    name.to_string_lossy().into_owned()
+}
+
+/// A picture was dropped on the open text document. It is put in with the next frame.
+pub fn bring_picture(ctx: &egui::Context, path: &std::path::Path, bytes: Vec<u8>) {
+    bring_sharp(ctx, picture_name(path), bytes, 1.0);
+}
+
+/// The same for a picture that has `dots` times as many dots as it needs on a screen.
+pub fn bring_sharp(ctx: &egui::Context, name: String, bytes: Vec<u8>, dots: f32) {
+    let one = (name, bytes, dots);
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Brought>(egui::Id::unique("brought_pictures"))
+            .push(one);
+    });
+    ctx.request_repaint();
+}
+
+/// The pictures that are waiting: dropped ones, and those in the clipboard after Ctrl+V.
+fn brought(ctx: &egui::Context, here: bool) -> Brought {
+    let id = egui::Id::unique("brought_pictures");
+    let mut all: Brought = ctx.data_mut(|d| d.remove_temp(id)).unwrap_or_default();
+    let (picture, text) = ctx.input(|i| {
+        let picture = i.events.iter().find_map(|e| match e {
+            egui::Event::PasteImage(p) => Some(p.clone()),
+            _ => None,
+        });
+        let text = i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)));
+        (picture, text)
+    });
+    if !here || text {
+        return all;
+    }
+    if let Some(p) = picture {
+        let pixels: Vec<u8> = p
+            .pixels()
+            .iter()
+            .flat_map(|c| c.to_srgba_unmultiplied())
+            .collect();
+        let mut png = std::io::Cursor::new(Vec::new());
+        let size = (p.resolution()[0] as u32, p.resolution()[1] as u32);
+        let done = image::RgbaImage::from_raw(size.0, size.1, pixels)
+            .map(|i| i.write_to(&mut png, image::ImageFormat::Png));
+        if matches!(done, Some(Ok(()))) {
+            all.push((String::new(), png.into_inner(), 1.0));
+        }
+    }
+    all
+}
+
+/// Puts a picture below the paragraph with the cursor. False if it is none.
+fn insert_picture(
+    app: &mut NoteSysApp,
+    sess: &mut EditorSession,
+    tab: usize,
+    (name, bytes, dots): (&str, Vec<u8>, f32),
+) -> bool {
+    // Word knows PNG and JPEG. Everything else becomes PNG.
+    let (bytes, ext) = match image::guess_format(&bytes) {
+        Ok(image::ImageFormat::Jpeg) => (bytes, "jpg"),
+        Ok(image::ImageFormat::Png) => (bytes, "png"),
+        _ => {
+            let mut png = std::io::Cursor::new(Vec::new());
+            let done = image::load_from_memory(&bytes)
+                .and_then(|p| p.write_to(&mut png, image::ImageFormat::Png));
+            if done.is_err() {
+                return false;
+            }
+            (png.into_inner(), "png")
+        }
+    };
+    let size = image::ImageReader::new(std::io::Cursor::new(&bytes)).with_guessed_format();
+    let Some((wide, _)) = size.ok().and_then(|r| r.into_dimensions().ok()) else {
+        return false;
+    };
+    let Some(doc) = app.open_docs.get_mut(tab) else {
+        return false;
+    };
+    doc.notebook
+        .word_data
+        .ensure_blocks_with_attrs(&doc.notebook.flow_text, &doc.notebook.flow_attrs);
+    sess.wc.push_block_undo(&doc.notebook.word_data.blocks);
+    let id = doc.notebook.word_data.alloc_id();
+    let key = format!("word_img_{id}.{ext}");
+    doc.assets.files.insert(key.clone(), bytes);
+    let caption = match name {
+        "" => String::new(),
+        _ => {
+            let blocks = doc.notebook.word_data.blocks.iter();
+            let image = |b: &&_| matches!(b, crate::engine::wordcraft::DocBlock::Image { .. });
+            let n = 1 + blocks.filter(image).count();
+            crate::i18n::fill("Figure {id}: {name}", &[&n, &name])
+        }
+    };
+    sess.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
+        sess.wc.active_block_idx,
+        crate::engine::wordcraft::DocBlock::Image {
+            id,
+            asset_key: key,
+            // As large as at 96 dots an inch on a 16 cm column, but never wider than that.
+            width_pct: (wide as f32 / dots / 605.0).clamp(0.1, 1.0),
+            align: 1,
+            wrap: crate::engine::wordcraft::ImageWrap::Inline,
+            side_note: String::new(),
+            caption,
+        },
+    );
+    let (text, attrs) = doc.notebook.word_data.flatten_blocks_with_attrs();
+    doc.notebook.flow_text = text;
+    sess.attrs = attrs;
+    sess.attrs_dirty = true;
+    doc.notebook.touch();
+    doc.dirty = true;
+    true
+}
 
 pub(super) const PALETTE: [[u8; 3]; 20] = [
     [0, 0, 0],
@@ -163,18 +303,13 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             sess.initialised = true;
         }
         // Make sure fonts the document uses are loaded.
-        let mut wanted: BTreeSet<u8> = BTreeSet::new();
+        let mut wanted: BTreeSet<u16> = BTreeSet::new();
         wanted.insert(doc.notebook.flow_meta.default_font);
         wanted.insert(1);
         for a in &sess.attrs {
             if a.font != 0 {
                 wanted.insert(a.font);
             }
-        }
-        // While the Text panel is open, load every installed font so the picker can show each
-        // family in its own typeface.
-        if sess.panel_open {
-            wanted.extend(CATALOG.iter().map(|c| c.0));
         }
         app.font_book.ensure(&ctx, &wanted);
     }
@@ -211,6 +346,10 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         None
     };
 
+    let mut pictures = brought(&ctx, block_focused || !ctx.egui_wants_keyboard_input());
+    let may_write = sess.wc.view_mode != DocViewMode::ReadMode
+        && !app.open_docs[tab_idx].notebook.word_data.read_only;
+    let nothing_focused = may_write && ctx.memory(|m| m.focused().is_none());
     let has_cross_sel = sess.wc.cross_sel.is_some_and(|c| c.spans_multiple_blocks());
     let mut copy_cross_text: Option<String> = None;
     ctx.input_mut(|i| {
@@ -248,6 +387,16 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                 acts.push(Act::Toggle(ITALIC));
             } else if i.consume_key(Modifiers::COMMAND, Key::U) {
                 acts.push(Act::Toggle(UNDERLINE));
+            }
+        }
+        // After a picture was put in, or a menu used, nothing has the cursor.
+        if nothing_focused && !has_cross_sel {
+            if i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Z)
+                || i.consume_key(Modifiers::COMMAND, Key::Y)
+            {
+                acts.push(Act::Redo);
+            } else if i.consume_key(Modifiers::COMMAND, Key::Z) {
+                acts.push(Act::Undo);
             }
         }
         if block_focused && !has_cross_sel {
@@ -333,7 +482,18 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         .show(ui, |ui| {
             super::floating::header(ui, "document bars", bg_canvas_backdrop(), |ui| {
                 let mut setup_dirty = false;
-                if sess.wc.focus_mode {
+                let reading = sess.wc.view_mode == DocViewMode::ReadMode;
+                if reading && !sess.wc.focus_mode {
+                    ui.horizontal(|ui| {
+                        let title = &app.open_docs[tab_idx].notebook.title;
+                        ui.label(RichText::new(title).size(14.0).color(text_secondary()));
+                        ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                            if super::widgets::tool_chip(ui, "Edit", true).clicked() {
+                                sess.wc.view_mode = DocViewMode::PrintLayout;
+                            }
+                        });
+                    });
+                } else if sess.wc.focus_mode {
                     ui.horizontal(|ui| {
                         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                             if super::widgets::tool_chip(ui, "Exit Focus", true).clicked() {
@@ -358,7 +518,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                         &mut acts,
                     );
                 }
-                if sess.wc.hf_editor_open && !sess.wc.focus_mode {
+                if sess.wc.hf_editor_open && !sess.wc.focus_mode && !reading {
                     setup_dirty |= super::wordcraft_panels::show_hf_inline_bar(
                         ui,
                         &mut app.open_docs[tab_idx].notebook.page_setup,
@@ -401,6 +561,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
     let mut ins_chart = false;
     let mut ins_smartart = false;
     let mut ins_wordart = false;
+    let mut ins_float = None;
     let mut ins_form: Option<u8> = None;
     let mut print_doc = false;
     let mut read_aloud = false;
@@ -420,6 +581,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             Act::InsertChart => ins_chart = true,
             Act::InsertSmartArt => ins_smartart = true,
             Act::InsertWordArt => ins_wordart = true,
+            Act::InsertFloat(shape) => ins_float = Some(*shape),
             Act::InsertFormControl(k) => ins_form = Some(*k),
             Act::PrintDoc => print_doc = true,
             Act::ReadAloud => read_aloud = true,
@@ -453,14 +615,14 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             app.notify("Write something first, then make a podcast of it");
         } else if let Some(path) = rfd::FileDialog::new()
             .set_file_name(format!("{title}.wav"))
-            .add_filter("Audio", &["wav"])
+            .add_filter(crate::i18n::say("Audio"), &["wav"])
             .save_file()
         {
             app.notify("Recording the podcast\u{2026}");
             let ctx = ui.ctx().clone();
             crate::engine::job_pool::JobPool::global().spawn_background(move || {
                 let msg = match crate::engine::audio::synthesize_podcast_wav(&title, &text, &path) {
-                    Ok(_) => format!("Podcast saved to {}", path.display()),
+                    Ok(_) => crate::i18n::fill("Podcast saved to {}", &[&path.display()]),
                     Err(e) => e,
                 };
                 ctx.data_mut(|d| d.insert_temp(podcast_msg_id(), msg));
@@ -491,19 +653,22 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         let cards = generate_flashcards_from_notebook(&app.open_docs[tab_idx].notebook);
         let count = cards.len();
         if count > 0 {
-            let mut deck = FlashcardDeck::new(format!(
+            let mut deck = FlashcardDeck::new(crate::i18n::fill(
                 "{} — Study Deck",
-                app.open_docs[tab_idx].notebook.title
+                &[&(app.open_docs[tab_idx].notebook.title)],
             ));
             deck.cards = cards;
             app.library.flashcard_decks.push(deck);
             app.persist_library();
             let noun = if count == 1 {
-                "flashcard"
+                crate::i18n::say("flashcard")
             } else {
-                "flashcards"
+                crate::i18n::say("flashcards")
             };
-            app.notify(format!("Generated {count} {noun} in Study & Decks!"));
+            app.notify(crate::i18n::fill(
+                "Generated {count} {noun} in Study & Decks!",
+                &[&count, &noun],
+            ));
         } else {
             app.notify("Add 'Term: Definition' lines to auto-generate flashcards.");
         }
@@ -525,7 +690,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         let n = 1 + tables
             .filter(|b| matches!(b, crate::engine::wordcraft::DocBlock::Table(_)))
             .count();
-        table.caption = format!("Table {n}");
+        table.caption = crate::i18n::fill("Table {n}", &[&n]);
         sess.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
             sess.wc.active_block_idx,
             crate::engine::wordcraft::DocBlock::Table(table),
@@ -536,47 +701,26 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         sess.attrs_dirty = true;
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!("Inserted a {r}×{c} table"));
+        app.notify(crate::i18n::fill("Inserted a {r}×{c} table", &[&r, &c]));
     }
     if ins_image
-        && let Some(path) = rfd::FileDialog::new()
-            .add_filter("Images", &["png", "jpg", "jpeg"])
-            .pick_file()
-        && let Ok(bytes) = std::fs::read(&path)
+        && let Some(paths) = rfd::FileDialog::new()
+            .add_filter(crate::i18n::say("Pictures"), &PICTURES)
+            .pick_files()
     {
-        let doc = &mut app.open_docs[tab_idx];
-        doc.notebook
-            .word_data
-            .ensure_blocks_with_attrs(&doc.notebook.flow_text, &doc.notebook.flow_attrs);
-        sess.wc.push_block_undo(&doc.notebook.word_data.blocks);
-        let oid = doc.notebook.word_data.alloc_id();
-        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("png");
-        let key = format!("word_img_{oid}.{ext}");
-        doc.assets.files.insert(key.clone(), bytes);
-        let cap = path
-            .file_stem()
-            .and_then(|s| s.to_str())
-            .unwrap_or("Figure")
-            .to_owned();
-        sess.wc.active_block_idx = doc.notebook.word_data.insert_block_after(
-            sess.wc.active_block_idx,
-            crate::engine::wordcraft::DocBlock::Image {
-                id: oid,
-                asset_key: key,
-                width_pct: 0.72,
-                align: 1,
-                wrap: crate::engine::wordcraft::ImageWrap::Inline,
-                side_note: String::new(),
-                caption: format!("Figure {oid}: {cap}"),
-            },
-        );
-        let (ft, fa) = doc.notebook.word_data.flatten_blocks_with_attrs();
-        doc.notebook.flow_text = ft;
-        sess.attrs = fa;
-        sess.attrs_dirty = true;
-        doc.notebook.touch();
-        doc.dirty = true;
-        app.notify("Inserted inline image");
+        for path in paths {
+            if let Ok(bytes) = std::fs::read(&path) {
+                pictures.push((picture_name(&path), bytes, 1.0));
+            }
+        }
+    }
+    let many = pictures.len();
+    for (name, bytes, dots) in pictures {
+        if !insert_picture(app, &mut sess, tab_idx, (&name, bytes, dots)) {
+            app.notify("This picture cannot be read");
+        } else if many == 1 {
+            app.notify("Picture added. Click it to change its size and place");
+        }
     }
     if ins_eq {
         let doc = &mut app.open_docs[tab_idx];
@@ -644,6 +788,28 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         doc.dirty = true;
         app.notify("Inserted SmartArt diagram");
     }
+    if let Some(shape) = ins_float {
+        let doc = &mut app.open_docs[tab_idx];
+        doc.notebook
+            .word_data
+            .ensure_blocks_with_attrs(&doc.notebook.flow_text, &doc.notebook.flow_attrs);
+        sess.wc.push_block_undo(&doc.notebook.word_data.blocks);
+        let words = &mut doc.notebook.word_data;
+        let mut float = crate::engine::wordcraft::Floating::new(words.alloc_id(), shape);
+        // Each new one lies a little lower, so that none hides another.
+        let others = words
+            .blocks
+            .iter()
+            .filter(|b| matches!(b, crate::engine::wordcraft::DocBlock::Float(_)));
+        let step = (others.count() % 8) as f32 * 8.0;
+        float.x_mm += step;
+        float.y_mm += step;
+        // The cursor stays in the text it was in.
+        words.insert_block_after(
+            sess.wc.active_block_idx,
+            crate::engine::wordcraft::DocBlock::Float(float),
+        );
+    }
     if ins_wordart {
         let doc = &mut app.open_docs[tab_idx];
         doc.notebook
@@ -676,30 +842,34 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         let fc = match fk {
             0 => DocFormControl {
                 id: fid,
-                label: "Approved".into(),
+                label: crate::i18n::say("Approved").into(),
                 kind: FormControlKind::Checkbox { checked: false },
             },
             1 => DocFormControl {
                 id: fid,
-                label: "Status".into(),
+                label: crate::i18n::say("Status").into(),
                 kind: FormControlKind::Dropdown {
-                    options: vec!["Draft".into(), "In Review".into(), "Final".into()],
+                    options: vec![
+                        crate::i18n::say("Draft").into(),
+                        crate::i18n::say("In Review").into(),
+                        crate::i18n::say("Final").into(),
+                    ],
                     selected: 0,
                 },
             },
             2 => DocFormControl {
                 id: fid,
-                label: "Date".into(),
+                label: crate::i18n::say("Date").into(),
                 kind: FormControlKind::DatePicker {
                     iso_date: chrono::Local::now().format("%Y-%m-%d").to_string(),
                 },
             },
             _ => DocFormControl {
                 id: fid,
-                label: "Reviewer".into(),
+                label: crate::i18n::say("Reviewer").into(),
                 kind: FormControlKind::TextField {
                     value: String::new(),
-                    placeholder: "Enter name…".into(),
+                    placeholder: crate::i18n::say("Enter name…").into(),
                 },
             },
         };
@@ -780,7 +950,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                             log_info!("export", "Exported PDF to {}", path.display());
                         }
                     });
-                    app.notify(format!("Exporting {display}\u{2026}"));
+                    app.notify(crate::i18n::fill("Exporting {display}…", &[&display]));
                 }
                 app.text_sessions.insert(doc_id, sess);
                 return;
@@ -809,13 +979,13 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                                 log_info!("export", "Exported EPUB to {}", path.display());
                             }
                         });
-                        app.notify(format!("Exporting {display}\u{2026}"));
+                        app.notify(crate::i18n::fill("Exporting {display}…", &[&display]));
                     }
                     app.text_sessions.insert(doc_id, sess);
                     return;
                 }
                 Err(e) => {
-                    app.notify(format!("Export failed: {e}"));
+                    app.notify(crate::i18n::fill("Export failed: {e}", &[&e]));
                     app.text_sessions.insert(doc_id, sess);
                     return;
                 }
@@ -833,7 +1003,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                     Ok(bytes) => {
                         if let Some(path) = rfd::FileDialog::new()
                             .set_file_name(format!("{title}.odt"))
-                            .add_filter("OpenDocument", &["odt"])
+                            .add_filter(crate::i18n::say("OpenDocument"), &["odt"])
                             .save_file()
                         {
                             let display = path.display().to_string();
@@ -850,19 +1020,19 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                                     }
                                 },
                             );
-                            app.notify(format!("Exporting {display}\u{2026}"));
+                            app.notify(crate::i18n::fill("Exporting {display}…", &[&display]));
                         }
                         app.text_sessions.insert(doc_id, sess);
                         return;
                     }
                     Err(e) => {
-                        app.notify(format!("Export failed: {e}"));
+                        app.notify(crate::i18n::fill("Export failed: {e}", &[&e]));
                         app.text_sessions.insert(doc_id, sess);
                         return;
                     }
                 }
             }
-            "docx" => match crate::engine::docx::to_docx_full(
+            "docx" | "docx_locked" => match crate::engine::docx::to_docx_full(
                 &title,
                 &text,
                 &sess.attrs,
@@ -871,6 +1041,16 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                 &d.notebook.word_data,
                 &d.assets,
             ) {
+                Ok(bytes) if kind == "docx_locked" => {
+                    app.overlays_ui.word_lock = Some(crate::ui::word_lock::Ask::Save(
+                        bytes,
+                        title.clone(),
+                        String::new(),
+                        String::new(),
+                    ));
+                    app.text_sessions.insert(doc_id, sess);
+                    return;
+                }
                 Ok(bytes) => {
                     if let Some(path) = rfd::FileDialog::new()
                         .set_file_name(format!("{title}.docx"))
@@ -889,13 +1069,13 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                                 log_info!("export", "Exported DOCX to {}", path.display());
                             }
                         });
-                        app.notify(format!("Exporting {display}\u{2026}"));
+                        app.notify(crate::i18n::fill("Exporting {display}…", &[&display]));
                     }
                     app.text_sessions.insert(doc_id, sess);
                     return;
                 }
                 Err(e) => {
-                    app.notify(format!("Export failed: {e}"));
+                    app.notify(crate::i18n::fill("Export failed: {e}", &[&e]));
                     app.text_sessions.insert(doc_id, sess);
                     return;
                 }
@@ -919,7 +1099,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
                     log_info!("export", "Exported document to {}", path.display());
                 }
             });
-            app.notify(format!("Exporting {display}\u{2026}"));
+            app.notify(crate::i18n::fill("Exporting {display}…", &[&display]));
         }
     }
 

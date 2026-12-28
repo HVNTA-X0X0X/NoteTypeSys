@@ -11,7 +11,7 @@ pub(super) fn show_notion_trash_view(ui: &mut Ui, ks: &mut KnowledgeSpace, width
         ui.set_width((width - 48.0).max(320.0));
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new("Trash")
+                RichText::new(crate::i18n::say("Trash"))
                     .size(SCREEN_TITLE)
                     .family(display_family())
                     .color(text_primary()),
@@ -22,7 +22,7 @@ pub(super) fn show_notion_trash_view(ui: &mut Ui, ks: &mut KnowledgeSpace, width
                     && super::super::widgets::action_button_colored(
                         ui,
                         None,
-                        "Empty Trash",
+                        crate::i18n::say("Empty Trash"),
                         false,
                         true,
                     )
@@ -43,8 +43,10 @@ pub(super) fn show_notion_trash_view(ui: &mut Ui, ks: &mut KnowledgeSpace, width
             super::super::empty::show(
                 ui,
                 IconKind::Trash,
-                "Trash is empty",
-                "Pages you delete wait here until you take them back or remove them for good.",
+                crate::i18n::say("Trash is empty"),
+                crate::i18n::say(
+                    "Pages you delete wait here until you take them back or remove them for good.",
+                ),
                 None,
             );
         } else {
@@ -62,7 +64,7 @@ pub(super) fn show_notion_trash_view(ui: &mut Ui, ks: &mut KnowledgeSpace, width
                                 ui,
                                 ("ntr_del", tid),
                                 Some(IconKind::Trash),
-                                "Delete",
+                                crate::i18n::say("Delete"),
                                 ButtonVariant::Danger,
                                 28.0,
                             )
@@ -74,7 +76,7 @@ pub(super) fn show_notion_trash_view(ui: &mut Ui, ks: &mut KnowledgeSpace, width
                                 ui,
                                 ("ntr_rst", tid),
                                 None,
-                                "Restore",
+                                crate::i18n::say("Restore"),
                                 ButtonVariant::Secondary,
                                 28.0,
                             )
@@ -131,7 +133,7 @@ pub(super) fn show_notion_templates_modal(ctx: &egui::Context, ks: &mut Knowledg
                     ui.set_width(584.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new("Templates")
+                            RichText::new(crate::i18n::say("Templates"))
                                 .font(nsm::role_font(TypeRole::Headline))
                                 .color(text_primary()),
                         );
@@ -199,7 +201,7 @@ pub(super) fn show_notion_templates_modal(ctx: &egui::Context, ks: &mut Knowledg
                             ui.painter().with_clip_rect(title_clip).text(
                                 pos2(r.left() + 12.0, cr.bottom() + 17.0),
                                 Align2::LEFT_CENTER,
-                                format!("{}  {}", tpl.icon(), tpl.label()),
+                                format!("{}  {}", tpl.icon(), crate::i18n::say(tpl.label())),
                                 FontId::new(12.5, semibold_family()),
                                 text_primary(),
                             );
@@ -277,39 +279,55 @@ pub(crate) fn track_typing(ctx: &egui::Context) -> bool {
 
 pub(crate) fn show_launcher_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.label(
-        RichText::new("Knowledge")
+        RichText::new(crate::i18n::say("Knowledge"))
             .size(15.0)
             .family(semibold_family())
             .color(text_primary()),
     );
     ui.label(
-        RichText::new(
+        RichText::new(crate::i18n::say(
             "Pages, linked notes, databases, calendar, comments and history in one workspace.",
-        )
+        ))
         .size(12.0)
         .color(text_muted()),
     );
     ui.add_space(10.0);
     for (sec, icon, label) in [
-        (KnowledgeSection::Notes, IconKind::Page, "Open pages"),
-        (KnowledgeSection::Today, IconKind::Home, "Open home"),
+        (
+            KnowledgeSection::Notes,
+            IconKind::Page,
+            crate::i18n::say("Open pages"),
+        ),
+        (
+            KnowledgeSection::Today,
+            IconKind::Home,
+            crate::i18n::say("Open home"),
+        ),
         (
             KnowledgeSection::Bases,
             IconKind::DatabaseGrid,
-            "Open databases",
+            crate::i18n::say("Open databases"),
         ),
         (
             KnowledgeSection::Calendar,
             IconKind::Calendar,
-            "Open calendar",
+            crate::i18n::say("Open calendar"),
         ),
-        (KnowledgeSection::Tiles, IconKind::Grid, "Open boards"),
+        (
+            KnowledgeSection::Tiles,
+            IconKind::Grid,
+            crate::i18n::say("Open boards"),
+        ),
         (
             KnowledgeSection::Canvas,
             IconKind::InfiniteCanvas,
-            "Open canvas",
+            crate::i18n::say("Open canvas"),
         ),
-        (KnowledgeSection::Graph, IconKind::Connector, "Open graph"),
+        (
+            KnowledgeSection::Graph,
+            IconKind::Connector,
+            crate::i18n::say("Open graph"),
+        ),
     ] {
         if super::super::nsm::button(
             ui,

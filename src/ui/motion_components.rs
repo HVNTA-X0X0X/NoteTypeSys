@@ -5,6 +5,7 @@
 //! - `show_lecture_voice_bar`: Kokonut UI `ai-voice` visual redesign for NoteTypeSys Lecture Recording
 //! - `BpStatus`, `FlapTracker`, `paint_kokonut_barcode`: Kokonut UI notched split-flap Boarding Pass primitives
 
+use crate::ui::spoken::Tip as _;
 use crate::ui::surfaces::OrGlass as _;
 use egui::{
     Align2, Color32, CornerRadius, FontId, Frame, Id, Margin, Pos2, Rect, RichText, Sense, Shape,
@@ -186,6 +187,8 @@ fn tab_pill_sized(
             *selected = i;
             changed = true;
         }
+        let (on, label) = (*selected == i, labels[i]);
+        resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, label));
     }
 
     let mut state = ui
@@ -501,9 +504,11 @@ pub fn show_lecture_voice_bar(
                                         .color(fg),
                                 );
                                 ui.label(
-                                    RichText::new("Listening · Lecture synced to ink")
-                                        .size(11.0)
-                                        .color(muted),
+                                    RichText::new(crate::i18n::say(
+                                        "Listening · Lecture synced to ink",
+                                    ))
+                                    .size(11.0)
+                                    .color(muted),
                                 );
                             });
 
@@ -529,7 +534,7 @@ pub fn show_lecture_voice_bar(
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("Stop & Save")
+                                        RichText::new(crate::i18n::say("Stop & Save"))
                                             .size(12.0)
                                             .color(Color32::WHITE),
                                     )
@@ -551,9 +556,9 @@ pub fn show_lecture_voice_bar(
                                 },
                                 playing,
                                 if playing {
-                                    "Pause lecture"
+                                    crate::i18n::say("Pause lecture")
                                 } else {
-                                    "Play lecture"
+                                    crate::i18n::say("Play lecture")
                                 },
                                 34.0,
                             )
@@ -612,14 +617,14 @@ pub fn show_lecture_voice_bar(
                             );
                             if ui
                                 .small_button(format!("{speed:.2}×"))
-                                .on_hover_text("Cycle playback speed")
+                                .tip("Cycle playback speed")
                                 .clicked()
                             {
                                 acts.cycle_speed = true;
                             }
                             if ui
-                                .small_button("+ Mark")
-                                .on_hover_text("Drop lecture timestamp bookmark")
+                                .small_button(crate::i18n::say("+ Mark"))
+                                .tip("Drop lecture timestamp bookmark")
                                 .clicked()
                             {
                                 acts.add_bookmark = true;
@@ -628,7 +633,7 @@ pub fn show_lecture_voice_bar(
                                 ui,
                                 IconKind::Close,
                                 false,
-                                "Close lecture player",
+                                crate::i18n::say("Close lecture player"),
                                 26.0,
                             )
                             .clicked()
@@ -657,8 +662,8 @@ pub enum BpStatus {
 impl BpStatus {
     pub fn label(self) -> &'static str {
         match self {
-            Self::OnTime => "On time",
-            Self::Boarding => "Boarding",
+            Self::OnTime => crate::i18n::say("On time"),
+            Self::Boarding => crate::i18n::say("Boarding"),
         }
     }
 

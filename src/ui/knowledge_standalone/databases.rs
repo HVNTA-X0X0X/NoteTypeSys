@@ -1,6 +1,7 @@
 //! Databases, on a page of their own or inside another.
 
 use super::*;
+use crate::ui::spoken::Tip as _;
 
 pub(super) fn show_notion_database_fullpage(
     ui: &mut Ui,
@@ -20,10 +21,10 @@ pub(super) fn show_notion_database_fullpage(
         if super::super::empty::show(
             ui,
             IconKind::DatabaseGrid,
-            "No databases yet",
+            crate::i18n::say("No databases yet"),
             "A database keeps things of one kind together: readings, projects, expenses. \
              The + next to Databases also makes one from the pages with a tag.",
-            Some("New database"),
+            Some(crate::i18n::say("New database")),
         ) {
             ks.active_base_id = Some(new_database(ks, db::NewBase::Empty));
         }
@@ -56,20 +57,24 @@ pub(super) fn show_notion_database_fullpage(
                         dirty = true;
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let more = bare_button(ui, "⋯").on_hover_text("Database options");
+                        let more = bare_button(ui, "⋯").tip("Database options");
                         egui::Popup::menu(&more).show(|ui| {
                             ui.set_min_width(180.0);
-                            if ui.button("Duplicate database").clicked() {
+                            if ui.button(crate::i18n::say("Duplicate database")).clicked() {
                                 choice = Some(DbChoice::Duplicate);
                             }
-                            if ui.button("Export as CSV\u{2026}").clicked() {
+                            if ui
+                                .button(crate::i18n::say("Export as CSV\u{2026}"))
+                                .clicked()
+                            {
                                 choice = Some(DbChoice::Export);
                             }
                             ui.separator();
-                            let label = RichText::new("Delete database").color(status_danger());
+                            let label = RichText::new(crate::i18n::say("Delete database"))
+                                .color(status_danger());
                             let delete = ui.button(label);
                             let delete = if ks.bases[bi].pages.is_some() {
-                                delete.on_hover_text("The pages stay where they are")
+                                delete.tip("The pages stay where they are")
                             } else {
                                 delete
                             };
@@ -124,7 +129,7 @@ pub(super) fn show_notion_database_fullpage(
         Some(DbChoice::Duplicate) => {
             let mut copy = ks.bases[bi].clone();
             copy.id = Uuid::new_v4();
-            copy.name = format!("{} copy", copy.name);
+            copy.name = crate::i18n::fill("{} copy", &[&copy.name]);
             if copy.pages.is_none() {
                 // The copy's rows are rows of their own.
                 for row in &mut copy.rows {
@@ -142,8 +147,8 @@ pub(super) fn show_notion_database_fullpage(
             let dialog = rfd::FileDialog::new().add_filter("CSV", &["csv"]);
             if let Some(path) = dialog.set_file_name(format!("{name}.csv")).save_file() {
                 let msg = match std::fs::write(&path, csv) {
-                    Ok(()) => "Database exported".to_owned(),
-                    Err(e) => format!("Could not write the file: {e}"),
+                    Ok(()) => crate::i18n::say("Database exported").to_owned(),
+                    Err(e) => crate::i18n::fill("Could not write the file: {e}", &[&e]),
                 };
                 ui.data_mut(|d| d.insert_temp(notice_id(), msg));
             }
@@ -186,7 +191,7 @@ pub(super) fn show_notion_database_widget(
         nsm::card(ui, None, None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("⚡ Database Automations")
+                    RichText::new(crate::i18n::say("⚡ Database Automations"))
                         .size(13.0)
                         .family(semibold_family())
                         .color(text_primary()),
@@ -196,7 +201,7 @@ pub(super) fn show_notion_database_widget(
                         ui,
                         ("ndb_add_auto", base.id),
                         Some(IconKind::Plus),
-                        "+ Stamp Due on Done",
+                        crate::i18n::say("+ Stamp Due on Done"),
                         ButtonVariant::Secondary,
                         24.0,
                     )
@@ -204,9 +209,11 @@ pub(super) fn show_notion_database_widget(
                     {
                         base.automations.push(DbAutomation {
                             id: Uuid::new_v4(),
-                            name: "When Status → Done, stamp Today on Due".into(),
+                            name: crate::i18n::say("When Status → Done, stamp Today on Due").into(),
                             enabled: true,
-                            trigger: DbAutoTrigger::StatusChangedTo("Done".into()),
+                            trigger: DbAutoTrigger::StatusChangedTo(
+                                crate::i18n::say("Done").into(),
+                            ),
                             action: DbAutoAction::SetToday { col: "Due".into() },
                         });
                         dirty = true;
@@ -215,7 +222,7 @@ pub(super) fn show_notion_database_widget(
                         ui,
                         ("ndb_add_auto2", base.id),
                         Some(IconKind::Plus),
-                        "+ High Priority on Add",
+                        crate::i18n::say("+ High Priority on Add"),
                         ButtonVariant::Ghost,
                         24.0,
                     )
@@ -223,12 +230,12 @@ pub(super) fn show_notion_database_widget(
                     {
                         base.automations.push(DbAutomation {
                             id: Uuid::new_v4(),
-                            name: "When Row Added, set Priority = High".into(),
+                            name: crate::i18n::say("When Row Added, set Priority = High").into(),
                             enabled: true,
                             trigger: DbAutoTrigger::RowAdded,
                             action: DbAutoAction::SetValue {
-                                col: "Priority".into(),
-                                value: "High".into(),
+                                col: crate::i18n::say("Priority").into(),
+                                value: crate::i18n::say("High").into(),
                             },
                         });
                         dirty = true;
@@ -283,12 +290,20 @@ pub(super) fn show_notion_database_widget(
             let filtered = !base.views[base.active_view_index()].filters.is_empty();
             let (title, text, button) = match (hidden, filtered) {
                 (false, _) => (
-                    "Nothing in here yet",
-                    "Every row is a page of its own.",
-                    Some("New row"),
+                    crate::i18n::say("Nothing in here yet"),
+                    crate::i18n::say("Every row is a page of its own."),
+                    Some(crate::i18n::say("New row")),
                 ),
-                (true, true) => ("No row fits the filters", "", Some("Remove the filters")),
-                (true, false) => ("No row fits the search", "Try fewer or other words.", None),
+                (true, true) => (
+                    crate::i18n::say("No row fits the filters"),
+                    "",
+                    Some(crate::i18n::say("Remove the filters")),
+                ),
+                (true, false) => (
+                    crate::i18n::say("No row fits the search"),
+                    crate::i18n::say("Try fewer or other words."),
+                    None,
+                ),
             };
             let icon = if hidden {
                 IconKind::Filter

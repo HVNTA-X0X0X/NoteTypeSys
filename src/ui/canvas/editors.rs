@@ -105,7 +105,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                     ui,
                                     crate::ui::icons::IconKind::Pen,
                                     sn_ink_mode,
-                                    "Handwrite inside sticky note",
+                                    crate::i18n::say("Handwrite inside sticky note"),
                                     24.0,
                                 )
                                 .clicked()
@@ -118,7 +118,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                         ui,
                                         crate::ui::icons::IconKind::Eraser,
                                         false,
-                                        "Clear sticky ink",
+                                        crate::i18n::say("Clear sticky ink"),
                                         24.0,
                                     )
                                     .clicked()
@@ -129,7 +129,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                     ui,
                                     crate::ui::icons::IconKind::Check,
                                     false,
-                                    "Done",
+                                    crate::i18n::say("Done"),
                                     24.0,
                                 )
                                 .clicked()
@@ -140,7 +140,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                     ui,
                                     crate::ui::icons::IconKind::Trash,
                                     false,
-                                    "Delete sticky note",
+                                    crate::i18n::say("Delete sticky note"),
                                     24.0,
                                 )
                                 .clicked()
@@ -184,7 +184,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                             ui.add_sized(
                                 Vec2::new(inner_w, (sn_font_px * 1.4).max(20.0)),
                                 crate::ui::theme::line_edit(&mut sn.title)
-                                    .hint_text("Title (optional)...")
+                                    .hint_text(crate::i18n::say("Title (optional)..."))
                                     .font(egui::FontId::new(sn_font_px, semibold_family()))
                                     .frame(egui::Frame::NONE)
                                     .desired_width(inner_w),
@@ -257,7 +257,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                         ui.add_sized(
                                             Vec2::new(inner_w, edit_h),
                                             egui::TextEdit::multiline(&mut sn.text)
-                                                .hint_text("Type a note...")
+                                                .hint_text(crate::i18n::say("Type a note..."))
                                                 .font(egui::FontId::proportional(sn_font_px))
                                                 .frame(egui::Frame::NONE)
                                                 .desired_width(inner_w),
@@ -268,13 +268,19 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                             if !detected.is_empty() {
                                 ui.horizontal_wrapped(|ui| {
                                     for span in detected.iter().take(4) {
-                                        let lbl = format!("{}: {}", span.kind.label(), span.text);
+                                        let lbl = format!(
+                                            "{}: {}",
+                                            crate::i18n::say(span.kind.label()),
+                                            span.text
+                                        );
                                         if ui.small_button(lbl).clicked() {
                                             if span.kind
                                                 == crate::engine::data_detect::DetectedKind::Url
                                             {
-                                                ui.ctx()
-                                                    .open_url(egui::OpenUrl::new_tab(&span.text));
+                                                crate::ui::cloud_page::open_note_link(
+                                                    ui.ctx(),
+                                                    &span.text,
+                                                );
                                             } else {
                                                 ui.ctx().copy_text(span.text.clone());
                                             }
@@ -300,14 +306,14 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                     let cw = (inner_w - 30.0).max(40.0);
                                     ui.add(
                                         crate::ui::theme::line_edit(&mut app.comment_draft)
-                                            .hint_text("Reply...")
+                                            .hint_text(crate::i18n::say("Reply..."))
                                             .desired_width(cw),
                                     );
                                     if crate::ui::icons::dark_icon_button(
                                         ui,
                                         crate::ui::icons::IconKind::Plus,
                                         false,
-                                        "Add",
+                                        crate::i18n::say("Add"),
                                         24.0,
                                     )
                                     .clicked()
@@ -349,7 +355,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
             if let Some(body) = add_comment {
                 sn.comments.push(CommentEntry {
                     id: Uuid::new_v4(),
-                    author: "You".into(),
+                    author: crate::i18n::say("You").into(),
                     body,
                     timestamp: chrono::Utc::now().format("%H:%M").to_string(),
                 });
@@ -448,14 +454,14 @@ pub(super) fn show_lasso_floating_menu(
                         b(
                             ui,
                             I::Palette,
-                            "Recolor with the pen color",
+                            crate::i18n::say("Recolor with the pen color"),
                             "recolor",
                             &mut action,
                         );
                         if !app.open_docs[tab_idx].lasso.stroke_ids.is_empty() {
                             if ui
                                 .small_button("−W")
-                                .on_hover_text(
+                                .tip(
                                     "Thinner vector stroke width (preserves pressure samples)",
                                 )
                                 .clicked()
@@ -464,7 +470,7 @@ pub(super) fn show_lasso_floating_menu(
                             }
                             if ui
                                 .small_button("+W")
-                                .on_hover_text(
+                                .tip(
                                     "Thicker vector stroke width (preserves pressure samples)",
                                 )
                                 .clicked()
@@ -472,53 +478,54 @@ pub(super) fn show_lasso_floating_menu(
                                 action = Some("thick_stroke");
                             }
                         }
-                        b(ui, I::ScaleUp, "Scale up 15%", "scale_up", &mut action);
+                        b(ui, I::ScaleUp, crate::i18n::say("Scale up 15%"), "scale_up", &mut action);
                         b(
                             ui,
                             I::ScaleDown,
-                            "Scale down 15%",
+                            crate::i18n::say("Scale down 15%"),
                             "scale_down",
                             &mut action,
                         );
-                        b(ui, I::Rotate, "Rotate 15\u{b0}", "rotate", &mut action);
-                        b(ui, I::Mirror, "Mirror horizontally", "mirror_h", &mut action);
-                        b(ui, I::Swap, "Mirror vertically", "mirror_v", &mut action);
-                        b(ui, I::ReadOnly, "Lock / Unlock objects", "toggle_lock", &mut action);
+                        b(ui, I::Rotate, crate::i18n::say("Rotate 15\u{b0}"), "rotate", &mut action);
+                        b(ui, I::Mirror, crate::i18n::say("Mirror horizontally"), "mirror_h", &mut action);
+                        b(ui, I::Swap, crate::i18n::say("Mirror vertically"), "mirror_v", &mut action);
+                        b(ui, I::ReadOnly, crate::i18n::say("Lock / Unlock objects"), "toggle_lock", &mut action);
                         if has_strokes {
-                            b(ui, I::AlignLeft, "Reflow & straighten handwriting", "reflow_ink", &mut action);
+                            b(ui, I::AlignLeft, crate::i18n::say("Reflow & straighten handwriting"), "reflow_ink", &mut action);
                         }
                         if has_text {
-                            b(ui, I::FrontLayer, "Bring to front", "front", &mut action);
-                            b(ui, I::BackLayer, "Send to back", "back", &mut action);
+                            b(ui, I::FrontLayer, crate::i18n::say("Bring to front"), "front", &mut action);
+                            b(ui, I::BackLayer, crate::i18n::say("Send to back"), "back", &mut action);
                         }
                         ui.separator();
-                        b(ui, I::Duplicate, "Duplicate", "duplicate", &mut action);
-                        b(ui, I::Copy, "Copy", "copy", &mut action);
-                        b(ui, I::Cut, "Cut", "cut", &mut action);
+                        b(ui, I::Duplicate, crate::i18n::say("Duplicate"), "duplicate", &mut action);
+                        b(ui, I::Copy, crate::i18n::say("Copy"), "copy", &mut action);
+                        b(ui, I::Link, crate::i18n::say("Copy a link to this spot"), "link", &mut action);
+                        b(ui, I::Cut, crate::i18n::say("Cut"), "cut", &mut action);
                         if has_clip {
-                            b(ui, I::Paste, "Paste", "paste", &mut action);
+                            b(ui, I::Paste, crate::i18n::say("Paste"), "paste", &mut action);
                         }
                         ui.separator();
                         b(
                             ui,
                             I::Translate,
-                            "Translate selection",
+                            crate::i18n::say("Translate selection"),
                             "translate",
                             &mut action,
                         );
-                        b(ui, I::Image, "Capture as PNG", "png", &mut action);
-                        b(ui, I::Elements, "Save as element", "element", &mut action);
+                        b(ui, I::Image, crate::i18n::say("Capture as PNG"), "png", &mut action);
+                        b(ui, I::Elements, crate::i18n::say("Save as element"), "element", &mut action);
                         if has_strokes {
                             let cvt_id = ui.make_persistent_id("lasso_convert_menu");
                             let cvt_btn = crate::ui::nsm::button(
                                 ui,
                                 "lasso_convert_btn",
                                 Some(I::Sparkles),
-                                "Convert ▾",
+                                crate::i18n::say("Convert ▾"),
                                 crate::ui::nsm::ButtonVariant::Primary,
                                 26.0,
                             )
-                            .on_hover_text("Convert handwritten selection to typed Text or color-matched LaTeX Math");
+                            .tip("Convert handwritten selection to typed Text or color-matched LaTeX Math");
                             let mut cvt_open = ui
                                 .ctx()
                                 .data(|d| d.get_temp::<bool>(cvt_id))
@@ -594,11 +601,11 @@ pub(super) fn show_lasso_floating_menu(
                             ui,
                             "lasso_add_card",
                             Some(I::Flashcards),
-                            "Card",
+                            crate::i18n::say("Card"),
                             crate::ui::nsm::ButtonVariant::Secondary,
                             26.0,
                         )
-                        .on_hover_text("Create source-linked flashcard from selection")
+                        .tip("Create source-linked flashcard from selection")
                         .clicked()
                         {
                             action = Some("make_card");
@@ -735,19 +742,19 @@ pub(super) fn show_lasso_floating_menu(
                 );
                 doc.invalidate_quadtree(p_idx);
             }
-            "copy" => {
-                let doc = &app.open_docs[tab_idx];
-                app.clipboard = copy_selection(&doc.lasso, &doc.notebook.pages[p_idx], &doc.assets);
-                app.notify("Copied selection (Ctrl+V to paste on any page)");
+            "link" => {
+                let id = app.open_docs[tab_idx].notebook.id;
+                let uri = crate::engine::win_shell::build_page_uri(id, p_idx + 1);
+                let title = app.open_docs[tab_idx]
+                    .notebook
+                    .title
+                    .replace(['[', ']'], " ");
+                let name = crate::i18n::fill("{title}, page {}", &[&title, &(p_idx + 1)]);
+                ctx.copy_text(format!("[{name}]({uri}?y={:.0})", bounds.min_y));
+                app.notify("Link copied. Paste it into a page of Knowledge");
             }
-            "cut" => {
-                let doc = &mut app.open_docs[tab_idx];
-                doc.push_undo_snapshot(p_idx);
-                app.clipboard = copy_selection(&doc.lasso, &doc.notebook.pages[p_idx], &doc.assets);
-                let mut sel = doc.lasso.clone();
-                delete_selection(&mut sel, &mut doc.notebook.pages[p_idx]);
-                doc.lasso = sel;
-                doc.invalidate_quadtree(p_idx);
+            "copy" | "cut" => {
+                super::clipboard::copy(ctx, app, tab_idx, p_idx, act == "cut");
             }
             "paste" => {
                 let doc = &mut app.open_docs[tab_idx];
@@ -776,9 +783,19 @@ pub(super) fn show_lasso_floating_menu(
                     .and_then(|bytes| std::fs::write(save_path, bytes).map_err(|e| e.to_string()))
                     {
                         Ok(()) => app.notify("Saved selected objects as PNG"),
-                        Err(e) => app.notify(format!("PNG export failed: {e}")),
+                        Err(e) => app.notify(crate::i18n::fill("PNG export failed: {e}", &[&e])),
                     }
                 }
+            }
+            "translate" if has_strokes || !app.open_docs[tab_idx].lasso.image_ids.is_empty() => {
+                // Ink and pictures have to be read first.
+                let around = [
+                    bounds.min_x - 1.0,
+                    bounds.min_y - 1.0,
+                    bounds.max_x + 1.0,
+                    bounds.max_y + 1.0,
+                ];
+                super::snip::translate(ctx, app, tab_idx, p_idx, around);
             }
             "translate" => {
                 let doc = &app.open_docs[tab_idx];
@@ -836,7 +853,10 @@ pub(super) fn show_lasso_floating_menu(
                         .cloned()
                         .collect();
                     let prompt = if parts.is_empty() {
-                        format!("{} — Page {} selection", doc.notebook.title, p_idx + 1)
+                        crate::i18n::fill(
+                            "{} — Page {} selection",
+                            &[&doc.notebook.title, &(p_idx + 1)],
+                        )
                     } else {
                         parts.join(" ")
                     };
@@ -881,8 +901,9 @@ pub(super) fn show_lasso_floating_menu(
                     doc.invalidate_quadtree(p_idx);
                     doc.notebook.touch();
                     doc.dirty = true;
-                    app.notify(format!(
-                        "Reflowed & straightened {moved} handwritten strokes"
+                    app.notify(crate::i18n::fill(
+                        "Reflowed & straightened {moved} handwritten strokes",
+                        &[&moved],
                     ));
                 }
             }
@@ -911,9 +932,9 @@ pub(super) fn show_lasso_floating_menu(
                     doc.notebook.touch();
                     doc.dirty = true;
                     app.notify(if locked_now {
-                        format!("Locked {cnt} object(s) in place")
+                        crate::i18n::fill("Locked {cnt} object(s) in place", &[&cnt])
                     } else {
-                        format!("Unlocked {cnt} object(s)")
+                        crate::i18n::fill("Unlocked {cnt} object(s)", &[&cnt])
                     });
                 } else {
                     app.notify("Select a shape, image, text box, or sticky note to lock");

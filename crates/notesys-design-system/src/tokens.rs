@@ -2,8 +2,8 @@
 //! NoteTypeSys Blue, AMOLED Dark, Light, Graphite, Midnight, and High Contrast.
 
 pub const DEFAULT_ACCENT_HEX: u32 = 0x007aff;
-pub const FONT_SANS_REGULAR: &str = "NoteTypeSys Sans";
-pub const FONT_SANS_SEMIBOLD: &str = "NoteTypeSys Sans SemiBold";
+pub const FONT_SANS_REGULAR: &str = "Allo";
+pub const FONT_SANS_SEMIBOLD: &str = "Allo SemiBold";
 pub const FONT_MONO: &str = "JetBrains Mono";
 
 /// Supported application themes. Notebook paper colours remain independent of the UI theme.

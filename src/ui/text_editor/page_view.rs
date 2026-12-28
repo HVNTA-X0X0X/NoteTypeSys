@@ -5,6 +5,7 @@ use super::paper_colors;
 use super::session::EditorSession;
 use super::{ParaStyle, next_footnote_number, outline, reading_time_label, toc_text};
 use crate::engine::richtext::*;
+use crate::ui::spoken::Tip as _;
 use crate::ui::state::NoteSysApp;
 use crate::ui::theme::*;
 use egui::Align;
@@ -35,10 +36,6 @@ pub(super) fn page(
 ) {
     let _ = edit_id;
     let doc_id_pre = app.open_docs[tab_idx].notebook.id;
-    let read_mode_pre = ui
-        .ctx()
-        .data(|d| d.get_temp::<bool>(egui::Id::unique(("text_editor_read_mode", doc_id_pre))))
-        .unwrap_or(false);
     let ac_pre_active = {
         let ac_opts = crate::engine::autocorrect::global_options();
         ac_opts.enabled
@@ -49,8 +46,7 @@ pub(super) fn page(
                 })
                 .unwrap_or(false)
     };
-    let status_h =
-        46.0 + if ac_pre_active { 34.0 } else { 0.0 } + if read_mode_pre { 196.0 } else { 0.0 };
+    let status_h = 46.0 + if ac_pre_active { 34.0 } else { 0.0 };
     let avail_h = (ui.available_height() - status_h - 8.0).max(80.0);
 
     // Ensure unified Block-Flow model is hydrated with exact per-character runs before running any action
@@ -66,12 +62,35 @@ pub(super) fn page(
 
     // ---- apply ALL ribbon / shortcut actions directly on the unified Block-Flow Rich Model
     let mut touched = false;
+    let mut told: Option<String> = None;
     {
         use crate::engine::wordcraft::DocBlock;
         let doc = &mut app.open_docs[tab_idx];
         let fb = &mut app.font_book;
         let ctx = ui.ctx().clone();
-        let acts_taken: Vec<Act> = std::mem::take(acts);
+        let mut acts_taken: Vec<Act> = std::mem::take(acts);
+        // While a table is being edited, the buttons above the page are for its cells.
+        if let Some(cells) = crate::ui::wordcraft_panels::chosen_cells(&ctx)
+            && acts_taken.iter().any(for_cells)
+        {
+            let of = |b: &DocBlock| matches!(b, DocBlock::Table(t) if t.id == cells.table);
+            if let Some(at) = doc.notebook.word_data.blocks.iter().position(of) {
+                s.wc.push_block_undo(&doc.notebook.word_data.blocks);
+                let def = doc.notebook.flow_meta.default_size_pt;
+                for a in acts_taken.extract_if(.., |a| for_cells(a)) {
+                    if let Act::Font(id) = a {
+                        fb.ensure(&ctx, &BTreeSet::from([id]));
+                    }
+                    if let DocBlock::Table(t) = &mut doc.notebook.word_data.blocks[at] {
+                        let marked = crate::ui::wordcraft_panels::marked_letters(&ctx)
+                            .filter(|m| (m.0, (m.1, m.2)) == (t.id, cells.a) && cells.a == cells.b)
+                            .map(|m| (m.3, m.4));
+                        restyle_cells(t, cells.a, cells.b, &a, def, marked);
+                    }
+                }
+                touched = true;
+            }
+        }
 
         for a in acts_taken {
             match &a {
@@ -183,6 +202,99 @@ pub(super) fn page(
                     }
                     continue;
                 }
+                Act::OwnStyle(n) => {
+                    let Some(style) = doc.notebook.word_data.own_styles.get(*n).cloned() else {
+                        continue;
+                    };
+                    let at = s.wc.active_block_idx;
+                    if matches!(
+                        doc.notebook.word_data.blocks.get(at),
+                        Some(DocBlock::Paragraph { .. })
+                    ) {
+                        s.wc.push_block_undo(&doc.notebook.word_data.blocks);
+                    }
+                    if let Some(DocBlock::Paragraph {
+                        text, runs, props, ..
+                    }) = doc.notebook.word_data.blocks.get_mut(at)
+                    {
+                        *runs = encode_runs(&vec![style.look; char_len(text)]);
+                        *props = style.props;
+                        s.wc.typing_style = Some(style.look);
+                        fb.ensure(&ctx, &BTreeSet::from([style.look.font]));
+                        touched = true;
+                    }
+                    continue;
+                }
+                Act::KeepStyle(name) => {
+                    if let Some(DocBlock::Paragraph {
+                        text, runs, props, ..
+                    }) = doc.notebook.word_data.blocks.get(s.wc.active_block_idx)
+                    {
+                        let at = s.wc.active_sel.0.min(char_len(text).saturating_sub(1));
+                        let style = crate::engine::wordcraft::OwnStyle {
+                            name: name.clone(),
+                            look: crate::engine::richtext::style_at(runs, at),
+                            props: props.clone(),
+                        };
+                        let kept = &mut doc.notebook.word_data.own_styles;
+                        match kept.iter_mut().find(|k| k.name == *name) {
+                            Some(old) => *old = style,
+                            None => kept.push(style),
+                        }
+                        touched = true;
+                    }
+                    continue;
+                }
+                Act::KeepPart(name) => {
+                    let blocks = &doc.notebook.word_data.blocks;
+                    let (from, to) = match &s.wc.cross_sel {
+                        Some(cs) => (cs.ordered().0.0, cs.ordered().1.0),
+                        None => (s.wc.active_block_idx, s.wc.active_block_idx),
+                    };
+                    let chosen = blocks.get(from..=to.min(blocks.len().saturating_sub(1)));
+                    told = super::parts::keep(name, chosen.unwrap_or_default()).err();
+                    continue;
+                }
+                Act::PutPart(n) => {
+                    if let Some(piece) = super::parts::all().into_iter().nth(*n) {
+                        s.wc.push_block_undo(&doc.notebook.word_data.blocks);
+                        for mut b in piece.blocks {
+                            b.set_id(doc.notebook.word_data.alloc_id());
+                            let at = s.wc.active_block_idx;
+                            let words = &mut doc.notebook.word_data;
+                            s.wc.active_block_idx = words.insert_block_after(at, b);
+                        }
+                        touched = true;
+                    }
+                    continue;
+                }
+                Act::TextToTable => {
+                    let blocks = &doc.notebook.word_data.blocks;
+                    let (from, to, text) = match s.wc.cross_sel.take() {
+                        Some(cs) => {
+                            let ((a, _), (b, _)) = cs.ordered();
+                            (a, b, cs.extract_text(blocks))
+                        }
+                        None => match blocks.get(s.wc.active_block_idx) {
+                            Some(DocBlock::Paragraph { text, .. }) => {
+                                (s.wc.active_block_idx, s.wc.active_block_idx, text.clone())
+                            }
+                            _ => continue,
+                        },
+                    };
+                    if text.trim().is_empty() || to >= blocks.len() {
+                        continue;
+                    }
+                    s.wc.push_block_undo(blocks);
+                    let id = doc.notebook.word_data.alloc_id();
+                    let mut table = crate::engine::wordcraft::DocTable::from_text(id, &text);
+                    table.caption.clear();
+                    let table = DocBlock::Table(table);
+                    doc.notebook.word_data.blocks.splice(from..=to, [table]);
+                    s.wc.active_block_idx = from;
+                    touched = true;
+                    continue;
+                }
                 Act::Align(v) => {
                     doc.notebook.flow_meta.align = *v;
                     if let Some(DocBlock::Paragraph { props, .. }) =
@@ -227,6 +339,7 @@ pub(super) fn page(
                 | Act::InsertChart
                 | Act::InsertSmartArt
                 | Act::InsertWordArt
+                | Act::InsertFloat(_)
                 | Act::InsertFormControl(_)
                 | Act::PrintDoc
                 | Act::Export(_) => {
@@ -294,7 +407,10 @@ pub(super) fn page(
                     for blk in &mut doc.notebook.word_data.blocks {
                         if let DocBlock::Paragraph { text, runs, .. } = blk {
                             let mut pa = decode_runs(runs, char_len(text));
-                            match replace_matches(text, &mut pa, &s.find, &s.replace, opts) {
+                            let format = s.format_find;
+                            match replace_formatted(
+                                text, &mut pa, &s.find, &s.replace, opts, format,
+                            ) {
                                 Ok(n) if n > 0 => {
                                     total_rep += n;
                                     touched_paras += 1;
@@ -309,17 +425,18 @@ pub(super) fn page(
                         }
                     }
                     let msg = if let Some(e) = err_msg {
-                        format!("Replace failed: {e}")
+                        crate::i18n::fill("Replace failed: {e}", &[&e])
                     } else if total_rep == 0 {
-                        format!("No matches found for \"{}\"", s.find)
+                        crate::i18n::fill("No matches found for \"{}\"", &[&s.find])
                     } else {
                         let p_lbl = if touched_paras == 1 {
-                            "paragraph"
+                            crate::i18n::say("paragraph")
                         } else {
-                            "paragraphs"
+                            crate::i18n::say("paragraphs")
                         };
-                        format!(
-                            "Replaced {total_rep} occurrences across {touched_paras} {p_lbl} (Ctrl+Z to undo)"
+                        crate::i18n::fill(
+                            "Replaced {total_rep} occurrences across {touched_paras} {p_lbl} (Ctrl+Z to undo)",
+                            &[&total_rep, &touched_paras, &p_lbl],
                         )
                     };
                     app.toast_ui.say(msg, None);
@@ -339,7 +456,7 @@ pub(super) fn page(
                         s.wc.push_block_undo(&before_blocks);
                         s.wc.active_block_idx = doc.notebook.word_data.upsert_listing(
                             s.wc.active_block_idx,
-                            format!("Table of Contents\n{toc}").trim_end(),
+                            crate::i18n::fill("Table of Contents\n{toc}", &[&toc]).trim_end(),
                         );
                         touched = true;
                     }
@@ -366,13 +483,20 @@ pub(super) fn page(
                     for (bi, blk) in doc.notebook.word_data.blocks.iter_mut().enumerate() {
                         if let DocBlock::Paragraph { text, runs, .. } = blk
                             && let Ok(ms) = find_matches(text, &s.find, opts)
-                            && let Some(&(ma, mb)) = ms.first()
+                            && let mut pa = decode_runs(runs, char_len(text))
+                            && let Some(&(ma, mb)) =
+                                ms.iter().find(|m| s.format_find.finds(pa.get(m.0)))
                         {
-                            let mut pa = decode_runs(runs, char_len(text));
-                            let st = pa.get(ma).copied().unwrap_or_default();
-                            replace_range(text, &mut pa, ma, mb, &s.replace, st);
+                            let format = s.format_find;
+                            let st = format.applied(pa.get(ma).copied().unwrap_or_default());
+                            let with = if s.replace.is_empty() && format.changes() {
+                                text.chars().skip(ma).take(mb - ma).collect()
+                            } else {
+                                s.replace.clone()
+                            };
+                            replace_range(text, &mut pa, ma, mb, &with, st);
                             *runs = encode_runs(&pa);
-                            s.wc.focus_block_req = Some((bi, ma + char_len(&s.replace)));
+                            s.wc.focus_block_req = Some((bi, ma + char_len(&with)));
                             replaced_it = true;
                             break;
                         }
@@ -408,14 +532,14 @@ pub(super) fn page(
                     s.wc.push_block_undo(&before_blocks);
                     let (n, note) = if t == "\u{1}footnote" {
                         let n = next_footnote_number(&doc.notebook.flow_text);
-                        (n.to_string(), "Footnote text")
+                        (n.to_string(), crate::i18n::say("Footnote text"))
                     } else {
                         // Endnotes carry roman numerals, as in Word.
                         let flow = &doc.notebook.flow_text;
                         let label = (1..)
                             .map(roman_lower)
                             .find(|r| !flow.contains(&format!("[^{r}]")));
-                        (label.unwrap_or_default(), "Endnote text")
+                        (label.unwrap_or_default(), crate::i18n::say("Endnote text"))
                     };
                     if let Some(DocBlock::Paragraph { text, runs, .. }) =
                         doc.notebook.word_data.blocks.get_mut(s.wc.active_block_idx)
@@ -526,6 +650,26 @@ pub(super) fn page(
                             });
                         }
                     }
+                    Act::Effect(mask, to) => {
+                        // Picking a kind of line below also draws one.
+                        let set = |c: &mut CharStyle| {
+                            c.fx = (c.fx & !mask) | (to & mask);
+                            if mask == crate::engine::richtext::LINE {
+                                c.flags |= UNDERLINE;
+                            }
+                            if mask == crate::engine::richtext::DOUBLE_STRIKE {
+                                c.flags = c.flags & !STRIKE | if to == 0 { 0 } else { STRIKE };
+                            }
+                        };
+                        if collapsed {
+                            let mut st = cur_caret_style;
+                            set(&mut st);
+                            s.wc.typing_style = Some(st);
+                            changed = false;
+                        } else {
+                            modify_range(&mut pa, sa, sb, set);
+                        }
+                    }
                     Act::LetterSpacing(v) => {
                         if collapsed {
                             let mut st = cur_caret_style;
@@ -567,18 +711,18 @@ pub(super) fn page(
                     Act::Size(v) => {
                         if collapsed {
                             let mut st = cur_caret_style;
-                            st.size_pt = v;
+                            st.set_half_points(v);
                             s.wc.typing_style = Some(st);
                             changed = false;
                         } else {
-                            modify_range(&mut pa, sa, sb, |c| c.size_pt = v);
+                            modify_range(&mut pa, sa, sb, |c| c.set_half_points(v));
                         }
                     }
                     Act::SizeDelta(d) => {
                         let def = doc.notebook.flow_meta.default_size_pt;
                         let bump = |c: &mut CharStyle| {
-                            let cur = if c.size_pt == 0 { def } else { c.size_pt } as i16;
-                            c.size_pt = (cur + d as i16).clamp(6, 96) as u8;
+                            let now = c.half_points(def) as i16;
+                            c.set_half_points((now + i16::from(d) * 2).clamp(12, 192) as u16);
                         };
                         if collapsed {
                             let mut st = cur_caret_style;
@@ -759,6 +903,9 @@ pub(super) fn page(
             doc.notebook.touch();
             doc.dirty = true;
         }
+    }
+    if let Some(told) = told {
+        app.notify(&told);
     }
 
     // ---- paper
@@ -1042,7 +1189,7 @@ pub(super) fn page(
                                     .show(ui, |ui| {
                                         ui.horizontal(|ui| {
                                             ui.label(
-                                                RichText::new("Summary")
+                                                RichText::new(crate::i18n::say("Summary"))
                                                     .strong()
                                                     .color(accent_ink()),
                                             );
@@ -1102,7 +1249,7 @@ pub(super) fn page(
                     .account
                     .as_ref()
                     .map(|a| a.name.clone())
-                    .unwrap_or_else(|| "Author".to_owned());
+                    .unwrap_or_else(|| crate::i18n::say("Author").to_owned());
                 let doc_title = app.open_docs[tab_idx].notebook.title.clone();
                 let paper_rgb = [paper.r(), paper.g(), paper.b()];
                 let doc_ref = &mut app.open_docs[tab_idx];
@@ -1195,8 +1342,8 @@ pub(super) fn page(
                     Margin::symmetric(8, 4),
                     |ui| {
                         if ui
-                            .small_button("Top")
-                            .on_hover_text("Back to top")
+                            .small_button(crate::i18n::say("Top"))
+                            .tip("Back to top")
                             .clicked()
                         {
                             ui.ctx()
@@ -1209,38 +1356,10 @@ pub(super) fn page(
 
     // ---- status bar: Word-exact 26px bar with Kokonut dynamic_text word count & Read Mode toggle
     let doc_id_status = app.open_docs[tab_idx].notebook.id;
-    let (c, graphemes, dir) = s.counts_cached(&app.open_docs[tab_idx].notebook.flow_text);
-    let rm_id = egui::Id::unique(("text_editor_read_mode", doc_id_status));
-    let read_mode = ui
-        .ctx()
-        .data(|d| d.get_temp::<bool>(rm_id))
-        .unwrap_or(false);
-    if read_mode {
-        let spread_id = egui::Id::unique(("text_editor_read_spread", doc_id_status));
-        let mut spread = ui
-            .ctx()
-            .data(|d| d.get_temp::<usize>(spread_id))
-            .unwrap_or(0);
-        let chunks: Vec<&str> = app.open_docs[tab_idx]
-            .notebook
-            .flow_text
-            .split("\n\n")
-            .filter(|p| !p.trim().is_empty())
-            .take(12)
-            .collect();
-        let preview_pages = if chunks.is_empty() {
-            vec!["Empty document"]
-        } else {
-            chunks
-        };
-        crate::ui::nsm::page_flip(
-            ui,
-            egui::Id::unique(("notesys_text_page_flip", doc_id_status)),
-            &preview_pages,
-            &mut spread,
-        );
-        ui.ctx().data_mut(|d| d.insert_temp(spread_id, spread));
-    }
+    let (mut c, graphemes, dir) = s.counts_cached(&app.open_docs[tab_idx].notebook.flow_text);
+    // As in Word, what is written in tables counts.
+    let cells = &app.open_docs[tab_idx].notebook.word_data;
+    c.words += cells.table_words();
     {
         use crate::engine::autocorrect::AutocorrectPipeline;
         thread_local! {
@@ -1301,10 +1420,13 @@ pub(super) fn page(
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing = Vec2::new(6.0, 2.0);
                             ui.label(
-                                RichText::new(format!("Autocorrect ({})", fixes.len()))
-                                    .size(11.5)
-                                    .strong()
-                                    .color(accent_ink()),
+                                RichText::new(crate::i18n::fill(
+                                    "Autocorrect ({})",
+                                    &[&fixes.len()],
+                                ))
+                                .size(11.5)
+                                .strong()
+                                .color(accent_ink()),
                             );
                             let mut chosen: &[crate::engine::autocorrect::TextFix] = &[];
                             if fixes.len() > 1
@@ -1320,9 +1442,9 @@ pub(super) fn page(
                                     format!("{} \u{2192} {}", fix.original, fix.replacement)
                                 };
                                 if crate::ui::widgets::tool_chip(ui, &label, false)
-                                    .on_hover_text(format!(
+                                    .tip(format!(
                                         "{}: {}",
-                                        fix.category.label(),
+                                        crate::i18n::say(fix.category.label()),
                                         fix.reason
                                     ))
                                     .clicked()
@@ -1393,33 +1515,33 @@ pub(super) fn page(
                 // Keep the lane at full width so the view and zoom controls sit at the right edge.
                 // The full height keeps the text level with the controls on the right.
                 ui.set_min_size(Vec2::new(left_lane_w, lane_h));
-                let words_lbl = if c.words == 1 { "word" } else { "words" };
+                let words_lbl = if c.words == 1 { crate::i18n::say("word") } else { crate::i18n::say("words") };
                 let dir_tag = match dir { notesys_text::BaseDirection::Ltr => "LTR", notesys_text::BaseDirection::Rtl => "RTL" };
-                let tc_tag = if app.open_docs[tab_idx].notebook.word_data.track_changes { "  \u{b7}  Track Changes: On" } else { "" };
+                let tc_tag = if app.open_docs[tab_idx].notebook.word_data.track_changes { crate::i18n::say("  \u{b7}  Track Changes: On") } else { "" };
                 let cur_page = ((s.wc.active_block_idx.saturating_mul(est_total_pages)) / blk_cnt.max(1))
                     .min(est_total_pages.saturating_sub(1))
                     + 1;
                 let line = if left_lane_w < 540.0 {
-                    format!("Page {cur_page} of {est_total_pages}    {} {words_lbl}{tc_tag}", c.words)
+                    crate::i18n::fill("Page {cur_page} of {est_total_pages}    {} {words_lbl}{tc_tag}", &[&cur_page, &est_total_pages, &c.words, &words_lbl, &tc_tag])
                 } else {
-                    format!("Page {cur_page} of {est_total_pages}    {} {words_lbl}  \u{b7}  {} chars  \u{b7}  {}  \u{b7}  {dir_tag}{tc_tag}", c.words, graphemes, reading_time_label(c.reading_minutes))
+                    crate::i18n::fill("Page {cur_page} of {est_total_pages}    {} {words_lbl}  ·  {} chars  ·  {}  ·  {dir_tag}{tc_tag}", &[&cur_page, &est_total_pages, &c.words, &words_lbl, &graphemes, &(reading_time_label(c.reading_minutes)), &dir_tag, &tc_tag])
                 };
                 ui.add(egui::Label::new(RichText::new(line).size(11.5).color(text_secondary())).truncate());
                 if app.ocr_ui.coordinator.is_busy() || app.saver.any_busy() {
                     ui.add_space(6.0);
-                    crate::ui::nsm::status_ticker(ui, egui::Id::unique(("notesys_text_status_loading", doc_id_status)), &["Syncing...", "Indexing..."], false);
+                    crate::ui::nsm::status_ticker(ui, egui::Id::unique(("notesys_text_status_loading", doc_id_status)), &[crate::i18n::say("Syncing..."), crate::i18n::say("Indexing...")], false);
                 }
         });
         ui.allocate_ui_with_layout(Vec2::new(right_lane_w, lane_h), egui::Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            if super::ribbon::word_chip(ui, "+", false).on_hover_text("Zoom in").clicked() {
+            if super::ribbon::word_chip(ui, "+", false).tip("Zoom in").clicked() {
                 s.zoom = (s.zoom + 0.1).clamp(0.5, 2.0);
             }
             let mut zoom_str = crate::ui::kit_widgets::StackStr::<16>::new();
             let _ = core::fmt::Write::write_fmt(&mut zoom_str, format_args!("{:.0}%", s.zoom * 100.0));
             let z_resp = ui.add(crate::ui::widgets::LiquidSlider::new(&mut s.zoom, 0.5..=2.0).show_value(false).width(72.0).text(zoom_str.as_str()));
             if z_resp.double_clicked() { s.zoom = 1.0; }
-            if super::ribbon::word_chip(ui, "-", false).on_hover_text("Zoom out").clicked() {
+            if super::ribbon::word_chip(ui, "-", false).tip("Zoom out").clicked() {
                 s.zoom = (s.zoom - 0.1).clamp(0.5, 2.0);
             }
             let copy_id = egui::Id::unique("text_editor_copy_btn");
@@ -1431,21 +1553,19 @@ pub(super) fn page(
             }
             let (cp_r, cp_resp) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
             crate::ui::live_icons::paint(ui, copy_id, cp_r, if copied_active { "check" } else { "copy" }, if copied_active { accent_ink() } else { text_secondary() });
-            if cp_resp.on_hover_text("Copy document text").clicked() {
+            if cp_resp.tip("Copy document text").clicked() {
                 ui.ctx().copy_text(app.open_docs[tab_idx].notebook.flow_text.clone());
                 ui.ctx().data_mut(|d| d.insert_temp(copy_id, now_t + 1.5));
                 app.notify("Copied document text to clipboard");
             }
             if right_lane_w >= 280.0 {
                 use crate::engine::wordcraft::DocViewMode;
-                for (lbl, vm) in [("Web", DocViewMode::WebLayout), ("Print", DocViewMode::PrintLayout), ("Read", DocViewMode::ReadMode)] {
+                for (lbl, vm) in [("Web", DocViewMode::WebLayout), (crate::i18n::say("Print"), DocViewMode::PrintLayout), (crate::i18n::say("Read"), DocViewMode::ReadMode)] {
                     if super::ribbon::word_chip(ui, lbl, s.wc.view_mode == vm).clicked() {
                         s.wc.view_mode = vm;
-                        let rm_id = egui::Id::unique(("text_editor_read_mode", doc_id_status));
-                        ui.ctx().data_mut(|d| d.insert_temp(rm_id, vm == DocViewMode::ReadMode));
                     }
                 }
-                if super::ribbon::word_chip(ui, "Focus", s.wc.focus_mode).clicked() {
+                if super::ribbon::word_chip(ui, crate::i18n::say("Focus"), s.wc.focus_mode).clicked() {
                     s.wc.focus_mode = !s.wc.focus_mode;
                 }
             }
@@ -1485,6 +1605,79 @@ fn roman_lower(mut n: u32) -> String {
         }
     }
     out
+}
+
+/// Whether a button above the page also works on the cells of a table.
+fn for_cells(a: &Act) -> bool {
+    matches!(
+        a,
+        Act::Toggle(BOLD | ITALIC | UNDERLINE | STRIKE)
+            | Act::Size(_)
+            | Act::SizeDelta(_)
+            | Act::Font(_)
+            | Act::Color(_)
+            | Act::Highlight(_)
+            | Act::ClearFormat
+            | Act::Align(_)
+    )
+}
+
+fn restyle_cells(
+    t: &mut crate::engine::wordcraft::DocTable,
+    a: (usize, usize),
+    b: (usize, usize),
+    act: &Act,
+    default_pt: u8,
+    marked: Option<(usize, usize)>,
+) {
+    if let Some((from, to)) = marked
+        && !matches!(act, Act::Align(_))
+    {
+        let mut letters = t.cell_letters(a.0, a.1);
+        let to = to.min(letters.len());
+        if from < to {
+            let part = &mut letters[from..to];
+            let all = matches!(act, Act::Toggle(f) if part.iter().all(|s| s.has(*f)));
+            for s in part {
+                match *act {
+                    Act::Toggle(flag) if all => s.flags &= !flag,
+                    Act::Toggle(flag) => s.flags |= flag,
+                    Act::Size(v) => s.set_half_points(v),
+                    Act::SizeDelta(d) => {
+                        let now = s.half_points(default_pt.saturating_sub(1).max(7)) as i16;
+                        s.set_half_points((now + i16::from(d) * 2).clamp(12, 192) as u16);
+                    }
+                    Act::Font(id) => s.font = id,
+                    Act::Color(c) => s.color = c,
+                    Act::Highlight(c) => s.bg = c,
+                    Act::ClearFormat => *s = Default::default(),
+                    _ => {}
+                }
+            }
+            t.set_cell_letters(a.0, a.1, &letters);
+            return;
+        }
+    }
+    let mut all = true;
+    if let Act::Toggle(flag) = act {
+        t.restyle(a, b, |l| all &= l.style.has(*flag));
+    }
+    t.restyle(a, b, |l| match *act {
+        Act::Toggle(flag) if all => l.style.flags &= !flag,
+        Act::Toggle(flag) => l.style.flags |= flag,
+        Act::Size(v) => l.style.set_half_points(v),
+        Act::SizeDelta(d) => {
+            let now = l.style.half_points(default_pt.saturating_sub(1).max(7)) as i16;
+            l.style
+                .set_half_points((now + i16::from(d) * 2).clamp(12, 192) as u16);
+        }
+        Act::Font(id) => l.style.font = id,
+        Act::Color(c) => l.style.color = c,
+        Act::Highlight(c) => l.fill = c,
+        Act::ClearFormat => *l = Default::default(),
+        Act::Align(n) => l.align = n.min(2),
+        _ => {}
+    });
 }
 
 #[cfg(test)]

@@ -1556,7 +1556,7 @@ pub fn stroke_items(
                 mesh_to_tris(&m, [0.0, 0.0], ppp, &mut tris);
             }
             Part::RawRaster { raster, rect } => {
-                items.extend(tris.drain(..).map(Item::Tri));
+                items.extend(tris.drain(..).filter(Tri::may_draw).map(Item::Tri));
                 let mut px = Vec::with_capacity(raster.width * raster.height);
                 for c in raster.rgba.as_chunks::<4>().0 {
                     px.push(Color32::from_rgba_unmultiplied(c[0], c[1], c[2], c[3]).to_array());
@@ -1579,7 +1579,7 @@ pub fn stroke_items(
             Part::Raster { .. } | Part::GpuInk { .. } => {}
         }
     }
-    items.extend(tris.into_iter().map(Item::Tri));
+    items.extend(tris.into_iter().filter(Tri::may_draw).map(Item::Tri));
 }
 
 pub(crate) fn tessellate_stroke(

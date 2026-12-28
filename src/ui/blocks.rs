@@ -1,6 +1,7 @@
 //! Page-scoped structured Notion-style blocks: rich-text inline spans, synced blocks across pages,
 //! inline databases, clickable `[[wikilinks]]`, and slash insertion.
 
+use crate::ui::spoken::Tip as _;
 use egui::text::LayoutJob;
 use egui::{Color32, FontFamily, FontId, RichText, TextFormat};
 use uuid::Uuid;
@@ -50,14 +51,20 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     super::sheets::show_native_sheet(
         ctx,
         "notesys_blocks_sheet",
-        "Page Blocks",
+        crate::i18n::say("Page Blocks"),
         &mut open,
         640.0,
         |ui| {
             ui.add_enabled_ui(!read_only, |ui| {
                 ui.horizontal(|ui| {
-                    ui.weak(format!("{doc_title} · Page {}", idx + 1));
-                    if ui.small_button("Open Knowledge Bases…").clicked() {
+                    ui.weak(crate::i18n::fill(
+                        "{doc_title} · Page {}",
+                        &[&doc_title, &(idx + 1)],
+                    ));
+                    if ui
+                        .small_button(crate::i18n::say("Open Knowledge Bases…"))
+                        .clicked()
+                    {
                         app.knowledge_space.active_section =
                             crate::engine::knowledge_standalone::KnowledgeSection::Bases;
                         app.screen = super::state::AppScreen::Library;
@@ -74,8 +81,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             if block.kind == BlockKind::Heading {
                                 if float_collapsed && float_hidden > 0 {
                                     ui.label(
-                                        RichText::new(format!(
-                                            "  ▸ {float_hidden} collapsed block(s)"
+                                        RichText::new(crate::i18n::fill(
+                                            "  ▸ {float_hidden} collapsed block(s)",
+                                            &[&float_hidden],
                                         ))
                                         .size(11.0)
                                         .color(super::theme::text_muted()),
@@ -105,7 +113,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             )
                                             .sense(egui::Sense::drag()),
                                         )
-                                        .on_hover_text("Drag to reorder block");
+                                        .tip("Drag to reorder block");
                                     drag.dnd_set_drag_payload(i);
                                     if egui::DragAndDrop::has_payload_of_type::<usize>(ui.ctx())
                                         && drag.hovered()
@@ -121,17 +129,15 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     {
                                         edit = Some(Edit::MoveTo(*from, i));
                                     }
-                                    if ui
-                                        .small_button("+")
-                                        .on_hover_text("Insert block below")
-                                        .clicked()
-                                    {
+                                    if ui.small_button("+").tip("Insert block below").clicked() {
                                         edit = Some(Edit::InsertAfter(i, BlockKind::Paragraph));
                                     }
-                                    ui.strong(block.kind.label());
+                                    ui.strong(crate::i18n::say(block.kind.label()));
                                     if block.sync_group_id.is_some() {
                                         ui.label(
-                                            RichText::new("Synced").size(11.0).color(accent_ink()),
+                                            RichText::new(crate::i18n::say("Synced"))
+                                                .size(11.0)
+                                                .color(accent_ink()),
                                         );
                                     }
                                     if !matches!(
@@ -169,26 +175,31 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         }
                                     }
                                     ui.menu_button("⋯", |ui| {
-                                        if i > 0 && ui.button("Move up").clicked() {
+                                        if i > 0 && ui.button(crate::i18n::say("Move up")).clicked()
+                                        {
                                             edit = Some(Edit::Move(i, i - 1));
                                             ui.close();
                                         }
-                                        if i + 1 < blocks.len() && ui.button("Move down").clicked()
+                                        if i + 1 < blocks.len()
+                                            && ui.button(crate::i18n::say("Move down")).clicked()
                                         {
                                             edit = Some(Edit::Move(i, i + 1));
                                             ui.close();
                                         }
-                                        if ui.button("Copy as Synced Block").clicked() {
+                                        if ui
+                                            .button(crate::i18n::say("Copy as Synced Block"))
+                                            .clicked()
+                                        {
                                             edit = Some(Edit::DuplicateSynced(i));
                                             ui.close();
                                         }
                                         if block.sync_group_id.is_some()
-                                            && ui.button("Unsync Block").clicked()
+                                            && ui.button(crate::i18n::say("Unsync Block")).clicked()
                                         {
                                             edit = Some(Edit::Unsync(i));
                                             ui.close();
                                         }
-                                        if ui.button("Remove block").clicked() {
+                                        if ui.button(crate::i18n::say("Remove block")).clicked() {
                                             edit = Some(Edit::Remove(i));
                                             ui.close();
                                         }
@@ -278,7 +289,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                     )
                                                     .frame(false),
                                                 )
-                                                .on_hover_text("Toggle section")
+                                                .tip("Toggle section")
                                                 .clicked()
                                             {
                                                 next.checked = !next.checked;
@@ -334,7 +345,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 let wikis = parse_wikilinks(&next.text);
                                 if !wikis.is_empty() {
                                     ui.horizontal_wrapped(|ui| {
-                                        ui.weak("Links:");
+                                        ui.weak(crate::i18n::say("Links:"));
                                         for wl in wikis {
                                             if ui.link(format!("↗ {}", wl.display_text())).clicked()
                                             {
@@ -353,9 +364,12 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         }
                         if float_collapsed && float_hidden > 0 {
                             ui.label(
-                                RichText::new(format!("  ▸ {float_hidden} collapsed block(s)"))
-                                    .size(11.0)
-                                    .color(super::theme::text_muted()),
+                                RichText::new(crate::i18n::fill(
+                                    "  ▸ {float_hidden} collapsed block(s)",
+                                    &[&float_hidden],
+                                ))
+                                .size(11.0)
+                                .color(super::theme::text_muted()),
                             );
                         }
                     });
@@ -486,7 +500,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             let id = nb_meta.id;
             app.open_notebook_by_id(id, None);
         } else {
-            app.notify(format!("Unresolved link [[{target}]]"));
+            app.notify(crate::i18n::fill(
+                "Unresolved link [[{target}]]",
+                &[&target],
+            ));
         }
     }
 }
@@ -512,7 +529,7 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
     let response = ui.add(
         crate::ui::theme::line_edit(&mut query)
             .id(field)
-            .hint_text("/  Find a block")
+            .hint_text(crate::i18n::say("/  Find a block"))
             .desired_width(ui.available_width().min(304.0)),
     );
     let enter = active && ui.input(|input| input.key_pressed(egui::Key::Enter));
@@ -521,7 +538,7 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
     }
     let groups: [(&str, &[BlockKind]); 3] = [
         (
-            "Writing",
+            crate::i18n::say("Writing"),
             &[
                 BlockKind::Paragraph,
                 BlockKind::Heading,
@@ -535,7 +552,7 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
             ],
         ),
         (
-            "Media",
+            crate::i18n::say("Media"),
             &[
                 BlockKind::Image,
                 BlockKind::File,
@@ -546,7 +563,7 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
             ],
         ),
         (
-            "Page structure",
+            crate::i18n::say("Page structure"),
             &[
                 BlockKind::Toggle,
                 BlockKind::Columns,
@@ -564,17 +581,17 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
     for (group, kinds) in groups {
         entries.extend(kinds.iter().copied().filter_map(|kind| {
             let (label, hint) = match kind {
-                BlockKind::Paragraph => ("Text", ""),
+                BlockKind::Paragraph => (crate::i18n::say("Text"), ""),
                 BlockKind::Heading => ("Heading", "#"),
-                BlockKind::Bullet => ("Bulleted list", "-"),
-                BlockKind::Numbered => ("Numbered list", "1."),
-                BlockKind::Task => ("To-do", "[ ]"),
+                BlockKind::Bullet => (crate::i18n::say("Bulleted list"), "-"),
+                BlockKind::Numbered => (crate::i18n::say("Numbered list"), "1."),
+                BlockKind::Task => (crate::i18n::say("To-do"), "[ ]"),
                 BlockKind::Quote => ("Quote", ">"),
                 BlockKind::Code => ("Code", "```"),
-                _ => (kind.label(), ""),
+                _ => (crate::i18n::say(kind.label()), ""),
             };
             (crate::ui::nsm::contains_ascii_ci(label, &needle)
-                || crate::ui::nsm::contains_ascii_ci(kind.label(), &needle))
+                || crate::ui::nsm::contains_ascii_ci(crate::i18n::say(kind.label()), &needle))
             .then_some((group, kind, label, hint))
         }));
     }
@@ -634,7 +651,7 @@ fn block_picker(ui: &mut egui::Ui, page: Uuid) -> Option<BlockKind> {
                                     });
                                 }
                                 if entries.is_empty() {
-                                    ui.weak("No matching blocks");
+                                    ui.weak(crate::i18n::say("No matching blocks"));
                                 }
                             });
                     },
@@ -669,7 +686,7 @@ fn inline_database(
     let original = block.linked_database.clone();
     let mut change = false;
     let workspace = &app.library.active_workspace;
-    ui.menu_button("Database source", |ui| {
+    ui.menu_button(crate::i18n::say("Database source"), |ui| {
         for database in local.iter() {
             if ui
                 .selectable_label(
@@ -737,11 +754,16 @@ fn inline_database(
                 && metadata.workspace == *workspace
         });
         if !available {
-            ui.weak("The source notebook is locked, removed, or in another workspace.");
+            ui.weak(crate::i18n::say(
+                "The source notebook is locked, removed, or in another workspace.",
+            ));
             return change;
         }
         let Some(index) = index else {
-            if ui.button("Load source notebook").clicked() {
+            if ui
+                .button(crate::i18n::say("Load source notebook"))
+                .clicked()
+            {
                 let active = app.active_tab;
                 let screen = app.screen;
                 app.open_notebook_by_id(link.notebook_id, None);
@@ -756,7 +778,7 @@ fn inline_database(
             .iter()
             .position(|database| database.id == link.database_id)
         else {
-            ui.weak("The source database could not be found.");
+            ui.weak(crate::i18n::say("The source database could not be found."));
             return change;
         };
         let notebook = &mut app.open_docs[index];
@@ -780,7 +802,7 @@ fn inline_database(
 
     if local.is_empty() && block.database_id.is_none() {
         local.push(crate::engine::knowledge_files::blank_database(
-            "Page database",
+            crate::i18n::say("Page database"),
         ));
         *local_changed = true;
     }
@@ -804,7 +826,7 @@ fn inline_database(
             *local_changed = true;
         }
     } else {
-        ui.weak("Choose a database source.");
+        ui.weak(crate::i18n::say("Choose a database source."));
     }
     change
 }
@@ -820,15 +842,15 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
     let video = block.kind == BlockKind::Video;
     if ui
         .button(if block.detail.is_empty() {
-            "Choose local file…"
+            crate::i18n::say("Choose local file…")
         } else {
-            "Replace file…"
+            crate::i18n::say("Replace file…")
         })
         .clicked()
     {
         let mut picker = rfd::FileDialog::new();
         if image {
-            picker = picker.add_filter("Images", &["png", "jpg", "jpeg", "tiff"]);
+            picker = picker.add_filter(crate::i18n::say("Images"), &["png", "jpg", "jpeg", "tiff"]);
         }
         if audio {
             picker = picker.add_filter("WAV audio", &["wav"]);
@@ -837,7 +859,10 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
             picker = picker.add_filter("PDF", &["pdf"]);
         }
         if video {
-            picker = picker.add_filter("Video", &["mp4", "mov", "mkv", "webm", "avi"]);
+            picker = picker.add_filter(
+                crate::i18n::say("Video"),
+                &["mp4", "mov", "mkv", "webm", "avi"],
+            );
         }
         if let Some(path) = picker.pick_file() {
             let result = (|| {
@@ -847,7 +872,7 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                     .read_to_end(&mut bytes)
                     .map_err(|error| error.to_string())?;
                 if bytes.len() > 32 * 1024 * 1024 {
-                    return Err("Attachments can be up to 32 MB.".into());
+                    return Err(crate::i18n::say("Attachments can be up to 32 MB.").into());
                 }
                 if image {
                     preview_image(&bytes)?;
@@ -857,15 +882,23 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                         .map_err(|error| error.to_string())?;
                 }
                 if pdf {
-                    hayro::hayro_syntax::Pdf::new(std::sync::Arc::new(bytes.clone()))
-                        .map_err(|error| format!("Invalid PDF: {error:?}"))?;
+                    hayro::hayro_syntax::Pdf::new(std::sync::Arc::new(bytes.clone())).map_err(
+                        |error| {
+                            crate::i18n::fill(
+                                "Invalid PDF: {error}",
+                                &[&format_args!("{:?}", error)],
+                            )
+                        },
+                    )?;
                 }
                 let name = path
                     .file_name()
                     .and_then(|name| name.to_str())
-                    .unwrap_or("Attachment");
+                    .unwrap_or(crate::i18n::say("Attachment"));
                 let key = format!("block-{}-{}", block.id, Uuid::new_v4());
-                let doc = app.active_doc_mut().ok_or("Open a notebook first.")?;
+                let doc = app
+                    .active_doc_mut()
+                    .ok_or(crate::i18n::say("Open a notebook first."))?;
                 doc.assets.files.insert(key.clone(), bytes);
                 block.detail = key;
                 block.text = name.to_owned();
@@ -879,20 +912,23 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
     }
     if !block.detail.is_empty() {
         changed |= ui
-            .add(crate::ui::theme::line_edit(&mut block.text).hint_text("Display name"))
+            .add(
+                crate::ui::theme::line_edit(&mut block.text)
+                    .hint_text(crate::i18n::say("Display name")),
+            )
             .changed();
         let existing = app
             .active_doc()
             .and_then(|doc| doc.assets.files.get_arc(&block.detail))
             .cloned();
         if let Some(bytes) = existing {
-            let export = ui.button("Save a copy…").clicked();
+            let export = ui.button(crate::i18n::say("Save a copy…")).clicked();
             if export {
                 let name = std::path::Path::new(&block.text)
                     .file_name()
                     .and_then(|name| name.to_str())
                     .filter(|name| !name.is_empty())
-                    .unwrap_or("Attachment");
+                    .unwrap_or(crate::i18n::say("Attachment"));
                 if let Some(path) = rfd::FileDialog::new().set_file_name(name).save_file()
                     && let Err(error) = crate::model::archive::write_file_atomically(&path, &bytes)
                 {
@@ -900,17 +936,17 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                 }
             }
             if video {
-                ui.weak(format!(
-                    "Video attachment ({:.1} KB)",
-                    bytes.len() as f32 / 1024.0
+                ui.weak(crate::i18n::fill(
+                    "Video attachment ({} KB)",
+                    &[&format_args!("{:.1}", bytes.len() as f32 / 1024.0)],
                 ));
             }
             if audio {
                 if app.audio.playing_clip_id() == Some(block.id) {
-                    if ui.button("Stop").clicked() {
+                    if ui.button(crate::i18n::say("Stop")).clicked() {
                         app.audio.stop_playback();
                     }
-                } else if ui.button("Play audio").clicked()
+                } else if ui.button(crate::i18n::say("Play audio")).clicked()
                     && let Err(error) = app.audio.play_wav_bytes(block.id, &bytes, 0)
                 {
                     message = Some(error);
@@ -935,7 +971,7 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                             )?;
                             crate::engine::pdf_view::safe_load_texture(
                                 ui.ctx(),
-                                "Note image",
+                                crate::i18n::say("Note image"),
                                 ci,
                                 egui::TextureOptions::LINEAR,
                             )
@@ -952,7 +988,9 @@ fn attached_block(ui: &mut egui::Ui, app: &mut NoteSysApp, block: &mut PageBlock
                 }
             }
         } else {
-            ui.weak("Attachment data is unavailable in this notebook.");
+            ui.weak(crate::i18n::say(
+                "Attachment data is unavailable in this notebook.",
+            ));
         }
     }
     if let Some(error) = message {
@@ -1015,7 +1053,7 @@ fn page_navigation_block(
             .iter()
             .find(|block| block.kind == BlockKind::Heading && !block.text.trim().is_empty())
             .map_or_else(
-                || format!("Page {}", index + 1),
+                || crate::i18n::fill("Page {}", &[&(index + 1)]),
                 |block| block.text.trim().to_owned(),
             )
     };
@@ -1057,9 +1095,9 @@ fn page_navigation_block(
         }
         ui.menu_button(
             if target.is_some() {
-                "Change page…"
+                crate::i18n::say("Change page…")
             } else {
-                "Choose page…"
+                crate::i18n::say("Choose page…")
             },
             |ui| {
                 egui::ScrollArea::vertical()
@@ -1119,7 +1157,10 @@ fn extra_block(
         }
         BlockKind::Bookmark => {
             let mut changed = ui
-                .add(crate::ui::theme::line_edit(&mut block.text).hint_text("Bookmark title"))
+                .add(
+                    crate::ui::theme::line_edit(&mut block.text)
+                        .hint_text(crate::i18n::say("Bookmark title")),
+                )
                 .changed();
             changed |= ui
                 .add(crate::ui::theme::line_edit(&mut block.detail).hint_text("https://…"))
@@ -1220,11 +1261,18 @@ fn extra_block(
                             ui.add_space(8.0);
                         }
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("TeX").size(10.5).strong().color(accent_ink()));
+                            ui.label(
+                                RichText::new(crate::i18n::say("TeX"))
+                                    .size(10.5)
+                                    .strong()
+                                    .color(accent_ink()),
+                            );
                             let te = ui.add(
                                 crate::ui::theme::line_edit(&mut block.text)
                                     .id(edit_id.with("te"))
-                                    .hint_text("Enter LaTeX (e.g. \\frac{1}{2} a t^2)")
+                                    .hint_text(crate::i18n::say(
+                                        "Enter LaTeX (e.g. \\frac{1}{2} a t^2)",
+                                    ))
                                     .font(egui::TextStyle::Monospace)
                                     .desired_width((ui.available_width() - 64.0).max(120.0)),
                             );
@@ -1249,7 +1297,7 @@ fn extra_block(
             if !editing
                 && card_resp
                     .interact(egui::Sense::click())
-                    .on_hover_text("Click to edit LaTeX")
+                    .tip("Click to edit LaTeX")
                     .clicked()
             {
                 editing = true;
@@ -1273,7 +1321,7 @@ fn extra_block(
                 }
             }
             if !any {
-                ui.weak("Add headings on this page.");
+                ui.weak(crate::i18n::say("Add headings on this page."));
             }
             false
         }
@@ -1364,7 +1412,9 @@ fn estimated_height(block: &PageBlock) -> f32 {
 /// Render Page Blocks directly inside the unified NoteTypeSys Knowledge sheet.
 pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     let Some(doc) = app.active_doc() else {
-        ui.label("Open a notebook in the workspace to edit structured page blocks.");
+        ui.label(crate::i18n::say(
+            "Open a notebook in the workspace to edit structured page blocks.",
+        ));
         return;
     };
     let idx = doc.active_page;
@@ -1403,57 +1453,53 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
 
     ui.add_enabled_ui(!read_only, |ui| {
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Blocks").size(12.0).strong().color(super::theme::text_muted()));
-            if ui.small_button("Audit Transclusions").on_hover_text("Check ((block-uuid)) live transclusions for broken or cyclic links").clicked()
+            ui.label(RichText::new(crate::i18n::say("Blocks")).size(12.0).strong().color(super::theme::text_muted()));
+            if ui.small_button(crate::i18n::say("Audit Transclusions")).tip("Check ((block-uuid)) live transclusions for broken or cyclic links").clicked()
                 && let Some(nb) = app.active_doc().map(|d| &d.notebook)
             {
                 let report = crate::engine::provenance::audit_notebook_transclusions(nb);
                 let msg = if report.missing_targets.is_empty() && report.cyclic_blocks.is_empty() {
-                    format!("Checked {} transcluded block(s): all healthy", report.checked_blocks)
+                    crate::i18n::fill("Checked {} transcluded block(s): all healthy", &[&report.checked_blocks])
                 } else {
-                    format!(
-                        "Transclusion audit: {} missing, {} cyclic",
-                        report.missing_targets.len(),
-                        report.cyclic_blocks.len()
-                    )
+                    crate::i18n::fill("Transclusion audit: {} missing, {} cyclic", &[&report.missing_targets.len(), &report.cyclic_blocks.len()])
                 };
                 app.notify(msg);
             }
-            ui.menu_button("Layout preset…", |ui| {
+            ui.menu_button(crate::i18n::say("Layout preset…"), |ui| {
                 for preset in notesys_design_system::layouts::LayoutPreset::ALL {
-                    if ui.button(preset.label()).clicked()
+                    if ui.button(crate::i18n::say(preset.label())).clicked()
                         && let Some(doc) = app.active_doc_mut()
                     {
                         doc.push_undo_snapshot(idx);
                         let page = &mut doc.notebook.pages[idx];
                         let mut h = PageBlock::new(BlockKind::Heading);
-                        h.text = preset.label().to_owned();
+                        h.text = crate::i18n::say(preset.label()).to_owned();
                         page.blocks.push(h);
                         match preset {
                             notesys_design_system::layouts::LayoutPreset::TwoColumn
                             | notesys_design_system::layouts::LayoutPreset::QuestionAnswer
                             | notesys_design_system::layouts::LayoutPreset::ImageWithExplanation => {
                                 let mut cols = PageBlock::new(BlockKind::Columns);
-                                cols.text = "Left column".into();
-                                cols.detail = "Right column".into();
+                                cols.text = crate::i18n::say("Left column").into();
+                                cols.detail = crate::i18n::say("Right column").into();
                                 page.blocks.push(cols);
                             }
                             notesys_design_system::layouts::LayoutPreset::ComparisonTable
                             | notesys_design_system::layouts::LayoutPreset::StatisticalOverview => {
                                 let mut tbl = PageBlock::new(BlockKind::Table);
                                 tbl.rows = vec![
-                                    vec!["Metric / Criteria".into(), "Option A".into(), "Option B".into()],
+                                    vec![crate::i18n::say("Metric / Criteria").into(), crate::i18n::say("Option A").into(), crate::i18n::say("Option B").into()],
                                     vec!["".into(), "".into(), "".into()],
                                 ];
                                 page.blocks.push(tbl);
                             }
                             notesys_design_system::layouts::LayoutPreset::AcademicRevisionSheet => {
                                 let mut cols = PageBlock::new(BlockKind::Columns);
-                                cols.text = "Cues & Questions".into();
-                                cols.detail = "Detailed Notes".into();
+                                cols.text = crate::i18n::say("Cues & Questions").into();
+                                cols.detail = crate::i18n::say("Detailed Notes").into();
                                 page.blocks.push(cols);
                                 let mut summary = PageBlock::new(BlockKind::Callout);
-                                summary.text = "Summary".into();
+                                summary.text = crate::i18n::say("Summary").into();
                                 page.blocks.push(summary);
                             }
                             notesys_design_system::layouts::LayoutPreset::SectionDivider => {
@@ -1467,13 +1513,13 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         }
                         doc.dirty = true;
                         doc.notebook.touch();
-                        app.notify(format!("Inserted {} layout blocks", preset.label()));
+                        app.notify(crate::i18n::fill("Inserted {} layout blocks", &[&crate::i18n::say(preset.label())]));
                         ui.close();
                     }
                 }
             });
         });
-        if idx > 0 { ui.weak(format!("Page {}", idx + 1)); }
+        if idx > 0 { ui.weak(crate::i18n::fill("Page {}", &[&(idx + 1)])); }
         let height_key = ui.scope_id().with("embedded_block_heights");
         let mut heights = ui.data_mut(|data| data.remove_temp::<std::sync::Arc<BlockHeights>>(height_key))
             .and_then(std::sync::Arc::into_inner).unwrap_or_default();
@@ -1503,7 +1549,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             if blocks.is_empty() {
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new("Empty block canvas — pick a block below or insert a Layout preset to start writing.")
+                    RichText::new(crate::i18n::say("Empty block canvas — pick a block below or insert a Layout preset to start writing."))
                         .size(12.5)
                         .color(super::theme::text_muted()),
                 );
@@ -1524,7 +1570,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             skipped = 0.0;
                         }
                         ui.label(
-                            RichText::new(format!("  ▸ {collapsed_hidden_count} collapsed block(s)"))
+                            RichText::new(crate::i18n::fill("  ▸ {collapsed_hidden_count} collapsed block(s)", &[&collapsed_hidden_count]))
                                 .size(11.0)
                                 .color(super::theme::text_muted()),
                         );
@@ -1573,7 +1619,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             |ui| {
                                 ui.spacing_mut().item_spacing.x = 2.0;
                                 if show_gutter {
-                                    let drag = ui.add(egui::Label::new(RichText::new("⋮⋮").size(12.0).color(super::theme::text_muted())).sense(egui::Sense::drag())).on_hover_text("Drag to reorder block");
+                                    let drag = ui.add(egui::Label::new(RichText::new("⋮⋮").size(12.0).color(super::theme::text_muted())).sense(egui::Sense::drag())).tip("Drag to reorder block");
                                     drag.dnd_set_drag_payload(i);
                                     if dragging_any && drag.hovered() {
                                         ui.painter().hline(drag.rect.x_range(), drag.rect.top(), egui::Stroke::new(2.0_f32, accent_color()));
@@ -1581,20 +1627,20 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     if let Some(from) = drag.dnd_release_payload::<usize>() && *from != i {
                                         edit = Some(Edit::MoveTo(*from, i));
                                     }
-                                    if ui.add(egui::Button::new(RichText::new("+").size(12.0).color(super::theme::text_muted())).frame(false)).on_hover_text("Insert block below").clicked() {
+                                    if ui.add(egui::Button::new(RichText::new("+").size(12.0).color(super::theme::text_muted())).frame(false)).tip("Insert block below").clicked() {
                                         edit = Some(Edit::InsertAfter(i, BlockKind::Paragraph));
                                     }
                                     ui.menu_button(RichText::new("⋯").size(12.0).color(super::theme::text_muted()), |ui| {
-                                        ui.strong(block.kind.label());
+                                        ui.strong(crate::i18n::say(block.kind.label()));
                                         if !matches!(block.kind, BlockKind::Table | BlockKind::InlineDatabase) {
                                             let span = next.spans.first().cloned().unwrap_or_default();
                                             for (label, active, toggle) in [
-                                                ("Bold", span.bold, (|s: &mut RichSpan| s.bold = !s.bold) as fn(&mut RichSpan)),
-                                                ("Italic", span.italic, |s: &mut RichSpan| s.italic = !s.italic),
-                                                ("Underline", span.underline, |s: &mut RichSpan| s.underline = !s.underline),
-                                                ("Strikethrough", span.strike, |s: &mut RichSpan| s.strike = !s.strike),
-                                                ("Inline code", span.code, |s: &mut RichSpan| s.code = !s.code),
-                                                ("Highlight", span.highlight, |s: &mut RichSpan| s.highlight = !s.highlight),
+                                                (crate::i18n::say("Bold"), span.bold, (|s: &mut RichSpan| s.bold = !s.bold) as fn(&mut RichSpan)),
+                                                (crate::i18n::say("Italic"), span.italic, |s: &mut RichSpan| s.italic = !s.italic),
+                                                (crate::i18n::say("Underline"), span.underline, |s: &mut RichSpan| s.underline = !s.underline),
+                                                (crate::i18n::say("Strikethrough"), span.strike, |s: &mut RichSpan| s.strike = !s.strike),
+                                                (crate::i18n::say("Inline code"), span.code, |s: &mut RichSpan| s.code = !s.code),
+                                                (crate::i18n::say("Highlight"), span.highlight, |s: &mut RichSpan| s.highlight = !s.highlight),
                                             ] {
                                                 if ui.selectable_label(active, label).clicked() {
                                                     set_primary_style(&mut next, toggle);
@@ -1603,23 +1649,23 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                 }
                                             }
                                         }
-                                        if i > 0 && ui.button("Move up").clicked() {
+                                        if i > 0 && ui.button(crate::i18n::say("Move up")).clicked() {
                                             edit = Some(Edit::Move(i, i - 1));
                                             ui.close();
                                         }
-                                        if i + 1 < blocks.len() && ui.button("Move down").clicked() {
+                                        if i + 1 < blocks.len() && ui.button(crate::i18n::say("Move down")).clicked() {
                                             edit = Some(Edit::Move(i, i + 1));
                                             ui.close();
                                         }
-                                        if ui.button("Copy as synced block").clicked() {
+                                        if ui.button(crate::i18n::say("Copy as synced block")).clicked() {
                                             edit = Some(Edit::DuplicateSynced(i));
                                             ui.close();
                                         }
-                                        if block.sync_group_id.is_some() && ui.button("Unsync").clicked() {
+                                        if block.sync_group_id.is_some() && ui.button(crate::i18n::say("Unsync")).clicked() {
                                             edit = Some(Edit::Unsync(i));
                                             ui.close();
                                         }
-                                        if ui.button("Remove block").clicked() {
+                                        if ui.button(crate::i18n::say("Remove block")).clicked() {
                                             edit = Some(Edit::Remove(i));
                                             ui.close();
                                         }
@@ -1633,7 +1679,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui.vertical(|ui| {
                             ui.set_width(body_w);
                             if block.sync_group_id.is_some() {
-                                ui.label(RichText::new("Synced block").size(10.5).strong().color(accent_ink()));
+                                ui.label(RichText::new(crate::i18n::say("Synced block")).size(10.5).strong().color(accent_ink()));
                             }
                     match next.kind {
                             BlockKind::Image | BlockKind::File | BlockKind::Audio | BlockKind::Pdf | BlockKind::Video => {
@@ -1658,7 +1704,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         BlockKind::Toggle => {
                             changed |= ui.text_edit_singleline(&mut next.text).changed();
                             sync_text_into_spans(&mut next);
-                            egui::CollapsingHeader::new("Details").id_salt(("kb_t", block.id)).show(ui, |ui| {
+                            egui::CollapsingHeader::new(crate::i18n::say("Details")).id_salt(("kb_t", block.id)).show(ui, |ui| {
                                 changed |= ui.text_edit_multiline(&mut next.detail).changed();
                             });
                         }
@@ -1698,7 +1744,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         }
                                         ui.label(RichText::new(format!("{line_cnt} lines")).size(10.5).color(super::theme::text_muted()));
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                            let _ = super::nsm::copy_button(ui, egui::Id::unique(("kb_code_cp", block.id)), &next.text, "Copy");
+                                            let _ = super::nsm::copy_button(ui, egui::Id::unique(("kb_code_cp", block.id)), &next.text, crate::i18n::say("Copy"));
                                         });
                                     });
                                     ui.separator();
@@ -1739,7 +1785,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     let chev = if next.checked { "▸" } else { "▾" };
                                     if ui
                                         .add(egui::Button::new(RichText::new(chev).size(15.0).color(super::theme::text_muted())).frame(false))
-                                        .on_hover_text(if next.checked { "Expand section" } else { "Collapse section" })
+                                        .tip(if next.checked { crate::i18n::say("Expand section") } else { crate::i18n::say("Collapse section") })
                                         .clicked()
                                     {
                                         next.checked = !next.checked;
@@ -1748,7 +1794,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     let te = egui::TextEdit::multiline(&mut next.text)
                                         .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                         .desired_width(f32::INFINITY)
-                                        .hint_text("Toggle Heading")
+                                        .hint_text(crate::i18n::say("Toggle Heading"))
                                         .frame(egui::Frame::NONE)
                                         .layouter(&mut layouter);
                                     changed |= ui.add(te).changed();
@@ -1763,7 +1809,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         let te = egui::TextEdit::multiline(&mut next.text)
                                             .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                             .desired_width(f32::INFINITY)
-                                            .hint_text("Callout note…")
+                                            .hint_text(crate::i18n::say("Callout note…"))
                                             .frame(egui::Frame::NONE)
                                             .layouter(&mut layouter);
                                         changed |= ui.add(te).changed();
@@ -1779,14 +1825,14 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     let te = egui::TextEdit::multiline(&mut next.text)
                                         .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                         .desired_width(f32::INFINITY)
-                                        .hint_text("List item…")
+                                        .hint_text(crate::i18n::say("List item…"))
                                         .frame(egui::Frame::NONE)
                                         .layouter(&mut layouter);
                                     changed |= ui.add(te).changed();
                                 });
                             } else {
                                 let te = egui::TextEdit::multiline(&mut next.text).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY)
-                                    .hint_text("Type '/' for commands…").frame(egui::Frame::NONE).layouter(&mut layouter);
+                                    .hint_text(crate::i18n::say("Type '/' for commands…")).frame(egui::Frame::NONE).layouter(&mut layouter);
                                 changed |= ui.add(te).changed();
                             }
                             sync_text_into_spans(&mut next);
@@ -1800,22 +1846,22 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         match crate::engine::provenance::resolve_block_transclusion(nb, block.id) {
                             crate::engine::provenance::TransclusionResult::Resolved(expanded) => {
                                 ui.group(|ui| {
-                                    ui.weak("Live transclusion");
+                                    ui.weak(crate::i18n::say("Live transclusion"));
                                     ui.label(expanded);
                                 });
                             }
                             crate::engine::provenance::TransclusionResult::Missing(missing_id) => {
-                                ui.colored_label(super::theme::status_warning(), format!("Missing transclusion target: {missing_id}"));
+                                ui.colored_label(super::theme::status_warning(), crate::i18n::fill("Missing transclusion target: {missing_id}", &[&missing_id]));
                             }
                             crate::engine::provenance::TransclusionResult::CycleDetected(_) => {
-                                ui.colored_label(super::theme::ACCENT_DANGER, "Cyclic block transclusion detected");
+                                ui.colored_label(super::theme::ACCENT_DANGER, crate::i18n::say("Cyclic block transclusion detected"));
                             }
                         }
                     }
                     let wikis = crate::engine::knowledge::scan_links(&next.text);
                     if !wikis.is_empty() {
                         ui.horizontal_wrapped(|ui| {
-                            ui.weak("Links:");
+                            ui.weak(crate::i18n::say("Links:"));
                             for wl in wikis {
                                 let label = wl.alias.unwrap_or(wl.target);
                                 if ui.small_button(format!("[[{label}]]")).clicked() {
@@ -1841,7 +1887,7 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             }
             if section_collapsed && collapsed_hidden_count > 0 {
                 ui.label(
-                    RichText::new(format!("  ▸ {collapsed_hidden_count} collapsed block(s)"))
+                    RichText::new(crate::i18n::fill("  ▸ {collapsed_hidden_count} collapsed block(s)", &[&collapsed_hidden_count]))
                         .size(11.0)
                         .color(super::theme::text_muted()),
                 );
@@ -1961,7 +2007,10 @@ pub fn show_embedded(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             let id = meta.id;
             app.open_notebook_by_id(id, None);
         } else {
-            app.notify(format!("Unresolved link [[{target}]]"));
+            app.notify(crate::i18n::fill(
+                "Unresolved link [[{target}]]",
+                &[&target],
+            ));
         }
     }
 }
@@ -1990,14 +2039,16 @@ fn inline_slash_menu(ui: &mut egui::Ui, block: &mut PageBlock) -> bool {
         ))
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.weak("Turn into:");
+                ui.weak(crate::i18n::say("Turn into:"));
                 for kind in BlockKind::ALL
                     .iter()
                     .copied()
-                    .filter(|k| crate::ui::nsm::contains_ascii_ci(k.label(), &query))
+                    .filter(|k| {
+                        crate::ui::nsm::contains_ascii_ci(crate::i18n::say(k.label()), &query)
+                    })
                     .take(10)
                 {
-                    if ui.small_button(kind.label()).clicked() {
+                    if ui.small_button(crate::i18n::say(kind.label())).clicked() {
                         picked = Some(kind);
                     }
                 }
@@ -2012,7 +2063,10 @@ fn inline_slash_menu(ui: &mut egui::Ui, block: &mut PageBlock) -> bool {
         block.kind = kind;
         if kind == BlockKind::Table && block.rows.is_empty() {
             block.rows = vec![
-                vec!["Column 1".into(), "Column 2".into()],
+                vec![
+                    crate::i18n::say("Column 1").into(),
+                    crate::i18n::say("Column 2").into(),
+                ],
                 vec![String::new(), String::new()],
             ];
         }
@@ -2044,7 +2098,7 @@ fn render_columns_block(ui: &mut egui::Ui, next: &mut PageBlock) -> bool {
         });
     }
     ui.horizontal(|ui| {
-        if col_count < 4 && ui.small_button("+ Column").clicked() {
+        if col_count < 4 && ui.small_button(crate::i18n::say("+ Column")).clicked() {
             if next.rows.is_empty() {
                 next.rows = vec![vec![next.text.clone(), next.detail.clone(), String::new()]];
             } else if let Some(row) = next.rows.first_mut() {
@@ -2052,7 +2106,7 @@ fn render_columns_block(ui: &mut egui::Ui, next: &mut PageBlock) -> bool {
             }
             changed = true;
         }
-        if col_count > 2 && ui.small_button("- Column").clicked() {
+        if col_count > 2 && ui.small_button(crate::i18n::say("- Column")).clicked() {
             if let Some(row) = next.rows.first_mut() {
                 row.pop();
                 if row.len() <= 2 {
@@ -2071,9 +2125,12 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
     let mut changed = false;
     if next.rows.is_empty() {
         next.rows = vec![
-            vec!["Item".into(), "Value".into()],
-            vec!["Sample".into(), "10".into()],
-            vec!["Total".into(), "=SUM(B2:B2)".into()],
+            vec![
+                crate::i18n::say("Item").into(),
+                crate::i18n::say("Value").into(),
+            ],
+            vec![crate::i18n::say("Sample").into(), "10".into()],
+            vec![crate::i18n::say("Total").into(), "=SUM(B2:B2)".into()],
         ];
         changed = true;
     }
@@ -2111,18 +2168,21 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
         });
 
     ui.horizontal(|ui| {
-        if ui.small_button("+ Row").clicked() {
+        if ui.small_button(crate::i18n::say("+ Row")).clicked() {
             let cols = next.rows.first().map_or(2, Vec::len);
             next.rows.push(vec![String::new(); cols]);
             changed = true;
         }
-        if ui.small_button("+ Col").clicked() {
+        if ui.small_button(crate::i18n::say("+ Col")).clicked() {
             for r in &mut next.rows {
                 r.push(String::new());
             }
             changed = true;
         }
-        if ui.selectable_label(show_chart, "Mini Chart").clicked() {
+        if ui
+            .selectable_label(show_chart, crate::i18n::say("Mini Chart"))
+            .clicked()
+        {
             show_chart = !show_chart;
             ui.data_mut(|d| d.insert_temp(chart_id, show_chart));
         }
@@ -2151,7 +2211,7 @@ fn render_spreadsheet_table(ui: &mut egui::Ui, block_id: Uuid, next: &mut PageBl
                         .and_then(|r| r.first())
                         .filter(|s| !s.is_empty())
                         .cloned()
-                        .unwrap_or_else(|| format!("Row {}", ri + 1));
+                        .unwrap_or_else(|| crate::i18n::fill("Row {}", &[&(ri + 1)]));
                     Some((label, v.max(0.0)))
                 })
                 .collect();

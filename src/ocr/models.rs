@@ -236,9 +236,13 @@ pub fn folder() -> PathBuf {
         .filter(|dir| !dir.is_empty())
         .map_or_else(
             || {
-                crate::model::archive::app_data_dir()
-                    .join("ocr")
-                    .join("fusioncore")
+                let place = Path::new("ocr").join("fusioncore");
+                // Earlier versions put them among the notes, whose folder may be synchronised.
+                let earlier = crate::model::archive::app_data_dir().join(&place);
+                match earlier.is_dir() {
+                    true => earlier,
+                    false => crate::model::storage::cache_dir().join(place),
+                }
             },
             PathBuf::from,
         )

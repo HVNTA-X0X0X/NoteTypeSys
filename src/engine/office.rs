@@ -60,11 +60,43 @@ fn resolve_part(target: &str) -> Option<String> {
     Some(result.to_string_lossy().replace('\\', "/"))
 }
 
+/// What [`import_with_assets`] says of a file that needs its password.
+pub const LOCKED: &str = "This file has a password";
+
+fn is_locked_file(path: &Path) -> bool {
+    use std::io::Read as _;
+    let mut head = [0; 8];
+    File::open(path).is_ok_and(|mut f| f.read_exact(&mut head).is_ok())
+        && super::docx_lock::is_locked(&head)
+}
+
+/// A Word file that has a password.
+pub fn import_locked(
+    path: &Path,
+    password: &str,
+    folder: Option<Uuid>,
+) -> Result<(Notebook, crate::model::archive::NotebookAssets), String> {
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let plain = super::docx_lock::unlock(&bytes, password)?;
+    let (text, attrs, meta, setup, wd, assets) = super::docx::from_docx_full(&plain)?;
+    let title = path.file_stem().and_then(|n| n.to_str());
+    let mut nb = Notebook::new_text_document(title.unwrap_or("Imported document"), folder);
+    nb.flow_text = text;
+    nb.flow_attrs = super::richtext::encode_runs(&attrs);
+    nb.flow_meta = meta;
+    nb.page_setup = setup;
+    nb.word_data = wd;
+    Ok((nb, assets))
+}
+
 pub fn import_with_assets(
     path: &Path,
     is_word: bool,
     folder: Option<Uuid>,
 ) -> Result<(Notebook, crate::model::archive::NotebookAssets), String> {
+    if is_word && is_locked_file(path) {
+        return Err(LOCKED.to_owned());
+    }
     let mut zip =
         ZipArchive::new(File::open(path).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let title = path

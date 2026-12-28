@@ -1,0 +1,154 @@
+[
+ {
+  "kind": "page",
+  "name": "Lab report",
+  "about": "From the question to the result, with a list of what teachers look for.",
+  "author": "NoteTypeSys",
+  "file": "lab-report.md",
+  "sha256": "e3597817ec52bc592e1aceb19e9eae2f8b8a5b5a7b0feb015fa81397bd331c25"
+ },
+ {
+  "kind": "page",
+  "name": "Thesis",
+  "about": "Milestones, outline, meetings, and a table of your sources that fills itself.",
+  "author": "NoteTypeSys",
+  "file": "thesis.md",
+  "sha256": "42ead3547afeaf7e4256ad0575eb4eb1a5069e36c1eee262c24eadabee6ce50e"
+ },
+ {
+  "kind": "page",
+  "name": "Source",
+  "about": "One page for each text you read. The thesis page collects them.",
+  "author": "NoteTypeSys",
+  "file": "source.md",
+  "sha256": "f6671038cc2fbe78d3426eeb8b68ee5c859e30fe60c2affda3a4ba87fbd94387"
+ },
+ {
+  "kind": "page",
+  "name": "Book",
+  "about": "What you keep from a book, and your library sorted by rating.",
+  "author": "NoteTypeSys",
+  "file": "book.md",
+  "sha256": "756a22556e5b3e01a6c0477ec20838a6963a00ab679b5a53c9d88ee30f04a540"
+ },
+ {
+  "kind": "page",
+  "name": "Exam",
+  "about": "Topics, cards, old mistakes and the evening before.",
+  "author": "NoteTypeSys",
+  "file": "exam.md",
+  "sha256": "4d3acf6be006c235da410145d09d18eb935b200ede96f041a3c96c551fd1032e"
+ },
+ {
+  "kind": "page",
+  "name": "Trip",
+  "about": "Days, packing, bookings and who paid what.",
+  "author": "NoteTypeSys",
+  "file": "trip.md",
+  "sha256": "532989dcae48d35931978d9adb36a0f3da72a86413a42a2e26c904127f4cdd4e"
+ },
+ {
+  "kind": "page",
+  "name": "Decision",
+  "about": "Choices side by side, and a look back after three months.",
+  "author": "NoteTypeSys",
+  "file": "decision.md",
+  "sha256": "3233d6a05fa8b6bfc61ee662b29c87b38afd28a61efa402d15597205d8e6775e"
+ },
+ {
+  "kind": "page",
+  "name": "Recipe",
+  "about": "For four people, with a list to tick off.",
+  "author": "NoteTypeSys",
+  "file": "recipe.md",
+  "sha256": "52e625dd3574563382174a4e2cc2f9bf551602506bb52ca5adf8ea9e61f72be3"
+ },
+ {
+  "kind": "paper",
+  "name": "Night lines",
+  "about": "Dark paper with quiet lines.",
+  "author": "NoteTypeSys",
+  "file": "night.paper.json",
+  "sha256": "ad522f059a1356d05a31aa369c0607bceaa54be424cd4d0d03925357dbb81596"
+ },
+ {
+  "kind": "paper",
+  "name": "Blueprint",
+  "about": "Blue paper with a 5 mm grid, sideways.",
+  "author": "NoteTypeSys",
+  "file": "blueprint.paper.json",
+  "sha256": "28fc5d9c2df1a7309e73c9eba1790ef4b57241dba0d77c671848becaa802b4bc"
+ },
+ {
+  "kind": "paper",
+  "name": "Kraft dots",
+  "about": "Brown paper with dots, A5.",
+  "author": "NoteTypeSys",
+  "file": "kraft.paper.json",
+  "sha256": "058a19b7ccb4f2f0666fc326cdbc4818081c31258c29931741ab2c072dc10483"
+ },
+ {
+  "kind": "plugin",
+  "name": "Axes",
+  "about": "Draws a coordinate system in the size you choose.",
+  "author": "NoteTypeSys",
+  "file": "axes.lua",
+  "sha256": "ac6853d29d09f1706fc3d188a8735d0b338b93def5e803cf00984f55dd429bc6"
+ },
+ {
+  "kind": "plugin",
+  "name": "Page numbers",
+  "about": "Writes the number at the bottom of every page.",
+  "author": "NoteTypeSys",
+  "file": "page-numbers.lua",
+  "sha256": "a4bfcaa01b52c1a3f63839698be1b0d46d7966065e6eefe8730bef1a4029ae95"
+ },
+ {
+  "kind": "plugin",
+  "name": "Line numbers",
+  "about": "Numbers every fifth line, as in books for school.",
+  "author": "NoteTypeSys",
+  "file": "numbered-lines.lua",
+  "sha256": "f7f44755d222f0212f8cb231f7abf1f240a8d1c16271026e01202982d2ace684"
+ },
+ {
+  "kind": "plugin",
+  "name": "Tidy typing",
+  "about": "Real dashes, dots and single blanks.",
+  "author": "NoteTypeSys",
+  "file": "tidy.json",
+  "sha256": "ad20002b06c1fb732450b0b4e2b8e9b9f0dc3da72b1b7dde0173d90463f7adef"
+ },
+ {
+  "kind": "plugin",
+  "name": "Lines to tasks",
+  "about": "Puts a box before every line.",
+  "author": "NoteTypeSys",
+  "file": "to-do.json",
+  "sha256": "f7ae7267728648d9035529a9d0f4811685fb45d9f543544b467841611bcb573b"
+ },
+ {
+  "kind": "style",
+  "name": "Newspaper",
+  "about": "Dark red headings.",
+  "author": "NoteTypeSys",
+  "file": "newspaper.css",
+  "sha256": "e741586206085b1eeefebbbf4c2515e08b818ca4941dd57a736fb30bb8ee8a54"
+ },
+ {
+  "kind": "style",
+  "name": "Ocean",
+  "about": "Blue headings that become lighter.",
+  "author": "NoteTypeSys",
+  "file": "ocean.css",
+  "sha256": "0929742e4709c5e42b6ea7f807ee8f74e84e36d85f4724eaf22e9cfeb4f7b1d4"
+ },
+ {
+  "kind": "style",
+  "name": "Large print",
+  "about": "Everything a good step larger.",
+  "author": "NoteTypeSys",
+  "file": "large-print.css",
+  "sha256": "8ca39dfc7798c8e0566324b499218ba2b5345ab947c48dd65708bfc019b142a4"
+ }
+]

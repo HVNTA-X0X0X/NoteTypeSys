@@ -1,0 +1,6508 @@
+Seitenformat und Überlauf prüfen
+Zielgröße:
+US Letter (216×279 mm)
+Vorgehen:
+Positionen behalten
+Einpassen
+Handschrift neu umbrechen
+Jetzt: {}×{} mm → Ziel: {}×{} mm (empfohlene Größe {} %)
+Ohne Anpassung ragen {} Striche, {} Kästen, {} Bilder und {} Formen über den neuen Rand.
+Nichts läuft über
+Auf diese Seite anwenden
+Öffne eine Notizbuchseite für die Vorschau.
+Dokumente nebeneinander vergleichen
+Textstellen filtern:
+Stellen in offenen PDFs und Notizen filtern…
+Andere Seiten einklappen
+Quelle A
+Vergleich B
+Öffne PDFs oder Notizbücher, um Stellen nebeneinander zu vergleichen.
+   ⋯ {hidden} Seiten ohne Treffer eingeklappt (nur Ansicht, das PDF bleibt unverändert) ⋯
+   ⋯ {hidden} Seiten ohne Treffer eingeklappt ⋯
+Seitenblöcke
+{doc_title} · Seite {}
+Wissensdatenbanken öffnen…
+  ▸ Eingeklappte Blöcke: {float_hidden}
+Synchron
+Nach oben
+Nach unten
+Als synchronen Block kopieren
+Block entkoppeln
+Block entfernen
+Links:
+Link ohne Ziel [[{target}]]
+/  Block suchen
+Schreiben
+Medien
+Seitenaufbau
+Text
+Aufzählung
+Nummerierte Liste
+Aufgabe
+Kein passender Block
+Datenbankquelle
+Das Quellnotizbuch ist gesperrt, entfernt oder in einem anderen Arbeitsbereich.
+Quellnotizbuch laden
+Die Quelldatenbank wurde nicht gefunden.
+Seitendatenbank
+Wähle eine Datenbank als Quelle.
+Datei wählen…
+Datei ersetzen…
+Bilder
+Video
+Anhänge dürfen bis zu 32 MB groß sein.
+Ungültiges PDF: {error}
+Anhang
+Öffne zuerst ein Notizbuch.
+Anzeigename
+Kopie speichern…
+Video im Anhang ({} KB)
+Stoppen
+Ton abspielen
+Notizbild
+Die Daten des Anhangs fehlen in diesem Notizbuch.
+Seite {}
+Seite wechseln…
+Seite wählen…
+Titel des Lesezeichens
+TeX
+LaTeX eingeben (z. B. \\frac{1}{2} a t^2)
+Füge Überschriften auf dieser Seite hinzu.
+Öffne ein Notizbuch, um seine Seitenblöcke zu bearbeiten.
+Blöcke
+Einbettungen prüfen
+Eingebettete Blöcke geprüft: {}, alles in Ordnung
+Eingebettete Blöcke geprüft: {} fehlen, {} im Kreis
+Layoutvorlage…
+Linke Spalte
+Rechte Spalte
+Merkmal / Kriterium
+Möglichkeit A
+Möglichkeit B
+Stichworte und Fragen
+Ausführliche Notizen
+Zusammenfassung
+Layoutblöcke eingefügt: {}
+Noch leer. Wähle unten einen Block oder eine Layoutvorlage, um zu beginnen.
+  ▸ Eingeklappte Blöcke: {collapsed_hidden_count}
+Fett
+Kursiv
+Unterstrichen
+Durchgestrichen
+Code im Text
+Hervorheben
+Als synchronen Block kopieren
+Entkoppeln
+Synchroner Block
+Details
+Kopieren
+Abschnitt aufklappen
+Abschnitt zuklappen
+Aufklappbare Überschrift
+Hinweis…
+Listenpunkt…
+„/“ für Befehle…
+Live-Einbettung
+Der eingebettete Inhalt fehlt: {missing_id}
+Kreisförmige Einbettung erkannt
+Umwandeln in:
+Spalte 1
+Spalte 2
++ Spalte
+- Spalte
+Eintrag
+Wert
+Beispiel
+Summe
++ Zeile
++ Spalte
+Kleines Diagramm
+Zeile {}
+Nicht vollständig
+Die Europäische Zentralbank war nicht erreichbar
+Der Download wurde abgebrochen
+Die Kurse konnten nicht gelesen werden
+Rechner
+Schließen
+Verlauf
+Einfach
+Wiss.
+Notizen
+Einheiten
+Grad
+Bogenmaß
+Rad
+Grad
+Speicher leeren
+Zum Speicher addieren
+Vom Speicher abziehen
+Speicher
+Weitere Funktionen
+Energie
+Quadratwurzel
+Kubikwurzel
+Beliebige Wurzel
+Fakultät
+Mal zehn hoch
+Zufall
+Zufallszahl
+Winkel
+Auf die Seite setzen
+Hier stehen deine Rechnungen
+Verlauf leeren
+Währungen brauchen die Tageskurse der Europäischen Zentralbank. Nur diese eine Liste wird geladen, und nur wenn du es willst.
+Kurse laden
+({}) {} in {}
+Tauschen
+Europäische Zentralbank, {}
+Heutige Kurse holen
+Lädt…
+Termin gelöscht
+Neuer Termin
+Neuer Termin (N)
+Tag
+Woche
+Monat
+Jahr
+Vorwärts (Rechts)
+Heute (T)
+Zurück (Links)
+Heute
+Woche beginnt am Sonntag
+12-Stunden-Format
+Wochennummern
+Termine suchen
+  Keine passenden Termine
+Kalender
+Neuer Kalender
+Aufgaben
+Aufgabe für den {}
+Wiederkehrenden Termin löschen
+Wiederkehrenden Termin ändern
+Für welche der Daten gilt das?
+Nur für dieses
+Für dieses und alle späteren
+Für alle
+Abbrechen
+Kalender
+Importiert
+Die Datei enthält keine Termine
+1 Termin zu {name} hinzugefügt
+{n} Termine zu {name} hinzugefügt
+Die Datei konnte nicht gelesen werden: {e}
+das ist kein Kalender
+{name} konnte nicht aktualisiert werden: {why}
+Kalender abonnieren
+Füge den https- oder webcal-Link ein. Er wird stündlich aktualisiert, solange der Kalender offen ist.
+Abonnieren
+Abonniert
+Der Link muss mit https:// oder webcal:// anfangen
+„{}“ löschen?
+Er bleibt in deinem Konto und wird nur hier entfernt.
+Er enthält keine Termine.
+Sein einziger Termin wird mitgelöscht.
+Seine {n} Termine werden mitgelöscht.
+Löschen
+{title} beginnt jetzt
+{title} beginnt in 1 Minute
+{title} beginnt in {min} Minuten
+{title} beginnt in {} Stunden
+{title} beginnt in {} Tagen
+Name oder Passwort wurden nicht angenommen.
+Kalenderkonto verbinden
+Name oder E-Mail
+Passwort
+Fragt nach…
+Anmelden
+Hinzufügen
+Adresse, Name und Passwort werden gebraucht.
+Das Passwort konnte nicht sicher gespeichert werden: {e}
+{} konnte nicht aktuell gehalten werden: {e}
+ganztägig
+Aus einem abonnierten Kalender
+Termin hinzufügen
+Fertig
+{when}   Tab
+Ganztägig
+Beginnt
+Endet
+Wiederholen
+Nie
+Erinnern
+{m} Minuten vorher
+Keine
+Ort
+Link
+Alle
+Am
+am {}.
+am {word} {day}
+am letzten {day}
+Bis
+Für immer
+Ein Datum
+Eine Anzahl
+{hidden} weitere
+1 Eintrag
+{} Einträge
+Noch keine Stiftdaten. Berühre den Bildschirm mit dem Stift.
+1024 Stufen (von Windows vereinheitlicht; die eigene Auflösung des Geräts ist nicht sichtbar)
+{} Stufen (Klasse Wacom AES 2.0)
+{} Stufen
+In Reichweite
+Berührt
+Taste
+Radierer-Schalter
+Rechtsklick
+Mittelklick
+Radierer-Ende
+Höchste erreichte Stufe: {} von {}
+Neigung  X {}°   Y {}°
+Drehung  {}°
+Meldungen  {} Hz   ({} pro Bild)
+Schreibe hier, um Druck, Neigung und Tasten zu testen
+Leeren
+Kurve
+Weich
+Linear
+Fest
+Eigene
+Kurve zurücksetzen
+Schattieren beim Neigen
+Untere Taste
+Obere Taste
+Halten wirkt beim Berühren und beim Schweben.
+Ein Klick öffnet die runde Palette. Gehalten zeichnet sie ein Lasso.
+Liest
+Drück die Taste …
+Erkennen
+Gedrückt halten
+Klick
+Doppelklick
+Klicks nur beim Schweben
+Haltezeit
+Zeit für Doppelklick
+Berühren beim Schreiben
+Erlauben
+Streng
+Tinte vorausberechnen
+Maximieren
+Minimieren
+Ändern
+Zuschneiden
+Bild löschen
+SCHWÄRZEN
+Seite {} endgültig geschwärzt
+Alles auswählen
+Nur aktuelle
+{} / {} Seiten ausgewählt
+Seite {}\n{}×{} mm · {}°\n{} Objekte · {} WZ
+Dokument ▾
+{added} Seiten aus {} angefügt
+Zusammenfügen fehlgeschlagen: {e}
+{} (Auszug)
+Ausgewählte Seiten ▾
+Gelöschte Seiten: {removed}
+Ränder anwenden
+Weiß
+Creme
+Schiefer
+Dunkel
+Darüber
+Wasserzeichen anwenden
+Karmin
+Grau
+Marine
+Schwarz
+Datei darüberlegen …
+Überlagern
+Seite 1 auf Ebene „{lname}“ gelegt
+Darüberlegen fehlgeschlagen: {e}
+Die Datei konnte nicht darübergelegt werden: {e}
+Werkzeug aktiv
+Schwärzen einschalten
+Alle schwärzen
+Geschwärzte Textstellen: {hits}
+Begriff / AHV-Nummer / Satz …
+Seite verflachen
+Einbrennen fehlgeschlagen: {e}
+Ausgewogen
+Klein
+Exportieren…
+Der Export
+Vorher {} KB → jetzt {} KB ({} % gespart)
+Verkleinern fehlgeschlagen: {e}
+.notes / .pdf wählen …
+Dokumente
+Vergleich fehlgeschlagen: {e}
+Laden fehlgeschlagen: {e}
+gegen {} ({} Seiten)
+Kein Unterschied im Text dieser Seite.
+Vorlage bearbeiten
+Neue eigene Vorlage
+Blau
+Eigene…
+Hellblau
+Petrol
+Hell
+Vorlage aktualisieren
+Vorlage speichern
+Noch keine eigenen Vorlagen. Stelle oben eine ein und speichere sie.
+Seite einfügen
+Bearbeiten
+Eigene Seite „{}“ eingefügt
+{} × {} mm  ·  {}  ·  Raster {} mm
+Auf den Klebezettel schreiben
+Tinte auf dem Zettel löschen
+Klebezettel löschen
+Titel (freiwillig)…
+Notiz eingeben…
+Antworten…
+Du
+Mit der Stiftfarbe umfärben
+15 % größer
+15 % kleiner
+15° drehen
+Waagrecht spiegeln
+Senkrecht spiegeln
+Objekte sperren / entsperren
+Handschrift umbrechen und gerade richten
+Nach vorne holen
+Nach hinten stellen
+Duplizieren
+Link zu dieser Stelle kopieren
+Ausschneiden
+Einfügen
+Auswahl übersetzen
+Als PNG aufnehmen
+Als Element speichern
+Umwandeln ▾
+Karte
+{title}, Seite {}
+PNG-Export fehlgeschlagen: {e}
+{} – Auswahl von Seite {}
+{moved} handschriftliche Striche umbrochen und begradigt
+{cnt} Objekte fixiert
+{cnt} Objekte gelöst
+r = {} mm
+Zeig mir, wie
+Antwort entfernen
+Winkel: {}° (Mitte oder Rand ziehen)
+{cap} gemessen
+Jetzt: {} ({})
+2 Punkte wählen
+Anwenden ({d} mm)
+Entfernen
+Ausschnitt {}
+Name …
+Markierungen sind ausgeblendet
+Anzeigen
+Dokument
+Nebeneinander anzeigen
+Übereinander anzeigen
+Hälften tauschen
+Auszug aus {} (S. {})
+{text}\n– Quelle: {src_title}, S. {}
+Auszug mit Link zur Quelle aus {src_title} gesendet
+Geteilte Ansicht schließen
+Aktiv
+Aufnahme beenden
+Ziehe einen Rahmen um das, was übersetzt werden soll: Druck, Scan oder Handschrift
+Vorherige Seite
+Seite {cur} von {total}, „Gehe zu Seite“ öffnen
+Nächste Seite
+PDF wird durchsuchbar gemacht …
+Verkleinern
+Zoom {zoom_pct} Prozent, auf 100 Prozent zurücksetzen
+Ganze Seite zeigen
+Zoom auf 100 %
+Vergrößern
+Präsentation beenden
+Seite {} von {}
+Im Dokument suchen …
+0 Treffer
+{} von {}
+Suche schließen
+Gehe zu Seite (1–{total}):
+Los
+Gib eine Seitenzahl von 1 bis {total} ein
+Wörterbuch
+Ein Wort eingeben (z. B. geeicht) …
+Kein genauer Treffer im Wörterbuch.
+Begriffe ohne Internet nachschlagen (über 500 Fachwörter).
+{}° (R zum Drehen)
+NoteTypeSys • Präsentation
+{} – NoteTypeSys
+Seite {} / {}
+Zurück ins Hauptfenster (Esc)
+⇅ Ziehen, um Platz einzufügen oder zu entfernen
+{} aufgenommen
+Gruppieren
+Gruppierung aufheben
+Vereinfachen
+Glätten
+Umriss
+{n} Striche in Umrisse umgewandelt
+Durchstreichen
+Wellenlinie
+Bereinigen
+Übersetzen
+Nachschlagen
+Ersetzen
+Seitenzahl
+Webadresse
+Seite (1..N)
+Link erstellen
+Im Browser öffnen
+Bruch
+Wurzel
+Summe
+Formel einfügen
+Ganze Seite in LaTeX (.tex prüfen und exportieren)…
+Zeichenfläche
+Schrift
+Bild importieren
+×  Hier unterschreiben
+Widerrufen
+Unterschrift speichern
+Getippte Unterschrift speichern
+PNG/JPG wählen …
+Bild
+Gespeicherte Unterschriften ({})
+Stempeln
+Unterschrift „{}“ gesetzt
+Keine aktive Kamera gefunden. Die Aufnahme versucht es trotzdem.
+Aufnehmen und einfügen
+Aktualisieren
+Foto von {} aufgenommen
+Hintergrund entfernen
+Verbessern
+Verbessern abbrechen ({n} %)
+Endgültig zuschneiden
+Zurücksetzen
+Wird genauer gelesen…
+Erkannt. Berichtige unten, was nicht stimmt.
+Gib unten Text oder LaTeX ein.
+Bereit. Prüfe den Text, bevor er die Tinte ersetzt.
+Handschrift in Formel umwandeln
+Handschrift in Text umwandeln
+Formel (LaTeX)
+Tintenfarbe behalten
+Erkannter Text…
+LaTeX reparieren
+Tinte ersetzen
+LaTeX repariert und geprüft.
+LaTeX-Prüfung: {e}
+LaTeX lässt sich nicht darstellen: {e}
+Gib Text ein, bevor die Tinte ersetzt wird.
+{} – Seite {}
+Bereit. Passe den Vorspann an oder bearbeite das .tex direkt.
+PRÄAMBEL & SEITENÜBERSICHT
+Titel des Dokuments
+\\usepackage{physics} einbinden
+\\usepackage{tikz} einbinden
+Erkannt: {} Textblöcke · {} Gleichungen
+.tex kopieren
+.tex speichern…
+LIVE-AUSGABE IN LATEX (.TEX)
+.tex-Dokument kopiert.
+LaTeX-Dokument
+In {} gespeichert
+Speichern fehlgeschlagen: {e}
+In diesem Rahmen ist kein Text
+Mathe
+Liest und übersetzt…
+Liest…
+Text kopieren
+Bild kopieren
+In Textfeld
+Lernkarte
+Aufgabe
+Ins Wissen
+Aufgabe hinzugefügt
+Aufgabe für {} hinzugefügt
+Ausschnitte
+Das Bild konnte nicht behalten werden: {e}
+Notizbuch
+Kleiner
+Größer
+Ausrichtung
+Liste: Punkte, Zahlen, Striche
+Schrift
+Zeilen- und Zeichenabstand
+Textfarbe
+Diktat beenden
+Textfeld löschen
+Zeilenabstand
+Zeichenabstand
+Abstand zurücksetzen
+Füllung
+Hier tippen
+Ton läuft ab {}:{}
+„{}“ gestempelt
+Fokusmodus an (mit vier Fingern tippen oder Esc beendet ihn)
+Fokusmodus aus
+Seite {} von {}. {}
+Seite lädt…
+Zu Seite {p_num} gesprungen (Alt+← führt zurück)
+Ton auf {} s gestellt
+Zugehöriger Ton läuft ab {} s
+Zoomfenster zum genauen Schreiben
+Zoom:
+<- Links
+Weiter ->
+Nächste Zeile v
+Tippen für\nWeiter ->
+Vollbild beenden (F11 / Alt+Enter)
+Vollbild (F11 / Alt+Enter)
+Verbunden & in {} gespeichert ✓
+{} ist entsperrt
+{} konnte nicht synchronisiert werden: {e}
+Synchronisieren fehlgeschlagen
+{}: {ok} synchronisiert, {failed} fehlgeschlagen (siehe Einstellungen > Cloud & Sync)
+Link zu {title} kopiert
+Kein Link für {title}: {e}
+{name} aus der Cloud geholt
+{name} konnte nicht geholt werden: {e}
+Speichert in {where_}
+Ausschalten
+Einschalten
+Nicht installiert oder nicht angemeldet
+Installieren
+Wartet
+Bei der Installation gewählt: {}. Öffne die App und melde dich an, dann speichert NoteTypeSys dort.
+{} wird mit winget installiert. Melde dich an, wenn es sich öffnet; NoteTypeSys schaltet es dann selbst ein.
+winget konnte nicht gestartet werden: {e}
+Speichert jetzt auch in {} ✓
+Verbunden
+Trennen
+Warten auf die Anmeldung …
+Status
+Die Anmeldung bei der Cloud geht nicht, weil sich der Tresor dafür nicht öffnen lässt: {e}
+Anmeldung
+Nicht verfügbar
+Jeden Tag
+Aus
+Gelöschte Notizbücher
+30 Tage im Papierkorb, dann weg
+Alle Clouddienste
+Überall abmelden
+Google Drive
+Leg in der Google Cloud Console unter „Anmeldedaten“ einen OAuth-Client vom Typ „Desktop-App“ an, schalte die Drive-API ein und füge hier seine Client-ID ein. NoteTypeSys sieht nur die Dateien, die es selbst angelegt hat, in einem Ordner „NoteTypeSys“.
+OneDrive
+Registriere in Microsoft Entra eine App als öffentlichen Client mit der Umleitungsadresse http://localhost, füge die Berechtigung Files.ReadWrite hinzu und füge hier die Anwendungs-ID ein.
+Warten…
+Nicht verbunden
+Client-ID
+Client-ID einfügen
+Clientschlüssel
+Verbinden …
+Container
+iCloud.com.yourname.notesys
+API-Token
+Umgebung
+Entwicklung
+Produktion
+Seitenadresse
+Ordner
+Ordner wählen …
+iCloud Drive verwenden
+Serveradresse
+E-Mail
+Verbinde oben einen Dienst, um zu synchronisieren
+Alles synchronisieren
+Aus der Cloud holen …
+{} enthält noch keine Notizbücher
+Holen
+{} MB
+{n} Seite
+{n} Seiten
+{} hier und im Ordner geändert. Beide Fassungen bleiben
+{} aus dem Ordner hinzugefügt
+{} in den Papierkorb gelegt, weil die Datei gelöscht wurde
+Dieser Code öffnet deine Notizbücher, wenn du das Passwort vergisst. Er wird nur einmal gezeigt. Ohne Passwort und Code kann niemand deine Cloudkopien lesen, auch du nicht.
+Deine Notizbücher werden wieder lesbar hochgeladen. Schalte die Verschlüsselung zuerst auf deinen anderen Computern aus, sonst verschlüsseln sie die Dateien wieder.
+Notizbücher und ihre Namen werden vor dem Hochladen auf diesem Computer verschlüsselt, der Dienst kann sie also nicht lesen. Er sieht noch, wie viele Dateien es sind, wie groß sie sind und wann sie sich ändern. Lesbare Kopien von früher bleiben im Papierkorb und Versionsverlauf des Dienstes, bis du ihn leerst.
+Wiederherstellungscode
+Ich habe ihn gespeichert
+In Datei speichern …
+NoteTypeSys-Wiederherstellungscode\\r\n\\r\n{code}\\r\n
+Der Code konnte nicht gespeichert werden: {e}
+Kopiert
+{} ist verschlüsselt
+Wird geöffnet…
+Passwort oder Wiederherstellungscode
+Cloudkopien sind verschlüsselt
+Cloudkopien verschlüsseln
+Anlassen
+Ausschalten …
+Passwort ändern …
+Einschalten …
+Neues Passwort
+Mindestens {MIN_PASSWORD} Zeichen
+Noch einmal
+Arbeitet…
+Passwort ändern
+Verschlüsseln
+Die Passwörter sind verschieden
+Ändern…
+Angeheftete und zuletzt geöffnete Notizbücher erscheinen hier
+Öffnen
+Lösen
+Automatisch importieren
+Ordner hinzufügen …
+Jetzt suchen
+Neu
+Alles importieren
+Noch keine Tags
+Notizbuch mit Tag versehen
+Notizbuch wählen
+{n} neue Dateien aus überwachten Ordnern importiert
+Lernen
+Prüfungsmodus beenden (Antworten zeigen)
+Prüfungsmodus starten (Antworten verdecken)
+Stromsparen ausschalten
+Stromsparen einschalten
+Plug-in
+Makro
+Fach
+Fach-Arbeitsbereich wiederherstellen: {}
+Seite
+Termin
+Notizbücher, Wissen, Seiten, Einstellungen suchen…
+Befehle suchen
+Strg+K
+Navigation
+Wissen
+Fokus
+System
+Alle
+UMWANDELN
+Kein passender Befehl
+Versuche ein anderes Wort oder lösche den Filter.
+Filter löschen
+Passwortgeschützt
+Notizbuch öffnen
+Focus Flight gestartet ({mins} Min.)
+Unbenanntes Textdokument
+Unbenanntes Notizbuch
+Unbenanntes Whiteboard
+Notiz {}
+Stromsparen eingeschaltet
+Volle Leistung eingeschaltet
+Lern-Arbeitsbereich
+Punkte bearbeiten an: Wähle mit dem Lasso 1 Strich und ziehe seine Punkte
+Punkte bearbeiten aus
+Begriff wiederholen
+Lerntimer
+Matrix-Hintergrund eingeschaltet
+Matrix-Hintergrund ausgeschaltet
+Dunkelmodus eingeschaltet
+Hellmodus eingeschaltet
+Fokusmodus an
+Mathematische Kurve
+Breite
+Höhe
+Sinus
+Kosinus
+Tangens
+Quadratisch
+Exponentiell
+Verwende ein Bild zwischen 3 × 3 und 24 Megapixeln.
+Der Bildrand ist schon durchsichtig.
+Kein klares Motiv vor diesem Hintergrund gefunden.
+Die Bildbearbeitung wurde beendet.
+Hintergrund entfernt. Rückgängig im Notizbuch holt ihn zurück.
+Das Bild ist jetzt größer und klarer. Rückgängig holt das alte zurück.
+Öffne ein Notizbuch, um Datenbanken zu erstellen und zu bearbeiten.
+Neue Datenbank
+Datenbank {count}
+CSV importieren
+CSV-Import fehlgeschlagen: {error}
+Ansicht als CSV exportieren
+Erstelle eine Datenbank oder importiere eine CSV.
+CSV-Export fehlgeschlagen: {error}
+Datenbanken
+Standardtabelle
++ Ansicht
+Name der Ansicht…
+Ansichtsoptionen
+Datumseigenschaft
+Gruppieren nach
+Sichtbare Eigenschaften
+Ansicht duplizieren
+Filtern und sortieren
+Eigenschaften
+Zeilenvorlagen
+Unbenannte Zeile
+Als Zeilenvorlage speichern
+Übergeordneter Eintrag
+Hängt ab von
+Seiteninhalt
+Notizen zu dieser Zeile…
+Messen
+Zeilen zählen
+Jede Zeile
+Nichts zu zeichnen
+Keine Zeile dieser Ansicht hat einen Wert für das Diagramm.
+40 von {} Gruppen werden angezeigt
+Filter
+Alle müssen zutreffen
+Eine muss zutreffen
+Eig.
++ Filter
+Wert…
+Filtergruppen
++ Gruppe
+Gruppe entfernen
+Sortierung:
++ Sortierung
+Eigenschaft
++ Regel
++ Untergruppe
+Untergruppe entfernen
+Eigenschaft wählen
+Standard
+Eigenschaft hinzufügen:
+Spaltenname…
+Feld {}
+Möglichkeit C
+Zeilentaste
+Beim Klicken
+{} umschalten
+{} anlegen
+Taste entfernen
+z. B. round(prop("Punkte") * 1.15)
+Datenbank wählen
+Beziehung
+{} verknüpft
+Zeile
+Ziel der Beziehung wählen
+Füge eine Eigenschaft hinzu, um Spalten zu sehen.
+Zellen auswählen
+Zeilen filtern…
+Spalte 1 fixiert
+Spalte 1 fixieren
+{sel_n} ausgewählt
+Erledigt umschalten
+Ausgewählte löschen
+Zellen kopiert
+{} eingefügt · {} übersprungen
+Waagrecht scrollen
+Nach {} sortieren ({})
+Breite der Spalte {} ändern
+Aktionen
+Anzahl {}
+Keine Zahlen
+Summe {}
+Ø {}
+Min. {}
+Max. {}
+Berechnen
+Durchschnitt
+Füge eine Auswahleigenschaft hinzu, um das Board zu gruppieren.
+Ohne Kategorie
+Ohne Titel
++ Karte
+Neuer Eintrag
+Füge ein Datum (JJJJ-MM-TT) hinzu, um die Kalenderansicht zu nutzen.
+Mo
+Di
+Mi
+Do
+Fr
+Sa
+So
+Geplanter Eintrag
+Ohne Datum
+Es lassen sich höchstens 10.000 Zellen kopieren.
+Der Text in der Zwischenablage ist größer als 4 MiB.
+Es lassen sich höchstens 10.000 Zellen einfügen.
+Abfrage ausblenden
+Abfrage bearbeiten
+Noch nichts passt.
+Nächster Monat
+Voriger Monat
+Tage des Monats
+Das Diktat konnte nicht starten: {e}
+Diktat: {e}
+{} ist bereit
+Die Aufnahme wurde nicht aufgeschrieben: {e}
+Die Diktateinstellungen wurden nicht gespeichert: {e}
+Wird fertig…
+Wird vorbereitet, du kannst schon sprechen
+Diktieren (Strg+Umschalt+M)
+Starten
+Mikrofon
+In Windows gewählt
+Sprache
+Automatisch
+Füllwörter weglassen
+Namen und Begriffe
+Beste Wahl
+Herunterladen
+In Gebrauch
+Verwenden
+Download löschen
+Schnell festhalten
+Erst schreiben, dann einordnen
+Gedanke, Zitat, Aufgabe oder [[Wikilink]] festhalten…
+Neues Textdokument
+Handschriftliche Notiz
+Schnelle Tinte
+In den Eingang
+Eingang {}
+Die Zeichnung hat keine Größe
+Fein
+Mittel
+Breit
+Stift
+Radierer
+Wiederholen
+Die Zeichnung konnte nicht behalten werden: {e}
+{bytes} Byte
+{} KB
+{} GB
+Dateien hier ablegen
+Datei hier ablegen
+{} von {} {}
+{} wird importiert
+Import fertig
+Diese Datei konnte nicht importiert werden
+{} Dateien
+Kompaktes NoteTypeSys-Archiv
+Bild in PNG umwandeln
+Bild in JPEG umwandeln
+Bild in TIFF umwandeln
+Markdown / Text als HTML exportieren
+CSV in JSON umwandeln
+Text aus PDF holen
+In Markdown umwandeln
+{} gespeichert
+Umwandeln fehlgeschlagen: {e}
+Die Umwandlung wurde unerwartet beendet.
+Dateiumwandler
+Wandelt um…
+Datei wählen…
+Auf diesem Computer
+Diese Art von Datei lässt sich hier nicht umwandeln.
+Fehler beim Entschlüsseln: {e}
+Dieses Bildformat wird nicht unterstützt.
+Fehler beim Verschlüsseln: {e}
+PDF lässt sich nicht laden: {e}
+PDF-Text lässt sich nicht lesen: {e}
+{} Notizbücher aus deinem Ordner sind dazugekommen
+Fenster
+Gang
+Cockpit
+Konzentriert arbeiten
+Erstellen
+Prüfung vorbereiten
+Ein ruhiger Flug, du bist nie weggegangen
+Einmal Turbulenzen, eine Minute lang
+Einmal Turbulenzen, {m} Minuten lang
+{n}-mal Turbulenzen, zusammen {} Minuten
+Zusammenfassung Kapitel 3 fertig machen
+Kapitel 3 fertig machen
+Übungsblatt 7
+Entwurf des Aufsatzes
+{km_done}/{km_total} km
+Pause
+Weiter
+Karte
+Von
+Nach
+Prüfung
+Was schaffst du auf diesem Flug?
+Kabinengeräusch
+Kleine Anzeige
+Sitz wählen
+{} km
+SITZPLATZ WÄHLEN
+Platz {}  ·  {}
+Tippe auf einen Sitz, um zu wechseln
+Weiter zur Bordkarte
+Startfreigabe erteilt
+{}  ·  Platz {}  ·  {} Min.
+Zurück
+Logbuch
+Fokusflug
+Bordkarte · {}
+In der Luft · {}
+Warteschleife
+Zwischenstopp: Mach eine Pause
+Sicher gelandet
+{} · {} km · {} · {}
+Fokusflug öffnen
+Reisepass: {} Flüge · {} Minuten Fokus insgesamt
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Schwebende Anzeige
+Neuer Flug
+Früher landen
+Ziel
+Was schaffst du?
+Bordkarte ausstellen
+Bordkarte abreißen und abheben
+Sitzplatz · {}
+BORDKARTE
+NoteTypeSys  {}
+Gate
+Einstieg
+Sitz
+Dauer
+{}  ·  {} km  ·  Zum Umdrehen tippen
+Passagier
+Fokuspilot
+FLUGLISTE
+Entfernung: {} km Luftlinie
+Flüge im Reisepass: {}
+Ticket anklicken, um es zurückzudrehen
+Zurück zur Karte
+Schieben, um einzusteigen
+PAUSE · {}
+Bestätigen
+Aufgeben
+Gestartet
+Reiseflug
+Anflug
+Gelandet
+{km_done} / {km_total} km · {pct} %
+Jetzt einsteigen
+Gelandet in {}
+{km} km geflogen  ·  {mins} Min. Fokus  ·  Platz {}
+Flug
+Flüge
+Reisepass  ·  {flights} {noun}  ·  {hours} Std. {rest} Min. insgesamt
+Abgehakt
+Aufgabe abhaken
+Nächsten Flug buchen
+{m} Min.
+Ein Flug bis zum ersten Stempel
+Jede beendete Sitzung wird hier aufbewahrt.
+konzentriert
+km geflogen
+Tage in Folge
+{} Orte, {} Länder
+1 Landung
+{times} Landungen
+Code, Stadt oder Land
+Keine passenden Flughäfen
+Schrift {}
+Schriften suchen
+Keine Schrift heißt so
+Die Galerie ist nicht erreichbar: {e}
+Konnte nicht hinzugefügt werden: {e}
+Seiten für das Wissen
+Sie öffnen sich als neue Seite, die du ändern kannst.
+Papiere für Notizbücher
+Du findest sie bei deinen eigenen Papieren.
+Plug-ins
+Ein neues Plug-in bleibt aus, bis du es unter Plug-ins einschaltest.
+Stile für das Wissen
+Dein eigenes Stylesheet wird als style-before.css aufbewahrt.
+ Von {}.
+Von anderen gemacht
+Eigenes teilen
+Wird nachgesehen…
+Aktuell
+Nach neuen suchen
+{name} ist jetzt eine Seite in Wissen
+dieses Papier lässt sich nicht lesen
+{name} liegt bei deinen eigenen Papieren
+{name} ist jetzt unter Plugins. Schalte es dort ein.
+Wissen sieht jetzt aus wie {name}
+Antworten durchsuchen…
+Fragen durchsuchen
+Keine passende Antwort
+Versuch ein anderes Wort oder geh zurück zu „Alle Themen“.
+Suche leeren
+Fällige Karten
+Aufgaben
+Letzte Notizen
+Mit einer Vorlage beginnen
+Gewohnheiten
+Kachel hinzufügen
+{name}: Größe
+Breit
+Hoch
+Groß
+Größe von {name} ändern
+Heute steht nichts an
+{} weitere
+Morgen
+Nichts zu wiederholen
+Alles erledigt · {streak} in Folge
+bereit zum Wiederholen
+bereit · {streak} Tage in Folge
+Wiederholen
+Aufgabe hinzufügen…
+Nichts mehr zu tun
+Seiten und Notizbücher, die du änderst, erscheinen hier
+{min} Min.
+Bücher, Projekte, Ausgaben: alles, wovon es mehrere gibt
+Die Datei konnte nicht hinzugefügt werden: {e}
+Bild wählen
+Datei wählen
+Dieses Bild fehlt oder kann nicht gelesen werden.
+Zeichnung bearbeiten
+Bild ersetzen
+An Seite anpassen
+Bildunterschrift…
+Kopie speichern
+Die Kopie konnte nicht gespeichert werden: {e}
+Dateiname
+Seite, die hier erscheint
+Eine Seite kann sich nicht selbst zeigen.
+Eine Seite mit diesem Namen gibt es noch nicht.
+tag:biologie task:open sort:title
+Wörter, tag:, in:, status: oder jede Eigenschaft, task:open, sort:, limit:. Ein Minus davor lässt etwas weg.
+Titel
+Schreib etwas
+Seite öffnen
+Bearbeiten (Enter)
+Duplizieren (Strg+D)
+Löschen (Entf)
+Neue Karte (oder Doppelklick auf die Fläche)
+Seite hinzufügen
+Rückgängig (Strg+Z)
+Wiederholen (Strg+Umschalt+Z)
+Doppelklicke irgendwo, um eine Karte zu schreiben
+Ziehe vom Rand einer Karte, um sie zu verbinden
+Automatisieren
+Sortieren
+Suchen…
+Name der Ansicht
+Layout
+{} Kopie
+Ansicht löschen
+Anzahl Zeilen
+Datum
+Ende
+Ohne Beginn
+Zeilen, die du ausfüllst
+Die Seiten in dieser Seite, als Zeilen
+Seiten in „{title}“
+Seiten mit einem Tag
+Tag suchen oder eingeben…
+Neuen Tag #{clean} verwenden
+Jede Seite mit dem Tag
+Jede Seite in
+eine Seite, die es nicht mehr gibt
+Wählen…
+Nur Zeilen zeigen, die passen. Daten verstehen heute, morgen und gestern.
+Wenn
+Oder
+Und
+Angehakt
+Nicht angehakt
+heute oder 2026-12-31
++ Filter hinzufügen
+Die erste Sortierung bestimmt die Reihenfolge, spätere entscheiden bei Gleichstand.
+Sortieren nach
+Dann nach
+Aufsteigend
+Absteigend
++ Sortierung hinzufügen
++ Neue Eigenschaft
+Eigenschaft {n}
+Name
+Eigenschaft löschen
+Art
+Formel
+{Stunden} * 10  oder  if({Status}==Fertig, 1, 0)
+Optionen
+Präfix
+Diese Datenbank
+Datenbank
+Zeilen
+Wähle hier Zeilen
+Zeilen, deren „{n}“ hierher verlinkt
+Füge zuerst eine Beziehung hinzu. Eine Zusammenfassung liest die verknüpften Zeilen.
+Werte zeigen
++ Neu
+Eigenschaft bearbeiten
+Aufsteigend sortieren
+Absteigend sortieren
+Sortierung entfernen
+Danach filtern
+Nach links
+Nach rechts
+In dieser Ansicht ausblenden
+Suchen oder hinzufügen…
+„{typed}“ hinzufügen
+Diese Datenbank wurde gelöscht. Wähle unter Eigenschaft bearbeiten eine andere.
+Zeile suchen…
+Keine Zeile gefunden
+Kein {}
+Kein Datum vorhanden
+Diese Ansicht ordnet Zeilen nach einem Datum, und die Datenbank hat keine Datumseigenschaft.
+„Fällig“ hinzufügen
+Weiter
+Dieser Monat
+Zurück
+Zeile hat
+Zeilen haben
+{undated} {rows} kein Datum in „{col}“.
+Quartal
+{} bis {}, {days} Tage
+Noch keine Zeilen
+Zeilen nach {}
+{sum} nach {}
+1 Zeile
+Teilen
+Zur Datenbank hinzufügen
+Vorlage
+Vor einem Jahr
+vor {n} Jahren
+Arbeitsbereich
+Planen
+Links an {count} {} angepasst
+Stelle
+Stellen
+Zurück (Alt+Links)
+Vorwärts (Alt+Rechts)
+Seite in neuem Tab öffnen
+Diese Seite gibt es noch nicht. Klicke, um sie zu erstellen.
+Leere Seite
+Link zur Seite
+Auf neue Seite „{t}“ verlinken
+Graph
+Tags
+Seitenleiste schließen
+Auf dieser Seite
+Überschriften der Seite erscheinen hier.
+Verlinkt von ({})
+Noch verlinkt keine Seite hierher.
+Verlinkt auf ({})
+Tippe [[ in einen Block, um eine Seite zu verlinken.
+Noch nicht erstellt
+Ohne Link erwähnt ({})
+Tippe #tag in einen Block oder nutze die Eigenschaft Tags.
+Alle Tags ({})
+Seiten mit #{t}
+Als Datenbank öffnen
+Verlinkte Seiten erscheinen rund um diese.
+{more} weitere verlinkte Seiten im Tab „Links“.
+Ganzen Graphen öffnen
+Speichert…
+Gespeichert
+auch „{a}“
+Gehe zu
+Befehl
+Neue Seite „{text}“
+Zu einer Seite gehen, jedes Wort suchen oder etwas tun
+Nichts gefunden
+Versuche weniger oder andere Wörter.
+Gerade bearbeitet
+Vor {} Min. bearbeitet
+Vor {} Std. bearbeitet
+Bearbeitet am {}
+Guten Morgen
+Guten Tag
+Guten Abend
+Neue Seite
+Vorlagen
+Handschrift
+Verdecktes Wort
+Uhrzeit
+Mit dem Stift schreiben oder zeichnen
+Frage :: Antwort, für deine Wiederholungen
+Ein Satz mit einer Lücke zum Ausfüllen
+Das heutige Datum
+Die Uhrzeit als Stempel
+Datum und Uhrzeit
+Noch keine Datenbanken
+Datenbank duplizieren
+Als CSV exportieren …
+Datenbank löschen
+Datenbank exportiert
+Die Datei konnte nicht geschrieben werden: {e}
+⚡ Automatisierungen der Datenbank
++ Bei Erledigt Datum setzen
+Wenn Status → Erledigt, heute bei Fällig eintragen
++ Neu mit hoher Priorität
+Wenn eine Zeile dazukommt, Priorität = Hoch setzen
+Priorität
+Hoch
+Hier ist noch nichts
+Jede Zeile ist eine eigene Seite.
+Neue Zeile
+Keine Zeile passt zu den Filtern
+Filter entfernen
+Keine Zeile passt zur Suche
+Papierkorb
+Papierkorb leeren
+Der Papierkorb ist leer
+Gelöschte Seiten warten hier, bis du sie zurückholst oder endgültig entfernst.
+Wiederherstellen
+Seiten, verknüpfte Notizen, Datenbanken, Kalender, Kommentare und Verlauf an einem Ort.
+Seiten öffnen
+Start öffnen
+Datenbanken öffnen
+Kalender öffnen
+Boards öffnen
+Leinwand öffnen
+Graph öffnen
+Regler ausblenden
+Regler
+Einpassen
+Neu anordnen
+Global
+Lokal
+Tippe [[ in eine Seite, um eine andere zu verlinken. Jeder Link wird hier eine Linie.
+Dein Graph wächst mit den Links
+Filter und Kräfte des Graphen
+Notizen filtern…
+Einzelne Seiten zeigen
+#Tags als Punkte zeigen
+Pfeile für die Richtung
+Namen zeigen
+Abstoßung
+Länge der Links
+Keine Seite offen
+Wähle links eine oder beginne mit einer leeren.
+Seite erstellen
+Titelbild ändern
+{}  Symbol ändern
++ Titelbild
++ Unterseite
+↻ Synchronisierten Block einfügen
+{} Rückverweise
+Umwandeln in
+Farbe
+↻ Block kopieren & synchron halten
+Link zu diesem Absatz kopieren
+Im Original zeigen
+Einrücken
+Ausrücken
+Inhaltsverzeichnis
+Füge Überschriften 1–3 hinzu, um das Inhaltsverzeichnis zu füllen.
+∑  FORMELBLOCK
+Titel des Lesezeichens…
+Öffnen ↗
+Spalte 1…
+Spalte 2…
+An {copies} Stellen gleich gehalten
+Kopieren und synchron halten
+Synchronen Inhalt bearbeiten, er ändert sich auf jeder Seite…
+Ansicht filtern…
+Ganze Seite öffnen ↗
+Neue Unterseite
+Tägliche Notiz einfügen
+Heutiges Datum stempeln
+Zeile zur Datenbank hinzufügen
+Beschriftung der Taste…
+Unterseite erstellen
+Tägliche Notiz einfügen
+Heute stempeln
+Zeile hinzufügen
+Heute wichtig
+Schneller Eintrag {}
+Geplant
+Spalte {}
+Sprache (oder mermaid)
+Teilen
+Vorschau
+Hinweis eingeben…
+Aufklappbare Überschrift 2…
+Aufklappliste…
+Im aufgeklappten Teil…
+Leeres Zitat…
+Liste
+Überschrift 1
+Überschrift 2
+Überschrift 3
+Rechte Spalte…
+Tag hinzufügen…
+Leer
++ Eigenschaft hinzufügen
+Wert…
+Seitliche Vorschau
+Seitliche Vorschau schließen
+Vergrößern ↗
+Mitte ▢
+Vorschau in der Mitte
+Schließen (Esc)
+Seite ◫
+Kommentare
+Versionsverlauf
+Kommentar hinzufügen…
+Senden
+Noch keine Kommentare
+Schreibe oben einen: eine Frage, eine Erinnerung oder was noch zu tun ist.
+Wieder öffnen
+Erledigt ✓
+Jetzt Stand speichern
+Noch keine Fassungen
+Eine Fassung hält die Seite fest, wie sie jetzt ist, damit du zurückkannst.
+{} (Kopie)
+Startseite
+Tagebuch
+Favoriten
+Seiten
+Ansichten
+Boards
+Leinwand
+Importieren
+Ordner mit Notizen oder Dokumenten…
+Notion-Export (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB oder E-Mail…
+Markdown-, CSV- oder Canvas-Datei…
+Neue Datenbank {n}
+Importiert…
+Import nicht möglich: {e}
+Geprüft
+Seitenleiste öffnen (Strg+\\)
+Wissensgraph
+Seitenoptionen
+Stil
+Serifen
+Mono
+Kleine Schrift
+Volle Breite
+Seite sperren
+Wiki-Seite als geprüft markieren
+Stand der Seite speichern
+Diese Seite lernen …
+Neue Seite aus einem Video …
+Neue Seite aus dem Web …
+Ihre Seiten als Datenbank zeigen
+Link zu dieser Seite kopieren
+Als Markdown exportieren (.md)
+Markdown
+Alle Seiten als Markdown-Vault exportieren…
+Seite duplizieren
+In den Papierkorb
+Seitenleiste: Gliederung, Links, Graph und Tags
+Aus Favoriten entfernen
+Zu Favoriten hinzufügen
+Gesperrt
+{} Seiten nach {} exportiert
+Der Vault konnte nicht exportiert werden: {e}
+Das Stylesheet konnte nicht angelegt werden: {e}
+Das Stylesheet konnte nicht geöffnet werden: {e}
+Checkliste
+Zu tun
+Punkt hinzufügen
+Seitenname oder Webadresse
+Einklappen
+Neues Board
+Leeres Board
+Name des Boards
+Kachel hinzufügen
+1 Spalte
+Board löschen
+Mit allen Kacheln löschen
+Notizen, Checklisten und Links nebeneinander. Ziehe sie, wohin sie passen.
+Ein Board für lose Ideen
+Notiz hinzufügen
+Bestätigt
+Abschnitt der Gliederung
+Nr. {}
+{}, Karte zum Umdrehen. Zu sehen ist: {side}. Eingabe oder Leertaste drücken oder ziehen, um sie umzudrehen.
+Name des Ordners
+Vorlagen
+Dokumente (oberste Ebene)
+Die ZIP-Datei konnte nicht angelegt werden: {e}
+ZIP-Export fehlgeschlagen: {e}
+Die ZIP-Datei konnte nicht fertig geschrieben werden: {e}
+{exported} {ext_tag}-Dateien in die ZIP-Datei exportiert ({skipped} übersprungen)
+{exported} {ext_tag}-Dateien aus „{root_name_worker}“ in die ZIP-Datei exportiert
+„{root_name}“ wird im Hintergrund als {ext_tag}-ZIP exportiert …
+Leerer Ordner
+Ordner · {}, {}
+Geändert: {}
+Name und Farbe bearbeiten
+Ordner verschieben…
+Eine Ebene nach oben
+Als ZIP exportieren (.notesysnote)
+Als ZIP exportieren (PDF)
+PDF-Dokument
+{kind} · {} Seiten
+Dokument öffnen
+Vorschau (Leertaste)
+In Ordner verschieben…
+Aus dem Ordner herausnehmen
+Wähle einen Ordner oder ein Dokument,\num Details und Aktionen zu sehen.
+{} Objekte
+{what} zu den Favoriten hinzugefügt
+{what} nach „{to}“ verschoben
+{what} in den Papierkorb gelegt
+Nach {to} verschieben
+{n} Dokumente
+{n} Ordner
+{notes} öffnen
+Vorschau
+Neuer Ordner mit Auswahl
+Neuer Ordner
+Umbenennen…
+Verschieben nach …
+Favorit
+{} verschieben
+Es gibt noch keinen anderen Ordner.
+Heute um {}
+Gestern um {}
+PDF
+Endgültig löschen
+Name & Farbe …
+Als Notizen exportieren (ZIP) …
+Als PDFs exportieren (ZIP) …
+In Whiteboard umwandeln
+In Notizbuch umwandeln
+„{}“ in den Papierkorb gelegt
+Anheften
+Seitenleiste zeigen
+Bibliothek durchsuchen (Strg+F oder /)
+Notizbuchvorlagen
+Symbole
+Wartet, bis du dich bei {} anmeldest
+Notizen werden auch in deiner Cloud gespeichert
+Notizen liegen auf diesem Computer. Eine Cloud fügst du unter Einstellungen > Cloud & Sync hinzu
+Alle zurückholen
+Papierkorb leeren?
+Alles im Papierkorb wird endgültig von diesem Gerät gelöscht. Klicke daneben, um abzubrechen.
+Schieben, um den Papierkorb zu leeren
+Textdokument
+Schnellnotiz {}
+Bilder
+.inkside als bearbeitbare Handschrift importieren
+Füge Text im Format `.inkside` ein. Daraus werden Striche, Markierungen, Tabellen und Zeichnungen, die du bearbeiten kannst.
+.inkside-Datei öffnen …
+Inkside
+Handschriftliches Notizbuch erstellen
+Inkside-Notiz
+↑ Einen Ordner nach oben
+Keine Ergebnisse
+Versuche einen anderen Titel, Tag oder Begriff.
+Dieser Ordner ist leer
+Erstelle hier ein Notizbuch oder ziehe Dateien und Notizbücher hinein.
+Neues Notizbuch
+Noch nichts geteilt
+Hier findest du Notizbücher, die du teilst oder die mit dir geteilt werden.
+Zu den Dokumenten
+Was du löschst, wartet hier, damit du es zurückholen kannst.
+Noch keine Favoriten
+Klicke auf den Stern bei einem Notizbuch oder Ordner, dann ist es sofort hier.
+Hier beginnt deine Bibliothek
+Erstelle ein Notizbuch oder ziehe ein PDF, ein Bild oder einen ganzen Ordner in dieses Fenster.
+Seiten mit Lesezeichen
+NoteTypeSys
+Seitenleiste ausblenden
+Hilfe
+Tasten
+Hintergrund
+Buchrücken
+{kind_label} („{title_text}“) wird endgültig entfernt und lässt sich nicht wiederherstellen.
+Halten, um endgültig zu löschen
+„{title}“ endgültig gelöscht
+Notizbuch entsperren
+Passwortschutz
+Weiter
+Sperren
+Sperre aufheben
+Passwort ändern
+Passwort verbergen
+Passwort zeigen
+Dokumente sperren
+Dieses Passwort schützt jedes gesperrte Dokument. Wenn du es vergisst, sind gesperrte Dokumente verloren.
+Aktuelles Passwort
+Passwort wiederholen
+Hinweis zum Passwort (freiwillig)
+Hinweis zum Passwort (nach 3 Fehlversuchen gezeigt, freiwillig)
+Passwort eingeben
+Windows Hello verwenden
+Hinweis: {h}
+{} Notizbücher konnten nicht neu verschlüsselt werden
+Passwort erstellt
+Notizbuch gesperrt
+Neues Notizbuch
+Umschlag
+Größe
+Ausrichtung
+Breite × Höhe (mm)
+Farbe des Umschlags
+Akzent
+Meine Papiere
+Das Deckblatt konnte nicht erstellt werden: {err}
+Kopie von {}
+„{}“ dupliziert
+Vorlesung {} – Woche {}
+Persönlich
+Papierkorb geleert ({count} Dokumente endgültig gelöscht)
+Links und Graph
+Graph des Arbeitsbereichs
+Lokaler Graph
+Vault-Ordner einlesen…
+JSON Canvas exportieren (.canvas)
+Vault eingelesen: {} Markdown-Notizen, {} Namen von Anhängen
+Anhang gefunden: {}
+Hier werden Links zwischen deinen Notizbüchern gezeichnet.
+Noch keine Notizbücher zum Verlinken
+Notizbuch suchen…
+Zoom
+Rückverweise
+Nicht verlinkte Erwähnungen
+Ohne Ziel · {title}
+YAML-Kopf (dieses Notizbuch)
+Wert oder tag1, tag2
+Eigenschaft setzen
+JSON Canvas wird exportiert: {display} …
+Gast
+Dieses Notizbuch lädt noch. Versuche es gleich noch einmal.
+Das Notizbuch konnte nicht gesendet werden: {e}
+{name} ist dabei
+Das gemeinsame Bearbeiten ist beendet. Das Notizbuch bleibt in deiner Bibliothek.
+Die Verbindung ist abgebrochen.
+{name} ist gegangen
+Das Notizbuch konnte nicht gelesen werden: {e}
+Gemeinsam bearbeiten
+Fertig
+Wähle auf dem anderen Computer Neu, dann Geteiltem Notizbuch beitreten, und gib diesen Code ein:
+Adresse: {}
+Noch niemand sonst.
+Beenden
+Für Computer im selben Netzwerk. Alles wird mit dem Code verschlüsselt, und nichts geht über das Internet.
+Dein Name
+„{}“ teilen
+Teilen
+Code
+Adresse (freiwillig)
+Verbinden …
+Mitmachen
+Beitreten
+Ecken
+Eckig
+Rund
+Abstand
+Kompakt
+Luftig
+Aussehen der App verwenden
+Leisten, Menüs und Fenster
+Flüssigglas
+Klares Glas
+Tönung
+Werkzeugleiste
+Tableiste
+Dunkelmodus
+Graphit
+Hoher Kontrast
+Hinter der Seite
+Nachts dunkel
+Von / bis
+dunkel ab
+Menüs
+Fenster
+Dichte
+Bequem
+Linkshändig
+Hintergrund der Bibliothek
+Hintergrund der Seitenleiste
+Karten
+Kartengröße
+Spalten im Raster
+Notebro zeigen
+Notebro als kleines Symbol
+Notebro bleibt still
+Matrix-Spur in Dokumente
+Animationen
+Voll
+Reduziert
+Tempo
+Gelöschte Buchstaben zerfallen zu Staub
+Wechsel von hell und dunkel
+Speicheranzeige auf Tabs
+Grünen Haken zeigen für
+Dieses Aussehen speichern als
+Speichern
+Lernen, Besprechung, Zeichnen …
+Anwenden
+Aussehen „{n}“ angewendet ✓
+NoteTypeSys-Aussehen
+Exportieren
+Ursprüngliches Aussehen
+Halten, um das Aussehen zurückzusetzen
+Abspielen
+Wachsen
+Überblenden
+Flott
+Langsam
+Verlauf nach
+Akzent (Leuchten, Rand, Balken)
+folgt der Akzentfarbe
+Untertitel
+Version zeigen
+Fortschrittsbalken zeigen
+Leuchten hinter dem Symbol
+Symbol landet in der Titelleiste
+Ecken der Karte
+Ursprünglicher Startbildschirm
+„{}“ ist fertig
+„{}“: für „{}“ gab es nichts zu tun
+Makro bearbeiten
+Makros
+Die Makros konnten nicht gespeichert werden: {e}
+Ein Makro macht mehrere Dinge auf der offenen Seite auf einmal.
+Noch keine Schritte
+Ausführen
+Neues Makro
+Früher
+Makro löschen
+Hell / dunkel wechseln
+Zum hellen Modus
+Zum dunklen Modus
+Hört zu · Vorlesung mit der Tinte verbunden
+Beenden und speichern
+Vorlesung anhalten
+Vorlesung abspielen
++ Marke
+Player schließen
+Pünktlich
+Lernmotiv
+Fachschreibweisen (ohne Internet)
+Chemie
+Notenzeilen / MusicXML
+Mathematischer Ausdruck:
+Presentation MathML:
+MathML kopieren
+Ausdruck auf der Seite einfügen
+Fehler in der Eingabe: {err}
+Reaktionsgleichung (auch mit Ionen, z. B. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Ausgeglichen (Gesamtladung {})
+Nicht ausgeglichen
+Reaktion kopieren
+Text auf der Seite einfügen
+Molekül zeichnen
+Schlüssel
+Violin
+Alt
++ Note
+Letzte weg
+ ({} HT)
+(leere Notenzeile)
+Notenzeile auf der Seite einfügen
+MusicXML 3.1 kopieren
+.musicxml exportieren…
+MusicXML
+Export fehlgeschlagen: {e}
+Beim Öffnen ist ein unerwarteter Fehler aufgetreten.
+Das Laden im Hintergrund konnte nicht starten: {e}
+Das Laden wurde unerwartet beendet.
+{title} wird geöffnet …
+Wartet
+Archiv wird gelesen
+Inhalt wird geprüft
+Notizbuch wird vorbereitet
+Wird geöffnet
+{stage_lbl} · {h} · +{n} weitere
+{stage_lbl} · +{n} weitere in der Warteschlange
+{title} konnte nicht geöffnet werden
+Schließen
+Lugen
+Liest ein Buch
+Lernt und macht Notizen
+Wiederholt Karten
+Kaffeepause
+Feuert dich an!
+Macht ein Nickerchen
+Huiii!
+Hört beim Diktat zu
+Hey! Zieh mich irgendwohin!
+Volle Konzentration! Zieh mich zur Seite, wenn ich störe.
+Knüpfst du Wissen zusammen?
+Lernkarten oder Fokusflug? Du schaffst das.
+Nachricht von Notebro schließen
+Huiii! Wohin gehen wir?
+Vorsicht, meine Lesezeichen!
+Machen wir eine Spritztour?
+Setz mich irgendwo ab!
+Ein Fokusflug oder noch eine Seite?
+Tipp: Strg+K öffnet die Befehle!
+Ich gehe deinem Text und den Tasten aus dem Weg.
+NoteBro · {}
+Ein Buch lesen
+Oh, gutes Kapitel.
+Lern mit mir
+Stift bereit. Los geht’s!
+Karten wiederholen
+Zeit zum Abfragen!
+Frisch gebrüht. Atme durch.
+Nickerchen (0 % CPU)
+Notebros Laune (20)…
+Auto (passt zur Tätigkeit)
+Laune: {}!
+Am Bildschirmrand einrasten
+Zurück in die Ecke unten links
+In voller Größe zeigen
+Zum kleinen Symbol
+Wieder sprechen
+Still bleiben
+NoteBro · {}\nZiehen zum Verschieben, Doppelklick für die Größe, Rechtsklick für schnelle Werkzeuge
+Noch keine Daten
+Mindestens 3 Fächer für diese Ansicht
+JJJJ-MM-TT
+Seite {current} von {total}
+Geteilte Ansicht anpassen
+Aktion
+1 ungespeicherte Änderung
+Änderungen speichern
+Verwerfen
+Bewegen
+{} Treffer
+{} Treffer
+Willkommen bei NoteTypeSys
+Willkommen, {name}!\nDiese Seite ist zum Ausprobieren da. Folge den Tipps unten.
+Rundgang beenden
+Fertig
+Schritt überspringen
+Meine Notizen
+Scan {}.jpg
+Windows hat keinen Scanner gefunden. Ist er eingeschaltet und verbunden?
+Der Scanner hat nicht geantwortet: {e}
+E-Mail
+{} zu Wissen hinzugefügt
+{} Objekte umbenennen
+Suchen
+Scannen
+Ersetzen durch
+Biologie
+{name} ist der alte Name, {n}, {nn} und {nnn} zählen, {date} ist die letzte Änderung.
+{date} Vorlesung {nn}
+Zählen ab
+und {} weitere
+{} umbenannt
+Tags suchen
+Ein neuer Name, den es schon als Tag gibt, führt beide zusammen.
+Umbenennen
+Intelligenter Ordner
+Keine Tags. Schreibe #tag in eine Seite oder gib einem Dokument einen.
+#{old} heißt jetzt #{new} in {what}
+#{old} aus {what} entfernt
+Neuer intelligenter Ordner
+Er füllt sich selbst mit jedem passenden Dokument, egal wo es liegt.
+Prüfungen
+Wörter
+im Namen oder Text
+Biologie, Chemie
+Art
+Geändert
+Nur Favoriten
+{} jetzt
+Intelligenten Ordner löschen
+Dokumente werden verglichen …
+Hier ist nichts doppelt.
+Diese haben denselben Inhalt. Das erste ist jeweils das neueste.
+Das neueste behalten, die anderen in den Papierkorb
+Gib einer Seite den Tag #template oder lege sie in einen Ordner namens Templates. Dann erscheint sie hier.
+Nur Seiten aus diesen Ordnern kommen in die Website. Links zu anderen Seiten erscheinen als einfacher Text.
+Ohne Ordner
+Du bekommst einen Ordner mit fertigen Seiten und einer Suche. Lade ihn zu GitHub Pages, Netlify oder einem anderen Webspace hoch. NoteTypeSys lädt nichts hoch.
+Website mit {pages} und {} in {} gespeichert
+Zu leicht zu erraten
+Schwach. Ein paar Wörter mehr helfen am meisten
+Gut
+Stark
+„{name}“ kann nicht gelesen werden: {e}
+Dieses PDF konnte nicht verarbeitet werden
+PDF-Dateien
+Zusammenfügen
+Verkleinern
+Umwandeln
+Signieren
+Im Ordner zeigen
+Füge Dateien zusammen, lass Seiten weg oder drehe sie. Lege Dateien hier ab oder füge sie hinzu. Die Originale bleiben, wie sie sind.
+Die Datei hat die Seiten 1 bis {count}
+{count} Seiten
+{taken} von {count} Seiten
+Nach rechts drehen (jetzt {}°)
+Alle Seiten
+Ein Lesezeichen für jede Datei
+Vorder- und Rückseiten eines Scans
+Rückseiten laufen von hinten nach vorne
+Es sind {} Vorder- und {} Rückseiten. Prüf, ob eine Seite fehlt.
+Dateien hinzufügen…
+Als ein PDF speichern…
+{} gespeichert.
+Lege ein PDF hier ab oder wähle eines. Das Original bleibt, wie es ist.
+PDF wählen…
+Nach je
+In diese Teile
+Seiten pro Datei
+Teile speichern…
+1 Datei speichern…
+{n} Dateien speichern …
+{n} Dateien gespeichert.
+Unbekannte Person
+Ohne versteckte Angaben speichern…
+Autor, Programme, Daten, Namen an Notizen und Kameradaten in Fotos
+Es gab keine versteckten Angaben.
+Entfernt: {}.
+Alles sieht genau gleich aus. Nur doppelte und schlecht gepackte Daten verschwinden.
+Zum Drucken. Bilder behalten alle Einzelheiten, die Papier zeigt.
+Zum Lesen und Senden. Bilder sehen in normaler Größe gleich aus.
+Für die kleinste E-Mail. Bilder werden beim Vergrößern weicher.
+Bilder behalten so viel wie möglich. Text bleibt immer scharf.
+Wie sie sind
+Auf eine Größe bringen
+Höchstens
+Größe jetzt
+Neue Größe
+{size}, {less} % kleiner
+Die Datei ist schon so klein, wie sie hier wird.
+Kleiner wird diese Datei nicht. Teilen hilft.
+Speichern unter…
+{size} gespeichert.
+Dein privater Schlüssel bleibt bei Windows.
+Eine Signatur braucht ein Zertifikat. Windows kann eines erstellen.
+Zertifikat
+{} (bis {})
+Neues Zertifikat
+Erstellen
+Aus einer .pfx- oder .p12-Datei
+Ihr Passwort
+Auf der letzten Seite zeigen
+Grund
+Freiwillig
+Signieren und speichern…
+Die Signatur bestand die Prüfung nicht, darum wurde nichts gespeichert
+Unterschrieben als {}.
+Zahlen und Text
+Platz für Notizen
+Seiten pro Blatt
+{page}, {pages}, {date} und {file} werden ausgefüllt.
+Oben
+Unten
+Links
+Mitte
+Rechts
+Erste Zahl
+Stellen
+Textgröße
+Erste Seite auslassen
+Die Seiten werden größer, und nichts darauf wird kleiner.
+Darunter
+Rundherum
+Wie viel
+Papier
+Leer
+Linien
+Punkte
+Kariert
+Blatt
+Blätter
+{count} Seiten auf {sheets} {paper} Papier. Beidseitig drucken, an der kurzen Kante wenden, dann falten.
+Aus {count} Seiten werden {sides}. Links und Formularfelder sind dann nur noch gedruckt.
+Auf jeder Seite
+Broschüre
+Ein Rahmen um jede Seite
+Ein Word-Dokument
+Ein durchsuchbares PDF
+Word-Dokument gespeichert.
+Jede Seite dieses PDFs ist schon durchsuchbar
+Auf den Seiten wurde kein Text gefunden
+1 Seite gelesen.
+{n} Seiten gelesen.
+Seite {} von {total}
+1 Karte hinzufügen
+{n} Karten hinzufügen
+Was ist hier verdeckt?
+{} zu {title} hinzugefügt
+Bild wählen …
+Das Bild konnte nicht gelesen werden: {e}
+Seite des Notizbuchs
+Die Seite konnte nicht gezeichnet werden: {e}
+Wähle ein Schaubild, eine Karte oder eine Seite. Ziehe dann über die Teile, die du lernen willst.
+Bild zum Abdecken
+Ziehe über die Teile, die du lernen willst.
+Klicke auf einen Teil, um ihn wieder aufzudecken.
+Teil {}
+Hinzufügen zu
+Im abgesicherten Modus bleiben Plug-ins aus
+Das Plug-in ist nicht mehr da
+Plugin: {e}
+Dateien
+Exportiert
+{} exportiert
+Export nicht möglich: {e}
+Etwas ist schiefgegangen
+es gibt schon ein Plugin mit diesem Namen
+Füge das Beispiel unten hinzu oder lege den Ordner eines Plug-ins in den Plug-in-Ordner.
+Noch keine Plug-ins
+Version und Autor
+Konnte nicht starten
+Nicht lesbar
+Ordner mit deinen Plug-ins
+Neu laden
+Beispiele
+Speichern nicht möglich: {e}
+keine Vorschau
+{} mm
+Lineatur
+Hochformat
+Querformat
+{} Papiere durchsuchen
+Kein Papier heißt so
+Wird gestoppt…
+{text}. Anhalten
+Seite
+Seiten
+{width} × {height} px
+{n} Seiten · wird geladen …
+{n} Seiten
+NoteTypeSys-Dokument
+{} Seiten · live
+Schließen (Leertaste / Esc)
+Größe wiederherstellen
+Vorschau neu laden
+In NoteTypeSys öffnen
+Miniaturen zeigen oder ausblenden
+Vorschau offen halten
+Gekürzt
+Zeilen filtern…
+{} Einträge · {} groß ({} gepackt)
+Eintrag
+Vorschau wird geladen …
+Für diesen Eintrag gibt es keine Vorschau.
+Werkzeuge
+Rad: {}
+Rad ({})
+Die Aufnahme fehlt in diesem Notizbuch
+Aufnahme
+Ziehe die Enden, um einen Teil zu wählen
+Nur diesen Teil behalten
+Diesen Teil entfernen
+An der Linie teilen
+Alle verbinden
+Stimmen klarer machen
+Die Aufnahme muss zuerst aufgeschrieben werden.
+Personen
+Stimmen finden
+Herausfinden
+Wird aufgeschrieben, {} %
+Aufschreiben
+Tinte beim Abspielen so zeigen, wie sie geschrieben wurde
+Stimmen werden klarer gemacht
+Stimmen werden gesucht
+Die Aufnahme hat sich inzwischen geändert
+Niemand war zu hören
+Eine Stimme
+{n} Personen sprechen. Gib ihnen über dem Text Namen.
+Der Stundenplan konnte nicht gespeichert werden: {e}
+Notizbuch für {} wählen
+Jetzt, bis {}
+In {away} Min.
+Morgen um {}
+{} um {}
+Notizbuch öffnen
+Lektion
+Zwei verschiedene Wochen
+Das ist Woche {}
+A und B tauschen
+Noch keine Lektionen
+Trage deine Woche einmal ein. Dann ist das Notizbuch einer Lektion einen Klick entfernt, wenn sie beginnt.
+Lektion hinzufügen
+Noch kein Notizbuch
+Noch keine Prüfungen
+Sag, wann eine Prüfung ist und worum es geht. Du bekommst einen Plan für jeden Tag bis dahin, und er passt sich an, wenn ein Tag anders läuft.
+Heute ist nichts geplant
+Heute: {}
+Alles durchgehen
+Für {1} fehlen noch {0}. Gib deinen Tagen unten mehr Zeit oder nimm dir weniger vor.
+war am {}
+heute. Viel Glück!
+in {n} Tagen, {}
+Wie lange du an jedem Wochentag lernen willst. Der Plan nimmt nicht mehr.
+Montag
+Dienstag
+Mittwoch
+Donnerstag
+Freitag
+Samstag
+Sonntag
+{}, alles durchgehen
+Noch keine Noten
+Trage deine Fächer und Noten ein. Du siehst deine Durchschnitte und was die nächste Prüfung braucht.
+Durchschnitt über alle Fächer
+Prüfungsnote
+{name}. Zum Entfernen klicken.
+Du erreichst es, egal wie die nächste Note ist
+Die nächste Note muss {} sein
+Mit einer Note geht es nicht; zweimal {} würde reichen
+Mit den nächsten zwei Noten nicht erreichbar
+7 Tage
+30 Tage
+Ein Jahr
+Noch nichts gezählt
+Die Zeit, in der du in einem Notizbuch schreibst, zählt von selbst. Sie bleibt auf diesem Computer.
+{} am Tag im Schnitt
+Zählt, während du in einem Notizbuch schreibst, zeichnest oder tippst, und hält nach zweieinhalb Minuten Pause an. Ein Notizbuch zählt für sein Fach oder für den Ordner, in dem es liegt.
+Andere Notizbücher
+Andere
+Elemente und Formeln suchen
+Periodensystem
+Formelsammlung
+Nachschlagen
+Neues Fach
+{} (Ordner)
+Physik
+Lehrperson
+Zählt für den Durchschnitt
+Farbe
+Das erste öffnet sich aus dem Stundenplan. Die Zeit in allen zählt für dieses Fach.
+Suchen
+Fach mit Lektionen, Prüfungen und Noten löschen
+Neue Lektion
+Zimmer
+Wochen
+Schreibe die Zeiten wie 8:15 und das Ende nach dem Beginn.
+Diese Lektion löschen
+Neue Prüfung
+Kapitel 4 bis 6
+Datum der Prüfung
+Zeit, die sie braucht
+Schon erledigt
+Der Plan geht sie in dieser Reihenfolge durch. Der letzte Tag ist zum Wiederholen da.
+Thema, dann Enter
+In den Kalender eintragen
+Diese Prüfung löschen
+{title} steht im Kalender
+Zählt
+Für
+Prüfung über Wärme
+Eine Zahl von {} bis {}.
+Profil & Info
+Aussehen & Gefühl
+Startbild
+Stifttasten & Druck
+Diktat
+Eigene Schlüssel, Ordner & Tags
+Galerie
+Keine Einstellung heißt „{}“.
+Oberfläche
+Größe der Oberfläche
+Flüssigglas, Farben, Bewegung
+Akzentfarbe
+Wie Windows
+Leuchtkraft
+Schriftstärke
+Rundung der Buchstaben
+Stromsparen
+Zurück zum Original
+Leichter lesbar (Dyslexie)
+Nur der Stift schreibt
+Druckempfindlichkeit
+Druckkurve
+Stift gefunden
+Gefühl
+Mittelwert
+Feder
+Mittelpunkt
+Direkt
+Empfindlichkeit
+Niedrig
+Schreibhand
+Rechts, gebeugt
+Links, gebeugt
+Berührung nach dem Schreiben ignorieren für
+Mit einem Finger scrollen
+Mit zwei Fingern tippen macht rückgängig, mit drei wiederholt
+Beginnen mit
+Dokumente in neuen Tabs öffnen
+Importiertes gleich öffnen
+Scrollen
+Auf und ab
+Seitwärts
+Am Ende ziehen für eine neue Seite
+Seitenzahlen
+Zoomfenster beim Schreiben mitbewegen
+Vim-Tasten
+Uhrzeit vor neuen Zeilen im Tagebuch
+Tinte glätten
+Stillhalten, um eine Form zu begradigen
+Halten für
+Einkreisen wählt aus
+Spitze zeigen, bevor der Stift aufsetzt
+Rechnungen nach dem Gleichheitszeichen lösen
+Widerrufen und wiederholen
+Seitenleiste
+Tastenkürzel
+Schlimmste Bibliothek
+Beim Tippen korrigieren
+Englisch
+Amerikanisch
+Britisch
+Berichtigt
+Wenig
+Viel
+Zeilen klein beginnen lassen
+Jetzt sichern
+Speichern …
+Aus Sicherung wiederherstellen
+Einmal am Tag, wenn sich etwas geändert hat. In einem synchronisierten Ordner ist die Sicherung auch auf deinen anderen Geräten.
+Ordner für Sicherungen
+Neuer Arbeitsbereich
+Sperren nach
+Sofort
+Bei der Suche auslassen
+Ihre Titelseiten verwischen
+Mit Windows Hello öffnen
+Passwort für Notizbücher
+Noch keines
+Das entfernt die Sperre von jedem Notizbuch.
+Niemand kann ein vergessenes Passwort wiederherstellen.
+Löschen…
+Hinweis
+Passwort löschen
+Passwort geändert
+{n} Notizbücher haben noch das alte Passwort.
+{} Notizbücher ließen sich nicht entsperren, darum bleibt das Passwort.
+Passwort gelöscht
+Notizbücher auf diesem Computer
+Notizbuch
+Notizbücher
+{} MB in {count} {word}
+Kleiner machen
+Vorschauen und Bilder von Seiten
+Schnelle Tinte auf vollen Seiten
+Speichern dauert
+Seit dem Start nichts gespeichert
+{} ms im Schnitt
+{} Notizbücher sind {saved} KB kleiner
+Profilausweis
+NoteTypeSys-Profil
+Dabei seit
+Notizbücher
+Speicherplatz
+Auf diesem Gerät
+Profilcode
+Lernsets
+Flüge
+Serie
+Nur auf diesem Gerät gespeichert. Ziehe, klicke oder drücke Enter, um die Karte umzudrehen.
+Zeichne hier deine Unterschrift…
+Deine Unterschrift
+Fertig unterschrieben
+Karte unterschreiben
+Unterschrift bearbeiten
+Profil bearbeiten
+Dein Name und Bild
+Ein Profil setzt sie auf deine Notizen. Es bleibt auf diesem Computer.
+Profil erstellen
+Version
+Fragen und Antworten
+Noch kein Profil
+Ein Profil setzt deinen Namen und dein Bild auf deine Notizen. Es bleibt auf diesem Computer.
+Erstellen
+Bild ändern …
+Bild hinzufügen …
+Benutzername
+Mitglied seit
+Kontodatei
+Außerhalb von NoteTypeSys geändert
+Benutzername oder Beitrittsdatum in account.json passen nicht zum Siegel und sind darum nicht vertrauenswürdig.
+Rundgang wiederholen
+Die Sprache deiner Handschrift. Sie hilft, deine Notizen zu durchsuchen und zu verstehen.
+Text wird auf diesem Computer erkannt, und nur wenn du es willst. Das Internet wird nur gebraucht, um die Erkennung zu laden.
+Sprache der Handschrift
+Liest mit
+Windows. Für FusionCore „Druckschrift“ laden
+Jedes wird einmal geladen und braucht nur beim Lesen Speicher.
+Installiert
+Warten…
+{name} ist bereit
+Neues Dokument
+Aktuelles Dokument
+Datei wählen …
+PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word oder Bild
+Nach der aktuellen Seite
+Vor der aktuellen Seite
+Am Ende des Dokuments
+Die Datei wird ein neues Dokument im aktuellen Ordner.
+Diese Seite exportieren
+Alle Seiten exportieren
+Ausgewählte Seiten exportieren
+Vektor
+Bearbeitbar
+Verkleinert
+Archiv
+Notizen
+.xopp (Tinte & Seiten bearbeitbar)
+Einfache Dateien
+Markdown, eine Zeichnung jeder Seite (SVG) und alle Anhänge
+Alle Seiten ({pages})
+Aktuelle Seite
+Eigener Bereich
+Mit Seitenhintergrund
+Mit Markierungen
+Komprimierung
+Am kleinsten
+Eine Seite pro Ebene
+Durchsuchbare Handschrift
+Ein vollständiges Archiv des Notizbuchs mit Ton und Bildern.
+Inkside-Dokument
+Inkside-Export fehlgeschlagen: {e}
+Ziehe am Griff, um Werkzeuge zu ordnen. Ausgeblendete bleiben über ihre Tastenkürzel erreichbar.
+Zurücksetzen
+Spalten
+Spalten gelten für exportierte Word-Dateien; hier siehst du eine durchgehende Spalte.
+Oben
+Unten
+Kopfzeile, z. B. {title}
+Fußzeile, z. B. Seite {page} von {pages}
+Felder: {page}  {pages}  {title}  {date}
+Zurücksetzen
+„{}“ hat jetzt kein Tastenkürzel
+Die Tastenkürzel konnten nicht gespeichert werden: {e}
+Alle Tastenkürzel zurücksetzen
+Drücke die neuen Tasten…
+Lesezeichen
+Ton
+Markierungen
+Ebenen
+An der Seite andocken
+Über der Seite schweben
+Seitenübersicht
+Mit Markierung
+Alle Seiten
+Seiten importieren…
+Seiten, zu denen du oft zurückkehrst. Das Lesezeichen auf der Vorschau einer Seite tut dasselbe.
+Noch keine Lesezeichen
+Lesezeichen für diese Seite
+Wissen…
+Seite zur Gliederung hinzufügen …
+Die Kapitel dieses Notizbuchs. Füge oben die aktuelle Seite hinzu oder nimm die erste Zeile jeder Seite.
+Noch keine Gliederung
+Gliederung erstellen
+Unterpunkt hier hinzufügen
+Nach oben
+Nach unten
+Unter den oberen einordnen
+Höher stufen
+Nach Seitenzahl sortieren
+Unterabschnitt S. {}
+Markierungen suchen …
+Antworten
+Ab
+Auf
+Einfach
+Spalten und Export
+Eigene Spalte
+{n} Markierungen aus CSV importiert
+{n} Anmerkungen aus XFDF importiert
+Markierungen, Klebezettel und Antworten dieses Notizbuchs stehen hier.
+Noch keine Markierungen
+Keine Markierung passt
+Alle zeigen
+{} Antworten
+Antworten …
+{} Markierungen  ·  {} Antworten  ·  Summe {}
+Person
+Anmerkung auf {added} Seiten übernommen
+Name der neuen Ebene …
++ Ebene
+Alle zeigen
+Nur aktive
+Zuweisen ({})
+Fragen/Antw.
+Antworten verdecken
+Antworten zeigen
+Prüfung beenden
+Prüfungsmodus
+Noch keine Ebenen. Gib einen Namen ein und klicke auf „+ Ebene“, um Markierungen zu ordnen.
+Ausblenden
+Hoch
+Runter
+Kopie
+Deckkraft
+Das Notizbuch konnte nicht angelegt werden: {e}
+, {} übersprungen
+Pinsel importiert: {}{}
+Der Pinsel konnte nicht importiert werden: {e}
+{} konnte nicht geöffnet werden: {e}
+Es gibt keine Seite „{title}“
+Office-Import fehlgeschlagen: {e}
+.{ext}-Dokument importiert
+Import fehlgeschlagen: {e}
+PDF importiert ({}, {})
+{title} importiert
+{title} importiert, aber {} wurde nicht gefunden
+{count} {page_word} ins Notizbuch importiert
+Seiten konnten nicht importiert werden: {e}
+Seite kopiert
+Die Seite konnte nicht kopiert werden: {e}
+PNG-Bild
+PNG-Bilder als ZIP
+Vektor-PDF
+{label} wird exportiert …
+Ungültiger Zielordner
+{n} {page_word} als {label} exportiert
+SVG-Export fehlgeschlagen: {e}
+{ok} {page_word} als SVG exportiert
+{} in {} gespeichert
+Die Dateien konnten nicht gespeichert werden: {e}
+Xournal++-Dokument
+{} ohne {} exportiert
+Xournal++-Export fehlgeschlagen: {e}
+Seiten werden für den Druck vorbereitet…
+Drucken fehlgeschlagen: {e}
+PDF an den Drucker gesendet
+Export fehlgeschlagen: {error}
+Export fehlgeschlagen: Er wurde unerwartet beendet
+Die Sicherung wurde beendet
+Automatische Sicherung fehlgeschlagen: {message}
+NoteTypeSys-Sicherung
+{} Dateien gesichert ({} MB)
+Sicherung fehlgeschlagen: {e}
+{} Notizbücher geprüft und aus der Sicherung wiederhergestellt ({} Dateien, {} MB)
+Wiederherstellen fehlgeschlagen: {e}
+Die Sicherung ist nicht in Ordnung: {e}
+{} wird exportiert …
+{} {}-Dateien exportiert
+Textrezensionen
+NoteTypeSys-Notiz
+Kopie zum Teilen wird gespeichert…
+Kopie zum Teilen gespeichert
+Prüfungsmodus an: Antworten und Abdeckband verdeckt
+Prüfungsmodus aus: Antworten wieder sichtbar
+Fach-Arbeitsbereich „{name}“ gespeichert
+Fach-Arbeitsbereich „{}“ wiederhergestellt
+Fehler beim Speichern: {e}
+Die Bibliothek konnte nicht gespeichert werden: {e}
+Das Speichern dauerte zu lange
+Aufnahme {num}
+Das Notizbuch konnte nicht geöffnet werden: {e}
+{title} konnte nicht geöffnet werden ([{}]): {error}
+Mein Sticker
+Die Erkennung wurde beendet
+Auf dieser Seite gibt es keine Handschrift zu lesen
+Handschrift gelesen: 1 Zeile
+Handschrift gelesen: {n} Zeilen
+Die Texterkennung konnte nicht starten: {e}
+Text wird erkannt: {} …
+Das Modell für die Texterkennung konnte nicht geladen werden: {e}
+Auf dieser Seite wurde kein gedruckter Text gefunden
+1 Textzeile gefunden; die Seite ist jetzt durchsuchbar
+{n} Zeilen Text gefunden; die Seite ist jetzt durchsuchbar
+Texterkennung fehlgeschlagen: {e}
+Objekt
+Objekte
+{gone} {item_word} nach 30 Tagen im Papierkorb gelöscht
+Meine Unterschrift
+NoteTypeSys-Nutzer
+Mein eigenes Papier
+Automatisch erkennen
+Ordner
+Mit Stern
+Erstellungsdatum
+Zuletzt geändert
+Ordner für alles in NoteTypeSys wählen
+Die Variable NOTESYS_DATA_DIR dieses Computers legt den Ordner fest, darum lässt er sich hier nicht ändern.
+Ein Ordner für alles: Notizbücher, Zeichnungen, PDFs, Textdokumente, Wissen, dein Profil. Er kann in einem Obsidian-Vault oder im Ordner einer Cloud-App liegen.
+Ordner für alles
+Eine PDF- oder Word-Kopie neben jedem Notizbuch
+Der alte Ordner ist noch da
+In den Papierkorb
+Das kleine Symbol neben der Uhr erinnert dich an Termine und Aufgaben, wenn NoteTypeSys zu ist, und öffnet es mit einem Klick. Es startet mit Windows und braucht fast keinen Speicher.
+Auch erinnern, wenn die App zu ist
+Beim Start von Windows öffnen
+Windows hat es nicht erlaubt: {e}
+Verwenden
+Verschieben
+Diese Bibliothek verwenden
+Alles verschieben
+Neuer Ordner
+Wissen als Markdown-Dateien
+Deine Wissensseiten werden normale .md-Dateien in {}, und die Seiten, die dort schon liegen, erscheinen in Wissen. Obsidian und NoteTypeSys können beide damit arbeiten. Alles andere kommt in den Ordner NoteTypeSys darin.
+Wissen verlässt {}. Die Dateien dort bleiben.
+In diesem Ordner ist schon eine NoteTypeSys-Bibliothek. Sie wird geöffnet, wie sie ist. Deine jetzige Bibliothek kommt nicht dazu und bleibt, wo sie ist.
+Alles wird kopiert und jede Kopie geprüft. Dann startet NoteTypeSys neu und nutzt den neuen Ordner. Der alte bleibt, bis du ihn entfernst. Geht etwas schief, ändert sich nichts.
+Im Ordner einer Cloud: Mach ihn offline verfügbar und nutze NoteTypeSys immer nur auf einem Computer zugleich.
+Fragt GitHub nur, wenn du die Taste drückst. Das Installationsprogramm wird vor dem Start geprüft.
+Downloadseite öffnen
+Nach Updates suchen
+Das ist die neueste Version
+Version {} ist da
+Wenn ein Plug-in oder ein Aussehen Probleme macht: startet ohne sie. Deine Notizen ändern sich nicht. Nach zwei abgebrochenen Starts wird es von selbst angeboten.
+Der abgesicherte Modus ist an
+Im abgesicherten Modus neu starten
+Beenden
+Neu starten
+Zurück auf Seite {pg} (Alt+←)
+Vor auf Seite {pg} (Alt+→)
+Schmierzettel
+Endlos · N
+Ausblenden (Esc / N)
+{inserted} Striche vom Notizzettel auf die Seite gesetzt
+Ausschnitt: Ziehe einen Bereich auf · Esc bricht ab
+Mit Tönung
+Ausschnitt von {}×{} px aufgenommen (Farbton: {})
+z. B. a*sin(x) + b, x^2 - 4
+∫ Fläche
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Fehler: {e}
+Aktuelle Seite
+Bereich
+Rand links (mm)
+Rand rechts (mm)
+Rand oben (mm)
+Rand unten (mm)
+{n} Seiten zugeschnitten, ohne etwas zu löschen
+Zuschnitt auf {n} Seiten zurückgesetzt
+Gespeicherte Fassungen: {} · ohne Doppeltes (SHA-256)
+Jede hält das ganze Notizbuch fest, wie es in dem Moment war.
+Noch keine Fassungen
+Fassung {} · {} Seiten · {} KB ({})
+Schnappschuss fehlgeschlagen: {e}
+In source.pdf wurden keine Formularfelder gefunden.
+Passwort zum Öffnen:
+Besitzerpasswort:
+Leser dürfen:
+Drucken
+Ändern
+Das ganze Notizbuch mit deinen Notizen, mit AES-256 verschlüsselt. Ein vergessenes Passwort lässt sich nicht wiederherstellen.
+NoteTypeSys-Fassung {}
+Änderungen ans PDF angehängt ({} Byte, SHA {short}…)
+Schrittweises Speichern fehlgeschlagen: {e}
+Formularwerte in source.pdf gespeichert
+PDF mit Passwort nach {} exportiert
+Schreiben fehlgeschlagen: {e}
+Verschlüsseln fehlgeschlagen: {e}
+Titel:
+Position:
+Größe:
+Fläche hinter der Schrift
+Symbol:
+Leistenprofil „{}“ aktiviert
+Name des neuen Profils…
+Aktives Profil als JSON exportiert
+Leistenprofil „{}“ importiert
+Desktop-Verknüpfung aktualisiert: {}
+Das Programm notesys-syncd hält eine zweite Kopie deiner Bibliothek, zum Beispiel auf einem Netzlaufwerk, während diese App zu ist.
+Übersicht
+Mitte
+Übungen des Kapitels lösen
+Lernblock geschafft. Zeit für eine Pause!
+Pause vorbei. Zurück zu deinem Lernziel!
+Pause
+Lernzeit
+Timer schließen
+Ziel der Sitzung…
+Notizen für dich (Publikum sieht sie nicht)
+Ganze Seite
+Referentenansicht
+Ganzer Bildschirm
+Stichworte und was du sagen willst…
+Nach Bedeutung suchen (z. B. Energieerhaltung, Eigenwerte)…
+Dazu passt nichts.
+Durchsucht alle Notizbücher und Seiten, nach Thema und nach Wort.
+Jupyter Notebook
+.ipynb nach {} exportiert
+{} rechnende Zellen aus .ipynb importiert
+BPM
+Taktart:
+Noten laufen mit {} BPM
+Metronom {}/4 bei {} BPM
+{} – {} ({} Kapitel)
+Öffne ein .epub ohne Kopierschutz, um es zu lesen oder mit breitem Rand zum Schreiben umzuwandeln.
+„{}“ geladen ({} Kapitel)
+Strg+Alt+N: schnelle Notiz schreiben
+Strg+Alt+S: Text oder Formeln vom Bildschirm lesen
+{} = {m} g/mol
+Radius / Seite:
+Höhe:
+Volumen = {vol} u³ · Oberfläche = {sa} u²
+3D-Körper „{}“ auf die Seite gesetzt
+BibTeX-Sammlung (.bib):
+Text mit [@key]-Zitaten:
+Lesezeichen für Seite {} …
+Noch keine Kapitel.
+Dokument in {cnt} Notizbücher nach Kapiteln aufgeteilt
+Titel des Begriffs…
+Wichtiger Ausschnitt der Seite…
+Begriff von Seite {}
+Zur Quelle auf Seite {} gesprungen
+Es ist eine Formel
+Gelesener Text oder LaTeX erscheint hier…
+Auf diesem Computer aufgenommen und erkannt
+Die Datei
+In dieser Datei ist kein Text. Ein Scan muss zuerst erkannt werden.
+Kursprogramm
+Offenes Notizbuch nehmen
+Termine finden
+In diesem Text wurden keine Termine gefunden
+Kurs
+Alles ist schon in {name}
+1 Termin hinzufügen
+{n} Termine hinzufügen
+Zurück zum Text
+YouTube hat den Titel des Videos nicht verraten
+Von YouTube
+Name der Seite
+0:00\nWillkommen zurück\n0:05\nHeute geht es um Osmose
+Einen Moment …
+Seite erstellen
+Untertitel aus einer Datei …
+Beschriftungen
+Nicht in meinen Notizen
+Fragen
+Hier gibt es noch keinen lesbaren Text
+Getippter Text, PDF-Text, erkannte Handschrift und aufgeschriebene Aufnahmen zählen.
+Sie sind schon in deinen Aufgaben
+1 Aufgabe hinzugefügt
+{n} Aufgaben hinzugefügt
+Lernset mit {}
+Zu wenig zum Zusammenfassen
+Ein paar ganze Sätze reichen.
+{}: Zusammenfassung
+Als Seite speichern
+Zu dieser Seite hinzufügen
+Hauptpunkte
+Aufnahme wird aufgeschrieben
+Das läuft im Hintergrund.
+Eine Aufnahme ist noch nicht aufgeschrieben
+{n} Aufnahmen sind noch nicht aufgeschrieben
+Aufschreiben
+Das vergleicht eine Aufnahme mit deinen Notizen
+Nimm die Lektion in diesem Notizbuch auf. Was du nicht mitgeschrieben hast, erscheint hier.
+Nichts fehlt
+In deinen Notizen steht, was gesagt wurde.
+Gesagt, aber nicht in deinen Notizen
+Hier gibt es nichts zu tun
+Hausaufgaben, Termine und Zeilen, die mit „todo“ beginnen, werden gefunden.
+Zu meinen Aufgaben
+Es ließen sich keine Karten erstellen
+Aus Zeilen wie „Osmose: Wasser wandert durch eine Membran“ werden Karten.
+Set mit {} erstellen
+Schwierigkeit
+Leicht
+Antwort eintippen
+Fragen
+Zu wenig für ein Quiz
+Es braucht ein paar Begriffe mit Bedeutung oder einige ganze Sätze.
+Frage {} von {total}
+{right} richtig
+Deine Antwort
+Prüfen
+Nicht ganz
+Die Antwort ist: {}
+{right} von {total} richtig
+Falsche wiederholen
+Neues Quiz
+Was ist Osmose?
+Was ist {term}?
+Frag deine Notizen
+Du bekommst die Zeilen, die die Frage beantworten, keinen erfundenen Text.
+Darüber steht hier nichts
+Versuche ein anderes Wort.
+In deinen Notizen
+Aus Anki …
+Neues Set
+Noch keine Karten
+Set erstellen
+Statistik
+Für heute alles geschafft
+Noch nichts zu wiederholen
+1 Karte ist fällig
+{n} Karten sind fällig
+Etwa {mins} Min.
+{streak} Tage in Folge
+{next} weitere in den nächsten Tagen
+{} fällig
+{known} % seit drei Wochen oder länger gewusst
+Quiz
+{waiting} wiederholen
+Nichts fällig
+Diese Karten stehen in einer Seite. Ändere sie dort.
+Karten aus einem Bild …
+Frage
+Antwort
+In beide Richtungen hinzufügen
+„{}“ gelöscht
+Pausiert
+In {days} Tagen
+In {} Monaten
+In {} Jahren
+Teil eines Bildes
+Noch keine Antwort
+Seite {} öffnen
+Anki
+{} hinzugefügt
+. {} davon blieben zurück
+Anki-Paket
+{d} Tage
+{} Monate
+{} Jahre
+Zeigen, woher sie kommt
+Antwort zeigen
+Taste {}
+Es gab nichts zu wiederholen
+{n} Karten wiederholt
+{more} weitere
+Zurück zum Lernen
+Noch keine Wiederholungen
+{} Wiederholungen, {right} % gewusst
+Wiederholungen (8 Wochen)
+Pro Tag
+Stand der Karten
+Gelernt
+Am Lernen
+Neu
+Weg der Karten
+Karten gesamt
+Wiederholt
+Vergessenskurve (FSRS)
+Schwierigkeit und Stabilität
+Stabilität
+Stand der Sets
+{score} von {total} richtig
+Zurück zum Set
+Minute
+Minuten
+Abbildung {id}: {name}
+Podcast in {} gespeichert
+{} – Lernkarten
+Lernkarte
+Lernkarten
+{count} {noun} in „Lernen“ erstellt!
+Tabelle {n}
+Tabelle mit {r}×{c} eingefügt
+Genehmigt
+Entwurf
+In Prüfung
+Endfassung
+Prüfer
+Name eingeben…
+{display} wird exportiert …
+OpenDocument
+Ersetzen fehlgeschlagen: {e}
+Keine Treffer für „{}“
+Absatz
+Absätzen
+{total_rep} Stellen in {touched_paras} {p_lbl} ersetzt (Strg+Z macht es rückgängig)
+Inhaltsverzeichnis\n{toc}
+Text der Fußnote
+Text der Endnote
+Autor
+Autokorrektur ({})
+Wort
+Wörter
+  ·  Änderungen verfolgen: ein
+Seite {cur_page} von {est_total_pages}    {} {words_lbl}{tc_tag}
+Seite {cur_page} von {est_total_pages}    {} {words_lbl}  ·  {} Zeichen  ·  {}  ·  {dir_tag}{tc_tag}
+Synchronisiert…
+Erfasst…
+Lesen
+Hier ist kein Text zum Aufheben.
+Tabelle {hr} × {hc} einfügen
+Datei
+Einfügen
+Verweise
+Sendungen
+Ansicht
+Unbenanntes Dokument
+Speichern (Strg+S)
+Wiederholen (Strg+Y)
+Menüband zeigen (Strg+F1)
+Menüband ausblenden (Strg+F1)
+Kommentare ({n})
+Kommentare zeigen
+Schriftgröße
+Schrift größer
+Schrift kleiner
+Zwölf Boxkämpfer jagen Viktor 0123
+Tiefgestellt
+Kapitälchen
+Hochgestellt
+Formatierung löschen
+TEXTFARBE
+Auto
+MARKIERUNG
+Groß- und Kleinschreibung der Auswahl
+Buchstaben
+Eng
+Extra
+Zeichenabstand
+Zeilen  
+Linksbündig (Strg+L)
+Zentriert (Strg+E)
+Rechtsbündig (Strg+R)
+Blocksatz
+Einzug verkleinern (Umschalt+Tab)
+Einzug vergrößern (Tab)
+Seitenfarbe
+Zurück
+Formatierung
+Ersetzen
+Alle ersetzen
+Nur finden
+Kopie zum Teilen speichern
+Wie bearbeitet wird
+Befehle suchen
+Drucken (Strg+P)
+Seite\neinrichten
+Seitengröße, Ränder, Kopf- und Fußzeilen
+Kopie speichern als
+Kopie in diesem Format speichern
+Neues\nFenster
+Dieses Dokument in einem zweiten Fenster öffnen
+Hilfe
+Hilfe und häufige Fragen
+Schutz\naufheben
+Schützen
+Dokument schreibgeschützt machen
+Zwischenablage
+Als einfachen Text einfügen (Strg+Umschalt+V)
+Ausschneiden (Strg+X)
+Kopieren (Strg+C)
+Format übertragen
+Bearbeiten
+Suchen (Strg+F)
+Ersetzen (Strg+H)
+Navigationsbereich zeigen
+Stimme
+Editor
+Rechtschreibung und Grammatik beim Tippen berichtigen
+Schrift und Stil
+Fett (Strg+B)
+Kursiv (Strg+I)
+Unterstrichen (Strg+U)
+Keine Farbe
+Texthervorhebungsfarbe
+Schriftfarbe
+Groß-/Kleinschreibung
+Satzanfang groß
+Jedes Wort groß
+Weitere Effekte
+Absatz
+Einstellungen für Absatz und Tabstopps
+Aufzählung
+Nummerierung
+Zahlenformat
+Einzug verkleinern
+Einzug vergrößern
+Rechtsbündig (Strg+R)
+Zeilen- und Absatzabstand
+Schattierung
+Rahmen
+Rahmen unten
+Rahmen oben
+Rahmen links
+Rahmen rechts
+Rahmen außen
+Kein Rahmen
+Zeilen sortieren
+A bis Z
+Z bis A
+Formatierungszeichen zeigen
+Abstand vor Absatz entfernen
+Abstand vor Absatz hinzufügen
+Abstand nach Absatz entfernen
+Abstand nach Absatz hinzufügen
+Formatvorlagen
+Mehr Vorlagen
+Absatzvorlagen
+Deine eigenen Stile, in diesem Dokument gespeichert
+Meine\nStile
+Name für das Aussehen dieses Absatzes
+Behalten
+Deckblatt
+Deckblatt einfügen
+# Titel des Dokuments\nUntertitel\n\nVerfasst von · {date}\n\n────────────────────────────────────────\n\n
+Leere Seite
+Leere Seite einfügen
+Seitenumbruch
+Neue Seite beginnen (Strg+Enter)
+Tabellen
+Tabelle
+Tabelle einfügen
+Text in Tabelle
+Macht aus den gewählten Zeilen eine Tabelle, mit einer Spalte je Tabulator, Strichpunkt oder Komma
+Illustrationen
+Bild von diesem Computer einfügen
+Prozess, Zyklus, Hierarchie oder Matrix
+Diagramm
+Balken-, Linien- oder Kreisdiagramm
+Formular
+Ausfüllbare Felder
+Kästchen
+Auswahlliste
+Datumsauswahl
+Textfeld
+Links
+Link einfügen
+Lesezeichen
+Lesezeichen einfügen
+Kommentar
+Kopf- und Fußzeile
+Kopfzeile
+Kopfzeile bearbeiten
+Fußzeile
+Fußzeile bearbeiten
+Seiten nummerieren
+Seitenanfang
+Seitenende
+Seitenzahlen entfernen
+Sprechblase
+Hinweis einfügen
+Schmucktext einfügen
+Initiale
+Ersten Buchstaben des Absatzes vergrößern
+Signaturzeile
+Signaturzeile einfügen
+\n\n____________________________\nUnterschrift · {}\n
+Datum und Uhrzeit
+Datum oder Uhrzeit einfügen
+Formen
+Textfelder und Formen an jeder Stelle der Seite
+Textbausteine
+Text, den du für jedes Dokument aufhebst, etwa einen Briefkopf oder eine Grußformel
+Meine\nTexte
+Name für die gewählten Absätze
+Symbole
+Formel
+Formel einfügen
+Symbol
+Symbol einfügen
+Querverweis
+Auf Überschrift, Lesezeichen, Tabelle oder Abbildung verweisen
+Auswahl kommentieren
+Dokumentformatierung
+Designs
+Farben des Dokuments
+Schriften
+Schrift für allen Text ohne eigene
+Absatzabstand
+Abstände im ganzen Dokument
+Kein Absatzabstand
+Locker
+Doppelt
+Seitenhintergrund
+Wasserzeichen
+Text hinter jeder Seite
+Kein Wasserzeichen
+Vertraulich
+Eigener Text
+Seiten-\nfarbe
+Papierfarbe
+Warmes Creme
+Dunkler Schiefer
+Seiten-\nränder
+Linie um jede Seite
+Haarlinie
+Kasten
+Diese Vorlagen auf das Dokument anwenden
+Seite einrichten
+Alle Seiteneinstellungen
+Ränder
+Seitenränder
+Schmal
+Mäßig
+Hoch- oder Querformat
+Papiergröße
+Eigene Größe
+Textspalten
+Eine
+Zwei
+Drei
+Umbrüche
+Seiten- und Abschnittsumbrüche
+Seitenumbruch
+Abschnitt: nächste Seite
+Abschnitt: Querformat
+Abschnitt: zwei Spalten
+Zeilennummern
+Zeilen nummerieren
+Gilt beim Export nach Word und Web; hier werden keine Wörter getrennt
+Silbentrennung
+Vor
+Nach
+Seitenumbruch
+Absatzkontrolle
+Nie eine einzelne Zeile auf einer Seite lassen
+Mit nächstem zusammen
+Auf der Seite des nächsten Absatzes bleiben
+Umbruch davor
+Diesen Absatz auf einer neuen Seite beginnen
+Anordnen
+Text-\numbruch
+Wähle ein Bild und dann, wie der Text darum fließt
+Im Text
+Bild links, Text rechts
+Bild rechts, Text links
+Ausrichten
+Ausrichtung des Bildes
+Breite des Bildes
+{} % der Textbreite
+Inhaltsverzeichnis
+Inhalts-\nverzeichnis
+Inhaltsverzeichnis aus den Überschriften einfügen
+Text hinzufügen
+Ebene dieses Absatzes im Verzeichnis
+Nicht im Verzeichnis zeigen
+Ebene 1
+Ebene 2
+Ebene 3
+Verzeichnis aktualisieren
+Inhaltsverzeichnis neu erstellen
+Fußnoten
+Fußnote\neinfügen
+Fußnote einfügen
+Endnote einfügen
+Endnote einfügen
+Nächste Fußnote
+Zur nächsten Fußnote
+Notizen zeigen
+Zum Text der Fußnote
+Zitate und Literaturverzeichnis
+Zitat\neinfügen
+Quelle zitieren
+Neue Quelle…
+Quellen verwalten
+Quellenliste bearbeiten
+Zitierstil
+Literaturverzeichnis
+Quellenliste einfügen
+Beschriftung\neinfügen
+Abbildung, Tabelle oder Formel nummerieren
+Abbildung
+Abbildungsverzeichnis
+Abbildungsverzeichnis einfügen oder aktualisieren
+Index
+Eintrag\nfestlegen
+Begriff für den Index markieren
+Index einfügen
+Index einfügen
+Index aktualisieren
+Index neu erstellen
+Rechtsgrundlagenverzeichnis
+Zitat\nfestlegen
+Rechtliches Zitat markieren
+Verzeichnis einfügen
+Rechtsgrundlagenverzeichnis einfügen
+Rechtsgrundlagenverzeichnis neu erstellen
+Umschläge
+Umschlag erstellen
+Etiketten
+Etikettenbogen erstellen
+Seriendruck starten
+Seriendruck\nstarten
+Wähle, was zusammengeführt wird
+Brief
+Umschläge oder Etiketten
+Empfänger\nbearbeiten
+Empfängerliste (CSV)
+Felder einfügen
+Adress-\nblock
+Felder für Name und Firma einfügen
+Gruß-\nzeile
+Anrede mit dem Namen einfügen
+Feld\neinfügen
+Spalte der Empfängerliste einfügen
+Füge zuerst Empfänger hinzu…
+Vorschau
+Vorschau\nErgebnisse
+Brief für einen Empfänger zeigen
+Erster Empfänger
+Voriger Empfänger
+Nächster Empfänger
+Letzter Empfänger
+Empfänger suchen
+Empfängerliste filtern
+Fertigstellen\n& verbinden
+Liste prüfen und Dokument erstellen
+Prüfung
+Rechtschreibung\n& Grammatik
+Synonyme
+Synonyme nachschlagen
+Wörter zählen
+Wörter, Zeichen und Lesezeit
+Zeichen
+Zeichen ohne Leerzeichen
+Sätze
+Absätze
+Autor, Thema und Stichwörter, gespeichert in Word- und PDF-Dateien
+Typografische Zeichen
+Anführungszeichen, Striche und Symbole beim Tippen
+Sprache
+Vorlesen\nstoppen
+Laut\nvorlesen
+Dokument vorlesen
+Barrierefreiheit
+Barrierefreiheit\nprüfen
+Probleme für Menschen mit Behinderung finden
+Auf diesem Gerät übersetzen
+Neuer\nKommentar
+Kommentare löschen
+Diesen Kommentar löschen
+Erledigte Kommentare löschen
+Alle Kommentare löschen
+Voriger Kommentar
+Nächster Kommentar
+Nachverfolgung
+Änderungen\nverfolgen
+Jede Änderung aufzeichnen
+Gezeigte Änderungen
+Überarbeitungsbereich
+Änderungen annehmen oder ablehnen
+Vergleichen
+Mit einer anderen Fassung vergleichen
+Zusammenfassen
+Auf diesem Gerät zusammenfassen
+Lernkarten
+Karten aus Zeilen „Begriff: Definition“ machen
+Podcast
+Gesprochenen Lernpodcast dieses Dokuments speichern
+Lese-\nmodus
+Ohne Werkzeuge lesen
+Drucklayout
+Seiten, wie sie gedruckt werden
+Weblayout
+Eine Seite so breit wie das Fenster
+Überschriften als Gliederung
+Nur Text
+Plastisch
+Alles außer der Seite ausblenden
+Dunkelmodus
+Modus\nwechseln
+Dunkle oder weiße Seite
+Seitenbewegung
+Senkrecht
+Seiten untereinander
+Neben-\neinander
+Seiten nebeneinander
+Lineal
+Lineal zeigen
+Gitternetz
+Gitternetz auf der Seite zeigen
+Navigationsbereich
+Überschriften und Lesezeichen zeigen
+Originalgröße
+Eine Seite
+Ganze Seite im Fenster zeigen
+Seitenbreite
+Seitenbreite an das Fenster anpassen
+Anfang des Dokuments im Blick behalten
+Verlauf von Seite {page_num}
+Hole einen einzelnen Strich, ein Textfeld, eine Form oder ein Bild aus einer früheren Fassung zurück und behalte neuere Änderungen.
+Sie entstehen von selbst, während du diese Seite änderst.
+Stand {} von {}
+Älter
+Neuer
+Jetzt
+Gewählte Fassung
+Neueste
+Keine Unterschiede
+Diese Fassung gleicht der aktuellen Seite.
+{} aus dem Verlauf wiederhergestellt
+Marke {idx} ({} s)
+Lesezeichen in der Aufnahme bei {} s gesetzt
+Zubehör
+Diktat beenden
+Diktieren
+Diktat · Strg+Umschalt+M
+Strg+Umschalt+T
+{due} fällig
+Graphen und Algebra
+Chemie, Einheiten und Körper
+Diagramm aus Text
+Nach Bedeutung suchen
+Rechenzellen
+Noten und Metronom
+Quellen
+Vom Bildschirm lesen
+Strg+Alt+S
+PDF-Dateien zusammenfügen, verkleinern oder signieren
+PDF-Formulare und Passwörter
+PDF-Gliederung
+EPUB-Buch
+Aufnahme bearbeiten
+Links und Tastenkürzel
+Schreibe während der Aufnahme. Tippe später auf einen Strich, und du hörst, was in dem Moment gesagt wurde.
+Noch keine Aufnahmen
+Aufnahme starten
+Klicke rechts auf eine Aufnahme, um sie zu bearbeiten oder zu löschen.
+Untertiteldateien
+Untertitel konnten nicht angehängt werden: {error}
+Mitschrift
+Untertitel anhängen
+Die Datei mit den Untertiteln ist zu groß für die Vorschau.
+Die Datei mit den Untertiteln konnte nicht gelesen werden.
+Der Wiedergabe folgen
+Voriger Treffer (Umschalt+Enter)
+Nächster Treffer (Enter)
+Handschrift, getippte Notizen, PDF-Text und Titel der Gliederung.
+Hier alles finden
+Kein Titel der Gliederung passt
+1 Seite gefunden
+{} Treffer
+Mehr
+Teilen und exportieren
+Mathe und Helfer
+Elemente
+Letzte Seite
+Aktuelle Vorlage
+Seite „{}“ hinzugefügt
+Seite drehen
+90° im Uhrzeigersinn
+90° gegen den Uhrzeigersinn
+Seite 90° im Uhrzeigersinn gedreht ✓
+Seite 90° gegen den Uhrzeigersinn gedreht ✓
+Seite um 180° gedreht ✓
+Bestimmtes löschen
+Bleistift
+Textmarker
+Abdeckband
+Klebezettel
+Inhalt der Seite löschen ({count})
+Vorlage ändern
+Papier
+Das Papier konnte nicht importiert werden: {e}
+Gehe zu Seite
+Seite (1–{total})
+Seite {page_num} von {total}
+Eine Seite
+Zwei Seiten
+Buch
+Fortlaufend
+Seitenweise
+Gelöschte Seiten ({})
+Seite {} wiederherstellen
+Strg+Umschalt+D
+Dunkles Papier
+Sepia
+Hoher Kontrast
+Eigene Tönung
+Live, im selben Netzwerk
+Wartet auf andere
+Kopie als .notes-Datei senden
+Bearbeitbarer Vektor, öffnet sich in Figma oder Inkscape
+Eine Datei mit allem darin
+Markierungen, Kommentare, Antworten und Messungen
+Seitenbereich
+Diese Seite drucken
+Alle Seiten drucken
+Ganzen Bildschirm spiegeln
+Das Publikum sieht, was du siehst
+Deine Seite spiegeln
+Das Publikum sieht keine Bedienelemente
+Ganze Seite spiegeln
+Das Publikum sieht weder Bedienelemente noch Zoom
+Mathe-Hilfe
+Mathehilfe (nur auf diesem Gerät)
+Versuch: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Tippe einen Ausdruck, eine Gleichung, 18% of 250 oder 5 km to mi
+Auch: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Antwort: {}
+Probe:
+OCR und Handschrift
+Texterkennung
+Erkennung abbrechen
+Aktuelle Seite erkennen
+Alle Seiten erkennen
+Handschrift auf diesem Gerät erkennen
+{fixed} handschriftliche Zeilen begradigt
+{} Zeilen gefunden; sie sind schon gerade
+{touched} handschriftliche Striche verschönert
+{moved} Objekte um 15 mm nach unten geschoben
+{moved} Objekte um 15 mm nach oben geholt
+{moved} Striche sauber auf die Breite des Absatzes umbrochen
+{} ausgewählte Striche gespiegelt
+{} ausgewählte Striche um 90° gedreht
+Übersetzen öffnen … (Strg+Umschalt+T)
+Lernhilfen
+Lernhilfen erstellen
+{} – Karten
+{n} {noun} in „Lernen“ erstellt!
+Aufgaben und Termine
+Aufgaben und Termine auf diesem Computer
+Keine neuen Aufgaben oder Termine gefunden (schreibe [ ] oder TODO:)
+{added} Aufgaben aus dem Notizbuch hinzugefügt
+Aufgabe entfernen
+Elemente und Sticker
+Wähle unten ein Element und klicke dann auf die Seite, um es zu stempeln.
+Tag:
+{} · {}×{} mm
+Element löschen
+Bereit
+Menü des Dokuments
+Tab schließen
+Zur Bibliothek
+Ort
+Letzte Änderung
+Scrollen
+Tab lösen
+Tab anheften
+Nicht gespeichert · Wiederholen
+Nicht gespeichert
+Periodensystem und Formelsammlung
+Neuer Tab mit schnellem Notizbuch
+Notizen werden auf diesem Computer gespeichert. Klicke, um eine Cloud hinzuzufügen
+Änderungen gehen in deine Cloud. Klicke, um offline zu arbeiten
+Offline. Klicke, um online zu gehen und deine Änderungen zu senden
+Befehle (Strg+K)
+Dieses Notizbuch in zweitem Fenster öffnen
+Geteilte Ansicht (neben- / übereinander)
+Öffne ein zweites Dokument für die geteilte Ansicht
+Seitenleiste (Miniaturen / Lesezeichen / Gliederung)
+Im Dokument suchen (Strg+F)
+Übersetzen (Strg+Umschalt+T)
+· Textdokument
+Stift (Füller / Kugelschreiber / Pinsel / Bleistift) [P]
+Radierer (genau / ganzer Strich / nur Textmarker) [E]
+Textmarker (unter der Schrift, gerade Linie) [H]
+Formen [S]
+Mit Rahmen oder frei auswählen [L], Text ausschneiden [X]
+Lasso
+Elemente (Sticker und Stempel)
+Bild einfügen
+Textfeld [T]
+Textfeld
+Klebezettel und Kommentare
+Abdeckband (Tippen deckt auf)
+Abdeckband
+Laserpointer (Punkt / verblassende Spur)
+Aufnahme beenden
+Zubehör: Ton, Lineal, Zoomfenster
+Seite (Lesezeichen, Drehen, Duplizieren, Vorlage, Leeren)
+Teilen und exportieren (PDF / .notes-Archiv)
+Seite hinzufügen (davor / danach / am Ende)
+Wissen (Blöcke, Links und Graph, Datenbanken)
+Ton aufnehmen
+Fokusflug
+Nur lesen. Klicke zum Bearbeiten
+Tabelle auf dieser Seite einfügen
+Tippe auf die Seite, um ein Textfeld hinzuzufügen
+Optionen fürs Schwärzen…
+Rechteckiges Lasso (klicke für freies)
+Freies Lasso (klicke für rechteckiges)
+Optionen des Lassos
+Wähle rechts einen Sticker und klicke, um ihn zu stempeln
+Hand: Ziehen verschiebt, Strg+Mausrad zoomt
+Nur lesen. Ziehen scrollt
+Rahmen ziehen zum Schwärzen
+Optionen …
+Frei
+Ausschnitt
+Ziehe über Text, Handschrift oder ein Bild
+Elemente: Wähle rechts einen Sticker und klicke auf die Seite
+Lasso
+Rechteckig
+An Grundlinie ausrichten
+Gleiche Abstände
+Pfeile
+Formeln
+Textfelder
+Eigene Farbe
+Hex:
+Letzte Änderung nur auf dieser Seite rückgängig gemacht
+Auf dieser Seite gibt es nichts rückgängig zu machen
+Änderung auf dieser Seite wiederholt
+Auf dieser Seite gibt es nichts zu wiederholen
+Importierter Pinsel
+MODUS
+Nach dem Radieren zurück zum Stift
+In gerader Linie zeichnen
+Wachsmalstift
+Lavierung
+Einschalten
+Zeichnen und halten (Formen einrasten)
+Einkreisen wählt aus
+Zeiger beim Schweben
+Kreis
+Punkt
+Kreuz
+Noch keine Procreate-Pinsel. Importiere eine .brush- oder .brushset-Datei, dann erscheint sie hier.
+Importieren …
+Procreate-Pinsel
+Ordner öffnen
+Liegt in {}
+{active_label}: Klicken für Stile & Einstellungen
+{mm} mm
+Farbkreis und Hexwert
+Gerade Linie: an
+Gerade Linie: aus
+Eigene Farbe des Textmarkers
+Einstellungen und Vorschau
+Radierer ({}): Klicken für Modus & automatisches Zurückschalten
+{eraser_mm} mm
+Gerades Band
+Alle Bänder verdecken / aufdecken
+Alle Bänder der Seite entfernen
+Gefüllt
+Nur Umriss
+Koordinatensystem einfügen
+Modus: verblassende Spur (klicke für Punkt)
+Modus: Punkt (klicke für Spur)
+Lineal ein / aus
+Zirkel ein / aus
+Raster ein / aus
+Maßstab bestimmen…
+Strichart (durchgezogen / gestrichelt / gepunktet)
+Stifteinstellungen
+Gerade Linie
+Art des Radierers
+Danach zurück
+Radieren von {lbl} ein oder aus
+Seite leeren
+Muster des Abdeckbands
+Alle verdecken
+Alle aufdecken
+Band zu Karten
+{} zu „{title}“ hinzugefügt
+Alle entfernen
+Strichart
+Füllmuster der Form
+Pfeilspitze
+Deckkraft {} %
+Geknickt
+Gerade
+Gebogen
+Einfach
+Pfeil
+Beide
+Koordinatensystem einfügen (x- und y-Achse mit Skala)
+Füllt, was der Stift umschließt
+Füllen, was der Stift umschließt
+Text behalten
+ Zeilen
+ Spalten
+Tabelle mit bearbeitbaren Zellen einfügen
+Verblassende Spur
+Dauer s
+Tiefe:
+Einrasten
+Am PDF
+Winkelmesser
+Zirkel
+Geodreieck
+Der Import traf auf eine beschädigte Datei.
+Importiertes Notizbuch ({})
+Datei
+Dateien
+Fügt die Pinsel deinen Stiften hinzu
+Landet auf der Seite, wo du loslässt
+Wird ein Textfeld auf der Seite
+Fügt seine Seiten diesem Notizbuch hinzu
+Öffnet sich als Notizbuch. Halte Umschalt, um die Seiten hier hinzuzufügen
+Wird in Notizbücher umgewandelt, samt Ordnern
+Öffnet den Ordner im Wissen
+Notizen, PDF, Office-Dateien, Bilder oder ein Ordner
+{} Notizen umgewandelt · {} Ordner behalten · {} Dateien in die Notizen übernommen
+Hinweise
+Fehlgeschlagene noch einmal importieren
+die fehlgeschlagenen Dateien
+Sprachen tauschen
+Auswahl verwenden
+Text der Seite verwenden
+Auf der Seite markieren
+Text eingeben, einfügen oder in Notiz oder PDF auswählen …
+Wird übersetzt…
+Der Text wird zum Übersetzen an den Onlinedienst MyMemory gesendet.
+Ausgangs- und Zielsprache sind beide {}. Wähle eine andere Zielsprache.
+{} erkannt (schon die Zielsprache).
+Erkannt: {}
+Als Notiz einfügen
+Adresse
+Bilder behalten
+Seite speichern
+Aus gespeicherter Datei …
+Webseite
+Erstelle im Browser ein neues Lesezeichen und füge dies als Adresse ein. Ein Klick darauf sendet die Seite, auf der du bist, an NoteTypeSys. Ausgewählte Wörter werden mit ihrer Adresse kopiert.
+In NoteTypeSys speichern
+Taste kopieren
+Dort speichern
+Kopien suchen
+Wayback Machine
+Die Datei kann nicht gelesen werden: {e}
+Seite gespeichert
+Seite gespeichert. Ein Bild ließ sich nicht laden und ist ein Link
+Seite gespeichert. {n} Bilder waren nicht erreichbar und bleiben Links
+Original öffnen
+Archiv
+Kopien auf archive.is suchen
+Auf archive.is speichern
+In der Wayback Machine speichern
+Freut mich, {name}!
+Das habe ich selbst gelesen. Falsch? Schreib noch einmal oder berichtige es unten.
+Hallo {name}!
+Das ist ein schöner Name.
+Schöne Handschrift
+Jetzt kenne ich deinen Stift.
+Hallo! Wie heißt du?
+Schreib es hier, mit Stift, Finger oder Maus.
+Wähle deine Farbe
+Ich trage sie auch.
+Wie soll es aussehen?
+Probiere alle. Du kannst nichts kaputt machen.
+Nimm eine Notiz und lege sie in den Ordner
+Dateien, Ordner und Seiten bewegen sich alle so.
+Blitzsauber!
+Ziehe einen Rahmen um mehrere, um sie auf einmal zu bewegen.
+Genau so
+Weiter so …
+Was kommt zuerst?
+Alles bleibt auf diesem Computer. Kein Konto, keine Cloud, außer du willst eine.
+oder schreib es
+Hallo!
+Eine leere Seite
+Gleich losschreiben
+Datei öffnen
+PDF, Bild, Word
+Zeig mir alles
+Zwei Minuten, zum Ausprobieren
+Nur umsehen
+Ich finde mich zurecht
+Alles in einem anderen Ordner, zum Beispiel in einem Obsidian-Vault …
+Überspringen
+Dein Name konnte nicht gespeichert werden: {e}
+Mein erstes Notizbuch
+{title} · {date}
+Seite {page} von {pages}
+Leiste für Kopf- und Fußzeile schließen
+Erste Kopfzeile
+Leer lassen, um sie auf Seite 1 auszublenden
+Erste Fußzeile
+Fußzeile der ersten Seite…
+Kopfzeile gerade
+Kopfzeile gerader Seiten…
+Fußzeile gerade
+Fußzeile gerader Seiten…
+Navigationsbereich schließen
+Überschriften
+Nutze die Vorlagen Überschrift 1–3, um hier Abschnitte zu sehen.
+[Tabelle: {} ({}×{})]
+[Bild: {caption}]
+[Gleichung: {latex}]
+[Diagramm: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Feld: {}]
+─── Seitenumbruch ───
+═══ Abschnittswechsel (nächste Seite) ═══
+═══ Abschnittswechsel (fortlaufend) ═══
+Zu: „{}“
+Kommentar hinzufügen…
+Kommentar senden
+Kommentar löschen
+Erledigt
+Nachverfolgung: an
+Nachverfolgung: aus
+Alle annehmen
+Alle ablehnen
+Keine offenen Änderungen.
+WCAG AA bestanden · 0 Probleme
+Fund
+Funde
+Autor (Nachname, Vorname)
+Verlag
+Quelle hinzufügen
+{} zitieren
+Quelle entfernen
+Empfänger als CSV (mit dem Dokument gespeichert)
+Empfänger filtern…
+A→Z sortieren
+Z→A sortieren
+Firma
+Vorschau: an
+Vorschau: aus
+Gefilterte fertigstellen
+.docx / .odt / .txt öffnen…
+Oder den geänderten Text zum Vergleichen einfügen:
+Zweite Fassung einfügen…
+{} Unterschiede
+Synonyme nachschlagen…
+Tippe ein Wort, um Synonyme zu sehen.
+Keine Synonyme für „{word}“ gefunden.
+Aktiver Block {}
+Ausrichten:
+Vorlage:
+Text
+Mit nächstem Absatz zusammenhalten
+Seitenumbruch davor
+Linie links
+Wähle einen Absatz, um Ausrichtung, Abstände, Einzüge und Tabstopps zu bearbeiten.
+Füge Überschriften, Lesezeichen, Tabellen, Abbildungen oder Formeln hinzu, um darauf zu verweisen.
+Absender
+Empfänger
+Umschlag hinzufügen
+Blöcke {}–{} ausgewählt
+↳ der ganze Absatz wird auf der vorigen Seite bearbeitet …
+↳ Fortsetzung von der vorigen Seite
+Schreib los…
+Neuer Kommentar
+Absatz duplizieren
+Einfügeoptionen:
+Nur den Text (Strg+Umschalt+V)
+Mit Formatierung (Strg+V)
+Text neben der Abbildung…
+Bildunterschrift…
+Bild entfernen
+Beschriftung…
+Formel löschen
+Abschnitt
+Nächste Seite
+ · Querformat
+ · Hochformat
+ · {c} Sp.
+Punkt {n}
+Diagramm löschen
+Wählen…
+Feld entfernen
+Schritt {}
+SmartArt löschen
+Text der WordArt…
+WordArt löschen
+Beschreibung für Screenreader
+{} (Fortsetzung · Zeilen {}–{})
++ Lesezeichen
++ Zelle
++ Kurve
++ Wenn-Regel
++ Aktuelle Seite verlinken
++ Knoten
++ Seitenzahl
++ Punkt
+Funktionen zeichnen (y = f(x))
+Bogen mit 3×2 Etiketten
+6 ergibt 000123, wie bei nummerierten Beweisstücken
+Es wird schon ein PDF importiert
+Eine Datenbank hält Dinge einer Art zusammen: Messwerte, Projekte, Ausgaben. Das + neben „Datenbanken“ macht auch eine aus den Seiten mit einem Tag.
+Ein ZIP-Export läuft schon im Hintergrund…
+Ein Ordner, den Obsidian und andere Markdown-Apps öffnen
+Eine lange Zeile wird passend gekürzt.
+Ein auf zwei Computern geändertes Notizbuch wird Seite für Seite zusammengeführt. Wurde dieselbe Seite auf beiden geändert, bleiben beide Fassungen. Bevor etwas ersetzt wird, kommt eine Kopie in die Sicherungen im Cloudordner.
+Ein Notizbuch wird gerade gespeichert. Versuche es gleich noch einmal.
+Ein Paket (.apkg) oder eine Textdatei aus Anki
+Eine aufgelegte Hand wird an Größe, Lage neben dem Stift und Zeitpunkt erkannt.
+Info
+Annehmen
+Aktionen …
+Seite dauerhaft verflacht
+Schreibe Zeilen wie „Begriff: Erklärung“, daraus werden Karten.
+Schreibe „Begriff: Erklärung“, daraus werden Karten.
+Seite hinzufügen
+Unterseite hinzufügen
+Kalender hinzufügen
+Kursplan hinzufügen…
+Seite darin hinzufügen
+Eigenschaft hinzufügen
+Schritt hinzufügen
+Ansicht hinzufügen
+Block darunter (/)
+Füge zuerst Überschriften (1–3) hinzu, dann das Inhaltsverzeichnis
+Eintrag an diesem Tag
+Seite hinzufügen
+Seite zur Gliederung hinzufügen
+Am Ende der Seite angefügt
+Zu Ausschnitte im Wissen hinzugefügt
+Auf der Seite eingefügt
+Objekte ausrichten
+Alle Notizbücher sind so klein wie möglich
+Eine SRT- oder WebVTT-Datei
+Ein anderer Export läuft noch
+Aussehen gespeichert
+Apple hat keine Cloud-Schnittstelle für andere Programme, darum benutzt NoteTypeSys den iCloud-Drive-Ordner, den iCloud für Windows (oder ein Mac) synchron hält. Notizbücher werden in den Ordner „NoteTypeSys“ darin kopiert, das Hochladen macht Apples Programm. Links zum Teilen erstellst du im Explorer.
+Lernebenen erstellt
+Format übertragen
+Auf alle Seiten
+Zuschneiden
+Flächen schwärzen
+Notizen neu anordnen
+Pfeiltasten bewegen · Umschalt+Pfeil wählt aus · Enter oder F2 bearbeitet · Strg+C kopiert · Strg+V fügt ein
+Wie wenn der ganze Stapel umgedreht wurde
+Kartenstil
+SRT oder WebVTT anhängen
+Karten von selbst
+Automatische Sicherung
+Automatisch folgt Windows. Deine Seiten behalten in jedem Modus ihre Papierfarbe.
+Zum Anfang
+Hintergrundsync
+Diagramm auf die Seite setzen
+Graph auf die Seite setzen
+Graph als Formen auf die Seite gesetzt
+Mermaid-Diagramm auf die Seite gesetzt
+Ausgleichen
+Biologie 101\nMo, Mi 10:00-11:15 Raum 204\nZwischenprüfung: 12. März, 10:00\nAufsatz bis 3. April
+Unsicherer Link blockiert (nur http, https, mailto und tel sind erlaubt)
+Bordkarte
+Einstieg beendet! Fokusflug mit 25 Minuten gestartet.
+Bereich fett
+Mindmap erstellen
+Taste für deinen Browser
+Tasten, Schalter und alles Ausgewählte. Die Farben deiner Tinte ändern sich nie.
+Nach Fach
+Kabinengeräusch
+Kalender und Aufgaben
+Auf der Seite bestimmen
+Kamera
+PNG aufnehmen
+Jetzt Stand festhalten
+Stand des Notizbuchs festgehalten
+Karte zu Ausschnitte hinzugefügt
+Karte hinzugefügt. Schreibe die Antwort unter Lernen.
+Karten aus einem Bild
+Karten, die in den nächsten sieben Tagen kommen
+Strich glätten
+Farbe ändern
+Passwort ändern…
+Änderungen gehen in beide Richtungen: Was du hier einträgst, ist auf deinem Handy, und umgekehrt.
+Eingebettete Blöcke auf kaputte oder kreisförmige Links prüfen
+Wird auf diesem Computer geprüft, auf Englisch.
+Reaktionsgleichung ausgleichen und molare Masse
+Wähle im Menü eines Notizbuchs Sperre hinzufügen, um eines zu erstellen.
+Wähle zuerst ein Sprachmodell
+Beliebige Farbe wählen
+Art der Spitze wählen
+Wähle den Plan eines Kurses oder füge ihn ein. Lektionen, Prüfungen und Abgaben werden daraus gelesen, und du prüfst sie, bevor etwas hinzugefügt wird.
+Wähle, welche Seiten gezeigt werden
+Eingekreistes ausgewählt
+Aufräumen
+Alles auf dieser Seite löschen, die Seite bleibt
+Seite leeren oder löschen
+Geleert. Sie werden neu erstellt, wenn du sie brauchst.
+Klicke zwei Punkte auf der Seite
+Klicke auf den zweiten Punkt
+Klicken setzt Punkte, Enter beendet
+Klicken zum Kopieren
+Klicken, um es als LaTeX zu kopieren
+Klicken zum Schließen
+Klicken, um LaTeX zu bearbeiten
+Klick: Notizbuch öffnen. Rechtsklick: Lektion ändern.
+Aktives kopieren
+Teilung schließen
+Tab schließen (Strg+W)
+Cloud & Sicherung
+Zusammenarbeit
+Zur kleinen Anzeige
+Sammlung
+Farbe und Anwenden
+Farben
+Bequem hier!
+Befehle (Strg+K)
+Notizbücher werden so klein wie möglich gepackt und einzeln geprüft, bevor die alte Datei ersetzt wird.
+Mit Datei vergleichen
+Stufe der Komprimierung
+Antworten und Abdeckband verdecken, um selbst zu üben
+Konto verbinden…
+Datei umwandeln
+Handschrift in Text oder farblich passende LaTeX-Formeln umwandeln
+Strich in eine gefüllte Form umwandeln
+In Notizbuch umwandeln
+In Formel umwandeln (LaTeX)
+In Text umwandeln
+Umgewandelte Notizen
+MusicXML 3.1 kopiert
+MathML kopiert
+Befehle für die Windows-Sprungliste kopiert
+Startbefehl für `notesys-syncd` kopiert
+In die Zwischenablage kopiert
+Chemische Reaktion kopiert
+Bereinigten Text kopiert
+LaTeX-Dokument (.tex) kopiert
+Text des Dokuments kopiert
+Zitate und Literaturverzeichnis kopiert
+Format der Markierung kopiert. Klicke auf das Ziel
+Format der Form kopiert. Klicke auf das Ziel
+Format des Strichs kopiert. Klicke auf das Ziel
+Text kopiert
+Kopiert, was du gesagt hast: Es gab keine Stelle zum Tippen
+Kopiert. Füge es in eine Seite oder ein Textdokument ein.
+Skript für die Sprungliste kopieren
+LaTeX kopieren
+Seite kopieren
+Bereich kopieren
+Erkanntes Markdown kopieren
+Quellen kopieren
+Link zum Teilen kopieren
+Link zu dieser Stelle kopieren
+Einen Ausschnitt mit Link in die andere Hälfte kopieren
+Text des Dokuments kopieren
+Link kopieren
+Link zu diesem Moment kopieren
+Befehl kopieren
+Die Quelldatei wurde nicht gefunden.
+Es konnte kein neues Fenster geöffnet werden
+Kurs in den Kalender
+Decke zuerst etwas mit Abdeckband ab
+Text und Symbol des Umschlags
+Desktopverknüpfung erstellen / erneuern
+Ebenen für Fragen, Antworten, Erklärung und eigene Notizen erstellen
+Lernkarte mit Link aus der Auswahl
+Diese Seite erstellen
+Schnelle Notiz erstellt
+Bild zuschneiden
+Bild zuschneiden
+Seiten zuschneiden
+Strg+C
+Strg+Umschalt+M
+Strg+X
+Eigene Papiervorlagen
+Eigene Papiervorlagen …
+Eigene Unterschriften
+Eigene Vorlage gespeichert
+Werkzeugleiste anpassen
+Filter wechseln: Alle Seiten / Lesezeichen / Mit Markierung
+Geschwindigkeit wechseln
+Optionen der Datenbank
+Schrift kleiner
+Entf
+Löschen und verbinden
+Seite löschen
+Absatz löschen
+Bereich löschen
+Auswahl löschen
+Karte löschen
+Ebene löschen
+Aufnahme löschen
+Zeile löschen
+Set löschen
+Tabelle löschen
+Tiefer stufen
+Die Dichte ändert Abstände und Höhe der Bedienelemente gemeinsam.
+Desktop-Apps
+Ziel
+Bereiche mit eigenem Maßstab
+Entwicklung
+Erste Seite anders
+Richtung
+Dokumentbaukasten
+Dokumentbaukasten …
+Das Dokument hat sich beim Erkennen geändert. Starte die Erkennung noch einmal.
+Doppelklick öffnet · Leertaste zeigt die Vorschau
+Karte in eine andere Spalte ziehen
+Linken Rand ziehen
+Linken Einzug ziehen
+Rechten Rand ziehen
+An einen Rand ziehen (oben / unten / links / rechts) · Klicken wechselt
+Ziehen, um den Block zu verschieben
+Zeichnung
+Zeichnet mit deiner Druckkurve. Halte zum Testen eine Seitentaste.
+Lesezeichen bei dieser Stelle setzen
+Striche auf die aktuelle Seite legen
+Seite duplizieren
+Ebene duplizieren
+Duplikate
+RADIERERGRÖSSE
+Kanten
+Ordner bearbeiten
+PDF-Text bearbeiten
+Zusammen bearbeiten …
+Aufnahme bearbeiten…
+Bearbeiten …
+Angaben zum Element
+Leere Datenbank
+Leeres Dokument
+Ende-zu-Ende-Verschlüsselung
+Das Bild wird verbessert. Du kannst weiterarbeiten.
+Gib ein Datum wie 2026-03-14 ein.
+Gib das Passwort noch einmal ein, wenn du das nächste Mal ein gesperrtes Notizbuch öffnest
+Radierer-Ende und Zeiten
+Berechnen
+Jede Seite ist eine einfache .md-Datei in einem Ordner deiner Wahl. Änderungen gehen in beide Richtungen, du kannst also auch mit jedem anderen Editor schreiben. Ändert sich eine Seite an beiden Orten, bleiben beide Fassungen. Gelöschte Dateien kommen in den Ordner .trash.
+Jede Frage kommt aus deinen eigenen Zeilen, nichts ist erfunden.
+Jeder Streifen Band auf dieser Seite wird eine Karte mit dem, was darunter steht
+Alles, was du sagst, wird auf diesem Computer verstanden. Das Internet wird nur einmal gebraucht, um ein Modell zu laden.
+Fokus beenden
+Alle aufklappen
+Karte des Fokusflugs vergrößern
+.ics exportieren
+.ipynb exportieren…
+Alles exportieren …
+CSV exportieren
+Verkleinertes PDF exportieren
+JSON exportieren
+NoteTypeSys-Notiz exportieren
+Notizen als Text exportieren (.md)
+XFDF exportieren
+Alles als .ics exportieren…
+Als .ics exportieren…
+Als SVG exportieren
+Für Anki exportieren …
+Bereich exportieren
+Mit Passwort exportieren
+MusicXML 3.1 exportiert
+SVG exportiert
+Datenbankansicht exportiert
+XFDF-Anmerkungen werden exportiert …
+Aussehen wird exportiert …
+Markierungen werden als CSV exportiert …
+Aufgaben & Termine werden als .ics exportiert …
+Textkorrekturen werden exportiert …
+Ausdruck
+Erweitern (O / R / U / L mm)
+Externer Link
+Auswahl in neues Dokument
+Pipette
+Die Bilddatei konnte nicht gelesen werden
+Fallende Buchstaben hinter der Bibliothek
+Quellen aus Zotero auf diesem Computer holen (Port 23119)
+Kommt aus der anderen Datenbank
+Suchen und schwärzen
+Seite suchen…
+Finger
+Melde dich im Browser fertig an und komm dann hierher zurück
+Zuerst ein Fach, dann seine Prüfungen
+Zuerst ein Fach, dann seine Lektionen
+Alle berichtigen
+PDF verflachen und verkleinern
+Diese Seite verflachen
+Der ZIP-Export wurde unerwartet beendet
+Ordner verschoben
+Flugzeug folgen
+Dem aktuellen Untertitel folgen
+Für Nextcloud, ownCloud, ein Firmenarchiv oder jeden Server mit WebDAV. Melde dich mit E-Mail und Passwort (oder einem App-Passwort) an. Das Passwort wird verschlüsselt gespeichert, nie in einer Einstellungsdatei. Links zum Teilen gehen mit Nextcloud und ownCloud.
+Zum Beispiel 1-3, 7
+Für Seiten mit Anmeldung: Speichere sie im Browser mit Strg+S
+Zum Präsentieren: Jede Seite wiederholt sich und zeigt jedes Mal eine Ebene mehr.
+Gefunden
+Viermal so groß, schärfer und mit weniger Rauschen. Geht ohne Internet.
+Von der Webcam …
+FusionCore
+Damit weiterrechnen
+Alle Karten durchgehen
+Gehe zu Seite (Strg+G)
+Zum übergeordneten Ordner. Lege etwas hier ab, um es herauszunehmen.
+Griechisch
+Ausgewählte Striche gruppieren
+Striche gruppiert
+Die Handschrift passt schon in die Breite
+Kopf- und Fußzeile
+Hihi! Vorsicht, du kitzelst meine Lesezeichen.
+Hey! Zieh mich oder klicke rechts für schnelle Werkzeuge!
+Tastenkürzel, die in jeder App gehen
+Wie eine zittrige Hand beim Schreiben ruhiger wird. Grau ist die Hand, farbig ist, was auf der Seite landet.
+Bild eingefügt. Ziehe an den Griffen, um Größe oder Drehung zu ändern
+.bib / .json importieren…
+.ics-Datei importieren…
+.ipynb importieren…
+BibTeX oder Zotero CSL-JSON importieren
+JSON importieren
+Importbericht
+XFDF importieren
+Import fehlgeschlagen. Die Umwandlung wurde unerwartet beendet.
+Ort des Imports
+Bild als Papier importieren …
+In NoteTypeSys importieren
+.notes-Archiv importiert
+EPUB als Notizbuch mit breiten Rändern importiert
+Bearbeitbares Office-Dokument importiert
+Bild importiert
+PDF wird im Hintergrund importiert…
+Notizbuch wird im Hintergrund importiert…
+In einer Vorlage füllen sich {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} und {{author}} von selbst aus. {{date:DD.MM.YYYY}} und {{date+7}} gehen auch.
+In Dokumenten und Seiten
+In dieser Datei
+In diesem Notizbuch
+In der Auswahl enthalten
+Legt den erkannten Text in die Textebene des PDFs (WinAnsi / Latin-1).
+Schrift größer
+Tinte
+3D-Körper auf der Seite einfügen
+Literaturverzeichnis einfügen
+Link einfügen
+Markdown als Text einfügen
+Seite danach einfügen
+Seite davor einfügen
+Absatz darüber einfügen
+Absatz darunter einfügen
+Erkannte Tinte als Textfeld einfügen
+Wassermolekül (H₂O) einfügen
+Block darunter einfügen
+Bedingte Regel einfügen: Wenn … dann … sonst
+Von der Webcam einfügen
+Auf der Seite einfügen
+SmartArt eingefügt
+WordArt eingefügt
+Ausschnitt auf der Seite eingefügt
+Formularfeld eingefügt
+Notenzeile auf der Seite eingefügt
+Molekül auf der Seite eingefügt
+Smart-Paper-Feld auf der Seite eingefügt
+Diagramm eingefügt
+Auf der Seite eingefügt
+LaTeX-Formel eingefügt
+Übersetzung auf der Seite eingefügt
+Drehbare 3D-Körper
+Formularfelder
+Einführung
+Gelöscht
+Geteiltem Notizbuch beitreten …
+Textwerkzeug aktiv lassen, um mehrere Felder zu setzen
+Behalte je ein Aussehen fürs Lernen, für Sitzungen oder fürs Zeichnen und wechsle mit einem Klick. Dazu gehört alles auf dieser Seite und der Startbildschirm.
+Tastenkürzel (Strg+/)
+Wissen als Website
+Bekannte Länge
+LaTeX-Formel
+LaTeX kopiert
+LaTeX-Gleichung …
+Beschriftung
+Sprachen
+Art des Lassos
+Name der Ebene
+Weniger Rauschen und Brummen, klarere Konsonanten, und leise Stimmen kommen näher.
+Bibliothek
+Hebt die Grenzen unten auf. Lass es leer, dann kann es niemand.
+Linienabstand (mm)
+Linkziel
+Link kopiert
+Link kopiert. Füge ihn auf einer Wissensseite ein
+Link zu dieser Seite
+Links und Notizbücher öffnen sich jetzt mit dieser App
+Liquid Glass bricht und verwischt live, was hinter Leisten, Menüs und Fenstern liegt. Im Stromsparmodus bleiben sie deckend.
+Hört zu
+Papiervorschau
+Als nachverfolgte Fassung laden
+Jetzt sperren
+Sperre entfernt
+Gesperrte Notizbücher
+Schau dir diese noch einmal an
+Aussehen importiert ✓
+Scanner wird gesucht …
+MITTEL
+Link wird erstellt …
+Verwalten
+Notizbuchvorlagen verwalten
+Randfüllung
+Ränder (mm)
+Ränder erweitert
+Liste der Markierungen
+Groß- und Kleinschreibung
+Material
+MathML kopiert
+PDF / .notes zusammenfügen …
+Nach rechts verbinden
+Nach unten verbinden
+Verbinden →
+Verbinden ↓
+Mindmap aus Ausschnitten
+Molare Masse
+Mehr aus den Vorlagen …
+Mehr Optionen
+Weitere Werkzeuge
+Bewegung und Rückmeldung
+Nach vorne
+Ordner verschieben nach
+Hierher verschieben
+Nach hinten
+Seite in den Papierkorb
+Absatz nach unten
+Absatz nach oben
+In einen anderen Ordner verschieben
+Auswahl auf die aktive Ebene verschoben
+Namen und Fachwörter werden so geschrieben wie hier. Trenne sie mit Kommas.
+Spalte schmaler
+Neue .notes- und PDF-Dateien in diesen Ordnern werden zum Import angeboten (oder gleich importiert).
+Neuer Bereich
+Neue Karte
+Neue Note
+Neu an diesem Tag
+Neue kommen aus dem Projekt auf GitHub, nur wenn du es willst. Jede Datei wird geprüft, bevor sie dazukommt.
+Neue Schnellnotiz
+Nächste Änderung
+Nächste Woche
+Gut gemacht! Kleiner Siegestanz!
+In der Datei wurden keine Pinsel gefunden
+Keine Füllung
+Kein Glas, keine Unschärfe und nur kurzes Überblenden. Der Akku hält länger.
+Auf dieser Seite wurden keine handschriftlichen Zeilen gefunden
+Auf dieser Seite ist keine Handschrift
+Kein Text gefunden. Füge oben einen Eintrag hinzu.
+Keine Sprache in dieser Aufnahme
+Kein Strich musste verschönert werden
+Kein Tab wurde geschlossen
+Unter der Seitenmitte sind keine freien Objekte
+Keine gültigen Seiten im Bereich
+NoteTypeSys hat keinen Server. Es spricht direkt mit dem Dienst deiner Wahl, und Windows bewahrt die Anmeldung verschlüsselt auf diesem Computer auf.
+NoteTypeSys speichert über CloudKit JS in deine private iCloud-Datenbank. Apple bietet das nur Webseiten an, darum öffnet NoteTypeSys eine kleine Seite in deinem Browser, und iCloud synchronisiert, solange der Tab offen ist. Dafür brauchst du einen kostenlosen CloudKit-Container, ein API-Token und die Adresse der Seite als Freigabe in Apples CloudKit Dashboard (siehe docs/CLOUD_SETUP.md). Lass es leer, um stattdessen den iCloud-Drive-Ordner unten zu benutzen.
+Farbe des Notizbuchs
+Seit der letzten Fassung unverändert
+Notizbücher und Ordner
+Notebro ist der kleine Begleiter in der Ecke.
+Notizen werden zusätzlich in einen Ordner „NoteTypeSys“ in dem Ordner kopiert, den diese Programme synchron halten; hochgeladen werden sie von deren eigener App. Das Setup kann sie für dich installieren; hier schaltest du jedes ein.
+Notizen aus einem Video
+Notizen → LaTeX (notes2latex)
+Nichts wird irgendwohin gesendet.
+Notion-Export, Obsidian-Vault, Dokumente, E-Mails oder Tabellen
+Erkennung abgebrochen
+Objekte ausrichten
+Gerade/ungerade
+Öffne auf YouTube die Beschreibung und wähle „Transkript anzeigen“. Kopiere es und füge es hier ein. Du bekommst eine Seite mit den wichtigsten Punkten, und jede Zeit führt zu ihrer Stelle.
+Eine ZIP-Datei mit allen Notizbüchern und Ordnern.
+Wieder online. Deine Änderungen werden gesendet
+Nur in Testversionen: füllt die Bibliothek mit extremen Daten.
+Öffne nur Links, denen du vertraust.
+.epub öffnen…
+Einstellungen öffnen
+Öffne zuerst ein Dokument
+Öffne zuerst ein Notizbuch
+Öffne zuerst ein Notizbuch, um eine Seite in LaTeX umzuwandeln
+Öffne zuerst ein Notizbuch oder eine Seite
+Öffne ein Notizbuch, um ein Makro auszuführen
+Öffne ein Notizbuch, um Plug-ins zu nutzen
+Öffne ein zweites Dokument für die geteilte Ansicht.
+Als ganze Seite öffnen
+In neuem Fenster öffnen
+Im Browser öffnen
+Links und Notizen mit dieser App öffnen
+Zeile als Seite öffnen
+Link öffnen
+Diesen Tag öffnen
+Diese Seite öffnen
+Mitschrift öffnen
+Notizbuch geöffnet
+Öffnet die Webseite bei diesen Wörtern
+Optionen, Import und Export
+Oder ein neuer Name
+Überdecken und füllen
+Auf Ebene legen
+PDF-Werkzeuge
+Der PDF-Import wurde beendet
+PDF-Werkzeuge
+PDF-Werkzeuge …
+STIFTART
+PROCREATE-PINSEL
+EIGENSCHAFTEN
+Aktionen für Seite und Dokument
+Seitenfarbe
+Maßstab der Seite
+Markierungen der Seite gelöscht
+Seite kopiert. Füge sie mit Seite hinzufügen ein.
+Seite aus einer Vorlage
+Seite in den Papierkorb verschoben
+Seite in LaTeX (notes2latex)…
+Seiten & Ränder
+Seiten mit Hunderten von Strichen werden als Bild behalten, damit Schreiben und Scrollen flüssig bleiben.
+Handballen
+Handballen und Tinte
+Papierfarbe
+Papiergröße
+Papiervorlagen …
+Passwort geändert. Der Wiederherstellungscode bleibt gleich
+.inkside einfügen …
+Kopierte Seite einfügen
+Textfeld auf der Seite eingefügt
+Muster
+Flächen und Text dauerhaft schwärzen
+Einheiten für Physik und Technik umrechnen
+2 Punkte gewählt. Gib die bekannte Länge ein
+Bild hinzugefügt. Klicke darauf, um Größe und Platz zu ändern
+Bild kopiert
+Bild eingefügt. Ziehe an den Griffen, um Größe oder Drehung zu ändern.
+Angeheftetes, zuletzt Geöffnetes, überwachte Ordner und Tags bleiben auf diesem Computer und werden nie hochgeladen.
+Ort
+Metronom starten (4 Takte)
+Noten abspielen
+Leises Kabinenrauschen beim Lernen abspielen
+Plug-ins sind in Lua geschrieben, und viele für Xournal++ gehen auch. Einfache, die nur Text ändern, sind eine JSON-Datei. Sie können das offene Notizbuch ändern, aber nicht an deine Dateien oder ins Internet. Ihre Befehle findest du mit Strg+K.
+Zeige auf einen Eintrag, um die Zeile zu sehen, aus der er kommt.
+Mehrstimmiges Klavier
+In zweitem Fenster öffnen
+Präsentation
+Präsentation im Vollbild. Esc beendet sie.
+Vorgabe
+Name der Vorlage
+Vorlagen
+Reaktion auf Druck
+Vorige Änderung
+Vorige Woche
+Profil
+Höher stufen
+Seite höher stufen
+Öffentliche Archive
+Rechnen mit Symbolen (Ableitung · Integral · Lösen)
+Fragen und Antworten
+Schnellsuche…
+Schnellnotiz
+Punkte des Strichs verringern
+Bildschirm lesen
+Nur lesen
+Lesen
+Text auf dieser Seite wird gelesen …
+Zuletzt
+Letzte Vorlagen
+Whiteboard zentrieren
+Text erkennen (OCR)
+Erkanntes Markdown kopiert
+Ton aufnehmen
+Ton wird in diesem Notizbuch aufgenommen
+Aufnahme gespeichert. Tippe auf deine Tinte, um den Moment zu hören.
+Podcast wird aufgenommen …
+Papierkorb
+Bereich schwärzen
+Reduziert: kein Gleiten oder Federn, nur kurzes Überblenden. Aus: alles springt sofort. Die Einstellung von Windows gilt immer.
+Seite umformatiert (Strg+Z macht es rückgängig)
+Jetzt aktualisieren
+Regulärer Ausdruck
+Ablehnen
+Umbruch entfernen
+Einfarbigen Hintergrund am Rand entfernen, auf diesem Computer
+Filter entfernen
+Link entfernen
+Eigenschaft entfernen
+Vorlage entfernen
+Entferne das Passwort, bevor du ein gesperrtes Notizbuch duplizierst.
+Kachel entfernen
+Diesen Pinsel aus der Sammlung entfernen
+Geschlossenen Tab öffnen (Strg+Umschalt+R)
+Handschrift durch eine Formel ersetzt (Doppelklick zum Bearbeiten)
+Handschrift durch ein Textfeld ersetzt
+Neuer Text
+Zuschnitt zurücksetzen
+Drehung zurücksetzen
+Zurück zum normalen Aussehen von NoteTypeSys
+Zoom zurücksetzen (Strg+0)
+Zoom einpassen
+Auflösen und formatieren
+Fassung wiederhergestellt
+Ergebnis
+Nach dem Absetzen zurück zum vorigen Stift
+Änderungen am Aussehen verworfen
+Karten wiederholen
+Fassungen vergleichen
+Um 90° drehen
+90° nach links drehen
+90° nach rechts drehen
+90° im Uhrzeigersinn drehen
+90° gegen den Uhrzeigersinn drehen
+Strecke und Fokus
+Linienfarbe
+EINSTELLUNGEN
+Abgesicherter Modus
+Kopie des PDFs speichern…
+Webseite speichern
+Webseite speichern …
+Als Element speichern
+Jetzt speichern
+Das Speichern dauerte zu lange. Deine Änderungen bleiben offen; klicke vor dem Schließen auf Wiederholen.
+In der Cloud speichern
+Website speichern …
+.notesysnote-Archiv gespeichert
+.tex-Dokument gespeichert
+Gespeicherte Vorlagen
+Als Seite im Wissen gespeichert
+Verkleinertes PDF gespeichert
+Gespeicherte Aussehen
+Auswahl als PNG gespeichert
+In der Sammlung gespeichert!
+Im Eingang des Wissens gespeichert
+Gespeicherte Fassungen
+Maßstäbe
+Verkleinern (20 %)
+Auf Miniatur verkleinern
+Vergrößern (20 %)
+Auf Seitengröße vergrößern
+Notizbuch durchsuchen
+Beide Hälften gemeinsam scrollen
+Spalten der Tabelle scrollen
+Termine suchen (/)
+Fragen, Antworten und Hilfe durchsuchen
+Ort wählen
+Wähle eine Form, ein Bild, ein Textfeld oder einen Klebezettel zum Sperren
+Wähle ein Tastenkürzel und drück die neuen Tasten. Auch die Knöpfe eines Zeichentabletts gehen, wenn sie in dessen Einstellungen Tasten senden.
+Alle sichtbaren Zeilen auswählen
+Wähle zuerst Handschrift mit dem Lasso aus
+Zeile auswählen
+Wähle zuerst Striche mit dem Lasso
+Text auswählen
+Auswahl gelöscht
+Ausschnitt senden
+Dokument wird an den Drucker geschickt …
+Als aktive Ebene
+Aufteilung einstellen
+Datum setzen
+Sets
+Einstellungen
+Form
+Teilen …
+Verknüpfung und Hintergrundsync
+Markierungen zeigen
+Aufnahmen anzeigen
+Kleinen Countdown zeigen, wenn der Fokusflug zu ist
+Alle Notizen zeigen
+Alles zeigen
+Im Kalender zeigen
+In der Seite zeigen
+Links zu dieser Seite zeigen
+Schritte zeigen
+Signieren als
+Melde dich einmal auf der Webseite an, die sich öffnet. Danach werden Notizen einige Sekunden nach jeder Änderung dort gespeichert und immer auch auf diesem Computer.
+Unterschrift
+Unterschriften …
+Von allen Clouddiensten abgemeldet
+Größe (B × H mm)
+Tinte: Handschrift verschönern
+Tinte: Platz einfügen (+15 mm)
+Tinte: Auswahl spiegeln
+Tinte: Auswahl neu umbrechen
+Tinte: Platz entfernen (−15 mm)
+Tinte: Auswahl um 90° drehen
+Tinte: Zeilen gerade richten
+Am Raster einrasten
+Form eingerastet
+Verbinder eingerastet
+Ausschnitt: Text oder Bild kopieren
+Weich reagiert auf leichten Druck, Fest braucht mehr Kraft. Bei Eigene ziehst du die Kurve selbst.
+Ausgangstext
+Leertaste
+Sprachmodell
+Rechtschreibung
+An Auswahl teilen
+Nach Kapiteln teilen
+Auf die Seite stempeln
+Fokusflug mit 25 Minuten starten
+Beginne mit einer und ändere, was du willst.
+Neue Zählgruppe begonnen
+Schritte, von oben nach unten
+Name des Stickers
+Die vorigen Dateien werden noch umgewandelt
+Streng ignoriert einen einzelnen Finger neben dem Stift, erlaubt aber das Zoomen mit zwei Fingern.
+Lernset
+Dieses Notizbuch lernen
+Stift & Handballen
+Fächer
+Link abonnieren…
+Passend zu dieser Strecke
+Zusammenfassung, Quiz, Karten und Fragen
+Flughäfen tauschen
+Dokument in dieser Hälfte wechseln
+In der Mitte zeigen
+An der Seite zeigen
+Synchronisieren
+Jetzt synchronisieren
+Gemeinsam scrollen
+Zotero abgleichen
+Wird synchronisiert …
+Nimmt abwechselnd eine Seite aus jeder Datei
+Tempo tippen
+Aufgabe erledigt
+Aufgabe erledigt.
+Aufgaben mit Datum erscheinen auch im Kalender.
+Begriffe
+Testfläche
+Text und Stil
+Text und Symbol
+Text kopiert
+Akzentfarbe und hell / dunkel stehen unter Erscheinungsbild. Diese hier ändern Leisten und Flächen.
+Die Dateien bleiben, wo sie sind
+Die Installation öffnet sich. NoteTypeSys schließt jetzt
+Das Notizbuch wird noch geöffnet. Versuche es gleich noch einmal
+Das Notizbuch wurde geschlossen, bevor die Aufnahme aufgeschrieben war
+Die Notizbücher stimmen nicht mehr überein. Das gemeinsame Bearbeiten ist beendet.
+Der alte Ordner ist im Papierkorb
+Die Seiten bleiben, wo sie sind
+Der Absatz ist weg. Hier ist seine Seite
+Der Stift gerade jetzt
+Die Aufnahme ist aufgeschrieben
+Das geteilte Notizbuch wurde geschlossen. Das gemeinsame Bearbeiten ist beendet.
+Die Stimmen sind jetzt klarer
+Design
+In dieser Datei sind keine Karten
+Im Stundenplan ist noch keine Lektion
+Es gibt kein Bild zum Einfügen
+In diesem Notizbuch gibt es noch keine Aufnahme
+Auf dieser Seite gab es keinen Text zu ändern
+Diese öffnen sich in deinem Browser. Das Archiv will vielleicht wissen, dass du kein Roboter bist. Was dort liegt, kann jeder lesen, und das Archiv entscheidet, wie lange es bleibt. Deine eigene Kopie hängt nicht davon ab.
+Sie schließen sich und fragen wieder nach dem Passwort, wenn du sie so lange nicht benutzt hast.
+Dickere Striche (Druck bleibt erhalten)
+Dünnere Striche (Druck bleibt erhalten)
+Dieses Notizbuch hat sich beim Bearbeiten in der Cloud geändert; deine Änderungen bleiben und werden darüber gespeichert
+Diese Seite gibt es nicht mehr
+Diese Seite ist im Papierkorb
+Dieses Bild kann nicht gelesen werden
+Zeit zum Lernen
+Zwischen Stift 1 und Stift 2 wechseln
+Seitenleiste ein- oder ausblenden
+Reihenfolge umkehren
+Abschnitt auf- oder zuklappen
+Ein- oder ausblenden
+Werkzeug
+Werkzeugleiste anpassen
+Profile der Werkzeugleiste
+Themen
+Tour beendet. Du kannst sie unter Einstellungen > Konto jederzeit wieder starten.
+Mit dem Wörterbuch ohne Internet übersetzt
+Übersetzen …
+Übersetzung
+Übersetzung kopiert
+Mit zwei Punkten bestimmen
+Gruppierung aufgehoben
+Bilddatei beschädigt oder nicht unterstützt
+Überwachte Ordner
+WebDAV
+Womit jeder neue Tag beginnt
+Was ist dort
+Wenn nur der Stift schreibt, scrollen und zoomen Finger und hinterlassen nie einen Strich.
+Wo alles liegt
+Welche möchtest du hier sehen?
+Wer spricht
+Ganze Wörter
+Spalte breiter
+Windows Hello kennt noch das alte Passwort. Gib das neue ein.
+Mit Windows
+Wörterbuch
+Ohne Internet. Änderungen bleiben auf diesem Computer, bis du wieder online bist
+Arbeitsbereiche
+Werte ins PDF schreiben
+Noch einmal schreiben
+Schreibe oder wähle mindestens 2 Striche zum Umbrechen
+Schreibe zuerst etwas, dann mach einen Podcast daraus
+Schreib „Frage :: Antwort“ auf irgendeine Seite, und sie wird hier zur Karte. „Dieses Notizbuch lernen“ macht Karten aus einem Notizbuch.
+Schreibgefühl
+Du kannst diese leer lassen.
+Du bekommst den Artikel als Seite in Wissen, ohne Menüs und Werbung. Er bleibt auf diesem Computer und lässt sich offline lesen.
+Du bist bereit. Viel Freude mit NoteTypeSys!
+Tinte, Text und Lesezeichen bleiben bei dem Ton, zu dem sie gehören.
+Benutzername und Beitrittsdatum wurden beim Erstellen festgelegt und lassen sich nicht ändern.
+Zoomfenster
+Vergrößern (Strg++)
+Verkleinern (Strg+-)
+Whiteboard einpassen
+iCloud Drive
+iCloud mit eigenem Container
+↳ verbunden
+− Sp.
+− Knoten
+− Zeile
+Die neue Datei hat keine gültige Unterschrift, weil sie nicht die Datei ist, die unterschrieben wurde.
+Auf diesem Computer erstellt: Es beweist, dass die Datei seither nicht geändert wurde, aber niemand sonst bestätigt den Namen. Dein privater Schlüssel bleibt bei Windows.
+Jede Zeile des Texts bekommt ihren Sprecher. Ähnliche Stimmen können verwechselt werden, also gib die Zahl der Personen an, wenn du sie kennst.
+Webclips
+Text, Überschriften, Listen, Tabellen und Bilder lassen sich in Word bearbeiten. Zeilen können an anderen Stellen umbrechen als im PDF.
+Für Scans. Die Seiten sehen gleich aus, aber ihr Text lässt sich finden und kopieren. Alles wird auf diesem Computer gelesen.
+Smart Paper
+{} Zeichen
+{} Zeichen
+{} Wort
+{} Wörter
+{} Rückverweis
+{} Rückverweise
+Nochmal
+Schwer
+Grammatik
+Zeichensetzung
+APA 7th
+IEEE
+MLA 9th
+Chicago
+Telefon
+Dicke
+Nichtmetall
+Edelgas
+Alkalimetall
+Erdalkalimetall
+Halbmetall
+Anderes Metall
+Übergangsmetall
+Lanthanoid
+Actinoid
+Eigenschaften unbekannt
+Genau
+Ganzer Strich
+Nur Textmarker
+Nur Textkorrektur
+JPEG-Bild
+TIFF-Bild
+Bleistift HB
+Weicher Bleistift 6B
+Farbstift
+Wachsmalstift
+Aquarell
+Feiner, klarer Bleistift, der beim Neigen leicht schattiert
+Weicher, samtig dunkler Bleistift für lebendige Skizzen
+Wachsiger Farbstift mit natürlicher Papierkörnung
+Breiter Wachsmalstift mit grober Körnung
+Durchscheinende Farbschichten mit nassen Rändern
+enthält
+enthält nicht
+ist
+ist nicht
+ist nach
+ist mehr als
+ist vor
+ist weniger als
+ist leer
+ist nicht leer
+Himmel
+Rosé
+Mint
+Bernstein
+Lavendel
+Koralle
+Kein Titelbild
+Sonnenuntergang
+Ozean
+Wald
+Mitternacht
+To-do-Liste
+Einklappliste
+Einklappbare Überschrift
+Zitat
+Code / Mermaid
+Trennlinie
+Formelblock
+Web-Lesezeichen
+2 Spalten
+Aktionsknopf
+Unterseite
+Verknüpfte Datenbank
+Eingebettete Seite
+Live-Suche
+Normaler Text
+Große Überschrift
+Mittlere Überschrift
+Kleine Überschrift
+Einfache Liste mit Punkten
+Liste, die sich selbst nummeriert
+Aufgaben zum Abhaken
+Inhalt zum Auf- und Zuklappen
+Überschrift zum Auf- und Zuklappen
+Hebt Wichtiges hervor
+Für ein Zitat oder einen Auszug
+Code oder ein Mermaid-Diagramm, auch offline
+Trennt Blöcke sichtbar
+Gliederung aus den Überschriften der Seite
+Formel in TeX auf eigener Zeile
+Speichert einen Link als Karte
+Zwei Spalten nebeneinander
+Einmal ändern, überall gleich
+Ein Klick erledigt es (Zeile, Seite oder Eintrag anlegen)
+Zeilen und Spalten zum Bearbeiten
+Eine Seite in dieser Seite
+Eine Datenbank mit 9 Ansichten einbetten
+Bild mit Beschriftung
+Hängt eine beliebige Datei an
+Zeigt eine andere Seite gleich hier
+Eine Liste von Seiten oder Aufgaben, die sich selbst aktuell hält
+Unterrichts- & Vorlesungsnotizen
+Projektzentrale
+Wochenplaner
+Besprechungsnotizen
+Lese- & Lernliste
+Board
+Zeitachse
+Feed
+Zahl
+Auswahl
+Mehrfachauswahl
+URL
+Eindeutige ID
+Rollup
+Person
+Bewertung
+Fortschritt
+Erstellt am
+Bearbeitet am
+Alle zählen
+Werte zählen
+Leere zählen
+% ausgefüllt
+% erledigt
+Median
+Min.
+Max.
+Tagesplan
+Projekt
+Wochenrückblick
+Seite um 10 mm zuschneiden
+Wieder die ganze Seite zeigen
+Fassung speichern
+Alle Klebestreifen aufdecken
+Alle Klebestreifen zudecken
+Karten aus den Klebestreifen machen
+Handschrift begradigen
+Text in eine Liste verwandeln
+Text in eine Checkliste verwandeln
+Fokusmodus ein- oder ausschalten
+Export öffnen
+Seitentaste
+Radieren ganzer Striche, solange gedrückt
+Punktgenau radieren, solange gedrückt
+Kluges Lasso
+Verschieben / Hand
+Zum letzten Werkzeug wechseln
+Lieblingsfarben durchschalten
+Schnellmenü im Kreis
+Laserpointer
+Aus
+Endpunkt
+Ecke
+Inhalt
+Würfel / Quader
+Zylinder
+Kegel
+Kugel
+Quadratische Pyramide
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+Am schnellsten und genauesten. Deutsch, Englisch und 23 weitere europäische Sprachen.
+99 Sprachen. Langsamer, für Sprachen, die Parakeet nicht kennt.
+99 Sprachen. Kleiner Download, mehr Fehler.
+Kein Download. Versteht nur einfaches Diktat.
+Standard
+Untertitel
+Blockzitat
+Hinweiskasten
+Codeblock
+Lektion
+Aufgabe
+Deutsch
+Französisch
+Spanisch
+Italienisch
+Portugiesisch
+Niederländisch
+Polnisch
+Russisch
+Japanisch
+Koreanisch
+Chinesisch
+Arabisch
+Türkisch
+Länge
+Gewicht
+Temperatur
+Fläche
+Volumen
+Daten
+Energie
+Druck
+Kraft
+Winkel
+Währung
+Punkte (…)
+Striche (—)
+Linie (_)
+Modern
+Schlicht
+Harvard
+Eingefügt
+Gelöscht
+Alle Markups
+Einfach
+Ohne Markup
+Original
+Office
+Schweizer Stil
+Magazin
+Botanisch
+Einfarbig
+Akademisch
+Überprüfen
+Ansehen
+Rechteck
+Abgerundetes Rechteck
+Ellipse
+Linie
+i. ii. iii.
+Fehler
+Warnung
+Tipp
+In der Zeile
+Links umflossen
+Rechts umflossen
+Balken
+Kreis
+Prozess
+Kreislauf
+Hierarchie
+Matrix
+Schatten
+Banner
+Whiteboard
+Textdokument
+Standard
+A3 (297 × 420 mm)
+A4 (210 × 297 mm)
+A5 (148 × 210 mm)
+A6 (105 × 148 mm)
+A7 (74 × 105 mm)
+Letter (8,5 × 11 Zoll)
+Tabloid (11 × 17 Zoll)
+A2 (420 × 594 mm)
+A8 (52 × 74 mm)
+B4 (250 × 353 mm)
+B5 (176 × 250 mm)
+B6 (125 × 176 mm)
+Legal (8,5 × 14 Zoll)
+Half Letter (5,5 × 8,5 Zoll)
+Junior Legal (5 × 8 Zoll)
+Executive (7,25 × 10,5 Zoll)
+Karteikarte (3 × 5 Zoll)
+Folie 16:9
+Folie 4:3
+Quadrat (210 × 210 mm)
+Handy / Hoch 9:16
+Hell
+Kraftpapier
+Marineblau
+Waldgrün
+Burgunderrot
+Anthrazit
+Warmes Creme
+Schieferblau
+Mehrfachauswahl
+Anzahl
+% abgehakt
+abgehakt
+Überschrift
+Einklappen
+Datenbank in der Seite
+Punkt
+Dateianhang
+Ton (WAV)
+Pfad
+Füllfeder
+Kugelschreiber
+Pinselstift
+Fineliner
+Kalligrafiefeder
+Dreieck
+Vieleck
+Doppelpfeil
+Fünfeck
+Sechseck
+Entscheidung
+Start / Ende
+Bogen
+Sprechblase
+Verbinder
+Verbinder in beide Richtungen
+Verbinder ohne Pfeil
+Wolke
+Linienzug
+Durchgezogen
+Gestrichelt
+Gepunktet
+Strichpunktiert
+Keine Schraffur
+Schräg 45°
+Schräg 135°
+Waagerecht
+Geschlossen
+Raute
+Schrägstrich
+Durchgestrichen
+Wellen
+Schachbrett
+Sterne
+Herzen
+Suche und Befehle
+Schnell notieren
+Diktat starten oder beenden
+Nur auf dieser Seite rückgängig machen
+Im Dokument suchen
+Gehe zu Seite
+Wort nachschlagen
+Nächster Tab
+Text oder Bild ausschneiden
+Prüfungsmodus
+Millimeter (mm)
+Zentimeter (cm)
+Meter (m)
+Kilometer (km)
+Zoll (in)
+Fuß (ft)
+Yard (yd)
+Länge des Linienzugs
+Umfang
+Fläche des Vielecks
+Fläche des Rechtecks
+Normale Spur
+Weißes Glühen
+Grundlagen
+Planer
+Zuhause und Geld
+Tagebücher und Tracker
+Arbeit
+Mathe und Diagramme
+Musik
+Eingabe
+Strg+D
+Ruhig
+Winken
+Nachdenken
+Jubeln
+Tanzen
+Aufgeregt
+Lachen
+Verliebt
+Stolz
+Selbstzufrieden
+Zwinkern
+Schluck Kaffee
+Nickerchen
+Traurig
+Besorgt
+Mürrisch
+Erschrocken
+Schwindlig
+Hey!!
+PDFs
+Nichts als Papier
+Punkte alle 6 mm
+Gepunktet 5 mm
+Punkte alle 5 mm
+Gepunktet 7 mm
+Punkte alle 7 mm
+Gepunktet 1 cm
+Punkte alle 10 mm
+Kariert
+Kästchen von 5 mm
+Liniert schmal
+Linien alle 7 mm und ein Rand
+Liniert breit
+Linien alle 9 mm und ein Rand
+Nur Linien
+Linien alle 7 mm von Kante zu Kante, ohne Rand
+Heft 7 mm
+Linien alle 7 mm mit Titelzeile und Rand
+Heft 5 mm
+Enge Linien alle 5 mm und ein Rand
+Isometrisch
+Dreiecke von 6 mm zum Zeichnen in 3D
+Isometrisch gepunktet
+Punkte in Dreiecken von 6 mm
+Sechsecke 7 mm
+Sechsecke für organische Chemie
+Sechsecke 1/8 Zoll
+Kleine Sechsecke
+Sechsecke 1/4 Zoll
+Mittlere Sechsecke
+Sechsecke 1/2 Zoll
+Große Sechsecke für Karten und Spiele
+Sechsecke 1 Zoll
+Sehr große Sechsecke für Karten und Spiele
+Liniert mit Titel
+Titel und Datum über Linien alle 8 mm
+Cornell
+Stichwörter, linierte Notizen und Zusammenfassung
+Cornell kariert
+Stichwörter, karierte Notizen und Zusammenfassung
+Cornell gepunktet
+Stichwörter, gepunktete Notizen und Zusammenfassung
+Randnotizen
+Linien mit breiter Spalte für Bemerkungen
+Linien mit drei Stufen zum Einrücken
+Linien und Kästchen
+Links Text, rechts Rechnungen und Skizzen
+Folien und Notizen
+Drei Folien mit Linien daneben
+Zwei Spalten
+Links Begriffe, rechts Notizen
+Drei Spalten
+Drei linierte Spalten
+Eine Spalte
+Linien alle 8 mm zwischen zwei Rändern
+Skizze und Linien
+Oben Platz zum Zeichnen, unten Linien
+Legal Pad
+Breite Linien mit doppeltem Rand
+Steno, 2 Spalten
+Liniert für Gregg-Stenografie
+Steno, 3 Spalten
+Liniert für Pitman-Stenografie
+Lernplaner
+Fächer, Aufgaben, Termine und was du nochmals ansehen willst
+Bewerte jedes Thema und plane die Tage vor der Prüfung
+Stundenplan
+Montag bis Freitag, Lektion für Lektion
+Hausaufgaben
+Was wann fällig ist und was herauskam
+Noten
+Ergebnisse mit Gewichtung und Diagramm
+Semester im Überblick
+Achtzehn Wochen mit Themen, Abgaben und Prüfungen
+10-Minuten-Planer
+Aufgaben neben einem Tag in Zehn-Minuten-Kästchen
+Fokusrunden
+Aufgaben mit 25-Minuten-Runden zum Abhaken
+Karten mit Frage und Antwort
+Vokabeln
+Wort, Bedeutung und ein Beispiel
+Fehlerheft
+Was falsch war, neben der richtigen Antwort
+Übungsblatt
+Karierter Platz zum Rechnen und ein Kasten für jede Antwort
+Formelblatt
+Zehn Formeln mit Platz für Erklärungen
+Wissen, Fragen, Gelernt
+Vor und nach einem neuen Thema
+Wortkarte
+Definition, Merkmale, Beispiele und Gegenteile
+Laborbericht
+Von der Frage zum Ergebnis
+Aufsatzplaner
+These, drei Argumente mit Belegen, Schluss
+Buchnotizen
+Zusammenfassung, Notizen mit Seitenzahlen und Zitate
+Meilensteine der Abschlussarbeit
+Kapitel mit Terminen und einem Diagramm der Wörter
+Tagesplaner
+Zeitplan, die drei wichtigsten Dinge, To-do-Liste und Notizen
+Zeitblöcke
+Ein breiter Zeitplan mit den Prioritäten daneben
+Drei Dinge, die zählen, Aufgaben, Anrufe und Ausstehendes
+Fokustag
+Ein Block nach dem anderen, mit Pausen und Erfolgen
+To-do-Liste
+Kästchen zum Abhaken über die ganze Seite
+To-do nach Priorität
+Muss, sollte und könnte
+Kopf leeren
+Alles aufschreiben, dann sortieren
+Woche ab Montag
+Eine Karte für jeden Tag und eine für Ziele
+Woche ab Sonntag
+Woche in Zeilen
+Eine Zeile pro Tag mit Linien und Kästchen
+Woche in Spalten
+Sieben Spalten mit Notizen und Kästchen
+Wochenplan
+Sieben Tage nach Stunden, von 6 bis 22 Uhr
+Wochenrückblick
+Was gut war, was schwer war, was als Nächstes kommt
+Monat ab Montag
+Ein Monat auf der ganzen Seite
+Monat ab Sonntag
+Ein Monat mit Platz für Notizen
+Monatsübersicht
+Eine Zeile pro Tag neben den Aufgaben des Monats
+Alles auf einer Seite
+Monat, Woche, To-do-Liste und Notizen
+Drei Monate mit Zielen und Rückblick
+Jahr im Überblick
+Zwölf kleine Monate
+Vorschau
+Linien für jeden Monat des Jahres
+Ein Monat voller Kreise für jede Gewohnheit
+Stimmung
+Färbe jeden Tag so, wie er war
+Jahr in Pixeln
+Ein kleines Quadrat für jeden Tag des Jahres
+Schlaf
+Wann du geschlafen hast und wie ausgeruht du warst
+Wasser und Energie
+Acht Gläser und deine Energie, Tag für Tag
+Ernährungstagebuch
+Mahlzeiten, Hunger und Wasser
+Zeit für mich
+Stimmung, Wasser, Körper, Geist und Menschen
+Medikamente
+Dosen und Zeiten über die Woche
+Zwölf Monate auf einer Seite
+Training
+Übungen mit je vier Sätzen
+Lauftagebuch
+Strecken, Zeiten und Tempo
+Fortschrittskurve
+Zeichne eine Kurve bis zum Ziel
+Fünf-Minuten-Tagebuch
+Ein paar Zeilen am Morgen und am Abend
+Dankbarkeit
+Drei gute Dinge für jeden Tag der Woche
+Traumtagebuch
+Der Traum, wer darin vorkam und eine Skizze
+Reisetagebuch
+Ein Foto, der Tag und ein Moment zum Erinnern
+Leseliste
+Bücher, Autoren und eine Bewertung
+Filme und Serien
+Was du gesehen hast und wie es dir gefiel
+Ziele
+Drei Ziele mit Gründen, Schritten und Fortschritt
+Essensplaner
+Sieben Tage Mahlzeiten und was du einkaufen musst
+Einkaufsliste
+Kästchen, nach Regal sortiert
+Rezept
+Zutaten, Schritte und Notizen fürs nächste Mal
+Backtagebuch
+Gewichte, Prozente, Zeiten und das Ergebnis
+Monatsbudget
+Einkommen, Sparen und Ausgaben, geplant und wirklich
+Ausgaben
+Was du bezahlt hast, wann und wie
+Rechnungen
+Hake jede Rechnung Monat für Monat ab
+Abos
+Preise, Verlängerungen und ob du sie behältst
+Sparziel
+Mal bei jedem Sparen einen Kreis aus
+Schulden abbezahlen
+Vier Schulden mit einem Balken zum Ausfüllen
+Kassenbuch
+Datum, Beschreibung, Soll, Haben und Saldo
+Packliste
+Alles für eine Reise, sortiert
+Reiseplan
+Anreise, eine Woche und was du sehen willst
+Putzplan
+Tägliche, wöchentliche, monatliche und jährliche Aufgaben
+Veranstaltungsplaner
+Gäste, Ablauf, Aufgaben und Kosten
+Notizen neben Beschlüssen, Aufgaben und offenen Fragen
+Tagesordnung
+Punkte mit Personen, Minuten und Ergebnissen
+Projektübersicht
+Problem, Umfang, Meilensteine und Risiken
+Startplan
+Vier Phasen und ihre Meilensteine
+Offen, in Arbeit und erledigt, mit Karten
+Gantt-Diagramm
+Aufgaben über zwölf Wochen
+Fahrplan
+Ein Jahr Pläne für fünf Teams
+Ziele und Ergebnisse
+Drei Ziele mit ihren Schlüsselergebnissen
+SMART-Ziel
+Mach ein Ziel genau und messbar
+Entscheidungsmatrix
+Wäge bis zu vier Möglichkeiten ab
+Pro und Kontra
+Dafür, dagegen und die Entscheidung
+Stundenzettel
+Stunden pro Projekt für eine Woche
+Kontakte
+Namen, Nummern, Adressen und Geburtstage
+Storyboard
+Sechs breite Bilder mit Linien darunter
+Comic
+Eine Seite voller Bildfelder
+Handybildschirme
+Leere Handys zum Entwerfen von Apps
+Webseite
+Ein leeres Browserfenster zum Entwerfen von Seiten
+Mindmap
+Eine Hauptidee mit sechs Ästen
+Flussdiagramm
+Die üblichen Formen über gepunktetem Papier
+SWOT
+Stärken, Schwächen, Chancen und Risiken
+Prioritätenmatrix
+Dringend und wichtig, in vier Feldern
+Geschäftsmodell
+Neun Bausteine eines Geschäfts
+Lean Canvas
+Eine neue Idee auf einer Seite
+Empathiekarte
+Was jemand sagt, denkt, tut und fühlt
+Nutzerreise
+Fünf Schritte vom Entdecken bis zum Weitersagen
+Retrospektive
+Behalten, ändern und ausprobieren
+Fünfmal Warum
+Vom Problem zur Ursache
+Ursache und Wirkung
+Sechs Arten von Ursachen für ein Problem
+Venn-Diagramm
+Drei Mengen und was sie gemeinsam haben
+SIPOC
+Lieferanten, Eingaben, Prozess, Ergebnisse und Kunden
+Trichter
+Fünf Schritte vom Sehen bis zum Wiederkommen
+Koordinatensystem
+Nummerierte Achsen auf 5-mm-Kästchen
+Kleine Diagramme
+Mehrere Achsenkreuze auf einer Seite
+Einheitskreis
+Die wichtigsten Winkel in Grad
+Polardiagramm
+Kreise mit einem Strahl alle 30 Grad
+Zahlenstrahlen
+Reihen nummerierter Linien
+Millimeterpapier
+1-mm-Kästchen mit stärkerer Linie alle 10 mm
+Kariert 5 mm
+5-mm-Kästchen mit stärkerer Linie alle 25 mm
+Kariert 1 cm
+Kästchen von 1 cm
+Kariert 1/8 Zoll
+Kästchen von 1/8 Zoll mit stärkerer Linie bei jedem Zoll
+Kariert 1/4 Zoll
+Kästchen von 1/4 Zoll mit stärkerer Linie bei jedem Zoll
+Halblogarithmisch
+Nach oben logarithmisch, zur Seite gleichmäßig
+Doppelt logarithmisch
+In beide Richtungen logarithmisch
+Ingenieurpapier
+Gerahmte 5-mm-Kästchen mit Titelzeile
+Drei Linien als Hilfe für Buchstaben
+Kalligrafie
+Schräge Hilfslinien für Spitzfedern
+Chinesische Zeichen
+14-mm-Quadrate mit Hilfslinien
+Japanisches Manuskript
+Genkōyōshi-Quadrate
+Koreanische Silben
+13-mm-Quadrate mit Hilfslinien
+Notenlinien
+Systeme mit fünf Linien
+Klavier
+Violin- und Bassschlüssel in Paaren
+Text und Akkorde
+Über jeder Zeile ein Streifen für Akkorde
+Gitarrenakkorde
+Leere Griffbilder
+Gitarrentabulatur
+Tabulatur mit sechs Linien
+Gitarrennoten
+Notenlinien über der Tabulatur
+Schlagzeug
+Sechs Stimmen über sechzehn Schläge
+Jan
+Feb
+Mär
+Apr
+Mai
+Jun
+Jul
+Aug
+Sep
+Okt
+Nov
+Dez
+Thema
+Stichwörter
+Bemerkungen
+Folien und Notizen
+Vorlesung
+Stundenplan
+Semester
+Fällig
+Test oder Arbeit
+Punkte
+So läuft es
+Semester im Überblick
+Abgabe
+Einheit
+Wort
+Bedeutung
+Beispiel
+Laborbericht
+Versuch
+Hypothese
+Material
+Methode
+Messungen und Skizze
+Schluss
+Aufsatzplaner
+Einleitung und These
+Punkt
+Beleg und Quelle
+Übungsblatt
+Fehler, aus denen ich lerne
+Frage und meine Antwort
+Richtige Antwort und warum
+Wissen, Fragen, Gelernt
+Das weiß ich
+Das will ich wissen
+Das habe ich gelernt
+Wortkarte
+Definition
+Merkmale
+Gegenbeispiele
+Formeln
+Buchnotizen
+In drei Sätzen
+Personen und Orte
+Notizen, mit Seitenzahl
+Sätze zum Behalten
+10-Minuten-Planer
+Ziel des Tages
+Zeit insgesamt
+Notiz an mich
+Fokusrunden
+Runden von 25 Minuten
+Was mich abgelenkt hat
+Nächstes Mal
+Lernplaner
+Woche vom
+Thema oder Aufgabe
+Schwierig, nochmals ansehen
+Fragen, die ich stellen will
+Prüfungsvorbereitung
+Mitnehmen
+Schwachstellen
+Wiederholen
+Üben
+Meilensteine der Abschlussarbeit
+Kapitel oder Aufgabe
+Wörter pro Woche
+Tagesplaner
+Zeitblöcke
+Zeitplan
+Die wichtigsten drei
+Drei Dinge, die zählen
+Anrufe und Nachrichten
+Ich warte auf
+Fokustag
+Alles, was mir im Kopf herumgeht
+Nur diese drei
+Ein Block nach dem anderen
+Wasser
+Pausen und Bewegung
+Was gut war
+Wochenplaner
+Ziele und Notizen
+Woche in Spalten
+Wochenplan
+Alles auf einer Seite
+Diese Woche
+Jahr im Überblick
+Quartalsplaner
+Wofür dieses Quartal da ist
+Rückblick
+Vorschau
+Monatsübersicht
+Tage
+In den nächsten Monat schieben
+Lief gut
+War schwer
+Noch offen
+Darauf freue ich mich
+Kopf leeren
+Raus aus dem Kopf damit
+Jetzt tun
+Später tun
+Loslassen
+To-do nach Priorität
+Muss
+Sollte
+Könnte
+Essensplaner
+Frühstück
+Mittagessen
+Abendessen
+Zwischendurch
+Einkaufen
+Einkaufsliste
+Obst und Gemüse
+Milchprodukte und Eier
+Brot
+Fleisch und Fisch
+Vorrat
+Tiefgekühlt
+Getränke
+Haushalt
+Portionen
+Vorbereiten
+Kochen
+Ofen
+Zutaten
+Schritte
+Notizen fürs nächste Mal
+Backtagebuch
+Zutat
+Schritt
+Raumtemperatur
+Backzeit
+Gewicht danach
+Wie es geworden ist
+Bild
+Monatsbudget
+Einkommen
+Wirklich
+Gespart
+Ausgegeben
+Ein
+Aus
+Übrig
+Was
+Kategorie
+Bezahlt mit
+Betrag
+Rechnung
+Preis
+Wie oft
+Verlängert am
+Behalten?
+Sparziel
+Ich spare für
+Mal jedes Mal einen Kreis aus
+Bisher insgesamt
+Schulden abbezahlen
+Schuldenfrei bis
+Schulden bei
+Zins
+Pro Monat
+Abbezahlt am
+Packliste
+Reise
+Papiere und Geld
+Kleider
+Kulturbeutel
+Elektronik
+Gesundheit
+Für unterwegs
+Bevor ich gehe
+In letzter Minute
+Putzplan
+Jede Woche
+Jeden Monat
+Jede Jahreszeit
+Einmal im Jahr
+Veranstaltungsplaner
+Kommt
+Essen
+Ablauf
+Essen und Getränke
+Dekoration
+Kosten
+Bezahlt
+Reiseplan
+Von, bis
+Hinreise
+Unterkunft
+Rückreise
+Tag 1
+Tag 2
+Tag 3
+Tag 4
+Tag 5
+Tag 6
+Tag 7
+Vormittag
+Nachmittag
+Abend
+Gebucht
+Muss ich sehen
+Nummern und Adressen
+Konto
+Beschreibung
+Soll
+Haben
+Jahr in Pixeln
+Was die Farben bedeuten
+Super
+Okay
+Schlecht
+Legende
+Was den Unterschied gemacht hat
+Wie ausgeruht
+Wasser und Energie
+Ein Tag für mich
+Geist
+Dankbar für
+Das lasse ich los
+Medikament und Dosis
+Befinden, Nebenwirkungen, Fragen
+Aufwärmen
+Anfang und Ende
+Körpergewicht
+Übung
+Satz 1
+Satz 2
+Satz 3
+Satz 4
+Pause
+Ausdauer
+Wie es sich anfühlte
+Lauftagebuch
+Strecke
+Distanz
+Tempo
+Puls
+Gefühl
+Distanz insgesamt
+Längster Lauf
+Bestes Tempo
+Fortschrittskurve
+Notiz
+Ernährungstagebuch
+Vorher hungrig, nachher satt
+Traumtagebuch
+Was passiert ist
+Skizze
+Fünf-Minuten-Tagebuch
+Morgens: Ich bin dankbar für
+Das würde den Tag gut machen
+Abends: Das war heute gut
+Morgen mache ich besser
+Reisetagebuch
+Foto oder Skizze
+Gesehen und gemacht
+Gegessen
+Der Tag
+Moment zum Erinnern
+Wie gut war es
+Leseliste
+Filme und Serien
+Fertig am
+Warum es wichtig ist
+Nächste Schritte
+Tagesordnung
+Wer
+Minuten
+Besprechungsnotizen
+Beschlossen
+Offene Fragen
+Projektübersicht
+Das Problem und wer es hat
+Fertig heißt
+Gehört nicht dazu
+Meilenstein
+Wann
+Risiken
+Geld und Leute
+Startplan
+Produkt
+Start
+Bauen
+In Arbeit
+Entscheidungsmatrix
+Was zählt
+Möglichkeit D
+Was wir gewählt haben und warum
+Spezifisch: Was genau?
+Messbar: Woran merke ich es?
+Erreichbar: Was brauche ich?
+Relevant: Warum ist es wichtig?
+Terminiert: Bis wann?
+Pro und Kontra
+Dagegen
+Fünfmal Warum
+Das Problem
+Was wir ändern
+Stundenzettel
+Geburtstag
+Szene
+Handybildschirme
+App
+Was passiert
+Stärken
+Schwächen
+Chancen
+Risiken
+Prioritätenmatrix
+Jetzt tun: dringend und wichtig
+Einplanen: wichtig, nicht dringend
+Abgeben: dringend, nicht wichtig
+Weglassen: weder noch
+Lean Canvas
+Geschäftsmodell
+Problem
+Lösung
+Wichtige Zahlen
+Was es besonders macht
+Vorsprung
+Kanäle
+Kunden
+Kosten
+Partner
+Aktivitäten
+Mittel
+Was wir bieten
+Beziehung zu Kunden
+Empathiekarte
+Sagt
+Denkt
+Tut
+Fühlt
+Sorgen
+Wünsche
+Team
+Ausprobieren
+Wer macht was bis zum nächsten Mal
+Design
+Technik
+Marketing
+Januar bis März
+April bis Juni
+Juli bis September
+Oktober bis Dezember
+Ziele und Schlüsselergebnisse
+Gantt-Diagramm
+Nutzerreise
+Entdeckt es
+Überlegt
+Kauft
+Benutzt es
+Erzählt es weiter
+Probleme
+Ideen
+Lieferanten
+Eingaben
+Ergebnisse
+Kampagne
+Sehen es
+Werden neugierig
+Wollen es
+Kaufen es
+Kommen wieder
+Ursache und Wirkung
+Maschinen
+Messung
+Venn-Diagramm
+Hauptidee
+Start oder Ende
+Einheitskreis
+Diagramme
+Lied
+Tempo
+Akkorde
+Crash
+Hi-Hat
+Snare
+Tom
+Standtom
+Bass
+DATUM ________   WASSER  o o o o o o o o
+Wasserstoff
+Helium
+Lithium
+Beryllium
+Bor
+Kohlenstoff
+Stickstoff
+Sauerstoff
+Fluor
+Neon
+Natrium
+Magnesium
+Aluminium
+Silicium
+Phosphor
+Schwefel
+Chlor
+Argon
+Kalium
+Calcium
+Scandium
+Titan
+Vanadium
+Chrom
+Mangan
+Eisen
+Cobalt
+Nickel
+Kupfer
+Zink
+Gallium
+Germanium
+Arsen
+Selen
+Brom
+Krypton
+Rubidium
+Strontium
+Yttrium
+Zirconium
+Niob
+Molybdän
+Technetium
+Ruthenium
+Rhodium
+Palladium
+Silber
+Cadmium
+Indium
+Zinn
+Antimon
+Tellur
+Iod
+Xenon
+Caesium
+Barium
+Lanthan
+Cer
+Praseodym
+Neodym
+Promethium
+Samarium
+Europium
+Gadolinium
+Terbium
+Dysprosium
+Holmium
+Erbium
+Thulium
+Ytterbium
+Lutetium
+Hafnium
+Tantal
+Wolfram
+Rhenium
+Osmium
+Iridium
+Platin
+Gold
+Quecksilber
+Thallium
+Blei
+Bismut
+Polonium
+Astat
+Radon
+Francium
+Radium
+Actinium
+Thorium
+Protactinium
+Uran
+Neptunium
+Plutonium
+Americium
+Curium
+Berkelium
+Californium
+Einsteinium
+Fermium
+Mendelevium
+Nobelium
+Lawrencium
+Rutherfordium
+Dubnium
+Seaborgium
+Bohrium
+Hassium
+Meitnerium
+Darmstadtium
+Roentgenium
+Copernicium
+Nihonium
+Flerovium
+Moscovium
+Livermorium
+Tenness
+Oganesson
+Mathe
+Algebra
+Mitternachtsformel
+Binomische Formeln
+Differenz von Quadraten
+Potenzen
+Wurzeln als Potenzen
+Logarithmus eines Produkts
+Basiswechsel
+Kubus einer Summe
+Satz von Vieta
+Folgen
+Arithmetische Summe
+Geometrische Summe
+q ist nicht 1
+Unendliche geometrische Reihe
+für |q| < 1
+Geometrie
+Pythagoras
+c liegt dem rechten Winkel gegenüber
+Trigonometrie
+Sinussatz
+Kosinussatz
+Identität
+Doppelter Winkel
+Winkelsumme
+Analysis
+Ableitung
+Potenzregel
+Produktregel
+Quotientenregel
+Kettenregel
+Hauptsatz
+Partielle Integration
+Taylorreihe
+Ableitungen
+Integrale
+n ist nicht −1
+Vektoren
+Skalarprodukt
+Kreuzprodukt
+Stichprobenvarianz
+Korrelation
+Wahrscheinlichkeit
+Kombinationen
+Bayes
+Binomialverteilung
+Normalverteilung
+Koordinaten
+Abstand zweier Punkte
+Steigung
+Gerade
+Kreisgleichung
+Mechanik
+Gleichmäßige Beschleunigung
+s in m, v in m/s, a in m/s²
+Ohne Zeit
+Zweites Newtonsches Gesetz
+F in N, m in kg
+W in J
+Bewegungsenergie
+E in J
+Lageenergie
+P in W
+Impuls
+Kreisbewegung
+Gravitation
+Gleichförmige Bewegung
+p in Pa
+Druck in einer Flüssigkeit
+Auftrieb
+Reibung
+Wärme
+Ideales Gas
+Erster Hauptsatz
+Höchster Wirkungsgrad
+Temperaturen in K
+Elektrizität
+Ohmsches Gesetz
+U in V, R in Ω, I in A
+In Reihe
+Parallel
+Coulombsches Gesetz
+Kondensator
+C in F
+Kraft auf eine Ladung
+B in T
+Induktion
+Ladung
+Transformator
+Wellen und Licht
+Geschwindigkeit einer Welle
+Pendel
+Brechung
+Linse
+Doppler-Effekt
+Moderne Physik
+Energie des Lichts
+Masse und Energie
+Materiewellen
+Zerfall
+Halbwertszeit
+Photoelektrischer Effekt
+Konstanten
+Lichtgeschwindigkeit
+Gravitationskonstante
+Planck-Konstante
+Elementarladung
+Boltzmann-Konstante
+Avogadro-Konstante
+Gaskonstante
+Elektrische Feldkonstante
+Magnetische Feldkonstante
+Elektronenmasse
+Protonenmasse
+Normfallbeschleunigung
+Stoffmengen
+n in mol, M in g/mol
+Konzentration
+c in mol/L
+Teilchen
+Verdünnung
+Säuren und Gleichgewicht
+bei 25 °C
+Puffer
+Gleichgewicht
+für aA + bB ⇌ cC + dD
+Energie und Geschwindigkeit
+Gibbs-Energie
+Arrhenius
+Nernst
+Wie stelle ich meinen Stift ein?
+Unter Einstellungen › Stifttasten & Druck siehst du, was der Stift sendet, und stellst Druck und Seitentasten ein. Welche Finger schreiben dürfen und wie Handballen ignoriert werden, steht unter Einstellungen › Stift.
+Wo liegt meine Arbeit, und wie bekomme ich sie heraus?
+Alles speichert sich selbst in Dokumente\\NoteTypeSys oder in dem Ordner, den du unter Einstellungen › Profil wählst. Der Export macht PDF, Word, Bilder und mehr. „Einfache Dateien“ schreibt Markdown, eine Zeichnung jeder Seite und alle Anhänge, die jedes Programm öffnen kann.
+Wie mache ich aus einem PDF ein Word-Dokument oder einen Scan durchsuchbar?
+Drück Strg+K und tippe „PDF“. Dort kannst du PDF-Dateien auch zusammenfügen, aufteilen, verkleinern, nummerieren, bereinigen und unterschreiben. Die Originale werden nie verändert.
+Wie komme ich zum Graph, zu Datenbanken und Aufgaben?
+Wähle links „Wissen“. Oder drück Strg+K und tippe, was du willst, zum Beispiel „Graph“.
+Wie mache ich Lernkarten?
+Schreib „Frage :: Antwort“ in eine Zeile einer Wissensseite, oder lass „Lernen“ Karten aus einem Notizbuch machen. „Lernen“ zeigt dir die fälligen.
+Was geht ohne Internet?
+Schreiben, Suche, Texterkennung, Diktat, Lernwerkzeuge und alle PDF-Werkzeuge. Modelle für Erkennung und Diktat werden einmal in den Einstellungen geladen. Übersetzen, Cloud-Sync, das Speichern von Webseiten und Kalenderlinks brauchen das Internet, und Übersetzen schickt den Text an den Dienst MyMemory.
+Welche Tastenkürzel sollte ich kennen?
+Strg+K findet alles. Strg+F: suchen · Strg+Z und Strg+Y: rückgängig und wiederholen · Strg+Tab: nächster Tab · Strg+W: Tab schließen · Strg+Umschalt+N: Schnellnotiz · P, H, E, L: Stift, Textmarker, Radierer, Lasso. Ändern kannst du sie unter „Tasten“.
+Millimeter
+Zentimeter
+Meter
+Kilometer
+Zoll
+Fuß
+Yard
+Meilen
+Seemeilen
+Mikrometer
+Nanometer
+Lichtjahre
+Milligramm
+Gramm
+Kilogramm
+Tonnen
+Unzen
+Pfund
+Stone
+Kelvin
+Quadratzentimeter
+Quadratmeter
+Hektar
+Quadratkilometer
+Quadratfuß
+Acres
+Quadratmeilen
+Milliliter
+Liter
+Kubikmeter
+Kubikzentimeter
+Teelöffel (US)
+Esslöffel (US)
+Tassen (US)
+Pints (US)
+Gallonen (US)
+Millisekunden
+Sekunden
+Stunden
+Jahre
+Kilometer pro Stunde
+Meter pro Sekunde
+Meilen pro Stunde
+Knoten
+Bit
+Byte
+Kilobyte
+Megabyte
+Gigabyte
+Terabyte
+Kibibyte
+Mebibyte
+Gibibyte
+Joule
+Kilojoule
+Kalorien
+Kilokalorien
+Wattstunden
+Kilowattstunden
+Elektronvolt
+Watt
+Kilowatt
+PS
+Pascal
+Kilopascal
+Bar
+Atmosphären
+Pfund pro Quadratzoll
+Millimeter Quecksilbersäule
+Newton
+Kilonewton
+Pound-force
+Celsius
+Fahrenheit
+Aufgabe für heute
+Jetzt
+{} Erinnerungen
+NoteTypeSys öffnen
+Schnellnotiz
+Seite von heute
+Beenden bis zum nächsten Windows-Start
+5 Minuten vorher
+15 Minuten vorher
+30 Minuten vorher
+1 Stunde vorher
+1 Tag vorher
+1 Woche vorher
+Fineliner
+„{title}“ in den Papierkorb gelegt
+„{name}“ gelöscht
+Regenbogentinte: Jeder Strich bekommt eine neue Farbe
+Regenbogentinte aus
+Sicherer Modus: Plugins und dein Aussehen sind aus
+{n} Karte
+{n} Karten
+{n} Notiz
+{n} Notizen
+{n} Link
+{n} Links
+{n} Datei
+{n} Dateien
+{n} Zeile
+{n} Zeilen
+{n} Element
+{n} Elemente
+{n} Ordner
+{n} Dokument
+{n} Spalte
+{n} Spalten
+{n} Tonaufnahme
+{n} Tonaufnahmen
+„{}“ ist jetzt ein Textfeld auf der Seite
+Bilder auf der Seite: {}. Zieh an den Griffen, um sie zu vergrößern oder zu drehen.
+NoteTypeSys ist die letzten Male nicht richtig gestartet.
+Im abgesicherten Modus starten? Dabei bleiben Plugins und dein Aussehen weg. Deine Notizen ändern sich nicht.
+Deine Bibliothek wurde nicht gefunden:
+Ist das Laufwerk angeschlossen und deine Cloud-App fertig gestartet? NoteTypeSys hat nichts gelöscht.
+Wiederholen: noch einmal nachsehen
+Weiter: zeigen, wo die Bibliothek jetzt ist
+Abbrechen: schließen
+Die Bibliothek bleibt, wo sie war. {}
+Deine Bibliothek ist jetzt in {}
+NoteTypeSys konnte nicht starten
+Der Grafiktreiber hat nicht geantwortet. Aktualisiere ihn und starte NoteTypeSys dann erneut.
+Auf diesem Computer gespeichert
+Beim Öffnen
+Abschlussarbeit
+Quelle
+Nachtlinien
+Blaupause
+Kraftpapier mit Punkten
+Koordinatenachsen
+Zeilennummern
+Saubere Zeichen
+Zeilen zu Aufgaben
+Zeitung
+Großdruck
+Von der Frage bis zum Ergebnis, mit einer Liste, worauf Lehrpersonen achten.
+Meilensteine, Gliederung, Besprechungen und eine Quellentabelle, die sich selbst füllt.
+Eine Seite für jeden Text, den du liest. Die Seite der Abschlussarbeit sammelt sie.
+Was du aus einem Buch mitnimmst, und deine Bibliothek nach Bewertung sortiert.
+Themen, Karten, alte Fehler und der Abend davor.
+Tage, Gepäck, Buchungen und wer was bezahlt hat.
+Möglichkeiten nebeneinander und ein Rückblick nach drei Monaten.
+Für vier Personen, mit einer Liste zum Abhaken.
+Dunkles Papier mit zurückhaltenden Linien.
+Blaues Papier mit 5-mm-Raster, Querformat.
+Braunes Papier mit Punkten, A5.
+Zeichnet ein Koordinatensystem in der gewünschten Größe.
+Schreibt die Nummer unten auf jede Seite.
+Nummeriert jede fünfte Zeile, wie in Schulbüchern.
+Richtige Gedankenstriche, Auslassungspunkte und einfache Leerzeichen.
+Setzt ein Kästchen vor jede Zeile.
+Dunkelrote Überschriften.
+Blaue Überschriften, die heller werden.
+Alles eine gute Stufe größer.
+Mit einer leeren Seite beginnen
+Inhalt, Formeln, Fragen zum Aufklappen und Checkliste
+Kurzbeschreibung, Ziele in zwei Spalten, Meilensteine und nächste Schritte
+Das Wichtigste, Tagesziele zum Aufklappen und Rückblick
+Tagesordnung, Entscheidungen und wer was erledigt
+Tabelle mit Quellen, Lesezeichen und Erkenntnissen
+Unterrichtsnotizen
+Fasse das Wichtigste gleich nach der Stunde in einem Satz zusammen.
+Frage 1 zum Abfragen
+Schreibe die Antwort aus dem Kopf auf, bevor du aufklappst.
+Wichtige Begriffe und Formeln
+Definition und Einheiten
+Selbst abfragen
+Checkliste zum Wiederholen
+Wichtige Formeln zusammenfassen
+3 Übungsaufgaben lösen
+Auftrag: Umfang, Meilensteine und Ergebnisse klar festlegen.
+Saubere erste Version fertigstellen
+Nichts geht kaputt
+Umfang
+Schnell, weil alles hier liegt
+Übersichtliche Seiten
+Termin
+Aufbau und Gestaltung
+Umsetzung des Kerns
+Feinschliff und Abgabe
+Woche 1
+Woche 2
+Woche 3
+In Arbeit
+Meilensteine
+Nächste Schritte
+Offene Punkte durchgehen
+Sonderfälle prüfen
+Montag: Fokus und Vorbereitung
+Zeit für das Wichtigste
+Termine prüfen
+Zwischenstand zur Wochenmitte
+Posteingang leeren und Plan anpassen
+Die 3 wichtigsten Ziele der Woche
+Wichtigsten Meilenstein abschließen
+Jeden Tag lernen
+Wochenrückblick am Sonntag
+Wichtig: Vor dem Schluss die nächsten Schritte festlegen.
+Tagesordnung
+Aktueller Stand
+Offene Fragen
+Entscheidungen
+Aufgaben
+Zusammenfassung senden und nachfassen
+Zusammenfassung Kapitel 4
+Artikel
+Nachschlagewerk
+Sammle Bücher, Artikel, Vorlesungen und das Wichtigste daraus an einem Ort.
+Halte hier fest, was dir bleiben soll.
+Die drei wichtigsten Dinge
+Heute erledigt
+Festlegen, was es können soll
+Erste Version
+Vor der Prüfung
+Jedes Kapitel zusammenfassen
+Karten durchgehen
+Schwachstellen üben
+Merkhilfen
+Lerngewohnheiten
+Drei Runden zu 25 Minuten
+Eine Pause mit Wasser und einem Spaziergang
+Mein Board
+Willkommen
+[!tip] ✦ Diese Seite gehört dir: Ändere oder lösche sie. Sonst ist noch nichts ausgefüllt.
+Probier es hier aus
+Tippe `/` in eine leere Zeile, um eine Überschrift, eine Tabelle, eine Aufgabe oder etwas anderes einzufügen
+Tippe `[[`, um eine andere Seite zu verlinken. Gibt es sie noch nicht, entsteht sie beim Öffnen des Links
+Drücke **Ctrl K** und tippe ein paar Buchstaben, um überall hinzukommen
+Öffne den **Kalender** und tippe „Mittagessen mit Sam morgen um 13 Uhr“
+Öffne das **Tagebuch** und schreibe einen Satz über heute
+Schreibe eine Frage, ` :: ` und die Antwort in eine Zeile. Daraus wird eine Karte, und **Wiederholen** fragt dich zur richtigen Zeit
+Kommst du von einer anderen App?
+Wähle **Importieren** unten in der Seitenleiste. Ein Export aus Notion, ein Obsidian-Vault und einzelne Markdown- oder CSV-Dateien funktionieren alle. Links, Bilder, Tabellen und Datenbanken kommen mit.
+Alles, was noch zu tun ist
+Aufgaben von deinen anderen Seiten erscheinen hier von selbst. Hakst du eine ab, ist sie auch dort abgehakt.
+[!note]- Kürzel beim Schreiben
+`#`, `##` oder `###` und ein Leerzeichen ergeben Überschriften
+`[]` und ein Leerzeichen ergeben eine Aufgabe
+`-` und ein Leerzeichen ergeben eine Liste, `>` und ein Leerzeichen ein Zitat
+`---` zieht eine Linie, `$$` beginnt eine Formel
+**Tab** und **Umschalt Tab** rücken eine Zeile ein und aus
+Die Adresse muss mit https:// beginnen
+Der Server antwortet nicht wie ein Kalender
+Der Server verweist auf eine andere Website
+Dort wurde kein Kalender gefunden
+Mit {} abgeglichen ✓
+Problem beim Abgleich: {e}
+Verschlüsselung ist aus
+Verschlüsselung ist an
+Verbindung mit {} getrennt
+Mit {} verbunden
+Link für {title} kopiert
+Drive hat keinen Link geliefert
+Das Paket ist beschädigt: {e}
+Das Paket ist zu groß
+Das ist kein Anki-Paket
+In diesem Paket sind keine Karten
+Das Paket konnte nicht erstellt werden: {e}
+Gib deinen Namen ein.
+Der Name ist zu lang (höchstens {NAME_MAX} Zeichen).
+Nur Buchstaben, Zahlen, Punkte, Binde- und Unterstriche sind erlaubt.
+Das Konto konnte nicht gespeichert werden: {e}
+Die Aufnahme ist leer.
+Kein Gerät für die Tonausgabe gefunden.
+Kein Mikrofon gefunden.
+Die Aufnahme konnte nicht beginnen: {e}
+Der Ton konnte nicht abgespielt werden: {e}
+Die Sicherung enthält keine Dateien, die sich wiederherstellen lassen
+Die Sicherung ist größer als die erlaubten 2 GiB
+Das ist keine Sicherung einer NoteTypeSys-Bibliothek
+Dafür gibt es keinen Kurs
+Termin ohne Titel
+Dokument ohne Titel
+Notiz ohne Titel
+Eintrag ohne Titel
+Am Ende fehlt etwas
+Das Ende ist nicht verständlich
+Die Filter sind zu tief verschachtelt
+Das ist zu tief verschachtelt
+Diese Base ist nicht lesbar: {e}
+Das ist ein JavaScript-Programm. NoteTypeSys führt in Seiten keine Programme aus.
+In der Auswahl war nichts zu lesen
+Dieses Bild ist schon groß genug, um scharf zu sein.
+Dieses Bild ist zu klein.
+Nicht unterstütztes Format: .{ext}
+{} ist nicht lesbar: {e}
+Die Datei enthält keinen Text
+Die Datei ist nicht die aus der Liste und wurde deshalb nicht hinzugefügt
+Die Datei ist zu groß
+Die Galerie konnte nicht gelesen werden
+Das PDF konnte nicht gelesen werden: {e}
+Das PDF konnte nicht exportiert werden: {e}
+Ebene {}
+Importiertes Dokument
+Importierte Tabelle
+Die Arbeitsmappe enthält nur leere Blätter.
+Der Ordner ist nicht lesbar: {e}
+Die Datei war beschädigt. Die Kopie von gestern wurde geöffnet.
+In diesem Netzwerk wurde kein geteiltes Notizbuch gefunden. Versuche es mit der Adresse, die der andere Computer anzeigt.
+Die Adresse sieht so aus: 192.168.1.20:50123.
+Der Code stimmt nicht.
+Der andere Computer antwortet nicht. Vielleicht blockiert seine Firewall die Verbindung.
+Das ist kein Code
+Dieses Notizbuch ist schon gesperrt.
+Dieses Notizbuch ist gesperrt.
+Falsches Passwort.
+Gib ein Passwort ein.
+Die beiden Passwörter stimmen nicht überein.
+Kein Dokument ist geöffnet
+Das ist keine E-Mail
+In dieser Datei sind keine Notizen
+Division durch null
+Modulo null ist nicht möglich
+Der Ausdruck ist leer
+Diese Wurzel einer negativen Zahl ist nicht reell
+Die schließende ')' fehlt
+Die schließende `)` fehlt
+Unerwartetes Zeichen '{c}'
+Unbekannter Name '{name}'
+Keine elementare Stammfunktion gefunden
+Keine Lösung
+Keine Lösung (parallele Geraden)
+Unendlich viele Lösungen (gleiche Geraden)
+Unendlich viele Lösungen (immer wahr)
+Keine reelle Lösung gefunden.
+Gib einen Ausdruck oder eine Gleichung ein.
+Die Gleichung konnte nicht berechnet werden.
+Nicht verständlich: {e}
+Noch zu wenig Text für eine Zusammenfassung.
+Klammern berechnet
+Potenzieren
+Beginne mit {}
+Es wurde nichts verstanden
+Nichts umzuwandeln
+Die Aufnahme konnte nicht gelesen werden: {e}
+Download angehalten
+Kein Platz für das Modell: {e}
+Das Modell konnte nicht geladen werden: {last}
+Das Sprachmodell ist unvollständig
+Exportiere sie in Notability als „Note“: NTB-Dateien sind noch nicht lesbar
+Aufnahmen werden nicht übernommen
+Die Notiz ist beschädigt
+Die Notiz ist leer
+Die Notiz ist zu groß
+Das ist keine Notiz aus Notability
+Die Notiz ist beschädigt oder wurde nicht vollständig gespeichert.
+Das ist keine NoteTypeSys-Notiz.
+Die Präsentation enthält keine Folien
+Es gibt keinen Text zum Hinzufügen
+Nach dem Unterschreiben geändert oder beschädigt. Verlass dich nicht darauf.
+Dieses Zertifikat ist nicht mehr auf diesem Computer
+Dieser Name geht nicht
+Die Datei enthält kein Zertifikat, das heute unterschreiben kann
+Das Passwort ist falsch, oder das ist keine Zertifikatsdatei
+Windows konnte die Datei nicht unterschreiben
+Windows konnte das Zertifikat nicht erstellen
+In diesem PDF ist nichts, was Word anzeigen könnte
+Die letzte Seite in Wissen
+Die heutige Tagebuchseite
+In dieser Datei wurden keine Pinsel gefunden.
+Diese Datei ist kein Procreate-Pinsel.
+Die Handschrift konnte nicht gelesen werden: {e}
+Wähle zuerst einen Teil der Aufnahme
+Schiebe die Linie dorthin, wo die Aufnahme geteilt werden soll
+Es gibt nur eine Aufnahme
+Von der Aufnahme bliebe nichts übrig
+Das ist keine PowerPoint-Datei
+Das ist keine Excel-Datei
+Die Datei ist beschädigt
+Das Kopieren wurde angehalten
+Es gibt schon eine andere Datei {}
+In diesem Ordner ist keine NoteTypeSys-Bibliothek.
+Windows konnte den alten Ordner nicht in den Papierkorb verschieben
+Deine Bibliothek ist schon in diesem Ordner
+Untertitel dürfen höchstens 2 MiB groß sein.
+In diesem Text sind keine Untertitel
+Gib einen Text zum Übersetzen ein.
+Netzwerkfehler: {e}
+Die Verbindung brach zu früh ab. Versuche es noch einmal
+Die Datei ist nicht die veröffentlichte. Sie wurde gelöscht
+Keine Kamera gefunden
+Die Kamera hat kein Bild geliefert: {msg}
+Die Datei braucht einen Namen
+Diese Seite gibt es nicht
+Die CSV-Datei hat keine Spalten
+Offline
+Alle {n} Tage
+Alle {n} Wochen
+Alle {n} Monate
+Alle {n} Jahre
+bis {}
+{n}-mal
+Ammoniak
+Kohlenstoffdioxid
+Salpetersäure
+Schwefelsäure
+Phosphorsäure
+Methan
+Ethan
+Propan
+Butan
+Isobutan
+Octan
+Ethen
+Ethin
+Methanol
+Ethanol
+Glycerin
+Formaldehyd
+Acetaldehyd
+Aceton
+Ameisensäure
+Essigsäure
+Milchsäure
+Zitronensäure
+Essigsäureethylester
+Diethylether
+Chloroform
+Harnstoff
+Benzol
+Toluol
+Phenol
+Anilin
+Naphthalin
+Cyclohexan
+Pyridin
+Glycin
+Alanin
+Glucose
+Aspirin
+Paracetamol
+Ibuprofen
+Koffein
+Dopamin
+Adrenalin
+Stichwörter
+Diese Sicherung ist innen viel größer, als sie sein dürfte
+Die Liste der Notizbücher in dieser Sicherung ist beschädigt
+Eine andere App hat eine PDF geändert. Sie liegt nun als „{}“ daneben
+Eine Kopie konnte nicht erstellt werden: {}
+{} (aus Word)
+„{}“ wurde hier und in Word geändert. Die Word-Fassung ist jetzt ein eigenes Dokument
+Vor den Änderungen aus Word
+„{}“ hat die Änderungen aus Word übernommen
+Ein Notizbuch aus deinem Ordner ist dazugekommen
+{n} Tag in Folge¦{n} Tage in Folge
+{n} Woche in Folge¦{n} Wochen in Folge
+{n}-mal pro Woche¦{n}-mal pro Woche
+{n}-mal am Tag
+Gewohnheit
+Letzte Woche
+Vor {n} Wochen
+{streak}! Ich bin stolz auf dich.
+Kleine Dinge, jeden Tag
+Hake eine Gewohnheit ab, sobald sie erledigt ist, und sieh zu, wie die Serie wächst. Freie Tage unterbrechen sie nicht.
+Gewohnheit hinzufügen
+20 Seiten lesen
+Ein Glas Wasser trinken
+Vokabeln lernen
+Heute steht nichts an
+Heute {a} von {b} erledigt
+Längste laufende Serie: {name}, {streak}
+Ganzes Jahr zeigen
+Doch kein freier Tag
+Heute freinehmen
+Aktuelle Serie
+Längste Serie
+Erledigte Tage
+Neue Gewohnheit
+An manchen Tagen
+Pro Woche
+Mal pro Woche
+Mal am Tag
+Erinnere mich
+Um
+Nur an Tagen, an denen sie noch offen ist. Damit die Erinnerung auch bei geschlossenem NoteTypeSys kommt, schalte in den Einstellungen „Auch erinnern, wenn die App zu ist“ ein.
+Schreib die Uhrzeit so: 19:30.
+Diese Gewohnheit mit allen Tagen löschen
+Zeit für: {name}
+Zeit für: {name}. Bisher {streak}
+Gewohnheiten fügst du unter Lernen › Gewohnheiten hinzu.
+Matrix-Spur ausblenden
+Matrix-Spur einblenden
+Einfachbindung
+Doppelbindung
+Dreifachbindung
+Bindung nach vorn
+Bindung nach hinten
+Benzolring
+{n}er-Ring
+Positiver laden
+Negativer laden
+Freie Elektronenpaare
+C ausschreiben
+Name oder SMILES
+Das ist weder ein bekannter Name noch SMILES.
+Klicke oder ziehe, um die erste Bindung zu zeichnen, oder wähle oben ein Molekül.
+{n} g/mol
+Ein Atom hat zu viele Bindungen.
+Alle H zeichnen
+H ausblenden
+Als Bild kopieren
+Alle Winkel neu setzen
+Molfile öffnen…
+In dieser Datei steckt keine lesbare Struktur.
+Als Molfile speichern…
+Molekül
+Weiter mit „{name}“
+Seite {a} von {b}
+Notizbücher und Whiteboards als PDF, Textdokumente als Word-Dateien, immer aktuell, für jede andere App und für die Windows-Suche. Änderst du eine Word-Kopie, kommen die Änderungen in dein Dokument. Gesperrte Notizbücher haben keine Kopie.
+Großbuchstaben
+Doppelt durchgestrichen
+Verborgener Text
+Einfach unterstrichen
+Doppelt unterstrichen
+Gepunktet unterstrichen
+Gestrichelt unterstrichen
+Gewellt unterstrichen
+Dick unterstrichen
+Leicht zu lesen
+Anspruchsvoll
+Schwer zu lesen
+Lesbarkeit nach Flesch: 100 ist sehr leicht, 0 sehr schwer
+Soll die Linie gerade werden? Halte den Stift am Ende still.
+Der Textmarker kann gerade Linien ziehen. Der Schalter steht unter seinen Farben.
+Schneller: {key} nimmt den letzten Schritt zurück.
+Schneller: {a} ist der Radierer und {b} der Stift.
+Brauchst du das oft? Sichere es unter Elemente, dann reicht ein Tippen.
+Molekül …
+Das Bild fehlt
+Bild bearbeiten
+Nach rechts drehen
+Nach links drehen
+Spiegeln
+Auf den Kopf stellen
+Heller
+Dunkler
+Mehr Kontrast
+Schwarz-weiß
+Tabellenstil
+Streifen
+Zeile oberhalb einfügen
+Zeile unterhalb einfügen
+Spalte links einfügen
+Spalte rechts einfügen
+Zellen verbinden
+Zelle teilen
+Von A bis Z sortieren
+Von Z bis A sortieren
+Tabelle kopieren
+In Text umwandeln
+Zeilen löschen
+Spalten löschen
+Zellenfarbe
+Stil aufheben
+Molfile
+Executive
+Tabloid
+Flüssig
+Gasförmig
+Radioaktiv
+Künstlich
+Lateinischer Name
+Ordnungszahl
+Atommasse
+Zustand bei 20 °C
+Schmelzpunkt
+Siedepunkt
+Erste Ionisierungsenergie
+Natürliche Nuklide
+Langlebigstes radioaktives Nuklid
+Elektronenkonfiguration
+Oxidationszahlen
+Elektronegativität (Pauling)
+Elektronegativität (Allred-Rochow)
+Atomradius
+Kovalenzradius
+Ionenradius
+Van-der-Waals-Radius
+Standardpotential
+Anteil an der Erdkruste
+{} g pro Tonne
+Essenziell für alle Lebewesen
+Essenziell für mindestens eine Art
+Biologische Funktion vermutet
+In Lebewesen
+Essenziell
+Vermutlich essenziell
+Für den Menschen
+Übersicht
+Alle Angaben
+Metall
+Radien in dieser Reihenfolge: Atom, kovalent, Van-der-Waals.
+für ax² + bx + c = 0
+für x² + px + q = 0
+Wasser: c = 4182 J/(kg K)
+6,022 · 10²³ pro mol
+Dieses Element einfügen
+Ganze Tabelle einfügen
+Klicken, um sie ins Dokument einzufügen
+Gelb
+Hinter dem Text
+Diese Datei hat ein Passwort
+Ohne das Passwort kann niemand die Datei öffnen, auch du nicht.
+Mit Passwort speichern
+Das Passwort stimmt nicht.
+Diese Datei ist auf eine ältere Art gesperrt, die hier nicht geöffnet werden kann.
+Word mit Passwort (.docx)
+Alle installierten Schriften (mehrsprachig)
+Jeder Server, der CalDAV spricht.
+Jederzeit
+App-Sprache
+Zum Beginn
+Automatisierung
+Kugelschreiber
+Seiten durchblättern
+Pinselstift
+Bulgarisch
+Rechenzellen und Jupyter-Dateien
+Rechner, Einheiten und Währungen
+Feine Spitze mit gleicher Breite
+Kalligrafiestift
+Festhalten
+Tinte ändern
+PDF prüfen, bereinigen oder signieren
+Wähle Formen und ziehe auf der Seite. Probiere die Formen für Flussdiagramme am Ende der Leiste.
+Wähle den Radierer und entferne einen Teil deiner Schrift.
+Wähle den Textmarker, das Symbol neben dem Stift.
+Wähle das T, tippe auf die Seite, schreibe einen Satz und tippe dann neben das Feld.
+Quellenangaben (BibTeX, APA, IEEE, MLA, Chicago)
+PDFs zusammenfügen oder teilen
+PDF verkleinern
+Diese Seite in LaTeX umwandeln (notes2latex)
+Teil der Seite als Bild kopieren
+Kursplan in den Kalender
+Gleichmäßig und breit deckend
+Kroatisch
+Tschechisch
+Dänisch
+Desktopverknüpfung und Hintergrundsync
+Diagramme
+Diagramm aus Text zeichnen (Mermaid)
+Form zeichnen
+Eine Aufnahme bearbeiten
+Mein Stylesheet bearbeiten
+Text und Symbol des Titelblatts bearbeiten
+PDF-Gliederung bearbeiten oder nach Kapiteln teilen
+Punkte eines Strichs bearbeiten
+In diesem Netzwerk gemeinsam bearbeiten
+Biegsame Borsten und spitze Enden
+Englisch (Großbritannien)
+Englisch (USA)
+Schwer lesbare englische Handschrift. Andere Sprachen werden weniger gut gelesen.
+EPUB-Buch (.epub)
+Radieren
+Jedes Jahr
+Alles
+Prüfungen und Lernplan
+Kalender exportieren (.ics)…
+Formular ausfüllen oder mit Passwort exportieren
+Filter
+Duplikate finden
+Im Dokument suchen (Strg+F)
+Findet die Zeilen einer Seite und liest Druck in 50 Sprachen. Die anderen bauen darauf auf.
+Finnisch
+Glättet gewölbte und geknickte Seiten, bevor sie gelesen werden.
+Fokusmodus (mit vier Fingern tippen)
+Füller
+Zu den Boards
+Zum Kalender
+Zur Leinwand
+Zu den Datenbanken
+Zum Graphen
+Zum Start des Wissens
+Zur Bibliothek
+Zu den Seiten
+Zu den Favoriten
+Zu den Aufgaben
+Zum Tagebuch
+Noten und Durchschnitte
+Funktion zeichnen oder Gleichung lösen
+Grün
+HB, 6B, Farbstift, Wachsmalstift und Aquarell
+Hilfe und Fragen
+Anzeige ausblenden (der Flug geht weiter)
+Ungarisch
+Kalender importieren (.ics)…
+Importierter Pinsel
+Importiertes Dokument
+Formeln, Chemie oder Noten einfügen
+Smart-Paper-Kästchen einfügen
+Smart-Paper-Lerntimer einfügen
+Tastenkürzel
+Koreanisch, Kyrillisch, Griechisch, Arabisch, Hindi, Thai, Tamil und Telugu.
+Laserpointer
+Letzte 30 Tage
+Letzte 7 Tage
+Letztes Jahr
+Links zu Notizen und Dateitypen in Windows
+Sperren
+Gescanntes PDF durchsuchbar machen
+Mach es zu deinem
+Platz auf der Seite schaffen oder entfernen
+Tags verwalten
+Maskottchen
+Mehr Schriften
+Braucht ein App-Passwort aus den Einstellungen.
+Braucht ein app-spezifisches Passwort von account.apple.com.
+Neuer Kalendertermin
+Neue Wissensseite
+Neue schnelle Notiz
+Neues Textdokument
+Neues Whiteboard
+Norwegisch
+Schreibweisen
+Fokusflug öffnen
+Notizbuch dieser Lektion öffnen
+Heutigen Planer öffnen
+Links, Backlinks und Canvas des Arbeitsbereichs öffnen
+Gliederung
+Seite aus dem Transkript eines Videos (YouTube)
+Seite aus meiner eigenen Vorlage
+Seitenverlauf
+Seitenzahlen, Notizrand, Broschüre
+Verschieben
+.inkside als bearbeitbare Handschrift einfügen
+Bleistift und mehr
+Periodensystem und Formeln
+Fotos
+Wähle den Stift (obere Leiste) und schreibe ein Wort mit Stift, Finger oder Maus.
+Rosa
+Einfacher Text (.txt)
+Noten abspielen und Metronom
+Gedruckte und handgeschriebene Formeln, als LaTeX.
+Violett
+Schnell festhalten (Strg+Umschalt+N)
+EPUB-Buch lesen
+Text oder Formeln vom Bildschirm lesen (Strg+Alt+S)
+Rot
+Nur auf dieser Seite wiederholen
+Seitengröße ändern (A4 / A5 / Letter)
+Geschlossenen Tab wieder öffnen
+Recherche
+Notebro zurück in die Ecke setzen
+Fällige Karten wiederholen
+Rich Text (.rtf)
+Rumänisch
+Als Website speichern
+Offene Tabs und Karten als Fach-Arbeitsbereich speichern
+Gespeicherte Fassungen dieses Notizbuchs
+Mit einem Scanner scannen
+Notizen nach Bedeutung durchsuchen
+Auswählen und verschieben
+Schmierzettel zeigen oder ausblenden (N)
+Lerntimer zeigen oder ausblenden
+Slowakisch
+Slowenisch
+Feder mit Tintenfluss und Schattierung
+Tonaufnahme starten / stoppen
+Fokusflug mit 25 Minuten starten (ZRH → NRT)
+Fokusflug mit 50 Minuten starten
+Klebezettel
+Lernzeit
+Lernzeit pro Fach
+Zusammenfassung, Quiz, Karten und Fragen zu Notizbuch oder Seite
+Schwedisch
+Tippe auf eine andere Farbe oder Dicke in der Leiste unter den Werkzeugen.
+Tippe oben rechts auf den Mond für den Dunkelmodus. Akzentfarben findest du in den Einstellungen.
+Tippe auf die Taste Seite+ rechts in der oberen Leiste.
+Tippe ganz links auf die Seitenleiste, um Miniaturen und Gliederung zu sehen.
+Textdokumente
+Die Adresse deiner Cloud und /remote.php/dav
+Vollbild ein / aus (F11 / Alt+Enter)
+Dunkel- / Hellmodus wechseln
+Matrix-Hintergrund ein / aus
+Diktat ein- oder ausschalten (Strg+Umschalt+M)
+Breite, schräge Feder
+PDF in Word umwandeln
+Text tippen
+Ukrainisch
+Nur auf dieser Seite rückgängig machen
+Kein Favorit mehr
+Nimm das Lasso oder kreise deine Schrift mit dem Stift ein. Ziehe sie dann an eine andere Stelle.
+Nutzt einen Pinsel aus deiner Procreate-Sammlung
+Webseite (.html)
+Word-Dokument (.docx)
+Auf der heutigen Seite schreiben
+Ja
+Erscheinungsbild
+Erstellt
+Datenschutz
+Stundenplan
+Entsperren

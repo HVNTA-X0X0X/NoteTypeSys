@@ -1,6 +1,8 @@
 //! Pages opened beside or over another one, and what is known about a page.
 
 use super::*;
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 
 pub(super) fn show_notion_side_peek_drawer(
     ui: &mut Ui,
@@ -20,13 +22,18 @@ pub(super) fn show_notion_side_peek_drawer(
             ui.set_width((width - 24.0).max(200.0));
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new("Side Peek")
+                    RichText::new(crate::i18n::say("Side Peek"))
                         .size(12.0)
                         .family(semibold_family())
                         .color(text_muted()),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if super::super::nsm::close_button(ui, "sp_close", "Close Side Peek").clicked()
+                    if super::super::nsm::close_button(
+                        ui,
+                        "sp_close",
+                        crate::i18n::say("Close Side Peek"),
+                    )
+                    .clicked()
                     {
                         close_peek = true;
                     }
@@ -34,11 +41,11 @@ pub(super) fn show_notion_side_peek_drawer(
                         ui,
                         "sp_expand",
                         None,
-                        "Expand ↗",
+                        crate::i18n::say("Expand ↗"),
                         ButtonVariant::Ghost,
                         24.0,
                     )
-                    .on_hover_text("Open as full page")
+                    .tip("Open as full page")
                     .clicked()
                     {
                         expand_full = true;
@@ -47,11 +54,11 @@ pub(super) fn show_notion_side_peek_drawer(
                         ui,
                         "sp_center",
                         None,
-                        "Center ▢",
+                        crate::i18n::say("Center ▢"),
                         ButtonVariant::Ghost,
                         24.0,
                     )
-                    .on_hover_text("Switch to Center Peek modal")
+                    .tip("Switch to Center Peek modal")
                     .clicked()
                     {
                         ks.peek_mode = PeekMode::Center;
@@ -111,24 +118,30 @@ pub(super) fn show_notion_center_peek_modal(
                         ui.set_width((modal_w - 32.0).max(240.0));
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new("Center Peek")
+                                RichText::new(crate::i18n::say("Center Peek"))
                                     .size(12.0)
                                     .family(semibold_family())
                                     .color(text_muted()),
                             );
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if nsm::close_button(ui, "cp_close", "Close (Esc)").clicked() {
+                                if nsm::close_button(
+                                    ui,
+                                    "cp_close",
+                                    crate::i18n::say("Close (Esc)"),
+                                )
+                                .clicked()
+                                {
                                     close_peek = true;
                                 }
                                 if nsm::button(
                                     ui,
                                     "cp_expand",
                                     None,
-                                    "Expand ↗",
+                                    crate::i18n::say("Expand ↗"),
                                     ButtonVariant::Ghost,
                                     24.0,
                                 )
-                                .on_hover_text("Open as full page")
+                                .tip("Open as full page")
                                 .clicked()
                                 {
                                     expand_full = true;
@@ -137,11 +150,11 @@ pub(super) fn show_notion_center_peek_modal(
                                     ui,
                                     "cp_side",
                                     None,
-                                    "Side ◫",
+                                    crate::i18n::say("Side ◫"),
                                     ButtonVariant::Ghost,
                                     24.0,
                                 )
-                                .on_hover_text("Switch to Side Peek drawer")
+                                .tip("Switch to Side Peek drawer")
                                 .clicked()
                                 {
                                     switch_side = true;
@@ -187,7 +200,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
         ui.set_width((width - 24.0).max(180.0));
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new(if drawer_mode == 1 { "Comments" } else { "Version History" })
+                RichText::new(if drawer_mode == 1 { crate::i18n::say("Comments") } else { crate::i18n::say("Version History") })
                     .size(14.0)
                     .family(semibold_family())
                     .color(text_primary()),
@@ -212,11 +225,11 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                         ("ncmt_in", aid),
                         IconKind::StickyNote,
                         comment_draft,
-                        "Add a comment…",
+                        crate::i18n::say("Add a comment…"),
                         (drawer_in_w - 64.0).max(110.0),
                     );
                     if (te.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
-                        || nsm::button(ui, "ncmt_post", None, "Post", ButtonVariant::Primary, 28.0).clicked()
+                        || nsm::button(ui, "ncmt_post", None, crate::i18n::say("Post"), ButtonVariant::Primary, 28.0).clicked()
                     {
                         let txt = std::mem::take(comment_draft).trim().to_owned();
                         if !txt.is_empty() {
@@ -224,7 +237,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                                 0,
                                 PageComment {
                                     id: Uuid::new_v4(),
-                                    author: "You".into(),
+                                    author: crate::i18n::say("You").into(),
                                     text: txt,
                                     resolved: false,
                                     created_at: Utc::now(),
@@ -237,7 +250,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                 ui.add_space(10.0);
                 ScrollArea::vertical().id_salt(("notion_cmt_scroll", aid)).auto_shrink([false, false]).show(ui, |ui| {
                     if note.comments.is_empty() {
-                        super::super::empty::show(ui, IconKind::StickyNote, "No comments yet", "Write one above: a question, a reminder, or what is still to do.", None);
+                        super::super::empty::show(ui, IconKind::StickyNote, crate::i18n::say("No comments yet"), crate::i18n::say("Write one above: a question, a reminder, or what is still to do."), None);
                     } else {
                         for c in &mut note.comments {
                             Frame::new()
@@ -249,9 +262,9 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                                     ui.set_width((drawer_in_w - 26.0).max(140.0));
                                     ui.horizontal(|ui| {
                                         ui.label(RichText::new(&c.author).size(11.5).family(semibold_family()).color(text_primary()));
-                                        ui.label(RichText::new(c.created_at.format("%b %d %H:%M").to_string()).size(10.0).family(mono_family()).color(text_muted()));
+                                        ui.label(RichText::new(c.created_at.said("%b %d %H:%M")).size(10.0).family(mono_family()).color(text_muted()));
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                            if soft_button(ui, if c.resolved { "Reopen" } else { "Resolve ✓" }).clicked() {
+                                            if soft_button(ui, if c.resolved { crate::i18n::say("Reopen") } else { crate::i18n::say("Resolve ✓") }).clicked() {
                                                 c.resolved = !c.resolved;
                                                 dirty = true;
                                             }
@@ -271,7 +284,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                 });
             } else {
                 // VERSION HISTORY RESTORE
-                if super::super::nsm::button(ui, "nvh_snap", Some(IconKind::Plus), "Save Snapshot Now", super::super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                if super::super::nsm::button(ui, "nvh_snap", Some(IconKind::Plus), crate::i18n::say("Save Snapshot Now"), super::super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                     note.sync_body_from_blocks();
                     note.push_snapshot();
                     dirty = true;
@@ -280,7 +293,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                 let mut restore_idx = None;
                 ScrollArea::vertical().id_salt(("notion_hist_scroll", aid)).show(ui, |ui| {
                     if note.history.is_empty() {
-                        super::super::empty::show(ui, IconKind::Clock, "No versions yet", "A version keeps the page as it is now, so that you can go back to it.", None);
+                        super::super::empty::show(ui, IconKind::Clock, crate::i18n::say("No versions yet"), crate::i18n::say("A version keeps the page as it is now, so that you can go back to it."), None);
                     } else {
                         for (idx, snap) in note.history.iter().enumerate().rev() {
                             Frame::new()
@@ -293,7 +306,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                                     ui.horizontal(|ui| {
                                         ui.label(RichText::new(snap.saved_at.format("%Y-%m-%d %H:%M").to_string()).size(11.0).family(mono_family()).color(text_muted()));
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                            if soft_button(ui, "Restore").clicked() {
+                                            if soft_button(ui, crate::i18n::say("Restore")).clicked() {
                                                 restore_idx = Some(idx);
                                             }
                                         });

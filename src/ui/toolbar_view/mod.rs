@@ -4,6 +4,7 @@
 //! - [`audio_search`]: audio recording/transcript drawer, STT bar, accessories menu, and in-doc search
 //! - [`drawers`]: right inspector drawers (page options, share/export, smart tools, elements, add-page sheet)
 
+use crate::ui::spoken::Tip as _;
 mod audio_search;
 mod drawers;
 mod pill_contents;
@@ -88,14 +89,22 @@ pub fn undo_buttons(ui: &mut Ui, app: &mut NoteSysApp) {
                 (
                     can.0,
                     IconKind::Undo,
-                    "Undo (Ctrl+Z)",
+                    crate::i18n::say("Undo (Ctrl+Z)"),
                     perform_undo as fn(&mut NoteSysApp),
                 ),
-                (can.1, IconKind::Redo, "Redo (Ctrl+Y)", perform_redo),
+                (
+                    can.1,
+                    IconKind::Redo,
+                    crate::i18n::say("Redo (Ctrl+Y)"),
+                    perform_redo,
+                ),
             ] {
                 let button = |ui: &mut Ui| dark_icon_button(ui, icon, false, tip, floating::BUTTON);
                 if ui.add_enabled_ui(on, button).inner.clicked() {
                     act(app);
+                    if icon == IconKind::Undo && !ui.input(|i| i.any_touches()) {
+                        app.tips.count(super::tips::Tip::Undo);
+                    }
                 }
             }
         },
@@ -129,7 +138,7 @@ fn glass_tab(
     };
     let resp = ui
         .interact(cell, id.with("cell"), Sense::click())
-        .on_hover_text(title);
+        .tip(title);
     let ends = 0.5 * (cell.height() - SIDE) + SIDE + 4.0;
     let arrow = if active { SIDE } else { 0.0 };
     let color = if active {
@@ -153,7 +162,7 @@ fn glass_tab(
             ui,
             end + 0.5 * SIDE + 2.0,
             IconKind::ChevronDown,
-            "Document menu",
+            crate::i18n::say("Document menu"),
         )
     });
     // The others show theirs when pointed at.
@@ -162,7 +171,7 @@ fn glass_tab(
             ui,
             cell.right() - 0.5 * cell.height(),
             IconKind::Close,
-            "Close tab",
+            crate::i18n::say("Close tab"),
         )
         .clicked();
     TabAct {
@@ -214,7 +223,13 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 // Library Home Return Button
                 let home =
                     floating::capsule(ui, floating::TOP_CAPSULE, f32::from(floating::PAD), |ui| {
-                        tab_bar_icon_button(ui, IconKind::Home, false, "Back to Library", 28.0)
+                        tab_bar_icon_button(
+                            ui,
+                            IconKind::Home,
+                            false,
+                            crate::i18n::say("Back to Library"),
+                            28.0,
+                        )
                     });
                 if home.clicked() {
                     app.save_all_dirty_and_push_cloud(false);
@@ -226,7 +241,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
 
                 // Flush GoodNotes-style connected tabs + gliding switch spring physics + overflow scroll
                 let doc_count = app.open_docs.len();
-                let tabs_width = (ui.available_width() - 316.0).max(80.0);
+                let tabs_width = (ui.available_width() - 348.0).max(80.0);
                 let strip_id = ui.make_persistent_id("document_folder_tabs_strip");
                 let spec = super::folder_tabs::FolderTabSpec::default();
                 // On glass the tabs share the capsule edge to edge, so that the pill of the
@@ -437,9 +452,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             egui::Label::new(RichText::new(title).size(12.5).color(text_col))
                                 .truncate()
                                 .sense(Sense::click());
-                        let resp = item_ui
-                            .add_sized([label_w, 22.0], label)
-                            .on_hover_text(title);
+                        let resp = item_ui.add_sized([label_w, 22.0], label).tip(title);
                         if resp.clicked() {
                             switch_idx = Some(idx);
                         }
@@ -451,7 +464,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 &mut item_ui,
                                 super::icons::IconKind::ChevronDown,
                                 false,
-                                "Document menu",
+                                crate::i18n::say("Document menu"),
                                 btn_sz,
                             );
                             if chev.clicked() {
@@ -463,7 +476,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             &mut item_ui,
                             super::icons::IconKind::Close,
                             false,
-                            "Close tab",
+                            crate::i18n::say("Close tab"),
                             btn_sz,
                         );
                         if close_btn.clicked() {
@@ -527,7 +540,9 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                         .find(|f| f.id == fid)
                                                         .map(|f| f.name.clone())
                                                 })
-                                                .unwrap_or_else(|| "Documents".to_owned());
+                                                .unwrap_or_else(|| {
+                                                    crate::i18n::say("Documents").to_owned()
+                                                });
                                             let pages = app
                                                 .open_docs
                                                 .get(idx)
@@ -537,16 +552,25 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                 app.open_docs.get(idx).map(|d| d.notebook.kind);
                                             super::widgets::menu_title(ui, &title_for_menu);
                                             super::widgets::group(ui, "", "", |ui| {
-                                                super::widgets::row(ui, true, "Location", |ui| {
-                                                    ui.label(
-                                                        RichText::new(&folder_name)
-                                                            .size(12.5)
-                                                            .color(text_muted()),
-                                                    );
-                                                });
-                                                super::widgets::row(ui, false, "Last Edit", |ui| {
-                                                    if let Some(m) = &meta {
+                                                super::widgets::row(
+                                                    ui,
+                                                    true,
+                                                    crate::i18n::say("Location"),
+                                                    |ui| {
                                                         ui.label(
+                                                            RichText::new(&folder_name)
+                                                                .size(12.5)
+                                                                .color(text_muted()),
+                                                        );
+                                                    },
+                                                );
+                                                super::widgets::row(
+                                                    ui,
+                                                    false,
+                                                    crate::i18n::say("Last Edit"),
+                                                    |ui| {
+                                                        if let Some(m) = &meta {
+                                                            ui.label(
                                                             RichText::new(
                                                                 super::library_view::friendly_date(
                                                                     m.modified_at,
@@ -555,39 +579,61 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                                             .size(12.5)
                                                             .color(text_muted()),
                                                         );
-                                                    }
-                                                });
-                                                super::widgets::row(ui, false, "Pages", |ui| {
-                                                    ui.label(
-                                                        RichText::new(pages.to_string())
-                                                            .size(12.5)
-                                                            .color(text_muted()),
-                                                    );
-                                                });
-                                                super::widgets::row(ui, false, "Scrolling", |ui| {
-                                                    if let Some(doc) = app.open_docs.get_mut(idx) {
-                                                        let mut h = doc.notebook.scroll_direction
-                                                            == ScrollDirection::Horizontal;
-                                                        if super::widgets::segmented(
-                                                            ui,
-                                                            &mut h,
-                                                            &[
-                                                                (false, "Continuous"),
-                                                                (true, "By page"),
-                                                            ],
-                                                        ) {
-                                                            let way = if h {
-                                                                ScrollDirection::Horizontal
-                                                            } else {
-                                                                ScrollDirection::Vertical
-                                                            };
-                                                            doc.set_layout(
-                                                                doc.notebook.layout_mode,
-                                                                way,
-                                                            );
                                                         }
-                                                    }
-                                                });
+                                                    },
+                                                );
+                                                super::widgets::row(
+                                                    ui,
+                                                    false,
+                                                    crate::i18n::say("Pages"),
+                                                    |ui| {
+                                                        ui.label(
+                                                            RichText::new(pages.to_string())
+                                                                .size(12.5)
+                                                                .color(text_muted()),
+                                                        );
+                                                    },
+                                                );
+                                                super::widgets::row(
+                                                    ui,
+                                                    false,
+                                                    crate::i18n::say("Scrolling"),
+                                                    |ui| {
+                                                        if let Some(doc) =
+                                                            app.open_docs.get_mut(idx)
+                                                        {
+                                                            let mut h =
+                                                                doc.notebook.scroll_direction
+                                                                    == ScrollDirection::Horizontal;
+                                                            if super::widgets::segmented(
+                                                                ui,
+                                                                &mut h,
+                                                                &[
+                                                                    (
+                                                                        false,
+                                                                        crate::i18n::say(
+                                                                            "Continuous",
+                                                                        ),
+                                                                    ),
+                                                                    (
+                                                                        true,
+                                                                        crate::i18n::say("By page"),
+                                                                    ),
+                                                                ],
+                                                            ) {
+                                                                let way = if h {
+                                                                    ScrollDirection::Horizontal
+                                                                } else {
+                                                                    ScrollDirection::Vertical
+                                                                };
+                                                                doc.set_layout(
+                                                                    doc.notebook.layout_mode,
+                                                                    way,
+                                                                );
+                                                            }
+                                                        }
+                                                    },
+                                                );
                                             });
                                             ui.add_space(6.0);
                                             if super::widgets::cmd_row(
@@ -608,9 +654,9 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     let to_board = kind
                                         == Some(crate::model::document::DocumentKind::Notebook);
                                     let lbl = if to_board {
-                                        "Convert to Whiteboard"
+                                        crate::i18n::say("Convert to Whiteboard")
                                     } else {
-                                        "Convert to Notebook"
+                                        crate::i18n::say("Convert to Notebook")
                                     };
                                     if super::widgets::cmd_row(
                                         ui,
@@ -651,6 +697,34 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                             {
                                                 app.library_ui.move_target =
                                                     Some((m.id, m.folder_id));
+                                                close_doc_menu = true;
+                                            }
+                                            let pinned = app.library.pinned_tabs.contains(&doc_id);
+                                            if super::widgets::cmd_row(
+                                                ui,
+                                                super::icons::IconKind::Bookmark,
+                                                if pinned {
+                                                    crate::i18n::say("Unpin tab")
+                                                } else {
+                                                    crate::i18n::say("Pin tab")
+                                                },
+                                                false,
+                                            )
+                                            .clicked()
+                                            {
+                                                app.pin_tab(idx);
+                                                close_doc_menu = true;
+                                            }
+                                            if !app.closed_tabs.is_empty()
+                                                && super::widgets::cmd_row(
+                                                    ui,
+                                                    super::icons::IconKind::Undo,
+                                                    "Reopen closed tab",
+                                                    false,
+                                                )
+                                                .clicked()
+                                            {
+                                                app.reopen_tab();
                                                 close_doc_menu = true;
                                             }
                                             if super::widgets::cmd_row(
@@ -799,28 +873,51 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     ui,
                                     "top_save_retry",
                                     None,
-                                    "Save failed · Retry",
+                                    crate::i18n::say("Save failed · Retry"),
                                     super::nsm::ButtonVariant::Danger,
                                     24.0,
                                 )
-                                .on_hover_text(error)
+                                .tip(error)
                                 .clicked()
                                 {
                                     app.save_open_doc_async(app.active_tab);
                                 }
                             } else if matches!(status, SaveStatus::Saving { .. }) {
-                                super::nsm::status_badge(ui, ControlStatus::Loading, "Saving…");
+                                super::nsm::status_badge(
+                                    ui,
+                                    ControlStatus::Loading,
+                                    crate::i18n::say("Saving…"),
+                                );
                             } else if dirty {
-                                super::nsm::status_badge(ui, ControlStatus::Idle, "Unsaved");
+                                super::nsm::status_badge(
+                                    ui,
+                                    ControlStatus::Idle,
+                                    crate::i18n::say("Unsaved"),
+                                );
                             } else {
-                                super::nsm::status_badge(ui, ControlStatus::Success, "Saved");
+                                super::nsm::status_badge(
+                                    ui,
+                                    ControlStatus::Success,
+                                    crate::i18n::say("Saved"),
+                                );
                             }
+                        }
+                        if tab_bar_icon_button(
+                            ui,
+                            IconKind::Book,
+                            app.school.reference,
+                            crate::i18n::say("The periodic table and the formula booklet"),
+                            28.0,
+                        )
+                        .clicked()
+                        {
+                            app.school.reference = !app.school.reference;
                         }
                         if tab_bar_icon_button(
                             ui,
                             IconKind::Plus,
                             false,
-                            "New Quick Notebook Tab",
+                            crate::i18n::say("New Quick Notebook Tab"),
                             28.0,
                         )
                         .clicked()
@@ -837,9 +934,9 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 false,
                             ) {
                                 app.notify(if dark_now {
-                                    "Light mode enabled"
+                                    crate::i18n::say("Light mode enabled")
                                 } else {
-                                    "Dark mode enabled"
+                                    crate::i18n::say("Dark mode enabled")
                                 });
                             }
                         }
@@ -848,18 +945,20 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             let connected = app.cloud.any_connected();
                             let online = connected && !app.cloud.config.paused;
                             let tip = match (connected, online) {
-                                (false, _) => {
-                                    "Notes are saved on this computer. Click to add a cloud"
-                                }
-                                (true, true) => "Changes go to your cloud. Click to work offline",
-                                (true, false) => {
-                                    "Working offline. Click to go online and send your changes"
-                                }
+                                (false, _) => crate::i18n::say(
+                                    "Notes are saved on this computer. Click to add a cloud",
+                                ),
+                                (true, true) => crate::i18n::say(
+                                    "Changes go to your cloud. Click to work offline",
+                                ),
+                                (true, false) => crate::i18n::say(
+                                    "Working offline. Click to go online and send your changes",
+                                ),
                             };
                             let (r, resp) =
                                 ui.allocate_exact_size(Vec2::splat(28.0), Sense::click());
                             let resp = resp
-                                .on_hover_text(tip)
+                                .tip(tip)
                                 .on_hover_cursor(egui::CursorIcon::PointingHand);
                             let icon = if online { "cloud" } else { "cloud-off" };
                             let ink = if online {
@@ -883,7 +982,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::Search,
                             false,
-                            "Command Morph (Ctrl+K)",
+                            crate::i18n::say("Command Morph (Ctrl+K)"),
                             28.0,
                         )
                         .clicked()
@@ -896,7 +995,7 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Present,
                                 app.split_ui.popout_tab.is_some(),
-                                "Pop Out Active Notebook to Second Window",
+                                crate::i18n::say("Pop Out Active Notebook to Second Window"),
                                 28.0,
                             )
                             .clicked()
@@ -916,9 +1015,9 @@ pub fn show_document_tab_bar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         if !app.open_docs.is_empty() {
                             let can_split = app.open_docs.len() >= 2;
                             let tip = if can_split {
-                                "Toggle Split Screen (Side-by-Side / Stacked)"
+                                crate::i18n::say("Toggle Split Screen (Side-by-Side / Stacked)")
                             } else {
-                                "Open another document to use Split View"
+                                crate::i18n::say("Open another document to use Split View")
                             };
                             let split_resp = ui
                                 .add_enabled_ui(can_split, |ui| {
@@ -996,7 +1095,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui,
                         IconKind::Sidebar,
                         app.split_ui.sidebar_open,
-                        "Toggle Sidebar (Thumbnails / Bookmarks / Outline)",
+                        crate::i18n::say("Toggle Sidebar (Thumbnails / Bookmarks / Outline)"),
                         floating::BUTTON,
                     )
                     .clicked()
@@ -1009,7 +1108,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui,
                         IconKind::Search,
                         search_open,
-                        "Search in Document (Ctrl+F)",
+                        crate::i18n::say("Search in Document (Ctrl+F)"),
                         floating::BUTTON,
                     )
                     .clicked()
@@ -1027,7 +1126,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         IconKind::SplitView,
                         app.split_ui.sidebar_open
                             && app.split_ui.sidebar_tab == super::state::SidebarTab::Outline,
-                        "Outline",
+                        crate::i18n::say("Outline"),
                         floating::BUTTON,
                     )
                     .clicked()
@@ -1040,7 +1139,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui,
                         IconKind::Translate,
                         app.translate_ui.open,
-                        "Translate (Ctrl+Shift+T)",
+                        crate::i18n::say("Translate (Ctrl+Shift+T)"),
                         floating::BUTTON,
                     )
                     .clicked()
@@ -1092,7 +1191,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             .color(text_primary()),
                     );
                     ui.label(
-                        RichText::new("· Text Document")
+                        RichText::new(crate::i18n::say("· Text Document"))
                             .size(11.5)
                             .color(text_muted()),
                     );
@@ -1144,9 +1243,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Pen,
                                 app.tools.active_tool == ActiveTool::Pen,
-                                "Pen (Fountain / Ballpoint / Brush / Pencil) [P]",
+                                crate::i18n::say("Pen (Fountain / Ballpoint / Brush / Pencil) [P]"),
                                 floating::BUTTON,
-                                "Pen",
+                                crate::i18n::say("Pen"),
                                 "P",
                             )
                             .clicked()
@@ -1164,9 +1263,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Eraser,
                                 app.tools.active_tool == ActiveTool::Eraser,
-                                "Vector Eraser (Precision / Whole-Stroke / Highlighter-Only) [E]",
+                                crate::i18n::say("Vector Eraser (Precision / Whole-Stroke / Highlighter-Only) [E]"),
                                 floating::BUTTON,
-                                "Eraser",
+                                crate::i18n::say("Eraser"),
                                 "E",
                             )
                             .clicked()
@@ -1179,9 +1278,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Highlighter,
                                 app.tools.active_tool == ActiveTool::Highlighter,
-                                "Highlighter (Underlay Layer + Straight Line) [H]",
+                                crate::i18n::say("Highlighter (Underlay Layer + Straight Line) [H]"),
                                 floating::BUTTON,
-                                "Highlighter",
+                                crate::i18n::say("Highlighter"),
                                 "H",
                             )
                             .clicked()
@@ -1194,9 +1293,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Shapes,
                                 app.tools.active_tool == ActiveTool::Shapes,
-                                "Geometric Shapes [S]",
+                                crate::i18n::say("Geometric Shapes [S]"),
                                 floating::BUTTON,
-                                "Shapes",
+                                crate::i18n::say("Shapes"),
                                 "S",
                             )
                             .clicked()
@@ -1212,9 +1311,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     app.tools.active_tool,
                                     ActiveTool::Lasso | ActiveTool::Snapshot
                                 ),
-                                "Select with a box or freehand [L], snip text [X]",
+                                crate::i18n::say("Select with a box or freehand [L], snip text [X]"),
                                 floating::BUTTON,
-                                "Lasso",
+                                crate::i18n::say("Lasso"),
                                 "L",
                             )
                             .clicked()
@@ -1232,9 +1331,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 IconKind::Elements,
                                 app.tools.active_tool == ActiveTool::Elements
                                     || app.split_ui.right_drawer == RightDrawer::ElementsLibrary,
-                                "Elements (Reusable Stickers & Stamps)",
+                                crate::i18n::say("Elements (Reusable Stickers & Stamps)"),
                                 floating::BUTTON,
-                                "Elements",
+                                crate::i18n::say("Elements"),
                                 "",
                             )
                             .clicked()
@@ -1253,9 +1352,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Image,
                                 app.tools.active_tool == ActiveTool::Image,
-                                "Insert Image",
+                                crate::i18n::say("Insert Image"),
                                 floating::BUTTON,
-                                "Image",
+                                crate::i18n::say("Image"),
                                 "",
                             )
                             .clicked()
@@ -1268,9 +1367,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::TextBox,
                                 app.tools.active_tool == ActiveTool::TextBox,
-                                "Rich Text Box [T]",
+                                crate::i18n::say("Rich Text Box [T]"),
                                 floating::BUTTON,
-                                "Text box",
+                                crate::i18n::say("Text box"),
                                 "T",
                             )
                             .clicked()
@@ -1283,9 +1382,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::StickyNote,
                                 app.tools.active_tool == ActiveTool::StickyNote,
-                                "Sticky Note & Comments",
+                                crate::i18n::say("Sticky Note & Comments"),
                                 floating::BUTTON,
-                                "Comments",
+                                crate::i18n::say("Comments"),
                                 "",
                             )
                             .clicked()
@@ -1298,9 +1397,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Tape,
                                 app.tools.active_tool == ActiveTool::Tape,
-                                "Study Occlusion Tape (Tap to Reveal)",
+                                crate::i18n::say("Study Occlusion Tape (Tap to Reveal)"),
                                 floating::BUTTON,
-                                "Study tape",
+                                crate::i18n::say("Study tape"),
                                 "",
                             )
                             .clicked()
@@ -1313,7 +1412,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Laser,
                                 app.tools.active_tool == ActiveTool::LaserPointer,
-                                "Laser Pointer (Dot / 1.5s Fading Ribbon)",
+                                crate::i18n::say("Laser Pointer (Dot / 1.5s Fading Ribbon)"),
                                 floating::BUTTON,
                                 "Laser",
                                 "",
@@ -1331,12 +1430,12 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 IconKind::Accessories,
                                 is_rec || app.ruler.visible || app.zoom_window.open,
                                 if is_rec {
-                                    "Stop recording"
+                                    crate::i18n::say("Stop recording")
                                 } else {
-                                    "Accessories: audio, ruler, zoom window"
+                                    crate::i18n::say("Accessories: audio, ruler, zoom window")
                                 },
                                 floating::BUTTON,
-                                "Accessories",
+                                crate::i18n::say("Accessories"),
                                 "",
                             );
                             if mic.clicked() {
@@ -1398,7 +1497,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::MoreDots,
                             app.split_ui.right_drawer == RightDrawer::PageOptions,
-                            "Page Options (Bookmark, Rotate, Duplicate, Template, Clear)",
+                            crate::i18n::say("Page Options (Bookmark, Rotate, Duplicate, Template, Clear)"),
                             floating::BUTTON,
                         )
                         .clicked()
@@ -1415,7 +1514,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::Export,
                             app.split_ui.right_drawer == RightDrawer::ShareExport,
-                            "Share & Export (Vector PDF / .notes Archive)",
+                            crate::i18n::say("Share & Export (Vector PDF / .notes Archive)"),
                             floating::BUTTON,
                         )
                         .clicked()
@@ -1432,7 +1531,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::AddPage,
                             app.overlays_ui.add_page_open,
-                            "Add Page (Before / After / Last Page)",
+                            crate::i18n::say("Add Page (Before / After / Last Page)"),
                             floating::BUTTON,
                         )
                         .clicked()
@@ -1448,7 +1547,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::Page,
                             app.split_ui.right_drawer == RightDrawer::Knowledge,
-                            "Knowledge (Blocks, Links & Graph, Databases)",
+                            crate::i18n::say("Knowledge (Blocks, Links & Graph, Databases)"),
                             floating::BUTTON,
                         )
                         .clicked()
@@ -1468,9 +1567,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             IconKind::Mic,
                             recording,
                             if recording {
-                                "Stop recording"
+                                crate::i18n::say("Stop recording")
                             } else {
-                                "Record audio"
+                                crate::i18n::say("Record audio")
                             },
                             floating::BUTTON,
                         )
@@ -1486,7 +1585,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::Airplane,
                             flight_on,
-                            "Focus Flight",
+                            crate::i18n::say("Focus Flight"),
                             floating::BUTTON,
                         );
                         app.study.flight.toolbar_anchor(flight_button.rect);
@@ -1782,12 +1881,12 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         if gresp.drag_stopped() {
                             grip_stopped = true;
                         }
-                        if gresp.on_hover_text("Drag to any edge (Top / Bottom / Left / Right) · Click to cycle").clicked() {
+                        if gresp.tip("Drag to any edge (Top / Bottom / Left / Right) · Click to cycle").clicked() {
                             grip_clicked = true;
                         }
 
                         if app.tools.read_only {
-                            if dark_icon_button(ui, IconKind::Pen, false, "Read-Only Mode — click to Edit", 32.0).clicked() {
+                            if dark_icon_button(ui, IconKind::Pen, false, crate::i18n::say("Read-Only Mode — click to Edit"), 32.0).clicked() {
                                 app.tools.read_only = false;
                             }
                             return;
@@ -1802,15 +1901,15 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                             ActiveTool::StickyNote => show_sticky_pill_contents(ui, app),
                             ActiveTool::TextBox => {
                                 let (rows, cols): (usize, usize) = ui.data(|d| d.get_temp(egui::Id::unique("table_dims"))).unwrap_or((4, 3));
-                                if dark_icon_button(ui, IconKind::Grid, false, "Insert a table on this page", 32.0).clicked() {
+                                if dark_icon_button(ui, IconKind::Grid, false, crate::i18n::say("Insert a table on this page"), 32.0).clicked() {
                                     insert_table(app, rows, cols);
                                 }
-                                let _ = dark_icon_button(ui, IconKind::TextBox, true, "Tap anywhere on the page to add a text box", 32.0);
+                                let _ = dark_icon_button(ui, IconKind::TextBox, true, crate::i18n::say("Tap anywhere on the page to add a text box"), 32.0);
                             }
                             ActiveTool::LaserPointer => show_laser_pill_contents_vertical(ui, app),
                             ActiveTool::Measure => show_measure_pill_contents_vertical(ui, app),
                             ActiveTool::Redact => {
-                                if dark_icon_button(ui, IconKind::Gear, false, "Redaction options…", 32.0).clicked() {
+                                if dark_icon_button(ui, IconKind::Gear, false, crate::i18n::say("Redaction options…"), 32.0).clicked() {
                                     app.pdf_ops.open = true;
                                 }
                             }
@@ -1819,22 +1918,22 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                                     ui,
                                     if app.tools.lasso_rect { IconKind::Shapes } else { IconKind::Lasso },
                                     true,
-                                    if app.tools.lasso_rect { "Rectangular Lasso (click for Freehand)" } else { "Freehand Lasso (click for Rectangular)" },
+                                    if app.tools.lasso_rect { crate::i18n::say("Rectangular Lasso (click for Freehand)") } else { crate::i18n::say("Freehand Lasso (click for Rectangular)") },
                                     32.0,
                                 )
                                 .clicked()
                                 {
                                     app.tools.lasso_rect = !app.tools.lasso_rect;
                                 }
-                                if dark_icon_button(ui, IconKind::Gear, app.tools.show_pen_popover, "Lasso options", 32.0).clicked() {
+                                if dark_icon_button(ui, IconKind::Gear, app.tools.show_pen_popover, crate::i18n::say("Lasso options"), 32.0).clicked() {
                                     app.tools.show_pen_popover = !app.tools.show_pen_popover;
                                 }
                             }
                             ActiveTool::Elements => {
-                                let _ = dark_icon_button(ui, IconKind::Elements, true, "Pick a sticker in the right panel, then click to stamp", 32.0);
+                                let _ = dark_icon_button(ui, IconKind::Elements, true, crate::i18n::say("Pick a sticker in the right panel, then click to stamp"), 32.0);
                             }
                             _ => {
-                                let _ = dark_icon_button(ui, IconKind::Hand, true, "Pan / Hand Mode: Drag to pan, Ctrl+Wheel to zoom", 32.0);
+                                let _ = dark_icon_button(ui, IconKind::Hand, true, crate::i18n::say("Pan / Hand Mode: Drag to pan, Ctrl+Wheel to zoom"), 32.0);
                             }
                         }
                     });
@@ -1859,17 +1958,17 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         if gresp.drag_stopped() {
                             grip_stopped = true;
                         }
-                        if gresp.on_hover_text("Drag to any edge (Top / Bottom / Left / Right) · Click to cycle").clicked() {
+                        if gresp.tip("Drag to any edge (Top / Bottom / Left / Right) · Click to cycle").clicked() {
                             grip_clicked = true;
                         }
 
                         if app.tools.read_only {
                             ui.label(
-                                RichText::new("Read-Only Mode — Drag to scroll")
+                                RichText::new(crate::i18n::say("Read-Only Mode — Drag to scroll"))
                                     .size(12.0)
                                     .color(text_secondary()),
                             );
-                            if ui.small_button("Edit").clicked() {
+                            if ui.small_button(crate::i18n::say("Edit")).clicked() {
                                 app.tools.read_only = false;
                             }
                             return;
@@ -1885,15 +1984,15 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                             ActiveTool::LaserPointer => show_laser_pill_contents(ui, app),
                             ActiveTool::Measure => show_measure_pill_contents(ui, app),
                             ActiveTool::Redact => {
-                                ui.label(RichText::new("Drag box to redact").size(12.0).color(text_secondary()));
-                                if ui.small_button("Options\u{2026}").clicked() {
+                                ui.label(RichText::new(crate::i18n::say("Drag box to redact")).size(12.0).color(text_secondary()));
+                                if ui.small_button(crate::i18n::say("Options\u{2026}")).clicked() {
                                     app.pdf_ops.open = true;
                                 }
                             }
                             ActiveTool::Lasso | ActiveTool::Snapshot => {
                                 let snip = app.tools.active_tool == ActiveTool::Snapshot;
                                 let mut mode = if snip { 2 } else { u8::from(!app.tools.lasso_rect) };
-                                if super::widgets::segmented(ui, &mut mode, &[(0, "Box"), (1, "Freehand"), (2, "Snip")]) {
+                                if super::widgets::segmented(ui, &mut mode, &[(0, crate::i18n::say("Box")), (1, crate::i18n::say("Freehand")), (2, crate::i18n::say("Snip"))]) {
                                     app.tools.active_tool = if mode == 2 { ActiveTool::Snapshot } else { ActiveTool::Lasso };
                                     if mode < 2 {
                                         app.tools.lasso_rect = mode == 0;
@@ -1901,24 +2000,24 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                                 }
                                 if snip {
                                     ui.add_space(4.0);
-                                    ui.label(RichText::new("Drag over text, handwriting or a picture").size(12.0).color(text_secondary()));
+                                    ui.label(RichText::new(crate::i18n::say("Drag over text, handwriting or a picture")).size(12.0).color(text_secondary()));
                                     return;
                                 }
                                 ui.add_space(4.0);
-                                if dark_icon_button(ui, IconKind::Gear, app.tools.show_pen_popover, "Lasso options", 28.0).clicked() {
+                                if dark_icon_button(ui, IconKind::Gear, app.tools.show_pen_popover, crate::i18n::say("Lasso options"), 28.0).clicked() {
                                     app.tools.show_pen_popover = !app.tools.show_pen_popover;
                                 }
                             }
                             ActiveTool::Elements => {
                                 ui.label(
-                                    RichText::new("Elements: Pick a sticker in right panel, then click page to stamp")
+                                    RichText::new(crate::i18n::say("Elements: Pick a sticker in right panel, then click page to stamp"))
                                         .size(12.0)
                                         .color(text_secondary()),
                                 );
                             }
                             _ => {
                                 ui.label(
-                                    RichText::new("Pan / Hand Mode: Drag to pan, Ctrl+Wheel to zoom")
+                                    RichText::new(crate::i18n::say("Pan / Hand Mode: Drag to pan, Ctrl+Wheel to zoom"))
                                         .size(12.0)
                                         .color(text_secondary()),
                                 );
@@ -2080,7 +2179,7 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         ui.set_width(260.0);
                         ui.vertical_centered(|ui| {
                             ui.label(
-                                RichText::new("Lasso Tool")
+                                RichText::new(crate::i18n::say("Lasso Tool"))
                                     .strong()
                                     .size(14.0)
                                     .color(text_primary()),
@@ -2091,8 +2190,8 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                             ui.spacing_mut().item_spacing.x = 8.0;
                             let cw = (ui.available_width() - 8.0) / 2.0;
                             for (rect_mode, label, icon) in [
-                                (true, "Rectangular", IconKind::Shapes),
-                                (false, "Freehand", IconKind::Lasso),
+                                (true, crate::i18n::say("Rectangular"), IconKind::Shapes),
+                                (false, crate::i18n::say("Freehand"), IconKind::Lasso),
                             ] {
                                 let (r, resp) =
                                     ui.allocate_exact_size(Vec2::new(cw, 64.0), Sense::click());
@@ -2134,7 +2233,7 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         super::widgets::section_label(ui, "Cleanup");
                         ui.horizontal(|ui| {
                             let tab = app.active_tab;
-                            if ui.button("Align Baseline").clicked()
+                            if ui.button(crate::i18n::say("Align Baseline")).clicked()
                                 && let Some(doc) = app.open_docs.get_mut(tab)
                             {
                                 let p_idx = doc.lasso.page_index;
@@ -2147,7 +2246,7 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                                     doc.dirty = true;
                                 }
                             }
-                            if ui.button("Even Spacing").clicked()
+                            if ui.button(crate::i18n::say("Even Spacing")).clicked()
                                 && let Some(doc) = app.open_docs.get_mut(tab)
                             {
                                 let p_idx = doc.lasso.page_index;
@@ -2161,33 +2260,38 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         });
                         super::widgets::section_label(ui, "Included in selection");
                         super::widgets::group(ui, "", "", |ui| {
-                            super::widgets::row(ui, true, "Handwriting", |ui| {
+                            super::widgets::row(ui, true, crate::i18n::say("Handwriting"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.strokes);
                             });
-                            super::widgets::row(ui, false, "Images", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Images"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.images);
                             });
-                            super::widgets::row(ui, false, "Shapes", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Shapes"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.shapes);
                             });
-                            super::widgets::row(ui, false, "Arrows", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Arrows"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.arrows);
                             });
-                            super::widgets::row(ui, false, "Tape", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Tape"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.tape);
                             });
-                            super::widgets::row(ui, false, "Equations", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Equations"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.equations);
                             });
-                            super::widgets::row(ui, false, "Text Boxes", |ui| {
+                            super::widgets::row(ui, false, crate::i18n::say("Text Boxes"), |ui| {
                                 super::widgets::switch(ui, &mut app.tools.lasso_filter.text_boxes);
                             });
-                            super::widgets::row(ui, false, "Sticky Notes", |ui| {
-                                super::widgets::switch(
-                                    ui,
-                                    &mut app.tools.lasso_filter.sticky_notes,
-                                );
-                            });
+                            super::widgets::row(
+                                ui,
+                                false,
+                                crate::i18n::say("Sticky Notes"),
+                                |ui| {
+                                    super::widgets::switch(
+                                        ui,
+                                        &mut app.tools.lasso_filter.sticky_notes,
+                                    );
+                                },
+                            );
                         });
                     },
                 );
@@ -2221,13 +2325,13 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                     |ui| {
                         ui.set_width(240.0);
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new("Custom Color").strong());
+                            ui.label(RichText::new(crate::i18n::say("Custom Color")).strong());
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if crate::ui::icons::dark_icon_button(
                                     ui,
                                     crate::ui::icons::IconKind::Close,
                                     false,
-                                    "Close",
+                                    crate::i18n::say("Close"),
                                     32.0,
                                 )
                                 .clicked()
@@ -2259,12 +2363,13 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
                         }
                         ui.add_space(6.0);
                         ui.horizontal(|ui| {
-                            ui.label("Hex:");
+                            ui.label(crate::i18n::say("Hex:"));
                             let resp = ui.add(
                                 crate::ui::theme::line_edit(&mut app.tools.hex_input)
                                     .desired_width(90.0),
                             );
-                            if (resp.changed() || ui.small_button("Apply").clicked())
+                            if (resp.changed()
+                                || ui.small_button(crate::i18n::say("Apply")).clicked())
                                 && let Some(parsed) = RgbaColor::from_hex(&app.tools.hex_input)
                             {
                                 *active_slot = if app.tools.active_tool == ActiveTool::Highlighter {
@@ -2329,9 +2434,9 @@ pub fn perform_page_local_undo(app: &mut NoteSysApp) {
         false
     };
     app.notify(if undone {
-        "Undid latest edit on this page only"
+        crate::i18n::say("Undid latest edit on this page only")
     } else {
-        "No page-local undo entries for this page"
+        crate::i18n::say("No page-local undo entries for this page")
     });
 }
 
@@ -2347,9 +2452,9 @@ pub fn perform_page_local_redo(app: &mut NoteSysApp) {
         false
     };
     app.notify(if redone {
-        "Redid edit on this page"
+        crate::i18n::say("Redid edit on this page")
     } else {
-        "No page-local redo entries for this page"
+        crate::i18n::say("No page-local redo entries for this page")
     });
 }
 
@@ -2366,15 +2471,15 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
 
     let tool = app.tools.active_tool;
     let title = match tool {
-        ActiveTool::Highlighter => "Highlighter",
-        ActiveTool::Eraser => "Eraser",
+        ActiveTool::Highlighter => crate::i18n::say("Highlighter"),
+        ActiveTool::Eraser => crate::i18n::say("Eraser"),
         _ => match app.tools.pen_profile {
-            PenTool::Pencil if app.tools.procreate_pen => "Imported Brush",
+            PenTool::Pencil if app.tools.procreate_pen => crate::i18n::say("Imported Brush"),
             PenTool::Pencil => {
                 let crate::ui::state::BrushChoice::Builtin(g) = app.tools.brush_choice;
-                g.label()
+                crate::i18n::say(g.label())
             }
-            _ => app.tools.pen_profile.label(),
+            _ => crate::i18n::say(app.tools.pen_profile.label()),
         },
     };
 
@@ -2443,7 +2548,10 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 slider_hdr(
                     ui,
                     "RADIUS",
-                    format!("{:.1} mm", app.tools.eraser_sizes_mm[idx]),
+                    crate::i18n::fill(
+                        "{} mm",
+                        &[&format_args!("{:.1}", app.tools.eraser_sizes_mm[idx])],
+                    ),
                 );
                 ui.add(
                     super::widgets::LiquidSlider::new(
@@ -2453,12 +2561,16 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                     .show_value(false),
                 );
                 ui.separator();
-                ui.label(RichText::new("MODE").size(11.0).color(text_muted()));
+                ui.label(
+                    RichText::new(crate::i18n::say("MODE"))
+                        .size(11.0)
+                        .color(text_muted()),
+                );
                 let mut mode = app.tools.eraser_mode;
                 let modes: Vec<(crate::engine::eraser::EraserMode, &str)> =
                     crate::engine::eraser::EraserMode::ALL
                         .iter()
-                        .map(|m| (*m, m.label()))
+                        .map(|m| (*m, crate::i18n::say(m.label())))
                         .collect();
                 if segmented(ui, &mut mode, &modes) {
                     app.tools.eraser_mode = mode;
@@ -2469,7 +2581,7 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 toggle(
                     ui,
                     &mut app.tools.eraser_auto_deselect,
-                    "Auto-deselect after erasing",
+                    crate::i18n::say("Auto-deselect after erasing"),
                 );
             });
         }
@@ -2496,7 +2608,10 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 slider_hdr(
                     ui,
                     "THICKNESS",
-                    format!("{:.1} mm", app.tools.hl_widths_mm[wi]),
+                    crate::i18n::fill(
+                        "{} mm",
+                        &[&format_args!("{:.1}", app.tools.hl_widths_mm[wi])],
+                    ),
                 );
                 ui.add(
                     super::widgets::LiquidSlider::new(&mut app.tools.hl_widths_mm[wi], 2.0..=16.0)
@@ -2530,7 +2645,11 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 ui.add_space(4.0);
             });
             group(ui, "SETTINGS", "", |ui| {
-                toggle(ui, &mut app.tools.hl_straight_line, "Draw in straight line");
+                toggle(
+                    ui,
+                    &mut app.tools.hl_straight_line,
+                    crate::i18n::say("Draw in straight line"),
+                );
             });
         }
         _ => {
@@ -2601,15 +2720,24 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                     let grades: [(crate::engine::graphite::PencilGrade, &str); 5] = [
                         (crate::engine::graphite::PencilGrade::Hb, "HB"),
                         (crate::engine::graphite::PencilGrade::SixB, "6B"),
-                        (crate::engine::graphite::PencilGrade::Coloured, "Colour"),
-                        (crate::engine::graphite::PencilGrade::Crayon, "Crayon"),
-                        (crate::engine::graphite::PencilGrade::Watercolour, "Wash"),
+                        (
+                            crate::engine::graphite::PencilGrade::Coloured,
+                            crate::i18n::say("Colour"),
+                        ),
+                        (
+                            crate::engine::graphite::PencilGrade::Crayon,
+                            crate::i18n::say("Crayon"),
+                        ),
+                        (
+                            crate::engine::graphite::PencilGrade::Watercolour,
+                            crate::i18n::say("Wash"),
+                        ),
                     ];
                     if segmented(ui, &mut grade, &grades) {
                         app.tools.brush_choice = crate::ui::state::BrushChoice::Builtin(grade);
                     }
                     ui.label(
-                        RichText::new(grade.description())
+                        RichText::new(crate::i18n::say(grade.description()))
                             .size(11.0)
                             .color(text_muted()),
                     );
@@ -2624,7 +2752,10 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 slider_hdr(
                     ui,
                     "THICKNESS",
-                    format!("{:.2} mm", app.tools.pen_widths_mm[wi]),
+                    crate::i18n::fill(
+                        "{} mm",
+                        &[&format_args!("{:.2}", app.tools.pen_widths_mm[wi])],
+                    ),
                 );
                 ui.add(
                     super::widgets::LiquidSlider::new(&mut app.tools.pen_widths_mm[wi], 0.15..=6.0)
@@ -2649,24 +2780,28 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 if app.tools.pen_profile != PenTool::Fineliner {
                     let pressure_label = if app.tools.pressure_enabled {
                         match app.tools.pressure_curve {
-                            PressureCurve::Soft => "Soft",
+                            PressureCurve::Soft => crate::i18n::say("Soft"),
                             PressureCurve::Linear => "Linear",
-                            PressureCurve::Firm => "Firm",
-                            PressureCurve::Exponential => "Exponential",
-                            PressureCurve::Custom => "Custom",
+                            PressureCurve::Firm => crate::i18n::say("Firm"),
+                            PressureCurve::Exponential => crate::i18n::say("Exponential"),
+                            PressureCurve::Custom => crate::i18n::say("Custom"),
                         }
                     } else {
-                        "Off"
+                        crate::i18n::say("Off")
                     };
                     slider_hdr(ui, "PRESSURE SENSITIVITY", pressure_label.to_owned());
                     ui.horizontal(|ui| {
-                        toggle(ui, &mut app.tools.pressure_enabled, "Enable");
+                        toggle(
+                            ui,
+                            &mut app.tools.pressure_enabled,
+                            crate::i18n::say("Enable"),
+                        );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.add_enabled_ui(app.tools.pressure_enabled, |ui| {
                                 let curves = [
-                                    (PressureCurve::Soft, "Soft"),
+                                    (PressureCurve::Soft, crate::i18n::say("Soft")),
                                     (PressureCurve::Linear, "Linear"),
-                                    (PressureCurve::Firm, "Firm"),
+                                    (PressureCurve::Firm, crate::i18n::say("Firm")),
                                 ];
                                 let mut c = app.tools.pressure_curve;
                                 if segmented(ui, &mut c, &curves) {
@@ -2753,23 +2888,27 @@ pub(super) fn show_tool_popover_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 toggle(
                     ui,
                     &mut app.tools.draw_and_hold,
-                    "Draw and Hold (snap shapes)",
+                    crate::i18n::say("Draw and Hold (snap shapes)"),
                 );
                 ui.separator();
-                toggle(ui, &mut app.tools.circle_to_lasso, "Circle to lasso");
+                toggle(
+                    ui,
+                    &mut app.tools.circle_to_lasso,
+                    crate::i18n::say("Circle to lasso"),
+                );
                 ui.separator();
                 ui.horizontal(|ui| {
                     ui.label(
-                        egui::RichText::new("Hover cursor")
+                        egui::RichText::new(crate::i18n::say("Hover cursor"))
                             .size(12.5)
                             .color(text_primary()),
                     );
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         use super::state::PenCursorStyle as C;
                         let styles = [
-                            (C::Circle, "Circle"),
-                            (C::Dot, "Dot"),
-                            (C::Crosshair, "Cross"),
+                            (C::Circle, crate::i18n::say("Circle")),
+                            (C::Dot, crate::i18n::say("Dot")),
+                            (C::Crosshair, crate::i18n::say("Cross")),
                             (C::System, "OS"),
                         ];
                         segmented(ui, &mut app.tools.pen_cursor_style, &styles);

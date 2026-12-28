@@ -10,6 +10,7 @@ use crate::ui::floating::BUTTON;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
 use crate::ui::icons::paint_icon;
+use crate::ui::spoken::Tip as _;
 use crate::ui::state::LaserMode;
 use crate::ui::state::NoteSysApp;
 use crate::ui::theme::*;
@@ -34,7 +35,7 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.add_space(4.0);
         let imported = crate::model::brushes::list();
         if imported.is_empty() {
-            ui.label(RichText::new("No Procreate brushes yet. Import a .brush or .brushset file and it appears here.").size(12.0).color(text_muted()));
+            ui.label(RichText::new(crate::i18n::say("No Procreate brushes yet. Import a .brush or .brushset file and it appears here.")).size(12.0).color(text_muted()));
         } else {
             let current = app
                 .tools
@@ -127,9 +128,12 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
             }
         }
         ui.horizontal(|ui| {
-            if ui.button("Import\u{2026}").clicked()
+            if ui.button(crate::i18n::say("Import\u{2026}")).clicked()
                 && let Some(paths) = rfd::FileDialog::new()
-                    .add_filter("Procreate brushes", &["brush", "brushset"])
+                    .add_filter(
+                        crate::i18n::say("Procreate brushes"),
+                        &["brush", "brushset"],
+                    )
                     .pick_files()
             {
                 for p in paths {
@@ -139,21 +143,21 @@ pub(super) fn procreate_group(ui: &mut Ui, app: &mut NoteSysApp) {
             if let Some(id) = app.tools.procreate_brush
                 && imported.iter().any(|(i, _)| *i == id)
                 && ui
-                    .button("Remove")
-                    .on_hover_text("Remove this brush from the library")
+                    .button(crate::i18n::say("Remove"))
+                    .tip("Remove this brush from the library")
                     .clicked()
             {
                 crate::model::brushes::remove_from_library(id);
                 app.tools.procreate_brush = None;
             }
-            if ui.button("Open folder").clicked() {
+            if ui.button(crate::i18n::say("Open folder")).clicked() {
                 crate::ui::settings::open_folder(&crate::model::brushes::brushes_dir());
             }
         });
         ui.label(
-            RichText::new(format!(
+            RichText::new(crate::i18n::fill(
                 "Stored in {}",
-                crate::model::brushes::brushes_dir().display()
+                &[&(crate::model::brushes::brushes_dir().display())],
             ))
             .size(11.0)
             .color(text_muted()),
@@ -257,6 +261,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         })
         .unwrap_or(0);
     let (_, active_icon, active_label, _) = PEN_CHOICES[active_index];
+    let active_label = crate::i18n::say(active_label);
 
     let (nib_r, nib_resp) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
     if nib_resp.hovered() {
@@ -295,7 +300,10 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         },
     );
     if nib_resp
-        .on_hover_text(format!("{active_label} — click for styles & settings"))
+        .tip(crate::i18n::fill(
+            "{active_label} — click for styles & settings",
+            &[&active_label],
+        ))
         .clicked()
     {
         app.tools.show_pen_popover = !app.tools.show_pen_popover;
@@ -314,10 +322,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         egui::FontId::new(11.0, semibold_family()),
         accent_ink(),
     );
-    if sl_resp
-        .on_hover_text("Toggle Pen 1 / Pen 2 preset")
-        .clicked()
-    {
+    if sl_resp.tip("Toggle Pen 1 / Pen 2 preset").clicked() {
         app.switch_pen_slot(1 - app.active_pen_slot);
     }
 
@@ -350,7 +355,7 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         );
         if resp
             .on_hover_ui(|ui| {
-                ui.label(format!("{mm:.2} mm"));
+                ui.label(crate::i18n::fill("{mm} mm", &[&format_args!("{:.2}", mm)]));
             })
             .clicked()
         {
@@ -379,7 +384,15 @@ pub(super) fn show_pen_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp)
         }
     }
 
-    if dark_icon_button(ui, IconKind::Plus, false, "Color Wheel & Hex Input", 32.0).clicked() {
+    if dark_icon_button(
+        ui,
+        IconKind::Plus,
+        false,
+        crate::i18n::say("Color Wheel & Hex Input"),
+        32.0,
+    )
+    .clicked()
+    {
         app.tools.show_color_popover = !app.tools.show_color_popover;
         app.tools.hex_input = app.tools.active_pen_color().to_hex();
     }
@@ -392,9 +405,9 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
         IconKind::Ruler,
         app.tools.hl_straight_line,
         if app.tools.hl_straight_line {
-            "Straight Line: ON"
+            crate::i18n::say("Straight Line: ON")
         } else {
-            "Straight Line: OFF"
+            crate::i18n::say("Straight Line: OFF")
         },
         32.0,
     )
@@ -430,7 +443,7 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
         );
         if resp
             .on_hover_ui(|ui| {
-                ui.label(format!("{mm:.1} mm"));
+                ui.label(crate::i18n::fill("{mm} mm", &[&format_args!("{:.1}", mm)]));
             })
             .clicked()
         {
@@ -451,14 +464,22 @@ pub(super) fn show_highlighter_pill_contents_vertical(ui: &mut Ui, app: &mut Not
             app.tools.hl_color_idx = i;
         }
     }
-    if dark_icon_button(ui, IconKind::Plus, false, "Custom Highlighter Color", 32.0).clicked() {
+    if dark_icon_button(
+        ui,
+        IconKind::Plus,
+        false,
+        crate::i18n::say("Custom Highlighter Color"),
+        32.0,
+    )
+    .clicked()
+    {
         app.tools.show_color_popover = !app.tools.show_color_popover;
     }
     if dark_icon_button(
         ui,
         IconKind::ChevronDown,
         app.tools.show_pen_popover,
-        "Settings and live preview",
+        crate::i18n::say("Settings and live preview"),
         32.0,
     )
     .clicked()
@@ -473,9 +494,9 @@ pub(super) fn show_eraser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
         ui,
         IconKind::Eraser,
         app.tools.show_pen_popover,
-        &format!(
+        &crate::i18n::fill(
             "Eraser ({}) — click for mode & auto-deselect",
-            app.tools.eraser_mode.label()
+            &[&crate::i18n::say(app.tools.eraser_mode.label())],
         ),
         32.0,
     )
@@ -503,7 +524,10 @@ pub(super) fn show_eraser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
         let eraser_mm = app.tools.eraser_sizes_mm[i];
         if resp
             .on_hover_ui(|ui| {
-                ui.label(format!("{eraser_mm:.1} mm"));
+                ui.label(crate::i18n::fill(
+                    "{eraser_mm} mm",
+                    &[&format_args!("{:.1}", eraser_mm)],
+                ));
             })
             .clicked()
         {
@@ -518,7 +542,7 @@ pub(super) fn show_tape_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp
         ui,
         IconKind::Ruler,
         app.tools.tape_straight,
-        "Straight Tape",
+        crate::i18n::say("Straight Tape"),
         32.0,
     )
     .clicked()
@@ -549,7 +573,7 @@ pub(super) fn show_tape_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp
         ui,
         IconKind::Tape,
         false,
-        "Toggle Hide / Reveal All Tape",
+        crate::i18n::say("Toggle Hide / Reveal All Tape"),
         32.0,
     )
     .clicked()
@@ -564,7 +588,14 @@ pub(super) fn show_tape_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp
             doc.dirty = true;
         }
     }
-    if dark_icon_button(ui, IconKind::Trash, false, "Remove All Tape on Page", 32.0).clicked()
+    if dark_icon_button(
+        ui,
+        IconKind::Trash,
+        false,
+        crate::i18n::say("Remove All Tape on Page"),
+        32.0,
+    )
+    .clicked()
         && let Some(doc) = app.active_doc_mut()
     {
         let p = doc.active_page;
@@ -627,16 +658,24 @@ pub(super) fn show_shapes_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysA
         app.tools.shape_fill.then_some(RgbaColor { a: 150, ..c }),
     );
     if resp
-        .on_hover_text(if app.tools.shape_fill {
-            "Filled"
+        .tip(if app.tools.shape_fill {
+            crate::i18n::say("Filled")
         } else {
-            "Outline only"
+            crate::i18n::say("Outline only")
         })
         .clicked()
     {
         app.tools.shape_fill = !app.tools.shape_fill;
     }
-    if dark_icon_button(ui, IconKind::Grid, false, "Insert coordinate system", 32.0).clicked() {
+    if dark_icon_button(
+        ui,
+        IconKind::Grid,
+        false,
+        crate::i18n::say("Insert coordinate system"),
+        32.0,
+    )
+    .clicked()
+    {
         insert_coordinate_system(app);
     }
 }
@@ -649,9 +688,9 @@ pub(super) fn show_laser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysAp
         IconKind::Laser,
         is_ribbon,
         if is_ribbon {
-            "Mode: Fading Ribbon (click for Dot)"
+            crate::i18n::say("Mode: Fading Ribbon (click for Dot)")
         } else {
-            "Mode: Dot (click for Ribbon)"
+            crate::i18n::say("Mode: Dot (click for Ribbon)")
         },
         32.0,
     )
@@ -687,14 +726,22 @@ pub(super) fn show_laser_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysAp
 
 /// Compact vertical Measure capsule strip (~36 px wide).
 pub(super) fn show_measure_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSysApp) {
-    if dark_icon_button(ui, IconKind::Ruler, app.ruler.visible, "Toggle Ruler", 32.0).clicked() {
+    if dark_icon_button(
+        ui,
+        IconKind::Ruler,
+        app.ruler.visible,
+        crate::i18n::say("Toggle Ruler"),
+        32.0,
+    )
+    .clicked()
+    {
         app.ruler.visible = !app.ruler.visible;
     }
     if dark_icon_button(
         ui,
         IconKind::Compass,
         app.compass.active,
-        "Toggle Compass",
+        crate::i18n::say("Toggle Compass"),
         32.0,
     )
     .clicked()
@@ -705,7 +752,7 @@ pub(super) fn show_measure_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSys
         ui,
         IconKind::Grid,
         app.snap.show_grid,
-        "Toggle Snap Grid",
+        crate::i18n::say("Toggle Snap Grid"),
         32.0,
     )
     .clicked()
@@ -713,7 +760,15 @@ pub(super) fn show_measure_pill_contents_vertical(ui: &mut Ui, app: &mut NoteSys
         app.snap.show_grid = !app.snap.show_grid;
         app.snap.snap_to_grid = app.snap.show_grid;
     }
-    if dark_icon_button(ui, IconKind::Gear, false, "Calibrate Scale…", 32.0).clicked() {
+    if dark_icon_button(
+        ui,
+        IconKind::Gear,
+        false,
+        crate::i18n::say("Calibrate Scale…"),
+        32.0,
+    )
+    .clicked()
+    {
         app.calibration_ui.open = true;
     }
 }
@@ -734,6 +789,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         .unwrap_or(0);
     let mut selected = active_index;
     let (_, active_icon, active_label, _) = PEN_CHOICES[active_index];
+    let active_label = crate::i18n::say(active_label);
 
     // Where there is room, every pen has its own button instead of this menu.
     if width < 900.0 {
@@ -805,7 +861,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
             },
             text_secondary(),
         );
-        let dd_clicked = dd_resp.on_hover_text("Choose pen tip style").clicked();
+        let dd_clicked = dd_resp.tip("Choose pen tip style").clicked();
         if dd_clicked {
             ui.data_mut(|d| d.insert_temp(dd_id, !dd_open));
         }
@@ -852,6 +908,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         }
     } else {
         for (index, &(_, icon, label, _)) in PEN_CHOICES.iter().enumerate() {
+            let label = crate::i18n::say(label);
             if dark_icon_button(ui, icon, index == active_index, label, 36.0).clicked() {
                 if index == active_index {
                     app.tools.show_pen_popover = !app.tools.show_pen_popover;
@@ -873,16 +930,16 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         "pen_dash_pill",
         &mut app.tools.pen_dash,
         &crate::model::ink::DashStyle::ALL,
-        |d| d.label(),
+        |d| crate::i18n::say(d.label()),
         84.0,
-        "Stroke pattern (Solid / Dashed / Dotted)",
+        crate::i18n::say("Stroke pattern (Solid / Dashed / Dotted)"),
     );
     pen_fill_button(ui, app);
     if dark_icon_button(
         ui,
         IconKind::Gear,
         app.tools.show_pen_popover,
-        "Pen settings",
+        crate::i18n::say("Pen settings"),
         BUTTON,
     )
     .clicked()
@@ -917,7 +974,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         );
         if resp
             .on_hover_ui(|ui| {
-                ui.label(format!("{mm:.2} mm"));
+                ui.label(crate::i18n::fill("{mm} mm", &[&format_args!("{:.2}", mm)]));
             })
             .clicked()
         {
@@ -959,7 +1016,7 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
         ui,
         crate::ui::icons::IconKind::Plus,
         false,
-        "Color Wheel & Hex Input",
+        crate::i18n::say("Color Wheel & Hex Input"),
         BUTTON,
     )
     .clicked()
@@ -970,7 +1027,11 @@ pub(super) fn show_pen_pill_contents(ui: &mut Ui, app: &mut NoteSysApp, width: f
 }
 
 pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    crate::ui::widgets::toggle(ui, &mut app.tools.hl_straight_line, "Straight Line");
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.tools.hl_straight_line,
+        crate::i18n::say("Straight Line"),
+    );
     ui.separator();
     for i in 0..3 {
         let mm = app.tools.hl_widths_mm[i];
@@ -997,7 +1058,7 @@ pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) 
         ui,
         crate::ui::icons::IconKind::Plus,
         false,
-        "Custom Highlighter Color",
+        crate::i18n::say("Custom Highlighter Color"),
         38.0,
     )
     .clicked()
@@ -1008,7 +1069,7 @@ pub(super) fn show_highlighter_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) 
         ui,
         crate::ui::icons::IconKind::ChevronDown,
         app.tools.show_pen_popover,
-        "Settings and live preview",
+        crate::i18n::say("Settings and live preview"),
         38.0,
     )
     .clicked()
@@ -1045,31 +1106,42 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         "eraser_mode_pill",
         &mut app.tools.eraser_mode,
         &EraserMode::ALL,
-        |m| m.label(),
+        |m| crate::i18n::say(m.label()),
         128.0,
-        "Eraser mode",
+        crate::i18n::say("Eraser mode"),
     );
 
-    crate::ui::widgets::toggle(ui, &mut app.tools.eraser_auto_deselect, "Auto-Deselect")
-        .on_hover_text("Return to previous pen as soon as stylus/mouse lifts");
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.tools.eraser_auto_deselect,
+        crate::i18n::say("Auto-Deselect"),
+    )
+    .tip("Return to previous pen as soon as stylus/mouse lifts");
     ui.separator();
     // Selective Eraser Filter (GoodNotes-style per-layer type toggles)
     for (lbl, flag) in [
-        ("Pen", &mut app.tools.erase_filter.pen),
-        ("Pencil", &mut app.tools.erase_filter.pencil),
+        (crate::i18n::say("Pen"), &mut app.tools.erase_filter.pen),
+        (
+            crate::i18n::say("Pencil"),
+            &mut app.tools.erase_filter.pencil,
+        ),
         ("HL", &mut app.tools.erase_filter.highlighter),
-        ("Tape", &mut app.tools.erase_filter.tape),
+        (crate::i18n::say("Tape"), &mut app.tools.erase_filter.tape),
     ] {
         if crate::ui::widgets::tool_chip(ui, lbl, *flag)
-            .on_hover_text(format!("Toggle erasing {lbl} strokes"))
+            .tip(crate::i18n::fill("Toggle erasing {lbl} strokes", &[&lbl]))
             .clicked()
         {
             *flag = !*flag;
         }
     }
     if ui
-        .button(RichText::new("Clear Page").color(ACCENT_DANGER).size(11.5))
-        .on_hover_text("Clear all strokes/objects on this page while keeping the page")
+        .button(
+            RichText::new(crate::i18n::say("Clear Page"))
+                .color(ACCENT_DANGER)
+                .size(11.5),
+        )
+        .tip("Clear all strokes/objects on this page while keeping the page")
         .clicked()
         && let Some(doc) = app.active_doc_mut()
     {
@@ -1111,7 +1183,10 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         let eraser_mm = app.tools.eraser_sizes_mm[i];
         if resp
             .on_hover_ui(|ui| {
-                ui.label(format!("{eraser_mm:.1} mm"));
+                ui.label(crate::i18n::fill(
+                    "{eraser_mm} mm",
+                    &[&format_args!("{:.1}", eraser_mm)],
+                ));
             })
             .clicked()
         {
@@ -1122,7 +1197,7 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui,
         crate::ui::icons::IconKind::ChevronDown,
         app.tools.show_pen_popover,
-        "Settings and live preview",
+        crate::i18n::say("Settings and live preview"),
         32.0,
     )
     .clicked()
@@ -1132,15 +1207,19 @@ pub(super) fn show_eraser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
 }
 
 pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    crate::ui::widgets::toggle(ui, &mut app.tools.tape_straight, "Straight Tape");
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.tools.tape_straight,
+        crate::i18n::say("Straight Tape"),
+    );
     rounded_pill_dropdown(
         ui,
         "tape_pattern_pill",
         &mut app.tools.tape_pattern,
         &crate::model::ink::TapePattern::ALL,
-        |p| p.label(),
+        |p| crate::i18n::say(p.label()),
         96.0,
-        "Study tape decorative pattern",
+        crate::i18n::say("Study tape decorative pattern"),
     );
     ui.separator();
     let palette = [
@@ -1163,7 +1242,7 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         }
     }
     ui.separator();
-    if ui.small_button("Hide All").clicked()
+    if ui.small_button(crate::i18n::say("Hide All")).clicked()
         && let Some(doc) = app.active_doc_mut()
     {
         let p = doc.active_page;
@@ -1174,7 +1253,7 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             doc.dirty = true;
         }
     }
-    if ui.small_button("Reveal All").clicked()
+    if ui.small_button(crate::i18n::say("Reveal All")).clicked()
         && let Some(doc) = app.active_doc_mut()
     {
         let p = doc.active_page;
@@ -1186,8 +1265,8 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         }
     }
     if ui
-        .small_button("Tape to cards")
-        .on_hover_text("Every strip of tape on this page becomes a card with what is under it")
+        .small_button(crate::i18n::say("Tape to cards"))
+        .tip("Every strip of tape on this page becomes a card with what is under it")
         .clicked()
     {
         let promoted = app.active_doc().and_then(|doc| {
@@ -1209,15 +1288,19 @@ pub(super) fn show_tape_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
                 let cnt = cards.len();
                 app.library.set_named(&title).cards.extend(cards);
                 app.persist_library();
-                app.notify(format!(
-                    "{} added to \u{201c}{title}\u{201d}",
-                    crate::ui::count_of(cnt, "card")
+                app.notify(crate::i18n::fill(
+                    "{} added to “{title}”",
+                    &[&(crate::ui::count_of(cnt, "card")), &title],
                 ));
             }
         }
     }
     if ui
-        .button(RichText::new("Remove All").color(ACCENT_DANGER).size(11.5))
+        .button(
+            RichText::new(crate::i18n::say("Remove All"))
+                .color(ACCENT_DANGER)
+                .size(11.5),
+        )
         .clicked()
         && let Some(doc) = app.active_doc_mut()
     {
@@ -1354,34 +1437,37 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         "shape_dash",
         &mut app.shape_style.dash,
         &crate::model::ink::DashStyle::ALL,
-        |d| d.label(),
+        |d| crate::i18n::say(d.label()),
         84.0,
-        "Stroke dash style",
+        crate::i18n::say("Stroke dash style"),
     );
     rounded_pill_dropdown(
         ui,
         "shape_hatch",
         &mut app.shape_style.hatch,
         &crate::model::ink::HatchPattern::ALL,
-        |h| h.label(),
+        |h| crate::i18n::say(h.label()),
         96.0,
-        "Shape fill pattern",
+        crate::i18n::say("Shape fill pattern"),
     );
     rounded_pill_dropdown(
         ui,
         "shape_end_arrow",
         &mut app.shape_style.end_arrow,
         &crate::model::ink::ArrowHead::ALL,
-        |a| a.label(),
+        |a| crate::i18n::say(a.label()),
         84.0,
-        "Arrowhead style",
+        crate::i18n::say("Arrowhead style"),
     );
     ui.add(
         crate::ui::widgets::LiquidSlider::new(&mut app.shape_style.opacity, 0.1..=1.0)
             .text("α")
             .show_value(false),
     )
-    .on_hover_text(format!("Opacity {:.0}%", app.shape_style.opacity * 100.0));
+    .tip(crate::i18n::fill(
+        "Opacity {}%",
+        &[&format_args!("{:.0}", app.shape_style.opacity * 100.0)],
+    ));
     if crate::model::connectors::is_connector(app.tools.shape_kind) || selected_connector(app) {
         ui.separator();
         use crate::model::connectors::Route;
@@ -1390,16 +1476,20 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             ui,
             &mut route,
             &[
-                (Route::Elbow, "Elbow"),
-                (Route::Straight, "Straight"),
-                (Route::Curved, "Curved"),
+                (Route::Elbow, crate::i18n::say("Elbow")),
+                (Route::Straight, crate::i18n::say("Straight")),
+                (Route::Curved, crate::i18n::say("Curved")),
             ],
         );
         let mut heads = app.tools.connector_heads;
         changed |= crate::ui::widgets::segmented(
             ui,
             &mut heads,
-            &[(0u8, "Plain"), (1u8, "Arrow"), (2u8, "Both")],
+            &[
+                (0u8, crate::i18n::say("Plain")),
+                (1u8, crate::i18n::say("Arrow")),
+                (2u8, crate::i18n::say("Both")),
+            ],
         );
         if changed {
             app.tools.connector_route = route;
@@ -1412,7 +1502,7 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         ui,
         IconKind::Grid,
         false,
-        "Insert a coordinate system (x / y axes with ticks)",
+        crate::i18n::say("Insert a coordinate system (x / y axes with ticks)"),
         38.0,
     )
     .clicked()
@@ -1446,10 +1536,10 @@ pub(super) fn show_shapes_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         app.tools.shape_fill.then_some(RgbaColor { a: 150, ..c }),
     );
     if resp
-        .on_hover_text(if app.tools.shape_fill {
-            "Filled"
+        .tip(if app.tools.shape_fill {
+            crate::i18n::say("Filled")
         } else {
-            "Outline only"
+            crate::i18n::say("Outline only")
         })
         .clicked()
     {
@@ -1476,10 +1566,10 @@ fn pen_fill_button(ui: &mut Ui, app: &mut NoteSysApp) {
         on.then_some(RgbaColor { a: 150, ..c }),
     );
     if resp
-        .on_hover_text(if on {
-            "Filling what the pen encloses"
+        .tip(if on {
+            crate::i18n::say("Filling what the pen encloses")
         } else {
-            "Fill what the pen encloses"
+            crate::i18n::say("Fill what the pen encloses")
         })
         .clicked()
     {
@@ -1577,12 +1667,18 @@ pub(crate) fn insert_table(app: &mut NoteSysApp, rows: usize, cols: usize) {
 }
 
 pub(super) fn show_textbox_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    crate::ui::widgets::toggle(ui, &mut app.tools.pin_text_tool, "Pin Text")
-        .on_hover_text("Keep Text tool active to place multiple consecutive text boxes");
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.tools.pin_text_tool,
+        crate::i18n::say("Pin Text"),
+    )
+    .tip("Keep Text tool active to place multiple consecutive text boxes");
     ui.separator();
     pill_label(
         ui,
-        RichText::new("Table").size(14.0).color(text_secondary()),
+        RichText::new(crate::i18n::say("Table"))
+            .size(14.0)
+            .color(text_secondary()),
     );
     let (mut rows, mut cols): (usize, usize) = ui
         .data(|d| d.get_temp(egui::Id::unique("table_dims")))
@@ -1590,19 +1686,19 @@ pub(super) fn show_textbox_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.add(
         egui::DragValue::new(&mut rows)
             .range(1..=20)
-            .suffix(" rows"),
+            .suffix(crate::i18n::say(" rows")),
     );
     ui.add(
         egui::DragValue::new(&mut cols)
             .range(1..=10)
-            .suffix(" cols"),
+            .suffix(crate::i18n::say(" cols")),
     );
     ui.data_mut(|d| d.insert_temp(egui::Id::unique("table_dims"), (rows, cols)));
     if crate::ui::icons::dark_icon_button(
         ui,
         IconKind::Grid,
         false,
-        "Insert a table of editable cells on this page",
+        crate::i18n::say("Insert a table of editable cells on this page"),
         38.0,
     )
     .clicked()
@@ -1617,26 +1713,32 @@ pub(super) fn show_textbox_pill_hint(ui: &mut Ui) {
     // GoodNotes shows only a hint here; all formatting lives in the capsule above the box.
     pill_label(
         ui,
-        RichText::new("Tap anywhere on the page to add a text box")
-            .size(12.5)
-            .color(text_secondary()),
+        RichText::new(crate::i18n::say(
+            "Tap anywhere on the page to add a text box",
+        ))
+        .size(12.5)
+        .color(text_secondary()),
     );
 }
 
 pub(super) fn show_laser_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
-    ui.selectable_value(&mut app.tools.laser_mode, LaserMode::Dot, "Dot");
+    ui.selectable_value(
+        &mut app.tools.laser_mode,
+        LaserMode::Dot,
+        crate::i18n::say("Dot"),
+    );
     ui.selectable_value(
         &mut app.tools.laser_mode,
         LaserMode::Ribbon,
-        "Fading Ribbon",
+        crate::i18n::say("Fading Ribbon"),
     );
     ui.separator();
     for &st in &crate::model::settings::LaserStyle::ALL {
-        ui.selectable_value(&mut app.tools.laser_style, st, st.label());
+        ui.selectable_value(&mut app.tools.laser_style, st, crate::i18n::say(st.label()));
     }
     ui.add(
         crate::ui::widgets::LiquidSlider::new(&mut app.tools.laser_fade_secs, 0.5..=4.0)
-            .text("Fade s"),
+            .text(crate::i18n::say("Fade s")),
     );
     ui.separator();
     for c in [
@@ -1664,11 +1766,15 @@ pub(super) fn show_measure_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
     use crate::model::measurements::MeasurementKind;
     crate::ui::curves::menu(ui, app);
     for &k in &MeasurementKind::ALL {
-        ui.selectable_value(&mut app.measure_ui.active_kind, k, k.label());
+        ui.selectable_value(
+            &mut app.measure_ui.active_kind,
+            k,
+            crate::i18n::say(k.label()),
+        );
     }
     if app.measure_ui.active_kind == MeasurementKind::Volume {
         ui.separator();
-        ui.label("Depth:");
+        ui.label(crate::i18n::say("Depth:"));
         ui.add(
             egui::DragValue::new(&mut app.measure_ui.depth_real)
                 .range(0.01..=10000.0)
@@ -1676,19 +1782,38 @@ pub(super) fn show_measure_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
         );
     }
     ui.separator();
-    if ui.button("Calibrate Scale\u{2026}").clicked() {
+    if ui
+        .button(crate::i18n::say("Calibrate Scale\u{2026}"))
+        .clicked()
+    {
         app.calibration_ui.open = true;
     }
     ui.separator();
-    if crate::ui::widgets::toggle(ui, &mut app.snap.show_grid, "Grid").changed() {
+    if crate::ui::widgets::toggle(ui, &mut app.snap.show_grid, crate::i18n::say("Grid")).changed() {
         app.snap.snap_to_grid = app.snap.show_grid;
     }
-    crate::ui::widgets::toggle(ui, &mut app.snap.snap_to_annotations, "Snap Ann");
-    crate::ui::widgets::toggle(ui, &mut app.snap.snap_to_content, "Snap PDF");
-    crate::ui::widgets::toggle(ui, &mut app.protractor.visible, "Protractor");
-    crate::ui::widgets::toggle(ui, &mut app.ruler.visible, "Ruler");
-    crate::ui::widgets::toggle(ui, &mut app.compass.active, "Compass");
-    crate::ui::widgets::toggle(ui, &mut app.set_square.active, "Set Square");
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.snap.snap_to_annotations,
+        crate::i18n::say("Snap Ann"),
+    );
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.snap.snap_to_content,
+        crate::i18n::say("Snap PDF"),
+    );
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.protractor.visible,
+        crate::i18n::say("Protractor"),
+    );
+    crate::ui::widgets::toggle(ui, &mut app.ruler.visible, crate::i18n::say("Ruler"));
+    crate::ui::widgets::toggle(ui, &mut app.compass.active, crate::i18n::say("Compass"));
+    crate::ui::widgets::toggle(
+        ui,
+        &mut app.set_square.active,
+        crate::i18n::say("Set Square"),
+    );
     if app.set_square.active {
         let mut deg45 =
             app.set_square.kind == crate::ui::canvas::instruments::SetSquareKind::Deg45_45_90;
@@ -1700,7 +1825,7 @@ pub(super) fn show_measure_pill_contents(ui: &mut Ui, app: &mut NoteSysApp) {
             };
         }
     }
-    if !app.measure_ui.draft_points.is_empty() && ui.button("Finish").clicked() {
+    if !app.measure_ui.draft_points.is_empty() && ui.button(crate::i18n::say("Finish")).clicked() {
         let tab = app.active_tab;
         if let Some(doc) = app.open_docs.get_mut(tab)
             && let Some(p_idx) = app.measure_ui.draft_page

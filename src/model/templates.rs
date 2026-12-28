@@ -182,6 +182,25 @@ fn blend(paper: RgbaColor, over: RgbaColor, share: f32) -> RgbaColor {
 
 /// Width of `s` in mm when set in Helvetica at `size` mm. Every renderer uses a face of about these
 /// proportions, so this is what decides whether a label fits.
+/// Gives the words that papers print in the language of the app. Without it they are English.
+pub static OWN_WORDS: std::sync::OnceLock<fn(&str) -> &str> = std::sync::OnceLock::new();
+
+pub(crate) fn own(word: &str) -> &str {
+    OWN_WORDS.get().map_or(word, |f| f(word))
+}
+
+/// The same for a text of several lines. What Markdown puts before a line stays.
+pub(crate) fn own_lines(text: &str) -> String {
+    let line = |l: &str| {
+        let mark = ["- [ ] ", "## ", "> ", "- "]
+            .iter()
+            .find(|m| l.starts_with(**m))
+            .map_or(0, |m| m.len());
+        format!("{}{}", &l[..mark], own(&l[mark..]))
+    };
+    text.lines().map(line).collect::<Vec<_>>().join("\n")
+}
+
 pub fn text_width(s: &str, size: f32, bold: bool) -> f32 {
     /// Advance widths of the characters from space to tilde, in thousandths of the size.
     const W: [u16; 95] = [
@@ -284,7 +303,7 @@ impl G {
     fn text(&mut self, p: (f32, f32), s: &str, size: f32) {
         self.out.push(Prim::Text {
             p,
-            s: s.to_owned(),
+            s: own(s).to_owned(),
             size,
         });
     }
@@ -292,7 +311,7 @@ impl G {
     fn name(&mut self, p: (f32, f32), s: &str) {
         self.out.push(Prim::Label {
             p,
-            s: s.to_owned(),
+            s: own(s).to_owned(),
             size: 3.0,
             align: Align::Left,
             tone: Tone(Hue::Ink, 50),
@@ -499,6 +518,7 @@ fn build(t: PaperTemplate, look: u8, w: f32, h: f32) -> Vec<Prim> {
             g.rules(24.0, h - 12.0, step, 10.0, w - 10.0);
             g.vline(28.0, 0.0, h, true);
         }
+        T::RuledPlain => g.rules(7.0, h, t.line_spacing_mm(), 0.0, w),
         T::RuledMedium => {
             g.rules(20.0, h - 10.0, 7.0, 8.0, w - 8.0);
             g.hline(20.0, 8.0, w - 8.0, true);

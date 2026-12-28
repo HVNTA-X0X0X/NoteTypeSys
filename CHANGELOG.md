@@ -1,5 +1,87 @@
 # Changelog
 
+## [0.7.1] - 2026-12-28
+
+### Added
+- One folder of your choice for everything: notebooks, documents, PDFs, Knowledge and settings, such as an Obsidian vault. Every copy is checked before the old folder is no longer used, and nothing is kept in Documents.
+- Notebooks lie in that folder under their own names, in folders with the names they have in the library. Rename, move or copy them in File Explorer, and the library follows.
+- A PDF or Word copy next to every notebook, always up to date, for every other app. If you change a Word copy, the changes come into your document. If both were changed, both are kept.
+- File Explorer shows the first page of a notebook as its picture and all pages in the preview, and Windows search finds the text inside. The installer sets this up.
+- **Habits** in Study: every day, on some days or a few times a week, with streaks, days off, a year at a glance and reminders.
+- Molecules: draw bonds that snap to the right angles, choose one of 44 known ones, or type a name or SMILES. Atoms with too many bonds are marked. Opens and saves molfiles.
+- **Look up**: the book button above an open document, PDF, notebook or canvas opens the periodic table and a formula booklet beside your work. Physics and chemistry views, the Latin names, and element names in your language. 112 formulas for maths, physics, statistics and chemistry.
+- Text documents: text boxes, rectangles, ellipses, lines and arrows anywhere on the page. They stay in Word files and PDFs.
+- Word files with a password: open them, and save your own that way.
+- Text documents: find and replace by formatting, different looks for letters inside one table cell, descriptions of pictures for screen readers, table styles in ODT files, selecting text while reading, and tables that go on over the next page.
+- The tabs of a text document (File, Home, Insert and so on) are one sliding pill.
+- **Continue** on Home takes you back to the page, the zoom and the pen you left.
+- Tips that appear when they help, such as the straight line after you tried to draw one. Each comes once.
+- Every menu shows the shortcut beside the command, and right-click, dragging, Space for a preview and Esc to go back work the same in Documents, Knowledge and Calendar.
+- Text documents, tables: colours for cells, seven styles, several cells at once, joining and splitting, rows and columns anywhere, sorting, text into a table and back.
+- Text documents, letters and styles: six kinds of underline, double strikethrough, all capitals, hidden text, and your own styles.
+- Text documents, pictures: crop, turn, mirror, lighter, darker, more contrast, black and white.
+- Text documents: select over several paragraphs with Shift and the arrows, everything with Ctrl+A, and copy, cut or type over it.
+- Text documents: texts you keep for every document, author and keywords, how easy a text is to read, and more paper sizes including your own.
+- A switch for the Matrix trail, in Settings and in the menu of Documents.
+- **Check for updates** in Settings. It asks GitHub only when you press it, and checks the installer before it starts.
+- Safe mode, without plugins and with the normal look. It is offered by itself when NoteTypeSys closed twice right after starting.
+- Text documents: paste or drop pictures, and use every font that Windows has. The list shows each in its own letters.
+- Copy and paste on pages with Ctrl+C, Ctrl+X and Ctrl+V, also into other programs as a picture.
+- A PDF table that goes on over several pages becomes one table in Word and Markdown, without its repeated heading.
+- Tables without lines, with titles over several columns or labels for several rows, are read from PDFs and scans.
+- **School** in Study: a timetable that opens the notebook of the lesson, exams with a study plan that is made anew every day, grades with the mark you still need, study time per subject, the periodic table and formula sheets.
+- Anki packages (`.apkg`) in both directions, with pictures, sets and schedule.
+- Reminders for events and tasks while NoteTypeSys is closed, from a small icon next to the clock. Off until you turn it on in Settings.
+- NoteTypeSys can open when Windows starts.
+- Handwriting inside a Knowledge page: type `/` and choose Handwriting. It is stored as a picture that other apps show, too.
+- Links to an exact spot: a passage in a PDF, a handwritten line, or a moment in a recording.
+- Smart folders, a tag manager for documents and pages, renaming many things at once, and a search for duplicates.
+- Reopen a closed tab with Ctrl+Shift+R, and pin tabs.
+- Your own page templates that fill in the date, the week, the title and the current lesson.
+- Knowledge as a website: a folder of finished pages with a search, for any web space.
+- Your own style sheet for Knowledge.
+- Mails (`.eml`) and Evernote exports (`.enex`) become Knowledge pages, with their pictures and files.
+- Scan with a scanner that Windows knows.
+- A button for your browser that saves the page you are on.
+- A typeface that is easier to read for people with dyslexia, in Settings, Appearance.
+- The whole interface in twelve languages: English, German, French, Italian, Portuguese, Spanish, Dutch, Polish, Chinese, Japanese, Arabic and Afrikaans. That includes settings, help, dates, plurals and messages.
+- Arabic is written from right to left, with numbers and Latin names inside it, on screen and in PDFs. Cursor, selection and arrow keys follow.
+- Dataview queries and Bases of Obsidian show their results inside a Knowledge page. Nothing in them is run as a program.
+- A calendar account: any server that speaks CalDAV, such as Nextcloud, iCloud or Fastmail, with changes in both directions.
+- A gallery of page templates, papers, plugins and styles in Settings. A file is taken only if its fingerprint is the one in the list.
+- Several cursors in one text (Ctrl+D, Ctrl+Shift+L, Alt+click), and Vim keys if you want them.
+- Unlock notebooks with Windows Hello: face, finger or PIN.
+- Notes from Notability (`.note`), with ink, text, pictures and PDFs.
+- Search by meaning finds pages that say the same thing in other words. It works without a model and without the internet.
+- Half point sizes and small capitals in text documents.
+- A website, in the same twelve languages.
+- Names for screen readers on the controls that NoteTypeSys draws itself.
+
+### Changed
+- Languages that were only half translated are gone. What is left is complete.
+- The font of the app is called by its name, Allo.
+- Ink of full pages gets sharp several times faster, so that scrolling and zooming through them hardly ever waits. The picture is the same, pixel by pixel.
+- PDFs become Word or Markdown much faster.
+- Handwriting is saved as PDF many times faster: 20 full pages take about a second instead of eleven.
+- Lines in text documents are as far apart as in Word, and as on paper.
+- **Translate** in the selection box reads scans and handwriting.
+- PDFs made from text documents contain their real fonts and text that can be searched and copied, and lines are set evenly.
+
+### Fixed
+- Typing very fast in a text document could put a letter into the wrong line when Enter followed at once.
+- Some messages showed their numbers in the wrong places, such as the word count of a text document.
+- A notebook file that the library did not know was listed with its long number instead of its title.
+- Tables opened from Word were given made-up numbers such as "Table 16", and pictures always the same width.
+- An Anki package made to do harm could fill up the memory.
+- A page of which only the paper look or the crop had changed could be taken for unchanged when saving.
+- Links in pages, tables, bookmarks and events open only websites, mail and files on your own computer. A note from someone else can no longer point to a file on a stranger's server.
+- A snip added to Knowledge is found by the search at once.
+- The "/" menu at the end of a page is no longer below the edge of the window.
+- Opening Knowledge or the calendar in Japanese or Chinese closed the app.
+- Chinese characters that the Japanese font lacks were shown as boxes.
+- Some web pages with unusual letters could stop an import.
+- The question about safe mode and other messages before the window opens are in your language, and so are the reminders.
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

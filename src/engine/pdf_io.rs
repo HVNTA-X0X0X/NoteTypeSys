@@ -3,6 +3,8 @@ mod draw;
 pub(super) use draw::{UNICODE_FONT, add_unicode_font};
 #[path = "pdf_io/import.rs"]
 mod import;
+#[path = "pdf_io/ink.rs"]
+mod ink;
 
 pub(crate) use draw::*;
 pub(crate) use import::*;
@@ -304,6 +306,7 @@ pub fn export_pdf_layers_to_bytes(
         ids.entry(i).or_insert_with(|| doc.new_object_id());
     }
     let mut page_refs: Vec<Object> = Vec::new();
+    let mut sheets = Vec::with_capacity(page_indices.len());
     for &idx in page_indices {
         let Some(page) = nb.pages.get(idx) else {
             continue;
@@ -468,29 +471,11 @@ pub fn export_pdf_layers_to_bytes(
         }
         add_opacity_states(&mut resources, page);
         let resources_id = doc.add_object(resources);
-        // 4. Highlighter strokes FIRST (an underlay beneath the pens)
+        // 4. and 5. Ink: markers, then pens
         ops.push(Operation::new("J", vec![1.into()])); // round cap
         ops.push(Operation::new("j", vec![1.into()])); // round join
-        for stroke in page
-            .strokes
-            .iter()
-            .filter(|s| s.tool == PenTool::Highlighter)
-        {
-            let opened = begin_ocg(&mut ops, stroke.layer_id, &ocg_tags);
-            emit_vector_stroke(&mut ops, stroke, h_pt);
-            end_ocg(&mut ops, opened);
-        }
-
-        // 5. Pen strokes as smooth cubic Bezier PDF vector curves
-        for stroke in page
-            .strokes
-            .iter()
-            .filter(|s| s.tool != PenTool::Highlighter)
-        {
-            let opened = begin_ocg(&mut ops, stroke.layer_id, &ocg_tags);
-            emit_vector_stroke(&mut ops, stroke, h_pt);
-            end_ocg(&mut ops, opened);
-        }
+        // The ink itself is written at the end, for all pages at once.
+        let under = std::mem::take(&mut ops);
 
         // 6. Geometric Vector Shapes
         for shape in &page.shapes {
@@ -647,9 +632,18 @@ pub fn export_pdf_layers_to_bytes(
             }
             ops.push(Operation::new("Q", vec![]));
         }
-        let content = Content { operations: ops };
-        let content_bytes = content.encode().map_err(|e| e.to_string())?;
-        let content_id = doc.add_object(Stream::new(Dictionary::new(), content_bytes));
+        let content_id = doc.new_object_id();
+        sheets.push(ink::Sheet {
+            id: content_id,
+            under,
+            strokes: if layers.annotations {
+                &nb.pages[idx].strokes
+            } else {
+                &[]
+            },
+            over: ops,
+            height_pt: h_pt,
+        });
 
         let page_id = ids[&idx];
         let mut page_dict = Dictionary::from_iter(vec![
@@ -699,6 +693,7 @@ pub fn export_pdf_layers_to_bytes(
         page_refs.push(Object::Reference(page_id));
     }
 
+    ink::write_sheets(&mut doc, sheets, &ocg_tags)?;
     let pages_dict = Dictionary::from_iter(vec![
         ("Type", Object::Name(b"Pages".to_vec())),
         ("Count", Object::Integer(page_refs.len() as i64)),

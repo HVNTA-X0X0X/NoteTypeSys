@@ -10,6 +10,7 @@
 //! - External Drawing Tablet Express Keys (Huion / XP-Pen / Wacom / Gaomon)
 //! - Portable Self-Updater & Headless `notesys-syncd` Control Sheet
 
+use crate::ui::spoken::Tip as _;
 use egui::{
     Align2, Color32, CornerRadius, FontId, Id, Key, Margin, Pos2, Rect, RichText, Sense,
     Stroke as EguiStroke, Vec2, pos2, vec2,
@@ -26,7 +27,7 @@ use crate::engine::pdf_forms::{
     PdfFormField, PdfFormFieldKind, extract_acroform_fields, write_acroform_values,
 };
 use crate::engine::snapshots;
-use crate::engine::updater::{detect_portable_layout, refresh_desktop_shortcut};
+use crate::engine::updater::refresh_desktop_shortcut;
 use crate::model::archive::app_data_dir;
 use crate::model::document::CoverInscription;
 use crate::model::ink::{Aabb, PenTool, RgbaColor, Stroke, StrokeSample};
@@ -252,14 +253,14 @@ pub fn show_all_power_overlays(ctx: &egui::Context, app: &mut NoteSysApp, canvas
         && let Some(doc) = app.active_doc_mut()
         && let Some(pg) = doc.navigate_back()
     {
-        app.notify(format!("Returned to Page {pg} (Alt+←)"));
+        app.notify(crate::i18n::fill("Returned to Page {pg} (Alt+←)", &[&pg]));
     }
     if !wants_kb
         && ctx.input(|i| i.modifiers.alt && i.key_pressed(Key::ArrowRight))
         && let Some(doc) = app.active_doc_mut()
         && let Some(pg) = doc.navigate_forward()
     {
-        app.notify(format!("Forward to Page {pg} (Alt+→)"));
+        app.notify(crate::i18n::fill("Forward to Page {pg} (Alt+→)", &[&pg]));
     }
 
     show_floating_scratchpad(ctx, app, canvas_rect);
@@ -306,21 +307,31 @@ fn show_floating_scratchpad(ctx: &egui::Context, app: &mut NoteSysApp, canvas_re
                     ui.set_width(st.size.x);
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new("Scratchpad")
+                            RichText::new(crate::i18n::say("Scratchpad"))
                                 .size(13.0)
                                 .family(semibold_family())
                                 .color(text_primary()),
                         );
-                        ui.label(RichText::new("Infinite · N").size(11.0).color(text_muted()));
+                        ui.label(
+                            RichText::new(crate::i18n::say("Infinite · N"))
+                                .size(11.0)
+                                .color(text_muted()),
+                        );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.spacing_mut().item_spacing.x = 4.0;
-                            if dark_icon_button(ui, IconKind::Close, false, "Hide (Esc / N)", 22.0)
-                                .clicked()
+                            if dark_icon_button(
+                                ui,
+                                IconKind::Close,
+                                false,
+                                crate::i18n::say("Hide (Esc / N)"),
+                                22.0,
+                            )
+                            .clicked()
                             {
                                 close_req = true;
                             }
                             if crate::ui::widgets::tool_chip(ui, "Insert", false)
-                                .on_hover_text("Drop scratch strokes onto current page")
+                                .tip("Drop scratch strokes onto current page")
                                 .clicked()
                             {
                                 insert_req = true;
@@ -480,8 +491,9 @@ fn show_floating_scratchpad(ctx: &egui::Context, app: &mut NoteSysApp, canvas_re
         if inserted > 0 {
             st.strokes.clear();
             st.open = false;
-            app.notify(format!(
-                "Inserted {inserted} scratchpad stroke(s) onto page"
+            app.notify(crate::i18n::fill(
+                "Inserted {inserted} scratchpad stroke(s) onto page",
+                &[&inserted],
             ));
         }
     }
@@ -530,7 +542,7 @@ fn show_snapshot_marquee(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
             p.text(
                 pos2(full.center().x, full.top() + 26.0),
                 Align2::CENTER_CENTER,
-                "Snapshot Marquee — drag region to capture · Esc to cancel",
+                crate::i18n::say("Snapshot Marquee — drag region to capture · Esc to cancel"),
                 FontId::new(12.5, semibold_family()),
                 Color32::WHITE,
             );
@@ -553,7 +565,7 @@ fn show_snapshot_marquee(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                     Margin::symmetric(8, 4),
                     |ui| {
                         ui.horizontal(|ui| {
-                            ui.checkbox(&mut st.include_tint, "Include tint");
+                            ui.checkbox(&mut st.include_tint, crate::i18n::say("Include tint"));
                             if crate::ui::widgets::tool_chip(ui, "Capture PNG", true).clicked() {
                                 let wake = ctx.clone();
                                 ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(
@@ -561,11 +573,13 @@ fn show_snapshot_marquee(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                                         wake.request_repaint();
                                     }),
                                 ));
-                                app.notify(format!(
-                                    "Captured {:.0}×{:.0} px snapshot region (tint: {})",
-                                    r.width(),
-                                    r.height(),
-                                    if st.include_tint { "on" } else { "off" }
+                                app.notify(crate::i18n::fill(
+                                    "Captured {}×{} px snapshot region (tint: {})",
+                                    &[
+                                        &format_args!("{:.0}", r.width()),
+                                        &format_args!("{:.0}", r.height()),
+                                        &(if st.include_tint { "on" } else { "off" }),
+                                    ],
                                 ));
                                 st.active = false;
                             }
@@ -608,7 +622,7 @@ fn show_grapher_cas_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.add(
                         crate::ui::theme::line_edit(&mut first.expression)
                             .desired_width(240.0)
-                            .hint_text("e.g. a*sin(x) + b, x^2 - 4"),
+                            .hint_text(crate::i18n::say("e.g. a*sin(x) + b, x^2 - 4")),
                     );
                 }
                 if crate::ui::widgets::tool_chip(ui, "+ Curve", false).clicked() {
@@ -631,7 +645,7 @@ fn show_grapher_cas_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.label(format!("{name}:"));
                     ui.add(egui::Slider::new(val, -5.0..=5.0).fixed_decimals(2));
                 }
-                ui.checkbox(&mut st.show_integral, "∫ Area");
+                ui.checkbox(&mut st.show_integral, crate::i18n::say("∫ Area"));
                 if st.show_integral {
                     ui.add(crate::ui::theme::line_edit(&mut st.integral_a).desired_width(48.0));
                     ui.label("..");
@@ -741,7 +755,9 @@ fn show_grapher_cas_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.cas_input)
                         .desired_width(340.0)
-                        .hint_text("d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0"),
+                        .hint_text(crate::i18n::say(
+                            "d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0",
+                        )),
                 );
                 if crate::ui::widgets::tool_chip(ui, "Evaluate CAS", true).clicked() {
                     match cas::run_cas_command(&st.cas_input) {
@@ -750,7 +766,7 @@ fn show_grapher_cas_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                             st.cas_steps = res.steps;
                         }
                         Err(e) => {
-                            st.cas_output = format!("Error: {e}");
+                            st.cas_output = crate::i18n::fill("Error: {e}", &[&e]);
                             st.cas_steps.clear();
                         }
                     }
@@ -807,9 +823,17 @@ fn show_crop_dialog(ctx: &egui::Context, app: &mut NoteSysApp) {
         410.0,
         |ui| {
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut st.scope, CropScope::CurrentPage, "Current Page");
-                ui.selectable_value(&mut st.scope, CropScope::AllPages, "All Pages");
-                ui.selectable_value(&mut st.scope, CropScope::Range, "Range");
+                ui.selectable_value(
+                    &mut st.scope,
+                    CropScope::CurrentPage,
+                    crate::i18n::say("Current Page"),
+                );
+                ui.selectable_value(
+                    &mut st.scope,
+                    CropScope::AllPages,
+                    crate::i18n::say("All Pages"),
+                );
+                ui.selectable_value(&mut st.scope, CropScope::Range, crate::i18n::say("Range"));
                 if st.scope == CropScope::Range {
                     ui.add(
                         crate::ui::theme::line_edit(&mut st.range_text)
@@ -819,11 +843,21 @@ fn show_crop_dialog(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.add_space(6.0);
-            ui.add(egui::Slider::new(&mut st.margins.left, 0.0..=60.0).text("Left margin (mm)"));
-            ui.add(egui::Slider::new(&mut st.margins.right, 0.0..=60.0).text("Right margin (mm)"));
-            ui.add(egui::Slider::new(&mut st.margins.top, 0.0..=80.0).text("Top margin (mm)"));
             ui.add(
-                egui::Slider::new(&mut st.margins.bottom, 0.0..=80.0).text("Bottom margin (mm)"),
+                egui::Slider::new(&mut st.margins.left, 0.0..=60.0)
+                    .text(crate::i18n::say("Left margin (mm)")),
+            );
+            ui.add(
+                egui::Slider::new(&mut st.margins.right, 0.0..=60.0)
+                    .text(crate::i18n::say("Right margin (mm)")),
+            );
+            ui.add(
+                egui::Slider::new(&mut st.margins.top, 0.0..=80.0)
+                    .text(crate::i18n::say("Top margin (mm)")),
+            );
+            ui.add(
+                egui::Slider::new(&mut st.margins.bottom, 0.0..=80.0)
+                    .text(crate::i18n::say("Bottom margin (mm)")),
             );
             ui.add_space(8.0);
             // Live miniature page crop preview with 8 handles
@@ -879,14 +913,20 @@ fn show_crop_dialog(ctx: &egui::Context, app: &mut NoteSysApp) {
         let p = doc.active_page;
         let n = apply_crop_to_notebook(&mut doc.notebook, p, st.scope, &st.range_text, st.margins);
         doc.dirty = true;
-        app.notify(format!("Applied non-destructive crop to {n} page(s)"));
+        app.notify(crate::i18n::fill(
+            "Applied non-destructive crop to {n} page(s)",
+            &[&n],
+        ));
         st.open = false;
     }
     if reset_req && let Some(doc) = app.active_doc_mut() {
         let p = doc.active_page;
         let n = reset_crop_in_notebook(&mut doc.notebook, p, st.scope, &st.range_text);
         doc.dirty = true;
-        app.notify(format!("Reset crop margins on {n} page(s)"));
+        app.notify(crate::i18n::fill(
+            "Reset crop margins on {n} page(s)",
+            &[&n],
+        ));
         st.open = false;
     }
     if out.done || out.cancel {
@@ -922,9 +962,9 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     take_now = true;
                 }
                 ui.label(
-                    RichText::new(format!(
+                    RichText::new(crate::i18n::fill(
                         "{} saved revision(s) · SHA-256 deduplicated",
-                        list.len()
+                        &[&list.len()],
                     ))
                     .size(11.5)
                     .color(text_secondary()),
@@ -935,18 +975,28 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 .max_height(290.0)
                 .show(ui, |ui| {
                     if list.is_empty() {
-                        let text = "Each one keeps the whole notebook as it was at that moment.";
-                        crate::ui::empty::show(ui, IconKind::Clock, "No snapshots yet", text, None);
+                        let text = crate::i18n::say(
+                            "Each one keeps the whole notebook as it was at that moment.",
+                        );
+                        crate::ui::empty::show(
+                            ui,
+                            IconKind::Clock,
+                            crate::i18n::say("No snapshots yet"),
+                            text,
+                            None,
+                        );
                     }
                     for snap in &list {
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new(format!(
+                                RichText::new(crate::i18n::fill(
                                     "Rev {} · {} pages · {} KB ({})",
-                                    snap.revision,
-                                    snap.page_count,
-                                    (snap.size_bytes / 1024).max(1),
-                                    snap.created_at.format("%Y-%m-%d %H:%M")
+                                    &[
+                                        &snap.revision,
+                                        &snap.page_count,
+                                        &((snap.size_bytes / 1024).max(1)),
+                                        &(snap.created_at.format("%Y-%m-%d %H:%M")),
+                                    ],
                                 ))
                                 .size(12.0),
                             );
@@ -970,7 +1020,7 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         match snapshots::capture_snapshot(&data_dir, &doc.notebook, &doc.assets, "manual") {
             Ok(Some(_)) => app.notify("Captured deduplicated notebook snapshot"),
             Ok(None) => app.notify("Notebook unchanged since latest snapshot"),
-            Err(e) => app.notify(format!("Snapshot failed: {e}")),
+            Err(e) => app.notify(crate::i18n::fill("Snapshot failed: {e}", &[&e])),
         }
     }
     if let Some(sid) = restore_id {
@@ -983,7 +1033,7 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     app.notify("Restored notebook revision snapshot");
                 }
             }
-            Err(e) => app.notify(format!("Restore failed: {e}")),
+            Err(e) => app.notify(crate::i18n::fill("Restore failed: {e}", &[&e])),
         }
     }
     if out.done || out.cancel {
@@ -1030,9 +1080,11 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             crate::ui::widgets::section_label(ui, "Interactive AcroForm Fields");
             if st.fields.is_empty() {
                 ui.label(
-                    RichText::new("No interactive AcroForm fields detected on source.pdf.")
-                        .size(12.0)
-                        .color(text_muted()),
+                    RichText::new(crate::i18n::say(
+                        "No interactive AcroForm fields detected on source.pdf.",
+                    ))
+                    .size(12.0)
+                    .color(text_muted()),
                 );
             } else {
                 egui::ScrollArea::vertical()
@@ -1052,7 +1104,11 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             )
                                             .changed()
                                         {
-                                            f.value = if on { "Yes".into() } else { "Off".into() };
+                                            f.value = if on {
+                                                "Yes".into()
+                                            } else {
+                                                crate::i18n::say("Off").into()
+                                            };
                                         }
                                     }
                                     PdfFormFieldKind::Text | PdfFormFieldKind::Choice => {
@@ -1073,7 +1129,7 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(10.0);
             crate::ui::widgets::section_label(ui, "Export with a password");
             ui.horizontal(|ui| {
-                ui.label("Password to open:");
+                ui.label(crate::i18n::say("Password to open:"));
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.password)
                         .password(true)
@@ -1082,8 +1138,8 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 crate::ui::password::meter(ui, &st.password, 180.0);
             });
             ui.horizontal(|ui| {
-                ui.label("Owner password:")
-                    .on_hover_text("Lifts the limits below. Leave it empty and nobody can.");
+                ui.label(crate::i18n::say("Owner password:"))
+                    .tip("Lifts the limits below. Leave it empty and nobody can.");
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.owner_password)
                         .password(true)
@@ -1092,13 +1148,13 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 );
             });
             ui.horizontal(|ui| {
-                ui.label("Readers may:");
-                ui.checkbox(&mut st.allowed.print, "Print");
-                ui.checkbox(&mut st.allowed.copy, "Copy text");
-                ui.checkbox(&mut st.allowed.change, "Change it");
+                ui.label(crate::i18n::say("Readers may:"));
+                ui.checkbox(&mut st.allowed.print, crate::i18n::say("Print"));
+                ui.checkbox(&mut st.allowed.copy, crate::i18n::say("Copy text"));
+                ui.checkbox(&mut st.allowed.change, crate::i18n::say("Change it"));
             });
             ui.label(
-                RichText::new("The whole notebook with your notes, encrypted with AES-256. A forgotten password cannot be recovered.")
+                RichText::new(crate::i18n::say("The whole notebook with your notes, encrypted with AES-256. A forgotten password cannot be recovered."))
                     .size(11.5)
                     .color(text_secondary()),
             );
@@ -1119,17 +1175,19 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     match crate::engine::pdf_io::save_linked_pdf_incremental_checked(
                         &dest,
                         raw,
-                        &format!("NoteTypeSys rev {}", doc.notebook.revision),
+                        &crate::i18n::fill("NoteTypeSys rev {}", &[&doc.notebook.revision]),
                         None,
                     ) {
                         Ok(rev) => {
                             let short = rev.sha256_hex.get(..12).unwrap_or(&rev.sha256_hex);
-                            st.status = format!(
+                            st.status = crate::i18n::fill(
                                 "Saved incremental PDF delta ({} bytes, SHA {short}…)",
-                                rev.byte_len
+                                &[&rev.byte_len, &short],
                             );
                         }
-                        Err(e) => st.status = format!("Incremental save failed: {e}"),
+                        Err(e) => {
+                            st.status = crate::i18n::fill("Incremental save failed: {e}", &[&e])
+                        }
                     }
                 }
             });
@@ -1151,7 +1209,7 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         {
             doc.assets.files.insert("source.pdf".to_owned(), updated);
             doc.dirty = true;
-            st.status = "Saved AcroForm values into source.pdf".to_owned();
+            st.status = crate::i18n::say("Saved AcroForm values into source.pdf").to_owned();
         }
     }
 
@@ -1176,13 +1234,16 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             Ok(enc_bytes) => {
                 match crate::engine::atomic_save::write_atomic_checked(&dest, &enc_bytes, None) {
                     Ok(_) => {
-                        st.status = format!("Exported a PDF with a password to {}", dest.display());
+                        st.status = crate::i18n::fill(
+                            "Exported a PDF with a password to {}",
+                            &[&dest.display()],
+                        );
                         app.notify(st.status.clone());
                     }
-                    Err(e) => st.status = format!("Write failed: {e}"),
+                    Err(e) => st.status = crate::i18n::fill("Write failed: {e}", &[&e]),
                 }
             }
-            Err(e) => st.status = format!("Encrypt failed: {e}"),
+            Err(e) => st.status = crate::i18n::fill("Encrypt failed: {e}", &[&e]),
         }
     }
 
@@ -1219,7 +1280,7 @@ fn show_cover_inscription_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         360.0,
         |ui| {
             ui.horizontal(|ui| {
-                ui.label("Title:");
+                ui.label(crate::i18n::say("Title:"));
                 if ui
                     .add(crate::ui::theme::line_edit(&mut insc.text).desired_width(260.0))
                     .changed()
@@ -1228,7 +1289,7 @@ fn show_cover_inscription_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Position:");
+                ui.label(crate::i18n::say("Position:"));
                 for pos in ["top", "middle", "bottom"] {
                     if ui.selectable_label(insc.position == pos, pos).clicked() {
                         insc.position = pos.to_owned();
@@ -1237,7 +1298,7 @@ fn show_cover_inscription_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Size:");
+                ui.label(crate::i18n::say("Size:"));
                 for sz in ["small", "medium", "large"] {
                     if ui.selectable_label(insc.size == sz, sz).clicked() {
                         insc.size = sz.to_owned();
@@ -1246,17 +1307,23 @@ fn show_cover_inscription_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             if ui
-                .checkbox(&mut insc.backdrop, "Pill backdrop behind inscription")
+                .checkbox(
+                    &mut insc.backdrop,
+                    crate::i18n::say("Pill backdrop behind inscription"),
+                )
                 .changed()
             {
                 changed = true;
             }
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.label("Symbol:");
+                ui.label(crate::i18n::say("Symbol:"));
                 for sym in ["None", "∑", "⚛", "🧬", "♪", "★", "⚡", "📐", "📚"] {
                     let cur = insc.symbol.as_deref().unwrap_or("None");
-                    if ui.selectable_label(cur == sym, sym).clicked() {
+                    if ui
+                        .selectable_label(cur == sym, crate::i18n::say(sym))
+                        .clicked()
+                    {
                         insc.symbol = (sym != "None").then(|| sym.to_owned());
                         changed = true;
                     }
@@ -1318,7 +1385,7 @@ fn show_toolbar_profiles_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         if !mapped.is_empty() {
                             app.tools.toolbar_order = mapped;
                         }
-                        st.status = format!("Activated toolbar profile `{}`", p.name);
+                        st.status = crate::i18n::fill("Activated toolbar profile `{}`", &[&p.name]);
                     }
                 }
             });
@@ -1327,7 +1394,7 @@ fn show_toolbar_profiles_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.new_name)
                         .desired_width(180.0)
-                        .hint_text("New profile name…"),
+                        .hint_text(crate::i18n::say("New profile name…")),
                 );
                 if crate::ui::widgets::tool_chip(ui, "Clone Active", true).clicked() {
                     let name = st.new_name.clone();
@@ -1345,16 +1412,17 @@ fn show_toolbar_profiles_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     && let Ok(j) = st.store.active().to_json()
                 {
                     st.json_buf = j;
-                    st.status = "Exported active profile to JSON".to_owned();
+                    st.status = crate::i18n::say("Exported active profile to JSON").to_owned();
                 }
                 if crate::ui::widgets::tool_chip(ui, "Import JSON", false).clicked() {
                     match ToolbarProfile::from_json(&st.json_buf) {
                         Ok(p) => {
-                            st.status = format!("Imported toolbar profile `{}`", p.name);
+                            st.status =
+                                crate::i18n::fill("Imported toolbar profile `{}`", &[&p.name]);
                             st.store.profiles.push(p);
                             st.store.active_index = st.store.profiles.len() - 1;
                         }
-                        Err(e) => st.status = e,
+                        Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
                     }
                 }
             });
@@ -1392,34 +1460,22 @@ fn show_updater_syncd_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         500.0,
         340.0,
         |ui| {
-            if let Some(layout) = detect_portable_layout() {
-                ui.label(format!(
-                    "Mode: {}",
-                    if layout.is_portable {
-                        "Portable Folder (library/ beside exe)"
-                    } else {
-                        "Standard Install"
-                    }
-                ));
-                ui.label(
-                    RichText::new(format!("Library: {}", layout.library_dir.display()))
-                        .size(11.5)
-                        .color(text_secondary()),
-                );
-            }
             ui.add_space(8.0);
             if crate::ui::widgets::tool_chip(ui, "Create / Refresh Desktop Shortcut", true)
                 .clicked()
             {
                 match refresh_desktop_shortcut() {
-                    Ok(p) => app.notify(format!("Updated Desktop shortcut at {}", p.display())),
+                    Ok(p) => app.notify(crate::i18n::fill(
+                        "Updated Desktop shortcut at {}",
+                        &[&p.display()],
+                    )),
                     Err(e) => app.notify(e),
                 }
             }
             ui.add_space(10.0);
             crate::ui::widgets::section_label(ui, "Background sync");
             ui.label(
-                RichText::new("The notesys-syncd program keeps a second copy of your library, for example on a network drive, while this app is closed.")
+                RichText::new(crate::i18n::say("The notesys-syncd program keeps a second copy of your library, for example on a network drive, while this app is closed."))
                     .size(11.5)
                     .color(text_secondary()),
             );
@@ -1467,11 +1523,15 @@ fn show_whiteboard_minimap(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rec
                 |ui| {
                     ui.set_width(map_w);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Minimap").size(10.5).color(text_muted()));
+                        ui.label(
+                            RichText::new(crate::i18n::say("Minimap"))
+                                .size(10.5)
+                                .color(text_muted()),
+                        );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
-                                .small_button("Fit")
-                                .on_hover_text("Zoom to fit whiteboard")
+                                .small_button(crate::i18n::say("Fit"))
+                                .tip("Zoom to fit whiteboard")
                                 .clicked()
                             {
                                 doc.zoom = 0.55;
@@ -1479,8 +1539,8 @@ fn show_whiteboard_minimap(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rec
                                 doc.pan_y = 0.0;
                             }
                             if ui
-                                .small_button("Center")
-                                .on_hover_text("Recenter whiteboard")
+                                .small_button(crate::i18n::say("Center"))
+                                .tip("Recenter whiteboard")
                                 .clicked()
                             {
                                 doc.pan_x = 0.0;
@@ -1558,7 +1618,7 @@ impl Default for TimeKeeperState {
             in_break: false,
             remaining_secs: 25.0 * 60.0,
             last_t: 0.0,
-            goal: "Complete chapter exercises".to_owned(),
+            goal: crate::i18n::say("Complete chapter exercises").to_owned(),
         }
     }
 }
@@ -1596,9 +1656,9 @@ fn show_time_keeper_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                 }) as f64
                     * 60.0;
                 app.notify(if st.in_break {
-                    "Study block complete — time for a break!"
+                    crate::i18n::say("Study block complete — time for a break!")
                 } else {
-                    "Break finished — back to your study goal!"
+                    crate::i18n::say("Break finished — back to your study goal!")
                 });
             }
         }
@@ -1625,9 +1685,9 @@ fn show_time_keeper_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                     ui.set_width(240.0);
                     ui.horizontal(|ui| {
                         let phase = if st.in_break {
-                            "Break"
+                            crate::i18n::say("Break")
                         } else {
-                            "Study Session"
+                            crate::i18n::say("Study Session")
                         };
                         ui.label(
                             RichText::new(format!("{phase} · {mm:02}:{ss:02}"))
@@ -1644,7 +1704,7 @@ fn show_time_keeper_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                                 ui,
                                 IconKind::Close,
                                 false,
-                                "Close Time Keeper",
+                                crate::i18n::say("Close Time Keeper"),
                                 20.0,
                             )
                             .clicked()
@@ -1656,12 +1716,16 @@ fn show_time_keeper_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas_rect:
                     ui.add(
                         crate::ui::theme::line_edit(&mut st.goal)
                             .desired_width(232.0)
-                            .hint_text("Session goal…"),
+                            .hint_text(crate::i18n::say("Session goal…")),
                     );
                     ui.horizontal(|ui| {
                         if crate::ui::widgets::tool_chip(
                             ui,
-                            if st.running { "Pause" } else { "Start" },
+                            if st.running {
+                                crate::i18n::say("Pause")
+                            } else {
+                                "Start"
+                            },
                             st.running,
                         )
                         .clicked()
@@ -1712,17 +1776,19 @@ fn show_presenter_controls_drawer(ctx: &egui::Context, app: &mut NoteSysApp, can
                     ui.set_width(300.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            RichText::new("Presenter Notes (Hidden from Audience)")
-                                .size(11.5)
-                                .family(semibold_family())
-                                .color(text_primary()),
+                            RichText::new(crate::i18n::say(
+                                "Presenter Notes (Hidden from Audience)",
+                            ))
+                            .size(11.5)
+                            .family(semibold_family())
+                            .color(text_primary()),
                         );
                     });
                     ui.horizontal(|ui| {
                         for (idx, lbl) in [
-                            (0u8, "Full Page"),
-                            (1, "Presenter View"),
-                            (2, "Entire Screen"),
+                            (0u8, crate::i18n::say("Full Page")),
+                            (1, crate::i18n::say("Presenter View")),
+                            (2, crate::i18n::say("Entire Screen")),
                         ] {
                             if crate::ui::widgets::tool_chip(
                                 ui,
@@ -1739,7 +1805,7 @@ fn show_presenter_controls_drawer(ctx: &egui::Context, app: &mut NoteSysApp, can
                         egui::TextEdit::multiline(&mut app.split_ui.presenter_notes)
                             .desired_rows(4)
                             .desired_width(290.0)
-                            .hint_text("Speaker cues & hidden talking points…"),
+                            .hint_text(crate::i18n::say("Speaker cues & hidden talking points…")),
                     );
                 },
             );

@@ -36,29 +36,39 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             section_label(ui, "Languages");
             group(ui, "", "", |ui| {
                 super::widgets::row_icon(ui, true, Some(IconKind::Translate), "From", |ui| {
-                    let items: Vec<(Lang, &'static str)> =
-                        Lang::ALL_SOURCE.iter().map(|&l| (l, l.label())).collect();
+                    let items: Vec<(Lang, &'static str)> = Lang::ALL_SOURCE
+                        .iter()
+                        .map(|&l| (l, crate::i18n::say(l.label())))
+                        .collect();
                     dropdown(
                         ui,
                         "tr_from_lang",
-                        app.translate_ui.from.label(),
+                        crate::i18n::say(app.translate_ui.from.label()),
                         &mut app.translate_ui.from,
                         &items,
                     );
                 });
                 super::widgets::row_icon(ui, false, Some(IconKind::Translate), "To", |ui| {
-                    let items: Vec<(Lang, &'static str)> =
-                        Lang::ALL_TARGET.iter().map(|&l| (l, l.label())).collect();
+                    let items: Vec<(Lang, &'static str)> = Lang::ALL_TARGET
+                        .iter()
+                        .map(|&l| (l, crate::i18n::say(l.label())))
+                        .collect();
                     dropdown(
                         ui,
                         "tr_to_lang",
-                        app.translate_ui.to.label(),
+                        crate::i18n::say(app.translate_ui.to.label()),
                         &mut app.translate_ui.to,
                         &items,
                     );
                 });
                 super::widgets::row_icon(ui, false, Some(IconKind::Swap), "Direction", |ui| {
-                    if action_button(ui, Some(IconKind::Swap), "Swap Languages", false).clicked()
+                    if action_button(
+                        ui,
+                        Some(IconKind::Swap),
+                        crate::i18n::say("Swap Languages"),
+                        false,
+                    )
+                    .clicked()
                         && app.translate_ui.from != Lang::Auto
                     {
                         std::mem::swap(&mut app.translate_ui.from, &mut app.translate_ui.to);
@@ -70,34 +80,53 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 if !sel_text.is_empty()
-                    && action_button(ui, Some(IconKind::TextBox), "Use Selection", false).clicked()
+                    && action_button(
+                        ui,
+                        Some(IconKind::TextBox),
+                        crate::i18n::say("Use Selection"),
+                        false,
+                    )
+                    .clicked()
                 {
                     app.translate_ui.source = sel_text.clone();
                     run_translate = true;
                 }
                 if let Some(ref pg_txt) = active_page_text
                     && !pg_txt.is_empty()
-                    && action_button(ui, Some(IconKind::Page), "Use Page Text", false).clicked()
+                    && action_button(
+                        ui,
+                        Some(IconKind::Page),
+                        crate::i18n::say("Use Page Text"),
+                        false,
+                    )
+                    .clicked()
                 {
                     app.translate_ui.source = pg_txt.clone();
                     run_translate = true;
                 }
                 if app.active_doc().is_some()
-                    && action_button(ui, Some(IconKind::Highlighter), "Mark on PDF / Page", true)
-                        .clicked()
+                    && action_button(
+                        ui,
+                        Some(IconKind::Highlighter),
+                        crate::i18n::say("Mark on PDF / Page"),
+                        true,
+                    )
+                    .clicked()
                 {
                     app.translate_ui.pick_mode = true;
                     app.translate_ui.open = false;
                     app.text_select.drag = None;
                 }
-                if action_button(ui, Some(IconKind::Paste), "Paste", false).clicked()
+                if action_button(ui, Some(IconKind::Paste), crate::i18n::say("Paste"), false)
+                    .clicked()
                     && let Ok(mut cb) = arboard::Clipboard::new()
                     && let Ok(txt) = cb.get_text()
                 {
                     app.translate_ui.source = txt;
                 }
                 if !app.translate_ui.source.is_empty()
-                    && action_button(ui, Some(IconKind::Close), "Clear", false).clicked()
+                    && action_button(ui, Some(IconKind::Close), crate::i18n::say("Clear"), false)
+                        .clicked()
                 {
                     app.translate_ui.source.clear();
                     app.translate_ui.output.clear();
@@ -108,7 +137,9 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(4.0);
             ui.add(
                 egui::TextEdit::multiline(&mut app.translate_ui.source)
-                    .hint_text("Enter, paste, or select note/PDF text to translate\u{2026}")
+                    .hint_text(crate::i18n::say(
+                        "Enter, paste, or select note/PDF text to translate\u{2026}",
+                    ))
                     .desired_rows(4)
                     .desired_width(ui.available_width()),
             );
@@ -116,7 +147,7 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.horizontal(|ui| {
                 let busy = app.translate_ui.service.is_busy();
                 let lbl = if busy {
-                    "Translating\u{2026}"
+                    crate::i18n::say("Translating\u{2026}")
                 } else {
                     "Translate"
                 };
@@ -137,18 +168,17 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
 
             ui.add_space(4.0);
             ui.label(
-                RichText::new("The text is sent to the online service MyMemory to translate it.")
-                    .size(FONT_SUBTITLE)
-                    .color(text_secondary()),
+                RichText::new(crate::i18n::say(
+                    "The text is sent to the online service MyMemory to translate it.",
+                ))
+                .size(FONT_SUBTITLE)
+                .color(text_secondary()),
             );
 
             if app.translate_ui.from != Lang::Auto && app.translate_ui.from == app.translate_ui.to {
                 ui.add_space(4.0);
                 ui.label(
-                RichText::new(format!(
-                    "Source and target language are both {} — choose a different target language.",
-                    app.translate_ui.to.label()
-                ))
+                RichText::new(crate::i18n::fill("Source and target language are both {} — choose a different target language.", &[&crate::i18n::say(app.translate_ui.to.label())]))
                 .size(FONT_SUBTITLE)
                 .color(text_secondary()),
             );
@@ -159,9 +189,9 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             {
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new(format!(
+                    RichText::new(crate::i18n::fill(
                         "Detected {} (already in target language).",
-                        det.label()
+                        &[&crate::i18n::say(det.label())],
                     ))
                     .size(FONT_SUBTITLE)
                     .color(text_secondary()),
@@ -181,9 +211,12 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     {
                         ui.add_space(8.0);
                         ui.label(
-                            RichText::new(format!("Detected: {}", det.label()))
-                                .size(FONT_SUBTITLE)
-                                .color(accent_ink()),
+                            RichText::new(crate::i18n::fill(
+                                "Detected: {}",
+                                &[&crate::i18n::say(det.label())],
+                            ))
+                            .size(FONT_SUBTITLE)
+                            .color(accent_ink()),
                         );
                     }
                 });
@@ -200,13 +233,20 @@ pub fn show_translate_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.add_space(8.0);
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing.x = 8.0;
-                        if action_button(ui, Some(IconKind::Copy), "Copy", false).clicked() {
+                        if action_button(ui, Some(IconKind::Copy), crate::i18n::say("Copy"), false)
+                            .clicked()
+                        {
                             ctx.copy_text(app.translate_ui.output.clone());
                             app.notify("Translation copied");
                         }
                         if app.active_doc().is_some()
-                            && action_button(ui, Some(IconKind::TextBox), "Insert as Note", true)
-                                .clicked()
+                            && action_button(
+                                ui,
+                                Some(IconKind::TextBox),
+                                crate::i18n::say("Insert as Note"),
+                                true,
+                            )
+                            .clicked()
                         {
                             let out_text = app.translate_ui.output.clone();
                             let fs = app.tools.text_font_size;

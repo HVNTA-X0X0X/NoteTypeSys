@@ -25,18 +25,38 @@ const SLANT: f32 = 0.2;
 /// A font file and the face to use in it.
 pub type FontFile = (Arc<Vec<u8>>, u32);
 
-static NAMED_FONTS: OnceLock<fn(&str) -> Option<FontFile>> = OnceLock::new();
+/// The font of a family that comes closest to a style.
+pub struct NamedFont {
+    pub file: FontFile,
+    /// The letters of this file are bold or slanted themselves.
+    pub bold: bool,
+    pub italic: bool,
+}
+
+/// Finds a font by the name of its family, for bold and italic.
+type FindFont = fn(&str, bool, bool) -> Option<NamedFont>;
+static NAMED_FONTS: OnceLock<FindFont> = OnceLock::new();
 
 /// Where fonts chosen by name come from. Without it every box uses the app's font.
-pub fn set_named_fonts(source: fn(&str) -> Option<FontFile>) {
+pub fn set_named_fonts(source: FindFont) {
     let _ = NAMED_FONTS.set(source);
 }
+
+/// Whose shapes Chinese characters take, as Japan and China write many of them differently:
+/// 0 Japanese, 1 simplified Chinese, 2 traditional Chinese.
+pub static HAN_SHAPES: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 /// System fonts for the scripts the app's font does not cover.
 pub fn wide_fallback_files() -> Vec<PathBuf> {
     let win = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".into());
-    // The leanest CJK and right-to-left pair (~12 MB instead of all 11 collections, ~95 MB).
-    let windows = ["segoeui.ttf", "YuGothR.ttc"]
+    // Arabic and Hebrew, then the one for the language in use. The Japanese font lacks most
+    // simplified characters, and the Chinese ones lack some Japanese, so the second fills in.
+    let east = match HAN_SHAPES.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => ["msyh.ttc", "YuGothR.ttc"],
+        2 => ["msjh.ttc", "msyh.ttc"],
+        _ => ["YuGothR.ttc", "msyh.ttc"],
+    };
+    let windows = ["segoeui.ttf", east[0], east[1]]
         .into_iter()
         .map(|f| PathBuf::from(&win).join("Fonts").join(f));
     let others = [
@@ -60,18 +80,20 @@ pub fn wide_fallback_files() -> Vec<PathBuf> {
         .collect()
 }
 
-struct Face {
-    bytes: Arc<Vec<u8>>,
-    index: u32,
+pub(super) struct Face {
+    pub bytes: Arc<Vec<u8>>,
+    pub index: u32,
+    /// Where a variable font is set to.
+    pub axes: Vec<(&'static str, f32)>,
     shaper: harfrust::Font,
     location: skrifa::instance::Location,
-    units: f32,
-    ascent: f32,
-    descent: f32,
+    pub units: f32,
+    pub ascent: f32,
+    pub descent: f32,
 }
 
 impl Face {
-    fn new(bytes: Arc<Vec<u8>>, index: u32, axes: &[(&str, f32)]) -> Option<Self> {
+    fn new(bytes: Arc<Vec<u8>>, index: u32, axes: &[(&'static str, f32)]) -> Option<Self> {
         let font = FontRef::from_index(&bytes, index).ok()?;
         let location = font.axes().location(axes.iter().copied());
         let metrics = font.metrics(Size::unscaled(), &location);
@@ -90,6 +112,7 @@ impl Face {
             ascent: metrics.ascent,
             descent: metrics.descent,
             index,
+            axes: axes.to_vec(),
             shaper,
             location,
             bytes,
@@ -140,12 +163,13 @@ pub struct Line {
     pub outline: Vec<Segment>,
 }
 
-struct Glyph {
-    face: usize,
-    id: u32,
-    cluster: usize,
-    advance: f32,
-    offset: (f32, f32),
+pub(super) struct Glyph {
+    pub face: usize,
+    pub id: u32,
+    /// Where its letters begin in the text.
+    pub cluster: usize,
+    pub advance: f32,
+    pub offset: (f32, f32),
 }
 
 struct Pen<'a> {
@@ -199,13 +223,64 @@ impl OutlinePen for Pen<'_> {
 }
 
 /// Fonts for one text: the chosen one first, then what covers the rest.
-struct Stack<'a> {
-    named: Option<Face>,
-    sans: &'a Face,
+pub(super) struct Stack {
+    named: Option<Arc<Face>>,
+    sans: &'static Face,
+    /// Letters that have to be slanted by us, as the font has no such style.
+    named_slant: bool,
+    /// Letters that have to be made bold by us.
+    named_plain: bool,
 }
 
-impl Stack<'_> {
-    fn face(&self, i: usize) -> &Face {
+type Kept = std::sync::Mutex<Vec<(String, bool, bool, Arc<Face>, bool, bool)>>;
+
+impl Stack {
+    pub fn new(family: Option<&str>, bold: bool, italic: bool) -> Option<Self> {
+        // Fonts are read once, not for every box and every page.
+        static KEPT: Kept = Kept::new(Vec::new());
+        let sans = sans(bold)?;
+        let named = family.and_then(|family| {
+            let mut kept = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(k) = kept
+                .iter()
+                .find(|k| (k.0.as_str(), k.1, k.2) == (family, bold, italic))
+            {
+                return Some((Arc::clone(&k.3), k.4, k.5));
+            }
+            let found = NAMED_FONTS.get()?(family, bold, italic)?;
+            let face = Arc::new(Face::new(found.file.0, found.file.1, &[])?);
+            if kept.len() >= 24 {
+                kept.remove(0);
+            }
+            let (has_bold, has_italic) = (found.bold, found.italic);
+            let entry = (family.to_owned(), bold, italic, Arc::clone(&face));
+            kept.push((entry.0, entry.1, entry.2, entry.3, has_bold, has_italic));
+            Some((face, has_bold, has_italic))
+        });
+        let (named_plain, named_slant) = named
+            .as_ref()
+            .map_or((false, false), |n| (bold && !n.1, italic && !n.2));
+        Some(Self {
+            named: named.map(|n| n.0),
+            sans,
+            named_slant,
+            named_plain,
+        })
+    }
+
+    /// How letters of a face lean in slanted text, and whether they have to be drawn thicker.
+    pub fn made_up(&self, face: usize, italic: bool, bold: bool) -> (f32, bool) {
+        let named = face == 0 && self.named.is_some();
+        let slant = if named { self.named_slant } else { italic };
+        let thick = if named {
+            self.named_plain
+        } else {
+            bold && face > 1
+        };
+        (if slant { SLANT } else { 0.0 }, thick)
+    }
+
+    pub fn face(&self, i: usize) -> &Face {
         match (i, &self.named) {
             (0, Some(named)) => named,
             (0 | 1, _) => self.sans,
@@ -227,27 +302,41 @@ impl Stack<'_> {
     }
 
     /// Glyphs of one line in drawing order; advances in units of the text size.
-    fn shape(&self, text: &str) -> Vec<Glyph> {
+    pub fn shape(&self, text: &str) -> Vec<Glyph> {
+        // Arabic and Hebrew run from right to left, with numbers and Latin names in them.
+        let from_right = |c: char| matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{feff}');
+        let levels = text.chars().any(from_right).then(|| {
+            let mut letters = text.chars().filter(|c| c.is_alphabetic());
+            let first = letters.next().is_some_and(from_right);
+            let right = letters.clone().filter(|c| from_right(*c)).count();
+            let base = if first || right > letters.count() - right {
+                unicode_bidi::Level::rtl()
+            } else {
+                unicode_bidi::Level::ltr()
+            };
+            unicode_bidi::ParagraphBidiInfo::new(text, Some(base)).levels
+        });
+        let level = |at: usize| levels.as_ref().map(|l| l[at]);
         let mut runs: Vec<(usize, std::ops::Range<usize>)> = Vec::new();
         for (at, c) in text.char_indices() {
             let end = at + c.len_utf8();
             match runs.last_mut() {
                 // Spaces and joining marks stay with the letters before them.
                 Some((face, range))
-                    if c.is_whitespace()
-                        || matches!(c, '\u{200c}' | '\u{200d}' | '\u{fe00}'..='\u{fe0f}')
-                        || self.first_with(c) == *face =>
+                    if level(at) == level(range.start)
+                        && (c.is_whitespace()
+                            || matches!(c, '\u{200c}' | '\u{200d}' | '\u{fe00}'..='\u{fe0f}')
+                            || self.first_with(c) == *face) =>
                 {
                     range.end = end;
                 }
                 _ => runs.push((self.first_with(c), at..end)),
             }
         }
-        let rtl = text.chars().find(|c| c.is_alphabetic()).is_some_and(|c| {
-            matches!(c, '\u{590}'..='\u{8ff}' | '\u{fb1d}'..='\u{fdff}' | '\u{fe70}'..='\u{feff}')
-        });
-        if rtl {
-            runs.reverse();
+        if let Some(levels) = &levels {
+            let own: Vec<_> = runs.iter().map(|(_, r)| levels[r.start]).collect();
+            let seen = unicode_bidi::BidiInfo::reorder_visual(&own);
+            runs = seen.into_iter().map(|i| runs[i].clone()).collect();
         }
         let mut out = Vec::new();
         for (index, range) in runs {
@@ -255,6 +344,13 @@ impl Stack<'_> {
             let mut buffer = harfrust::Buffer::new();
             buffer.push_str(&text[range.clone()]);
             buffer.guess_segment_properties();
+            if let Some(level) = level(range.start) {
+                buffer.set_direction(if level.is_rtl() {
+                    harfrust::Direction::RightToLeft
+                } else {
+                    harfrust::Direction::LeftToRight
+                });
+            }
             let shaper = harfrust::ShaperFont::new(&face.shaper);
             if harfrust::shape(&shaper, &mut buffer, harfrust::ShapeOptions::new()).is_err() {
                 continue;
@@ -341,14 +437,9 @@ impl<'a> Style<'a> {
 
 /// Break `text` into lines and trace every glyph.
 pub fn layout(text: &str, style: &Style) -> Vec<Line> {
-    let Some(sans) = sans(style.bold) else {
+    let Some(stack) = Stack::new(style.family, style.bold, style.italic) else {
         return Vec::new();
     };
-    let named = style
-        .family
-        .and_then(|family| NAMED_FONTS.get()?(family))
-        .and_then(|(bytes, index)| Face::new(bytes, index, &[]));
-    let stack = Stack { named, sans };
     let primary = stack.face(0);
     let em = (style.size_pt * PT_TO_MM).max(0.01);
     let spacing = style.letter_spacing * PT_TO_MM / em;
@@ -402,7 +493,7 @@ pub fn layout(text: &str, style: &Style) -> Vec<Line> {
                             line.baseline - glyph.offset.1 * em,
                         ),
                         scale: em / face.units,
-                        slant: if style.italic { SLANT } else { 0.0 },
+                        slant: stack.made_up(glyph.face, style.italic, style.bold).0,
                         last: (0.0, 0.0),
                         out: &mut line.outline,
                     };

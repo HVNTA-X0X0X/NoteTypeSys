@@ -1,5 +1,8 @@
 name: windows
-on: [push, pull_request]
+on:
+  push:
+    branches: ["**"]
+  pull_request:
 jobs:
   supply-chain:
     runs-on: ubuntu-latest

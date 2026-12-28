@@ -795,6 +795,16 @@ mod autosave_tests {
         doc.dirty = true;
     }
 
+    /// The file that the notebook will have. It gets its name with the first save.
+    fn named(rig: &mut Rig) -> std::path::PathBuf {
+        let meta = crate::model::archive::build_notebook_meta(&rig.doc().notebook, 0);
+        let id = meta.id;
+        rig.app.library.notebooks.push(meta);
+        let root = crate::model::places::root();
+        crate::model::places::name_new(&root, &mut rig.app.library, id);
+        notebook_archive_path(id)
+    }
+
     fn age(rig: &mut Rig) {
         rig.doc().last_saved = Instant::now() - Duration::from_secs(30);
     }
@@ -905,7 +915,7 @@ mod autosave_tests {
         let mut r = rig(2, 10);
         edit(&mut r, 5.0);
         age(&mut r);
-        let path = notebook_archive_path(r.doc().notebook.id);
+        let path = named(&mut r);
         INJECT_FAILURE.lock().unwrap().insert(path.clone());
         r.app.begin_background_save(0);
         r.app.finish_background_saves(Duration::from_secs(60));
@@ -962,7 +972,7 @@ mod autosave_tests {
         // A failing save keeps the tab (and the edits) open.
         let mut r = rig(2, 6);
         edit(&mut r, 7.0);
-        let path = notebook_archive_path(r.doc().notebook.id);
+        let path = named(&mut r);
         INJECT_FAILURE.lock().unwrap().insert(path.clone());
         r.app.close_tab(0);
         INJECT_FAILURE.lock().unwrap().remove(&path);
@@ -1552,6 +1562,7 @@ mod loader_tests {
                     search_corpus: String::new(),
                     pos: None,
                     locked: false,
+                    file: None,
                 }
             })
             .collect();
@@ -2051,7 +2062,7 @@ mod loader_tests {
         let arc_ms = t2.elapsed().as_secs_f64() * 1000.0;
 
         println!(
-            "STRESS v0.7.0: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
+            "STRESS v0.7.1: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
         );
     }
 }
@@ -2101,6 +2112,51 @@ fn bench_7_turning_pages() {
     let (d, turned) = turn_pages(pages, strokes);
     println!("W7 turning {turned} leaves of a book with {strokes} strokes on each page");
     println!("  {}", d.line("frame while a page turns"));
+}
+
+#[test]
+#[ignore = "benchmark: run with --release -- --ignored --nocapture"]
+fn bench_8_ink_copy() {
+    use crate::engine::inkcache::{Request, build as render};
+    header();
+    let mut rng = Rng(7);
+    let mixed = synth_strokes(&mut rng, scaled(5000), 200.0, 280.0);
+    let of = |rng: &mut Rng, tool, n: usize| -> Vec<Stroke> {
+        (0..n)
+            .map(|_| synth_stroke(rng, tool, 200.0, 280.0))
+            .collect()
+    };
+    println!("W8 rendering the ink of a page, ms");
+    for (name, strokes) in [
+        ("5000 mixed", mixed),
+        ("4000 fountain", of(&mut rng, PenTool::FountainPen, 4000)),
+        ("800 ballpoint", of(&mut rng, PenTool::BallpointPen, 800)),
+        ("150 highlighter", of(&mut rng, PenTool::Highlighter, 150)),
+        ("50 pencil", of(&mut rng, PenTool::Pencil, 50)),
+    ] {
+        print!("  {name:<18}");
+        for (px_per_mm, threads) in [(1.6, 2), (3.8, 2), (3.8, 4), (8.0, 4)] {
+            let ms = typical(3, || {
+                render(
+                    Request {
+                        page: Uuid::nil(),
+                        job: 1,
+                        strokes: strokes.clone(),
+                        px_per_mm,
+                        ppp: 1.5,
+                        dark: false,
+                        page_mm: (210.0, 297.0),
+                        tess: Default::default(),
+                        dirty_tiles: None,
+                        later: false,
+                    },
+                    threads,
+                )
+            });
+            print!("{ms:>9.1}");
+        }
+        println!();
+    }
 }
 
 #[test]
@@ -2217,4 +2273,52 @@ fn bench_6_markdown() {
             std::fs::write(path.with_file_name(format!("{name}.rust")), c.markdown).unwrap();
         }
     }
+}
+
+#[test]
+#[ignore]
+fn bench_9_documents() {
+    use crate::engine::{asyncload, docx, pdf_io, wordcraft as pdf_export};
+    header();
+    let bytes = include_bytes!("../tests/data/markdown/test.pdf").to_vec();
+    let open = || hayro::hayro_syntax::Pdf::new(std::sync::Arc::new(bytes.clone())).unwrap();
+    let pdf = open();
+    let n = pdf.pages().len();
+    println!("PDF of {n} pages, ms");
+    println!("  open                     {:>8.2}", typical(9, open));
+    for side in [256, 1536, 2560] {
+        let all = typical(3, || {
+            for i in 0..n {
+                std::hint::black_box(asyncload::picture_of_page(&pdf, i, side));
+            }
+        });
+        println!("  one page at {side:<5} px    {:>8.2}", all / n as f64);
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let w = build(scaled(20), 600, 0, (0, 0));
+    let to = dir.path().join("a.pdf");
+    let every: Vec<usize> = (0..w.notebook.pages.len()).collect();
+    let export = typical(3, || {
+        pdf_io::export_notebook_to_pdf(&to, &w.notebook, &w.assets, &every).unwrap()
+    });
+    println!("  20 pages of 600 strokes  {export:>8.2} ms to write as PDF");
+
+    let line = "The cell divides into two parts and its nucleus keeps every chromosome intact. ";
+    let text = vec![line.repeat(6); scaled(400)].join("\n");
+    let attrs = vec![crate::engine::richtext::CharStyle::default(); text.chars().count()];
+    let (meta, setup) = Default::default();
+    let word = Default::default();
+    let as_pdf = typical(3, || {
+        pdf_export::export_text_document_pdf("x", &text, &meta, &setup, &word, &w.assets)
+    });
+    let write = || docx::to_docx_full("x", &text, &attrs, &meta, &setup, &word, &w.assets).unwrap();
+    let file = write();
+    let (out, back) = (
+        typical(3, write),
+        typical(3, || docx::from_docx_full(&file).unwrap()),
+    );
+    println!(
+        "text of {} words: as PDF {as_pdf:.1} ms, as Word {out:.1} ms, open from Word {back:.1} ms",
+        text.split_whitespace().count()
+    );
 }

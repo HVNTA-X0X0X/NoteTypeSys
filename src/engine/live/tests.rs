@@ -216,8 +216,8 @@ fn everyone_ends_with_the_same_notebook() {
             // Pages that were not active count their changes themselves, and so does this test.
             if let Some(p) = sides[who].local(&mut books[who], active) {
                 if who == 0 {
-                    for g in 1..3 {
-                        to_guest[g].push_back(Some(sent(&p)));
+                    for guest in &mut to_guest[1..3] {
+                        guest.push_back(Some(sent(&p)));
                     }
                 } else {
                     to_host[who].push_back(sent(&p));
@@ -229,8 +229,8 @@ fn everyone_ends_with_the_same_notebook() {
                         break;
                     };
                     if let Some(own) = sides[0].local(&mut books[0], 0) {
-                        for o in 1..3 {
-                            to_guest[o].push_back(Some(sent(&own)));
+                        for guest in &mut to_guest[1..3] {
+                            guest.push_back(Some(sent(&own)));
                         }
                     }
                     sides[0].remote(&p, &mut books[0]);

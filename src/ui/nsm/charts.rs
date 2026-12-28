@@ -69,7 +69,11 @@ fn series_palette(idx: usize) -> Color32 {
 pub fn bar_list_card(ui: &mut Ui, title: &str, subtitle: Option<&str>, items: &[(&str, f32)]) {
     chart_card(ui, title, subtitle, |ui| {
         if items.is_empty() {
-            ui.label(RichText::new("No data yet").size(12.0).color(text_muted()));
+            ui.label(
+                RichText::new(crate::i18n::say("No data yet"))
+                    .size(12.0)
+                    .color(text_muted()),
+            );
             return;
         }
         let max_v = items
@@ -243,7 +247,7 @@ pub fn radar_chart_card(ui: &mut Ui, title: &str, subtitle: Option<&str>, axes: 
     chart_card(ui, title, subtitle, |ui| {
         if axes.len() < 3 {
             ui.label(
-                RichText::new("Add at least 3 subjects for radar view")
+                RichText::new(crate::i18n::say("Add at least 3 subjects for radar view"))
                     .size(12.0)
                     .color(text_muted()),
             );

@@ -172,7 +172,7 @@ fn name_of(app: &NoteSysApp, item: Item) -> String {
 fn how_many(app: &NoteSysApp, items: &[Item]) -> String {
     match items {
         [one] => format!("\u{201c}{}\u{201d}", name_of(app, *one)),
-        _ => format!("{} items", items.len()),
+        _ => crate::i18n::fill("{} items", &[&items.len()]),
     }
 }
 
@@ -258,7 +258,7 @@ pub fn put(app: &mut NoteSysApp, items: &[Item], target: Target) {
             }
         }
         app.persist_library();
-        app.notify(format!("{what} added to Favorites"));
+        app.notify(crate::i18n::fill("{what} added to Favorites", &[&what]));
         return;
     }
     let back = items
@@ -272,14 +272,16 @@ pub fn put(app: &mut NoteSysApp, items: &[Item], target: Target) {
                     set_folder(app, *item, to);
                 }
             }
-            let to = to.map_or("Documents".to_owned(), |id| name_of(app, Item::Folder(id)));
-            format!("{what} moved to \u{201c}{to}\u{201d}")
+            let to = to.map_or(crate::i18n::say("Documents").to_owned(), |id| {
+                name_of(app, Item::Folder(id))
+            });
+            crate::i18n::fill("{what} moved to “{to}”", &[&what, &to])
         }
         _ => {
             for item in &items {
                 set_trashed(app, *item, true);
             }
-            format!("{what} moved to Trash")
+            crate::i18n::fill("{what} moved to Trash", &[&what])
         }
     };
     let pick = &mut app.library_ui.pick;
@@ -635,11 +637,13 @@ fn paint_carried(
     }
     let where_to = match target {
         Some(Target::Folder(to)) => {
-            let to = to.map_or("Documents".to_owned(), |id| name_of(app, Item::Folder(id)));
-            format!("Move to {to}")
+            let to = to.map_or(crate::i18n::say("Documents").to_owned(), |id| {
+                name_of(app, Item::Folder(id))
+            });
+            crate::i18n::fill("Move to {to}", &[&to])
         }
-        Some(Target::Favorites) => "Add to Favorites".to_owned(),
-        Some(Target::Trash) => "Move to Trash".to_owned(),
+        Some(Target::Favorites) => crate::i18n::say("Add to Favorites").to_owned(),
+        Some(Target::Trash) => crate::i18n::say("Move to Trash").to_owned(),
         None => return,
     };
     let font = egui::FontId::proportional(12.0);
@@ -732,6 +736,14 @@ fn keys(ctx: &egui::Context, app: &mut NoteSysApp) {
         trash(ctx, app, &selected);
     } else if pressed(Key::F2, none) {
         rename(ctx, app, last);
+    } else if pressed(Key::D, egui::Modifiers::COMMAND) {
+        let notes = selected.iter().filter_map(|i| match i {
+            Item::Note(id) => app.library.notebooks.iter().find(|n| n.id == *id).cloned(),
+            Item::Folder(_) => None,
+        });
+        for note in notes.collect::<Vec<_>>() {
+            super::library_view::duplicate_notebook(app, &note);
+        }
     }
 }
 
@@ -840,13 +852,13 @@ pub fn menu(ui: &mut Ui, app: &mut NoteSysApp, item: Item) -> bool {
         .count();
     let notes = items.len() - folders;
     let title = match (folders, notes) {
-        (0, n) => format!("{n} documents"),
-        (n, 0) => format!("{n} folders"),
-        _ => format!("{} items", items.len()),
+        (0, n) => crate::i18n::fill("{n} documents", &[&n]),
+        (n, 0) => crate::i18n::fill("{n} folders", &[&n]),
+        _ => crate::i18n::fill("{} items", &[&items.len()]),
     };
     widgets::menu_title(ui, &title);
     if places.iter().any(|(_, trashed)| *trashed) {
-        if row(ui, "undo", "Restore", false) {
+        if row(ui, "undo", crate::i18n::say("Restore"), false) {
             for item in &items {
                 set_trashed(app, *item, false);
             }
@@ -855,17 +867,29 @@ pub fn menu(ui: &mut Ui, app: &mut NoteSysApp, item: Item) -> bool {
         }
         return true;
     }
-    if notes > 0 && row(ui, "notebook", &format!("Open {notes}"), false) {
+    if notes > 0
+        && row(
+            ui,
+            "notebook",
+            &crate::i18n::fill("Open {notes}", &[&notes]),
+            false,
+        )
+    {
         open(app, &items);
     }
-    if row(ui, "eye", "Quick Look", false) {
+    if row(ui, "eye", crate::i18n::say("Quick Look"), false) {
         look(ui.ctx(), app, &items);
     }
-    if row(ui, "folder", "New Folder with Selection", false) {
+    if row(
+        ui,
+        "folder",
+        crate::i18n::say("New Folder with Selection"),
+        false,
+    ) {
         let parent = places.first().and_then(|(at, _)| *at);
         let ws = app.library.active_workspace.clone();
         let color = app.library_ui.new_folder_color;
-        let mut folder = Folder::new("New Folder", parent);
+        let mut folder = Folder::new(crate::i18n::say("New Folder"), parent);
         folder.color = color;
         folder.workspace = ws;
         let id = folder.id;
@@ -873,20 +897,23 @@ pub fn menu(ui: &mut Ui, app: &mut NoteSysApp, item: Item) -> bool {
         put(app, &items, Target::Folder(Some(id)));
         rename(ui.ctx(), app, Item::Folder(id));
     }
-    if row(ui, "move", "Move to\u{2026}", false) {
+    if row(ui, "text-box", crate::i18n::say("Rename\u{2026}"), false) {
+        super::organize::rename(app, items.clone());
+    }
+    if row(ui, "move", crate::i18n::say("Move to\u{2026}"), false) {
         app.library_ui.pick.move_to = Some((items.clone(), None));
     }
     if let Some((Some(at), _)) = places.first()
-        && row(ui, "folder", "Move Out of Folder", false)
+        && row(ui, "folder", crate::i18n::say("Move Out of Folder"), false)
     {
         let up = app.library.folders.iter().find(|f| f.id == *at);
         let up = up.and_then(|f| f.parent_id);
         put(app, &items, Target::Folder(up));
     }
-    if row(ui, "star", "Favorite", false) {
+    if row(ui, "star", crate::i18n::say("Favorite"), false) {
         put(app, &items, Target::Favorites);
     }
-    if row(ui, "trash", "Move to Trash", true) {
+    if row(ui, "trash", crate::i18n::say("Move to Trash"), true) {
         trash(ui.ctx(), app, &items);
     }
     true
@@ -910,15 +937,18 @@ fn move_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         })
         .collect();
     places.sort_by_cached_key(|p| p.1.to_lowercase());
-    let title = format!("Move {}", how_many(app, &items));
+    let title = crate::i18n::fill("Move {}", &[&(how_many(app, &items))]);
     let out = widgets::sheet(ctx, "move_items", &title, "Move", 360.0, 420.0, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
-            ui.selectable_value(&mut to, None, "Documents");
+            ui.selectable_value(&mut to, None, crate::i18n::say("Documents"));
             for (id, path) in &places {
                 ui.selectable_value(&mut to, Some(*id), path);
             }
             if places.is_empty() {
-                ui.colored_label(text_secondary(), "There is no other folder yet.");
+                ui.colored_label(
+                    text_secondary(),
+                    crate::i18n::say("There is no other folder yet."),
+                );
             }
         });
     });

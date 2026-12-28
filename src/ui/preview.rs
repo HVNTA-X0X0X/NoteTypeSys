@@ -4,6 +4,7 @@
 //! renderer (`engine::smoothing`), so what the popover shows is exactly what the page will draw:
 //! the same pressure curve, tilt model, nib profile and taper.
 
+use crate::ui::spoken::Tip as _;
 use egui::{
     Align2, Color32, CornerRadius, Painter, Pos2, Rect, Sense, Stroke as EStroke, StrokeKind, Ui,
     Vec2,
@@ -316,7 +317,7 @@ pub fn paint_brush_thumb(
         painter.text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            "no preview",
+            crate::i18n::say("no preview"),
             egui::FontId::proportional(11.0),
             Color32::from_gray(140),
         );
@@ -438,7 +439,7 @@ pub fn paint_eraser_preview(
         EStroke::new(1.5_f32, crate::ui::theme::accent_color()),
     );
     // Size label on a chip so ruling never strikes through it.
-    let label = format!("{:.1} mm", radius_mm * 2.0);
+    let label = crate::i18n::fill("{} mm", &[&format_args!("{:.1}", radius_mm * 2.0)]);
     let chip = Rect::from_min_size(
         Pos2::new(rect.left() + 8.0, rect.bottom() - 28.0),
         Vec2::new(60.0, 20.0),
@@ -509,7 +510,13 @@ pub fn theme_chips(ui: &mut Ui, theme: &mut PaperTheme) -> bool {
     let wells = |ui: &mut Ui, theme: &mut PaperTheme| {
         let mut bg = theme.bg_color();
         let mut fg = theme.line_color();
-        let picked = color_pair(ui, "Background", &mut bg, "Ruling", &mut fg);
+        let picked = color_pair(
+            ui,
+            crate::i18n::say("Background"),
+            &mut bg,
+            crate::i18n::say("Ruling"),
+            &mut fg,
+        );
         if picked {
             *theme = PaperTheme::Custom {
                 background: bg,
@@ -553,7 +560,7 @@ pub fn theme_chips(ui: &mut Ui, theme: &mut PaperTheme) -> bool {
             p.text(
                 Pos2::new(rect.center().x, rect.center().y - 3.0),
                 Align2::CENTER_CENTER,
-                t.label(),
+                crate::i18n::say(t.label()),
                 egui::FontId::proportional(12.5),
                 ink,
             );
@@ -597,7 +604,14 @@ pub fn color_pair(
 /// Orientation switch shown above a gallery.
 pub fn orientation_toggle(ui: &mut Ui, landscape: &mut bool) -> bool {
     let mut v = *landscape as u8;
-    let changed = crate::ui::widgets::segmented(ui, &mut v, &[(0u8, "Portrait"), (1, "Landscape")]);
+    let changed = crate::ui::widgets::segmented(
+        ui,
+        &mut v,
+        &[
+            (0u8, crate::i18n::say("Portrait")),
+            (1, crate::i18n::say("Landscape")),
+        ],
+    );
     *landscape = v == 1;
     changed
 }
@@ -626,7 +640,10 @@ pub fn template_gallery(
         egui::TextEdit::singleline(&mut find)
             .desired_width(width - 16.0)
             .margin(egui::Margin::symmetric(8, 8))
-            .hint_text(format!("Search {} papers", PaperTemplate::ALL.len())),
+            .hint_text(crate::i18n::fill(
+                "Search {} papers",
+                &[&(PaperTemplate::ALL.len())],
+            )),
     );
     ui.data_mut(|d| d.insert_temp(find_id, find.clone()));
     let find = find.trim();
@@ -640,7 +657,9 @@ pub fn template_gallery(
             let sel = cat == c;
             let font = egui::FontId::proportional(12.0);
             let ink = if sel { Color32::WHITE } else { text_primary() };
-            let g = ui.painter().layout_no_wrap(c.label().to_owned(), font, ink);
+            let g = ui
+                .painter()
+                .layout_no_wrap(crate::i18n::say(c.label()).to_owned(), font, ink);
             let (rect, resp) =
                 ui.allocate_exact_size(Vec2::new(g.size().x + 20.0, 28.0), Sense::click());
             let p = ui.painter();
@@ -681,13 +700,20 @@ pub fn template_gallery(
             if find.is_empty() {
                 return t.category() == cat;
             }
-            [t.label(), t.details(), t.category().label()]
-                .iter()
-                .any(|s| crate::ui::nsm::contains_ascii_ci(s, find))
+            [
+                crate::i18n::say(t.label()),
+                crate::i18n::say(t.details()),
+                crate::i18n::say(t.category().label()),
+            ]
+            .iter()
+            .any(|s| crate::ui::nsm::contains_ascii_ci(s, find))
         })
         .collect();
     if items.is_empty() {
-        ui.label(egui::RichText::new("No paper with that name").color(text_secondary()));
+        ui.label(
+            egui::RichText::new(crate::i18n::say("No paper with that name"))
+                .color(text_secondary()),
+        );
     }
     ui.spacing_mut().item_spacing = Vec2::splat(gap);
     for row in items.chunks(cols) {
@@ -747,13 +773,15 @@ pub fn template_gallery(
                     }
                     ui.add_sized(
                         Vec2::new(card_w, 16.0),
-                        egui::Label::new(egui::RichText::new(t.label()).size(11.5).color(
-                            if selected {
-                                crate::ui::theme::accent_color()
-                            } else {
-                                text_primary()
-                            },
-                        ))
+                        egui::Label::new(
+                            egui::RichText::new(crate::i18n::say(t.label()))
+                                .size(11.5)
+                                .color(if selected {
+                                    crate::ui::theme::accent_color()
+                                } else {
+                                    text_primary()
+                                }),
+                        )
                         .truncate(),
                     );
                     resp.clone().on_hover_ui(|ui| {
@@ -765,12 +793,12 @@ pub fn template_gallery(
                         paint_template_art(ui.painter(), big, t, theme, size, landscape);
                         ui.add_space(4.0);
                         ui.label(
-                            egui::RichText::new(t.label())
+                            egui::RichText::new(crate::i18n::say(t.label()))
                                 .strong()
                                 .color(text_primary()),
                         );
                         ui.label(
-                            egui::RichText::new(t.details())
+                            egui::RichText::new(crate::i18n::say(t.details()))
                                 .size(11.5)
                                 .color(text_secondary()),
                         );
@@ -1380,7 +1408,7 @@ pub fn shape_picker_popup(
         icon_fg(),
         egui::Stroke::NONE,
     ));
-    let resp = resp.on_hover_text("Shape");
+    let resp = resp.tip("Shape");
     let mut changed = false;
     if resp.clicked() {
         ui.data_mut(|d| d.insert_temp(id, !open));
@@ -1456,7 +1484,7 @@ pub fn shape_picker(
             None
         };
         paint_shape_swatch(p, rect.shrink(6.0), k, c(ink), fill);
-        if resp.on_hover_text(k.label()).clicked() && !selected {
+        if resp.tip(crate::i18n::say(k.label())).clicked() && !selected {
             *kind = k;
             changed = true;
         }

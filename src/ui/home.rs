@@ -1,6 +1,8 @@
 //! The home screen: tiles that can be moved and resized. Each one shows a little of the app as it
 //! is right now and opens the rest with a click.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, Utc};
 use egui::{
     Align, Align2, Color32, CornerRadius, CursorIcon, FontId, Id, Key, Layout, Painter, Rect,
@@ -47,13 +49,17 @@ struct Held {
 
 fn title(kind: HomeWidget) -> (&'static str, IconKind) {
     match kind {
-        HomeWidget::Today => ("Today", IconKind::Clock),
-        HomeWidget::Cards => ("Cards due", IconKind::Flashcards),
-        HomeWidget::Month => ("Month", IconKind::Calendar),
-        HomeWidget::Tasks => ("To-dos", IconKind::CheckList),
-        HomeWidget::Recent => ("Recent notes", IconKind::Page),
-        HomeWidget::Databases => ("Databases", IconKind::DatabaseGrid),
-        HomeWidget::Templates => ("Start from a template", IconKind::Sparkles),
+        HomeWidget::Today => (crate::i18n::say("Today"), IconKind::Clock),
+        HomeWidget::Cards => (crate::i18n::say("Cards due"), IconKind::Flashcards),
+        HomeWidget::Month => (crate::i18n::say("Month"), IconKind::Calendar),
+        HomeWidget::Tasks => (crate::i18n::say("To-dos"), IconKind::CheckList),
+        HomeWidget::Recent => (crate::i18n::say("Recent notes"), IconKind::Page),
+        HomeWidget::Databases => (crate::i18n::say("Databases"), IconKind::DatabaseGrid),
+        HomeWidget::Templates => (
+            crate::i18n::say("Start from a template"),
+            IconKind::Sparkles,
+        ),
+        HomeWidget::Habits => (crate::i18n::say("Habits"), IconKind::Flame),
     }
 }
 
@@ -272,7 +278,7 @@ pub fn tiles(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate) -> Asked {
                 ui,
                 "home_add",
                 icon,
-                "Add a tile",
+                crate::i18n::say("Add a tile"),
                 ButtonVariant::Ghost,
                 28.0,
             );
@@ -377,6 +383,7 @@ fn tile(
             HomeWidget::Recent => recent(ui, ks, asked),
             HomeWidget::Databases => databases(ui, ks, asked),
             HomeWidget::Templates => templates(ui, asked),
+            HomeWidget::Habits => super::habits::tile(ui, ks, today),
         }
     }
 
@@ -394,17 +401,21 @@ fn tile(
         text_secondary().gamma_multiply(shown),
     );
     dots.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{name}: size"))
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            crate::i18n::fill("{name}: size", &[&name]),
+        )
     });
     let menu = |ui: &mut Ui| {
         ui.set_width(196.0);
         let (w, h) = t.kind.least();
         let sizes = [
-            ("Small", 1, 1),
-            ("Wide", 2, 1),
-            ("Medium", 2, 2),
-            ("Tall", 2, 3),
-            ("Large", 4, 2),
+            (crate::i18n::say("Small"), 1, 1),
+            (crate::i18n::say("Wide"), 2, 1),
+            (crate::i18n::say("Medium"), 2, 2),
+            (crate::i18n::say("Tall"), 2, 3),
+            (crate::i18n::say("Large"), 4, 2),
         ];
         for (label, sw, sh) in sizes {
             if sw < w || sh < h || usize::from(sw) > grid.cols {
@@ -434,7 +445,11 @@ fn tile(
         .interact(grip, id.with("size"), Sense::drag())
         .on_hover_cursor(CursorIcon::ResizeNwSe);
     corner.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("Resize {name}"))
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            true,
+            crate::i18n::fill("Resize {name}", &[&name]),
+        )
     });
     if shown > 0.01 {
         let middle = rect.max - Vec2::splat(f32::from(ROUND));
@@ -506,20 +521,14 @@ fn agenda(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked)
         let w = clipped(ui.painter(), r, &day, font, text_primary());
         let name = Rect::from_min_max(pos2(r.left() + w + 9.0, r.top() + 5.0), r.max);
         let font = FontId::new(13.0, semibold_family());
-        clipped(
-            ui.painter(),
-            name,
-            &today.format("%A").to_string(),
-            font,
-            accent_color(),
-        );
+        clipped(ui.painter(), name, &today.said("%A"), font, accent_color());
         if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             asked.day = Some(today);
         }
         ui.add_space(4.0);
     }
     if now.is_empty() {
-        quiet(ui, "Nothing on today");
+        quiet(ui, crate::i18n::say("Nothing on today"));
     }
     let mut left = ((ui.available_height() + 2.0) / (LINE + 2.0)) as usize;
     let mut show = |ui: &mut Ui, day: NaiveDate, list: &[calendar::Entry], left: &mut usize| {
@@ -558,7 +567,7 @@ fn agenda(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked)
         }
         *left = left.saturating_sub(fits);
         if fits < rest.len() && *left > 0 {
-            let more = format!("{} more", rest.len() - fits);
+            let more = crate::i18n::fill("{} more", &[&(rest.len() - fits)]);
             if line(ui, LINE, &more, |p, r| {
                 clipped(p, r, &more, FontId::proportional(11.5), text_muted());
             })
@@ -578,9 +587,9 @@ fn agenda(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked)
             break;
         }
         let name = if *day == today + Duration::days(1) {
-            "Tomorrow".to_owned()
+            crate::i18n::say("Tomorrow").to_owned()
         } else {
-            day.format("%A").to_string()
+            day.said("%A")
         };
         let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE), Sense::hover());
         let r = r.translate(vec2(0.0, 3.0));
@@ -606,10 +615,10 @@ fn cards(ui: &mut Ui, ks: &mut KnowledgeSpace) {
     let used = clipped(ui.painter(), number, &n.to_string(), font, text_primary());
     let streak = ks.home_feed.streak;
     let say = match (n, streak) {
-        (0, 0) => "Nothing to review".to_owned(),
-        (0, _) => format!("All done · {streak} in a row"),
-        (_, 0 | 1) => "ready to review".to_owned(),
-        _ => format!("ready · {streak} days in a row"),
+        (0, 0) => crate::i18n::say("Nothing to review").to_owned(),
+        (0, _) => crate::i18n::fill("All done · {streak} in a row", &[&streak]),
+        (_, 0 | 1) => crate::i18n::say("ready to review").to_owned(),
+        _ => crate::i18n::fill("ready · {streak} days in a row", &[&streak]),
     };
     let under = Rect::from_min_size(number.left_bottom(), vec2(left, 16.0));
     clipped(
@@ -632,7 +641,7 @@ fn cards(ui: &mut Ui, ks: &mut KnowledgeSpace) {
             &mut below,
             "home_review",
             None,
-            "Review",
+            crate::i18n::say("Review"),
             ButtonVariant::Primary,
             26.0,
         )
@@ -659,15 +668,14 @@ fn cards(ui: &mut Ui, ks: &mut KnowledgeSpace) {
             };
             let color = if *n == 0 { fill_control() } else { color };
             ui.painter().rect_filled(bar, 3, color);
-            let name = (day + Duration::days(i as i64)).format("%a").to_string();
-            let name: String = name.chars().take(1).collect();
+            let name = crate::i18n::day_letter(day + Duration::days(i as i64));
             let font = FontId::proportional(10.0);
             let at = pos2(x, area.bottom() - 5.0);
             ui.painter()
                 .text(at, Align2::CENTER_CENTER, name, font, text_muted());
         }
         let resp = ui.interact(area, ui.scope_id().with("ahead"), Sense::hover());
-        resp.on_hover_text("Cards that come up in the next seven days");
+        resp.tip("Cards that come up in the next seven days");
     }
 }
 
@@ -686,7 +694,7 @@ fn month(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked) 
     let step = vec2(all.width() / 7.0, (all.height() - 14.0) / weeks);
     for i in 0..7 {
         let day = from + Duration::days(i);
-        let name: String = day.format("%a").to_string().chars().take(1).collect();
+        let name = crate::i18n::day_letter(day);
         let at = pos2(all.left() + step.x * (i as f32 + 0.5), all.top() + 5.0);
         let font = FontId::proportional(10.5);
         ui.painter()
@@ -735,7 +743,7 @@ fn month(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, asked: &mut Asked) 
             );
         }
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, true, day.format("%-d %B").to_string())
+            egui::WidgetInfo::labeled(egui::Role::Button, true, day.said("%-d %B"))
         });
         if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() {
             asked.day = Some(day);
@@ -750,7 +758,7 @@ fn tasks(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, asked: &mut Ask
         "home_quick_add",
         IconKind::Plus,
         &mut ks.quick_add_input,
-        "Add a to-do…",
+        crate::i18n::say("Add a to-do…"),
         w - 4.0,
     );
     if field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
@@ -798,7 +806,7 @@ fn tasks(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, asked: &mut Ask
                 }
             }
             if !any {
-                quiet(ui, "Nothing left to do");
+                quiet(ui, crate::i18n::say("Nothing left to do"));
             }
         });
 }
@@ -860,7 +868,10 @@ fn recent(ui: &mut Ui, ks: &mut KnowledgeSpace, asked: &mut Asked) {
     }
     all.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     if all.is_empty() {
-        quiet(ui, "Pages and notebooks you change show up here");
+        quiet(
+            ui,
+            crate::i18n::say("Pages and notebooks you change show up here"),
+        );
         return;
     }
     let area = ui.available_rect_before_wrap();
@@ -879,7 +890,7 @@ fn recent(ui: &mut Ui, ks: &mut KnowledgeSpace, asked: &mut Asked) {
         ui.spacing_mut().item_spacing.y = 2.0;
         for (at, name, what) in part {
             let name = if name.trim().is_empty() {
-                "Untitled"
+                crate::i18n::say("Untitled")
             } else {
                 name
             };
@@ -944,13 +955,10 @@ fn ago(at: DateTime<Utc>) -> String {
     let min = (Utc::now() - at).num_minutes();
     match min {
         ..1 => "now".into(),
-        1..60 => format!("{min} min"),
+        1..60 => crate::i18n::fill("{min} min", &[&min]),
         60..1440 => format!("{} h", min / 60),
         1440..10080 => format!("{} d", min / 1440),
-        _ => at
-            .with_timezone(&chrono::Local)
-            .format("%-d %b")
-            .to_string(),
+        _ => at.with_timezone(&chrono::Local).said("%-d %b"),
     }
 }
 
@@ -958,14 +966,14 @@ fn databases(ui: &mut Ui, ks: &KnowledgeSpace, asked: &mut Asked) {
     if ks.bases.is_empty() {
         quiet(
             ui,
-            "Readings, projects, expenses: anything with several of a kind",
+            crate::i18n::say("Readings, projects, expenses: anything with several of a kind"),
         );
         ui.add_space(6.0);
         if nsm::button(
             ui,
             "home_new_db",
             None,
-            "New database",
+            crate::i18n::say("New database"),
             ButtonVariant::Secondary,
             26.0,
         )
@@ -1019,7 +1027,7 @@ fn templates(ui: &mut Ui, asked: &mut Asked) {
         .show(ui, |ui| {
             ui.set_width(ui.available_width() - 6.0);
             for t in NotionTemplate::ALL {
-                let hit = line(ui, 26.0, t.label(), |p, r| {
+                let hit = line(ui, 26.0, crate::i18n::say(t.label()), |p, r| {
                     let at = r.left_center() + vec2(7.0, 0.0);
                     p.text(
                         at,
@@ -1032,7 +1040,7 @@ fn templates(ui: &mut Ui, asked: &mut Asked) {
                     clipped(
                         p,
                         words,
-                        t.label(),
+                        crate::i18n::say(t.label()),
                         FontId::proportional(12.5),
                         text_primary(),
                     );

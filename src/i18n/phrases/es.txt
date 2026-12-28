@@ -1,0 +1,6508 @@
+Cambiar formato de página y ver qué sobresale
+Tamaño final:
+Carta EE. UU. (216×279 mm)
+Método:
+Conservar posiciones
+Escalar para ajustar
+Reajustar la escritura
+Actual: {}×{} mm → Final: {}×{} mm (escala recomendada {} %)
+Aviso si no se escala: {} trazos, {} cuadros, {} imágenes y {} formas se salen de la página.
+Nada se sale de la página
+Aplicar a la página actual
+Abre una página de cuaderno para ver el cambio de formato.
+Comparar documentos lado a lado
+Filtro de pasajes:
+Filtrar pasajes en los PDF y notas abiertos…
+Plegar páginas sin interés
+Fuente A
+Comparar B
+Abre uno o más PDF o cuadernos para comparar pasajes lejanos lado a lado.
+   ⋯ {hidden} páginas sin coincidencias plegadas (solo en la vista, el PDF no cambia) ⋯
+   ⋯ {hidden} páginas sin coincidencias plegadas ⋯
+Bloques de página
+{doc_title} · Página {}
+Abrir Conocimiento…
+  ▸ {float_hidden} bloques plegados
+Sincronizado
+Subir
+Bajar
+Copiar como bloque sincronizado
+Dejar de sincronizar el bloque
+Quitar bloque
+Enlaces:
+Enlace sin destino [[{target}]]
+/  Buscar un bloque
+Escritura
+Multimedia
+Estructura de la página
+Texto
+Lista con viñetas
+Lista numerada
+Por hacer
+Ningún bloque coincide
+Origen de la base de datos
+El cuaderno de origen está bloqueado, se quitó o está en otro espacio.
+Cargar el cuaderno de origen
+No se encontró la base de datos de origen.
+Base de datos de la página
+Elige el origen de la base de datos.
+Elegir un archivo…
+Cambiar archivo…
+Imágenes
+Vídeo
+Los adjuntos pueden ocupar hasta 32 MB.
+PDF no válido: {error}
+Adjunto
+Abre primero un cuaderno.
+Nombre visible
+Guardar una copia…
+Vídeo adjunto ({} KB)
+Detener
+Reproducir audio
+Imagen de la nota
+El contenido del adjunto no está en este cuaderno.
+Página {}
+Cambiar página…
+Elegir página…
+Título del marcador
+TeX
+Escribe LaTeX (p. ej. \\frac{1}{2} a t^2)
+Añade títulos a esta página.
+Abre un cuaderno para editar los bloques de la página.
+Bloques
+Revisar bloques incrustados
+{} bloques incrustados revisados: todo bien
+Bloques incrustados: {} no encontrados, {} en bucle
+Diseño predefinido…
+Columna izquierda
+Columna derecha
+Criterio
+Opción A
+Opción B
+Palabras clave y preguntas
+Notas detalladas
+Resumen
+{} bloques de diseño insertados
+Aún no hay bloques. Elige uno abajo o un diseño predefinido para empezar a escribir.
+  ▸ {collapsed_hidden_count} bloques plegados
+Negrita
+Cursiva
+Subrayado
+Tachado
+Código en línea
+Resaltar
+Copiar como bloque sincronizado
+Dejar de sincronizar
+Bloque sincronizado
+Detalles
+Copiar
+Desplegar sección
+Plegar sección
+Título desplegable
+Nota destacada…
+Elemento de lista…
+Escribe «/» para ver comandos…
+Contenido en directo
+Falta el contenido insertado: {missing_id}
+El bloque se incrusta a sí mismo
+Convertir en:
+Columna 1
+Columna 2
++ Columna
+- Columna
+Elemento
+Valor
+Muestra
+Total
++ Fila
++ Col.
+Minigráfico
+Fila {}
+Sin terminar
+No se pudo contactar con el Banco Central Europeo
+La descarga se detuvo
+No se pudieron leer los tipos de cambio
+Calculadora
+Cerrar
+Historial
+Básica
+Cient.
+Notas
+Unidades
+Grados
+Radianes
+Rad
+Gra
+Borrar la memoria
+Sumar a la memoria
+Restar de la memoria
+Memoria
+Más funciones
+Energía
+Raíz cuadrada
+Raíz cúbica
+Raíz n-ésima
+Factorial
+Por diez elevado a
+Azar
+Número al azar
+Ángulos
+Poner en la página
+Aquí aparecerán tus cuentas
+Borrar historial
+Las monedas necesitan los tipos diarios del Banco Central Europeo. Solo se descarga esa lista, y solo cuando lo pides.
+Descargar tipos de cambio
+({}) {} en {}
+Invertir
+Banco Central Europeo, {}
+Obtener los tipos de hoy
+Descargando…
+Evento eliminado
+Nuevo evento
+Nuevo evento (N)
+Día
+Semana
+Mes
+Año
+Adelante (Derecha)
+Hoy (T)
+Atrás (Izquierda)
+Hoy
+La semana empieza en domingo
+Reloj de 12 horas
+Números de semana
+Buscar eventos
+  Ningún evento coincide
+Calendarios
+Nuevo calendario
+Tareas
+Añadir una tarea para el {}
+Eliminar un evento que se repite
+Cambiar un evento que se repite
+¿A cuáles de sus fechas afecta?
+Solo a esta
+A esta y a las siguientes
+A todas
+Cancelar
+Calendario
+Importado
+Ese archivo no tiene eventos
+1 evento añadido a {name}
+{n} eventos añadidos a {name}
+No se pudo leer el archivo: {e}
+no es un calendario
+No se pudo actualizar {name}: {why}
+Suscribirse a un calendario
+Pega su enlace https o webcal. Se actualiza cada hora mientras el calendario está abierto.
+Suscribirse
+Suscripción hecha
+El enlace debe empezar por https:// o webcal://
+¿Eliminar «{}»?
+Se queda en tu cuenta y solo desaparece de aquí.
+No tiene eventos.
+Su único evento se elimina también.
+Sus {n} eventos se eliminan también.
+Eliminar
+{title} empieza ahora
+{title} empieza en 1 minuto
+{title} empieza en {min} minutos
+{title} empieza en {} horas
+{title} empieza en {} días
+El nombre o la contraseña no se aceptaron.
+Conectar una cuenta de calendario
+Nombre o correo
+Contraseña
+Consultando…
+Iniciar sesión
+Añadir
+Hacen falta la dirección, el nombre y la contraseña.
+No se pudo guardar la contraseña de forma segura: {e}
+No se pudo mantener al día {}: {e}
+todo el día
+De un calendario suscrito
+Añadir evento
+Listo
+{when}   Tab
+Todo el día
+Empieza
+Termina
+Repetir
+Nunca
+Avisar
+{m} minutos antes
+Ninguno
+Lugar
+Enlace
+Cada
+El
+el {}
+el {word} {day}
+el último {day}
+Hasta
+Para siempre
+Una fecha
+Un número de veces
+{hidden} más
+1 entrada
+{} entradas
+Aún no hay datos del lápiz. Toca la pantalla con él.
+1024 niveles (ajustados por Windows; la resolución real del aparato no se conoce)
+{} niveles (tipo Wacom AES 2.0)
+{} niveles
+Al alcance
+Tocando
+Botón
+Botón del borrador
+Clic derecho
+Clic central
+Lado del borrador
+Nivel más alto alcanzado: {} de {}
+Inclinación  X {}°   Y {}°
+Rotación  {}°
+Señales  {} Hz   ({} por imagen)
+Escribe aquí para probar la presión, la inclinación y los botones
+Borrar
+Curva
+Suave
+Lineal
+Firme
+Personalizada
+Restablecer curva
+Sombrear al inclinar
+Botón inferior
+Botón superior
+Mantener pulsado funciona tocando o en el aire.
+Un clic abre la rueda de herramientas. Si lo mantienes, dibuja un lazo.
+Detecta
+Pulsa el botón…
+Detectar
+Mantener pulsado
+Clic
+Doble clic
+Clics solo en el aire
+Tiempo para mantener
+Tiempo para el doble clic
+Tacto mientras escribes
+Permitir
+Estricto
+Predicción de tinta
+Maximizar
+Minimizar
+Cambiar
+Recortar
+Eliminar imagen
+CENSURAR
+Censura definitiva aplicada en la página {}
+Seleccionar todo
+Solo la actual
+{} / {} páginas seleccionadas
+Página {}\n{}×{}mm · {}°\n{} elementos · {} marcas
+Documento ▾
+{added} páginas de {} añadidas
+No se pudo combinar: {e}
+{} (extraído)
+Páginas seleccionadas ▾
+{removed} páginas eliminadas
+Aplicar márgenes
+Blanco
+Crema
+Pizarra
+Oscuro
+Encima
+Aplicar marca de agua
+Carmesí
+Gris
+Azul marino
+Negro
+Superponer archivo…
+Superponer
+Página 1 superpuesta en la capa «{lname}»
+No se pudo superponer: {e}
+No se pudo importar la superposición: {e}
+Herramienta activa
+Activar censura de zona
+Censurar todo
+{hits} coincidencias censuradas
+Palabra, número de identidad, frase…
+Fijar página
+No se pudo fijar: {e}
+Equilibrado
+Pequeño
+Exportar…
+La exportación
+Original {} KB -> comprimido {} KB ({} % menos)
+No se pudo comprimir: {e}
+Elegir .notes / .pdf…
+Documentos
+No se pudo comparar: {e}
+No se pudo cargar: {e}
+frente a {} ({} páginas)
+El texto de esta página no tiene diferencias.
+Editar plantilla
+Nueva plantilla propia
+Azul
+Personalizado…
+Azul suave
+Verde azulado
+Claro
+Actualizar plantilla
+Guardar plantilla
+Aún no hay plantillas propias. Prepara una arriba y guárdala.
+Insertar página
+Editar
+Página propia «{}» insertada
+{} × {} mm  ·  {}  ·  cada {} mm
+Escribir a mano en la nota adhesiva
+Borrar la tinta de la nota
+Eliminar nota adhesiva
+Título (opcional)...
+Escribe una nota...
+Responder...
+Tú
+Pintar con el color del lápiz
+Ampliar 15 %
+Reducir 15 %
+Girar 15°
+Reflejar en horizontal
+Reflejar en vertical
+Bloquear / desbloquear objetos
+Reajustar y enderezar la escritura
+Traer al frente
+Enviar al fondo
+Duplicar
+Copiar un enlace a este sitio
+Cortar
+Pegar
+Traducir la selección
+Capturar como PNG
+Guardar como elemento
+Convertir ▾
+Tarjeta
+{title}, página {}
+No se pudo exportar el PNG: {e}
+{} — Página {}, selección
+{moved} trazos reajustados y enderezados
+{cnt} objetos bloqueados
+{cnt} objetos desbloqueados
+r = {} mm
+Enséñame
+Quitar respuesta
+Ángulo: {}° (arrastra el centro o el borde)
+Medido: {cap}
+Actual: {} ({})
+Elegir 2 puntos
+Aplicar ({d} mm)
+Quitar
+Vista {}
+Nombre…
+Las anotaciones están ocultas
+Mostrar
+Documento
+Poner lado a lado
+Poner uno sobre otro
+Intercambiar los paneles
+Extracto de {} (p. {})
+{text}\n— Fuente: {src_title}, p. {}
+Extracto con enlace a la fuente enviado desde {src_title}
+Cerrar pantalla dividida
+Activo
+Detener grabación
+Dibuja un marco alrededor de lo que quieras traducir: texto impreso, escaneado o a mano
+Página anterior
+Página {cur} de {total}, abrir Ir a la página
+Página siguiente
+Indexando el PDF…
+Alejar
+Zoom al {zoom_pct} por ciento, volver al 100 por ciento
+Mostrar la página entera
+Volver al 100 %
+Acercar
+Salir de la presentación
+Página {} de {}
+Buscar en el documento…
+0 resultados
+{} de {}
+Cerrar búsqueda
+Ir a la página (1-{total}):
+Ir
+Escribe un número de página 1..={total}
+Diccionario
+Escribe una palabra (p. ej. calibrated)…
+No hay coincidencia exacta en el diccionario sin conexión.
+Busca definiciones sin conexión (más de 500 términos académicos, científicos y técnicos, en inglés).
+{}° (pulsa R para girar)
+NoteTypeSys • Presentación
+{} — NoteTypeSys
+Página {} / {}
+Volver a la ventana principal (Esc)
+⇅ Arrastra para añadir o quitar espacio
+{} tomado
+Agrupar
+Desagrupar
+Simplificar
+Suavizar
+Contorno
+{n} trazos convertidos en contorno
+Tachar
+Ondulado
+Limpiar
+Traducir
+Definir
+Aplicar el cambio
+Número de página
+URL externa
+Página (1..N)
+Crear enlace
+Abrir en el navegador
+Frac.
+Raíz
+Suma
+Crear e insertar la ecuación
+Página entera notes2latex (revisar y exportar .tex)…
+Dibujar
+Escribir
+Importar imagen
+×  Firma aquí
+Deshacer
+Guardar firma
+Guardar firma escrita
+Elegir archivo PNG/JPG…
+Imagen
+Firmas guardadas ({})
+Estampar
+Firma «{}» estampada
+No aparece ninguna cámara. Se intentará igualmente al capturar.
+Capturar e insertar
+Actualizar
+Foto tomada con {}
+Quitar el fondo
+Mejorar
+Dejar de mejorar ({n} %)
+Recortar para siempre
+Restablecer
+Mejorando con el reconocimiento de este equipo…
+Reconocido en este equipo. Corrígelo abajo si hace falta.
+Escribe o corrige aquí tu texto o LaTeX.
+Listo. Revísalo o corrígelo antes de sustituir la tinta.
+Convertir la escritura en matemáticas
+Convertir la escritura en texto
+Matemáticas (LaTeX)
+Mantener el color de la tinta
+Texto reconocido…
+Reparar LaTeX
+Sustituir la tinta
+LaTeX reparado y sin errores.
+Revisión de LaTeX: {e}
+No se puede mostrar el LaTeX: {e}
+Escribe algún texto antes de sustituir la tinta.
+{} — Página {}
+notes2latex está listo: cambia el preámbulo o edita el .tex directamente.
+PREÁMBULO Y RESUMEN DE LA PÁGINA
+Título del documento
+Incluir \\usepackage{physics}
+Incluir \\usepackage{tikz}
+{} bloques de texto · {} ecuaciones encontradas
+Copiar .tex al portapapeles
+Guardar archivo .tex…
+RESULTADO EN LATEX (.TEX)
+Documento .tex copiado al portapapeles.
+Documento LaTeX
+Guardado en {}
+No se pudo guardar: {e}
+No hay texto en este marco
+Matemáticas
+Leyendo, y luego traduciendo…
+Leyendo…
+Copiar texto
+Copiar imagen
+A cuadro de texto
+Tarjeta de estudio
+Tarea
+A Conocimiento
+Tarea añadida
+Tarea añadida para {}
+Recortes
+No se pudo guardar la imagen: {e}
+Cuaderno
+Más pequeño
+Más grande
+Alineación
+Lista: viñetas, números, guiones
+Letra
+Espacio entre líneas y letras
+Color del texto
+Detener dictado
+Eliminar cuadro de texto
+Interlineado
+Espacio entre letras
+Restablecer espacio
+Relleno
+Escribe aquí
+Reproduciendo audio desde {}:{}
+«{}» estampado
+Modo concentración activado (toca con 4 dedos o Esc para salir)
+Modo concentración desactivado
+Página {} de {}. {}
+Cargando página…
+Saltaste a la página {p_num} (Alt+← para volver)
+Audio en el segundo {}
+Reproduciendo el audio de este momento, segundo {}
+Ventana de zoom (para escribir con precisión)
+Zoom:
+<- Izquierda
+Avanzar ->
+Línea siguiente v
+Toca para\navanzar ->
+Salir de pantalla completa sin bordes (F11 / Alt+Intro)
+Pantalla completa sin bordes (F11 / Alt+Intro)
+Conectado y guardado en {} ✓
+{} está desbloqueado
+No se pudo sincronizar {}: {e}
+error de sincronización
+{}: {ok} sincronizados, {failed} con error (mira Ajustes > Nube y sincronización)
+Enlace de {title} copiado
+No hay enlace para {title}: {e}
+{name} traído de la nube
+No se pudo traer {name}: {e}
+Guardando en {where_}
+Desactivar
+Activar
+No está instalado o no has iniciado sesión
+Instalar
+En espera
+Elegido en la instalación: {}. Abre la app e inicia sesión; entonces NoteTypeSys empieza a guardar ahí.
+Instalando {} con winget. Inicia sesión cuando se abra; NoteTypeSys lo activa solo.
+No se pudo iniciar winget: {e}
+Ahora también se guarda en {} ✓
+Conectado
+Desconectar
+Esperando el inicio de sesión…
+Estado
+El inicio de sesión en la nube no funciona porque no se puede abrir su almacén seguro: {e}
+Inicio de sesión
+No disponible
+Cada día
+Desactivado
+Cuadernos eliminados
+30 días en la papelera y después desaparece
+Todos los servicios en la nube
+Cerrar sesión en todas partes
+Google Drive
+Crea un cliente OAuth de tipo «App de escritorio» en la consola de Google Cloud, en Credenciales, activa la API de Drive y pega aquí su ID de cliente. NoteTypeSys solo ve los archivos que creó él mismo, en una carpeta «NoteTypeSys».
+OneDrive
+Registra una app en Microsoft Entra como cliente público con la dirección de redirección http://localhost, añade el permiso Files.ReadWrite y pega aquí su ID de aplicación.
+Esperando…
+Sin conexión
+ID de cliente
+pega el ID de cliente
+Secreto de cliente
+Conectar…
+Contenedor
+iCloud.com.tunombre.notesys
+Token de API
+Entorno
+Desarrollo
+Producción
+Dirección de la página
+Carpeta
+Elegir carpeta…
+Usar iCloud Drive
+Dirección del servidor
+Correo
+Conecta un servicio arriba para empezar a sincronizar
+Sincronizar todo
+Traer de la nube…
+{} aún no tiene cuadernos
+Traer
+{} MB
+{n} página
+{n} páginas
+{} cambió aquí y en la carpeta. Se guardan las dos versiones
+{} añadido desde la carpeta
+{} movido a la papelera, porque el archivo se eliminó
+Este código abre tus cuadernos si olvidas la contraseña. Solo se muestra una vez. Sin la contraseña y sin el código nadie puede leer tus copias en la nube, ni siquiera tú.
+Tus cuadernos se vuelven a subir en formato legible. Desactiva antes el cifrado en tus otros ordenadores, o volverán a cifrar los archivos.
+Los cuadernos y sus nombres se cifran en este ordenador antes de subirse, así que el servicio no puede leerlos. Sí ve cuántos archivos hay, cuánto ocupan y cuándo cambian. Las copias legibles anteriores siguen en la papelera y el historial del servicio hasta que los vacíes.
+Código de recuperación
+Lo he guardado
+Guardar en un archivo…
+Código de recuperación de NoteTypeSys\\r\n\\r\n{code}\\r\n
+No se pudo guardar el código: {e}
+Copiado
+{} está cifrado
+Abriendo…
+Contraseña o código de recuperación
+Las copias en la nube están cifradas
+Cifrar las copias en la nube
+Dejarlo activado
+Desactivar…
+Cambiar contraseña…
+Activar…
+Nueva contraseña
+Al menos {MIN_PASSWORD} caracteres
+Otra vez
+Trabajando…
+Cambiar contraseña
+Cifrar
+Las contraseñas no coinciden
+Cambiar…
+Aquí aparecen los cuadernos fijados y recientes
+Abrir
+Desfijar
+Importar automáticamente
+Añadir carpeta…
+Buscar ahora
+Nuevo
+Importar todo
+Aún no hay etiquetas
+Etiquetar un cuaderno
+Elegir cuaderno
+{n} archivos nuevos importados de las carpetas vigiladas
+Estudiar
+Salir del modo examen (mostrar respuestas)
+Entrar en modo examen (ocultar respuestas y cintas)
+Desactivar el modo de bajo consumo
+Activar el modo de bajo consumo
+Complemento
+Macro
+Asignatura
+Restaurar el espacio de asignatura: {}
+Página
+Evento
+Buscar cuadernos, Conocimiento, páginas, ajustes…
+Búsqueda en la paleta de comandos
+Ctrl+K
+Navegación
+Conocimiento
+Concentración
+Sistema
+Todo
+CONVERTIR
+Ningún comando coincide
+Prueba otra palabra o borra el filtro para ver todas las herramientas y cuadernos.
+Borrar filtro
+Protegido con contraseña
+Abrir cuaderno
+Focus Flight iniciado ({mins} min)
+Documento de texto sin título
+Cuaderno sin título
+Pizarra sin título
+Nota {}
+Modo de bajo consumo activado
+Rendimiento normal activado
+Espacio de estudio
+Editar puntos del trazo: activado. Selecciona 1 trazo con el lazo y arrastra sus puntos
+Editar puntos del trazo: desactivado
+Repasar el concepto
+Temporizador de estudio
+Fondo estilo Matrix activado
+Fondo estilo Matrix desactivado
+Modo oscuro activado
+Modo claro activado
+Modo concentración activado
+Curva matemática
+Ancho
+Alto
+Seno
+Coseno
+Tangente
+Cuadrática
+Exponencial
+Usa una imagen de entre 3 × 3 píxeles y 24 megapíxeles.
+El borde de la imagen ya es transparente.
+No se distingue ningún motivo sobre este fondo.
+El tratamiento de la imagen se detuvo.
+Fondo de la imagen quitado. Deshacer en el cuaderno lo recupera.
+La imagen es ahora más grande y nítida. Deshacer recupera la anterior.
+Abre un cuaderno para crear y editar bases de datos.
+Nueva base de datos
+Base de datos {count}
+Importar CSV
+No se pudo importar el CSV: {error}
+Exportar la vista como CSV
+Crea una base de datos o importa un CSV para empezar.
+No se pudo exportar el CSV: {error}
+Bases de datos
+Tabla estándar
++ Vista
+Nombre de la vista…
+Opciones de la vista
+Propiedad de fecha
+Agrupar por
+Propiedades visibles
+Duplicar vista
+Filtrar y ordenar
+Propiedades
+Plantillas de fila
+Fila sin título
+Guardar como plantilla de fila
+Elemento superior
+Depende de
+Contenido de la página
+Escribe notas para esta fila…
+Medir
+Contar filas
+Cada fila
+Nada que dibujar
+Ninguna fila de esta vista tiene un valor para el gráfico.
+Se muestran 40 de {} grupos
+Filtros
+Cumplir todos
+Cumplir alguno
+Prop.
++ Filtro
+valor…
+Grupos de filtros
++ Grupo
+Quitar grupo
+Orden:
++ Orden
+Propiedad
++ Regla
++ Grupo anidado
+Quitar grupo anidado
+Elegir propiedad
+Predeterminado
+Añadir propiedad:
+Nombre de la columna…
+Campo {}
+Opción C
+Botón de fila
+Al hacer clic
+Alternar {}
+Crear {}
+Quitar botón
+p. ej. round(prop("Nota") * 1.15)
+Elegir base de datos
+Relación
+{} enlazados
+Fila
+Elegir destino de la relación
+Añade una propiedad para mostrar columnas.
+Seleccionar celdas
+Filtrar filas…
+Col. 1 fijada
+Fijar col. 1
+{sel_n} seleccionadas
+Marcar o desmarcar
+Eliminar selección
+Celdas copiadas
+{} pegadas · {} omitidas
+Desplazamiento horizontal
+Ordenar por {} ({})
+Ajustar ancho de {}
+Acciones
+Número {}
+Sin números
+Suma {}
+Media {}
+Mín {}
+Máx {}
+Calcular
+Media
+Añade una propiedad de selección para agrupar las columnas del tablero.
+Sin categoría
+Sin título
++ Tarjeta
+Nuevo elemento
+Añade una propiedad de fecha (AAAA-MM-DD) para usar la vista de calendario.
+Lun
+Mar
+Mié
+Jue
+Vie
+Sáb
+Dom
+Elemento programado
+Sin fecha
+Se pueden copiar hasta 10 000 celdas a la vez.
+El texto del portapapeles supera los 4 MiB.
+Se pueden pegar hasta 10 000 celdas a la vez.
+Ocultar consulta
+Editar consulta
+Aún no coincide nada.
+Mes siguiente
+Mes anterior
+Días del mes
+El dictado no se inició: {e}
+Dictado: {e}
+{} está listo
+No se pudo transcribir la grabación: {e}
+No se guardaron los ajustes de dictado: {e}
+Terminando…
+Preparando, ya puedes hablar
+Dictar (Ctrl+Mayús+M)
+Empezar
+Micrófono
+Elegido en Windows
+Idioma
+Automático
+Omitir muletillas
+Nombres y términos
+Mejor
+Descargar
+En uso
+Usar
+Eliminar la descarga
+Nota rápida
+Escribe primero, decide después dónde va
+Anota una idea, una cita, una tarea o un [[enlace]]…
+Nuevo documento
+Nota a mano
+Tinta rápida
+Enviar a la bandeja
+Bandeja {}
+El dibujo no tiene tamaño
+Fino
+Medio
+Grueso
+Lápiz
+Borrador
+Rehacer
+No se pudo guardar el dibujo: {e}
+{bytes} bytes
+{} KB
+{} GB
+Suelta aquí tus archivos
+Suelta aquí tu archivo
+{} de {} {}
+Importando {}
+Importación terminada
+Este archivo no se pudo importar
+{} archivos
+Compactar archivo de NoteTypeSys
+Convertir imagen en PNG
+Convertir imagen en JPEG
+Convertir imagen en TIFF
+Exportar Markdown o texto a HTML
+Convertir CSV en JSON
+Extraer el texto de un PDF
+Convertir en Markdown
+{} guardado
+No se pudo convertir: {e}
+La conversión se detuvo.
+Convertidor de archivos
+Convirtiendo…
+Elegir archivo…
+En este ordenador
+Este tipo de archivo no se puede convertir aquí.
+Error al leer: {e}
+Este formato de imagen no está disponible.
+Error al escribir: {e}
+Error al abrir el PDF: {e}
+Error al leer el texto del PDF: {e}
+Se añadieron {} cuadernos de tu carpeta
+Ventanilla
+Pasillo
+Cabina
+Trabajo concentrado
+Crear
+Preparar examen
+Un vuelo tranquilo, no te distrajiste
+Una turbulencia, de un minuto
+Una turbulencia, de {m} minutos
+{n} turbulencias, {} minutos en total
+Terminar el resumen del capítulo 3
+Terminar el capítulo 3
+Hoja de ejercicios 7
+Borrador del trabajo
+{km_done}/{km_total} km
+Pausa
+Continuar
+Mapa
+Desde
+Hasta
+Examen
+¿Qué vas a terminar en este vuelo?
+Sonido de cabina
+Mini indicador
+Elegir asiento
+{} km
+ELIGE UN ASIENTO
+Asiento {}  ·  {}
+Toca un asiento para cambiarlo
+Ir a la tarjeta de embarque
+Autorizado para despegar
+{}  ·  Asiento {}  ·  {} min
+Volver
+Cuaderno de vuelo
+Focus Flight (estudiar volando)
+Tarjeta de embarque · {}
+En vuelo · {}
+En espera
+Escala: haz una pausa
+Aterrizaje perfecto
+{} · {} km · {} · {}
+Abrir Focus Flight en grande
+Pasaporte: {} vuelos · {} minutos de concentración
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Indicador flotante
+Nuevo vuelo
+Aterrizar antes
+Objetivo
+¿Qué vas a terminar?
+Crear tarjeta de embarque
+Cortar la tarjeta y despegar
+Asiento · {}
+TARJETA DE EMBARQUE
+NoteTypeSys  {}
+Puerta
+Embarcando
+Asiento
+Duración
+{}  ·  {} km  ·  Toca la tarjeta para girarla
+Pasajero
+Piloto Focus
+DATOS DEL VUELO
+Distancia: {} km en línea recta
+Vuelos en el pasaporte: {}
+Haz clic en el billete para girarlo
+Volver al mapa
+Desliza para embarcar
+PAUSA · {}
+Confirmar
+Abandonar
+Despegue
+En crucero
+Aproximación
+Aterrizado
+{km_done} / {km_total} km · {pct} %
+Embarcar ahora
+Llegaste a {}
+{km} km volados  ·  {mins} min de concentración  ·  Asiento {}
+vuelo
+vuelos
+Pasaporte  ·  {flights} {noun}  ·  {hours} h {rest} min en total
+Hecho
+Marcar esta tarea como hecha
+Reservar el próximo vuelo
+{m} min
+Tu primer sello está a un solo vuelo
+Aquí se guarda cada sesión terminada.
+concentrado
+km volados
+días seguidos
+{} lugares, {} países
+1 aterrizaje
+{times} aterrizajes
+Código, ciudad o país
+Ningún aeropuerto coincide
+fuente {}
+Buscar fuentes
+Ninguna fuente tiene ese nombre
+No se pudo abrir la galería: {e}
+No se pudo añadir: {e}
+Páginas para Conocimiento
+Se abren como una página nueva que puedes cambiar.
+Papeles para cuadernos
+Los encuentras entre tus propios papeles.
+Complementos
+Un complemento nuevo está desactivado hasta que lo actives en Complementos.
+Estilos para Conocimiento
+Tu propia hoja de estilo se guarda como style-before.css.
+ De {}.
+Hechos por otros
+Comparte los tuyos
+Buscando…
+Al día
+Buscar novedades
+{name} es una página nueva en Conocimiento
+este papel no se puede leer
+{name} está entre tus propios papeles
+{name} está en Complementos. Actívalo ahí.
+Conocimiento tiene ahora el aspecto de {name}
+Busca en las respuestas…
+Buscar en las preguntas
+No hay respuestas que coincidan
+Prueba otra palabra o vuelve a Todos los temas.
+Borrar búsqueda
+Tarjetas para hoy
+Pendientes
+Notas recientes
+Empezar con una plantilla
+Hábitos
+Añadir un widget
+{name}: tamaño
+Ancho
+Alto
+Grande
+Cambiar tamaño de {name}
+Hoy no hay nada
+{} más
+Mañana
+Nada que repasar
+Todo hecho · {streak} seguidos
+listas para repasar
+listas · {streak} días seguidos
+Repasar
+Añadir una tarea…
+No queda nada por hacer
+Aquí aparecen las páginas y cuadernos que cambias
+{min} min
+Lecturas, proyectos, gastos: todo lo que tengas varias veces
+No se pudo añadir el archivo: {e}
+Elegir una imagen
+Elegir un archivo
+Esta imagen falta o no se puede leer.
+Editar dibujo
+Cambiar imagen
+Ajustar a la página
+Añadir un pie de imagen…
+Guardar una copia
+No se pudo guardar la copia: {e}
+Nombre del archivo
+Página que se muestra aquí
+Una página no puede mostrarse a sí misma.
+Aún no hay ninguna página con este nombre.
+tag:biología task:open sort:title
+Palabras, tag:, in:, status: o cualquier propiedad, task:open, sort:, limit:. Un signo menos delante excluye.
+Título
+Escribe algo
+Abrir página
+Editar (Intro)
+Duplicar (Ctrl+D)
+Eliminar (Supr)
+Nueva tarjeta (o doble clic en el lienzo)
+Añadir una página
+Deshacer (Ctrl+Z)
+Rehacer (Ctrl+Mayús+Z)
+Haz doble clic en cualquier sitio para escribir una tarjeta
+Arrastra desde el lado de una tarjeta para conectarla
+Automatizar
+Ordenar
+Buscar…
+Nombre de la vista
+Diseño
+{} copia
+Eliminar vista
+Número de filas
+Fecha
+Fin
+Sin comienzo
+Filas que rellenas tú
+Las páginas dentro de esta página, como filas
+Páginas en «{title}»
+Páginas con una etiqueta
+Busca o escribe una etiqueta…
+Usar la nueva etiqueta #{clean}
+Todas las páginas con la etiqueta
+Todas las páginas en
+una página que ya no existe
+Elegir…
+Mostrar solo las filas que coinciden. Las fechas entienden hoy, mañana y ayer.
+Donde
+O
+Y
+Marcado
+Sin marcar
+hoy o 2026-12-31
++ Añadir filtro
+El primer orden decide. Los siguientes deshacen los empates.
+Ordenar por
+Después por
+Ascendente
+Descendente
++ Añadir orden
++ Nueva propiedad
+Propiedad {n}
+Nombre
+Eliminar propiedad
+Tipo
+Fórmula
+{Horas} * 10  o  if({Estado}==Hecho, 1, 0)
+Opciones
+Prefijo
+Esta base de datos
+Base de datos
+Filas
+Elegir filas aquí
+Filas cuyo «{n}» enlaza aquí
+Añade primero una relación. Un resumen lee las filas a las que enlaza.
+Mostrar valores
++ Nuevo
+Editar propiedad
+Orden ascendente
+Orden descendente
+Quitar orden
+Filtrar por esto
+Mover a la izquierda
+Mover a la derecha
+Ocultar en esta vista
+Buscar o añadir…
+Añadir «{typed}»
+Esta base de datos se eliminó. Elige otra en Editar propiedad.
+Buscar una fila…
+No se encontraron filas
+Sin {}
+No hay ninguna fecha
+Esta vista coloca las filas por fecha, y la base de datos no tiene ninguna propiedad de fecha.
+Añadir «Fecha límite»
+Siguiente
+Este mes
+Anterior
+fila no tiene
+filas no tienen
+{undated} {rows} fecha en «{col}».
+Trimestre
+{} a {}, {days} días
+Aún no hay filas
+Filas por {}
+{sum} por {}
+1 fila
+Compartir
+Añadir a la base de datos
+Plantilla
+Hace un año
+Hace {n} años
+Espacio de trabajo
+Plan
+Enlaces actualizados en {count} {}
+sitio
+sitios
+Atrás (Alt+Izquierda)
+Adelante (Alt+Derecha)
+Abrir una página en una pestaña nueva
+Esta página aún no existe. Haz clic para crearla.
+Página vacía
+Enlazar a una página
+Enlazar a la nueva página «{t}»
+Grafo
+Etiquetas
+Cerrar panel
+En esta página
+Aquí aparecen los títulos que añades a la página.
+Enlazada desde ({})
+Ninguna otra página enlaza aquí todavía.
+Enlaza a ({})
+Escribe [[ en un bloque para enlazar una página.
+Aún sin crear
+Mencionada sin enlace ({})
+Escribe #etiqueta en un bloque o usa la propiedad Etiquetas.
+Todas las etiquetas ({})
+Páginas con #{t}
+Abrir como base de datos
+Las páginas enlazadas con esta aparecen a su alrededor.
+{more} páginas enlazadas más en la pestaña Enlaces.
+Abrir el grafo completo
+Guardando…
+Guardado
+también «{a}»
+Ir a
+Comando
+Nueva página «{text}»
+Ve a una página, busca en cada palabra o haz algo
+Nada encontrado
+Prueba con menos palabras o con otras.
+Editado ahora mismo
+Editado hace {} min
+Editado hace {} h
+Editado: {}
+Buenos días
+Buenas tardes
+Buenas noches
+Nueva página
+Plantillas
+Escritura a mano
+Palabra oculta
+Hora
+Escribe o dibuja con el lápiz
+Pregunta :: Respuesta, para tus repasos
+Una frase con un hueco para completar
+Fecha de hoy
+La hora, como marca
+Fecha y hora
+Aún no hay bases de datos
+Duplicar base de datos
+Exportar como CSV…
+Eliminar base de datos
+Base de datos exportada
+No se pudo escribir el archivo: {e}
+⚡ Automatizaciones de la base de datos
++ Poner fecha al terminar
+Cuando el estado pasa a Hecho, poner la fecha de hoy
++ Prioridad alta al añadir
+Al añadir una fila, poner prioridad alta
+Prioridad
+Alta
+Aquí aún no hay nada
+Cada fila es una página propia.
+Nueva fila
+Ninguna fila cumple los filtros
+Quitar los filtros
+Ninguna fila coincide con la búsqueda
+Papelera
+Vaciar papelera
+La papelera está vacía
+Las páginas que eliminas esperan aquí hasta que las recuperes o las borres para siempre.
+Restaurar
+Páginas, notas enlazadas, bases de datos, calendario, comentarios e historial en un solo espacio.
+Abrir páginas
+Abrir inicio
+Abrir bases de datos
+Abrir calendario
+Abrir tableros
+Abrir lienzo
+Abrir grafo
+Ocultar controles
+Controles
+Ajustar
+Recolocar
+Global
+Local
+Escribe [[ en una página para enlazar otra. Cada enlace es una línea aquí.
+Tu grafo crece con los enlaces
+Filtros y fuerzas del grafo
+Filtrar notas…
+Mostrar páginas sueltas
+Mostrar #etiquetas como nodos
+Flechas de dirección
+Mostrar nombres
+Fuerza de repulsión
+Distancia de los enlaces
+No hay ninguna página abierta
+Elige una a la izquierda o empieza con una en blanco.
+Crear una página
+Cambiar portada
+{}  Cambiar icono
++ Añadir portada
++ Subpágina
+↻ Pegar bloque sincronizado
+{} enlaces entrantes
+Convertir en
+Color
+↻ Copiar y sincronizar bloque
+Copiar enlace a este párrafo
+Mostrar en el original
+Aumentar sangría
+Reducir sangría
+Índice
+Añade títulos de nivel 1 a 3 para llenar el índice.
+∑  ECUACIÓN EN BLOQUE
+Título del marcador…
+Abrir ↗
+Columna 1…
+Columna 2…
+Igual en {copies} lugares
+Copiar y sincronizar
+Edita el contenido sincronizado: cambia al momento en todas las páginas…
+Filtrar la vista…
+Abrir como página ↗
+Nueva subpágina
+Insertar registro diario
+Poner la fecha de hoy
+Añadir fila a la base de datos
+Texto del botón…
+Crear subpágina
+Insertar registro
+Poner la fecha
+Añadir fila
+Prioridad
+Elemento rápido {}
+Planificado
+Columna {}
+lenguaje (o mermaid)
+Dividir
+Vista previa
+Escribe una nota destacada…
+Título desplegable 2…
+Desplegable…
+Dentro del desplegable…
+Cita vacía…
+Lista
+Título 1
+Título 2
+Título 3
+Columna derecha…
+Añadir una etiqueta…
+Vacío
++ Añadir propiedad
+Valor…
+Vista lateral
+Cerrar la vista lateral
+Ampliar ↗
+Centrar ▢
+Vista central
+Cerrar (Esc)
+Al lado ◫
+Comentarios
+Historial de versiones
+Añadir un comentario…
+Publicar
+Aún no hay comentarios
+Escribe uno arriba: una pregunta, un recordatorio o lo que queda por hacer.
+Reabrir
+Resolver ✓
+Guardar una versión ahora
+Aún no hay versiones
+Una versión guarda la página tal como está ahora, para que puedas volver a ella.
+{} (copia)
+Inicio
+Diario
+Favoritos
+Páginas
+Vistas
+Tableros
+Lienzo
+Importar
+Carpeta de notas o documentos…
+Exportación de Notion (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB o correo…
+Archivo Markdown, CSV o de lienzo…
+Nueva base de datos {n}
+Importando…
+No se pudo importar: {e}
+Verificada
+Abrir barra lateral (Ctrl+\\)
+Grafo de Conocimiento
+Opciones de la página
+Estilo
+Con serifa
+Mono
+Texto pequeño
+Ancho completo
+Bloquear página
+Verificar la página
+Guardar versión
+Estudiar esta página…
+Nueva página desde un vídeo…
+Nueva página desde la web…
+Mostrar sus páginas como base de datos
+Copiar enlace a esta página
+Exportar Markdown (.md)
+Markdown
+Exportar todas las páginas como carpeta Markdown…
+Duplicar página
+Mover a la papelera
+Panel de la página: esquema, enlaces, grafo y etiquetas
+Quitar de favoritos
+Añadir a favoritos
+Bloqueada
+{} páginas exportadas a {}
+No se pudo exportar la carpeta: {e}
+No se pudo crear la hoja de estilo: {e}
+No se pudo abrir la hoja de estilo: {e}
+Lista de tareas
+Por hacer
+Añadir elemento
+Nombre de página o dirección web
+Plegar
+Nuevo tablero
+Tablero vacío
+Nombre del tablero
+Añadir ficha
+1 columna
+Eliminar tablero
+Eliminarlo con todas sus fichas
+Notas, listas de tareas y enlaces lado a lado. Arrástralos a donde quieras.
+Un tablero para ideas sueltas
+Añadir una nota
+Confirmado
+Sección del esquema
+N.º {}
+{}, tarjeta de dos caras. Se ve {side}. Pulsa Intro o Espacio, o arrastra, para girarla.
+Nombre de la carpeta
+Colores rápidos
+Documentos (nivel superior)
+No se pudo crear el ZIP: {e}
+No se pudo exportar el ZIP: {e}
+No se pudo terminar el ZIP: {e}
+{exported} archivos {ext_tag} exportados en un ZIP ({skipped} omitidos)
+{exported} archivos {ext_tag} de «{root_name_worker}» exportados en un ZIP
+Exportando «{root_name}» en segundo plano como ZIP de {ext_tag}…
+Carpeta vacía
+Carpeta · {}, {}
+Modificado: {}
+Editar nombre y color
+Mover carpeta…
+Mover un nivel arriba
+Exportar ZIP (.notesysnote)
+Exportar ZIP (PDF)
+Documento PDF
+{kind} · {} páginas
+Abrir documento
+Vista rápida (Espacio)
+Mover a carpeta…
+Sacar de la carpeta
+Selecciona una carpeta o un documento\npara ver sus detalles y acciones.
+{} elementos
+{what} en favoritos
+{what} en «{to}»
+{what} en la papelera
+Mover a {to}
+{n} documentos
+{n} carpetas
+Abrir {notes}
+Vista rápida
+Nueva carpeta con la selección
+Nueva carpeta
+Renombrar…
+Mover a…
+Favorito
+Mover {}
+Aún no hay otra carpeta.
+Hoy a las {}
+Ayer a las {}
+PDF
+Eliminar para siempre
+Nombre y color…
+Exportar como notas (ZIP)…
+Exportar como PDF (ZIP)…
+Convertir en pizarra
+Convertir en cuaderno
+«{}» movido a la papelera
+Fijar
+Mostrar la barra lateral
+Buscar en la biblioteca (Ctrl+F o /)
+Plantillas de cuaderno
+Iconos
+Esperando a que inicies sesión en {}
+Las notas también se guardan en tu nube
+Las notas se guardan en este ordenador. Añade una nube en Ajustes > Nube y sincronización
+Restaurar todo
+¿Vaciar la papelera?
+Todo lo que hay en la papelera se eliminará para siempre de este dispositivo. Haz clic fuera para cancelar.
+Desliza para vaciar la papelera
+Texto
+Nota rápida {}
+Imágenes
+Importar .inkside como escritura editable
+Pega texto en formato `.inkside`. Se convierte en trazos, resaltados, tablas y dibujos que puedes editar.
+Abrir archivo .inkside…
+Inkside
+Crear cuaderno manuscrito
+Nota de Inkside
+↑ Subir una carpeta
+Sin resultados
+Prueba con otro título, otra etiqueta u otras palabras.
+Esta carpeta está vacía
+Crea un cuaderno aquí o arrastra archivos y cuadernos.
+Nuevo cuaderno
+Aún no hay nada compartido
+Aquí se guardan los cuadernos que compartes o que otros comparten contigo.
+Ir a Documentos
+Lo que eliminas espera aquí, para que puedas recuperarlo.
+Aún no hay favoritos
+Haz clic en la estrella de un cuaderno o una carpeta y aparece aquí al momento.
+Tu biblioteca empieza aquí
+Crea un cuaderno o arrastra un PDF, una imagen o una carpeta entera a esta ventana.
+Páginas marcadas
+NoteTypeSys
+Ocultar la barra lateral
+Preguntas
+Teclas
+Fondo
+Lomo
+{kind_label} «{title_text}» se eliminará para siempre y no se podrá recuperar.
+Mantén pulsado para eliminar para siempre
+«{title}» eliminado para siempre
+Desbloquear cuaderno
+Protección con contraseña
+Continuar
+Bloquear
+Quitar bloqueo
+Cambiar contraseña
+Ocultar contraseña
+Mostrar contraseña
+Bloquea tus documentos
+Esta contraseña protege todos los documentos que bloquees. Si la olvidas, no se podrán recuperar.
+Contraseña actual
+Repetir contraseña
+Pista (opcional)
+Pista (se muestra tras 3 intentos fallidos, opcional)
+Escribe tu contraseña
+Usar Windows Hello
+Pista: {h}
+{} cuadernos no se pudieron volver a cifrar
+Contraseña creada
+Cuaderno bloqueado
+Nuevo cuaderno
+Portada
+Tamaño
+Orientación
+Ancho × alto (mm)
+Color de la portada
+Énfasis
+Mis papeles
+No se pudo crear la portada: {err}
+Copia de {}
+«{}» duplicado
+Clase {} — semana {}
+Personal
+Papelera vaciada ({count} documentos eliminados para siempre)
+Enlaces y grafo
+Grafo del espacio
+Grafo local
+Indexar carpeta de Obsidian…
+Exportar JSON Canvas (.canvas)
+Carpeta indexada: {} notas Markdown, {} nombres de adjuntos
+Adjunto encontrado: {}
+Aquí se dibujan los enlaces entre tus cuadernos.
+Aún no hay cuadernos que enlazar
+Buscar cuaderno…
+Zoom
+Enlaces entrantes
+Menciones sin enlace
+Sin destino · {title}
+YAML Frontmatter (cuaderno activo)
+valor o etiqueta1, etiqueta2
+Poner propiedad
+Exportando JSON Canvas: {display}…
+Invitado
+Este cuaderno aún se está cargando. Vuelve a intentarlo en un momento.
+No se pudo enviar el cuaderno: {e}
+{name} se ha unido
+La edición conjunta ha terminado. El cuaderno se queda en tu biblioteca.
+Se perdió la conexión.
+{name} se ha ido
+No se pudo leer el cuaderno: {e}
+Editar juntos
+Listo
+En el otro ordenador, elige Nuevo, luego Unirse a un cuaderno compartido, y escribe este código:
+Dirección: {}
+Aún no hay nadie más.
+Dejar de compartir
+Para ordenadores en la misma red. Todo se cifra con el código y nada pasa por internet.
+Tu nombre
+Compartir «{}»
+Compartir
+Código
+Dirección (opcional)
+Conectando…
+Unirse
+Unirse
+Esquinas
+Recto
+Redondo
+Espaciado
+Compacto
+Amplio
+Usar el aspecto de la app
+Barras, menús y ventanas
+Liquid Glass
+Cristal claro
+Tinte
+Barra de herramientas
+Barra de pestañas
+Modo oscuro
+Grafito
+Alto contraste
+Detrás de la página
+Oscuro de noche
+Desde / hasta
+oscuro desde
+Menús
+Ventanas
+Densidad
+Cómodo
+Zurdo
+Fondo de la biblioteca
+Fondo de la barra lateral
+Tarjetas
+Tamaño de las tarjetas
+Columnas de la cuadrícula
+Mostrar a NoteBro
+NoteBro como icono pequeño
+NoteBro en silencio
+Rastro Matrix en los documentos
+Animaciones
+Completo
+Reducido
+Velocidad
+Las letras borradas se vuelven polvo
+Cambiar entre claro y oscuro
+Señal de guardado en las pestañas
+Mantener la marca verde durante
+Guardar este aspecto como
+Guardar
+Estudio, reunión, dibujo…
+Aplicar
+Aspecto «{n}» aplicado ✓
+Apariencia de NoteTypeSys
+Exportar
+Aspecto original
+Mantén pulsado para restablecer el aspecto
+Reproducir
+Crecer
+Fundido
+Ágil
+Lento
+Degradado hacia
+Color de acento (brillo, borde, barra)
+sigue el color de acento de la app
+Lema
+Mostrar la versión
+Mostrar la barra de progreso
+Brillo detrás del icono
+El icono aterriza en la barra de título
+Esquinas de la tarjeta
+Pantalla de inicio original
+«{}» terminado
+«{}»: nada que hacer en «{}»
+Editar macro
+Macros
+No se pudieron guardar las macros: {e}
+Una macro hace varias cosas a la vez en la página abierta.
+Aún no hay pasos
+Ejecutar
+Nueva macro
+Antes
+Eliminar macro
+Cambiar tema
+Cambiar al modo claro
+Cambiar al modo oscuro
+Escuchando · la clase va unida a la tinta
+Parar y guardar
+Pausar la clase
+Reproducir la clase
++ Marca
+Cerrar el reproductor
+A tiempo
+Motivo de estudio
+Notación académica (exacta · sin conexión)
+Química
+Partitura / MusicXML
+Expresión matemática:
+MathML de presentación:
+Copiar MathML
+Insertar expresión en la página
+No se entiende: {err}
+Reacción química (también iones, p. ej. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Ajustada (carga neta {})
+Sin ajustar
+Copiar reacción
+Insertar texto en la página
+Dibujar una molécula
+Clave
+Sol
+Do (alto)
++ Nota
+Quitar
+ ({} semitonos)
+(pentagrama vacío)
+Insertar pentagrama en la página
+Copiar MusicXML 3.1
+Exportar .musicxml…
+MusicXML
+No se pudo exportar: {e}
+Algo salió mal al abrir el cuaderno.
+No se pudo iniciar la carga en segundo plano: {e}
+La carga del cuaderno se detuvo.
+Abriendo {title}…
+En cola
+Leyendo el archivo
+Comprobando el contenido
+Preparando el cuaderno
+Abriendo
+{stage_lbl} · {h} · +{n} más
+{stage_lbl} · +{n} más en cola
+No se pudo abrir {title}
+Descartar
+Curioseando
+Leyendo un libro
+Estudiando y tomando notas
+Repasando tarjetas
+Pausa para el café
+¡Animándote!
+Echando una siesta
+¡Yujuuu!
+Escuchando el dictado
+¡Eh! ¡Arrástrame por toda la pantalla!
+¡Me pongo a ello! Apártame si estorbo.
+¿Atando cabos en Conocimiento?
+¿Tarjetas o Focus Flight? Tú puedes.
+Cerrar el mensaje de NoteBro
+¡Yujuuu! ¿Adónde vamos?
+¡Cuidado con mis marcapáginas!
+¿Me llevas de paseo?
+¡Suéltame donde quieras!
+¿Un Focus Flight o una página más?
+Truco: ¡Ctrl+K abre la paleta de comandos!
+Me aparto de tu texto y de tus botones.
+NoteBro · {}
+Leer un libro
+Uy, buen capítulo.
+Estudia conmigo
+Lápiz listo. ¡A concentrarse!
+Repasar tarjetas
+¡A hacer memoria!
+Café recién hecho. Respira.
+Siesta (0 % de CPU)
+Humor de NoteBro (20)…
+Auto (según la actividad)
+Humor: ¡{}!
+Pegarse a los bordes de la pantalla
+Volver a la esquina inferior izquierda
+Mostrar a tamaño completo
+Reducir a un icono pequeño
+Volver a hablar
+Quedarse callado
+NoteBro · {}\nArrastra para mover, doble clic para cambiar el tamaño, clic derecho para herramientas rápidas
+Aún no hay datos
+Añade al menos 3 asignaturas para ver el radar
+AAAA-MM-DD
+Página {current} de {total}
+Ajustar la división
+Acción
+1 cambio sin guardar
+Guardar cambios
+Descartar
+Navegar
+{} resultado
+{} resultados
+Te damos la bienvenida a NoteTypeSys
+¡Hola, {name}!\nEsta página es tuya para probar. Sigue los consejos de abajo.
+Terminar el recorrido
+Terminar
+Saltar paso
+Mis notas
+Escaneo {}.jpg
+Windows no encontró ningún escáner. ¿Está encendido y conectado?
+No se pudo contactar con el escáner: {e}
+Correo
+{} añadido a Conocimiento
+Cambiar el nombre de {} elementos
+Buscar
+Escanear
+Sustituir por
+Biología
+{name} es el nombre anterior, {n}, {nn} y {nnn} cuentan, {date} es el último cambio.
+{date} Clase {nn}
+Contar desde
+y {} más
+{} renombrados
+Buscar etiquetas
+Un nombre nuevo que ya es una etiqueta une las dos.
+Renombrar
+Carpeta inteligente
+No hay etiquetas. Escribe #etiqueta en una página o añade una a un documento.
+#{old} es ahora #{new} en {what}
+#{old} quitada de {what}
+Nueva carpeta inteligente
+Se llena sola con todos los documentos que encajan, estén donde estén.
+Exámenes
+Palabras
+en el nombre o en el texto
+biología, química
+Tipo
+Cambiado
+Solo favoritos
+{} ahora
+Eliminar carpeta inteligente
+Comparando los documentos…
+Aquí no hay nada repetido.
+Estos tienen el mismo contenido. El primero de cada grupo es el más nuevo.
+Conservar el más nuevo y mover los demás a la papelera
+Pon a una página la etiqueta #template o guárdala en una carpeta llamada Templates. Entonces aparece aquí.
+Solo las páginas de estas carpetas están en el sitio web. Los enlaces a otras páginas aparecen como texto normal.
+Sin carpeta
+Obtienes una carpeta con páginas terminadas y un buscador. Súbela a GitHub Pages, Netlify o cualquier alojamiento. NoteTypeSys no sube nada.
+Sitio web con {pages} y {} guardado en {}
+Demasiado fácil de adivinar
+Débil. Lo que más ayuda son unas palabras más
+Buena
+Fuerte
+«{name}» no se puede leer: {e}
+Este PDF no se pudo procesar
+Archivos PDF
+Combinar
+Comprimir
+Convertir
+Firmar
+Mostrar en la carpeta
+Une archivos, quita páginas o gíralas. Suelta archivos aquí o añádelos. Los originales no cambian.
+El archivo tiene las páginas 1 a {count}
+{count} páginas
+{taken} de {count} páginas
+Girar a la derecha (ahora {}°)
+Todas las páginas
+Un marcador por archivo
+Anversos y reversos de un escaneo
+Los reversos van del último al primero
+Hay {} anversos y {} reversos. Comprueba que no falte ninguna página.
+Añadir archivos…
+Guardar como un solo PDF…
+{} guardado.
+Suelta aquí un PDF o elige uno. El original no cambia.
+Elegir un PDF…
+Después de cada
+En estas partes
+Páginas por archivo
+Guardar las partes…
+Guardar 1 archivo…
+Guardar {n} archivos…
+{n} archivos guardados.
+Firmante desconocido
+Guardar sin datos ocultos…
+Autor, programas, fechas, nombres en las notas y datos de la cámara en las fotos
+No había datos ocultos.
+Quitado: {}.
+Todo se ve exactamente igual. Solo se van los datos repetidos o mal comprimidos.
+Para imprimir. Las imágenes conservan todo el detalle que se ve en papel.
+Para leer y enviar. Las imágenes se ven igual a tamaño normal.
+Para el correo más ligero. Las imágenes pierden nitidez al ampliar.
+Las imágenes conservan todo el detalle que cabe. El texto siempre queda nítido.
+Tal como están
+Ajustar a un tamaño
+Como máximo
+Tamaño actual
+Tamaño nuevo
+{size}, {less} % menos
+El archivo ya ocupa tan poco como se consigue así.
+Este archivo no baja de ahí. Dividirlo ayuda.
+Guardar como…
+{size} guardados.
+Tu clave privada se queda en Windows.
+Una firma necesita un certificado. Windows puede crear uno.
+Certificado
+{} (hasta {})
+Nuevo certificado
+Crear
+De un archivo .pfx o .p12
+Su contraseña
+Mostrarla en la última página
+Motivo
+Opcional
+Firmar y guardar…
+La firma no pasó la comprobación, así que no se guardó nada
+Firmado como {}.
+Números y texto
+Espacio para notas
+Páginas por hoja
+{page}, {pages}, {date} y {file} se rellenan solos.
+Arriba
+Abajo
+Izquierda
+Centro
+Derecha
+Primer número
+Cifras
+Tamaño del texto
+Omitir la primera página
+Las páginas se agrandan y nada de lo que contienen se encoge.
+Debajo
+Alrededor
+Cuánto
+Papel
+En blanco
+Líneas
+Puntos
+Cuadrícula
+hoja
+hojas
+{count} páginas en {sheets} {paper} de papel. Imprime por las dos caras, girando por el lado corto, y dobla.
+{count} páginas pasan a ser {sides}. Los enlaces y formularios solo se imprimen.
+En cada cara
+Folleto
+Un marco alrededor de cada página
+Un documento de Word
+Un PDF en el que se puede buscar
+Documento de Word guardado.
+Ya se puede buscar en todas las páginas de este PDF
+No se encontró texto en las páginas
+1 página leída.
+{n} páginas leídas.
+Página {} de {total}
+Añadir 1 tarjeta
+Añadir {n} tarjetas
+¿Qué hay tapado aquí?
+{} en {title}
+Elegir una imagen…
+No se pudo leer la imagen: {e}
+Página del cuaderno
+No se pudo dibujar la página: {e}
+Elige un esquema, un mapa o una página. Después arrastra sobre las partes que quieres aprender.
+Imagen para tapar
+Arrastra sobre las partes que quieres aprender.
+Haz clic en una parte para destaparla.
+Parte {}
+Añadir a
+Los complementos están desactivados en el modo seguro
+El complemento ya no está
+Complemento: {e}
+Archivos
+Exportado
+{} exportado
+No se pudo exportar: {e}
+Algo salió mal
+hay otro complemento con este nombre
+Añade el ejemplo de abajo o pon la carpeta de un complemento en la carpeta de complementos.
+Aún no hay complementos
+Versión y autor
+No se pudo iniciar
+No se puede leer
+Carpeta con tus complementos
+Recargar
+Ejemplos
+No se pudo guardar: {e}
+sin vista previa
+{} mm
+Pauta
+Vertical
+Horizontal
+Buscar entre {} papeles
+No hay ningún papel con ese nombre
+Deteniendo…
+{text}. Parar
+página
+páginas
+{width} × {height} px
+{n} páginas · cargando…
+{n} páginas
+Documento de NoteTypeSys
+{} páginas · en directo
+Cerrar (Espacio / Esc)
+Restaurar tamaño
+Recargar vista previa
+Abrir en NoteTypeSys
+Mostrar u ocultar miniaturas
+Dejar abierta la vista previa
+Abreviado
+Filtrar líneas…
+{} entradas · {} originales ({} comprimidas)
+Entrada
+Cargando vista previa…
+No hay vista previa para este elemento.
+Herramientas
+Rueda: {}
+Rueda ({})
+La grabación no está en este cuaderno
+Grabación
+Arrastra los extremos para elegir una parte
+Conservar solo esta parte
+Quitar esta parte
+Dividir en la línea
+Unir todo
+Aclarar las voces
+Primero hay que transcribir la grabación.
+Personas
+Buscar quién habla
+Buscar automáticamente
+Transcribiendo, {} %
+Transcribir
+Mostrar la tinta tal como se escribió al reproducir
+Aclarando las voces
+Escuchando quién habla
+La grabación ha cambiado mientras tanto
+No se oyó a nadie
+Una persona habla
+Hablan {n} personas. Ponles nombre encima del texto.
+No se pudo guardar el horario: {e}
+Elegir un cuaderno para {}
+Ahora, hasta las {}
+En {away} min
+Mañana a las {}
+{} a las {}
+Abrir el cuaderno
+Clase
+Dos semanas distintas
+Esta es la semana {}
+Intercambiar A y B
+Aún no hay clases
+Pon aquí tu semana una sola vez. Así el cuaderno de cada clase está a un clic cuando empieza.
+Añadir una clase
+Aún sin cuaderno
+Aún no hay exámenes
+Di cuándo es un examen y de qué trata. Obtienes un plan para cada día hasta entonces, y cambia solo cuando un día sale distinto.
+Hoy no hay nada previsto
+Hoy: {}
+Repasarlo todo
+Faltan {} para {}. Da más tiempo a tus días abajo o haz menos.
+fue el {}
+hoy. ¡Mucha suerte!
+en {n} días, {}
+Cuánto quieres estudiar cada día de la semana. El plan no usa más que eso.
+Lunes
+Martes
+Miércoles
+Jueves
+Viernes
+Sábado
+Domingo
+{}, repasarlo todo
+Aún no hay notas
+Añade tus asignaturas y sus notas. Verás tus medias y qué necesitas en el próximo examen.
+Media de todas las asignaturas
+Nota
+{name}. Haz clic para quitar.
+Lo consigues sea cual sea la próxima nota
+La próxima nota tiene que ser {}
+Con una nota no basta; dos veces {} sí bastaría
+No se alcanza con las dos próximas notas
+7 días
+30 días
+Un año
+Aún no se ha contado nada
+El tiempo que escribes en un cuaderno se cuenta solo. Se queda en este ordenador.
+{} al día de media
+Se cuenta mientras escribes, dibujas o tecleas en un cuaderno, y se detiene tras dos minutos y medio sin actividad. Un cuaderno cuenta para su asignatura o para la carpeta en la que está.
+Otros cuadernos
+Otro
+Buscar elementos y fórmulas
+Tabla periódica
+Formulario
+Consultar
+Nueva asignatura
+{} (carpeta)
+Física
+Profesor/a
+Cuenta para la media
+Color
+El primero se abre desde el horario. El tiempo en todos cuenta para esta asignatura.
+Buscar
+Eliminar la asignatura con sus clases, exámenes y notas
+Nueva clase
+Aula
+Semanas
+Escribe las horas como 8:15, y el final después del comienzo.
+Eliminar esta clase
+Nuevo examen
+Capítulos 4 a 6
+Fecha del examen
+Tiempo necesario
+Ya hecho
+El plan los recorre en este orden. El último día es para repasarlo todo.
+Tema y después Intro
+Poner en el calendario
+Eliminar este examen
+{title} está en el calendario
+Peso
+Para
+Examen de calor
+Un número de {} a {}.
+Perfil e información
+Aspecto y tacto
+Pantalla de inicio
+Botones y presión del lápiz
+Dictado
+Claves, carpetas y etiquetas
+Galería
+Ningún ajuste se llama «{}».
+Interfaz
+Tamaño de la interfaz
+Liquid Glass, colores, movimiento
+Color de énfasis
+Igual que Windows
+Intensidad
+Grosor del texto
+Redondez de las letras
+Bajo consumo
+Volver al original
+Más fácil de leer (dislexia)
+Solo escribe el lápiz
+Sensibilidad a la presión
+Curva de presión
+Lápiz detectado
+Sensación
+Media
+Muelle
+Punto medio
+Directo
+Sensibilidad
+Baja
+Mano con la que escribes
+Derecha, en gancho
+Izquierda, en gancho
+Ignorar el tacto tras escribir durante
+Desplazar con un dedo
+Toca con dos dedos para deshacer, con tres para rehacer
+Empezar con
+Abrir documentos en pestañas nuevas
+Abrir lo recién importado
+Desplazamiento
+Arriba y abajo
+Hacia los lados
+Tirar al final para añadir una página
+Números de página
+Mover la ventana de zoom mientras escribes
+Teclas de Vim
+Hora delante de las líneas nuevas del diario
+Suavizado de tinta
+Mantener quieto para enderezar una forma
+Mantener durante
+Rodea algo para seleccionarlo
+Mostrar la punta antes de que el lápiz toque
+Resolver cuentas tras el signo igual
+Deshacer y rehacer
+Barra lateral
+Atajos de teclado
+Biblioteca Worst
+Corregir al escribir
+Inglés
+Americano
+Británico
+Corrige
+Poco
+Mucho
+Respetar las líneas que empiezan en minúscula
+Copiar ahora
+Guardar…
+Restaurar una copia
+Una vez al día, si algo ha cambiado. En una carpeta sincronizada, la copia también está en tus otros dispositivos.
+Carpeta para copias
+Nuevo espacio
+Bloquear tras
+Al momento
+Excluirlos de la búsqueda
+Difuminar sus portadas
+Abrirlos con Windows Hello
+Contraseña de cuadernos
+Aún ninguna
+Esto quita el bloqueo de todos los cuadernos.
+Nadie puede recuperar una contraseña que olvidas.
+Eliminar…
+Pista
+Eliminar contraseña
+Contraseña cambiada
+{n} cuadernos aún tienen la contraseña anterior.
+{} cuadernos no se pudieron desbloquear, así que la contraseña se queda.
+Contraseña eliminada
+Cuadernos en este ordenador
+cuaderno
+cuadernos
+{} MB en {count} {word}
+Reducir su tamaño
+Vistas previas e imágenes de páginas
+Tinta rápida en páginas llenas
+Guardar tarda
+Nada guardado desde el inicio
+{} ms de media
+{} cuadernos ocupan {saved} KB menos
+Tarjeta de perfil
+Perfil de NoteTypeSys
+Desde
+Cuadernos
+Almacenamiento
+En este dispositivo
+Código del perfil
+Mazos
+Vuelos
+Racha
+Se guarda solo en este dispositivo. Arrastra, haz clic o pulsa Intro para girar la tarjeta.
+Dibuja aquí tu firma…
+Tu firma
+Firma lista
+Firmar tarjeta
+Editar firma
+Editar perfil
+Tu nombre y tu foto
+Un perfil los pone en tus notas. Se queda en este ordenador.
+Crear perfil
+Versión
+Preguntas y respuestas
+Aún no hay perfil
+Un perfil pone tu nombre y tu foto en tus notas. Se queda en este ordenador.
+Crear uno
+Cambiar foto…
+Añadir foto…
+Nombre de usuario
+Miembro desde
+Archivo de la cuenta
+Cambiado fuera de NoteTypeSys
+El nombre o la fecha de alta en account.json no coinciden con su sello, así que no se puede confiar en ellos.
+Repetir el recorrido
+El idioma en el que escribes a mano. Sirve para buscar en tus notas y entenderlas.
+El texto se reconoce en este ordenador, y solo cuando lo pides. Internet solo se usa para descargar el reconocimiento.
+Idioma de la escritura
+Lee con
+Windows. Descarga «Texto impreso» para FusionCore
+Cada uno se descarga una vez y solo ocupa memoria mientras lee.
+Instalado
+Espera…
+{name} está listo
+Nuevo documento
+Documento actual
+Elegir un archivo…
+PDF (GoodNotes en Windows: exportar editable), .goodnotes, .notes, .xopp, Word o imagen
+Después de la página actual
+Antes de la página actual
+Al final del documento
+El archivo se convierte en un documento nuevo en la carpeta actual.
+Exportar esta página
+Exportar todas las páginas
+Exportar las páginas seleccionadas
+Vectorial
+Editable
+Comprimido
+Para archivar
+Revisiones
+.xopp (tinta y páginas editables)
+Archivos sencillos
+Markdown, un dibujo de cada página (SVG) y todos los adjuntos
+Todas las páginas ({pages})
+Página actual
+Elegir páginas
+Incluir el fondo de la página
+Incluir las anotaciones
+Compresión
+El más pequeño
+Una página por capa
+Texto manuscrito en el que se puede buscar
+Todo el cuaderno en un solo archivo, con audio e imágenes.
+Documento de Inkside
+No se pudo exportar a Inkside: {e}
+Arrastra el tirador para ordenar las herramientas. Las ocultas siguen disponibles con su atajo.
+Restablecer
+Columnas
+Las columnas valen para los archivos de Word exportados; el editor muestra una sola.
+Arriba
+Abajo
+Encabezado, p. ej. {title}
+Pie, p. ej. Página {page} de {pages}
+Campos: {page}  {pages}  {title}  {date}
+Restablecer todo
+«{}» ya no tiene atajo
+No se pudieron guardar los atajos: {e}
+Restablecer todos los atajos
+Pulsa las teclas nuevas…
+Marcadores
+Audio
+Anotaciones
+Capas
+Acoplar al lateral
+Flotar sobre la página
+Navegador de páginas
+Anotadas
+Todas las páginas
+Importar páginas…
+Páginas a las que vuelves a menudo. El signo de marcador en la miniatura hace lo mismo.
+Aún no hay marcadores
+Marcar esta página
+Conocimiento…
+Añadir página al esquema…
+Los capítulos de este cuaderno. Añade arriba la página en la que estás o toma la primera línea de cada página.
+Aún no hay esquema
+Crear un esquema
+Añadir submarcador aquí
+Subir
+Bajar
+Poner debajo del anterior
+Subir un nivel
+Ordenar por número de página
+Subsección p.{}
+Buscar anotaciones…
+Respuestas
+Desc
+Asc
+Sin niveles
+Columnas y exportación
+Columna propia
+{n} anotaciones importadas de CSV
+{n} anotaciones importadas de XFDF
+Aquí aparecen los resaltados, notas adhesivas y respuestas de este cuaderno.
+Aún no hay anotaciones
+Ninguna anotación coincide
+Mostrar todo
+{} respuestas
+Responder…
+{} anotaciones  ·  {} respuestas  ·  Suma {}
+Usuario
+Anotación aplicada a {added} páginas
+Nombre de la capa nueva…
++ Capa
+Mostrar todas
+Solo la activa
+Asignar ({})
+Preguntas y respuestas
+Ocultar respuestas
+Mostrar respuestas
+Salir del examen
+Modo examen
+Aún no hay capas. Escribe un nombre y haz clic en «+ Capa» para ordenar las anotaciones en capas del PDF.
+Ocultar
+Subir
+Bajar
+Dupl.
+Opacidad
+No se pudo crear el cuaderno: {e}
+, {} omitidos
+Pinceles importados: {}{}
+No se pudieron importar los pinceles: {e}
+No se pudo abrir {}: {e}
+No hay ninguna página «{title}»
+No se pudo importar el documento de Office: {e}
+Documento .{ext} importado
+No se pudo importar: {e}
+PDF importado ({}, {})
+{title} importado
+{title} importado, pero no se encontró {}
+{count} {page_word} importadas en el cuaderno
+No se pudieron importar las páginas: {e}
+Página copiada
+No se pudo copiar la página: {e}
+Imagen PNG
+Imágenes PNG en un ZIP
+PDF vectorial
+Exportando {label}…
+Carpeta de destino no válida
+{n} {page_word} exportadas como {label}
+No se pudo exportar el SVG: {e}
+{ok} {page_word} exportadas como SVG
+{} guardado a las {}
+No se pudieron guardar los archivos: {e}
+Documento de Xournal++
+{} exportado sin {}
+No se pudo exportar a Xournal++: {e}
+Preparando las páginas para imprimir…
+No se pudo imprimir: {e}
+PDF enviado a imprimir
+No se pudo exportar: {error}
+No se pudo exportar: el proceso se detuvo
+La copia de seguridad se detuvo
+Falló la copia de seguridad automática: {message}
+Copia de seguridad de NoteTypeSys
+Copia de seguridad de {} archivos ({} MB)
+Falló la copia de seguridad: {e}
+{} cuadernos comprobados y restaurados ({} archivos, {} MB)
+No se pudo restaurar: {e}
+La copia de seguridad no es válida: {e}
+Exportando {}…
+{} archivos {} exportados
+Revisiones de texto
+Nota de NoteTypeSys
+Guardando copia para compartir…
+Copia para compartir guardada
+Modo examen activado: respuestas y cintas ocultas
+Modo examen desactivado: respuestas visibles
+Espacio de asignatura «{name}» guardado
+Espacio de asignatura «{}» restaurado
+Error al guardar: {e}
+No se pudo guardar la biblioteca: {e}
+Guardar tardó demasiado
+Grabación n.º {num}
+No se pudo abrir el cuaderno: {e}
+No se pudo abrir {title} ([{}]): {error}
+Mi pegatina
+El reconocimiento se detuvo
+En esta página no hay escritura que leer
+Escritura leída: 1 línea
+Escritura leída: {n} líneas
+No se pudo iniciar el reconocimiento: {e}
+Reconociendo el texto de {}…
+No se pudo descargar el modelo de reconocimiento: {e}
+En esta página no se encontró texto impreso
+1 línea de texto encontrada; ya se puede buscar en la página
+{n} líneas de texto encontradas; ya se puede buscar en la página
+No se pudo reconocer el texto: {e}
+elemento
+elementos
+{gone} {item_word} de la papelera eliminados tras 30 días
+Mi firma
+Usuario de NoteTypeSys
+Mi propio papel
+Detección automática
+Carpetas
+Destacados
+Fecha de creación
+Última modificación
+Elige la carpeta para todo lo de NoteTypeSys
+La variable NOTESYS_DATA_DIR de este ordenador fija esta carpeta, así que no se puede cambiar aquí.
+Una carpeta para todo: cuadernos, dibujos, PDF, documentos, Conocimiento, tu perfil. Puede estar en una bóveda de Obsidian o en la carpeta de una app de nube.
+Carpeta para todo
+Una copia en PDF o Word junto a cada cuaderno
+La carpeta anterior sigue ahí
+A la papelera
+El pequeño icono junto al reloj te avisa de eventos y tareas cuando NoteTypeSys está cerrado, y lo abre con un clic. Se inicia con Windows y casi no usa memoria.
+Avisarme con la app cerrada
+Abrir al iniciar Windows
+Windows no lo permitió: {e}
+Usarla
+Mover
+Usar esta biblioteca
+Mover todo
+Nueva carpeta
+Conocimiento como archivos Markdown
+Tus páginas de Conocimiento pasan a ser archivos .md normales en {}, y las páginas que ya están ahí aparecen en Conocimiento. Obsidian y NoteTypeSys pueden trabajar los dos con ellas. Todo lo demás va a la carpeta NoteTypeSys que hay dentro.
+Conocimiento deja {}. Los archivos se quedan ahí.
+En esta carpeta ya hay una biblioteca de NoteTypeSys. Se abre tal como está. La biblioteca que tienes ahora no se añade a ella y se queda donde está.
+Todo se copia y cada copia se comprueba. Después NoteTypeSys se reinicia y usa la carpeta nueva. La anterior se queda hasta que la quites. Si algo sale mal, no cambia nada.
+En la carpeta de una nube: haz que esté disponible sin conexión y usa NoteTypeSys en un solo ordenador a la vez.
+Solo pregunta a GitHub cuando pulsas el botón. El instalador se comprueba antes de iniciarse.
+Abrir la página de descarga
+Buscar actualizaciones
+Esta es la versión más nueva
+Ya está la versión {}
+Si un complemento o un aspecto da problemas: inicia sin ellos. Tus notas no cambian. Se ofrece solo tras dos inicios interrumpidos.
+El modo seguro está activado
+Reiniciar en modo seguro
+Salir
+Reiniciar
+De vuelta en la página {pg} (Alt+←)
+Adelante a la página {pg} (Alt+→)
+Hoja de borrador
+Infinita · N
+Ocultar (Esc / N)
+{inserted} trazos del borrador insertados en la página
+Captura: arrastra sobre una zona · Esc para cancelar
+Incluir el tono
+Zona de {}×{} px capturada (tono: {})
+p. ej. a*sin(x) + b, x^2 - 4
+∫ Área
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Error: {e}
+Página actual
+Páginas
+Margen izquierdo (mm)
+Margen derecho (mm)
+Margen superior (mm)
+Margen inferior (mm)
+{n} páginas recortadas, el original se conserva
+Recorte quitado en {n} páginas
+{} versiones guardadas · lo repetido solo ocupa una vez
+Cada una conserva el cuaderno entero tal como estaba en ese momento.
+Aún no hay versiones
+Versión {} · {} páginas · {} KB ({})
+No se pudo guardar la versión: {e}
+Este PDF no tiene campos de formulario para rellenar.
+Contraseña para abrir:
+Contraseña de propietario:
+Los lectores pueden:
+Imprimir
+Modificar
+El cuaderno entero con tus notas, cifrado con AES-256. Una contraseña olvidada no se puede recuperar.
+NoteTypeSys rev. {}
+Cambios añadidos al PDF ({} bytes, SHA {short}…)
+No se pudieron añadir los cambios: {e}
+Valores del formulario guardados en el PDF
+PDF con contraseña exportado a {}
+Error al escribir: {e}
+No se pudo cifrar: {e}
+Título:
+Posición:
+Tamaño:
+Fondo redondeado detrás del texto
+Símbolo:
+Barra de herramientas `{}` activada
+Nombre del perfil nuevo…
+Perfil activo exportado como JSON
+Barra de herramientas `{}` importada
+Acceso directo del escritorio actualizado en {}
+El programa notesys-syncd mantiene una segunda copia de tu biblioteca, por ejemplo en una unidad de red, mientras esta app está cerrada.
+Minimapa
+Centro
+Terminar los ejercicios del capítulo
+¡Bloque de estudio terminado! Hora de una pausa.
+Se acabó la pausa, ¡de vuelta a tu objetivo!
+Pausa
+Sesión de estudio
+Cerrar el temporizador
+Objetivo de la sesión…
+Notas del presentador (el público no las ve)
+Página entera
+Vista del presentador
+Pantalla entera
+Ideas y recordatorios para hablar…
+Buscar por significado (p. ej. conservación de la energía, valores propios)…
+No hay nada relacionado con eso.
+Busca en todos los cuadernos y páginas, por tema y por palabra.
+Jupyter Notebook
+.ipynb exportado a {}
+{} celdas importadas de .ipynb
+BPM
+Compás:
+Reproduciendo la partitura a {} BPM
+Metrónomo {}/4 a {} BPM
+{} — {} ({} capítulos)
+Abre un libro .epub sin DRM para leerlo o convertirlo con márgenes anchos para escribir.
+`{}` cargado ({} capítulos)
+Ctrl+Alt+N: escribir una nota rápida
+Ctrl+Alt+S: leer texto o fórmulas de la pantalla
+{} = {m} g/mol
+Radio / lado:
+Altura:
+Volumen = {vol} u³ · Superficie = {sa} u²
+Figura 3D {} insertada en la página
+Biblioteca BibTeX (.bib):
+Texto con citas [@clave]:
+Título del marcador para la página {}…
+Aún no hay capítulos en el esquema.
+Documento dividido en {cnt} cuadernos por capítulo
+Título del concepto…
+Extracto clave de la página actual…
+Concepto de la página {}
+Saltaste al extracto en la página {}
+Es una fórmula
+Aquí aparecerá el texto o LaTeX reconocido…
+Capturado y reconocido en este equipo
+El archivo
+No hay texto en este archivo. Un escaneo hay que reconocerlo primero.
+Programa del curso
+Usar el cuaderno abierto
+Buscar fechas
+No se encontraron fechas ni horas de clase en este texto
+Curso
+Ya está todo en {name}
+Añadir 1 evento
+Añadir {n} eventos
+Volver al texto
+YouTube no dijo cómo se llama el vídeo
+Tomado de YouTube
+Nombre de la página
+0:00\nHola de nuevo\n0:05\nHoy hablamos de la ósmosis
+Un momento…
+Crear una página
+Subtítulos de un archivo…
+Títulos de figuras
+No está en mis notas
+Preguntar
+Aquí aún no hay texto legible
+Cuentan el texto escrito, el de los PDF, la escritura reconocida y las grabaciones transcritas.
+Ya están en tus tareas
+1 tarea añadida
+{n} tareas añadidas
+Juego de estudio con {}
+Demasiado poco para resumir
+Bastan unas cuantas frases completas.
+{}: resumen
+Guardar como página
+Añadir a esta página
+Ideas principales
+Transcribiendo la grabación
+Funciona en segundo plano.
+Falta transcribir una grabación
+Faltan por transcribir {n} grabaciones
+Transcribir
+Esto compara una grabación con tus notas
+Graba la clase en este cuaderno, y aquí aparece lo que no apuntaste.
+No falta nada
+Tus notas recogen lo que se dijo.
+Se dijo, pero no está en tus notas
+Aquí no hay nada que hacer
+Se encuentran deberes, entregas y líneas que empiezan por «todo».
+Añadir a mis tareas
+No se pudo crear ninguna tarjeta
+Líneas como «Ósmosis: el agua atraviesa una membrana» se convierten en tarjetas.
+Crear un juego de {}
+Dificultad
+Fácil
+Escribir la respuesta
+Preguntas
+Demasiado poco para un test
+Hacen falta algunos términos con su significado o unas frases completas.
+Pregunta {} de {total}
+{right} bien
+Tu respuesta
+Comprobar
+No del todo
+La respuesta es: {}
+{right} de {total} bien
+Repetir las falladas
+Nuevo test
+¿Qué es la ósmosis?
+¿Qué es {term}?
+Pregunta a tus notas
+Obtienes las líneas que responden a la pregunta, no un texto inventado.
+Aquí no hay nada sobre eso
+Prueba con otra palabra.
+En tus notas
+De Anki…
+Nuevo juego
+Aún no hay tarjetas
+Crear un juego
+Estadísticas
+Por hoy, todo hecho
+Aún no hay nada que repasar
+Toca 1 tarjeta
+Tocan {n} tarjetas
+Unos {mins} min
+{streak} días seguidos
+{next} más en los próximos días
+{} para hoy
+{known} % sabidas desde hace tres semanas o más
+Test
+Repasar {waiting}
+Nada para hoy
+Estas tarjetas están escritas en una página. Cámbialas ahí.
+Tarjetas de una imagen…
+Pregunta
+Respuesta
+Añadir en los dos sentidos
+«{}» eliminado
+En pausa
+En {days} días
+En {} meses
+En {} años
+Parte de una imagen
+Aún sin respuesta
+Abrir la página {}
+Anki
+{} añadidas
+. {} de ellas se quedaron fuera
+Paquete de Anki
+{d} días
+{} meses
+{} años
+Mostrar de dónde viene
+Mostrar la respuesta
+Tecla {}
+No había nada que repasar
+{n} tarjetas repasadas
+{more} más
+Volver a Estudiar
+Aún no hay repasos
+{} repasos, {right} % sabido
+Repasos (8 semanas)
+Repasos diarios
+Cuánto dominas las tarjetas
+Dominadas
+Aprendiendo
+Sin ver
+Embudo de memoria
+Todas las tarjetas
+Repasadas
+Curva de memoria FSRS
+Dificultad y estabilidad
+Estabilidad
+Dominio por mazo
+{score} de {total} bien
+Volver al juego
+minuto
+minutos
+Figura {id}: {name}
+Pódcast guardado en {}
+{} — Mazo de estudio
+tarjeta
+tarjetas
+¡{count} {noun} creadas en Estudiar!
+Tabla {n}
+Tabla de {r}×{c} insertada
+Aprobado
+Borrador
+En revisión
+Definitivo
+Revisor
+Escribe un nombre…
+Exportando {display}…
+OpenDocument
+No se pudo reemplazar: {e}
+No hay coincidencias para «{}»
+párrafo
+párrafos
+{total_rep} reemplazos en {touched_paras} {p_lbl} (Ctrl+Z para deshacer)
+Índice\n{toc}
+Texto de la nota al pie
+Texto de la nota final
+Autor
+Autocorrección ({})
+palabra
+palabras
+  ·  Control de cambios: activado
+Página {cur_page} de {est_total_pages}    {} {words_lbl}{tc_tag}
+Página {cur_page} de {est_total_pages}    {} {words_lbl}  ·  {} caracteres  ·  {}  ·  {dir_tag}{tc_tag}
+Sincronizando...
+Indexando...
+Leer
+No hay texto que guardar.
+Insertar tabla de {hr} × {hc}
+Archivo
+Insertar
+Referencias
+Correspondencia
+Vista
+Documento sin título
+Guardar (Ctrl+S)
+Rehacer (Ctrl+Y)
+Mostrar la cinta (Ctrl+F1)
+Ocultar la cinta (Ctrl+F1)
+Comentarios ({n})
+Mostrar comentarios
+Tamaño de fuente
+Aumentar tamaño
+Reducir tamaño
+El veloz murciélago hindú 0123
+Subíndice
+Versalitas
+Superíndice
+Borrar todo el formato
+COLOR DEL TEXTO
+Auto
+RESALTADO
+Cambiar mayúsculas de la selección
+Letras
+Estrecho
+Extra
+Espacio entre letras predefinido
+Líneas  
+Alinear a la izquierda (Ctrl+L)
+Centrar (Ctrl+E)
+Derecha (Ctrl+R)
+Justificar
+Reducir sangría (Mayús+Tab)
+Aumentar sangría (Tab)
+Color de página
+Ant.
+Formato
+Reemplazar
+Reemplazar todo
+Buscar solo
+Guardar una copia para compartir
+Cómo se hacen los cambios
+Buscar comandos
+Imprimir (Ctrl+P)
+Configurar\npágina
+Tamaño, márgenes, encabezados y pies
+Guardar copia como
+Guardar una copia en este formato
+Ventana\nnueva
+Abrir este documento en otra ventana
+Ayuda
+Ayuda y preguntas frecuentes
+Quitar\nprotección
+Proteger
+Hacer el documento de solo lectura
+Portapapeles
+Pegar como texto sin formato (Ctrl+Mayús+V)
+Cortar (Ctrl+X)
+Copiar (Ctrl+C)
+Copiar formato
+Edición
+Buscar (Ctrl+F)
+Reemplazar (Ctrl+H)
+Mostrar el panel de navegación
+Voz
+Editor
+Corregir ortografía y gramática al escribir
+Panel de fuente y estilo
+Negrita (Ctrl+B)
+Cursiva (Ctrl+I)
+Subrayado (Ctrl+U)
+Sin color
+Color de resaltado
+Color de fuente
+Cambiar mayúsculas
+Tipo oración
+Poner En Mayúsculas Cada Palabra
+Más efectos
+Párrafo
+Ajustes de párrafo y tabulación
+Viñetas
+Numeración
+Formato de número
+Reducir sangría
+Aumentar sangría
+Alinear a la derecha (Ctrl+R)
+Espacio entre líneas y párrafos
+Sombreado
+Bordes
+Borde inferior
+Borde superior
+Borde izquierdo
+Borde derecho
+Bordes exteriores
+Sin bordes
+Ordenar líneas
+De la A a la Z
+De la Z a la A
+Mostrar marcas de formato
+Quitar espacio antes del párrafo
+Añadir espacio antes del párrafo
+Quitar espacio después del párrafo
+Añadir espacio después del párrafo
+Estilos
+Más estilos
+Estilos de párrafo
+Tus propios estilos, guardados en este documento
+Mis\nestilos
+Nombre para el aspecto de este párrafo
+Mantener
+Portada
+Insertar una portada
+# Título del documento\nSubtítulo\n\nAutor · {date}\n\n────────────────────────────────────────\n\n
+Página en blanco
+Insertar una página vacía
+Salto de página
+Empezar una página nueva (Ctrl+Intro)
+Tablas
+Tabla
+Insertar una tabla
+Texto en tabla
+Hace una tabla con las líneas elegidas, con una columna por cada tabulador, punto y coma o coma
+Ilustraciones
+Insertar una imagen de este ordenador
+Esquema de proceso, ciclo, jerarquía o matriz
+Gráfico
+Gráfico de barras, líneas o circular
+Formulario
+Campos de formulario para rellenar
+Casilla
+Lista desplegable
+Selector de fecha
+Campo de texto
+Enlaces
+Insertar un enlace
+Marcador
+Insertar un marcador
+Comentario
+Encabezado y pie
+Encabezado
+Editar el encabezado
+Pie de página
+Editar el pie de página
+Numerar las páginas
+Arriba de la página
+Abajo de la página
+Quitar los números de página
+Nota destacada
+Insertar una nota destacada
+Insertar texto decorativo
+Letra capital
+Agrandar la primera letra del párrafo
+Línea de firma
+Insertar una línea de firma
+\n\n____________________________\nFirma · {}\n
+Fecha y hora
+Insertar la fecha o la hora actual
+Formas
+Cuadros de texto y formas en cualquier lugar de la página
+Bloques de texto
+Texto que guardas para todos tus documentos, como un membrete o un saludo
+Mis\ntextos
+Nombre para los párrafos elegidos
+Símbolos
+Ecuación
+Insertar una ecuación
+Símbolo
+Insertar un símbolo
+Referencia cruzada
+Remitir a un título, marcador, tabla o figura
+Comentar la selección
+Formato del documento
+Temas
+Colores del documento
+Fuentes
+Fuente para todo el texto que no tiene una propia
+Espacio entre párrafos
+Espaciado de todo el documento
+Sin espacio entre párrafos
+Holgado
+Doble
+Fondo de página
+Marca de agua
+Texto detrás de cada página
+Sin marca de agua
+Confidencial
+Texto propio
+Color de\npágina
+Color del papel
+Crema cálido
+Pizarra oscuro
+Bordes de\npágina
+Línea alrededor de cada página
+Línea fina
+Marco
+Aplicar este conjunto de estilos al documento
+Configurar página
+Todos los ajustes de página
+Márgenes
+Márgenes de página
+Estrechos
+Moderados
+Vertical u horizontal
+Tamaño del papel
+Tamaño propio
+Columnas de texto
+Una
+Dos
+Tres
+Saltos
+Saltos de página y de sección
+Salto de página
+Sección: página siguiente
+Sección: página horizontal
+Sección: dos columnas
+Números de línea
+Numerar las líneas
+Se aplica al exportar a Word y web; el propio editor no parte palabras
+Guiones
+Antes
+Después
+Paginación
+Control de líneas sueltas
+No dejar nunca una línea sola en una página
+Conservar con el siguiente
+Quedarse en la página del párrafo siguiente
+Salto de página antes
+Empezar este párrafo en una página nueva
+Organizar
+Ajustar\ntexto
+Selecciona una imagen y elige cómo la rodea el texto
+En línea con el texto
+Imagen a la izquierda, texto a la derecha
+Imagen a la derecha, texto a la izquierda
+Alinear
+Alineación de la imagen
+Ancho de la imagen
+{} % del ancho del texto
+Índice
+Tabla de\ncontenido
+Insertar un índice a partir de los títulos
+Agregar texto
+Nivel de este párrafo en el índice
+No mostrar en el índice
+Nivel 1
+Nivel 2
+Nivel 3
+Actualizar tabla
+Volver a crear el índice
+Notas al pie
+Insertar nota\nal pie
+Insertar una nota al pie
+Insertar nota final
+Insertar una nota final
+Nota siguiente
+Ir a la siguiente marca de nota
+Mostrar notas
+Ir al texto de la nota
+Citas y bibliografía
+Insertar\ncita
+Citar una fuente
+Añadir nueva fuente…
+Administrar fuentes
+Editar la lista de fuentes
+Estilo de cita
+Bibliografía
+Insertar la lista de fuentes
+Insertar\ntítulo
+Numerar una figura, tabla o ecuación
+Figura
+Tabla de ilustraciones
+Insertar o actualizar la tabla de ilustraciones
+Índice alfabético
+Marcar\nentrada
+Marcar un término para el índice alfabético
+Insertar índice
+Insertar el índice alfabético
+Actualizar índice
+Volver a crear el índice alfabético
+Tabla de autoridades
+Marcar\ncita
+Marcar una cita jurídica
+Insertar tabla
+Insertar la tabla de autoridades
+Volver a crear la tabla de autoridades
+Sobres
+Crear un sobre
+Etiquetas
+Crear una hoja de etiquetas
+Combinar correspondencia
+Combinar\ncorrespondencia
+Elegir qué combinar
+Carta
+Sobres o etiquetas
+Editar\ndestinatarios
+Lista de destinatarios (CSV)
+Escribir e insertar campos
+Bloque de\ndirecciones
+Insertar campos de nombre y empresa
+Línea de\nsaludo
+Insertar un saludo con el nombre del destinatario
+Insertar\ncampo
+Insertar una columna de la lista de destinatarios
+Añade primero destinatarios…
+Vista previa
+Vista\nprevia
+Mostrar la carta para un destinatario
+Primer destinatario
+Destinatario anterior
+Destinatario siguiente
+Último destinatario
+Buscar destinatario
+Filtrar la lista de destinatarios
+Finalizar y\ncombinar
+Comprobar la lista y crear el documento combinado
+Revisión
+Ortografía y\ngramática
+Sinónimos
+Buscar sinónimos
+Contar palabras
+Palabras, caracteres y tiempo de lectura
+Caracteres
+Caracteres sin espacios
+Frases
+Párrafos
+Autor, asunto y palabras clave, guardados en los archivos de Word y PDF
+Comillas tipográficas
+Comillas, rayas y símbolos correctos al escribir
+Voz
+Dejar\nde leer
+Leer en\nvoz alta
+Leer el documento en voz alta
+Accesibilidad
+Comprobar\naccesibilidad
+Buscar problemas para personas con discapacidad
+Traducir en este dispositivo
+Nuevo\ncomentario
+Eliminar comentarios
+Eliminar este comentario
+Eliminar los comentarios resueltos
+Eliminar todos los comentarios
+Comentario anterior
+Comentario siguiente
+Seguimiento
+Control de\ncambios
+Registrar cada cambio
+Marcas visibles
+Panel de revisión
+Aceptar o rechazar cambios
+Comparar
+Comparar con otra versión
+Resumir
+Resumir en este dispositivo
+Tarjetas de estudio
+Crear tarjetas a partir de líneas «Término: definición»
+Pódcast
+Guardar un pódcast de estudio de este documento
+Modo\nde lectura
+Leer sin herramientas de edición
+Diseño de\nimpresión
+Páginas tal como se imprimen
+Diseño\nweb
+Una página tan ancha como la ventana
+Títulos como esquema
+Solo texto
+Inmersivo
+Ocultar todo menos la página
+Modo oscuro
+Cambiar\nmodo
+Página oscura o blanca
+Movimiento de página
+Vertical
+Páginas una debajo de otra
+De lado\na lado
+Páginas una al lado de otra
+Regla
+Mostrar la regla
+Cuadrícula
+Mostrar la cuadrícula en la página
+Panel de navegación
+Mostrar títulos y marcadores
+Tamaño real
+Una página
+Ver una página entera en la ventana
+Ancho de página
+Ajustar el ancho de la página a la ventana
+Mantener a la vista el inicio del documento
+Historial de la página {page_num}
+Recupera un solo trazo, cuadro de texto, forma o imagen de una versión anterior sin perder los cambios nuevos.
+Se crean solas mientras cambias esta página.
+Versión {} de {}
+Más antigua
+Más reciente
+Actual
+Versión elegida
+La última
+Sin diferencias
+Esta versión es igual que la página actual.
+Recuperado de Time Machine: {}
+Marca {idx} ({} s)
+Marcador de clase guardado en {} s
+Accesorios
+Detener el dictado
+Dictar
+Voz a texto · Ctrl+Shift+M
+Ctrl+Shift+T
+{due} pendientes
+Gráficas y álgebra
+Química, unidades y sólidos
+Diagrama a partir de texto
+Buscar por significado
+Celdas de cálculo
+Notación y metrónomo
+Citas
+Leer de la pantalla
+Ctrl+Alt+S
+Combinar, comprimir o firmar archivos PDF
+Formularios y contraseñas de PDF
+Esquema del PDF
+Libro EPUB
+Editar grabación
+Enlaces y atajos
+Escribe mientras se graba. Luego toca un trazo y oirás lo que se dijo en ese momento.
+Aún no hay grabaciones
+Empezar a grabar
+Haz clic derecho en una grabación para editarla o eliminarla.
+Archivos de subtítulos
+No se pudieron adjuntar los subtítulos: {error}
+Transcripción
+Adjuntar subtítulos
+El archivo de subtítulos guardado es demasiado grande para mostrarlo.
+No se pudo leer el archivo de subtítulos guardado.
+Seguir la reproducción
+Coincidencia anterior (Shift+Enter)
+Coincidencia siguiente (Enter)
+Escritura a mano, notas de texto, texto de PDF y títulos del esquema.
+Busca lo que sea aquí dentro
+Ningún título del esquema coincide
+1 página encontrada
+{} coincidencias
+Más
+Compartir y exportar
+Matemáticas y herramientas inteligentes
+Elementos
+Última página
+Plantilla actual
+{} página añadida
+Girar página
+90° a la derecha
+90° a la izquierda
+Página girada 90° a la derecha ✓
+Página girada 90° a la izquierda ✓
+Página girada 180° ✓
+Eliminar solo algunas cosas
+Lápiz
+Marcador
+Cinta
+Notas adhesivas
+Eliminar elementos de la página ({count})
+Cambiar plantilla
+Papel
+No se pudo importar el papel: {e}
+Ir a la página
+Página (1-{total})
+Página {page_num} de {total}
+Una página
+Dos páginas
+Libro
+Continua
+Página a página
+Páginas eliminadas ({})
+Recuperar página {}
+Ctrl+Shift+D
+Papel oscuro
+Sepia
+Contraste alto
+Tono propio
+En vivo, en la misma red
+Esperando a otras personas
+Enviar una copia como archivo .notes
+Vectorial editable, se abre en Figma o Inkscape
+Un archivo con todo dentro
+Resaltados, comentarios, respuestas y medidas
+Rango de páginas
+Imprimir esta página
+Imprimir todas las páginas
+Duplicar toda la pantalla
+El público ve lo mismo que tú
+Duplicar la página que presentas
+El público no ve la interfaz
+Duplicar la página completa
+El público no ve la interfaz ni el zoom
+Ayuda de matemáticas
+Ayuda con matemáticas (todo en este equipo)
+Prueba: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Escribe una expresión, una ecuación, 18% of 250 o 5 km to mi
+También: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Resultado: {}
+Comprobación:
+OCR y escritura a mano
+Reconocimiento de texto
+Cancelar reconocimiento
+Reconocer texto en esta página
+Reconocer texto en todas las páginas
+Reconocer escritura a mano en este equipo
+Líneas a mano enderezadas: {fixed}
+Líneas encontradas: {}; ya están rectas
+Trazos a mano embellecidos: {touched}
+Objetos movidos 15 mm hacia abajo: {moved}
+Objetos movidos 15 mm hacia arriba: {moved}
+Trazos ajustados al ancho del párrafo: {moved}
+Trazos reflejados: {}
+Trazos girados 90°: {}
+Abrir Traducir… (Ctrl+Shift+T)
+Herramientas de estudio
+Crear material de estudio
+{} — Tarjetas
+Creado en Estudiar: {n} {noun}
+Tareas y fechas
+Tareas y fechas en este equipo
+No hay tareas ni fechas nuevas (usa [ ] o TODO:)
+Tareas añadidas del cuaderno: {added}
+Quitar tarea
+Elementos y pegatinas
+Elige un elemento abajo y haz clic en la página para colocarlo.
+Etiqueta:
+{} · {}×{} mm
+Eliminar elemento
+Listo para colocar
+Menú del documento
+Cerrar pestaña
+Volver a la biblioteca
+Ubicación
+Último cambio
+Desplazamiento
+Soltar pestaña
+Fijar pestaña
+No se guardó · Reintentar
+Sin guardar
+La tabla periódica y el formulario
+Nueva pestaña con cuaderno rápido
+Las notas se guardan en este equipo. Haz clic para añadir una nube
+Los cambios van a tu nube. Haz clic para trabajar sin conexión
+Sin conexión. Haz clic para conectarte y enviar tus cambios
+Paleta de comandos (Ctrl+K)
+Abrir el cuaderno en una segunda ventana
+Dividir pantalla (una al lado de otra / una encima de otra)
+Abre otro documento para dividir la pantalla
+Mostrar u ocultar la barra lateral (miniaturas / marcadores / esquema)
+Buscar en el documento (Ctrl+F)
+Traducir (Ctrl+Shift+T)
+· Documento de texto
+Lápiz (pluma / bolígrafo / pincel / lápiz) [P]
+Goma (precisa / trazo entero / solo marcador) [E]
+Marcador (detrás del texto + línea recta) [H]
+Formas geométricas [S]
+Seleccionar con recuadro o a mano alzada [L], recortar texto [X]
+Lazo
+Elementos (pegatinas y sellos reutilizables)
+Insertar imagen
+Cuadro de texto [T]
+Cuadro de texto
+Nota adhesiva y comentarios
+Cinta de estudio (toca para descubrir)
+Cinta de estudio
+Puntero láser (punto / estela que desaparece en 1,5 s)
+Detener grabación
+Accesorios: audio, regla, ventana de ampliación
+Opciones de página (marcador, girar, duplicar, plantilla, vaciar)
+Compartir y exportar (PDF vectorial / archivo .notes)
+Añadir página (antes / después / al final)
+Conocimiento (bloques, enlaces y grafo, bases de datos)
+Grabar audio
+Focus Flight
+Modo de solo lectura: haz clic para editar
+Insertar una tabla en esta página
+Toca cualquier punto de la página para añadir un cuadro de texto
+Opciones de censura…
+Lazo rectangular (clic para mano alzada)
+Lazo a mano alzada (clic para rectangular)
+Opciones del lazo
+Elige una pegatina a la derecha y haz clic en la página
+Mano: arrastra para mover, Ctrl+rueda para ampliar
+Solo lectura: arrastra para desplazarte
+Arrastra un recuadro para censurar
+Opciones…
+A mano alzada
+Recortar
+Arrastra sobre texto, escritura a mano o una imagen
+Elementos: elige una pegatina a la derecha y haz clic en la página
+Lazo
+Rectangular
+Alinear líneas base
+Espaciado uniforme
+Flechas
+Ecuaciones
+Cuadros de texto
+Color propio
+Hex:
+Deshecho el último cambio, solo en esta página
+Nada que deshacer en esta página
+Cambio rehecho en esta página
+Nada que rehacer en esta página
+Pincel importado
+MODO
+Soltar la goma después de borrar
+Dibujar en línea recta
+Cera
+Aguada
+Activar
+Dibujar y mantener (ajusta la forma)
+Rodear para seleccionar
+Cursor flotante
+Círculo
+Punto
+Cruz
+Aún no hay pinceles de Procreate. Importa un archivo .brush o .brushset y aparecerá aquí.
+Importar…
+Pinceles de Procreate
+Abrir carpeta
+Guardado en {}
+{active_label}: haz clic para ver estilos y ajustes
+{mm} mm
+Rueda de color y código hex
+Línea recta: SÍ
+Línea recta: NO
+Color propio del marcador
+Ajustes y vista previa
+Goma ({}): haz clic para el modo y la opción de soltarla
+{eraser_mm} mm
+Cinta recta
+Ocultar / descubrir toda la cinta
+Quitar toda la cinta de la página
+Rellena
+Solo contorno
+Insertar sistema de coordenadas
+Modo: estela (clic para punto)
+Modo: punto (clic para estela)
+Regla
+Compás
+Cuadrícula de ajuste
+Calibrar escala…
+Tipo de trazo (continuo / rayas / puntos)
+Ajustes del lápiz
+Línea recta
+Modo de la goma
+Soltar sola
+Borrar o no trazos de tipo {lbl}
+Vaciar página
+Dibujo de la cinta de estudio
+Ocultar todo
+Descubrir todo
+Cinta a tarjetas
+Añadido a «{title}»: {}
+Quitar todo
+Tipo de línea
+Relleno de la forma
+Punta de flecha
+Opacidad {} %
+En ángulo
+Recta
+Curva
+Lisa
+Flecha
+Ambos
+Insertar un sistema de coordenadas (ejes x / y con marcas)
+Rellenando lo que rodea el lápiz
+Rellenar lo que rodea el lápiz
+Fijar texto
+ filas
+ columnas
+Insertar en esta página una tabla con celdas editables
+Estela
+Duración s
+Nivel:
+A notas
+A PDF
+Transportador
+Compás
+Escuadra
+La importación encontró un archivo dañado.
+Cuaderno importado ({})
+archivo
+archivos
+Añade los pinceles a tus lápices
+Va a la página donde lo sueltes
+Se convierte en un cuadro de texto en la página
+Añade sus páginas a este cuaderno
+Se abre como cuaderno. Mantén Shift para añadir aquí sus páginas
+Se convierte en cuadernos, con sus carpetas
+Abre la carpeta en Conocimiento
+Notas, PDF, archivos de Office, imágenes o una carpeta
+Notas convertidas: {} · carpetas conservadas: {} · archivos dentro de las notas: {}
+Advertencias
+Reintentar lo que falló
+los archivos que fallaron
+Intercambiar idiomas
+Usar selección
+Usar texto de la página
+Marcar en el PDF o la página
+Escribe, pega o selecciona texto de una nota o PDF para traducirlo…
+Traduciendo…
+El texto se envía al servicio en línea MyMemory para traducirlo.
+El idioma de origen y el de destino son {}. Elige otro idioma de destino.
+Detectado: {} (ya es el idioma de destino).
+Detectado: {}
+Insertar como nota
+Dirección
+Conservar las imágenes
+Guardar página
+Desde un archivo guardado…
+Página web
+Crea un marcador nuevo en tu navegador y pega esto como dirección. Al hacer clic, la página en la que estés se envía a NoteTypeSys. Si has seleccionado palabras, se copian junto con su dirección.
+Guardar en NoteTypeSys
+Copiar botón
+Guardar allí
+Buscar copias
+Wayback Machine
+No se puede leer el archivo: {e}
+Página guardada
+Página guardada. Una imagen no se pudo descargar y queda como enlace
+Página guardada. {n} imágenes no se pudieron descargar y quedan como enlaces
+Abrir el original
+Archivo
+Buscar copias en archive.is
+Guardar en archive.is
+Guardar en la Wayback Machine
+¡Encantado de conocerte, {name}!
+Lo he leído yo solo. ¿Mal? Escríbelo otra vez o corrígelo abajo.
+¡Hola, {name}!
+Buen nombre.
+Qué letra tan bonita
+Ya conozco tu lápiz.
+¡Hola! ¿Cómo te llamas?
+Escríbelo aquí, con un lápiz, el dedo o el ratón.
+Elige tu color
+Yo también me lo pondré.
+¿Cómo debe verse?
+Pruébalos todos. No puedes romper nada.
+Coge una nota y suéltala en la carpeta
+Los archivos, las carpetas y las páginas se mueven así.
+¡Impecable!
+Arrastra varias a la vez dibujando un marco a su alrededor.
+Así, tal cual
+Sigue…
+¿Por dónde empezamos?
+Todo se queda en este equipo. Sin cuenta y sin nube, a menos que quieras.
+o escríbelo con el teclado
+¡Hola!
+Una página en blanco
+Empieza a escribir
+Abrir un archivo
+PDF, imagen, Word
+Enséñame
+Dos minutos, probándolo tú
+Solo mirar
+Ya me las arreglo
+Guardar todo en otra carpeta, por ejemplo en una bóveda de Obsidian…
+Omitir
+No se pudo guardar tu nombre: {e}
+Mi primer cuaderno
+{title} · {date}
+Página {page} de {pages}
+Cerrar la barra de encabezado y pie
+1.er encabezado
+Déjalo vacío para ocultarlo en la página 1
+1.er pie
+Pie de la primera página…
+Encabezado par
+Encabezado de páginas pares…
+Pie par
+Pie de páginas pares…
+Cerrar panel de navegación
+Títulos
+Usa los estilos Título 1–3 para moverte aquí entre apartados.
+[Tabla: {} ({}×{})]
+[Imagen: {caption}]
+[Ecuación: {latex}]
+[Gráfico: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Campo: {}]
+─── Salto de página ───
+═══ Salto de sección (página siguiente) ═══
+═══ Salto de sección (continuo) ═══
+Sobre: «{}»
+Añade un comentario de revisión…
+Publicar
+Eliminar comentario
+Resolver
+Control: sí
+Control: no
+Aceptar todo
+Rechazar todo
+No hay cambios pendientes.
+WCAG AA cumplido · 0 problemas
+problema
+problemas
+Autor (apellido, nombre)
+Editorial
+Añadir fuente
+Citar {}
+Quitar fuente
+Destinatarios en CSV (se guardan con el documento)
+Filtrar destinatarios…
+Ordenar A→Z
+Ordenar Z→A
+Empresa
+Vista previa: sí
+Vista previa: no
+Terminar y combinar los filtrados
+Abrir .docx / .odt / .txt…
+O pega el texto revisado para comparar:
+Pega la segunda versión…
+{} diferencias
+Buscar sinónimos…
+Escribe una palabra para ver sinónimos.
+No hay sinónimos de «{word}».
+Bloque activo n.º {}
+Alinear:
+Estilo:
+Texto
+Mantener con el párrafo siguiente
+Salto de página antes
+Borde izquierdo de nota
+Elige un párrafo para cambiar alineación, espaciado, sangrías y tabuladores.
+Añade títulos, marcadores, tablas, figuras o ecuaciones para insertar referencias cruzadas.
+Remitente
+Destinatario
+Añadir sobre
+Bloques seleccionados: {}–{}
+↳ el párrafo completo se edita en la página anterior…
+↳ viene de la página anterior
+Empieza a escribir…
+Nuevo comentario
+Duplicar párrafo
+Opciones de pegado:
+Solo texto (Ctrl+Shift+V)
+Mantener formato de origen (Ctrl+V)
+Texto junto a la figura…
+Pie de la figura…
+Quitar imagen
+Pie…
+Eliminar ecuación
+Sección
+Página siguiente
+ · Horizontal
+ · Vertical
+ · {c} col.
+Elemento {n}
+Eliminar gráfico
+Elegir…
+Quitar control
+Paso {}
+Eliminar SmartArt
+Texto de WordArt…
+Eliminar WordArt
+Descripción para lectores de pantalla
+{} (continuación · filas {}–{})
++ Marcador
++ Celda
++ Curva
++ Regla SI
++ Enlazar esta página
++ Nodo
++ N.º de página
++ Punto
+Gráfica 2D (y = f(x))
+Hoja de etiquetas 3×2
+6 da 000123, como en pruebas numeradas
+Ya se está importando un PDF
+Una base de datos reúne cosas del mismo tipo: lecturas, proyectos, gastos. El + junto a Bases de datos también crea una con las páginas que llevan una etiqueta.
+Ya se está exportando una carpeta a ZIP en segundo plano…
+Una carpeta que Obsidian y otras aplicaciones de Markdown pueden abrir
+Una línea larga se acorta para que quepa en la tarjeta.
+Un cuaderno cambiado en dos equipos se une página a página; si la misma página cambió en ambos, se conservan las dos versiones. Antes de sustituir nada, se guarda una copia de tu archivo en las copias de seguridad de la carpeta de la nube.
+Se está guardando un cuaderno. Inténtalo de nuevo en un momento.
+Un paquete (.apkg) o un archivo de texto exportado de Anki
+La mano apoyada se distingue de un dedo por su tamaño, por estar junto al lápiz y por el momento en que toca.
+Acerca de
+Aceptar
+Acciones…
+Página actual unida en una capa permanente
+Añade líneas «Término: definición» para crear tarjetas.
+Añade notas «Término: definición» para crear tarjetas.
+Añadir página
+Añadir subpágina
+Añadir un calendario
+Añadir un programa del curso…
+Añadir una página dentro
+Añadir una propiedad
+Añadir un paso
+Añadir una vista
+Añadir bloque debajo (/)
+Añade primero títulos (1–3) y después inserta la tabla de contenido
+Añadir algo en esta fecha
+Añadir página
+Añadir página al esquema
+Añadido al final de la página
+Añadido a Recortes en Conocimiento
+Añadido a la página
+Alinear objetos
+Los cuadernos ya son lo más pequeños posible
+Un archivo SRT o WebVTT
+Todavía se está exportando otra cosa
+Apariencia guardada
+Apple no ofrece una interfaz de nube para otros programas, así que NoteTypeSys usa la carpeta de iCloud Drive que iCloud para Windows (o un Mac) mantiene sincronizada. Los cuadernos se copian en su carpeta «NoteTypeSys» y el programa de Apple los sube. Los enlaces para compartir se crean en el Explorador de archivos.
+Capas de estudio aplicadas
+Formato copiado aplicado
+Aplicar a todas las páginas
+Aplicar recorte
+Censurar una zona
+Volver a ordenar las notas
+Flechas para moverte · Shift+flecha selecciona · Enter o F2 edita · Ctrl+C copia · Ctrl+V pega
+Como al dar la vuelta a todo el montón
+Tema Atlas
+Adjuntar SRT o WebVTT
+Tarjetas automáticas
+Copia automática
+Automático sigue a Windows. Tus páginas conservan su color de papel en todos los modos.
+Volver arriba
+Sincronización en segundo plano
+Poner el diagrama en la página
+Poner la gráfica en la página
+Gráfica puesta en la página como formas vectoriales
+Diagrama de Mermaid puesto en la página
+Equilibrar
+Biología 101\nLun, mié 10:00-11:15 Aula 204\nParcial: 12 de marzo, 10:00\nTrabajo para el 3 de abril
+Enlace bloqueado por seguridad (solo se permiten http/https/mailto/tel)
+Tarjeta de embarque
+¡Embarque completado! Empieza un Focus Flight de 25 min.
+Poner en negrita
+Crear mapa mental
+Botón para tu navegador
+Botones, interruptores y lo que está seleccionado. Los colores de tu tinta nunca cambian.
+Por asignatura
+Sonido de cabina
+Calendarios y tareas
+Calibrar en la página
+Cámara
+Capturar como PNG
+Guardar versión ahora
+Versión del cuaderno guardada
+Tarjeta añadida a Recortes
+Tarjeta añadida. Escribe la respuesta en Estudiar.
+Tarjetas a partir de una imagen
+Tarjetas que tocan en los próximos siete días
+Suavizar trazo
+Cambiar color
+Cambiar contraseña…
+Los cambios van en los dos sentidos: lo que añades aquí está en tu teléfono, y al revés.
+Buscar inserciones ((block-uuid)) rotas o circulares
+Comprobado en este equipo, en inglés.
+Ajustar reacciones y masa molar
+Elige «Bloquear» en el menú de un cuaderno para crear una.
+Elige primero un modelo de voz
+Elige cualquier color
+Elegir la punta del lápiz
+Elige el programa de un curso o pégalo. De ahí se leen clases, exámenes y entregas, y tú los revisas antes de añadir nada.
+Elegir qué páginas se muestran
+Selección hecha rodeando
+Limpieza
+Borrar todos los trazos y objetos de la página y conservar la página
+Vaciar o tirar la página
+Vaciado. Se vuelven a crear cuando los necesites.
+Haz clic en 2 puntos de referencia de la página
+Haz clic en el segundo punto
+Haz clic para añadir puntos, Enter para terminar
+Clic para copiar
+Clic para copiarlo como LaTeX
+Clic para cerrar
+Clic para editar el LaTeX
+Clic: abrir el cuaderno. Clic derecho: cambiar la clase.
+Clonar la actual
+Cerrar división
+Cerrar pestaña (Ctrl+W)
+Nube y copia
+Colaboración
+Reducir a panel pequeño
+Colección
+Color y aplicar
+Colores
+¡Qué sitio tan cómodo!
+Paleta de comandos (Ctrl+K)
+Compactar reduce los cuadernos al mínimo y comprueba cada uno antes de sustituir el archivo antiguo.
+Comparar con archivo
+Ajuste de compresión
+Ocultar las respuestas y volver a tapar la cinta para practicar el examen por tu cuenta
+Conectar una cuenta…
+Convertir un archivo
+Convertir la escritura seleccionada en texto o en fórmulas LaTeX del mismo color
+Convertir trazo en contorno relleno
+Convertir en cuaderno para anotar
+Convertir en fórmula (LaTeX)
+Convertir en texto
+Notas convertidas
+MusicXML 3.1 copiado
+MathML copiado
+Atajos de la barra de tareas de Windows copiados
+Comando de `notesys-syncd` copiado
+Captura copiada
+Reacción química copiada
+Texto limpio copiado
+Documento LaTeX (.tex) copiado
+Texto del documento copiado
+Citas y bibliografía copiadas con formato
+Estilo de marca copiado: haz clic en el destino para pegarlo
+Estilo de forma copiado: haz clic en el destino para pegarlo
+Estilo de trazo copiado: haz clic en el destino para pegarlo
+Texto copiado
+Se ha copiado lo que dijiste: no había ningún cursor donde escribir
+Copiado. Pégalo en una página o en un documento de texto.
+Copiar script de atajos
+Copiar LaTeX
+Copiar página
+Copiar rango
+Copiar Markdown reconocido
+Copiar referencias
+Copiar enlace para compartir
+Copiar un enlace a este pasaje
+Copiar al otro panel un extracto con enlace a esta página
+Copiar texto del documento
+Copiar enlace
+Copiar enlace a este momento
+Copiar el comando
+No se encontró el archivo que había que duplicar.
+No se pudo abrir otra ventana
+Curso al calendario
+Tapa primero algo con cinta de estudio
+Texto y símbolo de la portada
+Crear / actualizar acceso directo en el escritorio
+Crear capas de preguntas, respuestas, explicación y notas
+Crear tarjeta con enlace a la selección
+Crear esta página
+Borrador rápido creado
+Recortar imagen
+Recortar imagen
+Recortar páginas
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Papeles propios
+Papeles propios…
+Firmas propias
+Papel propio guardado
+Personalizar la barra
+Cambiar filtro: todas / marcadas / con anotaciones
+Cambiar velocidad de reproducción
+Opciones de la base de datos
+Letra más pequeña
+Supr
+Eliminar y unir
+Eliminar página
+Eliminar párrafo
+Eliminar rango
+Eliminar selección
+Eliminar tarjeta
+Eliminar capa
+Eliminar grabación
+Eliminar fila
+Eliminar conjunto
+Eliminar tabla
+Bajar de nivel
+La densidad cambia a la vez el espaciado y la altura de los controles.
+Aplicaciones de escritorio
+Destino
+Ventanas con otra escala
+Desarrollo
+1.ª página distinta
+Dirección
+Crear documento
+Crear documento…
+El documento cambió durante el reconocimiento. Vuelve a ejecutarlo.
+Doble clic para abrir · Espacio para vista rápida
+Arrastra la tarjeta a otra columna
+Arrastrar margen izquierdo
+Arrastrar sangría izquierda
+Arrastrar margen derecho
+Arrastra a cualquier borde (arriba / abajo / izquierda / derecha) · Clic para cambiar
+Arrastra para mover el bloque
+Dibujo
+Dibuja con tu curva de presión. Mantén un botón lateral para probarlo.
+Poner marcador de clase
+Pasar los trazos del borrador a la página
+Duplicar página
+Duplicar capa
+Duplicados
+TAMAÑO DE LA GOMA
+Bordes
+Editar carpeta
+Editar texto del PDF
+Editar juntos…
+Editar grabación…
+Editar…
+Detalles del elemento
+Base de datos vacía
+Documento vacío
+Cifrado de extremo a extremo
+Mejorando la imagen. Puedes seguir trabajando.
+Escribe una fecha como 2026-03-14.
+Escribe la contraseña una vez más la próxima vez que abras un cuaderno bloqueado
+Lado de la goma y tiempos
+Calcular
+Cada página es un archivo .md normal en la carpeta que elijas. Los cambios van en los dos sentidos, así que puedes escribir también en otro editor. Si una página cambia en los dos sitios, se conservan las dos versiones. Lo eliminado va a una carpeta .trash.
+Todas las preguntas salen de tus propias líneas: nada es inventado.
+Cada tira de cinta de esta página se convierte en una tarjeta con lo que hay debajo
+Todo lo que dices se entiende en este equipo. Internet solo se usa una vez, para descargar un modelo.
+Salir de concentración
+Desplegar todo
+Ampliar el mapa del Focus Flight
+Exportar .ics
+Exportar .ipynb…
+Exportar todo…
+Exportar CSV
+Exportar PDF comprimido
+Exportar JSON
+Exportar nota de NoteTypeSys
+Exportar revisiones de texto (.md)
+Exportar XFDF
+Exportar todo como .ics…
+Exportar como .ics…
+Exportar como SVG
+Exportar para Anki…
+Exportar rango
+Exportar con contraseña
+MusicXML 3.1 exportado
+SVG exportado
+Vista de la base de datos exportada
+Exportando anotaciones XFDF…
+Exportando apariencia…
+Exportando marcas en CSV…
+Exportando tareas y fechas a .ics…
+Exportando revisiones de texto…
+Expresión
+Ampliar (arr. / der. / ab. / izq., mm)
+Enlace externo
+Extraer selección a un documento nuevo
+Cuentagotas
+No se pudo leer la imagen
+Letras que caen detrás de la biblioteca
+Traer citas de Zotero en este equipo (puerto 23119)
+Se rellena desde la otra base de datos
+Buscar y censurar
+Buscar una página…
+Dedos
+Termina de iniciar sesión en el navegador y vuelve aquí
+Primero una asignatura, luego sus exámenes
+Primero una asignatura, luego sus clases
+Corregir todo
+Acoplar y reducir el PDF
+Acoplar esta página
+La exportación de la carpeta a ZIP se detuvo de repente
+Carpeta movida
+Seguir el avión
+Seguir el subtítulo actual
+Para Nextcloud, ownCloud, el gestor de documentos de una empresa o cualquier servidor con WebDAV. Entra con tu correo y contraseña (o una contraseña de aplicación). La contraseña se guarda cifrada, nunca en un archivo de ajustes. Los enlaces para compartir funcionan con Nextcloud y ownCloud.
+Por ejemplo, 1-3, 7
+Para páginas que piden iniciar sesión: guárdalas en el navegador con Ctrl+S
+Para presentar: cada página se repite y muestra una capa más cada vez.
+Encontrado
+Cuatro veces más grande, más nítida y con menos ruido. Funciona sin internet.
+Desde la cámara…
+FusionCore
+Seguir con esto
+Repasar todas las tarjetas
+Ir a la página (Ctrl+G)
+Ir a la carpeta superior. Suelta cosas aquí para sacarlas.
+Griego
+Agrupar trazos seleccionados
+Trazos agrupados
+La escritura ya cabe en el ancho del párrafo
+Encabezado y pie
+¡Jeje! Cuidado, que me haces cosquillas en los marcadores.
+¡Eh! Arrástrame o haz clic derecho para ver herramientas rápidas.
+Atajos que funcionan en cualquier aplicación
+Así se estabiliza una mano temblorosa al escribir. En gris, la mano; en color, lo que llega a la página.
+Imagen insertada: arrastra los tiradores para cambiar tamaño, girar, maximizar o minimizar
+Importar .bib / .json…
+Importar archivo .ics…
+Importar .ipynb…
+Importar BibTeX o Zotero CSL-JSON
+Importar JSON
+Informe de importación
+Importar XFDF
+La importación falló. El convertidor se detuvo de repente.
+Dónde importar
+Importar imagen de papel…
+Importar a NoteTypeSys
+Archivo .notes importado
+Libro EPUB importado como cuaderno con márgenes anchos para anotar
+Documento de Office editable importado
+Imagen importada
+Importando PDF en segundo plano…
+Importando cuaderno en segundo plano…
+En una plantilla, {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} y {{author}} se rellenan solos. También valen {{date:DD.MM.YYYY}} y {{date+7}}.
+En documentos y páginas
+En este archivo
+En este cuaderno
+Incluido en la selección
+Incluye en la capa de texto del PDF lo que ya se ha reconocido (WinAnsi / Latin-1).
+Letra más grande
+Tinta
+Poner sólido 3D en la página
+Insertar bibliografía
+Insertar hipervínculo
+Insertar Markdown como texto
+Insertar página después
+Insertar página antes
+Insertar párrafo encima
+Insertar párrafo debajo
+Insertar lo reconocido como cuadro de texto
+Insertar la molécula de agua (H₂O)
+Insertar bloque debajo
+Insertar regla SI...ENTONCES...SI NO
+Insertar desde la cámara
+Poner en esta página
+Diagrama SmartArt insertado
+Título WordArt insertado
+Recorte puesto en la página
+Control de formulario insertado
+Pentagrama puesto en la página
+Molécula puesta en la página
+Campo de papel inteligente puesto en la página
+Gráfico interactivo insertado
+Notación puesta en la página
+Ecuación LaTeX insertada
+Traducción puesta en la página
+Sólidos geométricos en 3D
+Campos de formulario interactivos
+Introducción
+Elementos eliminados
+Unirse a un cuaderno compartido…
+Mantener la herramienta de texto para poner varios cuadros seguidos
+Guarda una apariencia para estudiar, para reuniones o para dibujar y cambia con un clic. Incluye todo lo de esta página y la pantalla de inicio.
+Atajos de teclado (Ctrl+/)
+Conocimiento como sitio web
+Longitud real conocida
+Ecuación LaTeX
+LaTeX copiado
+Ecuación LaTeX…
+Etiqueta
+Idiomas
+Tipo de lazo
+Nombre de la capa
+Menos ruido de fondo y zumbido, consonantes más claras y voces bajas más cercanas.
+Biblioteca
+Quita los límites de abajo. Si lo dejas vacío, nadie podrá.
+Interlineado (mm)
+Destino del enlace
+Enlace copiado
+Enlace copiado. Pégalo en una página de Conocimiento
+Enlace a esta página
+Los enlaces y cuadernos se abren ahora con esta aplicación
+Liquid Glass curva y desenfoca en vivo lo que hay detrás de barras, menús y paneles. El modo de ahorro los mantiene opacos.
+Escuchando
+Vista previa del papel
+Cargar el texto comparado como revisión con control de cambios
+Bloquear ahora
+Bloqueo quitado
+Cuadernos bloqueados
+Repasa estas otra vez
+Apariencia importada ✓
+Buscando un escáner…
+MEDIO
+Creando un enlace…
+Gestionar
+Gestionar plantillas de cuadernos
+Relleno del margen
+Márgenes (mm)
+Márgenes ampliados
+Lista de marcas
+Distinguir mayúsculas
+Material
+MathML copiado
+Unir PDF / .notes…
+Combinar a la derecha
+Combinar hacia abajo
+Combinar →
+Combinar ↓
+Mapa mental de extractos
+Masa molar
+Más en Plantillas…
+Más opciones
+Más herramientas
+Movimiento y respuesta
+Mover antes
+Mover carpeta a
+Mover aquí
+Mover después
+Mover página a la papelera
+Bajar párrafo
+Subir párrafo
+Mover a otra carpeta
+Selección movida a la capa activa
+Los nombres y términos especiales se escriben como los pongas aquí. Sepáralos con comas.
+Columna estrecha
+Se ofrece importar los archivos .notes y PDF nuevos que aparezcan en estas carpetas (o se importan solos).
+Nueva ventana
+Nueva tarjeta
+Nueva nota
+Nuevo en este día
+Las novedades vienen del proyecto en GitHub, solo cuando lo pides. Cada archivo se comprueba antes de añadirlo.
+Nueva nota rápida
+Cambio siguiente
+La próxima semana
+¡Bien hecho! ¡Bailecito de la victoria!
+No hay pinceles en ese archivo
+Sin relleno
+Sin cristal ni desenfoque y con transiciones cortas. La batería dura más.
+No hay líneas escritas a mano en esta página
+No hay trazos a mano en esta página
+No hay texto en la página. Añade arriba una entrada del esquema.
+No hay voz en esta grabación
+Ningún trazo necesitaba mejoras
+No se ha cerrado ninguna pestaña
+No hay objetos sin bloquear en la mitad inferior de la página
+No hay páginas válidas en el rango
+NoteTypeSys no tiene servidor. Habla directamente con el servicio que elijas, y Windows guarda el inicio de sesión cifrado en este equipo.
+NoteTypeSys guarda en tu base de datos privada de iCloud mediante CloudKit JS. Apple solo lo permite a páginas web, así que NoteTypeSys abre una pequeña página en el navegador e iCloud sincroniza mientras esa pestaña está abierta. Necesita un contenedor gratuito de CloudKit, un token de API y la dirección de la página permitida en el CloudKit Dashboard de Apple (consulta docs/CLOUD_SETUP.md). Déjalo vacío para usar la carpeta de iCloud Drive de abajo.
+Color del cuaderno
+Sin cambios desde la última versión
+Cuadernos y carpetas
+NoteBro es el pequeño compañero de la esquina.
+Las notas también se copian en una carpeta «NoteTypeSys» dentro de la carpeta que estos programas sincronizan, y su aplicación las sube. El instalador puede instalarlos por ti; aquí puedes activar cada uno.
+Notas de un vídeo
+Notas → LaTeX (notes2latex)
+No se envía nada a ninguna parte.
+Exportación de Notion, bóveda de Obsidian, documentos, correos o tablas
+Reconocimiento cancelado
+Alineación de objetos
+Impar/par
+En YouTube, abre la descripción y elige «Mostrar transcripción». Cópiala y pégala aquí. Obtienes una página con los puntos principales, y cada tiempo lleva a su momento.
+Un archivo ZIP con todos tus cuadernos y carpetas.
+Otra vez en línea. Enviando tus cambios
+Solo en versiones de desarrollo: llena la biblioteca con datos extremos.
+Abre solo enlaces de confianza.
+Abrir .epub…
+Abrir Ajustes
+Abre primero un documento
+Abre primero un cuaderno
+Abre primero un cuaderno para convertir una página en LaTeX
+Abre primero un cuaderno o una página
+Abre un cuaderno para ejecutar una macro
+Abre un cuaderno para usar complementos
+Abre otro documento para dividir la pantalla.
+Abrir como página completa
+Abrir en ventana nueva
+Abrir en el navegador
+Abrir enlaces y notas con esta aplicación
+Abrir fila como página
+Abrir el enlace
+Abrir este día
+Abrir esta página
+Abrir transcripción
+Cuaderno abierto
+Abre la página web en estas palabras
+Opciones, importar y exportar
+O un nombre nuevo
+Superponer y rellenar
+Superponer en la capa
+Herramientas PDF
+La importación del PDF se detuvo
+Herramientas PDF
+Herramientas PDF…
+ESTILO DEL LÁPIZ
+PINCEL DE PROCREATE
+PROPIEDADES
+Acciones de página y documento
+Color de la página
+Escala de la página y ventanas
+Anotaciones de la página borradas
+Página copiada. Usa Añadir página para pegarla.
+Página a partir de una plantilla
+Página enviada a la papelera
+Página a LaTeX (notes2latex)…
+Páginas y márgenes
+Las páginas con cientos de trazos se guardan como imagen para que escribir y desplazarse siga siendo fluido.
+Palma
+Palma y tinta
+Color del papel
+Tamaño del papel
+Plantillas de papel…
+Contraseña cambiada. El código de recuperación sigue siendo el mismo
+Pegar .inkside…
+Pegar página copiada
+Cuadro de texto pegado en la página
+Dibujo
+Censura permanente de zonas y texto
+Conversor de unidades de física e ingeniería
+2 puntos de calibración elegidos: escribe la distancia conocida
+Imagen añadida. Haz clic en ella para cambiar su tamaño y posición
+Imagen copiada
+Imagen pegada. Arrastra sus tiradores para cambiar el tamaño o girarla.
+Los elementos fijados, los recientes, las carpetas vigiladas y las etiquetas se quedan en este equipo; nunca se suben.
+Posición
+Metrónomo (4 compases)
+Reproducir notación
+Reproduce un suave zumbido de cabina mientras te concentras
+Los complementos se escriben en Lua, y muchos hechos para Xournal++ también funcionan. Los sencillos, que solo cambian texto, son un archivo JSON. Pueden modificar el cuaderno abierto, pero no acceden a tus archivos ni a internet. Encuentra sus comandos con Ctrl+K.
+Señala una entrada para ver la línea de la que se leyó.
+Piano polifónico para la notación
+Abrir en una segunda ventana
+Modo presentación
+Modo presentación (pantalla completa). Esc termina la presentación.
+Ajuste
+Nombre del ajuste
+Ajustes guardados
+Respuesta a la presión
+Cambio anterior
+Semana anterior
+Perfil
+Subir de nivel
+Subir página de nivel
+Archivos públicos
+Álgebra simbólica (derivar · integrar · resolver)
+Preguntas y respuestas
+Búsqueda rápida…
+Nota rápida
+Simplificar los puntos del trazo
+Leer la pantalla
+Modo de solo lectura
+Lectura
+Leyendo el texto de esta página…
+Recientes
+Plantillas recientes
+Centrar la pizarra
+Reconocer texto (OCR)
+Markdown reconocido copiado
+Grabar audio
+Grabando audio en este cuaderno
+Grabación guardada. Toca tu tinta para oír su momento.
+Grabando el pódcast…
+Papelera de reciclaje
+Censurar zona
+Reducidas: sin deslizamientos ni rebotes, solo transiciones cortas. Desactivadas: todo cambia al instante. Siempre se respeta el ajuste de animaciones de Windows.
+Página reorganizada (se deshace con Ctrl+Z)
+Actualizar ahora
+Expresión regular
+Rechazar
+Quitar salto
+Quitar en este equipo un fondo liso que llega al borde
+Quitar filtro
+Quitar enlace
+Quitar propiedad
+Quitar plantilla
+Quita la contraseña antes de duplicar un cuaderno bloqueado.
+Quitar la tarjeta
+Quitar este pincel de la biblioteca
+Reabrir pestaña cerrada (Ctrl+Shift+R)
+Escritura sustituida por LaTeX del mismo color (doble clic para editar)
+Escritura sustituida por un cuadro de texto editable
+Texto de reemplazo
+Restablecer recorte
+Restablecer giro
+Volver al aspecto original de NoteTypeSys
+Restablecer zoom (Ctrl+0)
+Ajustar el zoom a la página
+Resolver y dar formato
+Versión del cuaderno recuperada
+Resultado
+Volver al lápiz anterior en cuanto levantas el lápiz o el ratón
+Cambios de apariencia revertidos
+Repasar tarjetas
+Comparación de versiones
+Girar 90°
+Girar 90° a la izquierda
+Girar 90° a la derecha
+Girar 90° a la derecha
+Girar 90° a la izquierda
+Ruta y concentración
+Color de las líneas
+AJUSTES
+Modo seguro
+Guardar una copia del PDF…
+Guardar una página web
+Guardar una página web…
+Guardar como elemento
+Guardar ahora
+Se agotó el tiempo para guardar. Tus cambios siguen abiertos; pulsa Reintentar antes de cerrar.
+Guardar en la nube
+Guardar sitio web…
+Archivo .notesysnote guardado
+Documento .tex guardado
+Plantillas guardadas
+Guardado como página en Conocimiento
+PDF comprimido guardado
+Apariencias guardadas
+Objetos seleccionados guardados como PNG
+¡Guardado en Elementos!
+Guardado en la bandeja de Conocimiento
+Versiones guardadas
+Escalas habituales
+Reducir (20 %)
+Reducir a miniatura
+Ampliar (20 %)
+Ampliar hasta llenar la página
+Escanear cuaderno
+Desplazar las dos mitades a la vez
+Desplazar las columnas de la tabla
+Buscar eventos (/)
+Ayuda y preguntas frecuentes
+Elegir una ubicación
+Selecciona una forma, imagen, cuadro de texto o nota adhesiva para bloquear
+Elige un atajo y pulsa las teclas nuevas. Los botones de una tableta gráfica también sirven si sus propios ajustes envían teclas.
+Seleccionar todas las filas visibles
+Selecciona primero trazos a mano con el lazo
+Seleccionar fila
+Selecciona primero trazos con el lazo
+Seleccionar texto
+Selección eliminada
+Enviar extracto
+Enviando el documento a la impresora…
+Activar capa
+Ajustar la proporción de la división
+Poner la fecha
+Conjuntos
+Ajustes
+Forma
+Compartir…
+Atajo y sincronización en segundo plano
+Mostrar anotaciones
+Mostrar grabaciones
+Mostrar una pequeña cuenta atrás mientras la vista grande está cerrada
+Mostrar todas las notas
+Mostrar todo
+Mostrar en el calendario
+Mostrar en la página
+Mostrar enlaces a esta página
+Mostrar los pasos
+Firmar como
+Inicia sesión una vez en la página web que se abre. Desde entonces, las notas se guardan allí unos segundos después de cada cambio, y siempre también en este equipo.
+Firma
+Firmas…
+Sesión cerrada en todos los servicios de nube
+Tamaño (an. × al., mm)
+Tinta inteligente: embellecer la escritura
+Tinta inteligente: insertar espacio vertical (+15 mm)
+Tinta inteligente: reflejar los trazos seleccionados
+Tinta inteligente: reajustar la escritura seleccionada
+Tinta inteligente: quitar espacio vertical (−15 mm)
+Tinta inteligente: girar 90° los trazos seleccionados
+Tinta inteligente: enderezar las líneas escritas
+Cuadrícula de ajuste
+Forma geométrica ajustada
+Conector unido
+Recorte: copiar texto o imagen
+Suave reacciona a un toque ligero; Firme necesita más fuerza. Propio te deja arrastrar la curva.
+Texto original
+Espacio
+Modelo de voz
+Ortografía
+Dividir en la selección
+Dividir por capítulos
+Estampar en la página
+Empezar un Focus Flight de 25 min
+Empieza con uno y cambia lo que quieras.
+Nuevo grupo de recuento iniciado
+Pasos, de arriba abajo
+Nombre de la pegatina
+Aún se está convirtiendo lo que soltaste antes
+Estricto ignora un solo dedo junto a un lápiz en el aire, pero sigue permitiendo el gesto de dos dedos.
+Material de estudio
+Estudiar este cuaderno
+Lápiz y palma
+Asignaturas
+Suscribirse a un enlace…
+Sugerencias para esta ruta
+Resumen, test, tarjetas y preguntas
+Intercambiar aeropuertos
+Cambiar el documento de esta mitad
+Cambiar a vista centrada
+Cambiar a panel lateral
+Sincronizar
+Sincronizar ahora
+Desplazamiento sincronizado
+Sincronizar Zotero
+Sincronizando…
+Toma una página de cada archivo por turnos
+Marcar el tempo
+Tarea hecha
+Tarea hecha.
+Las tareas con fecha también aparecen en el calendario.
+Términos
+Zona de prueba
+Texto y estilo
+Texto e icono
+Texto copiado
+El color de énfasis y el modo claro u oscuro están en Apariencia. Esto cambia las barras y superficies.
+Los archivos se quedan donde están
+Se abre el instalador. NoteTypeSys se cierra ahora
+El cuaderno aún se está abriendo. Inténtalo en un momento
+El cuaderno se cerró antes de transcribir su grabación
+Los cuadernos ya no coinciden. La edición conjunta ha terminado.
+La carpeta antigua está en la Papelera de reciclaje
+Las páginas se quedan donde están
+El párrafo ya no existe. Esta es su página
+El lápiz ahora mismo
+La grabación está transcrita
+El cuaderno compartido se cerró. La edición conjunta ha terminado.
+Las voces se oyen ahora más claras
+Tema
+No hay tarjetas en este archivo
+Aún no hay clases en el horario
+No hay ninguna imagen que pegar
+Este cuaderno aún no tiene grabaciones
+No había texto que cambiar en esta página
+Se abren en tu navegador, donde el archivo puede pedirte que demuestres que no eres un robot. Todo el mundo puede leer lo que se guarda allí, y el archivo decide cuánto tiempo lo conserva. Tu propia copia no depende de ello.
+Se cierran y vuelven a pedir la contraseña cuando no los usas durante este tiempo.
+Trazo vectorial más grueso (conserva la presión)
+Trazo vectorial más fino (conserva la presión)
+Este cuaderno cambió en la nube mientras lo editabas; tus cambios se conservan y se guardarán encima
+Esta página ya no existe
+Esta página está en la Papelera
+No se puede leer esta imagen
+Tiempo para estudiar
+Alternar entre lápiz 1 y lápiz 2
+Mostrar u ocultar la barra lateral
+Cambiar entre orden ascendente y descendente
+Abrir o cerrar la sección
+Mostrar u ocultar
+Herramienta
+Personalizar la barra de herramientas
+Perfiles de la barra de herramientas
+Temas
+Recorrido terminado. Repítelo cuando quieras en Ajustes > Cuenta.
+Traducido con el glosario sin conexión
+Traducir…
+Traducción
+Traducción copiada
+Calibración con dos puntos
+Trazos desagrupados
+Archivo de imagen dañado o no compatible
+Carpetas vigiladas
+WebDAV
+Con qué empieza cada día nuevo
+Lo que hay
+Cuando solo escribe el lápiz, los dedos desplazan y amplían y nunca dejan marca.
+Dónde se guarda todo
+¿Cuáles quieres ver aquí?
+Quién habla
+Palabras completas
+Ensanchar columna
+Windows Hello conoce una contraseña antigua. Escribe la nueva.
+Con Windows
+Diccionario
+Trabajando sin conexión. Los cambios se quedan en este equipo hasta que te conectes
+Espacios de trabajo
+Escribir los valores del formulario en el PDF
+Escríbelo otra vez
+Escribe o selecciona con el lazo al menos 2 trazos para reajustar
+Escribe algo primero y luego haz un pódcast con ello
+Escribe «Pregunta :: Respuesta» en cualquier página y se convierte aquí en una tarjeta. «Estudiar este cuaderno» crea tarjetas a partir de un cuaderno.
+Sensación al escribir
+Puedes dejarlos vacíos.
+Obtienes el artículo como una página de Conocimiento, sin menús ni publicidad. Se queda en este equipo y se puede leer sin conexión.
+Todo listo. ¡Disfruta de NoteTypeSys!
+Tu tinta, el texto y los marcadores siguen unidos al sonido que les corresponde.
+Tu nombre de usuario y la fecha de alta se fijaron al crear la cuenta y no se pueden cambiar.
+Ventana de ampliación
+Ampliar (Ctrl++)
+Reducir (Ctrl+-)
+Ajustar a la pizarra
+iCloud Drive
+iCloud con tu propio contenedor
+↳ combinada
+− Col.
+− Nodo
+− Fila
+El archivo nuevo no tiene una firma válida, porque no es el archivo que se firmó.
+Hecha en este equipo: demuestra que el archivo no ha cambiado desde entonces, pero nadie más confirma el nombre. Tu clave privada se queda en Windows.
+Cada línea del texto recibe su hablante. Las voces parecidas pueden confundirse, así que indica el número de personas si lo sabes.
+Recortes web
+El texto, los títulos, las listas, las tablas y las imágenes se pueden editar en Word. Las líneas pueden cortarse en otros sitios que en el PDF.
+Para escaneos. Las páginas se ven igual, pero su texto se puede buscar y copiar. Todo se lee en este equipo.
+Papel inteligente
+{} carácter
+{} caracteres
+{} palabra
+{} palabras
+{} enlace entrante
+{} enlaces entrantes
+Otra vez
+Difícil
+Gramática
+Puntuación
+APA 7.ª
+IEEE
+MLA 9.ª
+Chicago
+Teléfono
+Grosor
+No metal
+Gas noble
+Metal alcalino
+Metal alcalinotérreo
+Metaloide
+Otro metal
+Metal de transición
+Lantánido
+Actínido
+Propiedades desconocidas
+Precisión
+Trazo
+Solo marcador
+Solo revisión de texto
+Imagen JPEG
+Imagen TIFF
+Grafito HB
+6B blando
+Lápiz de color
+Cera
+Acuarela
+Grafito fino y nítido con un leve sombreado al inclinar
+Grafito oscuro, suave y aterciopelado para bocetos expresivos
+Lápiz de pigmento ceroso con grano de papel natural
+Cera ancha con textura y grano grueso
+Aguada translúcida por capas con bordes húmedos naturales
+contiene
+no contiene
+es
+no es
+es posterior a
+es mayor que
+es anterior a
+es menor que
+está vacío
+no está vacío
+Cielo
+Rosa
+Menta
+Ámbar
+Lavanda
+Coral
+Sin portada
+Atardecer
+Océano
+Bosque
+Medianoche
+Lista de tareas
+Lista desplegable
+Título desplegable
+Cita
+Código / Mermaid
+Separador
+Ecuación en bloque
+Marcador web
+2 columnas
+Botón de acción
+Subpágina
+Base de datos vinculada
+Página incrustada
+Búsqueda en vivo
+Bloque de texto normal
+Título grande de sección
+Título mediano de sección
+Título pequeño de sección
+Elemento de lista con viñeta
+Lista con numeración automática
+Sigue tus tareas con una casilla
+Apartado que se puede plegar
+Título de apartado que se puede plegar
+Haz que lo importante destaque
+Guarda una cita o un extracto
+Fragmento de código o diagrama Mermaid sin conexión
+Separa los bloques a la vista
+Esquema automático de los títulos de la página
+Fórmula matemática / TeX destacada
+Guarda una tarjeta de enlace en la que hacer clic
+Diseño de 2 columnas, una junto a otra
+Edita una vez y se actualiza en todas las páginas
+Automatización con 1 clic (añadir fila / página / registro)
+Filas y columnas editables
+Incrusta una subpágina
+Incrusta una base de datos vinculada con 9 vistas
+Imagen con pie
+Adjunta cualquier archivo a la página
+Muestra otra página aquí mismo
+Una lista de páginas o tareas que se mantiene al día
+Apuntes de clase
+Centro del proyecto
+Planificador semanal
+Notas de reunión
+Lista de lecturas y estudio
+Tablero
+Cronograma
+Muro
+Número
+Selección
+Selección múltiple
+URL
+ID único
+Resumen de relación
+Persona
+Valoración
+Progreso
+Fecha de creación
+Fecha de edición
+Contar todo
+Contar valores
+Contar vacíos
+% con contenido
+% hecho
+Mediana
+Mín.
+Máx.
+Plan del día
+Proyecto
+Revisión semanal
+Recortar la página 10 mm
+Volver a mostrar toda la página
+Guardar una versión
+Descubrir toda la cinta
+Tapar toda la cinta
+Crear tarjetas con la cinta
+Enderezar la escritura
+Convertir texto en lista
+Convertir texto en lista de tareas
+Activar o desactivar el modo concentración
+Abrir la ventana de exportación
+Botón del lápiz
+Goma de trazos momentánea
+Goma precisa momentánea
+Lazo inteligente
+Mano
+Última herramienta
+Cambiar entre colores favoritos
+Menú radial de herramientas
+Puntero láser
+Desactivado
+Extremo
+Esquina
+Contenido
+Cubo / prisma
+Cilindro
+Cono
+Esfera
+Pirámide cuadrada
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+El más rápido y preciso. Alemán, inglés y otros 23 idiomas europeos.
+99 idiomas. Más lento, para los idiomas que Parakeet no conoce.
+99 idiomas. Descarga pequeña, más errores.
+Sin descarga. Solo entiende dictados sencillos.
+Normal
+Subtítulo
+Cita en bloque
+Cuadro destacado
+Bloque de código
+Clase
+Entrega
+Alemán
+Francés
+Español
+Italiano
+Portugués
+Neerlandés
+Polaco
+Ruso
+Japonés
+Coreano
+Chino
+Árabe
+Turco
+Longitud
+Peso
+Temperatura
+Superficie
+Volumen
+Datos
+Energía
+Presión
+Fuerza
+Ángulo
+Moneda
+Puntos (…)
+Rayas (—)
+Línea (_)
+Moderno
+Minimalista
+Harvard
+Insertado
+Eliminado
+Todas las marcas
+Sencillo
+Sin marcas
+Original
+Office
+Suizo
+Editorial
+Botánico
+Monocromo
+Académico
+Revisión
+Lectura
+Rectángulo
+Rectángulo redondeado
+Elipse
+Líneas
+i. ii. iii.
+Error
+Aviso
+Consejo
+En línea
+Flotar a la izquierda
+Flotar a la derecha
+Barras
+Circular
+Proceso
+Ciclo
+Jerarquía
+Matriz
+Sombra
+Banda
+Pizarra
+Documento de texto
+Estándar
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Carta (8,5 × 11 in)
+Tabloide (11 × 17 in)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8.5 x 14 in)
+Media carta (5,5 × 8,5 in)
+Junior Legal (5 x 8 in)
+Ejecutivo (7,25 × 10,5 in)
+Ficha (3 × 5 in)
+Diapositiva 16:9
+Diapositiva 4:3
+Cuadrado (210 x 210 mm)
+Teléfono / vertical 9:16
+Claro
+Papel kraft
+Azul marino
+Verde bosque
+Burdeos
+Carbón
+Crema cálido
+Azul pizarra
+Selección múltiple
+Cantidad
+% marcado
+marcado
+Título
+Desplegable
+Base de datos en la página
+Viñeta
+Archivo adjunto
+Audio (WAV)
+Ruta de navegación
+Pluma estilográfica
+Bolígrafo
+Pincel
+Rotulador técnico
+Pluma de caligrafía
+Triángulo
+Polígono
+Flecha doble
+Pentágono
+Hexágono
+Decisión
+Inicio / Fin
+Arco
+Globo de diálogo
+Conector
+Conector de doble sentido
+Conector sin flecha
+Nube
+Polilínea
+Continua
+Discontinua
+Punteada
+Raya y punto
+Sin trama
+Diag. 45°
+Diag. 135°
+Horizontal
+Cerrada
+Rombo
+Barra
+Tachado
+Ondas
+Damero
+Estrellas
+Corazones
+Búsqueda y comandos
+Captura rápida
+Empezar o parar el dictado
+Deshacer solo en esta página
+Buscar en el documento
+Ir a la página
+Buscar una palabra
+Pestaña siguiente
+Recortar texto o imagen
+Modo examen
+Milímetros (mm)
+Centímetros (cm)
+Metros (m)
+Kilómetros (km)
+Pulgadas (in)
+Pies (ft)
+Yardas (yd)
+Longitud de la polilínea
+Perímetro
+Área del polígono
+Área del rectángulo
+Estela normal
+Resplandor blanco
+Básicos
+Planificadores
+Casa y dinero
+Diarios y seguimiento
+Trabajo
+Matemáticas y gráficas
+Música
+Intro
+Ctrl+D
+En reposo
+Saludo
+Pensando
+Animando
+Bailando
+Emocionado
+Riendo
+Encantado
+Orgulloso
+Pícaro
+Guiño
+Sorbo de café
+Siesta rápida
+Triste
+Preocupado
+Gruñón
+Sobresaltado
+Mareado
+¡¡Eh!!
+Archivos PDF
+Nada más que papel
+Puntos cada 6 mm
+Punteado 5 mm
+Puntos cada 5 mm
+Punteado 7 mm
+Puntos cada 7 mm
+Punteado 1 cm
+Puntos cada 10 mm
+Cuadriculado
+Cuadros de 5 mm
+Rayado estrecho
+Líneas cada 7 mm y un margen
+Rayado ancho
+Líneas cada 9 mm y un margen
+Líneas simples
+Líneas cada 7 mm de borde a borde, sin margen
+Cuaderno 7 mm
+Líneas cada 7 mm con línea de título y margen
+Cuaderno 5 mm
+Líneas juntas cada 5 mm y un margen
+Isométrico
+Triángulos de 6 mm para dibujar en 3D
+Isométrico punteado
+Puntos en triángulos de 6 mm
+Hexágonos 7 mm
+Hexágonos para química orgánica
+Hexágonos 1/8 in
+Hexágonos pequeños
+Hexágonos 1/4 in
+Hexágonos medianos
+Hexágonos 1/2 in
+Hexágonos grandes para mapas y juegos
+Hexágonos 1 in
+Hexágonos muy grandes para mapas y juegos
+Rayado con título
+Título y fecha sobre líneas cada 8 mm
+Cornell
+Claves, notas rayadas y un resumen
+Cornell cuadriculado
+Claves, notas cuadriculadas y un resumen
+Cornell punteado
+Claves, notas punteadas y un resumen
+Notas al margen
+Líneas con una columna ancha para observaciones
+Líneas con tres niveles de sangría
+Líneas y cuadros
+Palabras a la izquierda, cálculos y bocetos a la derecha
+Diapositivas y notas
+Tres diapositivas con líneas al lado
+Dos columnas
+Términos a la izquierda, notas a la derecha
+Tres columnas
+Tres columnas rayadas
+Una columna
+Líneas cada 8 mm entre dos márgenes
+Boceto y líneas
+Espacio para dibujar arriba, líneas abajo
+Bloc legal
+Líneas anchas con doble margen
+Taquigrafía, 2 columnas
+Rayado para taquigrafía Gregg
+Taquigrafía, 3 columnas
+Rayado para taquigrafía Pitman
+Planificador de estudio
+Asignaturas, tareas, fechas de entrega y qué repasar
+Valora cada tema y planifica los días antes del examen
+Horario de clases
+De lunes a viernes, hora por hora
+Entregas
+Qué se entrega y cuándo, y cómo fue
+Notas
+Notas con su peso y un gráfico
+El trimestre de un vistazo
+Dieciocho semanas de temas, entregas y exámenes
+Planificador de 10 minutos
+Tareas junto a un día en casillas de diez minutos
+Rondas de concentración
+Tareas con rondas de 25 minutos para marcar
+Tarjetas de pregunta y respuesta
+Vocabulario
+Palabra, significado y un ejemplo
+Registro de errores
+Lo que salió mal junto a la respuesta correcta
+Ejercicios
+Espacio cuadriculado y un recuadro para cada respuesta
+Hoja de fórmulas
+Diez fórmulas con espacio para explicarlas
+Sé, quiero saber, aprendí
+Antes y después de un tema nuevo
+Mapa de palabra
+Definición, características, ejemplos y contrarios
+Informe de laboratorio
+De la pregunta a la conclusión
+Plan de ensayo
+Tesis, tres argumentos con pruebas y conclusión
+Notas de lectura
+Resumen, notas con número de página y citas
+Etapas de la tesis
+Capítulos con fechas y un gráfico de palabras
+Plan del día
+Horario, tres prioridades, tareas y notas
+Bloques de tiempo
+Un horario amplio con las prioridades al lado
+Tres cosas importantes, tareas, llamadas y pendientes de otros
+Día de concentración
+Un bloque cada vez, con pausas y logros
+Lista de tareas
+Casillas a lo largo de la página
+Tareas por prioridad
+Debo, debería y podría
+Vaciar la mente
+Sácalo todo y ordénalo después
+Semana, desde el lunes
+Una tarjeta por día y una para objetivos
+Semana, desde el domingo
+Semana en filas
+Una fila por día con líneas y casillas
+Semana en columnas
+Siete columnas con notas y casillas
+Horario semanal
+Siete días por horas, de 6 a 22
+Revisión semanal
+Qué fue bien, qué costó y qué viene ahora
+Mes, desde el lunes
+Un mes a página completa
+Mes, desde el domingo
+Un mes con espacio para notas
+Registro mensual
+Una línea por día junto a las tareas del mes
+Todo en uno
+Mes, semana, tareas y notas
+Tres meses con objetivos y una mirada atrás
+El año de un vistazo
+Doce meses pequeños
+Registro futuro
+Líneas para cada mes del año
+Un mes de círculos para cada hábito
+Estado de ánimo
+Colorea cada día según cómo fue
+El año en píxeles
+Un cuadradito para cada día del año
+Sueño
+Cuándo dormiste y cómo de descansado despertaste
+Agua y energía
+Ocho vasos y tu energía, día a día
+Diario de comidas
+Comidas, hambre y agua
+Cuidarse
+Ánimo, agua, cuerpo, mente y personas
+Medicación
+Dosis y horas durante la semana
+Doce meses en una página
+Entrenamiento
+Ejercicios con cuatro series cada uno
+Registro de carreras
+Rutas, tiempos y ritmo
+Gráfico de progreso
+Dibuja una curva hacia un objetivo
+Diario de cinco minutos
+Unas líneas por la mañana y por la noche
+Gratitud
+Tres cosas buenas para cada día de la semana
+Diario de sueños
+El sueño, quién salía y un boceto
+Diario de viaje
+Una foto, el día y un momento para recordar
+Registro de lecturas
+Libros, autores y una nota
+Películas y series
+Qué viste y cuánto te gustó
+Objetivos
+Tres objetivos con motivos, pasos y progreso
+Plan de comidas
+Siete días de comidas y qué comprar
+Lista de la compra
+Casillas ordenadas por sección
+Receta
+Ingredientes, pasos y notas para la próxima vez
+Registro de horneado
+Pesos, porcentajes, tiempos y el resultado
+Presupuesto mensual
+Ingresos, ahorro y gastos, previstos y reales
+Gastos
+Qué pagaste, cuándo y cómo
+Facturas
+Marca cada factura mes a mes
+Suscripciones
+Precios, renovaciones y si vale la pena seguir
+Meta de ahorro
+Colorea un círculo cada vez que ahorras
+Pagar deudas
+Cuatro deudas con una barra para rellenar
+Libro de cuentas
+Fecha, concepto, debe, haber y saldo
+Lista de equipaje
+Todo para un viaje, ordenado
+Plan de viaje
+Trayecto, una semana de días y qué ver
+Plan de limpieza
+Tareas diarias, semanales, mensuales y anuales
+Plan de evento
+Invitados, programa, tareas y costes
+Notas junto a decisiones, tareas y preguntas abiertas
+Orden del día
+Puntos con personas, minutos y resultados
+Resumen del proyecto
+Problema, alcance, hitos y riesgos
+Plan de lanzamiento
+Cuatro fases y sus hitos
+Por hacer, en curso y hecho, con tarjetas
+Diagrama de Gantt
+Tareas a lo largo de doce semanas
+Hoja de ruta
+Un año de planes para cinco equipos
+Objetivos y resultados
+Tres objetivos con sus resultados clave
+Objetivo SMART
+Haz un objetivo concreto y medible
+Matriz de decisión
+Compara hasta cuatro opciones
+Pros y contras
+A favor, en contra y la decisión
+Hoja de horas
+Horas por proyecto en una semana
+Contactos
+Nombres, números, direcciones y cumpleaños
+Guion gráfico
+Seis cuadros anchos con líneas debajo
+Cómic
+Una página de viñetas
+Pantallas de móvil
+Móviles vacíos para esbozar apps
+Página web
+Una ventana de navegador vacía para esbozar sitios
+Mapa mental
+Una idea central con seis ramas
+Diagrama de flujo
+Las formas habituales sobre un fondo de puntos
+DAFO
+Debilidades, amenazas, fortalezas y oportunidades
+Matriz de prioridades
+Urgente e importante, en cuatro partes
+Modelo de negocio
+Nueve piezas de un negocio
+Lean Canvas
+Una idea nueva en una página
+Mapa de empatía
+Qué dice, piensa, hace y siente alguien
+Recorrido del usuario
+Cinco etapas, desde descubrirlo hasta recomendarlo
+Retrospectiva
+Mantener, cambiar y probar
+Cinco porqués
+De un problema a su causa
+Causa y efecto
+Seis tipos de causas para un problema
+Diagrama de Venn
+Tres conjuntos y lo que comparten
+SIPOC
+Proveedores, entradas, proceso, salidas y clientes
+Embudo
+Cinco pasos, desde verlo hasta volver
+Plano de coordenadas
+Ejes numerados sobre cuadros de 5 mm
+Gráficas pequeñas
+Varios ejes en una página
+Círculo unitario
+Los ángulos habituales en grados
+Gráfica polar
+Círculos con un rayo cada 30 grados
+Rectas numéricas
+Filas de rectas numeradas
+Milimetrado 1 mm
+Cuadros de 1 mm con una línea más marcada cada 10 mm
+Cuadrícula 5 mm
+Cuadros de 5 mm con una línea más marcada cada 25 mm
+Cuadrícula 1 cm
+Cuadros de 1 cm
+Cuadrícula 1/8 in
+Cuadros de 1/8 in con una línea más marcada cada pulgada
+Cuadrícula 1/4 in
+Cuadros de 1/4 in con una línea más marcada cada pulgada
+Semilogarítmico
+Logarítmico hacia arriba, uniforme a lo ancho
+Logarítmico doble
+Logarítmico en ambos ejes
+Bloc de ingeniería
+Cuadros de 5 mm enmarcados con encabezado
+Tres líneas para guiar las letras
+Caligrafía
+Guías inclinadas para plumas de punta fina
+Caracteres chinos
+Cuadros de 14 mm con guías
+Manuscrito japonés
+Cuadros genkoyoshi
+Sílabas coreanas
+Cuadros de 13 mm con guías
+Pentagramas
+Pentagramas de cinco líneas
+Piano
+Claves de sol y de fa por pares
+Letra y acordes
+Una franja para acordes sobre cada línea
+Acordes de guitarra
+Diagramas de acordes vacíos
+Tablatura de guitarra
+Tablatura de seis líneas
+Partitura de guitarra
+Un pentagrama sobre su tablatura
+Batería
+Seis voces en dieciséis pasos
+Ene
+Feb
+Mar
+Abr
+May
+Jun
+Jul
+Ago
+Sep
+Oct
+Nov
+Dic
+Tema
+Claves
+Observaciones
+Diapositivas y notas
+Clase
+Horario de clases
+Trimestre
+Entrega
+Examen o trabajo
+Puntos
+Cómo va
+El trimestre de un vistazo
+Entregar
+Unidad
+Palabra
+Significado
+Ejemplo
+Informe de laboratorio
+Experimento
+Hipótesis
+Materiales
+Método
+Mediciones y dibujo
+Conclusión
+Plan de ensayo
+Introducción y tesis
+Argumento
+Prueba y fuente
+Ejercicios
+Errores de los que aprender
+Pregunta y mi respuesta
+Respuesta correcta y por qué
+Sé, quiero saber, aprendí
+Lo que sé
+Lo que quiero saber
+Lo que aprendí
+Mapa de palabra
+Definición
+Características
+No son ejemplos
+Fórmulas
+Notas de lectura
+En tres frases
+Personas y lugares
+Notas, con número de página
+Frases para guardar
+Planificador de 10 minutos
+Objetivo del día
+Tiempo total
+Nota para mí
+Rondas de concentración
+Rondas de 25 minutos
+Qué me distrajo
+La próxima vez
+Planificador de estudio
+Semana del
+Tema o tarea
+Difícil, repasar
+Preguntas que hacer
+Preparar el examen
+Llevar
+Puntos débiles
+Repasar
+Practicar
+Etapas de la tesis
+Capítulo o tarea
+Palabras por semana
+Plan del día
+Bloques de tiempo
+Horario
+Tres prioridades
+Tres cosas importantes
+Llamadas y mensajes
+A la espera de
+Día de concentración
+Todo lo que tengo en mente
+Solo estas tres
+Un bloque cada vez
+Agua
+Pausas y movimiento
+Qué fue bien
+Plan de la semana
+Objetivos y notas
+Semana en columnas
+Horario semanal
+Todo en una página
+Esta semana
+El año de un vistazo
+Plan del trimestre
+Para qué es este trimestre
+Mirando atrás
+Registro futuro
+Registro mensual
+Días
+Pasar al mes que viene
+Fue bien
+Fue difícil
+Aún pendiente
+Algo que espero con ganas
+Vaciar la mente
+Sácatelo de la cabeza
+Hacer ahora
+Hacer después
+Soltar
+Tareas por prioridad
+Debo
+Debería
+Podría
+Plan de comidas
+Desayuno
+Comida
+Cena
+Tentempiés
+Comprar
+Lista de la compra
+Fruta y verdura
+Lácteos y huevos
+Pan
+Carne y pescado
+Despensa
+Congelados
+Bebidas
+Hogar
+Raciones
+Preparación
+Cocción
+Horno
+Ingredientes
+Pasos
+Notas para la próxima vez
+Registro de horneado
+Ingrediente
+Paso
+Temperatura ambiente
+Tiempo de horno
+Peso después
+Cómo quedó
+Imagen
+Presupuesto mensual
+Ingresos
+Real
+Ahorro
+Gastos
+Entra
+Sale
+Queda
+Qué
+Categoría
+Pagado con
+Importe
+Factura
+Precio
+Cada cuánto
+Se renueva
+¿Seguir?
+Meta de ahorro
+Ahorro para
+Colorea un círculo cada vez
+Total hasta ahora
+Pagar deudas
+Libre para el
+Debo a
+Interés
+Cada mes
+Saldado el
+Lista de equipaje
+Viaje
+Documentos y dinero
+Ropa
+Neceser
+Electrónica
+Salud
+Para el camino
+Antes de salir
+A última hora
+Plan de limpieza
+Cada semana
+Cada mes
+Cada estación
+Una vez al año
+Plan de evento
+Vienen
+Comida
+Programa
+Comida y bebida
+Decoración
+Coste
+Pagado
+Plan de viaje
+De, a
+Ida
+Alojamiento
+Vuelta
+Día 1
+Día 2
+Día 3
+Día 4
+Día 5
+Día 6
+Día 7
+Mañana
+Tarde
+Noche
+Reservado
+Hay que ver
+Números y direcciones
+Cuenta
+Concepto
+Debe
+Haber
+El año en píxeles
+Qué significan los colores
+Genial
+Normal
+Mal
+Clave
+Qué lo cambió
+Descanso
+Agua y energía
+Un día para mí
+Mente
+Agradezco
+Dejo ir
+Medicina y dosis
+Cómo me sentí, efectos, preguntas
+Calentamiento
+Inicio y fin
+Peso corporal
+Ejercicio
+Serie 1
+Serie 2
+Serie 3
+Serie 4
+Descanso
+Cardio
+Cómo me sentí
+Registro de carreras
+Ruta
+Distancia
+Ritmo
+Pulso
+Sensación
+Distancia total
+Carrera más larga
+Mejor ritmo
+Gráfico de progreso
+Nota
+Diario de comidas
+Hambre antes, saciedad después
+Diario de sueños
+Qué pasó
+Boceto
+Diario de cinco minutos
+Mañana: agradezco
+Hoy sería genial si
+Noche: cosas buenas de hoy
+Mañana lo haré mejor en
+Diario de viaje
+Foto o boceto
+Visto y hecho
+Comido
+El día
+Momento para recordar
+¿Qué tal estuvo?
+Registro de lecturas
+Películas y series
+Terminado
+Por qué importa
+Próximos pasos
+Orden del día
+Quién
+Minutos
+Notas de reunión
+Decidido
+Preguntas abiertas
+Resumen del proyecto
+El problema y quién lo tiene
+Estará hecho cuando
+No forma parte
+Hito
+Cuándo
+Riesgos
+Dinero y personas
+Plan de lanzamiento
+Producto
+Lanzar
+Construir
+En curso
+Matriz de decisión
+Qué importa
+Opción D
+Qué elegimos y por qué
+Específico: ¿qué exactamente?
+Medible: ¿cómo lo sabré?
+Alcanzable: ¿qué necesito?
+Relevante: ¿por qué importa?
+Con plazo: ¿para cuándo?
+Pros y contras
+En contra
+Cinco porqués
+El problema
+Qué cambiamos
+Hoja de horas
+Cumpleaños
+Escena
+Pantallas de móvil
+App
+Qué pasa
+Fortalezas
+Debilidades
+Oportunidades
+Amenazas
+Matriz de prioridades
+Hacer ya: urgente e importante
+Planificar: importante, no urgente
+Delegar: urgente, no importante
+Descartar: ninguna de las dos
+Lean canvas
+Modelo de negocio
+Problema
+Solución
+Cifras clave
+Qué lo hace especial
+Ventaja inicial
+Canales
+Clientes
+Costes
+Socios
+Actividades
+Recursos
+Valor que ofrecemos
+Relación con clientes
+Mapa de empatía
+Dice
+Piensa
+Hace
+Siente
+Dolores
+Beneficios
+Equipo
+Probar
+Quién hace qué hasta la próxima
+Diseño
+Tecnología
+Marketing
+Enero a marzo
+Abril a junio
+Julio a septiembre
+Octubre a diciembre
+Objetivos y resultados clave
+Diagrama de Gantt
+Recorrido del usuario
+Lo descubre
+Lo piensa
+Compra
+Usa
+Lo cuenta
+Problemas
+Ideas
+Proveedores
+Entradas
+Salidas
+Campaña
+Lo ve
+Se interesa
+Lo quiere
+Lo compra
+Vuelve
+Causa y efecto
+Máquinas
+Medición
+Diagrama de Venn
+Idea principal
+Inicio o fin
+Círculo unitario
+Gráficas
+Canción
+Tempo
+Acordes
+Crash
+Hi-hat
+Caja
+Tom
+Tom de suelo
+Bombo
+FECHA ________   AGUA  o o o o o o o o
+Hidrógeno
+Helio
+Litio
+Berilio
+Boro
+Carbono
+Nitrógeno
+Oxígeno
+Flúor
+Neón
+Sodio
+Magnesio
+Aluminio
+Silicio
+Fósforo
+Azufre
+Cloro
+Argón
+Potasio
+Calcio
+Escandio
+Titanio
+Vanadio
+Cromo
+Manganeso
+Hierro
+Cobalto
+Níquel
+Cobre
+Zinc
+Galio
+Germanio
+Arsénico
+Selenio
+Bromo
+Kriptón
+Rubidio
+Estroncio
+Itrio
+Circonio
+Niobio
+Molibdeno
+Tecnecio
+Rutenio
+Rodio
+Paladio
+Plata
+Cadmio
+Indio
+Estaño
+Antimonio
+Telurio
+Yodo
+Xenón
+Cesio
+Bario
+Lantano
+Cerio
+Praseodimio
+Neodimio
+Prometio
+Samario
+Europio
+Gadolinio
+Terbio
+Disprosio
+Holmio
+Erbio
+Tulio
+Iterbio
+Lutecio
+Hafnio
+Tántalo
+Wolframio
+Renio
+Osmio
+Iridio
+Platino
+Oro
+Mercurio
+Talio
+Plomo
+Bismuto
+Polonio
+Astato
+Radón
+Francio
+Radio
+Actinio
+Torio
+Protactinio
+Uranio
+Neptunio
+Plutonio
+Americio
+Curio
+Berkelio
+Californio
+Einstenio
+Fermio
+Mendelevio
+Nobelio
+Lawrencio
+Rutherfordio
+Dubnio
+Seaborgio
+Bohrio
+Hasio
+Meitnerio
+Darmstatio
+Roentgenio
+Copernicio
+Nihonio
+Flerovio
+Moscovio
+Livermorio
+Teneso
+Oganesón
+Matemáticas
+Álgebra
+Fórmula cuadrática
+Binomios
+Diferencia de cuadrados
+Potencias
+Raíces como potencias
+Logaritmo de un producto
+Cambio de base
+Cubo de una suma
+Fórmulas de Vieta
+Sucesiones
+Suma aritmética
+Suma geométrica
+q distinto de 1
+Serie geométrica infinita
+para |q| < 1
+Geometría
+Pitágoras
+c es opuesto al ángulo recto
+Trigonometría
+Teorema del seno
+Teorema del coseno
+Identidad
+Ángulo doble
+Suma de ángulos
+Cálculo
+Derivada
+Regla de la potencia
+Regla del producto
+Regla del cociente
+Regla de la cadena
+Teorema fundamental
+Por partes
+Serie de Taylor
+Derivadas
+Integrales
+n distinto de −1
+Vectores
+Producto escalar
+Producto vectorial
+Varianza muestral
+Correlación
+Probabilidad
+Combinaciones
+Bayes
+Distribución binomial
+Distribución normal
+Coordenadas
+Distancia entre dos puntos
+Pendiente
+Recta
+Ecuación de la circunferencia
+Mecánica
+Aceleración constante
+s en m, v en m/s, a en m/s²
+Sin el tiempo
+Segunda ley de Newton
+F en N, m en kg
+W en J
+Energía cinética
+E en J
+Energía potencial
+P en W
+Cantidad de movimiento
+Movimiento circular
+Gravitación
+Movimiento uniforme
+p en Pa
+Presión en un líquido
+Empuje
+Rozamiento
+Calor
+Gas ideal
+Primer principio
+Rendimiento máximo
+temperaturas en K
+Electricidad
+Ley de Ohm
+U en V, R en Ω, I en A
+En serie
+En paralelo
+Ley de Coulomb
+Condensador
+C en F
+Fuerza sobre una carga
+B en T
+Inducción
+Carga
+Transformador
+Ondas y luz
+Velocidad de una onda
+Péndulo
+Refracción
+Lente
+Efecto Doppler
+Física moderna
+Energía de la luz
+Masa y energía
+Ondas de materia
+Desintegración
+Semivida
+Efecto fotoeléctrico
+Constantes
+Velocidad de la luz
+Constante de gravitación
+Constante de Planck
+Carga elemental
+Constante de Boltzmann
+Constante de Avogadro
+Constante de los gases
+Permitividad del vacío
+Permeabilidad del vacío
+Masa del electrón
+Masa del protón
+Gravedad estándar
+Cantidades
+n en mol, M en g/mol
+Concentración
+c en mol/L
+Partículas
+Dilución
+Ácidos y equilibrio
+a 25 °C
+Tampón
+Equilibrio
+para aA + bB ⇌ cC + dD
+Energía y velocidad
+Energía de Gibbs
+Arrhenius
+Nernst
+¿Cómo configuro mi lápiz?
+Ajustes › Botones y presión del lápiz muestra qué envía el lápiz y te deja ajustar su presión y los botones laterales. Qué dedos pueden escribir y cómo se ignora la palma está en Ajustes › Lápiz.
+¿Dónde se guarda mi trabajo y cómo lo saco?
+Todo se guarda solo en Documentos\\NoteTypeSys o en la carpeta que elijas en Ajustes › Perfil. Exportar crea PDF, Word, imágenes y más. «Archivos normales» escribe Markdown, un dibujo de cada página y todos los adjuntos, que cualquier programa puede abrir.
+¿Cómo convierto un PDF en Word o hago que un escaneo se pueda buscar?
+Pulsa Ctrl+K y escribe «PDF». Allí también puedes combinar, dividir, comprimir, numerar, limpiar y firmar archivos PDF. Los originales nunca cambian.
+¿Cómo llego al grafo, las bases de datos y las tareas?
+Elige Conocimiento a la izquierda. O pulsa Ctrl+K y escribe lo que buscas, por ejemplo «grafo».
+¿Cómo hago tarjetas de estudio?
+Escribe «Pregunta :: Respuesta» en una línea de una página de Conocimiento, o deja que Estudiar cree tarjetas de un cuaderno. Estudiar muestra las que tocan.
+¿Qué funciona sin internet?
+Escribir, buscar, reconocer texto, dictar, las herramientas de estudio y todas las de PDF. Los modelos de reconocimiento y dictado se descargan una vez en Ajustes. Traducir, la sincronización en la nube, guardar páginas web y los calendarios enlazados necesitan internet, y Traducir envía el texto al servicio MyMemory.
+¿Qué atajos conviene saber?
+Ctrl+K lo encuentra todo. Ctrl+F: buscar · Ctrl+Z y Ctrl+Y: deshacer y rehacer · Ctrl+Tab: pestaña siguiente · Ctrl+W: cerrar pestaña · Ctrl+Shift+N: nota rápida · P, H, E, L: lápiz, marcador, goma, lazo. Puedes cambiarlos en Teclas.
+Milímetros
+Centímetros
+Metros
+Kilómetros
+Pulgadas
+Pies
+Yardas
+Millas
+Millas náuticas
+Micrómetros
+Nanómetros
+Años luz
+Miligramos
+Gramos
+Kilogramos
+Toneladas
+Onzas
+Libras
+Stones
+Kelvin
+Centímetros cuadrados
+Metros cuadrados
+Hectáreas
+Kilómetros cuadrados
+Pies cuadrados
+Acres
+Millas cuadradas
+Mililitros
+Litros
+Metros cúbicos
+Centímetros cúbicos
+Cucharaditas (EE. UU.)
+Cucharadas (EE. UU.)
+Tazas (EE. UU.)
+Pintas (EE. UU.)
+Galones (EE. UU.)
+Milisegundos
+Segundos
+Horas
+Años
+Kilómetros por hora
+Metros por segundo
+Millas por hora
+Nudos
+Bits
+Bytes
+Kilobytes
+Megabytes
+Gigabytes
+Terabytes
+Kibibytes
+Mebibytes
+Gibibytes
+Julios
+Kilojulios
+Calorías
+Kilocalorías
+Vatios hora
+Kilovatios hora
+Electronvoltios
+Vatios
+Kilovatios
+Caballos de fuerza
+Pascales
+Kilopascales
+Bares
+Atmósferas
+Libras por pulgada cuadrada
+Milímetros de mercurio
+Newtons
+Kilonewtons
+Libras fuerza
+Celsius
+Fahrenheit
+Tarea para hoy
+Ahora
+{} recordatorios
+Abrir NoteTypeSys
+Nota rápida
+Página de hoy
+Cerrar hasta el próximo inicio de Windows
+5 minutos antes
+15 minutos antes
+30 minutos antes
+1 hora antes
+1 día antes
+1 semana antes
+Rotulador fino
+«{title}» está en la Papelera
+«{name}» eliminado
+Tinta arcoíris: cada trazo tiene un color nuevo
+Tinta arcoíris desactivada
+Modo seguro: complementos y apariencia desactivados
+{n} tarjeta
+{n} tarjetas
+{n} nota
+{n} notas
+{n} enlace
+{n} enlaces
+{n} archivo
+{n} archivos
+{n} fila
+{n} filas
+{n} elemento
+{n} elementos
+{n} carpeta
+{n} documento
+{n} columna
+{n} columnas
+{n} sonido
+{n} sonidos
+«{}» es ahora un cuadro de texto en la página
+Imágenes en la página: {}. Arrastra los tiradores para cambiar su tamaño o girarlas.
+NoteTypeSys no arrancó bien las últimas veces.
+¿Iniciar en modo seguro? Sin complementos y sin tu apariencia. Tus notas no cambian.
+No se encuentra tu biblioteca:
+¿Está conectada la unidad y ha terminado de arrancar tu aplicación de la nube? NoteTypeSys no ha borrado nada.
+Reintentar: buscar otra vez
+Continuar: indicar dónde está ahora la biblioteca
+Cancelar: cerrar
+La biblioteca sigue donde estaba. {}
+Tu biblioteca está ahora en {}
+NoteTypeSys no pudo iniciarse
+El controlador gráfico no respondió. Actualízalo y vuelve a abrir NoteTypeSys.
+Guardado en este equipo
+Al abrir
+Trabajo de fin de grado
+Fuente
+Líneas de noche
+Papel de plano azul
+Kraft con puntos
+Ejes
+Números de línea
+Tipografía cuidada
+Líneas a tareas
+Periódico
+Letra grande
+De la pregunta al resultado, con una lista de lo que miran los profesores.
+Hitos, esquema, reuniones y una tabla de fuentes que se rellena sola.
+Una página por cada texto que lees. La página del trabajo las reúne.
+Lo que te queda de un libro, y tu biblioteca ordenada por valoración.
+Temas, tarjetas, errores anteriores y la noche previa.
+Días, equipaje, reservas y quién pagó qué.
+Opciones lado a lado y una mirada atrás a los tres meses.
+Para cuatro personas, con una lista para ir marcando.
+Papel oscuro con líneas discretas.
+Papel azul con cuadrícula de 5 mm, horizontal.
+Papel marrón con puntos, A5.
+Dibuja un sistema de coordenadas del tamaño que elijas.
+Escribe el número al pie de cada página.
+Numera cada quinta línea, como en los libros de texto.
+Rayas de verdad, puntos suspensivos y espacios simples.
+Pone una casilla delante de cada línea.
+Títulos en rojo oscuro.
+Títulos azules que se van aclarando.
+Todo un buen paso más grande.
+Empezar con una página vacía
+Índice, ecuaciones, preguntas desplegables y lista de repaso
+Resumen, objetivos en 2 columnas, tabla de hitos y acciones
+Prioridades, enfoque diario desplegable y reflexión
+Orden del día, decisiones y tareas asignadas
+Tabla de fuentes con marcadores e ideas clave
+Apuntes de clase
+Resume la idea central en una frase justo después de clase.
+Pregunta de repaso 1
+Escribe la respuesta de memoria antes de desplegar.
+Conceptos clave y ecuaciones
+Definición y unidades
+Ponte a prueba
+Lista de repaso
+Resumir las fórmulas clave
+Resolver 3 ejercicios
+Misión: definir con claridad el alcance, los hitos y los resultados.
+Entregar una primera versión limpia
+Ninguna regresión
+Alcance
+Rápido, porque todo está en local
+Páginas claras
+Plazo
+Arquitectura y diseño
+Implementación principal
+Pulido y entrega
+Semana 1
+Semana 2
+Semana 3
+En curso
+Hitos
+Próximos pasos
+Repasar los puntos abiertos
+Comprobar los casos límite
+Lunes: enfoque y preparación
+Bloque para lo más importante
+Revisar los plazos
+Repaso a mitad de semana
+Vaciar la bandeja y ajustar el horario
+Los 3 objetivos de la semana
+Terminar el hito principal
+Estudiar todos los días
+Revisión semanal el domingo
+Decisión clave: acordar los próximos pasos antes de terminar.
+Orden del día
+Estado actual
+Preguntas abiertas
+Decisiones
+Tareas
+Enviar el resumen y hacer seguimiento
+Resumen del capítulo 4
+Artículo
+Manual de consulta
+Reúne libros, artículos, clases e ideas clave en un solo lugar.
+Anota aquí lo que merece recordarse.
+Las tres más importantes
+Hecho hoy
+Acordar qué debe hacer
+Primera versión
+Antes del examen
+Resumir cada capítulo
+Repasar las tarjetas
+Practicar los puntos débiles
+Trucos para recordar
+Hábitos de estudio
+Tres rondas de 25 minutos
+Un descanso con agua y un paseo
+Mi tablero
+Te damos la bienvenida
+[!tip] ✦ Esta página es tuya: cámbiala o bórrala. No hay nada más rellenado.
+Pruébalo aquí
+Escribe `/` en una línea vacía para añadir un título, una tabla, una tarea o lo que quieras
+Escribe `[[` para enlazar otra página. Si aún no existe, se crea al seguir el enlace
+Pulsa **Ctrl K** y escribe unas letras para ir a cualquier sitio
+Abre el **Calendario** y escribe «Comida con Sam mañana a las 13:00»
+Abre el **Diario** y escribe una línea sobre hoy
+Escribe una pregunta, ` :: ` y su respuesta en una línea. Se convierte en tarjeta y **Repasar** te la pregunta a su tiempo
+¿Vienes de otra aplicación?
+Elige **Importar** al pie de la barra lateral. Sirven una exportación de Notion, una bóveda de Obsidian y archivos sueltos de Markdown o CSV. Vienen también enlaces, imágenes, tablas y bases de datos.
+Todo lo que queda por hacer
+Las tareas de tus otras páginas aparecen aquí solas. Marca una y quedará marcada también allí.
+[!note]- Atajos al escribir
+`#`, `##` o `###` y un espacio crean títulos
+`[]` y un espacio crean una tarea
+`-` y un espacio crean una lista, `>` y un espacio una cita
+`---` dibuja una línea, `$$` empieza una ecuación
+**Tab** y **Mayús Tab** aumentan y reducen la sangría
+La dirección debe empezar por https://
+El servidor no responde como un calendario
+El servidor remite a otro sitio
+No se encontró ningún calendario ahí
+Sincronizado con {} ✓
+Problema de sincronización: {e}
+El cifrado está desactivado
+El cifrado está activado
+Desconectado de {}
+Conectado a {}
+Enlace de {title} copiado
+Drive no dio ningún enlace
+El paquete está dañado: {e}
+El paquete es demasiado grande
+Esto no es un paquete de Anki
+No hay tarjetas en este paquete
+No se pudo crear el paquete: {e}
+Escribe tu nombre.
+El nombre es demasiado largo ({NAME_MAX} caracteres como máximo).
+Usa solo letras, números, puntos, guiones y guiones bajos.
+No se pudo guardar la cuenta: {e}
+La grabación está vacía.
+No se encontró ningún dispositivo de salida de audio.
+No se encontró ningún micrófono.
+No se pudo iniciar la grabación: {e}
+No se pudo reproducir el audio: {e}
+La copia no contiene archivos de NoteTypeSys que restaurar
+La copia supera el límite de 2 GiB
+No es una copia de una biblioteca de NoteTypeSys
+No hay cambio para esto
+Evento sin título
+Documento sin título
+Nota sin título
+Elemento sin título
+Falta algo al final
+No se entiende el final
+Los filtros están demasiado anidados
+Hay demasiados niveles anidados
+No se puede leer esta base: {e}
+Esto es un programa en JavaScript. NoteTypeSys no ejecuta programas en las páginas.
+No se pudo leer nada en la selección
+Esta imagen ya es lo bastante grande para verse nítida.
+Esta imagen es demasiado pequeña.
+Formato no compatible: .{ext}
+No se puede leer {}: {e}
+El archivo no es de texto
+El archivo no es el de la lista, así que no se ha añadido
+El archivo es demasiado grande
+No se pudo leer la galería
+No se pudo leer el PDF: {e}
+No se pudo exportar el PDF: {e}
+Capa {}
+Documento importado
+Tabla importada
+El libro solo tiene hojas vacías.
+No se puede leer la carpeta: {e}
+El archivo estaba dañado. Se abrió la copia de ayer.
+No hay cuadernos compartidos en esta red. Prueba con la dirección que muestra el otro equipo.
+La dirección tiene esta forma: 192.168.1.20:50123.
+El código no es correcto.
+El otro equipo no responde. Quizá lo impida su cortafuegos.
+Esto no es un código
+Este cuaderno ya está bloqueado.
+Este cuaderno está bloqueado.
+Contraseña incorrecta.
+Escribe una contraseña.
+Las dos contraseñas no coinciden.
+No hay ningún documento abierto
+Esto no es un correo
+No hay notas en este archivo
+División por cero
+Módulo por cero
+La expresión está vacía
+Esa raíz de un número negativo no es real
+Falta cerrar el paréntesis ')'
+Falta cerrar el paréntesis `)`
+Carácter inesperado '{c}'
+Nombre desconocido '{name}'
+No se encontró una primitiva elemental
+Sin solución
+Sin solución (rectas paralelas)
+Infinitas soluciones (rectas coincidentes)
+Infinitas soluciones (identidad)
+No se encontró ninguna raíz real.
+Escribe una expresión o ecuación.
+No se pudo calcular la ecuación.
+No se entiende: {e}
+Aún no hay suficiente texto para resumir.
+Paréntesis resueltos
+Elevar a la potencia
+Empieza con {}
+No se entendió nada
+Nada que convertir
+No se pudo leer la grabación: {e}
+Descarga detenida
+No hay espacio para el modelo: {e}
+No se pudo descargar el modelo: {last}
+El modelo de voz está incompleto
+Expórtala desde Notability como «Note»: los archivos NTB aún no se pueden leer
+Las grabaciones no se importan
+La nota está dañada
+La nota está vacía
+La nota es demasiado grande
+Esto no es una nota de Notability
+La nota está dañada o no se guardó del todo.
+Esto no es una nota de NoteTypeSys.
+La presentación no tiene diapositivas
+No hay texto que añadir
+Modificado tras la firma, o dañado. No te fíes de él.
+Ese certificado ya no está en este equipo
+Ese nombre no se puede usar
+El archivo no tiene ningún certificado que pueda firmar hoy
+La contraseña no es correcta o esto no es un archivo de certificado
+Windows no pudo firmar el archivo
+Windows no pudo crear el certificado
+En este PDF no hay nada que Word pueda mostrar
+La última página de Conocimiento
+La página de hoy del diario
+No se encontraron pinceles en ese archivo.
+Ese archivo no es un pincel de Procreate.
+No se pudo leer la escritura: {e}
+Elige primero una parte de la grabación
+Mueve la línea al punto donde dividir la grabación
+Solo hay una grabación
+No quedaría nada de la grabación
+Esto no es un archivo de PowerPoint
+Esto no es un archivo de Excel
+El archivo está dañado
+La copia se detuvo
+Ya existe otro archivo {}
+En esta carpeta no hay ninguna biblioteca de NoteTypeSys.
+Windows no pudo mover la carpeta antigua a la papelera
+Tu biblioteca ya está en esta carpeta
+Los subtítulos no pueden superar 2 MiB.
+No hay subtítulos en este texto
+Escribe un texto para traducir.
+Error de red: {e}
+La conexión se cortó antes de tiempo. Inténtalo de nuevo
+El archivo no es el que se publicó. Se ha eliminado
+No se detectó ninguna cámara
+La cámara no dio ninguna imagen: {msg}
+El archivo necesita un nombre
+Esa página no existe
+El CSV no tiene columnas
+Sin conexión
+Cada {n} días
+Cada {n} semanas
+Cada {n} meses
+Cada {n} años
+hasta el {}
+{n} veces
+Amoníaco
+Dióxido de carbono
+Ácido nítrico
+Ácido sulfúrico
+Ácido fosfórico
+Metano
+Etano
+Propano
+Butano
+Isobutano
+Octano
+Eteno
+Etino
+Methanol
+Ethanol
+Glicerol
+Formaldehído
+Acetaldehído
+Acetona
+Ácido fórmico
+Ácido acético
+Ácido láctico
+Ácido cítrico
+Acetato de etilo
+Éter dietílico
+Cloroformo
+Urea
+Benceno
+Tolueno
+Fenol
+Anilina
+Naftaleno
+Ciclohexano
+Piridina
+Glicina
+Alanina
+Glucosa
+Aspirina
+Paracetamol
+Ibuprofeno
+Cafeína
+Dopamina
+Adrenalina
+Palabras clave
+Esta copia de seguridad es mucho más grande por dentro de lo que debería
+La lista de cuadernos de esta copia de seguridad está dañada
+Otra aplicación cambió un PDF. Se guardó como «{}»
+No se pudo hacer una copia: {}
+{} (de Word)
+«{}» se cambió aquí y en Word. La versión de Word es ahora un documento aparte
+Antes de los cambios de Word
+«{}» ya tiene los cambios de Word
+Se añadió un cuaderno de tu carpeta
+{n} día seguido¦{n} días seguidos
+{n} semana seguida¦{n} semanas seguidas
+{n} vez por semana¦{n} veces por semana
+{n} veces al día
+Hábito
+Semana pasada
+Hace {n} semanas
+¡{streak}! Me siento orgulloso de ti.
+Cosas pequeñas, cada día
+Marca un hábito cuando lo cumplas y mira cómo crece la racha. Los días libres no la rompen.
+Añadir un hábito
+Leer 20 páginas
+Beber un vaso de agua
+Aprender vocabulario
+Hoy no hay nada pendiente
+{a} de {b} hechos hoy
+Racha activa más larga: {name}, {streak}
+Mostrar el año
+Ya no es día libre
+Tomarse el día libre
+Racha actual
+Racha más larga
+Días cumplidos
+Nuevo hábito
+Algunos días
+Por semana
+Veces por semana
+Veces al día
+Recordármelo
+A las
+Solo los días en que siga pendiente. Para recibir el aviso con NoteTypeSys cerrado, activa «Avisarme con la app cerrada» en Ajustes.
+Escribe la hora así: 19:30.
+Eliminar este hábito y sus días
+Es hora de: {name}
+Es hora de: {name}. Llevas {streak}
+Añade hábitos en Estudiar › Hábitos.
+Ocultar el rastro Matrix
+Mostrar el rastro Matrix
+Enlace simple
+Enlace doble
+Enlace triple
+Enlace hacia ti
+Enlace hacia atrás
+Anillo de benceno
+Anillo de {n}
+Más positivo
+Más negativo
+Pares libres
+Escribir las C
+Nombre o SMILES
+No es un nombre conocido ni SMILES.
+Haz clic o arrastra para dibujar el primer enlace, o elige una molécula arriba.
+{n} g/mol
+Un átomo tiene demasiados enlaces.
+Dibujar todos los H
+Ocultar los H
+Copiar como imagen
+Recalcular todos los ángulos
+Abrir molfile…
+Este archivo no tiene ninguna estructura legible.
+Guardar como molfile…
+Molécula
+Seguir con «{name}»
+Página {a} de {b}
+Cuadernos y pizarras en PDF y documentos de texto en Word, siempre al día, para cualquier otra aplicación y para la búsqueda de Windows. Si cambias una copia de Word, los cambios llegan a tu documento. Los cuadernos bloqueados no tienen copia.
+Todo en mayúsculas
+Tachado doble
+Texto oculto
+Subrayado simple
+Subrayado doble
+Subrayado de puntos
+Subrayado de guiones
+Subrayado ondulado
+Subrayado grueso
+Fácil de leer
+Exigente
+Difícil de leer
+Facilidad de lectura según Flesch: 100 es muy fácil, 0 muy difícil
+¿Quieres una línea recta? Deja el lápiz quieto al final.
+El marcador puede trazar líneas rectas. El interruptor está debajo de sus colores.
+Más rápido: {key} deshace el último paso.
+Más rápido: {a} es el borrador y {b} el bolígrafo.
+¿Lo usas a menudo? Guárdalo en Elementos y lo tendrás a un toque.
+Molécula…
+Falta la imagen
+Editar imagen
+Girar a la derecha
+Girar a la izquierda
+Reflejar
+Voltear verticalmente
+Más claro
+Más oscuro
+Más contraste
+Blanco y negro
+Estilo de tabla
+Franjas
+Insertar fila arriba
+Insertar fila abajo
+Insertar columna a la izquierda
+Insertar columna a la derecha
+Combinar celdas
+Dividir celda
+Ordenar de A a Z
+Ordenar de Z a A
+Copiar tabla
+Convertir en texto
+Eliminar filas
+Eliminar columnas
+Color de celda
+Guardar estilo
+Molfile
+Ejecutivo
+Tabloide
+Líquido
+Gas
+Radiactivo
+Artificial
+Nombre latino
+Número atómico
+Masa atómica
+Estado a 20 °C
+Punto de fusión
+Punto de ebullición
+Primera energía de ionización
+Nucleidos naturales
+Nucleido radiactivo más longevo
+Configuración electrónica
+Números de oxidación
+Electronegatividad (Pauling)
+Electronegatividad (Allred-Rochow)
+Radio atómico
+Radio covalente
+Radio iónico
+Radio de van der Waals
+Potencial estándar
+Abundancia en la corteza terrestre
+{} g por tonelada
+Esencial para todos los seres vivos
+Esencial para al menos una especie
+Se sospecha una función biológica
+En los seres vivos
+Esencial
+Probablemente esencial
+Para el ser humano
+Vista general
+Todos los datos
+Metal
+Radios en orden: atómico, covalente, van der Waals.
+para ax² + bx + c = 0
+para x² + px + q = 0
+agua: c = 4182 J/(kg K)
+6,022 · 10²³ por mol
+Insertar este elemento
+Insertar toda la tabla
+Haz clic para ponerla en el documento
+Amarillo
+Detrás del texto
+Este archivo tiene contraseña
+Sin la contraseña nadie puede abrir el archivo, tú tampoco.
+Guardar con contraseña
+Esa contraseña no es correcta.
+Este archivo está bloqueado de una forma antigua que no se puede abrir aquí.
+Word con contraseña (.docx)
+Todas las escrituras instaladas (varios idiomas)
+Cualquier servidor compatible con CalDAV.
+En cualquier momento
+Idioma de la aplicación
+Al principio
+Automatización
+Bolígrafo
+Explorar tus páginas
+Pincel
+Búlgaro
+Celdas de cálculo y archivos Jupyter
+Calculadora, unidades y monedas
+Punta de dibujo técnico de grosor constante
+Pluma de caligrafía
+Capturar
+Cambiar la tinta
+Revisar, limpiar o firmar un archivo PDF
+Elige Formas y arrastra en la página. Prueba las formas de diagrama al final de la tira.
+Elige la goma y borra parte de lo que has escrito.
+Elige el marcador, el icono junto al lápiz.
+Elige la herramienta T, toca la página, escribe una frase y toca fuera del cuadro.
+Citas (BibTeX, APA, IEEE, MLA, Chicago)
+Combinar o dividir archivos PDF
+Comprimir un archivo PDF
+Convertir la página actual a LaTeX (notes2latex)
+Copiar parte de la página como imagen
+Programa del curso al calendario
+Trazo denso de pintura al óleo y grosor uniforme
+Croata
+Checo
+Danés
+Acceso directo y sincronización en segundo plano
+Diagramas
+Dibujar un diagrama a partir de texto (Mermaid)
+Dibujar una forma
+Editar una grabación
+Editar mi hoja de estilos
+Editar el texto y símbolo de la portada
+Editar el esquema del PDF o dividir por capítulos
+Editar los puntos de un trazo
+Editar juntos en esta red
+Cerdas elásticas y finales afinados
+Inglés (Reino Unido)
+Inglés (EE. UU.)
+Escritura en inglés difícil de leer. Otros idiomas se leen peor.
+Libro EPUB (.epub)
+Borrar
+Cada año
+Todo
+Exámenes y plan de estudio
+Exportar calendario (.ics)…
+Rellenar un formulario o exportar con contraseña
+Filtro
+Buscar duplicados
+Buscar en el documento (Ctrl+F)
+Encuentra las líneas de una página y lee texto impreso en 50 idiomas. Los demás se basan en él.
+Finés
+Aplana las páginas curvadas y arrugadas antes de leerlas.
+Modo concentración (toque con cuatro dedos)
+Pluma estilográfica
+Ir a los tableros
+Ir al calendario
+Ir al lienzo
+Ir a las bases de datos
+Ir al grafo
+Ir al inicio de Conocimiento
+Ir al inicio de la biblioteca
+Ir a las páginas
+Ir a Guardado para después (Favoritos)
+Ir a las tareas
+Ir al diario
+Notas y medias
+Representar una función o resolver álgebra
+Verde
+HB, 6B, color, cera y acuarela
+Ayuda y preguntas frecuentes
+Ocultar la barra flotante (el vuelo sigue)
+Húngaro
+Importar calendario (.ics)…
+Pincel importado
+Documento importado
+Insertar matemáticas, química o notación musical
+Insertar casilla de papel inteligente
+Insertar temporizador de estudio en el papel
+Atajos de teclado
+Coreano, cirílico, griego, árabe, hindi, tailandés, tamil y telugu.
+Puntero láser
+Últimos 30 días
+Últimos 7 días
+El año pasado
+Enlaces a notas y tipos de archivo en Windows
+Bloquear
+Hacer que un PDF escaneado se pueda buscar
+Hazlo tuyo
+Crear o quitar espacio en la página
+Gestionar etiquetas
+Mascota
+Más escrituras
+Necesita una contraseña de aplicación de sus ajustes.
+Necesita una contraseña específica de aplicación de account.apple.com.
+Nuevo evento del calendario
+Nueva nota de Conocimiento
+Nuevo borrador rápido
+Nuevo documento de texto
+Nueva pizarra
+Noruego
+Notación
+Abrir la vista grande de Focus Flight
+Abrir el cuaderno de esta clase
+Abrir el plan de hoy
+Abrir enlaces, enlaces entrantes y JSON Canvas
+Esquemas
+Página a partir de la transcripción de un vídeo (YouTube)
+Página a partir de mi plantilla
+Historial de la página
+Números de página, espacio para notas, folleto
+Desplazar
+Pegar .inkside como escritura editable
+Lápiz y otros medios
+Tabla periódica y fórmulas
+Fotos
+Elige el lápiz (barra superior) y escribe una palabra con el lápiz, el dedo o el ratón.
+Rosa
+Texto sin formato (.txt)
+Reproducir notación y metrónomo
+Fórmulas impresas y a mano, como LaTeX.
+Morado
+Captura rápida (Ctrl+Shift+N)
+Leer un libro EPUB
+Leer texto o fórmulas de la pantalla (Ctrl+Alt+S)
+Rojo
+Rehacer solo en la página actual
+Cambiar el tamaño de página (A4 / A5 / Carta)
+Reabrir la pestaña cerrada
+Investigación
+Devolver NoteBro a su esquina
+Repasar las tarjetas pendientes
+Texto enriquecido (.rtf)
+Rumano
+Guardar como sitio web
+Guardar las pestañas y el mazo como espacio de asignatura
+Versiones guardadas de este cuaderno
+Escanear con un escáner
+Buscar por significado en las notas abiertas
+Seleccionar y mover
+Mostrar u ocultar el borrador (N)
+Mostrar u ocultar el temporizador de estudio
+Eslovaco
+Esloveno
+Plumín flexible con flujo de tinta y matices
+Abrir / cerrar el panel de grabación
+Empezar un Focus Flight de 25 min (ZRH → NRT)
+Empezar un vuelo de trabajo profundo de 50 min
+Nota adhesiva
+Tiempo de estudio
+Tiempo de estudio por asignatura
+Resumen, test, tarjetas y preguntas de este cuaderno o página
+Sueco
+Toca otro color o grosor en la tira del lápiz, bajo la barra superior.
+Toca la luna arriba a la derecha para el modo oscuro. Los colores de énfasis están en Ajustes.
+Toca el botón de página+ a la derecha de la barra superior.
+Toca el botón de la barra lateral, a la izquierda del todo, para ver las miniaturas y el esquema.
+Documentos de texto
+La dirección de tu nube y /remote.php/dav
+Pantalla completa sin bordes (F11 / Alt+Enter)
+Cambiar entre modo oscuro y claro
+Fondo con estela Matrix sí / no
+Dictado por voz sí / no (Ctrl+Shift+M)
+Plumín ancho biselado
+Convertir un PDF en documento de Word
+Escribir texto
+Ucraniano
+Deshacer solo en la página actual
+Quitar de favoritos
+Usa el lazo o simplemente rodea lo escrito con el lápiz. Luego arrástralo para moverlo.
+Usa un pincel de tu biblioteca de Procreate
+Página web (.html)
+Documento de Word (.docx)
+Escribir en la página de hoy
+Sí
+Apariencia
+Creado
+Privacidad
+Horario
+Desbloquear

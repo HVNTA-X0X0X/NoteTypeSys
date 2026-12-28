@@ -273,6 +273,8 @@ pub struct Appearance {
     pub text_weight: f32,
     /// Letter shapes from square (0) to fully rounded (100).
     pub letter_roundness: f32,
+    /// Letters that are hard to mix up, with much room between them.
+    pub easy_reading: bool,
     pub corners: Corners,
     // motion and feedback
     pub motion: MotionLevel,
@@ -313,6 +315,7 @@ impl Default for Appearance {
             ui_scale: 1.0,
             text_weight: 400.0,
             letter_roundness: 50.0,
+            easy_reading: false,
             corners: Corners::Soft,
             motion: MotionLevel::Full,
             motion_time_scale: 1.0,

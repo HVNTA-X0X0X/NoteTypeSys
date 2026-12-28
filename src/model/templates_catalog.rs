@@ -35,6 +35,7 @@ catalog! {
         Grid, "Squared", "5 mm squares";
         RuledNarrow, "Ruled Narrow", "Lines every 7 mm and a margin";
         RuledWide, "Ruled Wide", "Lines every 9 mm and a margin";
+        RuledPlain, "Plain Lines", "Lines every 7 mm from edge to edge, no margin";
         RuledMedium, "Notebook 7 mm", "Lines every 7 mm with a heading line and a margin";
         RuledMini, "Notebook 5 mm", "Tight lines every 5 mm and a margin";
         Isometric, "Isometric", "6 mm triangles for drawing in 3D";

@@ -77,7 +77,7 @@ pub(super) fn year_month(
     ui.painter().text(
         pos2(name.left() + cell * 0.5 - 4.0, name.center().y),
         Align2::LEFT_CENTER,
-        month.format("%B").to_string(),
+        month.said("%B"),
         FontId::new(16.0, semibold_family()),
         if current || head.hovered() {
             accent_ink()
@@ -92,11 +92,11 @@ pub(super) fn year_month(
     let first = cal::week_start(month, weekday_first(ks));
     let grid = Rect::from_min_max(block.min + vec2(0.0, 54.0), block.max);
     for c in 0..7 {
-        let d = (first + Duration::days(c)).format("%a").to_string();
+        let d = crate::i18n::day_letter(first + Duration::days(c));
         ui.painter().text(
             pos2(grid.left() + (c as f32 + 0.5) * cell, block.top() + 43.0),
             Align2::CENTER_CENTER,
-            &d[..1],
+            d,
             FontId::proportional(10.0),
             text_muted(),
         );
@@ -141,12 +141,12 @@ pub(super) fn year_month(
         );
         if hot && !items.is_empty() {
             let tip = if items.len() == 1 {
-                "1 entry".to_owned()
+                crate::i18n::say("1 entry").to_owned()
             } else {
-                format!("{} entries", items.len())
+                crate::i18n::fill("{} entries", &[&items.len()])
             };
             resp.clone()
-                .on_hover_text_at_pointer(format!("{}: {tip}", d.format("%-d %B")));
+                .on_hover_text_at_pointer(format!("{}: {tip}", d.said("%-d %B")));
         }
         if hot && resp.clicked() {
             act.go = Some(d);
@@ -195,7 +195,7 @@ pub(super) fn date_button(
         ui,
         id,
         None,
-        &day.format("%a %-d %b %Y").to_string(),
+        &day.said("%a %-d %b %Y"),
         ButtonVariant::Secondary,
         32.0,
     );

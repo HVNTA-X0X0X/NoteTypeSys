@@ -1,6 +1,7 @@
 //! Relational database UI with table, board, gallery, calendar, list, timeline and chart views,
 //! saved views, filters, sorts, formulas, relations, and rollups.
 
+use crate::ui::spoken::Tip as _;
 mod table;
 mod views;
 
@@ -58,26 +59,30 @@ impl DatabaseUiState {
 /// Render Relational Databases directly inside the unified NoteTypeSys Knowledge sheet.
 pub fn show_embedded(ui: &mut Ui, app: &mut NoteSysApp) {
     let Some(doc_idx) = (!app.open_docs.is_empty()).then_some(app.active_tab) else {
-        ui.label("Open a notebook to create and edit databases.");
+        ui.label(crate::i18n::say(
+            "Open a notebook to create and edit databases.",
+        ));
         return;
     };
     let mut added = None;
     let mut export = false;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("New database").clicked() {
+        if ui.button(crate::i18n::say("New database")).clicked() {
             let count = app.open_docs[doc_idx].notebook.databases.len() + 1;
-            added = Some(crate::engine::knowledge_files::blank_database(format!(
-                "Database {count}"
-            )));
+            added = Some(crate::engine::knowledge_files::blank_database(
+                crate::i18n::fill("Database {count}", &[&count]),
+            ));
         }
-        if ui.button("Import CSV").clicked()
+        if ui.button(crate::i18n::say("Import CSV")).clicked()
             && let Some(path) = rfd::FileDialog::new()
                 .add_filter("CSV", &["csv"])
                 .pick_file()
         {
             match crate::engine::knowledge_files::read_csv(&path) {
                 Ok(database) => added = Some(database),
-                Err(error) => app.notify(format!("CSV import failed: {error}")),
+                Err(error) => {
+                    app.notify(crate::i18n::fill("CSV import failed: {error}", &[&error]))
+                }
             }
         }
         if let Some(database) = app.open_docs[doc_idx]
@@ -85,7 +90,8 @@ pub fn show_embedded(ui: &mut Ui, app: &mut NoteSysApp) {
             .databases
             .get(app.database_ui.active_db_idx)
         {
-            export = !database.properties.is_empty() && ui.button("Export view as CSV").clicked();
+            export = !database.properties.is_empty()
+                && ui.button(crate::i18n::say("Export view as CSV")).clicked();
         }
     });
     let doc = &mut app.open_docs[doc_idx];
@@ -96,7 +102,9 @@ pub fn show_embedded(ui: &mut Ui, app: &mut NoteSysApp) {
         doc.dirty = true;
     }
     if doc.notebook.databases.is_empty() {
-        ui.weak("Create a database or import a CSV to get started.");
+        ui.weak(crate::i18n::say(
+            "Create a database or import a CSV to get started.",
+        ));
         return;
     }
     if export {
@@ -116,7 +124,9 @@ pub fn show_embedded(ui: &mut Ui, app: &mut NoteSysApp) {
                 .and_then(|bytes| crate::model::archive::write_file_atomically(&path, &bytes));
             match result {
                 Ok(()) => app.notify("Exported the database view"),
-                Err(error) => app.notify(format!("CSV export failed: {error}")),
+                Err(error) => {
+                    app.notify(crate::i18n::fill("CSV export failed: {error}", &[&error]))
+                }
             }
         }
     }
@@ -164,7 +174,7 @@ pub fn show_window(ctx: &egui::Context, app: &mut NoteSysApp) {
     super::sheets::show_native_sheet(
         ctx,
         "notesys_databases_sheet",
-        "Databases",
+        crate::i18n::say("Databases"),
         &mut open,
         860.0,
         |ui| {
@@ -188,7 +198,7 @@ pub fn show_database_widget(
     if db.views.is_empty() {
         db.views.push(SavedView {
             id: Uuid::new_v4(),
-            name: "Default Table".into(),
+            name: crate::i18n::say("Default Table").into(),
             kind: DatabaseViewKind::Table,
             filters: Vec::new(),
             match_any_filter: false,
@@ -226,22 +236,22 @@ pub fn show_database_widget(
             .changed();
         ui.separator();
         for (vi, v) in db.views.iter().enumerate() {
-            let label = format!("{} ({})", v.name, v.kind.label());
+            let label = format!("{} ({})", v.name, crate::i18n::say(v.kind.label()));
             if ui.selectable_label(db.active_view == vi, label).clicked() {
                 db.active_view = vi;
                 changed = true;
             }
         }
-        ui.menu_button("+ View", |ui| {
+        ui.menu_button(crate::i18n::say("+ View"), |ui| {
             ui.add(
                 crate::ui::theme::line_edit(&mut st.new_view_name)
-                    .hint_text("View name…")
+                    .hint_text(crate::i18n::say("View name…"))
                     .desired_width(140.0),
             );
             for kind in DatabaseViewKind::ALL {
-                if ui.button(kind.label()).clicked() {
+                if ui.button(crate::i18n::say(kind.label())).clicked() {
                     let name = if st.new_view_name.trim().is_empty() {
-                        kind.label().to_string()
+                        crate::i18n::say(kind.label()).to_string()
                     } else {
                         std::mem::take(&mut st.new_view_name)
                     };
@@ -272,15 +282,17 @@ pub fn show_database_widget(
                 }
             }
         });
-        ui.menu_button("View options", |ui| {
+        ui.menu_button(crate::i18n::say("View options"), |ui| {
             let view = &mut db.views[db.active_view];
             changed |= ui.text_edit_singleline(&mut view.name).changed();
             let mut layout_idx = DatabaseViewKind::ALL
                 .iter()
                 .position(|k| *k == view.kind)
                 .unwrap_or(0);
-            let layout_labels: Vec<&str> =
-                DatabaseViewKind::ALL.iter().map(|k| k.label()).collect();
+            let layout_labels: Vec<&str> = DatabaseViewKind::ALL
+                .iter()
+                .map(|k| crate::i18n::say(k.label()))
+                .collect();
             if super::nsm::tabs(
                 ui,
                 ui.scope_id().with((view.id, "layout_smooth")),
@@ -298,7 +310,7 @@ pub fn show_database_widget(
                 changed |= property_picker(
                     ui,
                     (view.id, "date"),
-                    "Date property",
+                    crate::i18n::say("Date property"),
                     &mut view.date_prop,
                     db.properties
                         .iter()
@@ -309,14 +321,14 @@ pub fn show_database_widget(
                 changed |= property_picker(
                     ui,
                     (view.id, "group"),
-                    "Group by",
+                    crate::i18n::say("Group by"),
                     &mut view.group_by,
                     db.properties
                         .iter()
                         .filter(|property| property.kind == PropertyType::Select),
                 );
             }
-            ui.menu_button("Visible properties", |ui| {
+            ui.menu_button(crate::i18n::say("Visible properties"), |ui| {
                 for property in &db.properties {
                     let mut visible = !view.hidden_properties.contains(&property.id);
                     if ui.checkbox(&mut visible, &property.name).changed() {
@@ -329,7 +341,7 @@ pub fn show_database_widget(
                     }
                 }
             });
-            if ui.button("Duplicate view").clicked() {
+            if ui.button(crate::i18n::say("Duplicate view")).clicked() {
                 let mut copy = view.clone();
                 copy.id = Uuid::new_v4();
                 copy.name.push_str(" copy");
@@ -340,18 +352,18 @@ pub fn show_database_widget(
             }
         });
         if ui
-            .selectable_label(st.show_filter_bar, "Filter & Sort")
+            .selectable_label(st.show_filter_bar, crate::i18n::say("Filter & Sort"))
             .clicked()
         {
             st.show_filter_bar = !st.show_filter_bar;
         }
         if ui
-            .selectable_label(st.show_schema_bar, "Properties")
+            .selectable_label(st.show_schema_bar, crate::i18n::say("Properties"))
             .clicked()
         {
             st.show_schema_bar = !st.show_schema_bar;
         }
-        if ui.button("+ Row").clicked() {
+        if ui.button(crate::i18n::say("+ Row")).clicked() {
             let row = DatabaseRow::new(BTreeMap::new());
             ui.data_mut(|data| data.insert_temp(row_page_id(db.id), row.id));
             db.rows.push(row);
@@ -360,17 +372,13 @@ pub fn show_database_widget(
         if !db.row_templates.is_empty() {
             let mut pick = None;
             let mut remove = None;
-            ui.menu_button("Row templates", |ui| {
+            ui.menu_button(crate::i18n::say("Row templates"), |ui| {
                 for (index, template) in db.row_templates.iter().enumerate() {
                     ui.horizontal(|ui| {
                         if ui.button(row_label(template, &db.properties)).clicked() {
                             pick = Some(index);
                         }
-                        if ui
-                            .small_button("×")
-                            .on_hover_text("Remove template")
-                            .clicked()
-                        {
+                        if ui.small_button("×").tip("Remove template").clicked() {
                             remove = Some(index);
                         }
                     });
@@ -545,7 +553,7 @@ fn row_label<'a>(row: &'a DatabaseRow, properties: &[PropertyDef]) -> &'a str {
         .and_then(|property| row.cells.get(&property.id))
         .map(|cell| cell.text.as_str())
         .filter(|name| !name.trim().is_empty())
-        .unwrap_or("Untitled row")
+        .unwrap_or(crate::i18n::say("Untitled row"))
 }
 
 fn row_reaches(rows: &[DatabaseRow], start: Uuid, target: Uuid, dependencies: bool) -> bool {
@@ -574,11 +582,7 @@ fn row_page_id(database: Uuid) -> egui::Id {
 
 fn open_row(ui: &mut Ui, db: &DatabaseSchema, row: usize, label: &str) {
     ui.push_id(db.rows[row].id, |ui| {
-        if ui
-            .small_button(label)
-            .on_hover_text("Open row as page")
-            .clicked()
-        {
+        if ui.small_button(label).tip("Open row as page").clicked() {
             ui.data_mut(|data| data.insert_temp(row_page_id(db.id), db.rows[row].id));
         }
     });
@@ -598,7 +602,7 @@ fn show_row_page(ui: &mut Ui, db: &mut DatabaseSchema, all: &[DatabaseSchema]) -
         .first()
         .map(|prop| db.display_cell(all, index, prop))
         .filter(|name| !name.trim().is_empty())
-        .unwrap_or_else(|| "Untitled row".into());
+        .unwrap_or_else(|| crate::i18n::say("Untitled row").into());
     let mut open = true;
     let mut changed = false;
     egui::Window::new(&title)
@@ -619,7 +623,10 @@ fn show_row_page(ui: &mut Ui, db: &mut DatabaseSchema, all: &[DatabaseSchema]) -
             ui.label(RichText::new(&title).size(22.0).strong());
             ui.weak(&db.title);
             ui.add_space(4.0);
-            if ui.button("Save as row template").clicked() {
+            if ui
+                .button(crate::i18n::say("Save as row template"))
+                .clicked()
+            {
                 let mut row = db.rows[index].clone();
                 row.id = Uuid::new_v4();
                 row.parent = None;
@@ -636,11 +643,11 @@ fn show_row_page(ui: &mut Ui, db: &mut DatabaseSchema, all: &[DatabaseSchema]) -
                 .collect();
             let mut parent = db.rows[index].parent;
             ui.horizontal(|ui| {
-                ui.label("Parent item");
+                ui.label(crate::i18n::say("Parent item"));
                 let current = options
                     .iter()
                     .find(|(id, _)| Some(*id) == parent)
-                    .map_or("None", |(_, label)| label.as_str());
+                    .map_or(crate::i18n::say("None"), |(_, label)| label.as_str());
                 egui::ComboBox::from_id_salt(("parent_row", row_id))
                     .selected_text(current)
                     .show_ui(ui, |ui| {
@@ -656,7 +663,7 @@ fn show_row_page(ui: &mut Ui, db: &mut DatabaseSchema, all: &[DatabaseSchema]) -
                 db.rows[index].parent = parent;
                 changed = true;
             }
-            ui.menu_button("Depends on", |ui| {
+            ui.menu_button(crate::i18n::say("Depends on"), |ui| {
                 for (id, label) in &options {
                     let mut linked = db.rows[index].dependencies.contains(id);
                     let allowed = linked || !row_reaches(&db.rows, *id, row_id, true);
@@ -697,14 +704,14 @@ fn show_row_page(ui: &mut Ui, db: &mut DatabaseSchema, all: &[DatabaseSchema]) -
                 }
             });
             ui.separator();
-            ui.label("Page content");
+            ui.label(crate::i18n::say("Page content"));
             changed |= ui
                 .add(
                     egui::TextEdit::multiline(&mut db.rows[index].body)
                         .id(id.with((row_id, "body")))
                         .desired_rows(10)
                         .desired_width(f32::INFINITY)
-                        .hint_text("Write notes for this row…"),
+                        .hint_text(crate::i18n::say("Write notes for this row…")),
                 )
                 .changed();
         });
@@ -725,10 +732,14 @@ fn view_chart(
     let previous = (view.group_by, view.chart_value);
     ui.horizontal_wrapped(|ui| {
         for (label, selection, numeric) in [
-            ("Group by", &mut view.group_by, false),
-            ("Measure", &mut view.chart_value, true),
+            (crate::i18n::say("Group by"), &mut view.group_by, false),
+            (crate::i18n::say("Measure"), &mut view.chart_value, true),
         ] {
-            let default = if numeric { "Count rows" } else { "Each row" };
+            let default = if numeric {
+                crate::i18n::say("Count rows")
+            } else {
+                crate::i18n::say("Each row")
+            };
             let current = db
                 .properties
                 .iter()
@@ -758,8 +769,8 @@ fn view_chart(
         super::empty::show(
             ui,
             IconKind::Filter,
-            "Nothing to draw",
-            "No row of this view has a value for the chart.",
+            crate::i18n::say("Nothing to draw"),
+            crate::i18n::say("No row of this view has a value for the chart."),
             None,
         );
     } else {
@@ -771,7 +782,7 @@ fn view_chart(
         for (label, value) in totals.iter().take(40) {
             ui.horizontal(|ui| {
                 ui.add_sized([120.0, 24.0], egui::Label::new(label).truncate())
-                    .on_hover_text(label);
+                    .tip(label);
                 let width = (ui.available_width() - 85.0).clamp(55.0, 380.0);
                 let (track, _) =
                     ui.allocate_exact_size(Vec2::new(width, 12.0), egui::Sense::hover());
@@ -799,7 +810,10 @@ fn view_chart(
             });
         }
         if totals.len() > 40 {
-            ui.weak(format!("Showing 40 of {} groups", totals.len()));
+            ui.weak(crate::i18n::fill(
+                "Showing 40 of {} groups",
+                &[&totals.len()],
+            ));
         }
     }
     previous != next
@@ -819,11 +833,14 @@ fn show_filter_sort_bar(
         .show(ui, |ui| {
             let view = &mut db.views[active_v];
             ui.horizontal_wrapped(|ui| {
-                ui.strong("Filters");
+                ui.strong(crate::i18n::say("Filters"));
                 changed |= super::widgets::segmented(
                     ui,
                     &mut view.match_any_filter,
-                    &[(false, "Match all"), (true, "Match any")],
+                    &[
+                        (false, crate::i18n::say("Match all")),
+                        (true, crate::i18n::say("Match any")),
+                    ],
                 );
                 let mut rem_f = None;
                 for (fi, flt) in view.filters.iter_mut().enumerate() {
@@ -832,8 +849,8 @@ fn show_filter_sort_bar(
                         .iter()
                         .find(|p| p.id == flt.prop_id)
                         .map(|p| p.name.as_str())
-                        .unwrap_or("Prop");
-                    ui.label(format!("{pname} {}", flt.op.label()));
+                        .unwrap_or(crate::i18n::say("Prop"));
+                    ui.label(format!("{pname} {}", crate::i18n::say(flt.op.label())));
                     if flt.op != FilterOp::IsChecked {
                         changed |= ui
                             .add(crate::ui::theme::line_edit(&mut flt.value).desired_width(80.0))
@@ -848,16 +865,16 @@ fn show_filter_sort_bar(
                     changed = true;
                 }
                 if let Some(first_p) = db.properties.first() {
-                    ui.menu_button("+ Filter", |ui| {
+                    ui.menu_button(crate::i18n::say("+ Filter"), |ui| {
                         ui.add(
                             crate::ui::theme::line_edit(&mut st.new_filter_val)
-                                .hint_text("value…")
+                                .hint_text(crate::i18n::say("value…"))
                                 .desired_width(110.0),
                         );
                         for p in &db.properties {
                             ui.menu_button(&p.name, |ui| {
                                 for op in FilterOp::ALL {
-                                    if ui.button(op.label()).clicked() {
+                                    if ui.button(crate::i18n::say(op.label())).clicked() {
                                         view.filters.push(FilterRule {
                                             prop_id: p.id,
                                             op,
@@ -872,8 +889,8 @@ fn show_filter_sort_bar(
                         let _ = first_p;
                     });
                 }
-                ui.menu_button("Filter groups", |ui| {
-                    if ui.button("+ Group").clicked() {
+                ui.menu_button(crate::i18n::say("Filter groups"), |ui| {
+                    if ui.button(crate::i18n::say("+ Group")).clicked() {
                         view.filter_groups.push(FilterGroup::default());
                         changed = true;
                     }
@@ -881,7 +898,7 @@ fn show_filter_sort_bar(
                     for (index, group) in view.filter_groups.iter_mut().enumerate() {
                         ui.push_id(index, |ui| {
                             changed |= edit_filter_group(ui, group, &db.properties, 0);
-                            if ui.small_button("Remove group").clicked() {
+                            if ui.small_button(crate::i18n::say("Remove group")).clicked() {
                                 remove = Some(index);
                             }
                         });
@@ -892,7 +909,7 @@ fn show_filter_sort_bar(
                     }
                 });
                 ui.separator();
-                ui.strong("Sorts:");
+                ui.strong(crate::i18n::say("Sorts:"));
                 let mut rem_s = None;
                 for (si, srt) in view.sorts.iter_mut().enumerate() {
                     let pname = db
@@ -900,7 +917,7 @@ fn show_filter_sort_bar(
                         .iter()
                         .find(|p| p.id == srt.prop_id)
                         .map(|p| p.name.as_str())
-                        .unwrap_or("Prop");
+                        .unwrap_or(crate::i18n::say("Prop"));
                     if ui
                         .small_button(format!("{pname} {}", if srt.ascending { "↑" } else { "↓" }))
                         .clicked()
@@ -916,7 +933,7 @@ fn show_filter_sort_bar(
                     view.sorts.remove(i);
                     changed = true;
                 }
-                ui.menu_button("+ Sort", |ui| {
+                ui.menu_button(crate::i18n::say("+ Sort"), |ui| {
                     for p in &db.properties {
                         if ui.button(&p.name).clicked() {
                             view.sorts.push(SortRule {
@@ -949,13 +966,15 @@ fn edit_filter_group(
                     properties
                         .iter()
                         .find(|p| p.id == rule.prop_id)
-                        .map_or("Property", |p| &p.name),
+                        .map_or(crate::i18n::say("Property"), |p| &p.name),
                 );
                 egui::ComboBox::from_id_salt("op")
-                    .selected_text(rule.op.label())
+                    .selected_text(crate::i18n::say(rule.op.label()))
                     .show_ui(ui, |ui| {
                         for op in FilterOp::ALL {
-                            changed |= ui.selectable_value(&mut rule.op, op, op.label()).changed();
+                            changed |= ui
+                                .selectable_value(&mut rule.op, op, crate::i18n::say(op.label()))
+                                .changed();
                         }
                     });
                 if rule.op != FilterOp::IsChecked {
@@ -971,7 +990,7 @@ fn edit_filter_group(
         group.rules.remove(index);
         changed = true;
     }
-    ui.menu_button("+ Rule", |ui| {
+    ui.menu_button(crate::i18n::say("+ Rule"), |ui| {
         for property in properties {
             if ui.button(&property.name).clicked() {
                 group.rules.push(FilterRule {
@@ -983,7 +1002,11 @@ fn edit_filter_group(
             }
         }
     });
-    if depth < 5 && ui.small_button("+ Nested group").clicked() {
+    if depth < 5
+        && ui
+            .small_button(crate::i18n::say("+ Nested group"))
+            .clicked()
+    {
         group.children.push(FilterGroup::default());
         changed = true;
     }
@@ -993,7 +1016,10 @@ fn edit_filter_group(
             ui.indent("nested", |ui| {
                 changed |= edit_filter_group(ui, child, properties, depth + 1)
             });
-            if ui.small_button("Remove nested group").clicked() {
+            if ui
+                .small_button(crate::i18n::say("Remove nested group"))
+                .clicked()
+            {
                 remove = Some(index);
             }
         });
@@ -1018,11 +1044,15 @@ fn property_picker<'a>(
         let current = options
             .clone()
             .find(|property| Some(property.id) == *selected)
-            .map_or("Choose property", |property| &property.name);
+            .map_or(crate::i18n::say("Choose property"), |property| {
+                &property.name
+            });
         egui::ComboBox::from_id_salt(id)
             .selected_text(current)
             .show_ui(ui, |ui| {
-                changed |= ui.selectable_value(selected, None, "Default").changed();
+                changed |= ui
+                    .selectable_value(selected, None, crate::i18n::say("Default"))
+                    .changed();
                 for property in options {
                     changed |= ui
                         .selectable_value(selected, Some(property.id), &property.name)
@@ -1046,43 +1076,47 @@ fn show_schema_bar(
         .inner_margin(Margin::same(8))
         .show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                ui.strong("Add property:");
+                ui.strong(crate::i18n::say("Add property:"));
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.new_prop_name)
-                        .hint_text("Column name…")
+                        .hint_text(crate::i18n::say("Column name…"))
                         .desired_width(120.0),
                 );
                 let kind = st.new_prop_kind.get_or_insert(PropertyType::Text);
                 egui::ComboBox::from_id_salt(("new_prop_kind", db.id))
-                    .selected_text(kind.label())
+                    .selected_text(crate::i18n::say(kind.label()))
                     .show_ui(ui, |ui| {
                         for k in PropertyType::ALL {
-                            ui.selectable_value(kind, k, k.label());
+                            ui.selectable_value(kind, k, crate::i18n::say(k.label()));
                         }
                     });
-                if ui.button("Add").clicked() {
+                if ui.button(crate::i18n::say("Add")).clicked() {
                     let name = if st.new_prop_name.trim().is_empty() {
-                        format!("Field {}", db.properties.len() + 1)
+                        crate::i18n::fill("Field {}", &[&(db.properties.len() + 1)])
                     } else {
                         std::mem::take(&mut st.new_prop_name)
                     };
                     let mut p = PropertyDef::new(name, *kind);
                     if matches!(kind, PropertyType::Select | PropertyType::MultiSelect) {
-                        p.options = vec!["Option A".into(), "Option B".into(), "Option C".into()];
+                        p.options = vec![
+                            crate::i18n::say("Option A").into(),
+                            crate::i18n::say("Option B").into(),
+                            crate::i18n::say("Option C").into(),
+                        ];
                     }
                     db.properties.push(p);
                     changed = true;
                 }
             });
-            ui.menu_button("Row button", |ui| {
+            ui.menu_button(crate::i18n::say("Row button"), |ui| {
                 let mut selection = None;
-                ui.label("On click");
+                ui.label(crate::i18n::say("On click"));
                 for property in db
                     .properties
                     .iter()
                     .filter(|property| property.kind == PropertyType::Checkbox)
                 {
-                    let label = format!("Toggle {}", property.name);
+                    let label = crate::i18n::fill("Toggle {}", &[&property.name]);
                     if ui.button(&label).clicked() {
                         selection = Some(RowButton {
                             label,
@@ -1091,7 +1125,8 @@ fn show_schema_bar(
                     }
                 }
                 for template in &db.row_templates {
-                    let label = format!("Create {}", row_label(template, &db.properties));
+                    let label =
+                        crate::i18n::fill("Create {}", &[&(row_label(template, &db.properties))]);
                     if ui.button(&label).clicked() {
                         selection = Some(RowButton {
                             label,
@@ -1105,7 +1140,7 @@ fn show_schema_bar(
                 }
                 if let Some(button) = &mut db.row_button {
                     changed |= ui.text_edit_singleline(&mut button.label).changed();
-                    if ui.button("Remove button").clicked() {
+                    if ui.button(crate::i18n::say("Remove button")).clicked() {
                         db.row_button = None;
                         changed = true;
                     }
@@ -1123,13 +1158,19 @@ fn show_schema_bar(
                     PropertyType::Formula | PropertyType::Rollup | PropertyType::Relation
                 ) {
                     ui.horizontal_wrapped(|ui| {
-                        ui.weak(format!("{} ({}):", p.name, p.kind.label()));
+                        ui.weak(format!(
+                            "{} ({}):",
+                            p.name,
+                            crate::i18n::say(p.kind.label())
+                        ));
                         match p.kind {
                             PropertyType::Formula => {
                                 changed |= ui
                                     .add(
                                         crate::ui::theme::line_edit(&mut p.formula)
-                                            .hint_text("e.g. round(prop(\"Score\") * 1.15)")
+                                            .hint_text(crate::i18n::say(
+                                                "e.g. round(prop(\"Score\") * 1.15)",
+                                            ))
                                             .desired_width(260.0),
                                     )
                                     .changed();
@@ -1139,7 +1180,7 @@ fn show_schema_bar(
                                     .iter()
                                     .find(|d| Some(d.id) == p.relation_target_db)
                                     .map(|d| d.title.as_str())
-                                    .unwrap_or("Pick database");
+                                    .unwrap_or(crate::i18n::say("Pick database"));
                                 egui::ComboBox::from_id_salt(("rel_db", p.id))
                                     .selected_text(cur)
                                     .show_ui(ui, |ui| {
@@ -1161,7 +1202,7 @@ fn show_schema_bar(
                                 if property_picker(
                                     ui,
                                     (p.id, "rollup_relation"),
-                                    "Relation",
+                                    crate::i18n::say("Relation"),
                                     &mut p.rollup_relation_prop,
                                     relations.iter(),
                                 ) {
@@ -1169,11 +1210,15 @@ fn show_schema_bar(
                                     changed = true;
                                 }
                                 egui::ComboBox::from_id_salt(("roll_agg", p.id))
-                                    .selected_text(p.rollup_agg.label())
+                                    .selected_text(crate::i18n::say(p.rollup_agg.label()))
                                     .show_ui(ui, |ui| {
                                         for a in RollupAgg::ALL {
                                             if ui
-                                                .selectable_value(&mut p.rollup_agg, a, a.label())
+                                                .selectable_value(
+                                                    &mut p.rollup_agg,
+                                                    a,
+                                                    crate::i18n::say(a.label()),
+                                                )
                                                 .changed()
                                             {
                                                 changed = true;
@@ -1200,7 +1245,7 @@ fn show_schema_bar(
                                     changed |= property_picker(
                                         ui,
                                         (p.id, "rollup_target"),
-                                        "Property",
+                                        crate::i18n::say("Property"),
                                         &mut p.rollup_target_prop,
                                         target
                                             .properties
@@ -1287,27 +1332,30 @@ fn edit_cell_widget(
                 .relation_target_db
                 .and_then(|id| all_dbs.iter().find(|d| d.id == id))
             {
-                ui.menu_button(format!("{} linked", cell.related_rows.len()), |ui| {
-                    for tr in &tdb.rows {
-                        let label = tdb
-                            .properties
-                            .first()
-                            .and_then(|tp| tr.cells.get(&tp.id))
-                            .map(|c| c.text.clone())
-                            .unwrap_or_else(|| "Row".into());
-                        let mut linked = cell.related_rows.contains(&tr.id);
-                        if ui.checkbox(&mut linked, label).changed() {
-                            if linked {
-                                cell.related_rows.push(tr.id);
-                            } else {
-                                cell.related_rows.retain(|x| *x != tr.id);
+                ui.menu_button(
+                    crate::i18n::fill("{} linked", &[&cell.related_rows.len()]),
+                    |ui| {
+                        for tr in &tdb.rows {
+                            let label = tdb
+                                .properties
+                                .first()
+                                .and_then(|tp| tr.cells.get(&tp.id))
+                                .map(|c| c.text.clone())
+                                .unwrap_or_else(|| crate::i18n::say("Row").into());
+                            let mut linked = cell.related_rows.contains(&tr.id);
+                            if ui.checkbox(&mut linked, label).changed() {
+                                if linked {
+                                    cell.related_rows.push(tr.id);
+                                } else {
+                                    cell.related_rows.retain(|x| *x != tr.id);
+                                }
+                                ch = true;
                             }
-                            ch = true;
                         }
-                    }
-                });
+                    },
+                );
             } else {
-                ui.weak("Set relation target");
+                ui.weak(crate::i18n::say("Set relation target"));
             }
             ch
         }

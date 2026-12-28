@@ -1,0 +1,6 @@
+/* Newspaper: calm headings and dark red. On a website also serif letters and narrow columns. */
+h1 { color: #7a1f1f; font-size: 34px; }
+h2 { color: #7a1f1f; font-size: 24px; }
+h3 { color: #5b5b5b; }
+body { font-size: 106%; }
+main { font-family: Georgia, serif; max-width: 36rem; }

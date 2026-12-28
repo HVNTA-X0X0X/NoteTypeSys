@@ -57,6 +57,10 @@ With [Inno Setup](https://jrsoftware.org/isinfo.php) installed:
 
 `scripts\sign_release.ps1` signs the result if you have a certificate. The Scoop and winget files in `packaging` are drafts: they need the address and checksum of a real release before they work.
 
+## Publishing
+
+Pushing a version tag builds and publishes a release on GitHub. [How to do it](docs/RELEASING.md)
+
 ## Updating what it is built from
 
 ```powershell

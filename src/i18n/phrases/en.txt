@@ -1,0 +1,6508 @@
+Page Reformat & Overflow Preview
+Target size:
+US Letter (216×279 mm)
+Policy:
+Preserve Coordinates
+Scale to Fit
+Reflow Handwriting
+Current: {}×{} mm → Target: {}×{} mm (recommended scale {}%)
+Overflow warning if unscaled: {} strokes, {} boxes, {} images, {} shapes extend past new bounds.
+Zero overflow detected
+Apply Reformat to Active Page
+Open a notebook page to preview reformatting.
+Side-by-Side Document Compare
+Passage filter:
+Filter passages across open PDFs & notes…
+Collapse irrelevant pages
+Source A
+Compare B
+Open 1 or more PDFs / notebooks to compare distant passages side-by-side.
+   ⋯ {hidden} non-matching page(s) collapsed (view-only, PDF untouched) ⋯
+   ⋯ {hidden} non-matching page(s) collapsed ⋯
+Page Blocks
+{doc_title} · Page {}
+Open Knowledge Bases…
+  ▸ {float_hidden} collapsed block(s)
+Synced
+Move up
+Move down
+Copy as Synced Block
+Unsync Block
+Remove block
+Links:
+Unresolved link [[{target}]]
+/  Find a block
+Writing
+Media
+Page structure
+Text
+Bulleted list
+Numbered list
+To-do
+No matching blocks
+Database source
+The source notebook is locked, removed, or in another workspace.
+Load source notebook
+The source database could not be found.
+Page database
+Choose a database source.
+Choose local file…
+Replace file…
+Images
+Video
+Attachments can be up to 32 MB.
+Invalid PDF: {error}
+Attachment
+Open a notebook first.
+Display name
+Save a copy…
+Video attachment ({} KB)
+Stop
+Play audio
+Note image
+Attachment data is unavailable in this notebook.
+Page {}
+Change page…
+Choose page…
+Bookmark title
+TeX
+Enter LaTeX (e.g. \\frac{1}{2} a t^2)
+Add headings on this page.
+Open a notebook in the workspace to edit structured page blocks.
+Blocks
+Audit Transclusions
+Checked {} transcluded block(s): all healthy
+Transclusion audit: {} missing, {} cyclic
+Layout preset…
+Left column
+Right column
+Metric / Criteria
+Option A
+Option B
+Cues & Questions
+Detailed Notes
+Summary
+Inserted {} layout blocks
+Empty block canvas — pick a block below or insert a Layout preset to start writing.
+  ▸ {collapsed_hidden_count} collapsed block(s)
+Bold
+Italic
+Underline
+Strikethrough
+Inline code
+Highlight
+Copy as synced block
+Unsync
+Synced block
+Details
+Copy
+Expand section
+Collapse section
+Toggle Heading
+Callout note…
+List item…
+Type '/' for commands…
+Live transclusion
+Missing transclusion target: {missing_id}
+Cyclic block transclusion detected
+Turn into:
+Column 1
+Column 2
++ Column
+- Column
+Item
+Value
+Sample
+Total
++ Row
++ Col
+Mini Chart
+Row {}
+Not complete
+The European Central Bank could not be reached
+The download stopped
+The rates could not be read
+Calculator
+Close
+History
+Basic
+Sci
+Notes
+Units
+Degrees
+Radians
+Rad
+Deg
+Clear memory
+Add to memory
+Subtract from memory
+Memory
+Other functions
+Power
+Square root
+Cube root
+Any root
+Factorial
+Times ten to the power
+Rand
+Random number
+Angles
+Put on page
+Your sums will be here
+Clear history
+Currencies need the daily rates of the European Central Bank. Only that one list is downloaded, and only when you ask.
+Download rates
+({}) {} in {}
+Swap
+European Central Bank, {}
+Get today's rates
+Downloading…
+Event deleted
+New event
+New event (N)
+Day
+Week
+Month
+Year
+Forward (Right)
+Today (T)
+Back (Left)
+Today
+Week starts on Sunday
+12-hour clock
+Week numbers
+Search events
+  No matching events
+Calendars
+New calendar
+Tasks
+Add a task for {}
+Delete a repeating event
+Change a repeating event
+Which of its dates is this for?
+Only this one
+This and all later ones
+All of them
+Cancel
+Calendar
+Imported
+That file holds no events
+1 event added to {name}
+{n} events added to {name}
+Could not read the file: {e}
+it is not a calendar
+{name} could not be refreshed: {why}
+Subscribe to a calendar
+Paste its https or webcal link. It is refreshed every hour while the calendar is open.
+Subscribe
+Subscribed
+The link has to start with https:// or webcal://
+Delete “{}”?
+It stays in your account and is only removed from here.
+It holds no events.
+Its one event is deleted with it.
+Its {n} events are deleted with it.
+Delete
+{title} starts now
+{title} starts in 1 minute
+{title} starts in {min} minutes
+{title} starts in {} hours
+{title} starts in {} days
+The name or the password was not accepted.
+Connect a calendar account
+Name or email
+Password
+Asking…
+Sign in
+Add
+The address, the name and the password are needed.
+The password could not be kept safely: {e}
+{} could not be kept up to date: {e}
+all day
+From a subscribed calendar
+Add event
+Done
+{when}   Tab
+All day
+Starts
+Ends
+Repeat
+Never
+Remind
+{m} minutes before
+None
+Place
+Link
+Every
+On
+the {}
+the {word} {day}
+the last {day}
+Until
+Forever
+A date
+A number of times
+{hidden} more
+1 entry
+{} entries
+No native pen data yet. Touch the pen to the screen.
+1024 levels (Windows-normalised; the device's own resolution is not exposed)
+{} levels (Wacom AES 2.0 class)
+{} levels
+In range
+Touching
+Barrel
+Eraser switch
+Right-click
+Middle-click
+Eraser end
+Highest level reached: {} of {}
+Tilt  X {}°   Y {}°
+Rotation  {}°
+Reports  {} Hz   ({} per frame)
+Write here to test pressure, tilt and your buttons
+Clear
+Curve
+Soft
+Linear
+Firm
+Custom
+Reset curve
+Shading when tilted
+Lower button
+Upper button
+Hold works while touching or hovering.
+A click opens the round palette. Held down, it draws a lasso.
+Reads
+Press the button…
+Detect
+Press and hold
+Click
+Double-click
+Clicks only while hovering
+Hold delay
+Double-click window
+Touch while writing
+Allow
+Strict
+Ink prediction
+Maximize
+Minimize
+Change
+Crop
+Delete image
+REDACT
+Permanent redaction applied on page {}
+Select All
+Current Only
+{} / {} pages selected
+Page {}\n{}×{}mm · {}°\n{} items · {} wm
+Document ▾
+Merged {added} pages from {}
+Merge failed: {e}
+{} (Extracted)
+Selected Pages ▾
+Deleted {removed} page(s)
+Apply Margins
+White
+Cream
+Slate
+Dark
+Above
+Apply Watermark
+Crimson
+Gray
+Navy
+Black
+Overlay File…
+Overlay
+Overlaid page 1 onto layer '{lname}'
+Overlay failed: {e}
+Overlay import failed: {e}
+Tool Active
+Activate Area Redact
+Redact All
+Redacted {hits} text match(es)
+Term / SSN / phrase…
+Flatten Page
+Flatten failed: {e}
+Balanced
+Small
+Export…
+The export
+Raw {} KB -> Compressed {} KB ({}% saved)
+Compress failed: {e}
+Choose .notes / .pdf…
+Documents
+Compare failed: {e}
+Load failed: {e}
+vs {} ({} pages)
+No text differences on this page.
+Edit Template
+New Custom Template
+Blue
+Custom…
+Soft Blue
+Teal
+Light
+Update Template
+Save Template
+No custom templates yet. Configure one above and save.
+Insert Page
+Edit
+Inserted custom page '{}'
+{} × {} mm  ·  {}  ·  {} mm step
+Handwrite inside sticky note
+Clear sticky ink
+Delete sticky note
+Title (optional)...
+Type a note...
+Reply...
+You
+Recolor with the pen color
+Scale up 15%
+Scale down 15%
+Rotate 15°
+Mirror horizontally
+Mirror vertically
+Lock / Unlock objects
+Reflow & straighten handwriting
+Bring to front
+Send to back
+Duplicate
+Copy a link to this spot
+Cut
+Paste
+Translate selection
+Capture as PNG
+Save as element
+Convert ▾
+Card
+{title}, page {}
+PNG export failed: {e}
+{} — Page {} selection
+Reflowed & straightened {moved} handwritten strokes
+Locked {cnt} object(s) in place
+Unlocked {cnt} object(s)
+r = {} mm
+Teach me
+Remove answer
+Angle: {}° (Drag center/rim)
+Measured {cap}
+Current: {} ({})
+Pick 2 Points
+Apply ({d} mm)
+Remove
+Viewport {}
+Name…
+Annotations are hidden
+Show
+Document
+Switch to Side-by-Side
+Switch to Top/Bottom
+Swap split panes
+Excerpt from {} (p. {})
+{text}\n— Source: {src_title}, p. {}
+Sent source-linked excerpt from {src_title}
+Close split screen
+Active
+Stop Recording
+Draw a box around what to translate: print, scans or handwriting
+Previous page
+Page {cur} of {total}, open Go to Page
+Next page
+Indexing PDF…
+Zoom out
+Zoom {zoom_pct} percent, reset to 100 percent
+Show the whole page
+Reset zoom to 100%
+Zoom in
+Exit Presentation
+Page {} of {}
+Search document…
+0 hits
+{} of {}
+Close search
+Go to page (1-{total}):
+Go
+Enter a page number 1..={total}
+Dictionary
+Type a word (e.g. calibrated)…
+No exact match in offline lexicon.
+Look up definitions offline (500+ academic, scientific & drafting terms).
+{}° (Press R to rotate)
+NoteTypeSys • Presentation
+{} — NoteTypeSys
+Page {} / {}
+Dock back to main window (Esc)
+⇅ Drag to Insert / Remove Space
+Sampled {}
+Group
+Ungroup
+Simplify
+Smooth
+Outline
+Outlined {n} stroke(s) to polygon
+Strike
+Squiggly
+Clean
+Translate
+Define
+Apply Replacement
+Page Number
+External URL
+Page (1..N)
+Create Link
+Open in Browser
+Frac
+Sqrt
+Sum
+Render & Insert Equation
+Full Page notes2latex (.tex Review & Export)…
+Draw Pad
+Type Font
+Import Image
+×  Sign here
+Undo
+Save Signature
+Save Typed Signature
+Choose PNG/JPG File…
+Image
+Saved Signatures ({})
+Stamp
+Stamped signature '{}'
+No active system camera driver listed — capture will still probe MediaCapture if available.
+Capture & Insert
+Refresh
+Captured photo from {}
+Remove Background
+Enhance
+Stop enhancing ({n} %)
+Crop for Good
+Reset
+Refining with local neural OCR…
+Recognized with local OCR — edit below if needed.
+Type or refine your text/LaTeX below.
+Ready — review or edit before replacing ink.
+Convert Handwriting to Math
+Convert Handwriting to Text
+Math (LaTeX)
+Keep ink color
+Recognized handwritten text…
+Auto-Repair LaTeX
+Replace Ink
+LaTeX repaired and validated cleanly.
+LaTeX check: {e}
+Cannot render LaTeX: {e}
+Enter text before replacing ink.
+{} — Page {}
+Pure-Rust notes2latex ready — customize preamble or edit .tex live.
+PREAMBLE & PAGE SUMMARY
+Document title
+Include \\usepackage{physics}
+Include \\usepackage{tikz}
+Extracted {} text block(s) · {} equation(s)
+Copy .tex to Clipboard
+Save .tex File…
+LIVE LATEX (.TEX) OUTPUT
+Copied .tex document to clipboard.
+LaTeX Document
+Saved to {}
+Save failed: {e}
+There is no text in this box
+Math
+Reading, then translating…
+Reading…
+Copy text
+Copy picture
+To text box
+Flash card
+Task
+To Knowledge
+Task added
+Task added for {}
+Snips
+Could not keep the picture: {e}
+Notebook
+Smaller
+Larger
+Alignment
+List: bullets, numbers, dashes
+Font
+Line and letter spacing
+Text colour
+Stop dictation
+Delete text box
+Line spacing
+Letter spacing
+Reset spacing
+Fill
+Type here
+Playing audio from {}:{}
+Stamped '{}'
+Focus Mode ON (4-finger tap or Esc to exit)
+Focus Mode OFF
+Page {} of {}. {}
+Loading page…
+Jumped to Page {p_num} (Alt+← to return)
+Jumped audio to {}s
+Playing synced audio at {}s
+Zoom Window (Precision Writing Box)
+Zoom:
+<- Left
+Advance ->
+Next Line v
+Tap to\nAdvance ->
+Exit Borderless Fullscreen (F11 / Alt+Enter)
+Borderless Fullscreen (F11 / Alt+Enter)
+Connected & saved to {} ✓
+{} is unlocked
+Sync of {} failed: {e}
+sync failed
+{}: {ok} synced, {failed} failed (see Settings > Cloud & Sync)
+Share link for {title} copied
+No share link for {title}: {e}
+Got {name} from the cloud
+Could not get {name}: {e}
+Saving to {where_}
+Turn off
+Turn on
+Not installed or not signed in
+Install
+Waiting
+Chosen in Setup: {}. Open the app and sign in; NoteTypeSys then starts saving there.
+Installing {} with winget. Sign in to it when it opens; NoteTypeSys switches it on by itself.
+Could not start winget: {e}
+Saving to {} too ✓
+Connected
+Disconnect
+Waiting for sign-in…
+Status
+Cloud sign-in does not work, because the vault for it cannot be opened: {e}
+Sign-in
+Not available
+Every day
+Off
+Deleted notebooks
+30 days in the Trash, then gone
+All cloud services
+Sign out everywhere
+Google Drive
+Create an OAuth client of type “Desktop app” in the Google Cloud console, under Credentials, turn on the Drive API and paste its client ID here. NoteTypeSys only sees the files it made itself, in a “NoteTypeSys” folder.
+OneDrive
+Register an app in Microsoft Entra as a public client with the redirect address http://localhost, add the permission Files.ReadWrite and paste its application ID here.
+Waiting…
+Not connected
+Client ID
+paste the client ID
+Client secret
+Connect…
+Container
+iCloud.com.yourname.notesys
+API token
+Environment
+Development
+Production
+Page address
+Folder
+Choose folder…
+Use iCloud Drive
+Server address
+Email
+Connect a service above to start syncing
+Sync all
+Get from cloud…
+{} has no notebooks yet
+Get
+{} MB
+{n} page
+{n} pages
+{} changed here and in the folder. Both versions are kept
+{} added from the folder
+{} moved to Trash, because the file was deleted
+This code opens your notebooks if you forget the password. It is shown only once. Without the password and the code nobody can read your cloud copies, not even you.
+Your notebooks are uploaded readable again. Turn encryption off on your other computers first, or they encrypt the files again.
+Notebooks and their names are encrypted on this computer before they are uploaded, so the service cannot read them. It still sees how many files there are, how large they are and when they change. Readable copies from before stay in the service's own bin and version history until you empty it.
+Recovery code
+I have saved it
+Save to a file…
+NoteTypeSys recovery code\\r\n\\r\n{code}\\r\n
+Could not save the code: {e}
+Copied
+{} is encrypted
+Opening…
+Password or recovery code
+Cloud copies are encrypted
+Encrypt cloud copies
+Keep it on
+Turn off…
+Change password…
+Turn on…
+New password
+At least {MIN_PASSWORD} characters
+Once more
+Working…
+Change password
+Encrypt
+The passwords differ
+Change…
+Pinned and recent notebooks appear here
+Open
+Unpin
+Auto-import
+Add folder…
+Scan now
+New
+Import all
+No tags yet
+Tag a notebook
+Choose notebook
+Imported {n} new file(s) from watched folders
+Study
+Exit Exam Mode (Restore Answers)
+Enter Exam Mode (Conceal Answers & Tape)
+Disable Low-Power Mode
+Enable Low-Power Mode
+Plugin
+Macro
+Subject
+Restore Subject Workspace: {}
+Page
+Event
+Search notebooks, Knowledge, Pages, Settings…
+Command Palette search
+Ctrl+K
+Navigation
+Knowledge
+Focus
+System
+All
+CONVERT
+No matching commands
+Try another keyword or clear your filter to view all tools and notebooks.
+Clear filter
+Password protected
+Open notebook
+Focus Flight started ({mins} min)
+Untitled Text Document
+Untitled Notebook
+Untitled Whiteboard
+Note {}
+Low-Power Mode enabled
+Standard Performance Mode enabled
+Study Workspace
+Stroke Control-Point Editing ON — select 1 stroke with Lasso to drag nodes
+Stroke Control-Point Editing OFF
+Review Concept
+Study Timer
+Matrix trail background enabled
+Matrix trail background disabled
+Dark mode enabled
+Light mode enabled
+Focus Mode ON
+Math curve
+Width
+Height
+Sine
+Cosine
+Tangent
+Quadratic
+Exponential
+Use an image between 3 × 3 and 24 megapixels.
+The image border is already transparent.
+No distinct foreground found against this background.
+Image worker stopped.
+Removed image background. Use Undo in the notebook to restore it.
+The picture is larger and clearer now. Undo brings back the old one.
+Open a notebook to create and edit databases.
+New database
+Database {count}
+Import CSV
+CSV import failed: {error}
+Export view as CSV
+Create a database or import a CSV to get started.
+CSV export failed: {error}
+Databases
+Default Table
++ View
+View name…
+View options
+Date property
+Group by
+Visible properties
+Duplicate view
+Filter & Sort
+Properties
+Row templates
+Untitled row
+Save as row template
+Parent item
+Depends on
+Page content
+Write notes for this row…
+Measure
+Count rows
+Each row
+Nothing to draw
+No row of this view has a value for the chart.
+Showing 40 of {} groups
+Filters
+Match all
+Match any
+Prop
++ Filter
+value…
+Filter groups
++ Group
+Remove group
+Sorts:
++ Sort
+Property
++ Rule
++ Nested group
+Remove nested group
+Choose property
+Default
+Add property:
+Column name…
+Field {}
+Option C
+Row button
+On click
+Toggle {}
+Create {}
+Remove button
+e.g. round(prop("Score") * 1.15)
+Pick database
+Relation
+{} linked
+Row
+Set relation target
+Add a property to display table columns.
+Select cells
+Filter rows…
+Pinned col 1
+Pin col 1
+{sel_n} selected
+Toggle Done
+Delete selected
+Copied cells
+Pasted {} · skipped {}
+Horizontal scroll
+Sort by {} ({})
+Resize {} column
+Actions
+Count {}
+No nums
+Sum {}
+Avg {}
+Min {}
+Max {}
+Calculate
+Average
+Add a Select property to group Kanban columns.
+Uncategorized
+Untitled
++ Add card
+New item
+Add a Date property (YYYY-MM-DD) to use Calendar view.
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+Sun
+Scheduled item
+Unscheduled
+A clipboard selection can include up to 10,000 cells.
+Clipboard text exceeds 4 MiB.
+A paste can include up to 10,000 cells.
+Hide query
+Edit query
+Nothing matches yet.
+Next month
+Previous month
+Days of the month
+Dictation did not start: {e}
+Dictation: {e}
+{} is ready
+The recording was not written down: {e}
+Dictation settings were not saved: {e}
+Finishing…
+Getting ready, you can speak
+Dictate (Ctrl+Shift+M)
+Start
+Microphone
+Chosen in Windows
+Language
+Automatic
+Leave out filler words
+Names and terms
+Best
+Download
+In use
+Use
+Delete the download
+Quick Capture
+Write first, route anywhere
+Capture a thought, quote, task, or [[wikilink]]…
+New text doc
+Handwritten note
+Quick Ink
+Send to inbox
+Inbox {}
+The drawing has no size
+Fine
+Medium
+Broad
+Pen
+Eraser
+Redo
+The drawing could not be kept: {e}
+{bytes} bytes
+{} KB
+{} GB
+Drop your files here
+Drop your file here
+{} of {} {}
+Importing {}
+Import complete
+This file could not be imported
+{} files
+Compact NoteTypeSys Archive
+Convert Image to PNG
+Convert Image to JPEG
+Convert Image to TIFF
+Export Markdown / Text to HTML
+Convert CSV to JSON
+Extract PDF Text
+Convert to Markdown
+Saved {}
+Conversion failed: {e}
+Conversion stopped unexpectedly.
+File Converter
+Converting…
+Choose Source File…
+On this computer
+This kind of file cannot be converted here.
+Decode error: {e}
+Unsupported image conversion target.
+Encode error: {e}
+PDF load error: {e}
+PDF text error: {e}
+{} notebooks from your folder were added
+Window
+Aisle
+Cockpit
+Deep Work
+Create
+Exam Prep
+A smooth flight, you never left
+Turbulence once, for a minute
+Turbulence once, for {m} minutes
+Turbulence {n} times, {} minutes in all
+Finish chapter 3 summary
+Finish chapter 3
+Problem sheet 7
+Essay draft
+{km_done}/{km_total} km
+Pause
+Resume
+Map
+From
+To
+Exam
+What will you finish on this flight?
+Cabin audio
+Mini HUD
+Choose seat
+{} km
+SELECT A SEAT
+Seat {}  ·  {}
+Tap a seat to change it
+Continue to boarding pass
+Cleared for takeoff
+{}  ·  Seat {}  ·  {} min
+Back
+Logbook
+Focus Flight (Pomo Flight)
+Boarding Pass · {}
+In Flight · {}
+Holding Pattern
+Layover: take a break
+Arrived Safely
+{} · {} km · {} · {}
+Open Flight Theater
+Passport: {} flight(s) · {} total focus min
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Floating HUD
+New flight
+Land early
+Goal
+What will you finish?
+Issue Boarding Pass
+Tear Boarding Pass & Take Off
+Cabin Seat · {}
+BOARDING PASS
+NoteTypeSys  {}
+Gate
+Boarding
+Seat
+Duration
+{}  ·  {} km  ·  Tap card to flip
+Passenger
+Focus Pilot
+FLIGHT MANIFEST
+Distance: {} km great-circle
+Passport flights logged: {}
+Click ticket to flip back
+Return to Live Map
+Slide to board flight
+BREAK · {}
+Confirm
+Give up
+Departed
+Cruising
+Approach
+Landed
+{km_done} / {km_total} km · {pct}%
+Board now
+Arrived in {}
+{km} km flown  ·  {mins} focus min  ·  Seat {}
+flight
+flights
+Passport  ·  {flights} {noun}  ·  {hours}h {rest}m total
+Checked off
+Check off this task
+Book next flight
+{m} min
+Your first stamp is one flight away
+Every finished session is kept here.
+in focus
+km flown
+days in a row
+{} places, {} countries
+1 landing
+{times} landings
+Code, city or country
+No matching airports
+font {}
+Search fonts
+No font has this name
+The gallery could not be reached: {e}
+Could not add it: {e}
+Pages for Knowledge
+They open as a new page that you can change.
+Papers for notebooks
+You find them with your own papers.
+Plugins
+A new plugin stays off until you turn it on in Plugins.
+Styles for Knowledge
+Your own style sheet is kept as style-before.css.
+ By {}.
+Made by others
+Share yours
+Looking…
+Up to date
+Look for new ones
+{name} is a new page in Knowledge
+this paper cannot be read
+{name} is with your own papers
+{name} is in Plugins. Turn it on there.
+Knowledge looks like {name} now
+Search the answers…
+Search FAQs
+No matching answers
+Try another keyword or switch back to All topics.
+Clear search
+Cards due
+To-dos
+Recent notes
+Start from a template
+Habits
+Add a tile
+{name}: size
+Wide
+Tall
+Large
+Resize {name}
+Nothing on today
+{} more
+Tomorrow
+Nothing to review
+All done · {streak} in a row
+ready to review
+ready · {streak} days in a row
+Review
+Add a to-do…
+Nothing left to do
+Pages and notebooks you change show up here
+{min} min
+Readings, projects, expenses: anything with several of a kind
+Could not add the file: {e}
+Choose an image
+Choose a file
+This image is missing or cannot be read.
+Edit drawing
+Replace image
+Fit to page
+Add a caption…
+Save a copy
+Could not save the copy: {e}
+File name
+Page to show here
+A page cannot show itself.
+There is no page with this name yet.
+tag:biology task:open sort:title
+Words, tag:, in:, status: or any property, task:open, sort:, limit:. A minus in front leaves things out.
+Title
+Write something
+Open page
+Edit (Enter)
+Duplicate (Ctrl+D)
+Delete (Del)
+New card (or double-click the board)
+Add a page
+Undo (Ctrl+Z)
+Redo (Ctrl+Shift+Z)
+Double-click anywhere to write a card
+Drag from a card’s side to connect it
+Automate
+Sort
+Search…
+View name
+Layout
+{} copy
+Delete view
+Number of rows
+Date
+End
+No start
+Rows that you fill in
+The pages inside this page, as rows
+Pages in “{title}”
+Pages with a tag
+Find or type a tag…
+Use the new tag #{clean}
+Every page tagged
+Every page in
+a page that is gone
+Choose…
+Show only the rows that match. Dates understand today, tomorrow and yesterday.
+Where
+Or
+And
+Checked
+Unchecked
+today or 2026-12-31
++ Add filter
+The first sort decides the order. Later ones break ties.
+Sort by
+Then by
+Ascending
+Descending
++ Add sort
++ New property
+Property {n}
+Name
+Delete property
+Type
+Formula
+{Hours} * 10  or  if({Status}==Done, 1, 0)
+Options
+Prefix
+This database
+Database
+Rows
+Choose rows here
+Rows whose “{n}” links here
+Add a Relation property first. A rollup reads the rows it links to.
+Show values
++ New
+Edit property
+Sort ascending
+Sort descending
+Remove sort
+Filter by this
+Move left
+Move right
+Hide in this view
+Find or add…
+Add “{typed}”
+This database was deleted. Pick another under Edit property.
+Find a row…
+No rows found
+No {}
+No date to go by
+This layout places rows by a date, and the database has no date property.
+Add “Due”
+Next
+This month
+Previous
+row has
+rows have
+{undated} {rows} no date in “{col}”.
+Quarter
+{} to {}, {days} days
+No rows yet
+Rows by {}
+{sum} by {}
+1 row
+Share
+Add to database
+Template
+One year ago
+{n} years ago
+Workspace
+Plan
+Links updated in {count} {}
+place
+places
+Back (Alt+Left)
+Forward (Alt+Right)
+Open a page in a new tab
+This page does not exist yet. Click to create it.
+Empty page
+Link to page
+Link to new page “{t}”
+Graph
+Tags
+Close panel
+On this page
+Headings you add to the page are listed here.
+Linked from ({})
+No other page links here yet.
+Links to ({})
+Type [[ in a block to link a page.
+Not created yet
+Mentioned without a link ({})
+Type #tag in a block or use the Tags property.
+All tags ({})
+Pages with #{t}
+Open as a database
+Pages linked to this one appear around it.
+{more} more linked pages in the Links tab.
+Open full graph
+Saving…
+Saved
+also “{a}”
+Go to
+Command
+New page “{text}”
+Go to a page, search every word, or do something
+Nothing found
+Try fewer or other words.
+Edited just now
+Edited {}m ago
+Edited {}h ago
+Edited {}
+Good morning
+Good afternoon
+Good evening
+New page
+Templates
+Handwriting
+Hidden word
+Time
+Write or draw with the pen
+Question :: Answer, for your reviews
+A sentence with a gap to fill in
+Today's date
+The time, as a stamp
+Date and time
+No databases yet
+Duplicate database
+Export as CSV…
+Delete database
+Database exported
+Could not write the file: {e}
+⚡ Database Automations
++ Stamp Due on Done
+When Status → Done, stamp Today on Due
++ High Priority on Add
+When Row Added, set Priority = High
+Priority
+High
+Nothing in here yet
+Every row is a page of its own.
+New row
+No row fits the filters
+Remove the filters
+No row fits the search
+Trash
+Empty Trash
+Trash is empty
+Pages you delete wait here until you take them back or remove them for good.
+Restore
+Pages, linked notes, databases, calendar, comments and history in one workspace.
+Open pages
+Open home
+Open databases
+Open calendar
+Open boards
+Open canvas
+Open graph
+Hide Controls
+Controls
+Fit
+Re-layout
+Global
+Local
+Type [[ in a page to link another one. Every link becomes a line here.
+Your graph grows with links
+Graph filters & forces
+Filter notes…
+Show orphans
+Show #tag nodes
+Directional arrows
+Show labels
+Repel force
+Link distance
+No page is open
+Pick one on the left, or start with a blank one.
+Create a page
+Change cover
+{}  Change icon
++ Add cover
++ Sub-page
+↻ Paste Synced Block
+{} backlink(s)
+Turn into
+Color
+↻ Copy & Sync block
+Copy link to this paragraph
+Show in the original
+Indent
+Outdent
+Table of contents
+Add Heading 1–3 blocks to populate Table of Contents.
+∑  BLOCK EQUATION
+Bookmark title…
+Open ↗
+Column 1…
+Column 2…
+Kept the same in {copies} places
+Copy & sync
+Edit synced content — updates live on every page…
+View filter…
+Open full page ↗
+New Sub-page
+Insert Daily Check-in
+Stamp Today's Date
+Add Row to Database
+Button label…
+Create Sub-page
+Insert Check-in
+Stamp Today
+Add DB Row
+Focus priority
+Quick item {}
+Planned
+Column {}
+language (or mermaid)
+Split
+Preview
+Type a callout…
+Toggle Heading 2…
+Toggle…
+Inside toggle…
+Empty quote…
+List
+Heading 1
+Heading 2
+Heading 3
+Right column…
+Add a tag…
+Empty
++ Add property
+Value…
+Side Peek
+Close Side Peek
+Expand ↗
+Center ▢
+Center Peek
+Close (Esc)
+Side ◫
+Comments
+Version History
+Add a comment…
+Post
+No comments yet
+Write one above: a question, a reminder, or what is still to do.
+Reopen
+Resolve ✓
+Save Snapshot Now
+No versions yet
+A version keeps the page as it is now, so that you can go back to it.
+{} (Copy)
+Home
+Journal
+Favorites
+Pages
+Views
+Boards
+Canvas
+Import
+Folder of notes or documents…
+Notion export (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB or e-mail…
+Markdown, CSV or canvas file…
+New database {n}
+Importing…
+Could not import: {e}
+Verified
+Open sidebar (Ctrl+\\)
+Knowledge Graph
+Page options
+Style
+Serif
+Mono
+Small text
+Full width
+Lock page
+Verify wiki page
+Save version snapshot
+Study this page…
+New page from a video…
+New page from the web…
+Show its pages as a database
+Copy link to this page
+Export Markdown (.md)
+Markdown
+Export all pages as a Markdown vault…
+Duplicate page
+Move to Trash
+Page panel: outline, links, graph and tags
+Remove from Favorites
+Add to Favorites
+Locked
+{} pages exported to {}
+Could not export the vault: {e}
+The style sheet could not be made: {e}
+The style sheet could not be opened: {e}
+Checklist
+To do
+Add item
+Page name or web address
+Fold away
+New board
+Empty board
+Board name
+Add tile
+1 column
+Delete board
+Delete it with all its tiles
+Notes, checklists and links side by side. Drag them where they fit.
+A board for loose ideas
+Add a note
+Confirmed
+Outline section
+No. {}
+{}, flip card. Showing the {side}. Press Enter or Space, or drag, to turn it over.
+Folder name
+Quick Presets
+Documents (Root)
+Could not create ZIP: {e}
+ZIP export failed: {e}
+ZIP flush failed: {e}
+Exported {exported} {ext_tag} file(s) to ZIP ({skipped} skipped)
+Exported {exported} {ext_tag} file(s) from "{root_name_worker}" to ZIP
+Exporting "{root_name}" to {ext_tag} ZIP in background…
+Empty folder
+Folder · {}, {}
+Modified: {}
+Edit Name & Color
+Move Folder…
+Move Out to Parent
+Export ZIP (.notesysnote)
+Export ZIP (PDF)
+PDF Document
+{kind} · {} page(s)
+Open Document
+Quick Look (Space)
+Move to Folder…
+Move Out of Folder
+Select a folder or document\nto inspect details and quick actions.
+{} items
+{what} added to Favorites
+{what} moved to “{to}”
+{what} moved to Trash
+Move to {to}
+{n} documents
+{n} folders
+Open {notes}
+Quick Look
+New Folder with Selection
+New Folder
+Rename…
+Move to…
+Favorite
+Move {}
+There is no other folder yet.
+Today at {}
+Yesterday at {}
+PDF
+Delete Permanently
+Name & Color…
+Export as Notes (ZIP)…
+Export as PDFs (ZIP)…
+Convert to Whiteboard
+Convert to Notebook
+“{}” moved to Trash
+Pin
+Show the sidebar
+Search library (Ctrl+F or /)
+Notebook templates
+Icons
+Waiting for you to sign in to {}
+Notes are also saved to your cloud
+Notes are saved on this computer. Add a cloud in Settings > Cloud & Sync
+Restore All
+Empty Recycling Bin?
+Everything in the Recycling Bin will be permanently deleted from this device. Click outside to cancel.
+Slide to Empty Recycling Bin
+Text Doc
+Quick Note {}
+Pictures
+Import .inkside as Editable Handwriting
+Paste text in the `.inkside` format. It becomes pen strokes, highlights, tables and drawings that you can edit.
+Open .inkside file…
+Inkside
+Create Handwritten Notebook
+Inkside Note
+↑ Up One Folder
+No results
+Try a different title, tag, or phrase.
+This folder is empty
+Make a notebook here, or drop files and notebooks in.
+New notebook
+Nothing shared yet
+Notebooks that you share or that others share with you are kept here.
+Go to Documents
+What you delete waits here, so that you can take it back.
+No favorites yet
+Click the star on a notebook or a folder, and it is here at once.
+Your library starts here
+Make a notebook, or drop a PDF, a picture or a whole folder into this window.
+Bookmarked Pages
+NoteTypeSys
+Hide the sidebar
+FAQs
+Keys
+Background
+Spine
+This {kind_label} (“{title_text}”) will be permanently removed and cannot be recovered.
+Hold to delete for good
+Permanently deleted “{title}”
+Unlock Notebook
+Password Protection
+Continue
+Add Lock
+Remove Lock
+Change Password
+Hide password
+Show password
+Lock your documents
+This password protects every document you lock. If you forget it, locked documents cannot be recovered.
+Current password
+Repeat password
+Password hint (optional)
+Password hint (shown after 3 failed attempts, optional)
+Enter your password
+Use Windows Hello
+Hint: {h}
+{} notebook(s) could not be re-encrypted
+Password Created
+Notebook locked
+New Notebook
+Cover
+Size
+Orientation
+Width × Height (mm)
+Cover colour
+Accent
+My papers
+Could not create cover: {err}
+Copy of {}
+Duplicated "{}"
+Lecture {} — week {}
+Personal
+Emptied Recycling Bin ({count} document(s) permanently deleted)
+Links & Graph
+Workspace graph
+Local graph
+Index Vault Folder…
+Export JSON Canvas (.canvas)
+Indexed vault: {} Markdown notes, {} attachment names
+Attachment resolved: {}
+Links between your notebooks are drawn here.
+No notebooks to link yet
+Find notebook…
+Zoom
+Backlinks
+Unlinked mentions
+Unresolved · {title}
+YAML Frontmatter (Active Notebook)
+value or tag1, tag2
+Set Property
+Exporting JSON Canvas: {display}…
+Guest
+This notebook is still loading. Try again in a moment.
+The notebook could not be sent: {e}
+{name} joined
+Editing together has ended. The notebook stays in your library.
+The connection broke off.
+{name} left
+The notebook could not be read: {e}
+Edit Together
+live done
+On the other computer, choose New, then Join a Shared Notebook, and type this code:
+Address: {}
+Nobody else yet.
+live stop
+For computers in the same network. Everything is encrypted with the code and nothing goes over the internet.
+Your name
+Share “{}”
+live share
+Code
+Address (optional)
+Connecting…
+live join
+Join
+Corners
+Sharp
+Round
+Spacing
+Compact
+Spacious
+Use app appearance
+Bars, menus and sheets
+Liquid Glass
+Clear Glass
+Tint
+Toolbar
+Tab bar
+Dark mode
+Graphite
+High contrast
+Behind the page
+Dark at night
+From / until
+dark from
+Menus
+Sheets
+Density
+Comfortable
+Left-handed
+Library background
+Sidebar background
+Cards
+Card size
+Grid columns
+Show Notebro
+Notebro as a small icon
+Notebro stays silent
+Matrix trail in documents
+Animations
+Full
+Reduced
+Speed
+Deleted letters turn to dust
+Switching light and dark
+Save indicator on tabs
+Keep the green check for
+Save this look as
+Save
+Study, Meeting, Drawing…
+Apply
+Look “{n}” applied ✓
+NoteTypeSys look
+Export
+Original look
+Hold to reset look
+Play
+Grow
+Fade
+Snappy
+Slow
+Gradient to
+Accent (glow, edge, bar)
+follows the app accent
+Tagline
+Show the version
+Show the progress bar
+Glow behind the icon
+Icon lands in the title bar
+Card corners
+Original splash screen
+“{}” is done
+“{}”: nothing to do for “{}”
+Edit macro
+Macros
+Could not save the macros: {e}
+A macro does several things to the open page at once.
+No steps yet
+Run
+New macro
+Earlier
+Delete macro
+Toggle theme
+Switch to light mode
+Switch to dark mode
+Listening · Lecture synced to ink
+Stop & Save
+Pause lecture
+Play lecture
++ Mark
+Close lecture player
+On time
+Study Motif
+Academic Notation (Deterministic · Offline)
+Chemistry
+Music Staff / MusicXML
+Manual mathematical expression:
+Presentation MathML:
+Copy MathML
+Insert Expression on Page
+Parse error: {err}
+Manual chemical reaction (supports ions e.g. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Balanced (net charge {})
+Unbalanced
+Copy Reaction
+Insert Text on Page
+Draw a molecule
+Clef
+Treble
+Alto
++ Note
+Pop
+ ({} st)
+(empty staff)
+Insert 5-Line Staff on Page
+Copy MusicXML 3.1
+Export .musicxml…
+MusicXML
+Export failed: {e}
+Notebook opener encountered an unexpected internal error.
+Could not start background loader thread: {e}
+Notebook loader stopped unexpectedly.
+Opening {title}…
+Queued
+Reading archive
+Validating manifest
+Initializing notebook
+Opening
+{stage_lbl} · {h} · +{n} more
+{stage_lbl} · +{n} more queued
+Could not open {title}
+Dismiss
+Peeking
+Reading a book
+Studying & taking notes
+Reviewing flashcards
+Coffee break
+Cheering you on!
+Power napping
+Wheee!
+Listening to dictation
+Hey! Drag me anywhere on your screen!
+Locking in! Drag me aside if I'm in your way.
+Connecting dots in Knowledge?
+Flashcards or Focus Flight? You've got this.
+Dismiss Notebro message
+Wheee! Where are we going?
+Careful, my bookmarks!
+Taking me for a spin?
+Drop me anywhere on screen!
+Need a Focus Flight or one more page?
+Tip: Ctrl+K opens the Command Palette!
+I step aside for your text and buttons.
+Notebro · {}
+Read a book
+Ooh, good chapter.
+Study with me
+Stylus ready. Let's focus!
+Review flashcards
+Active recall time!
+Fresh brew. Take a breath.
+Power nap (0% CPU)
+Notebro mood (20)…
+Auto (match activity)
+Mood: {}!
+Snap to screen edges
+Reset to bottom-left corner
+Show in full size
+Shrink to a small icon
+Speak again
+Stay silent
+Notebro · {}\nDrag to move, double-click to change size, right-click for quick tools
+No data yet
+Add at least 3 subjects for radar view
+YYYY-MM-DD
+Page {current} of {total}
+Resize split view
+Action
+1 unsaved change
+Save changes
+Revert
+Navigate
+{} result
+{} results
+Welcome to NoteTypeSys
+Welcome, {name}!\nThis page is yours to experiment on. Follow the tips below.
+End tour
+Finish
+Skip step
+My Notes
+Scan {}.jpg
+Windows found no scanner. Is it switched on and connected?
+The scanner could not be asked: {e}
+Mail
+{} added to Knowledge
+Rename {} items
+Find
+Scan
+Replace with
+Biology
+{name} is the old name, {n}, {nn} and {nnn} count, {date} is the last change.
+{date} Lecture {nn}
+Count from
+and {} more
+{} renamed
+Search tags
+A new name that is already a tag puts both together.
+Rename
+Smart folder
+No tags. Write #tag in a page, or add one to a document.
+#{old} is now #{new} in {what}
+#{old} removed from {what}
+New smart folder
+It fills itself with every document that fits, wherever that is.
+Exams
+Words
+in the name or text
+biology, chemistry
+Kind
+Changed
+Favorites only
+{} now
+Delete smart folder
+Comparing the documents…
+Nothing here is there twice.
+These have the same content. The first of each is the newest.
+Keep the newest, move the others to the Trash
+Give a page the tag #template, or put it in a folder called Templates. It is then offered here.
+Only the pages of these folders are in the website. Links to other pages are shown as plain text.
+Without a folder
+You get a folder with finished pages and a search. Put it on GitHub Pages, Netlify or any web space. Nothing is uploaded by NoteTypeSys.
+Website with {pages} and {} saved to {}
+Too easy to guess
+Weak. A few more words help most
+Good
+Strong
+“{name}” cannot be read: {e}
+This PDF could not be processed
+PDF files
+Combine
+Compress
+Convert
+Sign
+Show in folder
+Put files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.
+The file has pages 1 to {count}
+{count} pages
+{taken} of {count} pages
+Turn right (now {}°)
+All pages
+A bookmark for every file
+Front and back sides of a scan
+Back sides run from last to first
+There are {} front and {} back sides. Check that no page is missing.
+Add files…
+Save as one PDF…
+Saved {}.
+Drop a PDF here or choose one. The original stays as it is.
+Choose a PDF…
+After every
+Into these parts
+Pages in each file
+Save the parts…
+Save 1 file…
+Save {n} files…
+Saved {n} files.
+Unknown signer
+Save without hidden details…
+Author, programs, dates, names on notes, and camera data in photos
+There were no hidden details.
+Removed: {}.
+Everything looks exactly the same. Only doubled and loosely packed data goes.
+For printing. Pictures keep all the detail that paper shows.
+For reading and sending. Pictures look the same at normal size.
+For the smallest mail. Pictures get softer when you zoom in.
+Pictures keep as much detail as fits. Text always stays sharp.
+As they are
+Fit a size
+At most
+Size now
+New size
+{size}, {less} % smaller
+The file is already as small as this makes it.
+This file does not get smaller than that. Splitting it helps.
+Save as…
+Saved {size}.
+Your private key stays with Windows.
+A signature needs a certificate. Windows can make one.
+Certificate
+{} (until {})
+New certificate
+Make
+From a .pfx or .p12 file
+Its password
+Show it on the last page
+Reason
+Optional
+Sign and save…
+The signature did not pass the check, so nothing was saved
+Signed as {}.
+Numbers and text
+Room for notes
+Pages per sheet
+{page}, {pages}, {date} and {file} are filled in.
+At the top
+At the bottom
+Left
+Middle
+Right
+First number
+Digits
+Text size
+Leave out the first page
+The pages get larger, and nothing on them gets smaller.
+Below
+All around
+How much
+Paper
+Blank
+Lines
+Dots
+Grid
+sheet
+sheets
+{count} pages on {sheets} {paper} of paper. Print on both sides, flipped on the short edge, then fold.
+{count} pages become {sides}. Links and form fields are only printed.
+On each side
+Booklet
+A frame around each page
+A Word document
+A PDF to search
+Saved a Word document.
+Every page of this PDF can be searched already
+No text was found on the pages
+Read 1 page.
+Read {n} pages.
+Page {} of {total}
+Add 1 card
+Add {n} cards
+What is covered here?
+{} added to {title}
+Choose a picture…
+Could not read the picture: {e}
+Page of the notebook
+Could not draw the page: {e}
+Pick a diagram, a map or a page. Then drag over the parts you want to learn.
+Picture to cover
+Drag over the parts you want to learn.
+Click a part to uncover it again.
+Part {}
+Add to
+Plugins stay off in safe mode
+The plugin is no longer there
+Plugin: {e}
+Files
+Exported
+Exported {}
+Could not export: {e}
+Something went wrong
+there is another plugin with this name
+Add the example below, or put the folder of a plugin into the plugins folder.
+No plugins yet
+Version and author
+Could not start
+Not readable
+Folder with your plugins
+Reload
+Examples
+Could not save: {e}
+no preview
+{} mm
+Ruling
+Portrait
+Landscape
+Search {} papers
+No paper with that name
+Stopping…
+{text}. Stop
+page
+pages
+{width} × {height} px
+{n} page(s) · streaming…
+{n} page(s)
+NoteTypeSys Document
+{} page(s) · live
+Close (Space / Esc)
+Restore size
+Reload preview
+Open in NoteTypeSys
+Toggle page thumbnails
+Pin preview open
+Truncated
+Filter lines…
+{} entries · {} raw ({} compressed)
+Entry
+Loading DirectLook Preview…
+Preview unavailable for this item.
+Tools
+Dial: {}
+Dial ({})
+The recording is missing from this notebook
+Recording
+Drag the ends to choose a part
+Keep only this part
+Remove this part
+Split at the line
+Join all
+Make voices clearer
+The recording has to be written down first.
+People
+Find speakers
+Find out
+Writing it down, {} %
+Write it down
+Show the ink as it was written while playing
+Making voices clearer
+Listening for the speakers
+The recording has changed in the meantime
+Nobody could be heard
+One speaker
+{n} speakers. Give them names above the text.
+The timetable could not be saved: {e}
+Choose a notebook for {}
+Now, until {}
+In {away} min
+Tomorrow at {}
+{} at {}
+Open the notebook
+Lesson
+Two different weeks
+This is week {}
+Swap A and B
+No lessons yet
+Put your week in here once. Then the notebook of a lesson is one click away when it begins.
+Add a lesson
+No notebook yet
+No exams yet
+Say when an exam is and what it is about. You get a plan for every day until then, and it changes by itself when a day goes differently.
+Nothing planned for today
+Today: {}
+Go over everything
+{} are missing for {}. Give your days more time below, or do less.
+was on {}
+today. Good luck!
+in {n} days, {}
+How long you want to study on each day of the week. The plan uses no more than that.
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+{}, go over everything
+No grades yet
+Add your subjects and their grades. You see your averages, and what the next test needs.
+Average over all subjects
+Grade
+{name}. Click to remove.
+You reach it whatever the next grade is
+The next grade has to be {}
+Not with one grade; two times {} would do
+Out of reach with the next two grades
+7 days
+30 days
+A year
+Nothing counted yet
+The time you write in a notebook is counted by itself. It stays on this computer.
+{} a day on average
+Counted while you write, draw or type in a notebook, and stopped after two and a half minutes without. A notebook counts for the subject it belongs to, or the folder it is in.
+Other notebooks
+Other
+Search elements and formulas
+Periodic table
+Formula booklet
+Look up
+New subject
+{} (folder)
+Physics
+Teacher
+Counts in the average
+Colour
+The first one opens from the timetable. Time in all of them counts for this subject.
+Search
+Delete the subject, its lessons, exams and grades
+New lesson
+Room
+Weeks
+Write the times like 8:15, and the end after the beginning.
+Delete this lesson
+New exam
+Chapter 4 to 6
+Date of the exam
+Time it needs
+Already done
+The plan goes through them in this order. The last day is for going over everything.
+Topic, then Enter
+Put it in the calendar
+Delete this exam
+{title} is in the calendar
+Counts
+For
+Test on heat
+A number from {} to {}.
+Profile & about
+Look & feel
+Splash screen
+Pen buttons & pressure
+Dictation
+Own keys, folders & tags
+Gallery
+No setting is called “{}”.
+Interface
+Interface size
+Liquid Glass, colours, motion
+Accent colour
+Same as Windows
+Vibrancy
+Text weight
+Letter roundness
+Low power
+Back to the original
+Easier to read (dyslexia)
+Only the pen writes
+Pressure sensitivity
+Pressure curve
+Pen found
+Feel
+Mean
+Spring
+Midpoint
+Direct
+Sensitivity
+Low
+Writing hand
+Right, hooked
+Left, hooked
+Ignore touch after writing for
+Scroll with one finger
+Tap with two fingers to undo, three to redo
+Start with
+Open documents in new tabs
+Open what was just imported
+Scroll
+Up and down
+Sideways
+Pull at the end to add a page
+Page numbers
+Move the zoom window along as you write
+Vim keys
+Time in front of new journal lines
+Ink smoothing
+Hold still to straighten a shape
+Hold for
+Circle something to select it
+Show the tip before the pen touches
+Answer sums after an equals sign
+Undo and redo
+Sidebar
+Keyboard shortcuts
+Worst library
+Correct while typing
+English
+American
+British
+Corrects
+Little
+A lot
+Keep lines that start in lowercase
+Back up now
+Save…
+Restore from a backup
+Once a day, if something has changed. In a folder that is synced, the backup is on your other devices too.
+Folder for backups
+New workspace
+Lock after
+At once
+Leave them out of the search
+Blur their covers
+Open them with Windows Hello
+Password for notebooks
+None yet
+This takes the lock off every notebook.
+Nobody can recover a password that you forget.
+Delete…
+Hint
+Delete password
+Password changed
+{n} notebooks still have the old password.
+{} notebooks could not be unlocked, so the password stays.
+Password deleted
+Notebooks on this computer
+notebook
+notebooks
+{} MB in {count} {word}
+Make them smaller
+Previews and pictures of pages
+Fast ink on full pages
+Saving takes
+Nothing saved since the start
+{} ms on average
+{} notebooks are {saved} KB smaller
+Profile pass
+NoteTypeSys profile
+Joined
+Notebooks
+Storage
+On this device
+Profile code
+Decks
+Flights
+Streak
+Stored only on this device. Drag, click or press Enter to turn the card over.
+Draw your signature here…
+Your signature
+Done signing
+Sign card
+Edit signature
+Edit profile
+Your name and picture
+A profile puts them on your notes. It stays on this computer.
+Create profile
+Version
+Questions and answers
+No profile yet
+A profile puts your name and picture on your notes. It stays on this computer.
+Make one
+Change picture…
+Add picture…
+Username
+Member since
+Account file
+Changed outside NoteTypeSys
+The username or join date in account.json does not match its seal, so they cannot be trusted.
+Take the tour again
+The language your handwriting is written in. It is used to search and understand your notes.
+Text is recognized on this computer, and only when you ask for it. The internet is only used to download what reads it.
+Handwriting language
+Reads with
+Windows. Download “Print” for FusionCore
+Each one is downloaded once and only takes memory while it reads.
+Installed
+Wait…
+{name} is ready
+New Document
+Current Document
+Choose a file…
+PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word or image
+After Current Page
+Before Current Page
+End of Document
+The file becomes a new document in the current folder.
+Export This Page
+Export All Pages
+Export Selected Pages
+Vector
+Editable
+Compressed
+Archival
+Reviews
+.xopp (Editable Ink & Pages)
+Plain files
+Markdown, a drawing of every page (SVG), and all attachments
+All pages ({pages})
+Current page
+Custom range
+Include page background
+Include annotations
+Compression
+Smallest
+One page per layer
+Searchable recognized ink
+A self-contained archive of the whole notebook, including audio and images.
+Inkside document
+Inkside export failed: {e}
+Drag the handle to reorder tools. Hidden tools stay available from their shortcuts.
+Reset to default
+Columns
+Columns apply to exported Word files; the editor shows one flowing column.
+Top
+Bottom
+Header, e.g. {title}
+Footer, e.g. Page {page} of {pages}
+Fields: {page}  {pages}  {title}  {date}
+Reset to defaults
+“{}” has no shortcut now
+Could not save the shortcuts: {e}
+Reset all shortcuts
+Press the new keys…
+Bookmarks
+Audio
+Markups
+Layers
+Dock at the side
+Float above the page
+Page navigator
+Annotated
+All Pages
+Import pages…
+Pages you come back to often. The bookmark sign on a page's preview does the same.
+No bookmarks yet
+Bookmark this page
+Knowledge…
+Add Page to Outline…
+The chapters of this notebook. Add the page you are on above, or take the first line of every page.
+No outline yet
+Make an outline
+Add Sub-bookmark Here
+Move Up
+Move Down
+Nest Under Above
+Promote Level
+Sort by page number
+Sub-section p.{}
+Search markups…
+Replies
+Desc
+Asc
+Flat
+Columns & Export
+Custom col
+Imported {n} markups from CSV
+Imported {n} annotations from XFDF
+Highlights, sticky notes and replies of this notebook are listed here.
+No markups yet
+No markup fits
+Show all
+{} replies
+Reply…
+{} markups  ·  {} replies  ·  Sum {}
+User
+Applied annotation to {added} page(s)
+New layer name…
++ Layer
+Show All
+Focus Active
+Assign ({})
+Study Q/A
+Hide Answers
+Reveal Answers
+Exit Exam
+Exam Mode
+No OCG layers yet. Enter a name and click '+ Layer' to organize markups into toggleable PDF layers.
+Hide
+Up
+Dn
+Dup
+Opacity
+Failed to create notebook: {e}
+, {} skipped
+Brushes imported: {}{}
+Brush import failed: {e}
+Could not open {}: {e}
+There is no page “{title}”
+Office import failed: {e}
+Imported .{ext} document
+Import failed: {e}
+Imported PDF ({}, {})
+Imported {title}
+Imported {title}, but could not find {}
+Imported {count} {page_word} into notebook
+Import pages failed: {e}
+Copied page
+Could not copy page: {e}
+PNG image
+PNG images in ZIP
+Vector PDF
+Exporting {label}…
+Invalid output folder
+Exported {n} {page_word} as {label}
+SVG export failed: {e}
+Exported {ok} SVG {page_word}
+Saved {} at {}
+Could not save the files: {e}
+Xournal++ document
+Exported {} without {}
+Xournal++ export failed: {e}
+Preparing pages for printing…
+Printing failed: {e}
+Sent PDF to the print handler
+Export failed: {error}
+Export failed: the worker stopped unexpectedly
+Backup worker stopped
+Automatic backup failed: {message}
+NoteTypeSys backup
+Backed up {} files ({} MB)
+Backup failed: {e}
+Verified & restored {} notebook(s) ({} files, {} MB) from backup
+Restore failed: {e}
+Backup validation failed: {e}
+Exporting {}…
+Exported {} {} files
+Text Reviews
+NoteTypeSys note
+Saving shareable notebook copy…
+Saved shareable notebook copy
+Exam Mode ON — Answer layers & study tape concealed
+Exam Mode OFF — Answers restored
+Saved Subject Study Workspace '{name}'
+Restored Subject Workspace '{}'
+Save error: {e}
+Failed to save library: {e}
+Save timed out waiting for worker
+Recording #{num}
+Could not open notebook: {e}
+Could not open {title} ([{}]): {error}
+My Sticker
+Recognition worker stopped
+There is no handwriting to read on this page
+Handwriting read: 1 line
+Handwriting read: {n} lines
+Could not start OCR: {e}
+Running OCR on {}…
+OCR model download failed: {e}
+No printed text was found on this page
+Found 1 line of text; the page is now searchable
+Found {n} lines of text; the page is now searchable
+Text recognition failed: {e}
+item
+items
+{gone} {item_word} deleted after 30 days in the Recycling Bin
+My Signature
+NoteTypeSys User
+My Custom Paper
+Auto Detect
+Folders
+Starred
+Date Created
+Last Modified
+Choose the folder for everything in NoteTypeSys
+The variable NOTESYS_DATA_DIR of this computer sets this folder, so it cannot be changed here.
+One folder for everything: notebooks, drawings, PDFs, text documents, Knowledge, your profile. It can be in an Obsidian vault or in the folder of a cloud app.
+Folder for everything
+A PDF or Word copy next to every notebook
+The old folder is still there
+To the Recycle Bin
+The small icon next to the clock reminds you of events and tasks when NoteTypeSys is closed, and opens it with a click. It starts with Windows and uses almost no memory.
+Remind me when the app is closed
+Open when Windows starts
+Windows did not allow it: {e}
+Use it
+Move
+Use this library
+Move everything
+New folder
+Knowledge as Markdown files
+Your Knowledge pages become normal .md files in {}, and the pages that are there appear in Knowledge. Obsidian and NoteTypeSys can both work on them. Everything else goes into the folder NoteTypeSys inside it.
+Knowledge leaves {}. The files there stay.
+There is already a NoteTypeSys library in this folder. It is opened as it is. The library you have now is not added to it and stays where it is.
+Everything is copied and every copy is checked. Then NoteTypeSys starts again and uses the new folder. The old folder stays until you remove it. If something goes wrong, nothing changes.
+In the folder of a cloud: make it available offline, and use NoteTypeSys on one computer at a time.
+Asks GitHub only when you press the button. The installer is checked before it starts.
+Open the download page
+Check for updates
+This is the newest version
+Version {} is there
+If a plugin or a look causes trouble: starts without them. Your notes are not changed. It is offered by itself after two starts that broke off.
+Safe mode is on
+Start again in safe mode
+Leave
+Restart
+Returned to Page {pg} (Alt+←)
+Forward to Page {pg} (Alt+→)
+Scratchpad
+Infinite · N
+Hide (Esc / N)
+Inserted {inserted} scratchpad stroke(s) onto page
+Snapshot Marquee — drag region to capture · Esc to cancel
+Include tint
+Captured {}×{} px snapshot region (tint: {})
+e.g. a*sin(x) + b, x^2 - 4
+∫ Area
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Error: {e}
+Current Page
+Range
+Left margin (mm)
+Right margin (mm)
+Top margin (mm)
+Bottom margin (mm)
+Applied non-destructive crop to {n} page(s)
+Reset crop margins on {n} page(s)
+{} saved revision(s) · SHA-256 deduplicated
+Each one keeps the whole notebook as it was at that moment.
+No snapshots yet
+Rev {} · {} pages · {} KB ({})
+Snapshot failed: {e}
+No interactive AcroForm fields detected on source.pdf.
+Password to open:
+Owner password:
+Readers may:
+Print
+Change it
+The whole notebook with your notes, encrypted with AES-256. A forgotten password cannot be recovered.
+NoteTypeSys rev {}
+Saved incremental PDF delta ({} bytes, SHA {short}…)
+Incremental save failed: {e}
+Saved AcroForm values into source.pdf
+Exported a PDF with a password to {}
+Write failed: {e}
+Encrypt failed: {e}
+Title:
+Position:
+Size:
+Pill backdrop behind inscription
+Symbol:
+Activated toolbar profile `{}`
+New profile name…
+Exported active profile to JSON
+Imported toolbar profile `{}`
+Updated Desktop shortcut at {}
+The notesys-syncd program keeps a second copy of your library, for example on a network drive, while this app is closed.
+Minimap
+Center
+Complete chapter exercises
+Study block complete — time for a break!
+Break finished — back to your study goal!
+Break
+Study Session
+Close Time Keeper
+Session goal…
+Presenter Notes (Hidden from Audience)
+Full Page
+Presenter View
+Entire Screen
+Speaker cues & hidden talking points…
+Search by meaning (e.g. energy conservation, matrix eigenvalues)…
+Nothing goes with that.
+Looks through all notebooks and pages, by topic as well as by word.
+Jupyter Notebook
+Exported .ipynb to {}
+Imported {} reactive cells from .ipynb
+BPM
+Time Sig:
+Playing score at {} BPM
+Metronome {}/4 @ {} BPM
+{} — {} ({} chapters)
+Open any DRM-free .epub textbook to read or convert with wide ink margins.
+Loaded `{}` ({} chapters)
+Ctrl+Alt+N: write a quick note
+Ctrl+Alt+S: read text or maths from the screen
+{} = {m} g/mol
+Radius / Side:
+Height:
+Volume = {vol} u³ · Surface Area = {sa} u²
+Inserted 3D {} diagram onto page
+BibTeX (.bib) library:
+Text with [@key] citations:
+Bookmark title for Page {}…
+No outline chapters yet.
+Split document into {cnt} chapter notebook(s)
+Concept title…
+Key excerpt from current page…
+Page {} Concept
+Jumped to source excerpt on Page {}
+It is a formula
+Captured LaTeX or OCR text will appear here…
+Captured & recognized locally
+The file
+There is no text in this file. A scan has to be recognised first.
+Course outline
+Take the open notebook
+Find dates
+No dates or class times were found in this text
+Course
+Everything is in {name} already
+Add 1 event
+Add {n} events
+Back to the text
+YouTube did not say what the video is called
+Taken from YouTube
+Name of the page
+0:00\nWelcome back\n0:05\nToday we look at osmosis
+One moment…
+Make a page
+Captions from a file…
+Captions
+Not in my notes
+Ask
+There is no readable text here yet
+Typed text, PDF text, recognised handwriting and transcribed recordings count.
+They are in your tasks already
+1 task added
+{n} tasks added
+Study set with {}
+Too little to sum up
+A few full sentences are enough.
+{}: summary
+Save as a page
+Add to this page
+Main points
+Writing down the recording
+This works in the background.
+One recording is not written down yet
+{n} recordings are not written down yet
+Write down
+This compares a recording with your notes
+Record the lesson in this notebook, and what you did not write down appears here.
+Nothing is missing
+Your notes cover what was said.
+Said, but not in your notes
+Nothing to do here
+Homework, deadlines and lines that start with "todo" are found.
+Add to my tasks
+No cards could be made
+Lines such as "Osmosis: water moves through a membrane" become cards.
+Make a set of {}
+Difficulty
+Easy
+Type the answer
+Questions
+Too little for a quiz
+It needs a few terms with their meaning, or some full sentences.
+Question {} of {total}
+{right} right
+Your answer
+Check
+Not quite
+The answer is: {}
+{right} of {total} right
+Repeat the wrong ones
+New quiz
+What is osmosis?
+What is {term}?
+Ask your notes
+You get the lines that answer the question, not a made-up text.
+Nothing about that in here
+Try another word.
+In your notes
+From Anki…
+New set
+No cards yet
+Make a set
+Statistics
+All done for today
+Nothing to review yet
+1 card is due
+{n} cards are due
+About {mins} min
+{streak} days in a row
+{next} more in the next days
+{} due
+{known} % known for three weeks or longer
+Quiz
+Review {waiting}
+Nothing due
+These cards are written in a page. Change them there.
+Cards from a picture…
+Question
+Answer
+Add in both directions
+“{}” deleted
+Paused
+In {days} days
+In {} months
+In {} years
+Part of a picture
+No answer yet
+Open page {}
+Anki
+{} added
+. {} in them stayed behind
+Anki package
+{d} days
+{} months
+{} years
+Show where it is from
+Show the answer
+Key {}
+There was nothing to review
+{n} cards reviewed
+{more} more
+Back to Study
+No reviews yet
+{} reviews, {right} % known
+Review Activity (8 Weeks)
+Daily reviews
+Card Mastery Breakdown
+Mastered
+Learning
+Unseen
+Active Recall Funnel
+Total Cards
+Reviewed
+FSRS Memory Curve
+Difficulty vs Stability
+Stability
+Deck Mastery Radar
+{score} of {total} right
+Back to the set
+minute
+minutes
+Figure {id}: {name}
+Podcast saved to {}
+{} — Study Deck
+flashcard
+flashcards
+Generated {count} {noun} in Study & Decks!
+Table {n}
+Inserted a {r}×{c} table
+Approved
+Draft
+In Review
+Final
+Reviewer
+Enter name…
+Exporting {display}…
+OpenDocument
+Replace failed: {e}
+No matches found for "{}"
+paragraph
+paragraphs
+Replaced {total_rep} occurrences across {touched_paras} {p_lbl} (Ctrl+Z to undo)
+Table of Contents\n{toc}
+Footnote text
+Endnote text
+Author
+Autocorrect ({})
+word
+words
+  ·  Track Changes: On
+Page {cur_page} of {est_total_pages}    {} {words_lbl}{tc_tag}
+Page {cur_page} of {est_total_pages}    {} {words_lbl}  ·  {} chars  ·  {}  ·  {dir_tag}{tc_tag}
+Syncing...
+Indexing...
+Read
+There is no text to keep.
+Insert {hr} × {hc} Table
+File
+Insert
+References
+Mailings
+View
+Untitled document
+Save (Ctrl+S)
+Redo (Ctrl+Y)
+Show the ribbon (Ctrl+F1)
+Hide the ribbon (Ctrl+F1)
+Comments ({n})
+Show comments
+Font size
+Grow font
+Shrink font
+The quick brown fox 0123
+Subscript
+Small capitals
+Superscript
+Clear all formatting
+TEXT COLOUR
+Auto
+HIGHLIGHT
+Change case of the selection
+Letters
+Tight
+Extra
+Letter spacing preset
+Lines  
+Align left (Ctrl+L)
+Center (Ctrl+E)
+Right (Ctrl+R)
+Justify
+Decrease indent (Shift+Tab)
+Increase indent (Tab)
+Page colour
+Prev
+Formatting
+Replace
+Replace All
+Only find
+Save a copy to share
+How edits are made
+Search commands
+Print (Ctrl+P)
+Page\nSetup
+Page size, margins, headers and footers
+Save a Copy As
+Save a copy in this format
+New\nWindow
+Open this document in a second window
+Help
+Help and frequent questions
+Stop\nProtection
+Protect
+Make the document read-only
+Clipboard
+Paste as plain text (Ctrl+Shift+V)
+Cut (Ctrl+X)
+Copy (Ctrl+C)
+Format Painter
+Editing
+Find (Ctrl+F)
+Replace (Ctrl+H)
+Show the Navigation pane
+Voice
+Editor
+Correct spelling and grammar as you type
+Font & Style panel
+Bold (Ctrl+B)
+Italic (Ctrl+I)
+Underline (Ctrl+U)
+No color
+Text highlight color
+Font color
+Change case
+Sentence case
+Capitalize Each Word
+More effects
+Paragraph
+Paragraph and tab settings
+Bullets
+Numbering
+Number format
+Decrease indent
+Increase indent
+Align right (Ctrl+R)
+Line and paragraph spacing
+Shading
+Borders
+Bottom border
+Top border
+Left border
+Right border
+Outside borders
+No border
+Sort lines
+A to Z
+Z to A
+Show formatting marks
+Remove space before paragraph
+Add space before paragraph
+Remove space after paragraph
+Add space after paragraph
+Styles
+More styles
+Paragraph styles
+Styles you made yourself, kept in this document
+My\nStyles
+Name for how this paragraph looks
+Keep
+Cover Page
+Insert a cover page
+# Document Title\nSubtitle\n\nAuthor · {date}\n\n────────────────────────────────────────\n\n
+Blank Page
+Insert an empty page
+Page Break
+Start a new page (Ctrl+Enter)
+Tables
+Table
+Insert a table
+Text to table
+Makes a table of the chosen lines, with a column at every tab, semicolon or comma
+Illustrations
+Insert a picture from this computer
+Process, cycle, hierarchy or matrix diagram
+Chart
+Bar, line or pie chart
+Form
+Fillable form controls
+Checkbox
+Drop-down list
+Date picker
+Text field
+Links
+Insert a link
+Bookmark
+Insert a bookmark
+Comment
+Header & Footer
+Header
+Edit the header
+Footer
+Edit the footer
+Number the pages
+Top of page
+Bottom of page
+Remove page numbers
+Callout
+Insert a callout
+Insert decorative text
+Drop Cap
+Enlarge the paragraph's first letter
+Signature Line
+Insert a signature line
+\n\n____________________________\nSignature · {}\n
+Date & Time
+Insert the current date or time
+Shapes
+Text boxes and shapes that lie anywhere on the page
+Building Blocks
+Text you keep for every document, like a letterhead or a greeting
+My\nTexts
+Name for the chosen paragraphs
+Symbols
+Equation
+Insert an equation
+Symbol
+Insert a symbol
+Cross-reference
+Refer to a heading, bookmark, table or figure
+Comment on the selection
+Document Formatting
+Themes
+Document colors
+Fonts
+Font for all text without its own
+Paragraph Spacing
+Spacing for the whole document
+No paragraph space
+Relaxed
+Double
+Page Background
+Watermark
+Text behind every page
+No watermark
+Confidential
+Custom text
+Page\nColor
+Paper color
+Warm cream
+Dark slate
+Page\nBorders
+Line around every page
+Hairline
+Box
+Apply this style set to the document
+Page Setup
+All page settings
+Margins
+Page margins
+Narrow
+Moderate
+Portrait or landscape
+Paper size
+Own size
+Text columns
+One
+Two
+Three
+Breaks
+Page and section breaks
+Page break
+Section: next page
+Section: landscape page
+Section: two columns
+Line Numbers
+Number the lines
+Applies in Word and web exports; the editor itself does not split words
+Hyphenation
+Before
+After
+Pagination
+Widow Control
+Never leave a single line on a page
+Keep with Next
+Stay on the next paragraph's page
+Page Break Before
+Start this paragraph on a new page
+Arrange
+Wrap\nText
+Select a picture, then choose how text flows round it
+In line with text
+Picture left, text right
+Picture right, text left
+Align
+Picture alignment
+Picture width
+{}% of text width
+Table of Contents
+Table of\nContents
+Insert a table of contents from the headings
+Add Text
+Level of this paragraph in the contents
+Do not show in contents
+Level 1
+Level 2
+Level 3
+Update Table
+Rebuild the table of contents
+Footnotes
+Insert\nFootnote
+Insert a footnote
+Insert Endnote
+Insert an endnote
+Next Footnote
+Go to the next note mark
+Show Notes
+Go to the note text
+Citations & Bibliography
+Insert\nCitation
+Cite a source
+Add new source…
+Manage Sources
+Edit the source list
+Citation style
+Bibliography
+Insert the list of sources
+Insert\nCaption
+Number a figure, table or equation
+Figure
+Table of Figures
+Insert or update the table of figures
+Index
+Mark\nEntry
+Mark a term for the index
+Insert Index
+Insert the index
+Update Index
+Rebuild the index
+Table of Authorities
+Mark\nCitation
+Mark a legal citation
+Insert Table
+Insert the table of authorities
+Rebuild the table of authorities
+Envelopes
+Create an envelope
+Labels
+Create a sheet of labels
+Start Mail Merge
+Start Mail\nMerge
+Choose what to merge
+Letter
+Envelopes or labels
+Edit\nRecipients
+Recipient list (CSV)
+Write & Insert Fields
+Address\nBlock
+Insert name and company fields
+Greeting\nLine
+Insert a greeting with the recipient's name
+Insert\nMerge Field
+Insert a column of the recipient list
+Add recipients first…
+Preview Results
+Preview\nResults
+Show the letter for one recipient
+First recipient
+Previous recipient
+Next recipient
+Last recipient
+Find Recipient
+Filter the recipient list
+Finish &\nMerge
+Check the list and create the merged document
+Proofing
+Spelling &\nGrammar
+Thesaurus
+Look up synonyms
+Word Count
+Words, characters and reading time
+Characters
+Characters, no spaces
+Sentences
+Paragraphs
+Author, subject and keywords, saved in Word and PDF files
+Smart Quotes
+Curly quotes, dashes and symbols as you type
+Speech
+Stop\nReading
+Read\nAloud
+Read the document aloud
+Accessibility
+Check\nAccessibility
+Find problems for readers with disabilities
+Translate on this device
+New\nComment
+Delete comments
+Delete this comment
+Delete resolved comments
+Delete all comments
+Previous comment
+Next comment
+Tracking
+Track\nChanges
+Record every edit
+Markup shown
+Reviewing Pane
+Accept or reject changes
+Compare
+Compare with another version
+Summarize
+Summarize on this device
+Flashcards
+Make cards from "Term: Definition" lines
+Podcast
+Save a spoken study podcast of this document
+Read\nMode
+Read without editing tools
+Print\nLayout
+Pages as they print
+Web\nLayout
+One page as wide as the window
+Headings as an outline
+Text only
+Immersive
+Hide everything but the page
+Dark Mode
+Switch\nModes
+Dark or white page
+Page Movement
+Vertical
+Pages one below the other
+Side\nto Side
+Pages next to each other
+Ruler
+Show the ruler
+Gridlines
+Show gridlines on the page
+Navigation Pane
+Show headings and bookmarks
+Actual size
+One Page
+Fit a whole page in the window
+Page Width
+Fit the page's width in the window
+Keep the top of the document in view
+Page {page_num} History
+Restore a single stroke, text box, shape, or image from an earlier snapshot while keeping newer edits.
+They are taken by themselves while you change this page.
+Snapshot {} of {}
+Older
+Newer
+Live
+Selected snapshot
+Latest
+No differences
+This snapshot matches the current page.
+Restored {} from Time Machine
+Mark {idx} ({}s)
+Saved lecture bookmark at {}s
+Accessories
+Stop Dictation
+Dictate
+Speech to Text · Ctrl+Shift+M
+Ctrl+Shift+T
+{due} due
+Graphs and algebra
+Chemistry, units and solids
+Diagram from text
+Search by meaning
+Calculation cells
+Notation and metronome
+Citations
+Read from the screen
+Ctrl+Alt+S
+Combine, compress or sign PDF files
+PDF forms and passwords
+PDF outline
+EPUB book
+Edit recording
+Links and hotkeys
+Write while it records. Tap a stroke later, and you hear what was said at that moment.
+No recordings yet
+Start recording
+Right-click a recording to edit or delete it.
+Caption files
+Could not attach captions: {error}
+Transcript
+Attach captions
+The saved caption file is too large to preview.
+The saved caption file could not be read.
+Follow playback
+Previous match (Shift+Enter)
+Next match (Enter)
+Handwriting, typed notes, PDF text and outline titles.
+Find anything in here
+No outline title fits
+1 page matched
+{} matched
+More
+Share and Export
+Math & Smart Tools
+Elements
+Last Page
+Current Template
+Added {} page
+Rotate Page
+Clockwise 90°
+Counter Clockwise 90°
+Page turned 90° clockwise ✓
+Page turned 90° counter-clockwise ✓
+Page turned 180° ✓
+Delete Specific Items
+Pencil
+Highlighter
+Tape
+Sticky Notes
+Delete Page Items ({count})
+Change Template
+Stationery
+Could not import stationery: {e}
+Go to Page
+Page (1-{total})
+Page {page_num} of {total}
+One page
+Two pages
+Book
+Continuous
+By page
+Deleted pages ({})
+Restore page {}
+Ctrl+Shift+D
+Dark Paper
+Sepia
+High Contrast
+Custom Tint
+Live, in the same network
+Waiting for others
+Send a copy as a .notes file
+Editable vector, opens in Figma or Inkscape
+One file with everything in it
+Highlights, comments, replies & measurements
+Page range
+Print this page
+Print all pages
+Mirror Entire Screen
+Audience sees what presenter sees
+Mirror Presenter Page
+Audience doesn't see the interface
+Mirror Full Page
+Audience doesn't see interface & zoom
+Math Assist
+Math Assist (100% On-Device)
+Try: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Type an expression, equation, 18% of 250, or 5 km to mi
+Also: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Answer: {}
+Verification:
+OCR & Handwriting
+Text recognition
+Cancel OCR
+Run OCR on Current Page
+Run OCR on All Pages
+Recognize Handwriting on This Device
+Straightened {fixed} handwritten line(s)
+Detected {} line(s); baselines already level
+Beautified {touched} handwritten stroke(s)
+Shifted {moved} object(s) down by 15 mm
+Pulled {moved} object(s) up by 15 mm
+Reflowed {moved} stroke(s) cleanly into paragraph width
+Mirrored {} selected stroke(s)
+Rotated {} selected stroke(s) 90°
+Open Translate… (Ctrl+Shift+T)
+Study Tools
+Study Generators
+{} — Cards
+Generated {n} {noun} in Study & Decks!
+Tasks & Dates
+Local Tasks & Dates
+No new tasks or dates found (use [ ] or TODO:)
+Added {added} local task(s) from notebook
+Remove task
+Elements & Stickers
+Select an element below, then click anywhere on the page to stamp it.
+Tag:
+{} · {}×{} mm
+Delete element
+Armed
+Document menu
+Close tab
+Back to Library
+Location
+Last Edit
+Scrolling
+Unpin tab
+Pin tab
+Save failed · Retry
+Unsaved
+The periodic table and the formula booklet
+New Quick Notebook Tab
+Notes are saved on this computer. Click to add a cloud
+Changes go to your cloud. Click to work offline
+Working offline. Click to go online and send your changes
+Command Morph (Ctrl+K)
+Pop Out Active Notebook to Second Window
+Toggle Split Screen (Side-by-Side / Stacked)
+Open another document to use Split View
+Toggle Sidebar (Thumbnails / Bookmarks / Outline)
+Search in Document (Ctrl+F)
+Translate (Ctrl+Shift+T)
+· Text Document
+Pen (Fountain / Ballpoint / Brush / Pencil) [P]
+Vector Eraser (Precision / Whole-Stroke / Highlighter-Only) [E]
+Highlighter (Underlay Layer + Straight Line) [H]
+Geometric Shapes [S]
+Select with a box or freehand [L], snip text [X]
+Lasso
+Elements (Reusable Stickers & Stamps)
+Insert Image
+Rich Text Box [T]
+Text box
+Sticky Note & Comments
+Study Occlusion Tape (Tap to Reveal)
+Study tape
+Laser Pointer (Dot / 1.5s Fading Ribbon)
+Stop recording
+Accessories: audio, ruler, zoom window
+Page Options (Bookmark, Rotate, Duplicate, Template, Clear)
+Share & Export (Vector PDF / .notes Archive)
+Add Page (Before / After / Last Page)
+Knowledge (Blocks, Links & Graph, Databases)
+Record audio
+Focus Flight
+Read-Only Mode — click to Edit
+Insert a table on this page
+Tap anywhere on the page to add a text box
+Redaction options…
+Rectangular Lasso (click for Freehand)
+Freehand Lasso (click for Rectangular)
+Lasso options
+Pick a sticker in the right panel, then click to stamp
+Pan / Hand Mode: Drag to pan, Ctrl+Wheel to zoom
+Read-Only Mode — Drag to scroll
+Drag box to redact
+Options…
+Freehand
+Snip
+Drag over text, handwriting or a picture
+Elements: Pick a sticker in right panel, then click page to stamp
+Lasso Tool
+Rectangular
+Align Baseline
+Even Spacing
+Arrows
+Equations
+Text Boxes
+Custom Color
+Hex:
+Undid latest edit on this page only
+No page-local undo entries for this page
+Redid edit on this page
+No page-local redo entries for this page
+Imported Brush
+MODE
+Auto-deselect after erasing
+Draw in straight line
+Crayon
+Wash
+Enable
+Draw and Hold (snap shapes)
+Circle to lasso
+Hover cursor
+Circle
+Dot
+Cross
+No Procreate brushes yet. Import a .brush or .brushset file and it appears here.
+Import…
+Procreate brushes
+Open folder
+Stored in {}
+{active_label} — click for styles & settings
+{mm} mm
+Color Wheel & Hex Input
+Straight Line: ON
+Straight Line: OFF
+Custom Highlighter Color
+Settings and live preview
+Eraser ({}) — click for mode & auto-deselect
+{eraser_mm} mm
+Straight Tape
+Toggle Hide / Reveal All Tape
+Remove All Tape on Page
+Filled
+Outline only
+Insert coordinate system
+Mode: Fading Ribbon (click for Dot)
+Mode: Dot (click for Ribbon)
+Toggle Ruler
+Toggle Compass
+Toggle Snap Grid
+Calibrate Scale…
+Stroke pattern (Solid / Dashed / Dotted)
+Pen settings
+Straight Line
+Eraser mode
+Auto-Deselect
+Toggle erasing {lbl} strokes
+Clear Page
+Study tape decorative pattern
+Hide All
+Reveal All
+Tape to cards
+{} added to “{title}”
+Remove All
+Stroke dash style
+Shape fill pattern
+Arrowhead style
+Opacity {}%
+Elbow
+Straight
+Curved
+Plain
+Arrow
+Both
+Insert a coordinate system (x / y axes with ticks)
+Filling what the pen encloses
+Fill what the pen encloses
+Pin Text
+ rows
+ cols
+Insert a table of editable cells on this page
+Fading Ribbon
+Fade s
+Depth:
+Snap Ann
+Snap PDF
+Protractor
+Compass
+Set Square
+Import encountered a malformed file.
+Imported notebook ({})
+file
+files
+Adds the brushes to your pens
+Goes on the page where you let go
+Becomes a text box on the page
+Adds its pages to this notebook
+Opens as a notebook. Hold Shift to add its pages here
+Converts to notebooks, folders included
+Opens the folder in Knowledge
+Notes, PDF, Office files, images or a folder
+{} note(s) converted · {} folder(s) kept · {} file(s) carried inside the notes
+Warnings
+Retry failed imports
+the files that failed
+Swap Languages
+Use Selection
+Use Page Text
+Mark on PDF / Page
+Enter, paste, or select note/PDF text to translate…
+Translating…
+The text is sent to the online service MyMemory to translate it.
+Source and target language are both {} — choose a different target language.
+Detected {} (already in target language).
+Detected: {}
+Insert as Note
+Address
+Keep the pictures
+Save page
+From a saved file…
+Web page
+Make a new bookmark in your browser and paste this as its address. A click on it sends the page you are on to NoteTypeSys. Words that you selected are copied with their address.
+Save to NoteTypeSys
+Copy button
+Save there
+Find copies
+Wayback Machine
+The file cannot be read: {e}
+Page saved
+Page saved. One picture could not be fetched and is a link
+Page saved. {n} pictures could not be fetched and are links
+Open the original
+Archive
+Find copies on archive.is
+Save on archive.is
+Save on the Wayback Machine
+Nice to meet you, {name}!
+I read that myself. Wrong? Write again, or fix it below.
+Hi, {name}!
+That's a good name.
+Lovely handwriting
+Now I know your pen.
+Hi! What's your name?
+Write it here, with a pen, a finger or the mouse.
+Pick your colour
+I'll wear it too.
+How should it look?
+Try them all. You can't break anything.
+Grab a note, drop it in the folder
+Files, folders and pages all move like this.
+Spotless!
+Drag several at once by drawing a frame around them.
+Just like that
+Keep going…
+What comes first?
+Everything stays on this computer. No account, no cloud unless you want one.
+or type it
+Hello!
+A blank page
+Start writing
+Open a file
+PDF, picture, Word
+Show me around
+Two minutes, hands on
+Just look
+I'll find my way
+Keep everything in another folder, such as an Obsidian vault…
+Skip
+Your name could not be saved: {e}
+My first notebook
+{title} · {date}
+Page {page} of {pages}
+Close Header & Footer bar
+1st Header
+Leave blank to hide on Page 1
+1st Footer
+First-page footer…
+Even Header
+Even-page header…
+Even Footer
+Even-page footer…
+Close Navigation Pane
+Headings
+Apply Heading 1–3 styles to navigate sections here.
+[Table: {} ({}×{})]
+[Image: {caption}]
+[Equation: {latex}]
+[Chart: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Field: {}]
+─── Page Break ───
+═══ Section Break (Next Page) ═══
+═══ Section Break (Continuous) ═══
+On: “{}”
+Add a persistent review comment…
+Post Comment
+Delete comment
+Resolve
+Tracking: On
+Tracking: Off
+Accept All
+Reject All
+No pending tracked changes.
+WCAG AA Passed · 0 issues
+finding
+findings
+Author (Last, First)
+Publisher
+Add Source
+Cite {}
+Remove source
+CSV Recipients (saved with document)
+Filter recipients…
+Sort A→Z
+Sort Z→A
+Company
+Preview: On
+Preview: Off
+Finish & Merge Filtered
+Open .docx / .odt / .txt…
+Or paste revised text to compare:
+Paste second version…
+{} differences
+Look up synonyms…
+Type a word to see synonyms.
+No synonyms found for “{word}”.
+Active Block #{}
+Align:
+Style:
+Body
+Keep with next paragraph
+Page break before
+Left callout border
+Select a paragraph block to edit alignment, spacing, indents & tab leaders.
+Add Headings, Bookmarks, Tables, Figures, or Equations to insert live cross-references.
+Return Address
+Delivery Address
+Add Envelope
+Selected blocks {}–{}
+↳ editing full paragraph on previous page…
+↳ continued from previous page
+Start writing…
+New Comment
+Duplicate Paragraph
+Paste Options:
+Keep Text Only (Ctrl+Shift+V)
+Keep Source Formatting (Ctrl+V)
+Wrapped text beside figure…
+Figure caption…
+Remove image
+Caption…
+Delete equation
+Section
+Next Page
+ · Landscape
+ · Portrait
+ · {c} Col
+Item {n}
+Delete chart
+Select…
+Remove control
+Step {}
+Delete SmartArt
+WordArt text…
+Delete WordArt
+Description for screen readers
+{} (continued · rows {}–{})
++ Add Bookmark
++ Add Cell
++ Curve
++ Insert IF Rule
++ Link Current Page
++ Node
++ Page #
++ Point
+2D Function Plotter (y = f(x))
+3×2 Label Sheet
+6 gives 000123, as for numbered evidence
+A PDF is already being imported
+A database keeps things of one kind together: readings, projects, expenses. The + next to Databases also makes one from the pages with a tag.
+A folder ZIP export is already running in the background…
+A folder that Obsidian and other Markdown apps can open
+A long line is shortened to fit the card.
+A notebook changed on two computers is merged page by page; if the same page was changed on both, both versions are kept. Before anything is replaced, a copy of your file is kept in the cloud folder's backups.
+A notebook is being saved. Try again in a moment.
+A package (.apkg) or a text file that was exported from Anki
+A resting hand is told from a finger by its size, its place next to the pen and its timing.
+About
+Accept
+Actions…
+Active page flattened to permanent layer
+Add 'Term: Definition' lines to auto-generate flashcards.
+Add 'Term: Definition' notes to generate cards.
+Add Page
+Add Sub-page
+Add a calendar
+Add a course outline…
+Add a page inside
+Add a property
+Add a step
+Add a view
+Add block below (/)
+Add headings (Heading 1-3) first, then insert the Table of Contents
+Add item on this date
+Add page
+Add page to outline
+Added at the end of the page
+Added to Snips in Knowledge
+Added to the page
+Align Objects
+All notebooks are as small as they get
+An SRT or WebVTT file
+Another export is still running
+Appearance saved
+Apple has no cloud interface for other programs, so NoteTypeSys uses the iCloud Drive folder that iCloud for Windows (or a Mac) keeps in sync. Notebooks are copied into its "NoteTypeSys" folder and Apple's software does the uploading. Share links are made in File Explorer.
+Applied Study Layers preset
+Applied copied formatting
+Apply All Pages
+Apply Crop
+Area Redact Tool
+Arrange the notes again
+Arrow keys move · Shift+arrow selects · Enter or F2 edits · Ctrl+C copies · Ctrl+V pastes
+As when the whole pile was turned over
+Atlas Theme
+Attach SRT or WebVTT
+Auto Flashcards
+Automatic backup
+Automatic follows Windows. Your pages keep their own paper colour in every mode.
+Back to top
+Background sync
+Bake Diagram onto Active Page
+Bake Plot to Page
+Baked 2D function graph onto page as vector shapes
+Baked native Mermaid flowchart onto page
+Balance
+Biology 101\nMon, Wed 10:00-11:15 Room 204\nMidterm: March 12, 10:00\nEssay due April 3
+Blocked unsafe link scheme (only http/https/mailto/tel are allowed)
+Boarding Pass
+Boarding complete! 25m Focus Flight started.
+Bold Range
+Build Mind Map
+Button for your browser
+Buttons, switches and what is selected. The colours of your ink never change.
+By subject
+Cabin Audio
+Calendars and tasks
+Calibrate on page
+Camera
+Capture PNG
+Capture Snapshot Now
+Captured deduplicated notebook snapshot
+Card added to Snips
+Card added. Write its answer in Study.
+Cards from a picture
+Cards that come up in the next seven days
+Chaikin stroke smooth
+Change Color
+Change Password…
+Changes go both ways: what you add here is on your phone, and the other way round.
+Check ((block-uuid)) live transclusions for broken or cyclic links
+Checked on this computer, in English.
+Chemical Equation Balancer & Molar Mass
+Choose Add lock in the menu of a notebook to make one.
+Choose a speech model first
+Choose any colour
+Choose pen tip style
+Choose the outline of a course, or paste it. Classes, exams and deadlines are read from it, and you check them before anything is added.
+Choose which pages are shown
+Circle-to-Lasso selected items
+Cleanup
+Clear all strokes/objects on this page while keeping the page
+Clear or trash page
+Cleared. They are made again when you need them.
+Click 2 reference points on the page
+Click the second calibration point
+Click to add points, Enter to finish
+Click to copy
+Click to copy it as LaTeX
+Click to dismiss
+Click to edit LaTeX
+Click: open the notebook. Right click: change the lesson.
+Clone Active
+Close Split
+Close tab (Ctrl+W)
+Cloud & Backup
+Collaboration
+Collapse to Mini HUD
+Collection
+Color & Apply
+Colours
+Comfy spot!
+Command palette (Ctrl+K)
+Compacting packs notebooks as small as they get, and checks each one before it replaces the old file.
+Compare With File
+Compress Preset
+Conceal answer layers & re-cover study tape for independent exam practice
+Connect an account…
+Convert a file
+Convert handwritten selection to typed Text or color-matched LaTeX Math
+Convert stroke to filled Polygon outline
+Convert to Annotatable Notebook
+Convert to Math (LaTeX)
+Convert to Text
+Converted Notes
+Copied MusicXML 3.1 to clipboard
+Copied Presentation MathML to clipboard
+Copied Windows Jump-List shortcut commands
+Copied `notesys-syncd` launch command
+Copied capture to clipboard
+Copied chemical reaction
+Copied cleaned text
+Copied compilable LaTeX (.tex) document
+Copied document text to clipboard
+Copied formatted citations & bibliography
+Copied markup style — click target to paste
+Copied shape style — click target to paste
+Copied stroke style — click target to paste
+Copied text
+Copied what you said: there was no cursor to type at
+Copied. Paste it into a page or a text document.
+Copy Jump-List Shortcuts Script
+Copy LaTeX
+Copy Page
+Copy Range
+Copy Recognized Markdown
+Copy References
+Copy Share Link
+Copy a link to this passage
+Copy a source-linked excerpt from this page into the other pane
+Copy document text
+Copy link
+Copy link to this moment
+Copy the command
+Could not find source file to duplicate.
+Could not open a new window
+Course to calendar
+Cover something with study tape first
+Cover text and symbol
+Create / Refresh Desktop Shortcut
+Create Questions, Answers, Explanation & Personal Notes layers
+Create source-linked flashcard from selection
+Create this page
+Created Quick Scratchpad
+Crop Image
+Crop image
+Crop pages
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Custom Paper Templates
+Custom Paper Templates…
+Custom Signatures
+Custom paper template saved
+Customize toolbar
+Cycle page filter: All Pages / Bookmarks / Annotated
+Cycle playback speed
+Database options
+Decrease Font Size
+Del
+Delete & Merge
+Delete Page
+Delete Paragraph
+Delete Range
+Delete Selected
+Delete card
+Delete layer
+Delete recording
+Delete row
+Delete set
+Delete table
+Demote
+Density changes spacing and control height together.
+Desktop apps
+Destination
+Detail Scale Viewports
+Developer
+Diff. 1st Page
+Direction
+Document Builder
+Document builder…
+Document changed during recognition. Run recognition again.
+Double-click to open · Press Space for Quick Look
+Drag card to another column
+Drag left margin
+Drag paragraph left indent
+Drag right margin
+Drag to any edge (Top / Bottom / Left / Right) · Click to cycle
+Drag to reorder block
+Drawing
+Draws with your pressure curve. Hold a side button to test it.
+Drop lecture timestamp bookmark
+Drop scratch strokes onto current page
+Duplicate Page
+Duplicate layer
+Duplicates
+ERASER SIZE
+Edges
+Edit Folder
+Edit PDF Text
+Edit Together…
+Edit recording…
+Edit…
+Element Details
+Empty database
+Empty document
+End-to-end encryption
+Enhancing the picture. You can go on working.
+Enter a date such as 2026-03-14.
+Enter the password once more, the next time you open a locked notebook
+Eraser end and timing
+Evaluate CAS
+Every page is a plain .md file in a folder you choose. Changes go both ways, so you can write in any other editor too. If a page changes in both places, both versions are kept. Deleted files go to a .trash folder.
+Every question comes from your own lines, so nothing in it is made up.
+Every strip of tape on this page becomes a card with what is under it
+Everything you say is understood on this computer. The internet is only used once, to download a model.
+Exit Focus
+Expand All
+Expand stylized Focus Flight map
+Export .ics
+Export .ipynb…
+Export All…
+Export CSV
+Export Compressed PDF
+Export JSON
+Export NoteTypeSys note
+Export Text Reviews (.md)
+Export XFDF
+Export all as .ics…
+Export as .ics…
+Export as SVG
+Export for Anki…
+Export range
+Export with a password
+Exported MusicXML 3.1
+Exported SVG
+Exported the database view
+Exporting XFDF annotations…
+Exporting look…
+Exporting markups CSV…
+Exporting tasks & dates to .ics…
+Exporting text reviews…
+Expression
+Extend (T / R / B / L mm)
+External Link
+Extract Selected to New Doc
+Eyedropper
+Failed to read image file
+Falling letters behind the library
+Fetch citations from Zotero Desktop local API (port 23119)
+Filled in from the other database
+Find & Redact
+Find a page…
+Fingers
+Finish signing in in your browser, then come back here
+First a subject, then its exams
+First a subject, then its lessons
+Fix All
+Flatten & Optimize PDF Size
+Flatten Active Page
+Folder ZIP export worker stopped unexpectedly
+Folder moved
+Follow Plane
+Follow the active caption
+For Nextcloud, ownCloud, a company DMS or any server that offers WebDAV. Sign in with your email and password (or an app password). The password is stored encrypted, never in a settings file. Share links work with Nextcloud and ownCloud.
+For example 1-3, 7
+For pages that need a sign-in: save them in the browser with Ctrl+S
+For presenting: each page repeats, adding one more visible layer every time.
+Found
+Four times as large, sharper and with less noise. Works without the internet.
+From webcam…
+FusionCore
+Go on with this
+Go through all cards
+Go to Page (Ctrl+G)
+Go to the folder around this one. Drop things here to move them out.
+Greek
+Group selected strokes
+Grouped strokes
+Handwriting already fits target paragraph width
+Header and footer
+Hehe! Careful, you'll tickle my bookmarks.
+Hey! Drag me or right-click for quick tools!
+Hotkeys that work in any app
+How a shaky hand is steadied while you write. Grey is the hand, and the colour is what lands on the page.
+Image inserted — drag handles to scale, rotate, maximize, or minimize
+Import .bib / .json…
+Import .ics file…
+Import .ipynb…
+Import BibTeX or Zotero CSL-JSON
+Import JSON
+Import Report
+Import XFDF
+Import failed. The converter stopped unexpectedly.
+Import location
+Import stationery image…
+Import to NoteTypeSys
+Imported .notes archive
+Imported EPUB textbook into annotatable notebook with wide margins
+Imported editable Office document
+Imported image
+Importing PDF in background…
+Importing notebook in background…
+In a template, {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} and {{author}} fill themselves in. {{date:DD.MM.YYYY}} and {{date+7}} work too.
+In documents and pages
+In this file
+In this notebook
+Included in selection
+Includes existing recognition results in the PDF text layer (WinAnsi / Latin-1).
+Increase Font Size
+Ink
+Insert 3D Solid onto Page
+Insert Bibliography
+Insert Hyperlink
+Insert Markdown as Note Text
+Insert Page After
+Insert Page Before
+Insert Paragraph Above
+Insert Paragraph Below
+Insert Recognized Ink as Text Box
+Insert Water (H₂O) Molecule Diagram
+Insert block below
+Insert conditional IF...THEN...ELSE merge rule
+Insert from Webcam
+Insert onto Active Page
+Inserted SmartArt diagram
+Inserted WordArt header
+Inserted captured snippet onto active page
+Inserted form content control
+Inserted graphical 5-line Music Staff on page
+Inserted graphical Chemistry Molecule on page
+Inserted interactive Smart Paper field on page
+Inserted interactive vector chart
+Inserted notation onto active page
+Inserted rendered LaTeX equation
+Inserted translation on page
+Interactive 3D Geometry Solids
+Interactive AcroForm Fields
+Introduction
+Items deleted
+Join a Shared Notebook…
+Keep Text tool active to place multiple consecutive text boxes
+Keep a look for studying, meetings or drawing, and switch with one click. A look is everything on this page and the splash screen.
+Keyboard shortcuts (Ctrl+/)
+Knowledge as a website
+Known real length
+LaTeX Equation
+LaTeX copied
+LaTeX equation…
+Label
+Languages
+Lasso type
+Layer Name
+Less background noise and rumble, clearer consonants, and quiet voices come closer.
+Library
+Lifts the limits below. Leave it empty and nobody can.
+Line Step (mm)
+Link Target
+Link copied
+Link copied. Paste it into a page of Knowledge
+Link to this page
+Links and notebooks now open with this app
+Liquid Glass bends and blurs what is behind bars, menus and sheets, live. Low power mode keeps them solid.
+Listening
+Live Paper Preview
+Load compared text as tracked revision
+Lock Now
+Lock Removed
+Locked notebooks
+Look at these again
+Look imported ✓
+Looking for a scanner…
+MEDIUM
+Making a link…
+Manage
+Manage Notebook Templates
+Margin Fill
+Margins (mm)
+Margins extended
+Markups list
+Match case
+Material
+MathML copied
+Merge PDF / .notes…
+Merge right
+Merge vertically down (vMerge)
+Merge →
+Merge ↓
+Mind map of excerpts
+Molar Mass
+More from Templates…
+More options
+More tools
+Motion and feedback
+Move Earlier
+Move Folder To
+Move Here
+Move Later
+Move Page to Trash
+Move Paragraph Down
+Move Paragraph Up
+Move to a Different Folder
+Moved selection to active layer
+Names and special terms are spelled the way you write them here. Separate them with commas.
+Narrow column
+New .notes and PDF files that appear in these folders are offered for import (or imported automatically).
+New Viewport
+New card
+New grade
+New on this day
+New ones come from the project on GitHub, only when you ask. Each file is checked before it is added.
+New quick note
+Next Change
+Next week
+Nice work! Tiny victory dance!
+No brushes found in that file
+No fill
+No glass, no blur and only short fades. The battery lasts longer.
+No handwritten lines found on this page
+No handwritten strokes on this page
+No page text found. Add an outline entry above.
+No speech in this recording
+No strokes needed beautification
+No tab was closed
+No unlocked objects below page midpoint
+No valid pages in range
+NoteTypeSys has no server. It talks straight to the service you choose, and Windows keeps the sign-in encrypted on this computer.
+NoteTypeSys saves to your private iCloud database through CloudKit JS. Apple only offers that to web pages, so NoteTypeSys opens a small page in your browser and iCloud syncs while that tab stays open. Needs a free CloudKit container, an API token and the page's address allowed in Apple's CloudKit Dashboard (see docs/CLOUD_SETUP.md). Leave empty to use the iCloud Drive folder below instead.
+Notebook Color
+Notebook unchanged since latest snapshot
+Notebooks and folders
+Notebro is the small companion in the corner.
+Notes are also copied into a "NoteTypeSys" folder inside the folder these programs keep in sync, so their own app uploads them. Setup can install them for you; here you can switch each on.
+Notes from a video
+Notes → LaTeX (notes2latex)
+Nothing is sent anywhere.
+Notion export, Obsidian vault, documents, e-mails or tables
+OCR cancelled
+Object alignment
+Odd/Even
+On YouTube, open the description and choose "Show transcript". Copy it and paste it here. You get a page with the main points, and every time leads to its moment.
+One ZIP file with all your notebooks and folders.
+Online again. Sending your changes
+Only in debug builds: fills the library with extreme data.
+Only open links you trust.
+Open .epub…
+Open Settings
+Open a document first
+Open a notebook first
+Open a notebook first to convert a page to LaTeX
+Open a notebook or a page first
+Open a notebook to run a macro
+Open a notebook to use plugins
+Open another document to use Split View.
+Open as full page
+Open in New Window
+Open in the browser
+Open links and notes with this app
+Open row as page
+Open the link
+Open this day
+Open this page
+Open transcript
+Opened notebook
+Opens the web page at these words
+Options, import and export
+Or a new name
+Overlay & Fill
+Overlay on Layer
+PDF Tools
+PDF import worker stopped
+PDF tools
+PDF tools…
+PEN STYLE
+PROCREATE BRUSH
+PROPERTIES
+Page & Document Actions
+Page Color
+Page Scale Calibration & Viewports
+Page annotations cleared
+Page copied. Use Add Page to paste it.
+Page from a template
+Page moved to trash
+Page to LaTeX (notes2latex)…
+Pages & margins
+Pages with hundreds of strokes are kept as pictures, so that writing and scrolling stay smooth.
+Palm
+Palm and ink
+Paper Color
+Paper Size
+Paper templates…
+Password changed. The recovery code stays the same
+Paste .inkside…
+Paste copied page
+Pasted text box onto page
+Pattern
+Permanent Area & Text Redaction
+Physics & Engineering Unit Converter
+Picked 2 calibration points — enter known distance
+Picture added. Click it to change its size and place
+Picture copied
+Picture pasted. Drag its handles to size or turn it.
+Pins, recents, watched folders and tags stay on this computer; they are never uploaded.
+Placement
+Play Metronome (4 bars)
+Play Notation
+Play a soft cabin hum while you focus
+Plugins are written in Lua, and many made for Xournal++ work too. Simple ones that only change text are a JSON file. They can change the open notebook, but not reach your files or the internet. Find their commands with Ctrl+K.
+Point at an entry to see the line it was read from.
+Polyphonic Piano Notation Synth
+Pop Out to Second Window
+Presentation Mode
+Presentation Mode (Fullscreen). Esc ends presentation.
+Preset
+Preset Name
+Presets
+Pressure response
+Prev Change
+Previous week
+Profile
+Promote
+Promote Page
+Public archives
+Pure-Rust Symbolic CAS (Derivative · Integral · Solve)
+Questions & Answers
+Quick Search…
+QuickNote
+RDP vector point simplify
+Read the screen
+Read-Only Mode
+Reading
+Reading the text on this page…
+Recent
+Recent templates
+Recenter whiteboard
+Recognize Text (OCR)
+Recognized Markdown copied
+Record Audio
+Recording audio in this notebook
+Recording saved. Tap your ink to hear its moment.
+Recording the podcast…
+Recycling Bin
+Redact area
+Reduced: no slides or bounces, only short fades. Off: everything snaps. The Windows animation setting is always respected.
+Reformatted page (undoable via Ctrl+Z)
+Refresh now
+Regular expression
+Reject
+Remove Break
+Remove a plain, edge-connected background locally
+Remove filter
+Remove link
+Remove property
+Remove template
+Remove the password before duplicating a locked notebook.
+Remove the tile
+Remove this brush from the library
+Reopen closed tab (Ctrl+Shift+R)
+Replaced handwriting with color-matched LaTeX Math (double-click to edit)
+Replaced handwriting with editable TextBox
+Replacement text
+Reset Crop
+Reset rotation
+Reset to default NoteTypeSys look
+Reset zoom (Ctrl+0)
+Reset zoom to Fit
+Resolve & Format
+Restored notebook revision snapshot
+Result
+Return to previous pen as soon as stylus/mouse lifts
+Reverted appearance changes
+Review cards
+Revision Comparison / Diff
+Rotate 90 deg
+Rotate 90° CCW
+Rotate 90° CW
+Rotate 90° clockwise
+Rotate 90° counter-clockwise
+Route & Focus
+Rule Color
+SETTINGS
+Safe mode
+Save a copy of the PDF…
+Save a web page
+Save a web page…
+Save as Element
+Save now
+Save timed out — edits remain open; click Retry before closing.
+Save to the cloud
+Save website…
+Saved .notesysnote archive
+Saved .tex document
+Saved Templates
+Saved as a page in Knowledge
+Saved compressed PDF
+Saved looks
+Saved selected objects as PNG
+Saved to Elements collection!
+Saved to standalone Knowledge Inbox
+Saved versions
+Scale Presets
+Scale down (20%)
+Scale down to compact thumbnail
+Scale up (20%)
+Scale up to fit page
+Scan Notebook
+Scroll both split panes in lockstep
+Scroll table columns
+Search events (/)
+Searchable FAQs & Help
+Select a Location
+Select a shape, image, text box, or sticky note to lock
+Select a shortcut and press the new keys. The buttons of a drawing tablet work too, if its own settings send keys.
+Select all visible rows
+Select handwritten strokes with the Lasso first
+Select row
+Select strokes with Lasso first
+Select text
+Selection deleted
+Send Excerpt
+Sending document to system printer…
+Set active layer
+Set split pane proportion
+Set the date
+Sets
+Settings
+Shape
+Share…
+Shortcut and background sync
+Show Annotations
+Show Recordings
+Show a small countdown while the theater is closed
+Show every note
+Show everything
+Show in the calendar
+Show in the page
+Show links to this page
+Show the steps
+Sign as
+Sign in once on the web page that opens. From then on, notes are saved there a few seconds after every change, and always on this computer too.
+Signature
+Signatures…
+Signed out of all cloud services
+Size (W × H mm)
+Smart Ink: Beautify Handwriting
+Smart Ink: Insert Vertical Space (+15 mm)
+Smart Ink: Mirror Selected Strokes
+Smart Ink: Reflow Selected Handwriting
+Smart Ink: Remove Vertical Space (-15 mm)
+Smart Ink: Rotate Selected Strokes 90°
+Smart Ink: Straighten Handwriting Lines
+Snap grid
+Snapped geometric shape
+Snapped glued connector
+Snip: copy text or picture
+Soft reacts to a light touch, Firm needs more force. Custom lets you drag the curve.
+Source text
+Space
+Speech model
+Spelling
+Split at Selection
+Split by Chapters
+Stamp on Page
+Start 25m Focus Flight
+Start from one and change what you like.
+Started new count group
+Steps, from top to bottom
+Sticker Name
+Still converting the previous drop
+Strict ignores a single finger beside a hovering pen but still allows a two-finger pinch.
+Study Set
+Study this notebook
+Stylus & palm
+Subjects
+Subscribe to a link…
+Suggested for this route
+Summary, quiz, cards and questions
+Swap airports
+Switch document in this split pane
+Switch to Center Peek modal
+Switch to Side Peek drawer
+Sync
+Sync Now
+Sync Scroll
+Sync Zotero
+Syncing…
+Takes a page of each file in turn
+Tap Tempo
+Task complete
+Task complete.
+Tasks with a date also show in the calendar.
+Terms
+Test pad
+Text & Style
+Text and icon
+Text copied
+The accent colour and light / dark are under Appearance. These change the bars and surfaces.
+The files stay where they are
+The installer opens. NoteTypeSys closes now
+The notebook is still opening. Try again in a moment
+The notebook was closed before its recording was written down
+The notebooks no longer match. Editing together has ended.
+The old folder is in the Recycle Bin
+The pages stay where they are
+The paragraph is gone. Here is its page
+The pen right now
+The recording is written down
+The shared notebook was closed. Editing together has ended.
+The voices are clearer now
+Theme
+There are no cards in this file
+There is no lesson in the timetable yet
+There is no picture to paste
+There is no recording in this notebook yet
+There was no text to change on this page
+These open in your browser, where the archive may ask you to show that you are not a robot. Everyone can read what is saved there, and the archive decides how long it is kept. Your own copy does not depend on it.
+They close and ask for the password again when you have not used them for this long.
+Thicker vector stroke width (preserves pressure samples)
+Thinner vector stroke width (preserves pressure samples)
+This notebook changed in the cloud while you were editing; your edits are kept and will be saved on top
+This page does not exist any more
+This page is in the Trash
+This picture cannot be read
+Time for studying
+Toggle Pen 1 / Pen 2 preset
+Toggle Sidebar
+Toggle ascending / descending sort order
+Toggle section
+Toggle visibility
+Tool
+Toolbar Customization
+Toolbar profiles
+Topics
+Tour ended. Replay it any time from Settings > Account.
+Translated via offline phrase glossary
+Translate…
+Translation
+Translation copied
+Two-Point Calibration
+Ungrouped strokes
+Unsupported or corrupted image file
+Watched folders
+WebDAV
+What every new day starts with
+What is there
+When only the pen writes, fingers scroll and zoom and never leave a mark.
+Where everything is kept
+Which ones do you want to see here?
+Who is speaking
+Whole words
+Widen column
+Windows Hello knows an old password. Enter the new one.
+With Windows
+Word Dictionary
+Working offline. Changes stay on this computer until you go online
+Workspaces
+Write Form Values to PDF
+Write it again
+Write or lasso-select at least 2 strokes to reflow
+Write something first, then make a podcast of it
+Write “Question :: Answer” in any page and it becomes a card here. “Study this notebook” makes cards from a notebook.
+Writing feel
+You can leave these empty.
+You get the article as a page in Knowledge, without menus and advertising. It stays on this computer and can be read offline.
+You're ready. Enjoy NoteTypeSys!
+Your ink, the text and the bookmarks stay with the sound they belong to.
+Your username and join date were fixed when the account was created and cannot be changed.
+Zoom Window
+Zoom in (Ctrl++)
+Zoom out (Ctrl+-)
+Zoom to fit whiteboard
+iCloud Drive
+iCloud with your own container
+↳ merged
+− Col
+− Node
+− Row
+The new file has no valid signature, because it is not the file that was signed.
+Made on this computer: it proves that the file was not changed since, but nobody else confirms the name. Your private key stays with Windows.
+Every line of the text gets its speaker. Voices that are alike can be mixed up, so give the number of people if you know it.
+Web clips
+Text, headings, lists, tables and pictures can be edited in Word. Lines may break in other places than in the PDF.
+For scans. The pages look the same, but their text can be found and copied. Everything is read on this computer.
+Smart Paper
+{} character
+{} characters
+{} word
+{} words
+{} backlink
+{} backlinks
+Again
+Hard
+Grammar
+Punctuation
+APA 7th
+IEEE
+MLA 9th
+Chicago
+Phone
+Thickness
+Nonmetal
+Noble gas
+Alkali metal
+Alkaline earth metal
+Metalloid
+Other metal
+Transition metal
+Lanthanide
+Actinide
+Properties not known
+Precision
+Stroke
+Highlighter Only
+Text Review Only
+JPEG Image
+TIFF Image
+HB Graphite
+6B Soft
+Coloured Pencil
+Wax Crayon
+Watercolour
+Fine, crisp graphite tooth with subtle tilt shading
+Soft, velvety dark graphite for expressive sketching
+Waxy pigment pencil with organic paper grain
+Broad, textured wax crayon with coarse tooth
+Translucent layered wash with natural wet edges
+contains
+does not contain
+is
+is not
+is after
+is more than
+is before
+is less than
+is empty
+is not empty
+Sky
+Rose
+Mint
+Amber
+Lavender
+Coral
+No Cover
+Sunset
+Ocean
+Forest
+Midnight
+To-do list
+Toggle list
+Toggle heading
+Quote
+Code / Mermaid
+Divider
+Block equation
+Web bookmark
+2 columns
+Action button
+Sub-page
+Linked database
+Embedded page
+Live search
+Plain body text block
+Big section heading
+Medium section heading
+Small section heading
+Simple bulleted list item
+List with automatic numbering
+Track tasks with a checkbox
+Collapsible content section
+Collapsible section heading
+Make key writing stand out
+Capture a quote or excerpt
+Code snippet or offline Mermaid chart
+Visually divide blocks
+Auto-outline of page headings
+Display math / TeX formula
+Save a clickable link card
+Side-by-side 2-column layout
+Edit once, sync across pages
+1-click automation (add row / page / log)
+Editable rows and columns
+Embed a nested sub-page
+Embed a live 9-view linked database
+Picture with a caption
+Attach any file to the page
+Show another page right here
+A list of pages or to-dos that keeps itself up to date
+Class & Lecture Notes
+Project Hub
+Weekly Planner
+Meeting Notes
+Reading & Study List
+Board
+Timeline
+Feed
+Number
+Select
+Multi-Select
+URL
+Unique ID
+Rollup
+Person
+Rating
+Progress
+Created time
+Edited time
+Count all
+Count values
+Count empty
+% filled
+% done
+Median
+Min
+Max
+Day planner
+Project
+Weekly review
+Crop the page by 10 mm
+Show the whole page again
+Save a version
+Uncover all tape
+Cover all tape
+Make cards from the tape
+Straighten the handwriting
+Turn text into a list
+Turn text into a checklist
+Turn focus mode on or off
+Open the export sheet
+Barrel switch
+Momentary Stroke Eraser
+Momentary Point Eraser
+Smart Lasso
+Pan / Hand Tool
+Toggle Last Tool
+Cycle Favorite Colors
+Quick-Tool Radial Menu
+Laser Pointer
+Disabled
+Endpoint
+Corner
+Content
+Cube / Prism
+Cylinder
+Cone
+Sphere
+Square Pyramid
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+Fastest and most accurate. German, English and 23 more European languages.
+99 languages. Slower, for languages Parakeet does not know.
+99 languages. Small download, more mistakes.
+No download. Only understands simple dictation.
+Normal
+Subtitle
+Blockquote
+Callout Box
+Code Block
+Class
+Assignment
+German
+French
+Spanish
+Italian
+Portuguese
+Dutch
+Polish
+Russian
+Japanese
+Korean
+Chinese
+Arabic
+Turkish
+Length
+Weight
+Temperature
+Area
+Volume
+Data
+Energy
+Pressure
+Force
+Angle
+Currency
+Dots (…)
+Dashes (—)
+Line (_)
+Modern
+Minimal
+Harvard
+Inserted
+Deleted
+All Markup
+Simple
+No Markup
+Original
+Office
+Swiss
+Editorial
+Botanical
+Monochrome
+Academic
+Reviewing
+Viewing
+Rectangle
+Rounded rectangle
+Ellipse
+Line
+i. ii. iii.
+Error
+Warning
+Tip
+Inline
+Float Left
+Float Right
+Bar
+Pie
+Process
+Cycle
+Hierarchy
+Matrix
+Shadow
+Banner
+Whiteboard
+Text Document
+Standard
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Letter (8.5 x 11 in)
+Tabloid (11 x 17 in)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8.5 x 14 in)
+Half Letter (5.5 x 8.5 in)
+Junior Legal (5 x 8 in)
+Executive (7.25 x 10.5 in)
+Index Card (3 x 5 in)
+Slide 16:9
+Slide 4:3
+Square (210 x 210 mm)
+Phone / Tall 9:16
+Bright
+Kraft Paper
+Deep Navy
+Forest Green
+Burgundy
+Charcoal
+Warm Cream
+Slate Blue
+Multi-select
+Count
+% Checked
+checked
+Heading
+Toggle
+Inline Database
+Bullet
+File attachment
+Audio (WAV)
+Breadcrumb
+Fountain Pen
+Ballpoint Pen
+Brush Pen
+Technical Fineliner
+Calligraphy Pen
+Triangle
+Polygon
+Double arrow
+Pentagon
+Hexagon
+Decision
+Start / End
+Arc
+Speech bubble
+Connector
+Two-way connector
+Connector without arrow
+Cloud
+Polyline
+Solid
+Dashed
+Dotted
+Dash-Dot
+No Hatch
+Diag 45°
+Diag 135°
+Horizontal
+Closed
+Diamond
+Slash
+Strikeout
+Waves
+Checkers
+Stars
+Hearts
+Search and commands
+Quick capture
+Start or stop dictation
+Undo on this page only
+Find in document
+Go to page
+Look up a word
+Next tab
+Snip text or picture
+Exam mode
+Millimeters (mm)
+Centimeters (cm)
+Meters (m)
+Kilometers (km)
+Inches (in)
+Feet (ft)
+Yards (yd)
+Polyline Length
+Perimeter
+Polygon Area
+Rectangle Area
+Standard Trail
+Whiteburn Glow
+Essentials
+Planners
+Home and money
+Journals and trackers
+Work
+Maths and graphs
+Music
+Enter
+Ctrl+D
+Idle
+Wave
+Thinking
+Cheering
+Dancing
+Excited
+Laughing
+Loving it
+Proud
+Smug
+Winking
+Coffee sip
+Power nap
+Sad
+Worried
+Grumpy
+Startled
+Dizzy
+Hey!!
+PDFs
+Nothing but paper
+Dots every 6 mm
+Dotted 5 mm
+Dots every 5 mm
+Dotted 7 mm
+Dots every 7 mm
+Dotted 1 cm
+Dots every 10 mm
+Squared
+5 mm squares
+Ruled Narrow
+Lines every 7 mm and a margin
+Ruled Wide
+Lines every 9 mm and a margin
+Plain Lines
+Lines every 7 mm from edge to edge, no margin
+Notebook 7 mm
+Lines every 7 mm with a heading line and a margin
+Notebook 5 mm
+Tight lines every 5 mm and a margin
+Isometric
+6 mm triangles for drawing in 3D
+Isometric Dotted
+Dots in 6 mm triangles
+Hexagons 7 mm
+Hexagons for organic chemistry
+Hexagons 1/8 in
+Small hexagons
+Hexagons 1/4 in
+Medium hexagons
+Hexagons 1/2 in
+Large hexagons for maps and games
+Hexagons 1 in
+Very large hexagons for maps and games
+Lined With Title
+Title and date over lines every 8 mm
+Cornell
+Cues, lined notes and a summary
+Cornell Squared
+Cues, squared notes and a summary
+Cornell Dotted
+Cues, dotted notes and a summary
+Side Notes
+Lines with a wide column for remarks
+Lines with three steps to indent by
+Lines and Squares
+Words on the left, sums and sketches on the right
+Slides and Notes
+Three slides with lines beside them
+Two Columns
+Terms on the left, notes on the right
+Three Columns
+Three lined columns
+Single Column
+Lines every 8 mm between two margins
+Sketch and Lines
+Room to draw above, lines below
+Legal Pad
+Wide lines with a double margin
+Shorthand, 2 Columns
+Ruled for Gregg shorthand
+Shorthand, 3 Columns
+Ruled for Pitman shorthand
+Study Planner
+Subjects, tasks, due dates and what to look at again
+Rate each topic and plan the days before the exam
+Class Schedule
+Monday to Friday, period by period
+Assignments
+What is due when, and what came of it
+Grades
+Results with weights and a chart
+Term at a Glance
+Eighteen weeks of topics, hand-ins and exams
+10-Minute Planner
+Tasks beside a day in ten-minute squares
+Focus Rounds
+Tasks with 25-minute rounds to tick off
+Question and answer cards
+Vocabulary
+Word, meaning and an example
+Mistake Log
+What went wrong beside the right answer
+Problem Set
+Squared working room and a box for each answer
+Formula Sheet
+Ten formulas with room to explain them
+Know, Wonder, Learned
+Before and after a new topic
+Word Map
+Definition, characteristics, examples and opposites
+Lab Report
+From the question to the conclusion
+Essay Planner
+Claim, three arguments with evidence, conclusion
+Book Notes
+Summary, notes with page numbers and quotes
+Thesis Milestones
+Chapters with dates and a word count chart
+Daily Planner
+Schedule, top three, to-do list and notes
+Time Blocks
+A wide schedule with priorities beside it
+Three things that matter, tasks, calls and waiting for
+Focus Day
+One block at a time, with breaks and wins
+To-Do List
+Check boxes down the page
+To-Do by Priority
+Must, should and could
+Brain Dump
+Get it out, then sort it
+Week, Monday First
+A card for each day and one for goals
+Week, Sunday First
+Week in Rows
+A row for each day with lines and check boxes
+Week in Columns
+Seven columns with notes and check boxes
+Weekly Schedule
+Seven days by the hour, from 6 to 22
+Weekly Review
+What went well, what was hard, what comes next
+Month, Monday First
+A full page month
+Month, Sunday First
+A month with room for notes
+Monthly Log
+A line for each day beside the month's tasks
+All in One
+Month, week, to-do list and notes
+Three months with goals and a look back
+Year at a Glance
+Twelve small months
+Future Log
+Lines for each month of the year
+A month of circles for each habit
+Mood
+Colour each day by how it was
+Year in Pixels
+One small square for every day of the year
+Sleep
+When you slept and how rested you woke
+Water and Energy
+Eight glasses and your energy, day by day
+Food Diary
+Meals, hunger and water
+Self-Care
+Mood, water, body, mind and people
+Medication
+Doses and times across the week
+Twelve months on one page
+Workout
+Exercises with four sets each
+Running Log
+Routes, times and pace
+Progress Chart
+Draw a curve towards a goal
+Five-Minute Journal
+A few lines in the morning and in the evening
+Gratitude
+Three good things for each day of the week
+Dream Journal
+The dream, who was in it and a sketch
+Travel Journal
+A photo, the day and a moment to remember
+Reading Log
+Books, authors and a rating
+Films and Series
+What you watched and how you liked it
+Goals
+Three goals with reasons, steps and progress
+Meal Planner
+Seven days of meals and what to buy
+Shopping List
+Check boxes sorted by shelf
+Recipe
+Ingredients, steps and notes for next time
+Baking Log
+Weights, percentages, times and the result
+Monthly Budget
+Planned and actual income, savings and spending
+Expenses
+What you paid, when and how
+Bills
+Tick off each bill month by month
+Subscriptions
+Prices, renewals and whether to keep them
+Savings Goal
+Colour a circle each time you save
+Paying Off Debt
+Four debts with a bar to fill in
+Ledger
+Date, description, debit, credit and balance
+Packing List
+Everything for a trip, sorted
+Trip Plan
+Travel, a week of days and what to see
+Cleaning Plan
+Daily, weekly, monthly and yearly jobs
+Event Planner
+Guests, running order, jobs and costs
+Notes beside decisions, tasks and open questions
+Meeting Agenda
+Items with people, minutes and results
+Project Brief
+Problem, scope, milestones and risks
+Launch Plan
+Four phases and their milestones
+To do, doing and done with cards
+Gantt Chart
+Tasks across twelve weeks
+Roadmap
+A year of plans for five teams
+Objectives and Results
+Three objectives with their key results
+SMART Goal
+Make a goal specific and measurable
+Decision Matrix
+Weigh up to four options
+Pros and Cons
+For, against and the decision
+Time Sheet
+Hours by project for a week
+Contacts
+Names, numbers, addresses and birthdays
+Storyboard
+Six wide frames with lines below
+Comic
+A page of panels
+Phone Screens
+Empty phones for sketching apps
+Web Page
+An empty browser window for sketching sites
+Mind Map
+A main idea with six branches
+Flowchart
+The usual shapes above a dotted board
+SWOT
+Strengths, weaknesses, opportunities and threats
+Priority Matrix
+Urgent and important, in four parts
+Business Model
+Nine building blocks of a business
+Lean Canvas
+A new idea on one page
+Empathy Map
+What someone says, thinks, does and feels
+User Journey
+Five stages from finding out to telling others
+Retrospective
+Keep, change and try
+Five Whys
+From a problem to its cause
+Cause and Effect
+Six kinds of causes for one problem
+Venn Diagram
+Three sets and what they share
+SIPOC
+Suppliers, inputs, process, outputs and customers
+Funnel
+Five steps from seeing it to coming back
+Coordinate Plane
+Numbered axes on 5 mm squares
+Small Graphs
+Several sets of axes on one page
+Unit Circle
+The common angles in degrees
+Polar Graph
+Circles with a ray every 30 degrees
+Number Lines
+Rows of numbered lines
+Graph 1 mm
+1 mm squares with a stronger line every 10 mm
+Graph 5 mm
+5 mm squares with a stronger line every 25 mm
+Graph 1 cm
+1 cm squares
+Graph 1/8 in
+1/8 in squares with a stronger line every inch
+Graph 1/4 in
+1/4 in squares with a stronger line every inch
+Semi-Log
+Logarithmic upwards, even across
+Log-Log
+Logarithmic both ways
+Engineering Pad
+Framed 5 mm squares with a heading
+Three lines to guide letters
+Calligraphy
+Slanted guides for pointed pens
+Chinese Characters
+14 mm squares with guides
+Japanese Manuscript
+Genkoyoshi squares
+Korean Syllables
+13 mm squares with guides
+Staves
+Five-line staves
+Piano
+Treble and bass staves in pairs
+Lyrics and Chords
+A band for chords over each line
+Guitar Chords
+Empty chord charts
+Guitar Tab
+Six-line tablature
+Guitar Score
+A staff over its tablature
+Drums
+Six voices across sixteen steps
+Jan
+Feb
+Mar
+Apr
+May
+Jun
+Jul
+Aug
+Sep
+Oct
+Nov
+Dec
+Topic
+Cues
+Remarks
+Slides and notes
+Lecture
+Class schedule
+Term
+Due
+Test or paper
+Points
+How it is going
+Term at a glance
+Hand in
+Unit
+Word
+Meaning
+Example
+Lab report
+Experiment
+Hypothesis
+Materials
+Method
+Measurements and sketch
+Conclusion
+Essay planner
+Introduction and claim
+Point
+Evidence and source
+Problem set
+Mistakes to learn from
+Question and my answer
+Right answer and why
+Know, wonder, learned
+What I know
+What I want to know
+What I learned
+Word map
+Definition
+Characteristics
+Not examples
+Formulas
+Book notes
+In three sentences
+People and places
+Notes, with page number
+Lines worth keeping
+10-minute planner
+Goal of the day
+Total time
+Note to myself
+Focus rounds
+Rounds of 25 minutes
+What pulled me away
+Next time
+Study planner
+Week of
+Topic or task
+Difficult, look at again
+Questions to ask
+Exam prep
+Bring along
+Weak spots
+Revise
+Practise
+Thesis milestones
+Chapter or task
+Words per week
+Daily planner
+Time blocks
+Schedule
+Top three
+Three things that matter
+Calls and messages
+Waiting for
+Focus day
+Everything on my mind
+Only these three
+One block at a time
+Water
+Breaks and moving
+What went well
+Weekly planner
+Goals and notes
+Week in columns
+Weekly schedule
+Everything on one page
+This week
+Year at a glance
+Quarter planner
+What this quarter is for
+Looking back
+Future log
+Monthly log
+Days
+Move to next month
+Went well
+Was hard
+Still open
+Something to look forward to
+Brain dump
+Get it out of your head
+Do now
+Do later
+Let go
+To-do by priority
+Must
+Should
+Could
+Meal planner
+Breakfast
+Lunch
+Dinner
+Snacks
+To buy
+Shopping list
+Fruit and vegetables
+Dairy and eggs
+Bread
+Meat and fish
+Pantry
+Frozen
+Drinks
+Household
+Serves
+Prep
+Cooking
+Oven
+Ingredients
+Steps
+Notes for next time
+Baking log
+Ingredient
+Step
+Room temperature
+Baked for
+Weight after
+How it turned out
+Picture
+Monthly budget
+Income
+Actual
+Savings
+Spending
+In
+Out
+Left over
+What
+Category
+Paid with
+Amount
+Bill
+Price
+How often
+Renews
+Keep it?
+Savings goal
+Saving for
+Colour one circle each time
+Total so far
+Paying off debt
+Free by
+Owed to
+Interest
+Each month
+Paid off on
+Packing list
+Trip
+Documents and money
+Clothes
+Wash bag
+Electronics
+Health
+For the way
+Before I leave
+Last minute
+Cleaning plan
+Every week
+Every month
+Every season
+Once a year
+Event planner
+Coming
+Food
+Running order
+Food and drinks
+Decoration
+Cost
+Paid
+Trip plan
+From, to
+Getting there
+Staying at
+Getting back
+Day 1
+Day 2
+Day 3
+Day 4
+Day 5
+Day 6
+Day 7
+Morning
+Afternoon
+Evening
+Booked
+Must see
+Numbers and addresses
+Account
+Description
+Debit
+Credit
+Year in pixels
+What the colours mean
+Great
+Okay
+Bad
+Key
+What made a difference
+How rested
+Water and energy
+A day for me
+Mind
+Grateful for
+Letting go of
+Medicine and dose
+How I felt, side effects, questions
+Warm-up
+Started and ended
+Body weight
+Exercise
+Set 1
+Set 2
+Set 3
+Set 4
+Rest
+Cardio
+How it felt
+Running log
+Route
+Distance
+Pace
+Pulse
+Felt
+Total distance
+Longest run
+Best pace
+Progress chart
+Note
+Food diary
+Hungry before, full after
+Dream journal
+What happened
+Sketch
+Five-minute journal
+Morning: I am grateful for
+Would make today great
+Evening: good things today
+Tomorrow I will do better
+Travel journal
+Photo or sketch
+Seen and done
+Eaten
+The day
+Moment to remember
+How good was it
+Reading log
+Films and series
+Finished
+Why it matters
+Next steps
+Meeting agenda
+Who
+Minutes
+Meeting notes
+Decided
+Open questions
+Project brief
+The problem and who has it
+Done means
+Not part of it
+Milestone
+When
+Risks
+Money and people
+Launch plan
+Product
+Launch
+Build
+Doing
+Decision matrix
+What matters
+Option D
+What we chose and why
+Specific: what exactly?
+Measurable: how will I know?
+Achievable: what do I need?
+Relevant: why does it matter?
+Time-bound: by when?
+Pros and cons
+Against
+Five whys
+The problem
+What we change
+Time sheet
+Birthday
+Scene
+Phone screens
+App
+What happens
+Strengths
+Weaknesses
+Opportunities
+Threats
+Priority matrix
+Do now: urgent and important
+Plan it: important, not urgent
+Hand it on: urgent, not important
+Drop it: neither
+Lean canvas
+Business model
+Problem
+Solution
+Key numbers
+What makes it special
+Head start
+Channels
+Customers
+Costs
+Partners
+Activities
+Resources
+Value we offer
+Customer relations
+Empathy map
+Says
+Thinks
+Does
+Feels
+Pains
+Gains
+Team
+Try
+Who does what until next time
+Design
+Technology
+Marketing
+January to March
+April to June
+July to September
+October to December
+Objectives and key results
+Gantt chart
+User journey
+Finds out
+Thinks about it
+Buys
+Uses
+Tells others
+Trouble
+Ideas
+Suppliers
+Inputs
+Outputs
+Campaign
+See it
+Get interested
+Want it
+Buy it
+Come back
+Cause and effect
+Machines
+Measuring
+Venn diagram
+Main idea
+Start or end
+Unit circle
+Graphs
+Song
+Tempo
+Chords
+Crash
+Hi-hat
+Snare
+Tom
+Floor tom
+Bass
+DATE ________   WATER  o o o o o o o o
+Hydrogen
+Helium
+Lithium
+Beryllium
+Boron
+Carbon
+Nitrogen
+Oxygen
+Fluorine
+Neon
+Sodium
+Magnesium
+Aluminium
+Silicon
+Phosphorus
+Sulfur
+Chlorine
+Argon
+Potassium
+Calcium
+Scandium
+Titanium
+Vanadium
+Chromium
+Manganese
+Iron
+Cobalt
+Nickel
+Copper
+Zinc
+Gallium
+Germanium
+Arsenic
+Selenium
+Bromine
+Krypton
+Rubidium
+Strontium
+Yttrium
+Zirconium
+Niobium
+Molybdenum
+Technetium
+Ruthenium
+Rhodium
+Palladium
+Silver
+Cadmium
+Indium
+Tin
+Antimony
+Tellurium
+Iodine
+Xenon
+Caesium
+Barium
+Lanthanum
+Cerium
+Praseodymium
+Neodymium
+Promethium
+Samarium
+Europium
+Gadolinium
+Terbium
+Dysprosium
+Holmium
+Erbium
+Thulium
+Ytterbium
+Lutetium
+Hafnium
+Tantalum
+Tungsten
+Rhenium
+Osmium
+Iridium
+Platinum
+Gold
+Mercury
+Thallium
+Lead
+Bismuth
+Polonium
+Astatine
+Radon
+Francium
+Radium
+Actinium
+Thorium
+Protactinium
+Uranium
+Neptunium
+Plutonium
+Americium
+Curium
+Berkelium
+Californium
+Einsteinium
+Fermium
+Mendelevium
+Nobelium
+Lawrencium
+Rutherfordium
+Dubnium
+Seaborgium
+Bohrium
+Hassium
+Meitnerium
+Darmstadtium
+Roentgenium
+Copernicium
+Nihonium
+Flerovium
+Moscovium
+Livermorium
+Tennessine
+Oganesson
+Maths
+Algebra
+Quadratic formula
+Binomials
+Difference of squares
+Powers
+Roots as powers
+Logarithm of a product
+Change of base
+Cube of a sum
+Vieta
+Sequences
+Arithmetic sum
+Geometric sum
+q is not 1
+Endless geometric series
+for |q| < 1
+Geometry
+Pythagoras
+c is opposite the right angle
+Trigonometry
+Law of sines
+Law of cosines
+Identity
+Double angle
+Sum of angles
+Calculus
+Derivative
+Power rule
+Product rule
+Quotient rule
+Chain rule
+Fundamental theorem
+By parts
+Taylor series
+Derivatives
+Integrals
+n is not −1
+Vectors
+Dot product
+Cross product
+Sample variance
+Correlation
+Probability
+Combinations
+Bayes
+Binomial distribution
+Normal distribution
+Coordinates
+Distance of two points
+Slope
+Straight line
+Circle equation
+Mechanics
+Constant acceleration
+s in m, v in m/s, a in m/s²
+Without time
+Newton's second law
+F in N, m in kg
+W in J
+Energy of movement
+E in J
+Energy of height
+P in W
+Momentum
+Circular motion
+Gravitation
+Uniform motion
+p in Pa
+Pressure in a liquid
+Buoyancy
+Friction
+Heat
+Ideal gas
+First law
+Best efficiency
+temperatures in K
+Electricity
+Ohm's law
+U in V, R in Ω, I in A
+In a row
+Side by side
+Coulomb's law
+Capacitor
+C in F
+Force on a charge
+B in T
+Induction
+Charge
+Transformer
+Waves and light
+Speed of a wave
+Pendulum
+Refraction
+Lens
+Doppler effect
+Modern physics
+Energy of light
+Mass and energy
+Matter waves
+Decay
+Half-life
+Photoelectric effect
+Constants
+Speed of light
+Gravitational constant
+Planck constant
+Elementary charge
+Boltzmann constant
+Avogadro constant
+Gas constant
+Electric constant
+Magnetic constant
+Electron mass
+Proton mass
+Standard gravity
+Amounts
+n in mol, M in g/mol
+Concentration
+c in mol/L
+Particles
+Dilution
+Acids and balance
+at 25 °C
+Buffer
+Equilibrium
+for aA + bB ⇌ cC + dD
+Energy and speed
+Gibbs energy
+Arrhenius
+Nernst
+How do I set up my pen?
+Settings › Pen buttons & pressure shows what the pen sends and lets you set its pressure and side buttons. Which fingers may write, and how palms are ignored, is under Settings › Stylus.
+Where is my work saved, and how do I get it out?
+Everything saves itself in Documents\\NoteTypeSys, or in the folder you choose under Settings › Profile. Export makes PDF, Word, pictures and more. “Plain files” writes Markdown, a drawing of every page and all attachments, which any program can open.
+How do I turn a PDF into a Word document, or make a scan searchable?
+Press Ctrl+K and type “PDF”. There you can also combine, split, compress, number, clean and sign PDF files. The originals are never changed.
+How do I get to the graph, databases and tasks?
+Choose Knowledge at the left. Or press Ctrl+K and type what you want, such as “graph”.
+How do I make study cards?
+Write “Question :: Answer” on a line of a Knowledge page, or let Study make cards from a notebook. Study shows the ones that are due.
+What works without the internet?
+Writing, search, text recognition, dictation, study tools and all PDF tools. Models for recognition and dictation are downloaded once in Settings. Translate, cloud sync, saving web pages and calendar links need the internet, and Translate sends the text to the service MyMemory.
+Which shortcuts should I know?
+Ctrl+K finds everything. Ctrl+F: find · Ctrl+Z and Ctrl+Y: undo and redo · Ctrl+Tab: next tab · Ctrl+W: close tab · Ctrl+Shift+N: quick note · P, H, E, L: pen, highlighter, eraser, lasso. You can change them under Keys.
+Millimeters
+Centimeters
+Meters
+Kilometers
+Inches
+Feet
+Yards
+Miles
+Nautical miles
+Micrometers
+Nanometers
+Light years
+Milligrams
+Grams
+Kilograms
+Tonnes
+Ounces
+Pounds
+Stones
+Kelvin
+Square centimeters
+Square meters
+Hectares
+Square kilometers
+Square feet
+Acres
+Square miles
+Milliliters
+Liters
+Cubic meters
+Cubic centimeters
+Teaspoons (US)
+Tablespoons (US)
+Cups (US)
+Pints (US)
+Gallons (US)
+Milliseconds
+Seconds
+Hours
+Years
+Kilometers per hour
+Meters per second
+Miles per hour
+Knots
+Bits
+Bytes
+Kilobytes
+Megabytes
+Gigabytes
+Terabytes
+Kibibytes
+Mebibytes
+Gibibytes
+Joules
+Kilojoules
+Calories
+Kilocalories
+Watt hours
+Kilowatt hours
+Electronvolts
+Watts
+Kilowatts
+Horsepower
+Pascals
+Kilopascals
+Bars
+Atmospheres
+Pounds per square inch
+Millimeters of mercury
+Newtons
+Kilonewtons
+Pounds of force
+Celsius
+Fahrenheit
+Task for today
+Now
+{} reminders
+Open NoteTypeSys
+Quick note
+Today's page
+Quit until the next start of Windows
+5 minutes before
+15 minutes before
+30 minutes before
+1 hour before
+1 day before
+1 week before
+Fineliner
+“{title}” moved to Trash
+“{name}” deleted
+Rainbow ink: every stroke gets a new colour
+Rainbow ink off
+Safe mode: plugins and your look are off
+{n} card
+{n} cards
+{n} note
+{n} notes
+{n} link
+{n} links
+{n} file
+{n} files
+{n} row
+{n} rows
+{n} item
+{n} items
+{n} folder
+{n} document
+{n} column
+{n} columns
+{n} sound
+{n} sounds
+“{}” is now a text box on the page
+Pictures on the page: {}. Drag the handles to scale or turn them.
+NoteTypeSys did not start properly the last times.
+Start it in safe mode? That leaves out plugins and your look. Your notes are not changed.
+Your library cannot be found:
+Is the drive connected, and has your cloud app finished starting? Nothing has been deleted by NoteTypeSys.
+Try Again: look once more
+Continue: show where the library is now
+Cancel: close
+The library stays where it was. {}
+Your library is now in {}
+NoteTypeSys could not start
+The graphics driver did not respond. Update it, then start NoteTypeSys again.
+Saved locally
+When opening
+Thesis
+Source
+Night lines
+Blueprint
+Kraft dots
+Axes
+Line numbers
+Tidy typing
+Lines to tasks
+Newspaper
+Large print
+From the question to the result, with a list of what teachers look for.
+Milestones, outline, meetings, and a table of your sources that fills itself.
+One page for each text you read. The thesis page collects them.
+What you keep from a book, and your library sorted by rating.
+Topics, cards, old mistakes and the evening before.
+Days, packing, bookings and who paid what.
+Choices side by side, and a look back after three months.
+For four people, with a list to tick off.
+Dark paper with quiet lines.
+Blue paper with a 5 mm grid, sideways.
+Brown paper with dots, A5.
+Draws a coordinate system in the size you choose.
+Writes the number at the bottom of every page.
+Numbers every fifth line, as in books for school.
+Real dashes, dots and single blanks.
+Puts a box before every line.
+Dark red headings.
+Blue headings that become lighter.
+Everything a good step larger.
+Start fresh with an empty page
+TOC, equations, recall toggles, and review checklist
+Callout brief, 2-column goals, milestones table & actions
+Top priorities, daily focus toggles, and reflection
+Agenda, decisions callout, and assigned follow-ups
+Curated sources table with bookmarks and takeaways
+Class Notes
+Summarize the core principle in one sentence right after class.
+Active Recall Question 1
+Write your answer from memory before expanding.
+Key Concepts & Equations
+Core definition and units
+Active Recall
+Review Checklist
+Summarize key formulas
+Solve 3 practice problems
+Mission: Define clear scope, milestones, and deliverables.
+Ship clean v1
+Zero regressions
+Scope
+Local-first speed
+Clear pages
+Target
+Architecture & Design
+Core Implementation
+Polish & Ship
+Week 1
+Week 2
+Week 3
+In Progress
+Milestones
+Next Actions
+Review open items
+Verify edge cases
+Monday — Focus & Setup
+Top priority block
+Review deadlines
+Mid-Week Check-in
+Clear inbox & adjust schedule
+Top 3 Goals This Week
+Finish primary milestone
+Stay consistent on daily study
+Weekly review on Sunday
+Key decision: agree on next steps before wrapping up.
+Agenda
+Status updates
+Open Questions
+Decisions
+Action Items
+Send summary & follow-up
+Chapter 4 Summary
+Article
+Reference Handbook
+Collect books, papers, lectures, and key takeaways in one place.
+Capture memorable insights here.
+Three most important
+Done today
+Agree on what it should do
+First version
+Before the exam
+Sum up each chapter
+Go through the cards
+Practise the weak spots
+Memory hooks
+Study Habits
+Three rounds of 25 minutes
+A break with water and a walk
+My board
+Welcome
+[!tip] ✦ This page is yours to change or delete. Nothing else has been filled in for you.
+Try it here
+Type `/` on an empty line to add a heading, a table, a to-do or anything else
+Type `[[` to link another page. If it does not exist yet, following the link makes it
+Press **Ctrl K** and type a few letters to go anywhere
+Open **Calendar** and type “Lunch with Sam tomorrow at 1”
+Open **Journal** and write one line about today
+Write a question, ` :: ` and its answer on one line. It becomes a card, and **Review** asks you when it is time
+Coming from another app?
+Choose **Import** at the bottom of the sidebar. A Notion export, an Obsidian vault, and single Markdown or CSV files all work. Links, pictures, tables and databases come along.
+Everything still to do
+To-dos from your other pages show up here by themselves. Tick one and it is ticked there too.
+[!note]- Shortcuts while writing
+`#`, `##` or `###` and a space make headings
+`[]` and a space makes a to-do
+`-` and a space makes a list, `>` and a space a quote
+`---` draws a line, `$$` starts an equation
+**Tab** and **Shift Tab** move a line in and out
+The address has to begin with https://
+The server did not answer as a calendar does
+The server points to another site
+No calendar was found there
+Synced to {} ✓
+Sync problem: {e}
+Encryption is off
+Encryption is on
+Disconnected from {}
+Connected to {}
+Link for {title} copied
+Drive gave no link
+The package is damaged: {e}
+The package is too large
+This is not an Anki package
+There are no cards in this package
+The package could not be made: {e}
+Enter your name.
+That name is too long ({NAME_MAX} characters at most).
+Use letters, numbers, dots, dashes and underscores only.
+Could not save the account: {e}
+Audio clip is empty.
+No audio output device found.
+No microphone input device found.
+Failed to start microphone capture: {e}
+Failed to play audio: {e}
+Backup contained no restorable NoteTypeSys files
+Backup exceeds 2 GiB safety limit
+Not a NoteTypeSys library backup
+No rate for this
+Untitled event
+Untitled Document
+Untitled Note
+Untitled Item
+Something is missing at the end
+The end is not understood
+The filters are nested too deeply
+This is nested too deeply
+This base cannot be read: {e}
+This is a program in JavaScript. NoteTypeSys does not run programs in pages.
+Nothing could be read in the selection
+This picture is already large enough to be sharp.
+This picture is too small.
+Unsupported format: .{ext}
+Cannot read {}: {e}
+The file is not text
+The file is not the one in the list, so it was not added
+The file is too large
+The gallery could not be read
+Failed to read PDF: {e}
+Failed to export PDF: {e}
+Layer {}
+Imported document
+Imported table
+The workbook has no non-empty sheets.
+The folder cannot be read: {e}
+The file was damaged. Opened yesterday's copy.
+No shared notebook found in this network. Try the address shown on the other computer.
+The address looks like 192.168.1.20:50123.
+The code is not right.
+The other computer does not answer. Its firewall may be in the way.
+This is not a code
+This notebook is already locked.
+This notebook is locked.
+Wrong password.
+Enter a password.
+The two passwords do not match.
+No document is open
+This is not a message
+There are no notes in this file
+Division by zero
+Modulo by zero
+Empty expression
+Even or fractional root of negative number is not real
+Missing closing ')'
+Missing closing `)`
+Unexpected character '{c}'
+Unknown identifier '{name}'
+No elementary closed-form antiderivative found
+No solution
+No solution (parallel lines)
+Infinitely many solutions (dependent lines)
+Infinitely many solutions (identity)
+No real root found.
+Enter an expression or equation.
+Could not evaluate equation.
+Could not parse: {e}
+Not enough text to summarize yet.
+Brackets done
+Raise to the power
+Start with {}
+Nothing was understood
+Nothing to convert
+The recording could not be read: {e}
+Download stopped
+No room for the model: {e}
+The model could not be downloaded: {last}
+The speech model is incomplete
+Export it from Notability as “Note”: NTB files cannot be read yet
+Recordings are not taken over
+The note is damaged
+The note is empty
+The note is too large
+This is not a note from Notability
+The note is damaged or was not saved completely (checksum mismatch).
+This is not a NoteTypeSys note (the file does not start with NSYSNOTE).
+Presentation contains no slides
+There is no text to add
+Changed after signing, or damaged. Do not rely on it.
+That certificate is no longer on this computer
+That name cannot be used
+The file has no certificate that can sign today
+The password is wrong, or this is not a certificate file
+Windows could not sign the file
+Windows could not make the certificate
+There is nothing in this PDF that Word could show
+The last page in Knowledge
+Today's journal page
+No brushes were found in that file.
+That file is not a Procreate brush (it is not a ZIP archive).
+The handwriting could not be read: {e}
+Choose a part of the recording first
+Move the line to where the recording should be split
+There is only one recording
+This would leave nothing of the recording
+This is not a PowerPoint file
+This is not an Excel file
+The file is damaged
+The copying stopped
+There is already another file {}
+There is no NoteTypeSys library in this folder.
+Windows could not move the old folder to the Recycle Bin
+Your library is already in this folder
+Captions must be 2 MiB or smaller.
+There are no captions in this text
+Enter text to translate.
+Network error: {e}
+The connection ended early. Try again
+The file is not the one that was published. It was deleted
+No webcam device detected
+Camera capture failed: {msg}
+The file needs a name
+No such page
+CSV has no columns
+Offline
+Every {n} days
+Every {n} weeks
+Every {n} months
+Every {n} years
+until {}
+{n} times
+Ammonia
+Carbon dioxide
+Nitric acid
+Sulfuric acid
+Phosphoric acid
+Methane
+Ethane
+Propane
+Butane
+Isobutane
+Octane
+Ethene
+Ethyne
+Methanol
+Ethanol
+Glycerol
+Formaldehyde
+Acetaldehyde
+Acetone
+Formic acid
+Acetic acid
+Lactic acid
+Citric acid
+Ethyl acetate
+Diethyl ether
+Chloroform
+Urea
+Benzene
+Toluene
+Phenol
+Aniline
+Naphthalene
+Cyclohexane
+Pyridine
+Glycine
+Alanine
+Glucose
+Aspirin
+Paracetamol
+Ibuprofen
+Caffeine
+Dopamine
+Adrenaline
+Keywords
+This backup is far larger inside than it should be
+The list of notebooks in this backup is damaged
+Another app changed a PDF. It is kept as “{}”
+A copy could not be made: {}
+{} (from Word)
+“{}” was changed here and in Word. The Word version is a document of its own now
+Before the changes from Word
+“{}” has the changes from Word
+One notebook from your folder was added
+{n} day in a row¦{n} days in a row
+{n} week in a row¦{n} weeks in a row
+{n} time a week¦{n} times a week
+{n} times a day
+Habit
+Last week
+{n} weeks ago
+{streak}! I am proud of you.
+Small things, every day
+Tick off a habit when it is done and watch the streak grow. Days off do not break it.
+Add a habit
+Read 20 pages
+Drink a glass of water
+Learn vocabulary
+Nothing to do today
+{a} of {b} done today
+Longest streak now: {name}, {streak}
+Show the year
+Not a day off
+Take today off
+Streak now
+Longest streak
+Days done
+New habit
+Some days
+Per week
+Times a week
+Times a day
+Remind me
+At
+Only on days when it is still open. To be reminded while NoteTypeSys is closed, switch on “Remind me when the app is closed” in Settings.
+Write the time like 19:30.
+Delete this habit and its days
+Time for: {name}
+Time for: {name}. So far {streak}
+Add habits under Study › Habits.
+Hide the Matrix trail
+Show the Matrix trail
+Single bond
+Double bond
+Triple bond
+Bond towards you
+Bond away from you
+Benzene ring
+Ring of {n}
+More positive
+More negative
+Free pairs
+Write C
+Name or SMILES
+This is neither a known name nor SMILES.
+Click or drag to draw the first bond, or choose a molecule above.
+{n} g/mol
+An atom has too many bonds.
+Draw every H
+Hide H
+Copy as picture
+Set all angles anew
+Open molfile…
+This file has no structure that can be read.
+Save as molfile…
+Molecule
+Continue with “{name}”
+Page {a} of {b}
+Notebooks and whiteboards as PDF, text documents as Word files, always up to date, for every other app and for the search of Windows. If you change a Word copy, the changes come into your document. Locked notebooks have no copy.
+All capitals
+Double strikethrough
+Hidden text
+Plain underline
+Double underline
+Dotted underline
+Dashed underline
+Wavy underline
+Thick underline
+Easy to read
+Demanding
+Hard to read
+Reading ease after Flesch: 100 is very easy, 0 very hard
+Want that line straight? Hold the pen still at its end.
+The highlighter can draw straight lines. The switch is under its colors.
+Quicker: {key} takes back the last step.
+Quicker: {a} is the eraser and {b} the pen.
+You need that often? Save it under Elements, then it is one tap away.
+Molecule…
+The picture is missing
+Edit picture
+Turn right
+Turn left
+Mirror
+Flip upside down
+Lighter
+Darker
+More contrast
+Black and white
+Table style
+Stripes
+Insert row above
+Insert row below
+Insert column to the left
+Insert column to the right
+Merge cells
+Split cell
+Sort A to Z
+Sort Z to A
+Copy table
+Turn into text
+Delete rows
+Delete columns
+Cell color
+Keep style
+Molfile
+Executive
+Tabloid
+Liquid
+Gas
+Radioactive
+Artificial
+Latin name
+Atomic number
+Atomic mass
+State at 20 °C
+Melting point
+Boiling point
+First ionization energy
+Natural nuclides
+Longest-lived radioactive nuclide
+Electron configuration
+Oxidation numbers
+Electronegativity (Pauling)
+Electronegativity (Allred-Rochow)
+Atomic radius
+Covalent radius
+Ionic radius
+Van der Waals radius
+Standard potential
+Share of the Earth's crust
+{} g per tonne
+Essential for all living things
+Essential for at least one species
+A role in living things is suspected
+In living things
+Essential
+Probably essential
+For people
+Overview
+Every detail
+Metal
+Radii in order: atomic, covalent, van der Waals.
+for ax² + bx + c = 0
+for x² + px + q = 0
+water: c = 4182 J/(kg K)
+6.022 · 10²³ per mol
+Insert this element
+Insert the whole table
+Click to put it into the document
+Yellow
+Behind the text
+This file has a password
+Without the password nobody can open the file, you neither.
+Save with a password
+That password is not right.
+This file is locked in an older way that cannot be opened here.
+Word with a password (.docx)
+All Installed Scripts (Multi-Language)
+Any server that speaks CalDAV.
+Any time
+App language
+At the start
+Automation
+Ballpoint pen
+Browse your pages
+Brush pen
+Bulgarian
+Calculation cells and Jupyter files
+Calculator, units and currencies
+Calibrated constant-width drafting nib
+Calligraphy pen
+Capture
+Change the ink
+Check, clean or sign a PDF file
+Choose Shapes and drag on the page. Try the flowchart shapes at the end of the strip.
+Choose the Eraser and rub out part of your writing.
+Choose the Highlighter, the marker icon next to the pen.
+Choose the T tool, tap the page, type a sentence, then tap outside the box.
+Citations (BibTeX, APA, IEEE, MLA, Chicago)
+Combine or split PDF files
+Compress a PDF file
+Convert Active Page to LaTeX (notes2latex)
+Copy part of the page as a picture
+Course outline to calendar (syllabus)
+Crisp oil-paste density & uniform width
+Croatian
+Czech
+Danish
+Desktop shortcut and background sync
+Diagrams
+Draw a diagram from text (Mermaid)
+Draw a shape
+Edit a recording
+Edit my style sheet
+Edit the cover text and symbol
+Edit the PDF outline or split by chapter
+Edit the points of a stroke
+Edit Together in This Network
+Elastic bristle flex & tapered tails
+English (UK)
+English (US)
+English handwriting that is hard to read. Other languages are read less well.
+EPUB book (.epub)
+Erase
+Every year
+Everything
+Exams and study plan
+Export Calendar (.ics)…
+Fill in a form or export with a password
+Filter
+Find duplicates
+Find in Document (Ctrl+F)
+Finds the lines on a page and reads print in 50 languages. The others build on it.
+Finnish
+Flattens curved and creased pages before they are read.
+Focus mode (four-finger tap)
+Fountain pen
+Go to boards
+Go to calendar
+Go to canvas
+Go to databases
+Go to graph
+Go to Knowledge home
+Go to Library Home
+Go to pages
+Go to Saved for Later (Favorites)
+Go to tasks
+Go to the journal
+Grades and averages
+Graph a function or solve algebra
+Green
+HB, 6B, Coloured, Crayon & Watercolour
+Help & FAQs
+Hide floating pill (flight keeps running)
+Hungarian
+Import Calendar (.ics)…
+Imported brush
+Imported Document
+Insert maths, chemistry or music notation
+Insert Smart Paper Checkbox Field
+Insert Smart Paper Study Timer Field
+Keyboard Shortcuts
+Korean, Cyrillic, Greek, Arabic, Hindi, Thai, Tamil and Telugu.
+Laser pointer
+Last 30 days
+Last 7 days
+Last year
+Links to notes and file types in Windows
+Lock
+Make a scanned PDF searchable
+Make it yours
+Make or remove space on the page
+Manage tags
+Mascot
+More scripts
+Needs an app password from its settings.
+Needs an app-specific password from account.apple.com.
+New Calendar Event
+New Knowledge Note
+New Quick Scratchpad Note
+New Text Document
+New Whiteboard
+Norwegian
+Notation
+Open Focus Flight Theater
+Open the notebook for this lesson
+Open Today's Planner
+Open Workspace Links, Backlinks & JSON Canvas
+Outlines
+Page from a video's transcript (YouTube)
+Page from my own template
+Page history
+Page numbers, note space, booklet
+Pan
+Paste .inkside as Editable Handwriting
+Pencil & Media
+Periodic table and formulas
+Photos
+Pick the Pen (top bar) and write a word with your stylus, finger or mouse.
+Pink
+Plain text (.txt)
+Play notation and metronome
+Printed and handwritten formulas, as LaTeX.
+Purple
+Quick Capture (Ctrl+Shift+N)
+Read an EPUB book
+Read text or maths from the screen (Ctrl+Alt+S)
+Red
+Redo on Active Page Only
+Reformat Page Size (A4 / A5 / Letter)
+Reopen closed tab
+Research
+Reset Notebro Position to Corner
+Review the cards that are due
+Rich text (.rtf)
+Romanian
+Save as a website
+Save Current Tabs & Deck as Subject Workspace
+Saved versions of this notebook
+Scan with a scanner
+Search open notes by meaning
+Select and move
+Show or hide the scratchpad (N)
+Show or hide the study timer
+Slovak
+Slovenian
+Split-tine nib with ink flow & shading
+Start / Stop Audio Recording Drawer
+Start 25-minute Focus Flight (ZRH → NRT)
+Start 50-minute Deep Work Flight
+Sticky Note
+Study time
+Study time per subject
+Summary, quiz, cards and questions for this notebook or page
+Swedish
+Tap another colour or thickness in the pen strip under the top bar.
+Tap the moon at the top right to switch to dark mode. Accent colours live in Settings.
+Tap the page+ button at the right of the top bar.
+Tap the sidebar button at the far left to show page thumbnails and the outline.
+Text documents
+The address of your cloud and /remote.php/dav
+Toggle Borderless Fullscreen (F11 / Alt+Enter)
+Toggle Dark / Light Mode
+Toggle Matrix Trail Background
+Toggle Speech-to-Text Dictation (Ctrl+Shift+M)
+True angled broad-edge chisel nib
+Turn a PDF into a Word document
+Type text
+Ukrainian
+Undo on Active Page Only
+Unfavorite
+Use the Lasso, or simply circle your writing with the pen. Then drag it to move it.
+Uses a brush from your Procreate library
+Web page (.html)
+Word document (.docx)
+Write on today's page
+Yes
+Appearance
+Created
+Privacy
+Timetable
+Unlock

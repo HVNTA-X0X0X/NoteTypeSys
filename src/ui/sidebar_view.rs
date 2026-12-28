@@ -1,3 +1,4 @@
+use crate::ui::spoken::Tip as _;
 use egui::{
     Color32, CornerRadius, Frame, Margin, Pos2, Rect, RichText, ScrollArea, Sense, Stroke, Ui, Vec2,
 };
@@ -28,12 +29,12 @@ pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     let content = |ui: &mut Ui| {
         // Title row, then an icon tab strip (pages / outline / bookmarks), as in GoodNotes.
         let title = match app.split_ui.sidebar_tab {
-            SidebarTab::Thumbnails => "Pages",
-            SidebarTab::Bookmarks => "Bookmarks",
+            SidebarTab::Thumbnails => crate::i18n::say("Pages"),
+            SidebarTab::Bookmarks => crate::i18n::say("Bookmarks"),
             SidebarTab::Outline => "Outlines",
-            SidebarTab::Audio => "Audio",
-            SidebarTab::Markups => "Markups",
-            SidebarTab::Layers => "Layers",
+            SidebarTab::Audio => crate::i18n::say("Audio"),
+            SidebarTab::Markups => crate::i18n::say("Markups"),
+            SidebarTab::Layers => crate::i18n::say("Layers"),
         };
         ui.horizontal(|ui| {
             ui.set_height(28.0);
@@ -45,13 +46,21 @@ pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             ui.label(title.color(text_primary()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 use super::icons::dark_icon_button;
-                if dark_icon_button(ui, IconKind::Close, false, "Close panel", 28.0).clicked() {
+                if dark_icon_button(
+                    ui,
+                    IconKind::Close,
+                    false,
+                    crate::i18n::say("Close panel"),
+                    28.0,
+                )
+                .clicked()
+                {
                     app.split_ui.sidebar_open = false;
                 }
                 let tip = if floating {
-                    "Dock at the side"
+                    crate::i18n::say("Dock at the side")
                 } else {
-                    "Float above the page"
+                    crate::i18n::say("Float above the page")
                 };
                 if dark_icon_button(ui, IconKind::FrontLayer, floating, tip, 28.0).clicked() {
                     ui.data_mut(|d| d.insert_temp(mode_id, !floating));
@@ -126,13 +135,13 @@ pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 },
             );
             if resp
-                .on_hover_text(match t {
-                    SidebarTab::Thumbnails => "Pages",
-                    SidebarTab::Outline => "Outline",
-                    SidebarTab::Bookmarks => "Bookmarks",
-                    SidebarTab::Markups => "Markups",
-                    SidebarTab::Layers => "Layers",
-                    SidebarTab::Audio => "Audio",
+                .tip(match t {
+                    SidebarTab::Thumbnails => crate::i18n::say("Pages"),
+                    SidebarTab::Outline => crate::i18n::say("Outline"),
+                    SidebarTab::Bookmarks => crate::i18n::say("Bookmarks"),
+                    SidebarTab::Markups => crate::i18n::say("Markups"),
+                    SidebarTab::Layers => crate::i18n::say("Layers"),
+                    SidebarTab::Audio => crate::i18n::say("Audio"),
                 })
                 .clicked()
             {
@@ -153,7 +162,7 @@ pub fn show_workspace_sidebar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
     if floating {
         if open {
             let area = ctx.content_rect();
-            egui::Window::new("Page navigator")
+            egui::Window::new(crate::i18n::say("Page navigator"))
                 .id(egui::Id::unique("page_navigator_window"))
                 .title_bar(false)
                 .resizable(true)
@@ -197,9 +206,9 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
 
     ui.horizontal(|ui| {
         let lbl = match app.split_ui.sidebar_page_filter {
-            1 => "Bookmarks",
-            2 => "Annotated",
-            _ => "All Pages",
+            1 => crate::i18n::say("Bookmarks"),
+            2 => crate::i18n::say("Annotated"),
+            _ => crate::i18n::say("All Pages"),
         };
         if super::icons::pill_button(
             ui,
@@ -209,7 +218,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             accent_color().gamma_multiply(0.14),
             accent_color(),
         )
-        .on_hover_text("Cycle page filter: All Pages / Bookmarks / Annotated")
+        .tip("Cycle page filter: All Pages / Bookmarks / Annotated")
         .clicked()
         {
             app.split_ui.sidebar_page_filter = (app.split_ui.sidebar_page_filter + 1) % 3;
@@ -219,7 +228,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 ui,
                 IconKind::Import,
                 false,
-                "Import pages\u{2026}",
+                crate::i18n::say("Import pages\u{2026}"),
                 28.0,
             )
             .clicked()
@@ -315,7 +324,7 @@ fn show_thumbnails_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                             IconKind::Plus,
                             col,
                         );
-                        if resp.on_hover_text("Add page").clicked() {
+                        if resp.tip("Add page").clicked() {
                             action = Some(PageAction::InsertAfter(total.saturating_sub(1)));
                         }
                     },
@@ -577,14 +586,15 @@ fn show_bookmarks_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         .collect();
 
     if bookmarked_indices.is_empty() {
-        let text =
-            "Pages you come back to often. The bookmark sign on a page's preview does the same.";
+        let text = crate::i18n::say(
+            "Pages you come back to often. The bookmark sign on a page's preview does the same.",
+        );
         if super::empty::show(
             ui,
             IconKind::Bookmark,
-            "No bookmarks yet",
+            crate::i18n::say("No bookmarks yet"),
             text,
-            Some("Bookmark this page"),
+            Some(crate::i18n::say("Bookmark this page")),
         ) {
             let doc = &mut app.open_docs[app.active_tab];
             let page = doc.active_page;
@@ -612,7 +622,7 @@ fn show_bookmarks_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     if resp.clicked() {
                         jump_to = Some(idx);
                     }
-                    ui.label(RichText::new(format!("Page {}", idx + 1)).strong());
+                    ui.label(RichText::new(crate::i18n::fill("Page {}", &[&(idx + 1)])).strong());
                 });
             ui.add_space(8.0);
         }
@@ -629,7 +639,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut jump_to = None;
     let mut add_title = None;
     ui.horizontal_wrapped(|ui| {
-        if ui.button("Knowledge…").clicked() {
+        if ui.button(crate::i18n::say("Knowledge…")).clicked() {
             app.screen = super::state::AppScreen::Library;
             app.library_ui.section = super::state::LibrarySection::Knowledge;
         }
@@ -638,14 +648,14 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.horizontal(|ui| {
         ui.add(
             crate::ui::theme::line_edit(&mut app.new_outline_title)
-                .hint_text("Add Page to Outline\u{2026}")
+                .hint_text(crate::i18n::say("Add Page to Outline\u{2026}"))
                 .desired_width(150.0),
         );
         if crate::ui::icons::dark_icon_button(
             ui,
             crate::ui::icons::IconKind::Plus,
             false,
-            "Add",
+            crate::i18n::say("Add"),
             crate::ui::grid::COMPACT,
         )
         .clicked()
@@ -680,13 +690,15 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
 
     if outline.is_empty() {
         {
-            let text = "The chapters of this notebook. Add the page you are on above, or take the first line of every page.";
+            let text = crate::i18n::say(
+                "The chapters of this notebook. Add the page you are on above, or take the first line of every page.",
+            );
             if super::empty::show(
                 ui,
                 IconKind::List,
-                "No outline yet",
+                crate::i18n::say("No outline yet"),
                 text,
-                Some("Make an outline"),
+                Some(crate::i18n::say("Make an outline")),
             ) {
                 let doc = &mut app.open_docs[app.active_tab];
                 doc.notebook.outline = doc
@@ -802,32 +814,35 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     }
                     let path_c = path.clone();
                     crate::ui::widgets::clean_context_menu(&resp, ("sb_ol_ctx", &path_c), |ui| {
-                        if ui.button("Add Sub-bookmark Here").clicked() {
+                        if ui
+                            .button(crate::i18n::say("Add Sub-bookmark Here"))
+                            .clicked()
+                        {
                             *ol_act = Some(OutlineAction::AddChild(path_c.clone()));
                             ui.close();
                         }
-                        if ui.button("Rename").clicked() {
+                        if ui.button(crate::i18n::say("Rename")).clicked() {
                             *rename_state = Some((path_c.clone(), item.title.clone()));
                             ui.close();
                         }
-                        if i > 0 && ui.button("Move Up").clicked() {
+                        if i > 0 && ui.button(crate::i18n::say("Move Up")).clicked() {
                             *ol_act = Some(OutlineAction::Move(path_c.clone(), -1));
                             ui.close();
                         }
-                        if i + 1 < len && ui.button("Move Down").clicked() {
+                        if i + 1 < len && ui.button(crate::i18n::say("Move Down")).clicked() {
                             *ol_act = Some(OutlineAction::Move(path_c.clone(), 1));
                             ui.close();
                         }
-                        if i > 0 && ui.button("Nest Under Above").clicked() {
+                        if i > 0 && ui.button(crate::i18n::say("Nest Under Above")).clicked() {
                             *ol_act = Some(OutlineAction::Indent(path_c.clone()));
                             ui.close();
                         }
-                        if depth > 0 && ui.button("Promote Level").clicked() {
+                        if depth > 0 && ui.button(crate::i18n::say("Promote Level")).clicked() {
                             *ol_act = Some(OutlineAction::Outdent(path_c.clone()));
                             ui.close();
                         }
                         ui.separator();
-                        if ui.button("Delete").clicked() {
+                        if ui.button(crate::i18n::say("Delete")).clicked() {
                             *ol_act = Some(OutlineAction::Remove(path_c.clone()));
                             ui.close();
                         }
@@ -850,7 +865,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
 
     let sort_id = ui.scope_id().with("outline_by_page");
     let mut by_page = ui.data(|d| d.get_temp::<bool>(sort_id)).unwrap_or(false);
-    if super::widgets::toggle(ui, &mut by_page, "Sort by page number").changed() {
+    if super::widgets::toggle(ui, &mut by_page, crate::i18n::say("Sort by page number")).changed() {
         ui.data_mut(|d| d.insert_temp(sort_id, by_page));
     }
     if by_page {
@@ -893,7 +908,7 @@ fn show_outline_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 mutated = add_outline_child(
                     &mut doc.notebook.outline,
                     Some(&path),
-                    format!("Sub-section p.{}", current + 1),
+                    crate::i18n::fill("Sub-section p.{}", &[&(current + 1)]),
                     current,
                 );
             }
@@ -1150,7 +1165,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 ui.add(
                     crate::ui::theme::line_edit(&mut app.markup_ui.query.search)
                         .frame(egui::Frame::NONE)
-                        .hint_text("Search markups\u{2026}")
+                        .hint_text(crate::i18n::say("Search markups\u{2026}"))
                         .desired_width(ui.available_width() - 22.0),
                 );
                 if !app.markup_ui.query.search.is_empty()
@@ -1158,7 +1173,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui,
                         crate::ui::icons::IconKind::Close,
                         false,
-                        "Clear search",
+                        crate::i18n::say("Clear search"),
                         18.0,
                     )
                     .clicked()
@@ -1173,13 +1188,13 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let sort_lbl = match app.markup_ui.query.sort_by {
-            MarkupSortField::Page => "Page",
-            MarkupSortField::Kind => "Kind",
+            MarkupSortField::Page => crate::i18n::say("Page"),
+            MarkupSortField::Kind => crate::i18n::say("Kind"),
             MarkupSortField::Author => "Author",
-            MarkupSortField::Color => "Color",
-            MarkupSortField::Subject => "Subject",
-            MarkupSortField::NumericValue => "Value",
-            MarkupSortField::Replies => "Replies",
+            MarkupSortField::Color => crate::i18n::say("Color"),
+            MarkupSortField::Subject => crate::i18n::say("Subject"),
+            MarkupSortField::NumericValue => crate::i18n::say("Value"),
+            MarkupSortField::Replies => crate::i18n::say("Replies"),
         };
         crate::ui::widgets::dropdown_sized(
             ui,
@@ -1187,36 +1202,36 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             sort_lbl,
             &mut app.markup_ui.query.sort_by,
             &[
-                (MarkupSortField::Page, "Page"),
-                (MarkupSortField::Kind, "Kind"),
+                (MarkupSortField::Page, crate::i18n::say("Page")),
+                (MarkupSortField::Kind, crate::i18n::say("Kind")),
                 (MarkupSortField::Author, "Author"),
-                (MarkupSortField::Color, "Color"),
-                (MarkupSortField::Subject, "Subject"),
-                (MarkupSortField::NumericValue, "Value"),
-                (MarkupSortField::Replies, "Replies"),
+                (MarkupSortField::Color, crate::i18n::say("Color")),
+                (MarkupSortField::Subject, crate::i18n::say("Subject")),
+                (MarkupSortField::NumericValue, crate::i18n::say("Value")),
+                (MarkupSortField::Replies, crate::i18n::say("Replies")),
             ],
             92.0,
         );
         if crate::ui::widgets::tool_chip(
             ui,
             if app.markup_ui.query.descending {
-                "Desc"
+                crate::i18n::say("Desc")
             } else {
-                "Asc"
+                crate::i18n::say("Asc")
             },
             app.markup_ui.query.descending,
         )
-        .on_hover_text("Toggle ascending / descending sort order")
+        .tip("Toggle ascending / descending sort order")
         .clicked()
         {
             app.markup_ui.query.descending = !app.markup_ui.query.descending;
         }
         let group_lbl = match app.markup_ui.query.group_by {
-            MarkupGroupBy::None => "Flat",
-            MarkupGroupBy::Page => "Page",
-            MarkupGroupBy::Kind => "Kind",
+            MarkupGroupBy::None => crate::i18n::say("Flat"),
+            MarkupGroupBy::Page => crate::i18n::say("Page"),
+            MarkupGroupBy::Kind => crate::i18n::say("Kind"),
             MarkupGroupBy::Author => "Author",
-            MarkupGroupBy::Color => "Color",
+            MarkupGroupBy::Color => crate::i18n::say("Color"),
         };
         crate::ui::widgets::dropdown_sized(
             ui,
@@ -1224,11 +1239,11 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             group_lbl,
             &mut app.markup_ui.query.group_by,
             &[
-                (MarkupGroupBy::None, "Flat"),
-                (MarkupGroupBy::Page, "Page"),
-                (MarkupGroupBy::Kind, "Kind"),
+                (MarkupGroupBy::None, crate::i18n::say("Flat")),
+                (MarkupGroupBy::Page, crate::i18n::say("Page")),
+                (MarkupGroupBy::Kind, crate::i18n::say("Kind")),
                 (MarkupGroupBy::Author, "Author"),
-                (MarkupGroupBy::Color, "Color"),
+                (MarkupGroupBy::Color, crate::i18n::say("Color")),
             ],
             82.0,
         );
@@ -1242,94 +1257,103 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let groups = group_rows(&filtered, app.markup_ui.query.group_by);
 
     ui.add_space(4.0);
-    crate::ui::widgets::accordion(ui, "markups_cols_io", "Columns & Export", false, |ui| {
-        ui.horizontal(|ui| {
-            ui.add(
-                crate::ui::theme::line_edit(&mut app.markup_ui.new_custom_col_name)
-                    .hint_text("Custom col")
-                    .desired_width(120.0),
-            );
-            if crate::ui::widgets::tool_chip(ui, "+ Col", false).clicked() {
-                let c = app.markup_ui.new_custom_col_name.trim().to_string();
-                if !c.is_empty() && !app.markup_ui.custom_columns.contains(&c) {
-                    app.markup_ui.custom_columns.push(c);
-                    app.markup_ui.new_custom_col_name.clear();
+    crate::ui::widgets::accordion(
+        ui,
+        "markups_cols_io",
+        crate::i18n::say("Columns & Export"),
+        false,
+        |ui| {
+            ui.horizontal(|ui| {
+                ui.add(
+                    crate::ui::theme::line_edit(&mut app.markup_ui.new_custom_col_name)
+                        .hint_text(crate::i18n::say("Custom col"))
+                        .desired_width(120.0),
+                );
+                if crate::ui::widgets::tool_chip(ui, "+ Col", false).clicked() {
+                    let c = app.markup_ui.new_custom_col_name.trim().to_string();
+                    if !c.is_empty() && !app.markup_ui.custom_columns.contains(&c) {
+                        app.markup_ui.custom_columns.push(c);
+                        app.markup_ui.new_custom_col_name.clear();
+                    }
                 }
-            }
-        });
-        ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            if crate::ui::widgets::tool_chip(ui, "Export CSV", false).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("markups.csv")
-                    .save_file()
-            {
-                let csv = export_markups_csv(&filtered, &app.markup_ui.custom_columns);
-                crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                    if let Err(e) = std::fs::write(&path, csv) {
-                        log_warn!(
-                            "export",
-                            "Markups CSV write failed for {}: {e}",
-                            path.display()
-                        );
-                    } else {
-                        log_info!("export", "Exported markups CSV to {}", path.display());
-                    }
-                });
-                app.notify("Exporting markups CSV\u{2026}");
-            }
-            if crate::ui::widgets::tool_chip(ui, "Export XFDF", false).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .set_file_name("markups.xfdf")
-                    .save_file()
-                && let Some(doc) = app.active_doc()
-            {
-                let xfdf = export_notebook_xfdf(&doc.notebook, &doc.notebook.title);
-                crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                    if let Err(e) = std::fs::write(&path, xfdf) {
-                        log_warn!("export", "XFDF write failed for {}: {e}", path.display());
-                    } else {
-                        log_info!("export", "Exported XFDF annotations to {}", path.display());
-                    }
-                });
-                app.notify("Exporting XFDF annotations\u{2026}");
-            }
-        });
-        ui.horizontal(|ui| {
-            if crate::ui::widgets::tool_chip(ui, "Import CSV", false).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("CSV", &["csv"])
-                    .pick_file()
-                && let Ok(text) = std::fs::read_to_string(path)
-                && let Some(doc) = app.open_docs.get_mut(app.active_tab)
-            {
-                match import_markups_csv(&mut doc.notebook, &text) {
-                    Ok(n) => {
-                        doc.notebook.touch();
-                        doc.dirty = true;
-                        app.notify(format!("Imported {n} markups from CSV"));
-                    }
-                    Err(e) => app.notify(e),
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if crate::ui::widgets::tool_chip(ui, "Export CSV", false).clicked()
+                    && let Some(path) = rfd::FileDialog::new()
+                        .set_file_name("markups.csv")
+                        .save_file()
+                {
+                    let csv = export_markups_csv(&filtered, &app.markup_ui.custom_columns);
+                    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                        if let Err(e) = std::fs::write(&path, csv) {
+                            log_warn!(
+                                "export",
+                                "Markups CSV write failed for {}: {e}",
+                                path.display()
+                            );
+                        } else {
+                            log_info!("export", "Exported markups CSV to {}", path.display());
+                        }
+                    });
+                    app.notify("Exporting markups CSV\u{2026}");
                 }
-            }
-            if crate::ui::widgets::tool_chip(ui, "Import XFDF", false).clicked()
-                && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("XFDF", &["xfdf", "xml"])
-                    .pick_file()
-                && let Ok(text) = std::fs::read_to_string(path)
-                && let Some(doc) = app.open_docs.get_mut(app.active_tab)
-            {
-                match import_xfdf_into_notebook(&mut doc.notebook, &text) {
-                    Ok(n) => {
-                        doc.notebook.touch();
-                        doc.dirty = true;
-                        app.notify(format!("Imported {n} annotations from XFDF"));
-                    }
-                    Err(e) => app.notify(e),
+                if crate::ui::widgets::tool_chip(ui, "Export XFDF", false).clicked()
+                    && let Some(path) = rfd::FileDialog::new()
+                        .set_file_name("markups.xfdf")
+                        .save_file()
+                    && let Some(doc) = app.active_doc()
+                {
+                    let xfdf = export_notebook_xfdf(&doc.notebook, &doc.notebook.title);
+                    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                        if let Err(e) = std::fs::write(&path, xfdf) {
+                            log_warn!("export", "XFDF write failed for {}: {e}", path.display());
+                        } else {
+                            log_info!("export", "Exported XFDF annotations to {}", path.display());
+                        }
+                    });
+                    app.notify("Exporting XFDF annotations\u{2026}");
                 }
-            }
-        });
-    });
+            });
+            ui.horizontal(|ui| {
+                if crate::ui::widgets::tool_chip(ui, "Import CSV", false).clicked()
+                    && let Some(path) = rfd::FileDialog::new()
+                        .add_filter("CSV", &["csv"])
+                        .pick_file()
+                    && let Ok(text) = std::fs::read_to_string(path)
+                    && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+                {
+                    match import_markups_csv(&mut doc.notebook, &text) {
+                        Ok(n) => {
+                            doc.notebook.touch();
+                            doc.dirty = true;
+                            app.notify(crate::i18n::fill("Imported {n} markups from CSV", &[&n]));
+                        }
+                        Err(e) => app.notify(e),
+                    }
+                }
+                if crate::ui::widgets::tool_chip(ui, "Import XFDF", false).clicked()
+                    && let Some(path) = rfd::FileDialog::new()
+                        .add_filter("XFDF", &["xfdf", "xml"])
+                        .pick_file()
+                    && let Ok(text) = std::fs::read_to_string(path)
+                    && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+                {
+                    match import_xfdf_into_notebook(&mut doc.notebook, &text) {
+                        Ok(n) => {
+                            doc.notebook.touch();
+                            doc.dirty = true;
+                            app.notify(crate::i18n::fill(
+                                "Imported {n} annotations from XFDF",
+                                &[&n],
+                            ));
+                        }
+                        Err(e) => app.notify(e),
+                    }
+                }
+            });
+        },
+    );
 
     ui.separator();
     let mut jump_to: Option<usize> = None;
@@ -1338,9 +1362,23 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
 
     if groups.is_empty() || filtered.is_empty() {
         if groups.is_empty() {
-            let text = "Highlights, sticky notes and replies of this notebook are listed here.";
-            super::empty::show(ui, IconKind::Highlighter, "No markups yet", text, None);
-        } else if super::empty::show(ui, IconKind::Search, "No markup fits", "", Some("Show all")) {
+            let text = crate::i18n::say(
+                "Highlights, sticky notes and replies of this notebook are listed here.",
+            );
+            super::empty::show(
+                ui,
+                IconKind::Highlighter,
+                crate::i18n::say("No markups yet"),
+                text,
+                None,
+            );
+        } else if super::empty::show(
+            ui,
+            IconKind::Search,
+            crate::i18n::say("No markup fits"),
+            "",
+            Some(crate::i18n::say("Show all")),
+        ) {
             app.markup_ui.query = Default::default();
         }
     } else {
@@ -1391,9 +1429,12 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                         .color(text_primary()),
                                 );
                                 ui.label(
-                                    RichText::new(format!("{} replies", row.reply_count))
-                                        .size(10.5)
-                                        .color(text_muted()),
+                                    RichText::new(crate::i18n::fill(
+                                        "{} replies",
+                                        &[&row.reply_count],
+                                    ))
+                                    .size(10.5)
+                                    .color(text_muted()),
                                 );
                             });
                             if !row.contents.is_empty() {
@@ -1409,7 +1450,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                 ui.horizontal(|ui| {
                                     ui.add(
                                         crate::ui::theme::line_edit(&mut app.markup_ui.reply_draft)
-                                            .hint_text("Reply\u{2026}")
+                                            .hint_text(crate::i18n::say("Reply\u{2026}"))
                                             .desired_width(116.0),
                                     );
                                     if crate::ui::widgets::tool_chip(ui, "Post", true).clicked() {
@@ -1440,9 +1481,13 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         .inner_margin(Margin::symmetric(8, 4))
         .show(ui, |ui| {
             ui.label(
-                RichText::new(format!(
-                    "{} markups  ·  {} replies  ·  Sum {:.1}",
-                    agg.count, agg.reply_total, agg.numeric_sum
+                RichText::new(crate::i18n::fill(
+                    "{} markups  ·  {} replies  ·  Sum {}",
+                    &[
+                        &agg.count,
+                        &agg.reply_total,
+                        &format_args!("{:.1}", agg.numeric_sum),
+                    ],
                 ))
                 .size(11.0)
                 .color(text_secondary()),
@@ -1458,7 +1503,12 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         let body = std::mem::take(&mut app.markup_ui.reply_draft);
         if let Some(doc) = app.open_docs.get_mut(app.active_tab) {
             doc.push_undo_snapshot(p_idx);
-            if add_reply_to_annotation(&mut doc.notebook.pages[p_idx], id, "User", &body) {
+            if add_reply_to_annotation(
+                &mut doc.notebook.pages[p_idx],
+                id,
+                crate::i18n::say("User"),
+                &body,
+            ) {
                 doc.notebook.touch();
                 doc.dirty = true;
             }
@@ -1471,7 +1521,10 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         let added = apply_annotation_to_pages(&mut doc.notebook, p_idx, id, &targets);
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!("Applied annotation to {added} page(s)"));
+        app.notify(crate::i18n::fill(
+            "Applied annotation to {added} page(s)",
+            &[&added],
+        ));
     }
 }
 
@@ -1505,13 +1558,13 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         let input_w = (avail_w - 68.0).max(80.0);
         ui.add(
             crate::ui::theme::line_edit(&mut app.new_layer_name)
-                .hint_text("New layer name\u{2026}")
+                .hint_text(crate::i18n::say("New layer name\u{2026}"))
                 .desired_width(input_w),
         );
         if ui
             .add_sized(
                 [62.0, 24.0],
-                egui::Button::new(RichText::new("+ Layer").size(FONT_SUBTITLE)),
+                egui::Button::new(RichText::new(crate::i18n::say("+ Layer")).size(FONT_SUBTITLE)),
             )
             .clicked()
         {
@@ -1529,7 +1582,10 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         if super::motion_components::tab_pill_compact(
             ui,
             ("ocg_vis_pill", tab),
-            &["Show All", "Focus Active"],
+            &[
+                crate::i18n::say("Show All"),
+                crate::i18n::say("Focus Active"),
+            ],
             &mut mode_idx,
         ) && let Some(doc) = app.open_docs.get_mut(tab)
         {
@@ -1559,7 +1615,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             )
         };
         if active_id.is_none()
-            && pill_btn(ui, "Show All", focus_id.is_none()).clicked()
+            && pill_btn(ui, crate::i18n::say("Show All"), focus_id.is_none()).clicked()
             && let Some(doc) = app.open_docs.get_mut(tab)
         {
             doc.notebook.focus_layer_id = None;
@@ -1567,7 +1623,12 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         }
         if let Some(act) = active_id
             && !selected_ids.is_empty()
-            && pill_btn(ui, &format!("Assign ({})", selected_ids.len()), false).clicked()
+            && pill_btn(
+                ui,
+                &crate::i18n::fill("Assign ({})", &[&selected_ids.len()]),
+                false,
+            )
+            .clicked()
             && let Some(doc) = app.open_docs.get_mut(tab)
             && let Some(page) = doc.notebook.pages.get_mut(lasso_page)
         {
@@ -1578,8 +1639,8 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             doc.dirty = true;
             app.notify("Moved selection to active layer");
         }
-        if pill_btn(ui, "Study Q/A", false)
-            .on_hover_text("Create Questions, Answers, Explanation & Personal Notes layers")
+        if pill_btn(ui, crate::i18n::say("Study Q/A"), false)
+            .tip("Create Questions, Answers, Explanation & Personal Notes layers")
             .clicked()
             && let Some(doc) = app.open_docs.get_mut(tab)
         {
@@ -1596,9 +1657,9 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 matches!(l.role, LayerRole::Answers | LayerRole::Explanation) && l.visible
             });
             let lbl = if answers_shown {
-                "Hide Answers"
+                crate::i18n::say("Hide Answers")
             } else {
-                "Reveal Answers"
+                crate::i18n::say("Reveal Answers")
             };
             if pill_btn(ui, lbl, !answers_shown).clicked()
                 && let Some(doc) = app.open_docs.get_mut(tab)
@@ -1609,14 +1670,12 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             }
         }
         let exam_lbl = if app.study.exam_mode {
-            "Exit Exam"
+            crate::i18n::say("Exit Exam")
         } else {
-            "Exam Mode"
+            crate::i18n::say("Exam Mode")
         };
         if pill_btn(ui, exam_lbl, app.study.exam_mode)
-            .on_hover_text(
-                "Conceal answer layers & re-cover study tape for independent exam practice",
-            )
+            .tip("Conceal answer layers & re-cover study tape for independent exam practice")
             .clicked()
         {
             app.toggle_exam_mode();
@@ -1628,7 +1687,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.add_space(4.0);
         ui.add(
             egui::Label::new(
-                RichText::new("No OCG layers yet. Enter a name and click '+ Layer' to organize markups into toggleable PDF layers.")
+                RichText::new(crate::i18n::say("No OCG layers yet. Enter a name and click '+ Layer' to organize markups into toggleable PDF layers."))
                     .size(FONT_SUBTITLE)
                     .color(text_muted()),
             )
@@ -1667,17 +1726,21 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 .show(ui, |ui| {
                     ui.set_width((ui.available_width()).max(120.0));
                     ui.horizontal(|ui| {
-                        let eye = if layer.visible { "Show" } else { "Hide" };
+                        let eye = if layer.visible {
+                            crate::i18n::say("Show")
+                        } else {
+                            crate::i18n::say("Hide")
+                        };
                         if ui
                             .small_button(RichText::new(eye).size(FONT_SUBTITLE))
-                            .on_hover_text("Toggle visibility")
+                            .tip("Toggle visibility")
                             .clicked()
                         {
                             toggle_vis = Some(layer.id);
                         }
                         if ui
                             .selectable_label(is_act, RichText::new(&layer.name).size(FONT_ROW))
-                            .on_hover_text("Set active layer")
+                            .tip("Set active layer")
                             .clicked()
                         {
                             set_active = Some(layer.id);
@@ -1685,7 +1748,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui
                                 .small_button(RichText::new("X").size(FONT_SUBTITLE))
-                                .on_hover_text("Delete layer")
+                                .tip("Delete layer")
                                 .clicked()
                             {
                                 remove_id = Some(layer.id);
@@ -1696,7 +1759,10 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
                         if ui
-                            .selectable_label(is_foc, RichText::new("Focus").size(FONT_SUBTITLE))
+                            .selectable_label(
+                                is_foc,
+                                RichText::new(crate::i18n::say("Focus")).size(FONT_SUBTITLE),
+                            )
                             .clicked()
                         {
                             set_focus = Some(layer.id);
@@ -1704,34 +1770,42 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                         if ui
                             .selectable_label(
                                 layer.locked,
-                                RichText::new(if layer.locked { "Locked" } else { "Unlock" })
-                                    .size(FONT_SUBTITLE),
+                                RichText::new(if layer.locked {
+                                    crate::i18n::say("Locked")
+                                } else {
+                                    "Unlock"
+                                })
+                                .size(FONT_SUBTITLE),
                             )
                             .clicked()
                         {
                             toggle_lock = Some(layer.id);
                         }
                         if ui
-                            .small_button(RichText::new("Up").size(FONT_SUBTITLE))
+                            .small_button(RichText::new(crate::i18n::say("Up")).size(FONT_SUBTITLE))
                             .clicked()
                         {
                             move_dir = Some((layer.id, -1));
                         }
                         if ui
-                            .small_button(RichText::new("Dn").size(FONT_SUBTITLE))
+                            .small_button(RichText::new(crate::i18n::say("Dn")).size(FONT_SUBTITLE))
                             .clicked()
                         {
                             move_dir = Some((layer.id, 1));
                         }
                         if ui
-                            .small_button(RichText::new("Dup").size(FONT_SUBTITLE))
-                            .on_hover_text("Duplicate layer")
+                            .small_button(
+                                RichText::new(crate::i18n::say("Dup")).size(FONT_SUBTITLE),
+                            )
+                            .tip("Duplicate layer")
                             .clicked()
                         {
                             dup_id = Some(layer.id);
                         }
                         if ui
-                            .small_button(RichText::new("Rename").size(FONT_SUBTITLE))
+                            .small_button(
+                                RichText::new(crate::i18n::say("Rename")).size(FONT_SUBTITLE),
+                            )
                             .clicked()
                         {
                             app.layer_rename_target = Some((layer.id, layer.name.clone()));
@@ -1739,7 +1813,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                     });
                     ui.horizontal(|ui| {
                         let mut op = layer.opacity_pct;
-                        ui.weak("Opacity");
+                        ui.weak(crate::i18n::say("Opacity"));
                         if ui
                             .add(egui::DragValue::new(&mut op).range(10..=100).suffix("%"))
                             .changed()
@@ -1753,7 +1827,7 @@ fn show_layers_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui.horizontal(|ui| {
                             let enter = ui.text_edit_singleline(buf).lost_focus()
                                 && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                            if ui.small_button("Save").clicked() || enter {
+                            if ui.small_button(crate::i18n::say("Save")).clicked() || enter {
                                 commit_rename = Some((tid, buf.clone()));
                             }
                         });

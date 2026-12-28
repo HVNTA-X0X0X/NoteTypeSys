@@ -1,6 +1,7 @@
 //! Custom window chrome: drag region, minimize / maximize / close buttons and edge resizing,
 //! replacing the native Windows title bar so it matches the app's own design.
 
+use crate::ui::spoken::Tip as _;
 use egui::{
     Color32, CursorIcon, Id, Pos2, Rect, Sense, Stroke, Ui, UiBuilder, Vec2, ViewportCommand,
     viewport::ResizeDirection,
@@ -180,7 +181,7 @@ fn caption_button(
     // Native Windows 11 Fluent caption button proportions (46x32, sharp hover fill, 1px strokes)
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(46.0, 32.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), tip));
-    let resp = resp.on_hover_text(tip);
+    let resp = resp.tip(tip);
     let hovered = resp.hovered();
     if hovered {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
@@ -300,17 +301,20 @@ pub fn window_controls_on_dark(ui: &mut Ui) {
 
 fn window_controls_inner(ui: &mut Ui, fg: Option<Color32>) {
     let ctx = ui.ctx().clone();
-    if caption_button(ui, Glyph::Close, true, "Close", fg).clicked() {
+    if caption_button(ui, Glyph::Close, true, crate::i18n::say("Close"), fg).clicked() {
         ctx.send_viewport_cmd(ViewportCommand::Close);
     }
     let fs = is_fullscreen(&ctx);
     let (fg_glyph, fs_tip) = if fs {
         (
             Glyph::ExitFullscreen,
-            "Exit Borderless Fullscreen (F11 / Alt+Enter)",
+            crate::i18n::say("Exit Borderless Fullscreen (F11 / Alt+Enter)"),
         )
     } else {
-        (Glyph::Fullscreen, "Borderless Fullscreen (F11 / Alt+Enter)")
+        (
+            Glyph::Fullscreen,
+            crate::i18n::say("Borderless Fullscreen (F11 / Alt+Enter)"),
+        )
     };
     if caption_button(ui, fg_glyph, false, fs_tip, fg).clicked() {
         toggle_fullscreen(&ctx);
@@ -319,12 +323,12 @@ fn window_controls_inner(ui: &mut Ui, fg: Option<Color32>) {
     let (g, tip) = if max {
         (Glyph::Restore, "Restore")
     } else {
-        (Glyph::Maximize, "Maximize")
+        (Glyph::Maximize, crate::i18n::say("Maximize"))
     };
     if caption_button(ui, g, false, tip, fg).clicked() {
         toggle_maximize(&ctx);
     }
-    if caption_button(ui, Glyph::Minimize, false, "Minimize", fg).clicked() {
+    if caption_button(ui, Glyph::Minimize, false, crate::i18n::say("Minimize"), fg).clicked() {
         ctx.send_viewport_cmd(ViewportCommand::Minimized(true));
     }
 }

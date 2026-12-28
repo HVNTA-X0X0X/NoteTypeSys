@@ -61,7 +61,7 @@ pub enum Route {
 }
 
 /// How a connector is attached; the connector itself is the [`VectorShape`] with `shape_id`.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct ConnLink {
     pub shape_id: Uuid,
     pub from: Option<Attach>,

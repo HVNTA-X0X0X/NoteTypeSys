@@ -13,6 +13,8 @@ impl NoteSysApp {
         // Stamp items that just went into the Recycling Bin (their 30 days start now).
         let _ = crate::cloud::trash::reconcile(&mut self.library, chrono::Utc::now());
         self.wide_glyphs_dirty = true;
+        self.files.library_changed();
+        self.copies.later();
         self.library_writer.write(self.library.clone());
         if self.export_backup.backup_folder.is_some() && self.export_backup.backup_due.is_none() {
             self.export_backup.backup_due =
@@ -142,9 +144,9 @@ impl NoteSysApp {
             doc.notebook.touch();
         }
         self.notify(if entering {
-            "Exam Mode ON — Answer layers & study tape concealed"
+            crate::i18n::say("Exam Mode ON — Answer layers & study tape concealed")
         } else {
-            "Exam Mode OFF — Answers restored"
+            crate::i18n::say("Exam Mode OFF — Answers restored")
         });
     }
 
@@ -180,7 +182,10 @@ impl NoteSysApp {
             self.library.subject_workspaces.push(profile);
         }
         self.persist_library();
-        self.notify(format!("Saved Subject Study Workspace '{name}'"));
+        self.notify(crate::i18n::fill(
+            "Saved Subject Study Workspace '{name}'",
+            &[&name],
+        ));
     }
 
     /// Restore a saved Subject Study Workspace (tabs, split pane, and linked study deck) (C024).
@@ -210,7 +215,10 @@ impl NoteSysApp {
                 self.import_ui.notebook_opener.set_pending_split(Some(sid));
             }
         }
-        self.notify(format!("Restored Subject Workspace '{}'", profile.name));
+        self.notify(crate::i18n::fill(
+            "Restored Subject Workspace '{}'",
+            &[&profile.name],
+        ));
     }
 
     /// Flush deferred rich-text formatting runs from active `EditorSession`s into their notebooks.
@@ -250,6 +258,12 @@ impl NoteSysApp {
         }
         let id = doc.notebook.id;
         let rev = doc.notebook.revision;
+        // The first save already has the right name.
+        if !self.library.notebooks.iter().any(|n| n.id == id) {
+            let meta = crate::model::archive::build_notebook_meta(&doc.notebook, 0);
+            self.library.notebooks.push(meta);
+        }
+        crate::model::places::name_new(&crate::model::places::root(), &mut self.library, id);
         let job = crate::model::saver::Job {
             id,
             path: notebook_archive_path(id),
@@ -331,12 +345,12 @@ impl NoteSysApp {
                             .checked_sub(std::time::Duration::from_secs(15))
                             .unwrap_or_else(Instant::now);
                     }
-                    self.notify(format!("Save error: {e}"));
+                    self.notify(crate::i18n::fill("Save error: {e}", &[&e]));
                 }
             }
         }
         if let Some(e) = self.library_writer.take_error() {
-            self.notify(format!("Failed to save library: {e}"));
+            self.notify(crate::i18n::fill("Failed to save library: {e}", &[&e]));
         }
     }
 
@@ -353,6 +367,7 @@ impl NoteSysApp {
             meta.favorite = existing.favorite;
             meta.trashed = existing.trashed;
             meta.pos = existing.pos; // keep the card where the user put it
+            meta.file = existing.file.take();
             *existing = meta;
         } else {
             self.library.notebooks.push(meta);
@@ -384,7 +399,7 @@ impl NoteSysApp {
                 doc.dirty = true;
                 doc.save_status = SaveStatus::Failed {
                     rev: doc.notebook.revision,
-                    error: "Save timed out waiting for worker".into(),
+                    error: crate::i18n::say("Save timed out waiting for worker").into(),
                 };
             }
             self.notify("Save timed out — edits remain open; click Retry before closing.");
@@ -406,7 +421,7 @@ impl NoteSysApp {
                     .push(crate::model::document::AudioClip {
                         id: clip_id,
                         asset_name,
-                        label: format!("Recording #{num}"),
+                        label: crate::i18n::fill("Recording #{num}", &[&num]),
                         duration_ms,
                         created_at: chrono::Utc::now(),
                         bookmarks: Vec::new(),
@@ -505,7 +520,7 @@ impl NoteSysApp {
             .iter()
             .find(|m| m.id == id)
             .map(|m| m.title.clone())
-            .unwrap_or_else(|| "Notebook".into());
+            .unwrap_or_else(|| crate::i18n::say("Notebook").into());
         let path = notebook_archive_path(id);
 
         if crate::ui::notebook_open::NotebookOpener::should_load_async(&path) {
@@ -540,7 +555,7 @@ impl NoteSysApp {
                     Some(LockPrompt::new(id, LockMode::Unlock { jump: target }));
             }
             Err(e) => {
-                self.notify(format!("Could not open notebook: {e}"));
+                self.notify(crate::i18n::fill("Could not open notebook: {e}", &[&e]));
             }
         }
     }
@@ -570,6 +585,12 @@ impl NoteSysApp {
             doc.unhydrated_pages.insert(pid);
         }
         doc.go_to_page(target);
+        if requested_page
+            .is_none_or(|p| self.import_ui.notebook_opener.remembered_page(id) == Some(p))
+            && let Some(view) = self.resume.views.get(&id)
+        {
+            view.give(&mut doc);
+        }
         self.import_ui
             .notebook_opener
             .remember_page(id, doc.active_page);
@@ -649,9 +670,9 @@ impl NoteSysApp {
                     if self.overlays_ui.export_after_open == Some(id) {
                         self.overlays_ui.export_after_open = None;
                     }
-                    self.notify(format!(
+                    self.notify(crate::i18n::fill(
                         "Could not open {title} ([{}]): {error}",
-                        stage.as_str()
+                        &[&title, &stage.as_str(), &error],
                     ));
                 }
             }

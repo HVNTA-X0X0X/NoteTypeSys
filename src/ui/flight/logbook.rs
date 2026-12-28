@@ -1,5 +1,7 @@
 //! The logbook: every flight, what it adds up to, and a stamp for each place.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use chrono::{Local, NaiveDate};
 use egui::{Align2, CornerRadius, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use notesys_design_system::tokens::BoardingPassPalette;
@@ -143,7 +145,7 @@ fn by_day(log: &[CompletedFlight], today: NaiveDate, days: u32) -> Vec<(NaiveDat
 
 fn long(minutes: u32) -> String {
     match (minutes / 60, minutes % 60) {
-        (0, m) => format!("{m} min"),
+        (0, m) => crate::i18n::fill("{m} min", &[&m]),
         (h, 0) => format!("{h} h"),
         (h, m) => format!("{h} h {m:02}"),
     }
@@ -159,10 +161,12 @@ pub fn show(ui: &mut Ui, log: &[CompletedFlight]) {
     if log.is_empty() {
         ui.add_space(120.0);
         ui.vertical_centered(|ui| {
-            let title = RichText::new("Your first stamp is one flight away");
+            let title = RichText::new(crate::i18n::say("Your first stamp is one flight away"));
             ui.label(title.size(16.0).family(semibold_family()).color(ink));
             ui.add_space(4.0);
-            ui.label(small("Every finished session is kept here.".to_owned()));
+            ui.label(small(
+                crate::i18n::say("Every finished session is kept here.").to_owned(),
+            ));
         });
         return;
     }
@@ -170,12 +174,15 @@ pub fn show(ui: &mut Ui, log: &[CompletedFlight]) {
     let minutes: u32 = log.iter().map(|f| f.minutes).sum();
     let km: u32 = log.iter().map(|f| f.km).sum();
     let numbers = [
-        (long(minutes), "in focus"),
+        (long(minutes), crate::i18n::say("in focus")),
         (
             crate::engine::math::format_grouped(f64::from(km)),
-            "km flown",
+            crate::i18n::say("km flown"),
         ),
-        (streak(log, today).to_string(), "days in a row"),
+        (
+            streak(log, today).to_string(),
+            crate::i18n::say("days in a row"),
+        ),
     ];
     let (row, _) = ui.allocate_exact_size(vec2(ui.available_width(), 52.0), Sense::hover());
     let third = row.width() / 3.0;
@@ -227,24 +234,24 @@ pub fn show(ui: &mut Ui, log: &[CompletedFlight]) {
         let first = i == 0;
         if first || i + 1 == days.len() {
             let (at, side, text) = if first {
-                (
-                    hit.left_bottom(),
-                    Align2::LEFT_BOTTOM,
-                    day.format("%-d %b").to_string(),
-                )
+                (hit.left_bottom(), Align2::LEFT_BOTTOM, day.said("%-d %b"))
             } else {
-                (hit.right_bottom(), Align2::RIGHT_BOTTOM, "Today".to_owned())
+                (
+                    hit.right_bottom(),
+                    Align2::RIGHT_BOTTOM,
+                    crate::i18n::say("Today").to_owned(),
+                )
             };
             ui.painter()
                 .text(at, side, text, FontId::proportional(11.0), muted);
         }
-        over.on_hover_text(format!("{}: {}", day.format("%A, %-d %B"), long(*minutes)));
+        over.tip(format!("{}: {}", day.said("%A, %-d %B"), long(*minutes)));
     }
     ui.add_space(20.0);
 
     let stamps = stamps(log);
     let lands: std::collections::BTreeSet<_> = stamps.iter().map(|s| s.0.country).collect();
-    let title = format!("{} places, {} countries", stamps.len(), lands.len());
+    let title = crate::i18n::fill("{} places, {} countries", &[&stamps.len(), &lands.len()]);
     ui.label(
         RichText::new(title)
             .size(14.0)
@@ -271,7 +278,7 @@ pub fn show(ui: &mut Ui, log: &[CompletedFlight]) {
         } else {
             format!("{} → {}", f.from, f.to)
         };
-        let right = format!("{} · {}", long(f.minutes), f.day.format("%-d %b"));
+        let right = format!("{} · {}", long(f.minutes), f.day.said("%-d %b"));
         let line = Stroke::new(1.0, well);
         p.line_segment([r.left_top(), r.right_top()], line);
         let font = FontId::proportional(12.0);
@@ -336,12 +343,12 @@ fn stamp(ui: &Ui, center: egui::Pos2, place: &Airport, day: NaiveDate, times: us
     let hit = Rect::from_center_size(center, vec2(68.0, 68.0));
     let id = ui.scope_id().with(("flight_stamp", place.code));
     let landings = if times == 1 {
-        "1 landing".to_owned()
+        crate::i18n::say("1 landing").to_owned()
     } else {
-        format!("{times} landings")
+        crate::i18n::fill("{times} landings", &[&times])
     };
     ui.interact(hit, id, Sense::hover())
-        .on_hover_text(format!("{}, {landings}", place.city));
+        .tip(format!("{}, {landings}", place.city));
 }
 
 #[cfg(test)]

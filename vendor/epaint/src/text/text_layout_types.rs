@@ -917,6 +917,9 @@ pub struct Row {
 
     /// The mesh, ready to be rendered.
     pub visuals: RowVisuals,
+
+    /// NoteTypeSys: the paragraph runs from right to left, so its rows end at the same right edge.
+    pub rtl: bool,
 }
 
 /// The tessellated output of a row.
@@ -1000,6 +1003,10 @@ pub struct Glyph {
 
     /// Which is our first vertex in [`RowVisuals::mesh`].
     pub first_vertex: u32,
+
+    /// NoteTypeSys: read from right to left. The glyphs of a [`Row`] stand in the order they are
+    /// read in, so in such text the next one is to the left.
+    pub rtl: bool,
 }
 
 impl Glyph {
@@ -1048,6 +1055,9 @@ impl Row {
     /// Closest char at the desired x coordinate in row-relative coordinates.
     /// Returns something in the range `[0, char_count_excluding_newline()]`.
     pub fn char_at(&self, desired_x: f32) -> CharIndex {
+        if self.rtl || self.glyphs.iter().any(|g| g.rtl) {
+            return self.char_seen_at(desired_x);
+        }
         for (i, glyph) in self.glyphs.iter().enumerate() {
             if desired_x < glyph.logical_rect().center().x {
                 return CharIndex(i);
@@ -1056,12 +1066,63 @@ impl Row {
         self.char_count_excluding_newline()
     }
 
-    pub fn x_offset(&self, column: CharIndex) -> f32 {
-        if let Some(glyph) = self.glyphs.get(column.0) {
-            glyph.pos.x
-        } else {
-            self.size.x
+    /// [`Self::char_at`] for a row with text from right to left.
+    fn char_seen_at(&self, x: f32) -> CharIndex {
+        let away = |g: &Glyph| (g.pos.x - x).max(x - g.max_x()).max(0.0);
+        let nearest = self
+            .glyphs
+            .iter()
+            .enumerate()
+            .filter(|(_, g)| g.advance_width > 0.0)
+            .min_by(|(_, a), (_, b)| away(a).total_cmp(&away(b)));
+        let Some((i, glyph)) = nearest else {
+            return self.char_count_excluding_newline();
+        };
+        let before = (x < glyph.pos.x + 0.5 * glyph.advance_width) != glyph.rtl;
+        if before {
+            return CharIndex(i);
         }
+        let next = self.glyphs[i + 1..].iter().position(|g| g.advance_width > 0.0);
+        next.map_or(self.char_count_excluding_newline(), |n| CharIndex(i + 1 + n))
+    }
+
+    /// Where a text cursor in front of this character stands.
+    pub fn x_offset(&self, column: CharIndex) -> f32 {
+        match self.glyphs.get(column.0) {
+            Some(glyph) if glyph.rtl => glyph.max_x(),
+            Some(glyph) => glyph.pos.x,
+            None => match self.glyphs.last() {
+                Some(last) if last.rtl => last.pos.x,
+                Some(last) if self.rtl => last.max_x(),
+                _ => self.size.x,
+            },
+        }
+    }
+
+    /// The parts of the row that these characters are seen in, from left to right. Text that runs one
+    /// way is one part; with Arabic and Latin in a row there may be several.
+    pub fn spans(&self, chars: Range<usize>) -> Vec<(f32, f32)> {
+        let chars = chars.start.min(self.glyphs.len())..chars.end.min(self.glyphs.len());
+        if !self.glyphs.iter().any(|g| g.rtl) {
+            return vec![(
+                self.x_offset(CharIndex(chars.start)),
+                self.x_offset(CharIndex(chars.end)),
+            )];
+        }
+        let mut parts: Vec<(f32, f32)> = self.glyphs[chars]
+            .iter()
+            .filter(|g| g.advance_width > 0.0)
+            .map(|g| (g.pos.x, g.max_x()))
+            .collect();
+        parts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut spans: Vec<(f32, f32)> = Vec::new();
+        for (left, right) in parts {
+            match spans.last_mut() {
+                Some(last) if left <= last.1 + 1.0 => last.1 = last.1.max(right),
+                _ => spans.push((left, right)),
+            }
+        }
+        spans
     }
 
     #[inline]
@@ -1164,14 +1225,28 @@ impl Galley {
             intrinsic_size: Vec2::ZERO,
         };
 
+        // Paragraphs from right to left all start at the right edge of the widest one.
+        let rtl = merged_galley.job.halign == Align::LEFT
+            && galleys.iter().any(|g| g.rows.iter().any(|r| r.row.rtl));
+        let right = |g: &Self| g.rows.iter().fold(0.0, |r: f32, p| r.max(p.rect().right()));
+        let widest = if rtl {
+            galleys.iter().map(|g| right(g)).fold(0.0, f32::max)
+        } else {
+            0.0
+        };
+
         for (i, galley) in galleys.iter().enumerate() {
+            let to_right = if rtl { widest - right(galley) } else { 0.0 };
             let current_y_offset = merged_galley.rect.height();
             let is_last_galley = i + 1 == galleys.len();
 
             merged_galley
                 .rows
                 .extend(galley.rows.iter().enumerate().map(|(row_idx, placed_row)| {
-                    let new_pos = placed_row.pos + current_y_offset * Vec2::Y;
+                    let mut new_pos = placed_row.pos + current_y_offset * Vec2::Y;
+                    if placed_row.row.rtl {
+                        new_pos.x += to_right;
+                    }
                     let new_pos = new_pos.round_to_pixels(pixels_per_point);
                     merged_galley.mesh_bounds |=
                         placed_row.visuals.mesh_bounds.translate(new_pos.to_vec2());
@@ -1407,8 +1482,24 @@ impl Galley {
 
 /// ## Cursor positions
 impl Galley {
-    #[expect(clippy::unused_self)]
     pub fn cursor_left_one_character(&self, cursor: &CCursor) -> CCursor {
+        if self.runs_left_at(cursor) {
+            return self.next_character(cursor);
+        }
+        self.previous_character(cursor)
+    }
+
+    /// Whether the text at this cursor is read from right to left.
+    fn runs_left_at(&self, cursor: &CCursor) -> bool {
+        let at = self.layout_from_cursor(*cursor);
+        self.rows.get(at.row).is_some_and(|row| {
+            let next = row.glyphs.get(at.column.0);
+            next.or(row.glyphs.last()).map_or(row.rtl, |g| g.rtl)
+        })
+    }
+
+    #[expect(clippy::unused_self)]
+    fn previous_character(&self, cursor: &CCursor) -> CCursor {
         if cursor.index == CharIndex::ZERO {
             Default::default()
         } else {
@@ -1420,6 +1511,13 @@ impl Galley {
     }
 
     pub fn cursor_right_one_character(&self, cursor: &CCursor) -> CCursor {
+        if self.runs_left_at(cursor) {
+            return self.previous_character(cursor);
+        }
+        self.next_character(cursor)
+    }
+
+    fn next_character(&self, cursor: &CCursor) -> CCursor {
         CCursor {
             index: (cursor.index + 1).min(self.end().index),
             prefer_next_row: true, // default to this when navigating. It is more often useful to put cursor at the beginning of a row than at the end.

@@ -1,5 +1,6 @@
 //! The calculator: keys, maths notes and conversions in one small window over whatever is open.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::mpsc;
 
 use egui::{
@@ -270,7 +271,7 @@ impl Calculator {
             }
             Err(why) => {
                 self.problem = if why.is_empty() {
-                    "Not complete".into()
+                    crate::i18n::say("Not complete").into()
                 } else {
                     why
                 };
@@ -339,17 +340,16 @@ fn download_rates() -> Result<Rates, String> {
         .https_only(true)
         .build()
         .into();
-    let mut answer = agent
-        .get(units::RATES_ADDRESS)
-        .call()
-        .map_err(|_| "The European Central Bank could not be reached".to_owned())?;
+    let mut answer = agent.get(units::RATES_ADDRESS).call().map_err(|_| {
+        crate::i18n::say("The European Central Bank could not be reached").to_owned()
+    })?;
     let text = answer
         .body_mut()
         .with_config()
         .limit(1 << 20)
         .read_to_string()
-        .map_err(|_| "The download stopped".to_owned())?;
-    Rates::read(&text).ok_or_else(|| "The rates could not be read".to_owned())
+        .map_err(|_| crate::i18n::say("The download stopped").to_owned())?;
+    Rates::read(&text).ok_or_else(|| crate::i18n::say("The rates could not be read").to_owned())
 }
 
 enum Out {
@@ -526,30 +526,39 @@ fn accent_ink() -> Color32 {
 fn head(ui: &mut Ui, me: &mut Calculator) {
     ui.horizontal(|ui| {
         ui.add_space(4.0);
-        let title = RichText::new("Calculator")
+        let title = RichText::new(crate::i18n::say("Calculator"))
             .size(15.0)
             .family(semibold_family());
         ui.add(egui::Label::new(title.color(text_primary())).selectable(false));
         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
-            if dark_icon_button(ui, IconKind::Close, false, "Close", 26.0).clicked() {
+            if dark_icon_button(ui, IconKind::Close, false, crate::i18n::say("Close"), 26.0)
+                .clicked()
+            {
                 me.open = false;
                 me.active = false;
                 me.save();
             }
             let sums = matches!(me.kept.mode, Mode::Basic | Mode::Scientific);
             if sums
-                && dark_icon_button(ui, IconKind::Clock, me.show_history, "History", 26.0).clicked()
+                && dark_icon_button(
+                    ui,
+                    IconKind::Clock,
+                    me.show_history,
+                    crate::i18n::say("History"),
+                    26.0,
+                )
+                .clicked()
             {
                 me.show_history = !me.show_history;
             }
         });
     });
     let names = [
-        (Mode::Basic, "Basic"),
-        (Mode::Scientific, "Sci"),
-        (Mode::Notes, "Notes"),
-        (Mode::Convert, "Units"),
+        (Mode::Basic, crate::i18n::say("Basic")),
+        (Mode::Scientific, crate::i18n::say("Sci")),
+        (Mode::Notes, crate::i18n::say("Notes")),
+        (Mode::Convert, crate::i18n::say("Units")),
     ];
     if widgets::segmented(ui, &mut me.kept.mode, &names) && me.kept.mode != Mode::Scientific {
         me.second = false;
@@ -619,13 +628,17 @@ fn display(ui: &mut Ui, me: &Calculator, out: &mut Option<Out>) {
     painter.galley(at, small, text_muted());
     if angles {
         let degrees = crate::engine::math::angle_unit() == MathAngleUnit::Degrees;
-        let unit = if degrees { "Degrees" } else { "Radians" };
+        let unit = if degrees {
+            crate::i18n::say("Degrees")
+        } else {
+            crate::i18n::say("Radians")
+        };
         let font = FontId::proportional(12.0);
         let at = rect.left_top() + vec2(4.0, 5.0);
         painter.text(at, Align2::LEFT_TOP, unit, font, text_muted());
     }
     press.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &main));
-    if press.on_hover_text("Click to copy").clicked() {
+    if press.tip("Click to copy").clicked() {
         *out = Some(Out::Copy(match me.fresh {
             true => format_grouped(me.ans).replace(',', ""),
             false => main,
@@ -681,7 +694,7 @@ fn key(ui: &mut Ui, label: &str, look: Look, wide: f32, hint: &str) -> bool {
     let press = if hint.is_empty() {
         press
     } else {
-        press.on_hover_text(hint)
+        press.tip(hint)
     };
     press.clicked()
 }
@@ -723,50 +736,54 @@ fn keys(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
     ];
     let degrees = crate::engine::math::angle_unit() == MathAngleUnit::Degrees;
     let turn = if degrees {
-        ("Rad", "@rad")
+        (crate::i18n::say("Rad"), "@rad")
     } else {
-        ("Deg", "@deg")
+        (crate::i18n::say("Deg"), "@deg")
     };
     let first: [[(&str, &str, &str); 6]; 5] = [
         [
             ("(", "(", ""),
             (")", ")", ""),
-            ("mc", "@mc", "Clear memory"),
-            ("m+", "@m+", "Add to memory"),
-            ("m−", "@m-", "Subtract from memory"),
-            ("mr", "@mr", "Memory"),
+            ("mc", "@mc", crate::i18n::say("Clear memory")),
+            ("m+", "@m+", crate::i18n::say("Add to memory")),
+            ("m−", "@m-", crate::i18n::say("Subtract from memory")),
+            ("mr", "@mr", crate::i18n::say("Memory")),
         ],
         [
-            ("2nd", "@2nd", "Other functions"),
+            ("2nd", "@2nd", crate::i18n::say("Other functions")),
             ("x²", "^2", ""),
             ("x³", "^3", ""),
-            ("xʸ", "^", "Power"),
+            ("xʸ", "^", crate::i18n::say("Power")),
             ("eˣ", "e^", ""),
             ("10ˣ", "10^", ""),
         ],
         [
             ("1/x", "^(-1)", ""),
-            ("√", "sqrt(", "Square root"),
-            ("∛", "cbrt(", "Cube root"),
-            ("ʸ√x", "^(1/", "Any root"),
+            ("√", "sqrt(", crate::i18n::say("Square root")),
+            ("∛", "cbrt(", crate::i18n::say("Cube root")),
+            ("ʸ√x", "^(1/", crate::i18n::say("Any root")),
             ("ln", "ln(", ""),
             ("log", "log10(", ""),
         ],
         [
-            ("x!", "!", "Factorial"),
+            ("x!", "!", crate::i18n::say("Factorial")),
             ("sin", "sin(", ""),
             ("cos", "cos(", ""),
             ("tan", "tan(", ""),
             ("e", "e", ""),
-            ("EE", "*10^", "Times ten to the power"),
+            ("EE", "*10^", crate::i18n::say("Times ten to the power")),
         ],
         [
-            ("Rand", "@rand", "Random number"),
+            (
+                crate::i18n::say("Rand"),
+                "@rand",
+                crate::i18n::say("Random number"),
+            ),
             ("sinh", "sinh(", ""),
             ("cosh", "cosh(", ""),
             ("tanh", "tanh(", ""),
             ("π", "pi", ""),
-            (turn.0, turn.1, "Angles"),
+            (turn.0, turn.1, crate::i18n::say("Angles")),
         ],
     ];
     let other = |label: &str| {
@@ -839,8 +856,14 @@ fn keys(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
         ui.scope(|ui| {
             ui.multiply_opacity(there);
             ui.set_max_height(32.0 * there);
-            if widgets::full_width_button(ui, Some(IconKind::AddPage), "Put on page", false, false)
-                .clicked()
+            if widgets::full_width_button(
+                ui,
+                Some(IconKind::AddPage),
+                crate::i18n::say("Put on page"),
+                false,
+                false,
+            )
+            .clicked()
                 && let Some(d) = last
             {
                 *out = Some(Out::Page(format!("{} = {}", d.line, d.answer)));
@@ -858,7 +881,7 @@ fn history(ui: &mut Ui, at: Rect, me: &mut Calculator, shown: f32) {
         if me.kept.history.is_empty() {
             ui.centered_and_justified(|ui| {
                 ui.label(
-                    RichText::new("Your sums will be here")
+                    RichText::new(crate::i18n::say("Your sums will be here"))
                         .size(12.5)
                         .color(text_muted()),
                 );
@@ -889,12 +912,14 @@ fn history(ui: &mut Ui, at: Rect, me: &mut Calculator, shown: f32) {
                     p.text(top, Align2::RIGHT_TOP, &d.line, small, text_muted());
                     let low = pos2(right, r.bottom() - 4.0);
                     p.text(low, Align2::RIGHT_BOTTOM, &d.answer, big, text_primary());
-                    if press.on_hover_text("Go on with this").clicked() {
+                    if press.tip("Go on with this").clicked() {
                         use_it = Some(d.value);
                     }
                 }
             });
-        clear = widgets::full_width_button(ui, None, "Clear history", false, false).clicked();
+        clear =
+            widgets::full_width_button(ui, None, crate::i18n::say("Clear history"), false, false)
+                .clicked();
     });
     if let Some(value) = use_it {
         me.ans = value;
@@ -958,10 +983,14 @@ fn notes(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
         let button = |ui: &mut Ui, icon, label| {
             widgets::full_width_button(ui, Some(icon), label, false, false).clicked()
         };
-        if button(&mut sides[0], IconKind::Copy, "Copy") {
+        if button(&mut sides[0], IconKind::Copy, crate::i18n::say("Copy")) {
             *out = Some(Out::Copy(with_answers()));
         }
-        if button(&mut sides[1], IconKind::AddPage, "Put on page") {
+        if button(
+            &mut sides[1],
+            IconKind::AddPage,
+            crate::i18n::say("Put on page"),
+        ) {
             *out = Some(Out::Page(with_answers()));
         }
     });
@@ -975,17 +1004,17 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
                 me.kept.rates = rates;
                 me.save();
             }
-            Err(why) => me.rates_note = why,
+            Err(why) => me.rates_note = crate::i18n::heard(&why).into_owned(),
         }
     }
     let kind = units::find(&me.kept.from).map_or(Kind::Money, |u| u.kind);
     let mut chosen = kind;
-    let kinds = Kind::ALL.map(|k| (k, k.label()));
+    let kinds = Kind::ALL.map(|k| (k, crate::i18n::say(k.label())));
     let wide = ui.available_width();
     widgets::dropdown_sized(
         ui,
         "calculator_kind",
-        kind.label(),
+        crate::i18n::say(kind.label()),
         &mut chosen,
         &kinds,
         wide,
@@ -1002,11 +1031,11 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
     if money && me.kept.rates.per_euro.is_empty() {
         ui.add_space(6.0);
         ui.label(
-            RichText::new("Currencies need the daily rates of the European Central Bank. Only that one list is downloaded, and only when you ask.")
+            RichText::new(crate::i18n::say("Currencies need the daily rates of the European Central Bank. Only that one list is downloaded, and only when you ask."))
                 .size(13.0)
                 .color(text_muted()),
         );
-        rates_button(ui, me, "Download rates");
+        rates_button(ui, me, crate::i18n::say("Download rates"));
         return;
     }
     let choices: Vec<(String, String)> = if money {
@@ -1018,8 +1047,13 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
             .collect()
     } else {
         let of = units::UNITS.iter().filter(|u| u.kind == chosen);
-        of.map(|u| (u.sign.to_owned(), format!("{} ({})", u.name, u.sign)))
-            .collect()
+        of.map(|u| {
+            (
+                u.sign.to_owned(),
+                format!("{} ({})", crate::i18n::say(u.name), u.sign),
+            )
+        })
+        .collect()
     };
     let items: Vec<(usize, &str)> = choices.iter().map(|c| c.1.as_str()).enumerate().collect();
     let pick = |ui: &mut Ui, id: &str, value: &mut String| {
@@ -1038,7 +1072,10 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
             .margin(Margin::symmetric(12, 8))
             .desired_width(f32::INFINITY),
     );
-    let line = format!("({}) {} in {}", me.kept.amount, me.kept.from, me.kept.to);
+    let line = crate::i18n::fill(
+        "({}) {} in {}",
+        &[&me.kept.amount, &me.kept.from, &me.kept.to],
+    );
     let answer = if money {
         calculator::work_out(
             &me.kept.amount,
@@ -1060,7 +1097,7 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
         .ok()
     };
     ui.vertical_centered(|ui| {
-        if dark_icon_button(ui, IconKind::Swap, false, "Swap", 32.0).clicked() {
+        if dark_icon_button(ui, IconKind::Swap, false, crate::i18n::say("Swap"), 32.0).clicked() {
             std::mem::swap(&mut me.kept.from, &mut me.kept.to);
         }
     });
@@ -1077,19 +1114,23 @@ fn conversions(ui: &mut Ui, me: &mut Calculator, out: &mut Option<Out>) {
     let at = pos2(r.left() + 12.0, r.center().y);
     ui.painter()
         .text(at, Align2::LEFT_CENTER, &text, font(size), accent_ink());
-    if press.on_hover_text("Click to copy").clicked() && answer.is_some() {
+    if press.tip("Click to copy").clicked() && answer.is_some() {
         *out = Some(Out::Copy(text));
     }
     if money {
-        let day = format!("European Central Bank, {}", me.kept.rates.day);
+        let day = crate::i18n::fill("European Central Bank, {}", &[&me.kept.rates.day]);
         ui.label(RichText::new(day).size(11.5).color(text_muted()));
-        rates_button(ui, me, "Get today's rates");
+        rates_button(ui, me, crate::i18n::say("Get today's rates"));
     }
 }
 
 fn rates_button(ui: &mut Ui, me: &mut Calculator, label: &str) {
     let busy = me.download.is_some();
-    let label = if busy { "Downloading…" } else { label };
+    let label = if busy {
+        crate::i18n::say("Downloading…")
+    } else {
+        label
+    };
     ui.add_enabled_ui(!busy, |ui| {
         if widgets::full_width_button(ui, Some(IconKind::Cloud), label, false, false).clicked() {
             me.fetch_rates(ui.ctx());

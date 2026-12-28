@@ -1,11 +1,12 @@
 //! Multi-page WordCraft block-flow rich document canvas and galley cache.
 
+use super::chrome::paint_letter_effects;
 use super::chrome::paint_page_decorations;
 use super::chrome::paint_wavy_underlines;
 use super::inline_objects::{
-    render_inline_chart, render_inline_form_control, render_inline_smartart, render_inline_table,
-    render_inline_wordart,
+    render_inline_chart, render_inline_form_control, render_inline_smartart, render_inline_wordart,
 };
+use super::table::{Letters, Whole, render_inline_table};
 use crate::engine::autocorrect::AutocorrectPipeline;
 use crate::engine::autocorrect::TextFix;
 use crate::engine::pagesetup::PageSetup;
@@ -22,8 +23,11 @@ use crate::engine::richtext::decode_runs;
 use crate::engine::richtext::encode_runs;
 use crate::engine::richtext::sync_attrs;
 use crate::engine::richtext::u32_rgb;
+use crate::engine::richtext::{CAPS, DOUBLE_STRIKE, HIDDEN};
 use crate::engine::wordcraft::CrossBlockSelection;
 use crate::engine::wordcraft::DocBlock;
+use crate::engine::wordcraft::DocTable;
+use crate::engine::wordcraft::DocViewMode;
 use crate::engine::wordcraft::InlineDiffOp;
 use crate::engine::wordcraft::MarkupMode;
 use crate::engine::wordcraft::PageBlockSlice;
@@ -34,9 +38,11 @@ use crate::engine::wordcraft::WordDrawer;
 use crate::engine::wordcraft::inline_word_diff;
 use crate::engine::wordcraft::paginate_blocks;
 use crate::engine::wordcraft::{ImageWrap, ParaProps, next_list_marker};
+use crate::i18n::Said as _;
 use crate::model::archive::NotebookAssets;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
+use crate::ui::spoken::Tip as _;
 use crate::ui::theme::*;
 use crate::ui::widgets::tool_chip;
 use egui::Align;
@@ -124,12 +130,12 @@ pub(super) fn hash_runs(runs: &crate::engine::richtext::AttrRuns) -> u64 {
     for &(len, style) in runs {
         h ^= len as u64;
         h = h.wrapping_mul(0x1000_0000_01b3);
-        let packed = (style.font as u64)
-            | ((style.size_pt as u64) << 8)
+        let packed = (style.size_pt as u64)
             | ((style.flags as u64) << 16)
             | ((style.spacing as u8 as u64) << 24)
             | ((style.color as u64) << 32);
-        h ^= packed ^ (style.bg as u64).rotate_left(17);
+        let font = (style.font as u64).rotate_left(49);
+        h ^= packed ^ (style.bg as u64).rotate_left(17) ^ font ^ (style.fx as u64).rotate_left(41);
         h = h.wrapping_mul(0x1000_0000_01b3);
     }
     h
@@ -139,6 +145,49 @@ pub(super) fn hash_runs(runs: &crate::engine::richtext::AttrRuns) -> u64 {
 /// Zero-stutter per-paragraph Galley Caching, real FontBook typefaces, seamless Enter-split &
 /// Backspace-merge across paragraph blocks, debounced typing Undo, caret-safe AutoFormat,
 /// editable AllMarkup inline redlines, side-by-side book view, and page-bottom footnotes.
+/// The text boxes and shapes of one page, those behind the text or those in front of it.
+fn floats(
+    ui: &mut Ui,
+    words: &mut WordDocumentData,
+    wc: &mut WordCraftState,
+    slice: &crate::engine::wordcraft::PageSlice,
+    (origin, scale): (egui::Pos2, f32),
+    (read_only, ink): (bool, Color32),
+    behind: bool,
+) -> bool {
+    let mut dirty = false;
+    let mut delete = None;
+    // The newest lies on top, wherever in the text its block is.
+    let mut here: Vec<(u32, usize)> = slice
+        .block_indices
+        .iter()
+        .filter_map(|&i| match words.blocks.get(i) {
+            Some(DocBlock::Float(f)) if f.behind == behind => Some((f.id, i)),
+            _ => None,
+        })
+        .collect();
+    here.sort_unstable();
+    for (_, i) in here {
+        let Some(DocBlock::Float(mut float)) = words.blocks.get(i).cloned() else {
+            continue;
+        };
+        let out = super::floating::show(ui, origin, scale, &mut float, read_only, ink);
+        if out.before {
+            wc.push_block_undo(&words.blocks);
+        }
+        if out.delete {
+            delete = Some(i);
+        } else if out.changed {
+            words.blocks[i] = DocBlock::Float(float);
+        }
+        dirty |= out.changed || out.delete;
+    }
+    if let Some(i) = delete {
+        words.blocks.remove(i);
+    }
+    dirty
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn show_block_flow_document(
     ui: &mut Ui,
@@ -161,9 +210,9 @@ pub fn show_block_flow_document(
     web_or_draft: bool,
 ) -> (bool, usize) {
     let mut dirty = false;
-    let read_only = word_data.read_only;
+    let read_only = word_data.read_only || wc.view_mode == DocViewMode::ReadMode;
     let (m_top, m_right, m_bottom, m_left) = margins_px;
-    let today = chrono::Local::now().format("%-d %B %Y").to_string();
+    let today = chrono::Local::now().said("%-d %B %Y");
     let has_header = !setup.header.trim().is_empty();
     let has_footer = !setup.footer.trim().is_empty();
     let side_by_side = wc.side_by_side && !web_or_draft && ui.available_width() > 760.0;
@@ -347,6 +396,9 @@ pub fn show_block_flow_document(
     let dark_now = is_dark();
     let ppp_bits = ui.ctx().pixels_per_point().to_bits();
 
+    let mut table_before: Option<(usize, DocTable)> = None;
+    let mut table_to_text: Option<usize> = None;
+    let mut picture_before: Option<(usize, String)> = None;
     let mut delete_idx: Option<usize> = None;
     let mut move_req: Option<(usize, isize)> = None;
     let mut add_para_after: Option<usize> = None;
@@ -363,11 +415,12 @@ pub fn show_block_flow_document(
     let mut delete_range_req: Option<(usize, usize)> = None;
     let mut bold_range_req: Option<(usize, usize)> = None;
     let mut delete_cross_req: Option<CrossBlockSelection> = None;
-    let mut bold_cross_req: Option<CrossBlockSelection> = None;
+    let mut copy_cross_req: Option<CrossBlockSelection> = None;
     let primary_down = ui.input(|i| i.pointer.primary_down());
     if !primary_down {
         wc.drag_origin = None;
     }
+    let mut alts = std::mem::take(&mut word_data.alts);
     let mut eq_counter = 0usize;
     let mut line_counter = 0usize;
     let (theme_hdr_rgb, theme_acc_rgb) = word_data.theme.colors();
@@ -375,6 +428,11 @@ pub fn show_block_flow_document(
         Color32::from_rgba_unmultiplied(theme_hdr_rgb[0], theme_hdr_rgb[1], theme_hdr_rgb[2], 255);
     let theme_acc_col =
         Color32::from_rgba_unmultiplied(theme_acc_rgb[0], theme_acc_rgb[1], theme_acc_rgb[2], 255);
+
+    let field = |id| block_edit_id(doc_id, id);
+    if super::reach::before(ui.ctx(), wc, word_data, field, read_only) {
+        dirty = true;
+    }
 
     // Apply any pending focus+caret jump request (e.g. after Enter-split, Backspace-merge, or Find jump)
     if let Some((target_bi, caret_c)) = wc.focus_block_req.take()
@@ -391,44 +449,6 @@ pub fn show_block_flow_document(
         ui.ctx().memory_mut(|m| m.request_focus(eid));
     }
 
-    if let Some(cs) = wc.cross_sel.filter(|c| c.spans_multiple_blocks()) {
-        let ((b0, c0), (b1, c1)) = cs.ordered();
-        Frame::new()
-            .fill(fill_soft())
-            .corner_radius(CornerRadius::same(8))
-            .inner_margin(Margin::symmetric(12, 4))
-            .stroke(Stroke::new(1.0_f32, accent_color().gamma_multiply(0.55)))
-            .show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(
-                        RichText::new(format!(
-                            "Cross-paragraph selection (B{}:{} → B{}:{})",
-                            b0 + 1,
-                            c0,
-                            b1 + 1,
-                            c1
-                        ))
-                        .size(11.5)
-                        .strong()
-                        .color(accent_ink()),
-                    );
-                    if tool_chip(ui, "Copy", false).clicked() {
-                        ui.ctx().copy_text(cs.extract_text(&word_data.blocks));
-                    }
-                    if !read_only && tool_chip(ui, "Bold", false).clicked() {
-                        bold_cross_req = Some(cs);
-                    }
-                    if !read_only && tool_chip(ui, "Delete & Merge", false).clicked() {
-                        delete_cross_req = Some(cs);
-                    }
-                    if tool_chip(ui, "Clear", false).clicked() {
-                        wc.cross_sel = None;
-                    }
-                });
-            });
-        ui.add_space(6.0);
-    }
-
     if let Some((ra, rb)) = wc.block_range_sel {
         let (lo, hi) = (
             ra.min(rb),
@@ -442,10 +462,13 @@ pub fn show_block_flow_document(
             .show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        RichText::new(format!("Selected blocks {}–{}", lo + 1, hi + 1))
-                            .size(11.5)
-                            .strong()
-                            .color(accent_ink()),
+                        RichText::new(crate::i18n::fill(
+                            "Selected blocks {}–{}",
+                            &[&(lo + 1), &(hi + 1)],
+                        ))
+                        .size(11.5)
+                        .strong()
+                        .color(accent_ink()),
                     );
                     if tool_chip(ui, "Copy Range", false).clicked() {
                         let joined: String = word_data.blocks[lo..=hi]
@@ -500,6 +523,15 @@ pub fn show_block_flow_document(
         } else {
             Color32::from_rgb(210, 210, 214)
         };
+        // Millimetres to points, on the paper as this page lies.
+        let (mm_w, mm_h) = setup.paper_mm();
+        let mm_wide = if page_land == setup.landscape {
+            mm_w
+        } else {
+            mm_h
+        };
+        let sheet_w = this_inner_w + f32::from(m_left) + f32::from(m_right);
+        let scale = sheet_w / mm_wide.max(1.0);
         let page_frame = Frame::new()
             .fill(paper)
             .corner_radius(CornerRadius::same(if web_or_draft { 8 } else { 3 }))
@@ -509,6 +541,9 @@ pub fn show_block_flow_document(
             .show(ui, |ui| {
                 ui.set_width(this_inner_w);
                 if !web_or_draft { ui.set_min_height(this_body_h); }
+                // The paper begins a margin above and left of where its words do.
+                let origin = ui.max_rect().min - vec2(f32::from(m_left), f32::from(m_top));
+                dirty |= floats(ui, word_data, wc, slice, (origin, scale), (read_only, ink), true);
 
                 if !hdr_tmpl.trim().is_empty() {
                     ui.vertical_centered(|ui| {
@@ -531,6 +566,8 @@ pub fn show_block_flow_document(
                         let blk_id = word_data.blocks[bi].id();
 
                         match &mut word_data.blocks[bi] {
+                            // Lies on the page at its own place, drawn with the page.
+                            DocBlock::Float(_) => {}
                             DocBlock::Paragraph { text, runs, props, .. } => {
                                 if props.space_before_pt > 0.0 {
                                     ui.add_space(props.space_before_pt * zoom.clamp(0.7, 1.5));
@@ -583,6 +620,10 @@ pub fn show_block_flow_document(
 
                                 let eid = block_edit_id(doc_id, blk_id);
                                 let has_focus_before = ui.ctx().memory(|m| m.has_focus(eid));
+                                let selected_before = has_focus_before
+                                    .then(|| egui::TextEdit::load_state(ui.ctx(), eid))
+                                    .flatten()
+                                    .and_then(|st| st.cursor.char_range());
                                 // Consume seamless Enter-split, Backspace-merge, and Up/Down cross-block navigation BEFORE TextEdit handles them!
                                 if has_focus_before && !read_only {
                                     let cur_range = egui::TextEdit::load_state(ui.ctx(), eid).and_then(|st| st.cursor.char_range());
@@ -603,7 +644,10 @@ pub fn show_block_flow_document(
 
                                 // Filled in below, once the paragraph's height is known.
                                 let shade_shape = ui.painter().add(egui::Shape::Noop);
-                                let p_frame = ui.horizontal(|ui| {
+                                // A line of text is as high as its letters, not as high as a button.
+                                let control = std::mem::take(&mut ui.spacing_mut().interact_size.y);
+                                let p_frame = ui.horizontal_top(|ui| {
+                                    ui.spacing_mut().interact_size.y = control;
                                     if ind_l > 0.5 { ui.add_space(ind_l); }
                                     let avail = (ui.available_width() - ind_r).max(80.0);
                                     ui.allocate_ui_with_layout(Vec2::new(avail, 0.0), egui::Layout::top_down(Align::Min), |ui| {
@@ -621,11 +665,11 @@ pub fn show_block_flow_document(
                                                 | ((hl as u32) << 4)
                                                 | ((show_inv as u32) << 8)
                                                 | ((dark_now as u32) << 9)
-                                                | ((meta.default_font as u32) << 10)
                                                 | ((meta.default_size_pt as u32) << 18)
                                                 | ((meta.paper as u32) << 24)
                                                 | ((word_data.theme as u32) << 27))
                                                 ^ ts_bits.rotate_left(13)
+                                                ^ (meta.default_font as u32).wrapping_mul(0x9E37_79B1)
                                                 ^ meta.line_spacing.to_bits().rotate_left(7);
 
                                             let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap_w: f32| -> std::sync::Arc<egui::Galley> {
@@ -666,7 +710,7 @@ pub fn show_block_flow_document(
                                                 let make_fmt = |st: CharStyle, m_on: bool| -> egui::TextFormat {
                                                     let eff_font = if st.font == 0 { meta.default_font } else { st.font };
                                                     let eff_flags = if hl > 0 { st.flags | BOLD } else { st.flags };
-                                                    let eff_sz = if st.size_pt > 0 { st.size_pt as f32 * 1.333 * zoom } else { pt_px };
+                                                    let eff_sz = st.points().map_or(pt_px, |pt| pt * 1.333 * zoom);
                                                     let script = st.has(SUPER) || st.has(SUB);
                                                     let fpx = eff_sz * if script { 0.68 } else { 1.0 };
                                                     let fam = fb.family(eff_font, eff_flags);
@@ -678,6 +722,7 @@ pub fn show_block_flow_document(
                                                     } else {
                                                         ink
                                                     };
+                                                    let col = if st.fx & HIDDEN != 0 { col.gamma_multiply(0.45) } else { col };
                                                     let bg = if m_on {
                                                         ac_col.gamma_multiply(0.32)
                                                     } else if st.bg != 0 {
@@ -692,8 +737,8 @@ pub fn show_block_flow_document(
                                                         color: col,
                                                         background: bg,
                                                         italics: st.has(ITALIC) && !fb.is_loaded(eff_font),
-                                                        underline: if st.has(UNDERLINE) { line_s } else { Stroke::NONE },
-                                                        strikethrough: if st.has(STRIKE) { line_s } else { Stroke::NONE },
+                                                        underline: if st.line_below() == Some(0) { line_s } else { Stroke::NONE },
+                                                        strikethrough: if st.has(STRIKE) && st.fx & DOUBLE_STRIKE == 0 { line_s } else { Stroke::NONE },
                                                         line_height: if (meta.line_spacing - 1.0).abs() < 0.08 {
                                                             None
                                                         } else {
@@ -704,7 +749,24 @@ pub fn show_block_flow_document(
                                                         ..Default::default()
                                                     }
                                                 };
-                                                let append_seg = |job: &mut egui::text::LayoutJob, seg: &str, fmt: egui::TextFormat| {
+                                                let append_seg = |job: &mut egui::text::LayoutJob, seg: &str, fmt: egui::TextFormat, st: CharStyle| {
+                                                    if st.fx & CAPS != 0 {
+                                                        let caps: String = seg.chars().map(|c| crate::engine::richtext::small_cap(c).unwrap_or(c)).collect();
+                                                        job.append(&caps, 0.0, fmt);
+                                                        return;
+                                                    }
+                                                    let small_caps = st.has(crate::engine::richtext::SMALL_CAPS);
+                                                    if small_caps {
+                                                        for (small, part) in crate::engine::richtext::small_cap_parts(seg) {
+                                                            let mut fmt = fmt.clone();
+                                                            if small {
+                                                                fmt.font_id.size *= crate::engine::richtext::SMALL_CAP;
+                                                                fmt.valign = Align::BOTTOM;
+                                                            }
+                                                            job.append(&part, 0.0, fmt);
+                                                        }
+                                                        return;
+                                                    }
                                                     if show_inv && seg.contains([' ', '\t']) {
                                                         let display = seg.replace(' ', "·").replace('\t', "→");
                                                         job.append(&display, 0.0, fmt);
@@ -717,7 +779,7 @@ pub fn show_block_flow_document(
                                                 } else if find_query.is_empty() {
                                                     // Zero-allocation fast path: stream RLE runs directly as `&str` slices (no `decode_runs`, no `Vec<char>`, no per-run `String`!)
                                                     if runs.is_empty() {
-                                                        append_seg(&mut job, s, make_fmt(CharStyle::default(), false));
+                                                        append_seg(&mut job, s, make_fmt(CharStyle::default(), false), CharStyle::default());
                                                     } else {
                                                         let mut ci = s.char_indices();
                                                         let mut cur_byte = 0usize;
@@ -735,12 +797,12 @@ pub fn show_block_flow_document(
                                                                 }
                                                             }
                                                             if end_byte > cur_byte {
-                                                                append_seg(&mut job, &s[cur_byte..end_byte], make_fmt(st, false));
+                                                                append_seg(&mut job, &s[cur_byte..end_byte], make_fmt(st, false), st);
                                                                 cur_byte = end_byte;
                                                             }
                                                         }
                                                         if cur_byte < s.len() {
-                                                            append_seg(&mut job, &s[cur_byte..], make_fmt(CharStyle::default(), false));
+                                                            append_seg(&mut job, &s[cur_byte..], make_fmt(CharStyle::default(), false), CharStyle::default());
                                                         }
                                                     }
                                                 } else {
@@ -769,7 +831,7 @@ pub fn show_block_flow_document(
                                                         while j < n_chars && decoded.get(j).copied().unwrap_or_default() == st && match_mask[j] == m_on {
                                                             j += 1;
                                                         }
-                                                        append_seg(&mut job, &s[char_bytes[i]..char_bytes[j]], make_fmt(st, m_on));
+                                                        append_seg(&mut job, &s[char_bytes[i]..char_bytes[j]], make_fmt(st, m_on), st);
                                                         i = j;
                                                     }
                                                 }
@@ -797,7 +859,7 @@ pub fn show_block_flow_document(
                                             if let Some((l0, l1)) = bslice.line_range {
                                                 if l0 > 0 {
                                                     if has_focus_before {
-                                                        ui.label(RichText::new("↳ editing full paragraph on previous page…").size(9.5).italics().color(text_muted()));
+                                                        ui.label(RichText::new(crate::i18n::say("↳ editing full paragraph on previous page…")).size(9.5).italics().color(text_muted()));
                                                     } else {
                                                         let full_g = layouter(ui, &*text, avail);
                                                         let end_r = l1.min(full_g.rows.len());
@@ -805,7 +867,7 @@ pub fn show_block_flow_document(
                                                             let y0 = full_g.rows[l0].rect().top();
                                                             let y1 = full_g.rows[end_r - 1].rect().bottom();
                                                             let h = (y1 - y0).max(16.0);
-                                                            ui.label(RichText::new("↳ continued from previous page").size(9.5).italics().color(text_muted()));
+                                                            ui.label(RichText::new(crate::i18n::say("↳ continued from previous page")).size(9.5).italics().color(text_muted()));
                                                             let (clip_r, resp) = ui.allocate_exact_size(vec2(avail, h), Sense::click());
                                                             ui.painter().with_clip_rect(clip_r).galley(pos2(clip_r.left(), clip_r.top() - y0), full_g, ink);
                                                             if resp.clicked() {
@@ -828,15 +890,25 @@ pub fn show_block_flow_document(
                                                     }
                                                 }
                                             }
-                                            let mut out = egui::TextEdit::multiline(text)
+                                            crate::ui::carets::before(ui, eid, text);
+                                            // What may only be read can still be selected and copied.
+                                            let mut frozen;
+                                            let words: &mut dyn egui::TextBuffer = if read_only {
+                                                frozen = text.as_str();
+                                                &mut frozen
+                                            } else {
+                                                &mut *text
+                                            };
+                                            let mut out = egui::TextEdit::multiline(words)
                                                 .id(eid)
                                                 .frame(egui::Frame::NONE)
-                                                .interactive(!read_only)
                                                 .layouter(&mut layouter)
                                                 .desired_width(avail)
                                                 .desired_rows(1).align(egui::Align2::LEFT_CENTER)
-                                                .hint_text(if bi == 0 { "Start writing…" } else { "" })
+                                                .hint_text(if bi == 0 { crate::i18n::say("Start writing…") } else { "" })
                                                 .show(ui);
+                                            super::reach::during(ui, wc, bi, eid, selected_before, (&out.galley, out.galley_pos));
+                                            let many = (!read_only).then(|| crate::ui::carets::after(ui, eid, text, out.galley_pos, &out.galley)).flatten();
 
                                             // Paint crisp ruler tab-stop leaders (Dots / Dashes / Underscore) directly across each `\t` span with zero caret drift!
                                             if let Some(ts) = active_tab_stop
@@ -886,9 +958,9 @@ pub fn show_block_flow_document(
                                                     wc.cross_sel = None;
                                                 } else if primary_down
                                                     && let Some((ob, oc)) = wc.drag_origin
-                                                    && ob != bi
                                                 {
-                                                    wc.cross_sel = Some(CrossBlockSelection {
+                                                    // Back in the first paragraph its own text field selects.
+                                                    wc.cross_sel = (ob != bi).then_some(CrossBlockSelection {
                                                         anchor_block: ob,
                                                         anchor_char: oc,
                                                         focus_block: bi,
@@ -949,10 +1021,10 @@ pub fn show_block_flow_document(
                                                             ui.horizontal(|ui| {
                                                                 ui.spacing_mut().item_spacing.x = 4.0;
                                                                 for (lbl, flag, tip, kind) in [
-                                                                    ("B", BOLD, "Bold (Ctrl+B)", 0u8),
-                                                                    ("I", ITALIC, "Italic (Ctrl+I)", 1u8),
-                                                                    ("U", UNDERLINE, "Underline (Ctrl+U)", 2u8),
-                                                                    ("S", STRIKE, "Strikethrough", 3u8),
+                                                                    ("B", BOLD, crate::i18n::say("Bold (Ctrl+B)"), 0u8),
+                                                                    ("I", ITALIC, crate::i18n::say("Italic (Ctrl+I)"), 1u8),
+                                                                    ("U", UNDERLINE, crate::i18n::say("Underline (Ctrl+U)"), 2u8),
+                                                                    ("S", STRIKE, crate::i18n::say("Strikethrough"), 3u8),
                                                                 ] {
                                                                     let rt = match kind {
                                                                         0 => RichText::new(lbl).strong().size(12.0),
@@ -966,7 +1038,7 @@ pub fn show_block_flow_document(
                                                                             .stroke(Stroke::NONE)
                                                                             .min_size(Vec2::splat(26.0))
                                                                             .corner_radius(CornerRadius::same(4))
-                                                                    ).on_hover_text(tip).clicked() {
+                                                                    ).tip(tip).clicked() {
                                                                         toggle_fmt_req = Some((bi, flag));
                                                                         ui.close();
                                                                     }
@@ -978,7 +1050,7 @@ pub fn show_block_flow_document(
                                                                         .stroke(Stroke::NONE)
                                                                         .min_size(Vec2::splat(26.0))
                                                                         .corner_radius(CornerRadius::same(4))
-                                                                ).on_hover_text("Decrease Font Size").clicked() {
+                                                                ).tip("Decrease Font Size").clicked() {
                                                                     size_delta_req = Some((bi, -2));
                                                                     ui.close();
                                                                 }
@@ -988,17 +1060,17 @@ pub fn show_block_flow_document(
                                                                         .stroke(Stroke::NONE)
                                                                         .min_size(Vec2::splat(26.0))
                                                                         .corner_radius(CornerRadius::same(4))
-                                                                ).on_hover_text("Increase Font Size").clicked() {
+                                                                ).tip("Increase Font Size").clicked() {
                                                                     size_delta_req = Some((bi, 2));
                                                                     ui.close();
                                                                 }
                                                                 ui.add_space(2.0);
-                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::StickyNote, false, "New Comment", 26.0).clicked() {
+                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::StickyNote, false, crate::i18n::say("New Comment"), 26.0).clicked() {
                                                                     wc.active_block_idx = bi;
                                                                     wc.drawer = WordDrawer::Comments;
                                                                     ui.close();
                                                                 }
-                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::Duplicate, false, "Duplicate Paragraph", 26.0).clicked() {
+                                                                if crate::ui::icons::dark_icon_button(ui, IconKind::Duplicate, false, crate::i18n::say("Duplicate Paragraph"), 26.0).clicked() {
                                                                     dup_idx = Some(bi);
                                                                     ui.close();
                                                                 }
@@ -1006,6 +1078,12 @@ pub fn show_block_flow_document(
                                                         });
                                                     ui.add_space(4.0);
                                                     if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Cut, "Cut", "Ctrl+X", false).clicked() {
+                                                        if let Some(cs) = wc.cross_sel {
+                                                            copy_cross_req = Some(cs);
+                                                            delete_cross_req = (!read_only).then_some(cs);
+                                                            ui.close();
+                                                            return;
+                                                        }
                                                         let (a, b) = wc.active_sel;
                                                         let chars: Vec<char> = text.chars().collect();
                                                         let (lo, hi) = if a < b && b <= chars.len() { (a, b) } else { (0, chars.len()) };
@@ -1017,6 +1095,11 @@ pub fn show_block_flow_document(
                                                         ui.close();
                                                     }
                                                     if crate::ui::widgets::cmd_row_shortcut(ui, IconKind::Copy, "Copy", "Ctrl+C", false).clicked() {
+                                                        if wc.cross_sel.is_some() {
+                                                            copy_cross_req = wc.cross_sel;
+                                                            ui.close();
+                                                            return;
+                                                        }
                                                         let sel_text = {
                                                             let (a, b) = wc.active_sel;
                                                             let chars: Vec<char> = text.chars().collect();
@@ -1031,10 +1114,10 @@ pub fn show_block_flow_document(
                                                     }
                                                     ui.horizontal(|ui| {
                                                         ui.add_space(10.0);
-                                                        ui.label(RichText::new("Paste Options:").size(11.5).color(text_muted()));
+                                                        ui.label(RichText::new(crate::i18n::say("Paste Options:")).size(11.5).color(text_muted()));
                                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                                             ui.spacing_mut().item_spacing.x = 4.0;
-                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::TextBox, false, "Keep Text Only (Ctrl+Shift+V)", 24.0).clicked() {
+                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::TextBox, false, crate::i18n::say("Keep Text Only (Ctrl+Shift+V)"), 24.0).clicked() {
                                                                 if let Ok(mut cb) = arboard::Clipboard::new()
                                                                     && let Ok(clip) = cb.get_text()
                                                                     && !clip.is_empty()
@@ -1046,7 +1129,7 @@ pub fn show_block_flow_document(
                                                                 }
                                                                 ui.close();
                                                             }
-                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::Paste, false, "Keep Source Formatting (Ctrl+V)", 24.0).clicked() {
+                                                            if crate::ui::icons::dark_icon_button(ui, IconKind::Paste, false, crate::i18n::say("Keep Source Formatting (Ctrl+V)"), 24.0).clicked() {
                                                                 if let Ok(mut cb) = arboard::Clipboard::new()
                                                                     && let Ok(clip) = cb.get_text()
                                                                     && !clip.is_empty()
@@ -1137,6 +1220,13 @@ pub fn show_block_flow_document(
                                                 });
                                                 paint_wavy_underlines(ui.painter(), &out.galley, out.galley_pos, text, &fixes);
                                             }
+                                            if runs.iter().any(|r| r.1.fx != 0) {
+                                                let tint = |c| {
+                                                    let c = u32_rgb(word_data.theme.tint(c));
+                                                    Color32::from_rgb(c[0], c[1], c[2])
+                                                };
+                                                paint_letter_effects(ui.painter(), &out.galley, out.galley_pos, runs, ink, tint);
+                                            }
                                             if out.response.changed() {
                                                 // Record deferred Undo snapshot (zero E0502 borrow conflict with &mut word_data.blocks[bi]!)
                                                 if (now_time - wc.last_type_snap_t > 0.7 || wc.block_undo.is_empty()) && pending_undo_snap.is_none() {
@@ -1144,9 +1234,19 @@ pub fn show_block_flow_document(
                                                     wc.last_type_snap_t = now_time;
                                                 }
                                                 let mut attrs_mut = decode_runs(runs, char_len(&prev_text));
-                                                sync_attrs(&prev_text, text, &mut attrs_mut, wc.typing_style);
+                                                if let Some(edits) = &many {
+                                                    // What stands between two carets keeps its look.
+                                                    for (r, n) in edits.iter().rev() {
+                                                        let look = attrs_mut.get(if r.is_empty() { r.start.saturating_sub(1) } else { r.start });
+                                                        let look = look.copied().unwrap_or_default();
+                                                        attrs_mut.splice(r.clone(), std::iter::repeat_n(look, *n));
+                                                    }
+                                                } else {
+                                                    sync_attrs(&prev_text, text, &mut attrs_mut, wc.typing_style);
+                                                }
                                                 // Caret-safe local AutoFormat (only replaces punctuation immediately before caret & shifts CCursor!)
                                                 if wc.smart_autoformat
+                                                    && many.is_none()
                                                     && let Some(cr) = out.cursor_range
                                                     && cr.primary.index == cr.secondary.index
                                                 {
@@ -1181,6 +1281,7 @@ pub fn show_block_flow_document(
                                     });
                                 });
 
+                                ui.spacing_mut().interact_size.y = control;
                                 let pr = p_frame.response.rect;
                                 if props.shade != 0 || props.borders != 0 {
                                     let mut box_r = pr.expand2(Vec2::new(4.0, 2.0));
@@ -1214,24 +1315,34 @@ pub fn show_block_flow_document(
                                     let mut cid = crate::ui::kit_widgets::StackStr::<16>::new();
                                     let _ = core::fmt::Write::write_fmt(&mut cid, format_args!("{}", c.id));
                                     ui.painter().text(badge.center(), Align2::CENTER_CENTER, cid.as_str(), FontId::monospace(9.5), Color32::WHITE);
-                                    if r.on_hover_text(format!("{}: {}", c.author, c.body)).clicked() { wc.drawer = WordDrawer::Comments; }
+                                    if r.tip(format!("{}: {}", c.author, c.body)).clicked() { wc.drawer = WordDrawer::Comments; }
                                 }
                                 ui.add_space(props.space_after_pt.unwrap_or(setup.para_after_pt).clamp(2.0, 36.0) * 0.65);
                             }
                             DocBlock::Table(tbl) => {
-                                let mut del_tbl = false;
-                                if on_paper(ui, paper, |ui| render_inline_table(ui, tbl, bslice.row_range, read_only, &mut del_tbl)) { dirty = true; }
-                                if del_tbl { delete_idx = Some(bi); }
+                                let mut whole = Whole::Keep;
+                                let letters = Letters {
+                                    fonts: fb,
+                                    font: meta.default_font,
+                                    size_pt: (f32::from(meta.default_size_pt) - 1.0).max(7.0),
+                                    scale: 1.333 * zoom,
+                                };
+                                let before = tbl.clone();
+                                if on_paper(ui, paper, |ui| render_inline_table(ui, tbl, bslice.row_range, read_only, &letters, &mut whole)) {
+                                    dirty = true;
+                                    table_before = Some((bi, before));
+                                }
+                                match whole {
+                                    Whole::Keep => {}
+                                    Whole::Delete => delete_idx = Some(bi),
+                                    Whole::Text => table_to_text = Some(bi),
+                                }
                                 ui.add_space(8.0);
                             }
                             DocBlock::Image { id, asset_key, width_pct, wrap, side_note, caption, .. } => {
                                 let obj_id = *id;
-                                Frame::new()
-                                    .fill(fill_soft())
-                                    .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::same(12))
-                                    .stroke(Stroke::new(1.0_f32, border_subtle()))
-                                    .show(ui, |ui| {
+                                let mut picture_edit = None;
+ on_paper(ui, paper, |ui| super::inline_objects::page_object(ui, ("picture", obj_id), read_only, Margin::same(4), |ui, active| {
                                         let tex_id = egui::Id::unique(("wc_blk_img", obj_id, asset_key.as_str()));
                                         // `Some(None)` remembers an undecodable image so it is not re-decoded every frame.
                                         let tex = ui.ctx().data(|d| d.get_temp::<Option<egui::TextureHandle>>(tex_id)).unwrap_or_else(|| {
@@ -1248,7 +1359,8 @@ pub fn show_block_flow_document(
                                                 let sz = th.resolution_vec2();
                                                 let w = max_w.max(84.0);
                                                 let h = w * (sz.y / sz.x.max(1.0));
-                                                ui.image(egui::load::SizedTexture::new(th.id(), vec2(w, h)));
+                                                let shown = ui.image(egui::load::SizedTexture::new(th.id(), vec2(w, h)));
+ if active { super::picture::crop_frame(ui, obj_id, shown.rect); }
                                             }
                                         };
                                         match *wrap {
@@ -1257,12 +1369,12 @@ pub fn show_block_flow_document(
                                                 ui.columns(2, |cs| {
                                                     let w = cs[0].available_width() * width_pct.clamp(0.4, 1.0);
                                                     paint_pic(&mut cs[0], w);
-                                                    if cs[1].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
+                                                    if cs[1].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text(crate::i18n::say("Wrapped text beside figure…")).desired_rows(4)).changed() { dirty = true; }
                                                 });
                                             }
                                             ImageWrap::FloatRight => {
                                                 ui.columns(2, |cs| {
-                                                    if cs[0].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text("Wrapped text beside figure…").desired_rows(4)).changed() { dirty = true; }
+                                                    if cs[0].add(egui::TextEdit::multiline(side_note).frame(egui::Frame::NONE).interactive(!read_only).hint_text(crate::i18n::say("Wrapped text beside figure…")).desired_rows(4)).changed() { dirty = true; }
                                                     let w = cs[1].available_width() * width_pct.clamp(0.4, 1.0);
                                                     paint_pic(&mut cs[1], w);
                                                 });
@@ -1273,17 +1385,32 @@ pub fn show_block_flow_document(
                                             if read_only {
                                                 ui.label(RichText::new(caption.as_str()).size(11.5).italics().color(text_secondary()));
                                             } else {
-                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).hint_text("Figure caption…").desired_width(180.0)).changed() { dirty = true; }
-                                                for w_opt in ImageWrap::ALL {
-                                                    if tool_chip(ui, w_opt.label(), *wrap == w_opt).clicked() { *wrap = w_opt; dirty = true; }
+                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).hint_text(crate::i18n::say("Figure caption…")).desired_width(180.0)).changed() { dirty = true; }
+                                                if active {
+ if tex.is_some() {
+ let mut alt = alts.get(asset_key).cloned().unwrap_or_default();
+ let typed;
+ (picture_edit, typed) = super::picture::tools(ui, obj_id, &mut alt);
+ if typed { dirty = true; alts.insert(asset_key.clone(), alt); }
+ }
+ for w_opt in ImageWrap::ALL {
+                                                    if tool_chip(ui, crate::i18n::say(w_opt.label()), *wrap == w_opt).clicked() { *wrap = w_opt; dirty = true; }
                                                 }
                                                 if ui.add(crate::ui::widgets::LiquidSlider::new(width_pct, 0.25..=1.0).show_value(false).width(72.0)).changed() { dirty = true; }
                                                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                                                    if dark_icon_button(ui, IconKind::Trash, false, "Remove image", 22.0).clicked() { delete_idx = Some(bi); }
+                                                    if dark_icon_button(ui, IconKind::Trash, false, crate::i18n::say("Remove image"), 22.0).clicked() { delete_idx = Some(bi); }
                                                 });
+ }
                                             }
                                         });
-                                    });
+                                    }));
+ if let Some(edit) = picture_edit {
+ let before = asset_key.clone();
+ match super::picture::change(assets, asset_key, edit) {
+ Ok(()) => { dirty = true; if let Some(alt) = alts.get(&before).cloned() { alts.insert(asset_key.clone(), alt); } picture_before = Some((bi, before)); }
+ Err(e) => eprintln!("The picture could not be changed: {e}"),
+ }
+ }
                                 ui.add_space(8.0);
                             }
                             DocBlock::Equation { id, latex, caption, numbered } => {
@@ -1328,9 +1455,9 @@ pub fn show_block_flow_document(
                                             ui.add_space(4.0);
                                             ui.horizontal(|ui| {
                                                 if ui.add(crate::ui::theme::line_edit(latex).desired_width(220.0).font(FontId::monospace(11.5))).changed() { dirty = true; }
-                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).desired_width(120.0).hint_text("Caption…")).changed() { dirty = true; }
+                                                if ui.add(crate::ui::theme::line_edit(caption).frame(egui::Frame::NONE).desired_width(120.0).hint_text(crate::i18n::say("Caption…"))).changed() { dirty = true; }
                                                 ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
-                                                    if dark_icon_button(ui, IconKind::Trash, false, "Delete equation", 22.0).clicked() { delete_idx = Some(bi); }
+                                                    if dark_icon_button(ui, IconKind::Trash, false, crate::i18n::say("Delete equation"), 22.0).clicked() { delete_idx = Some(bi); }
                                                 });
                                             });
                                         }
@@ -1364,7 +1491,7 @@ pub fn show_block_flow_document(
                             DocBlock::PageBreak { .. } => {
                                 if !read_only {
                                     ui.horizontal(|ui| {
-                                        ui.label(RichText::new("─── Page Break ───").size(10.0).family(mono_family()).color(text_muted()));
+                                        ui.label(RichText::new(crate::i18n::say("─── Page Break ───")).size(10.0).family(mono_family()).color(text_muted()));
                                         if tool_chip(ui, "Remove Break", false).clicked() { delete_idx = Some(bi); }
                                     });
                                 }
@@ -1372,16 +1499,42 @@ pub fn show_block_flow_document(
                             DocBlock::SectionBreak { next_page, landscape, columns, .. } => {
                                 if !read_only {
                                     let desc = format!(
-                                        "═══ Section ({}{}{}) ═══",
-                                        if *next_page { "Next Page" } else { "Continuous" },
-                                        match landscape { Some(true) => " · Landscape", Some(false) => " · Portrait", None => "" },
-                                        match columns { Some(c) => format!(" · {c} Col"), None => String::new() }
+                                        "═══ {} ({}{}{}) ═══",
+                                        crate::i18n::say("Section"),
+                                        crate::i18n::say(if *next_page { "Next Page" } else { "Continuous" }),
+                                        match landscape { Some(true) => crate::i18n::say(" · Landscape"), Some(false) => crate::i18n::say(" · Portrait"), None => "" },
+                                        match columns { Some(c) => crate::i18n::fill(" · {c} Col", &[&c]), None => String::new() }
                                     );
                                     ui.horizontal(|ui| {
                                         ui.label(RichText::new(desc).size(10.0).family(mono_family()).color(ac_col));
                                         if tool_chip(ui, "Remove", false).clicked() { delete_idx = Some(bi); }
                                     });
                                 }
+                            }
+                        }
+
+                        word_data.alts = std::mem::take(&mut alts);
+                        if let Some((at, before)) = picture_before.take() {
+                            let mut snap = word_data.blocks.clone();
+                            if let DocBlock::Image { asset_key, .. } = &mut snap[at] {
+                                *asset_key = before;
+                            }
+                            wc.push_block_undo(&snap);
+                        }
+                        if let Some((at, before)) = table_before.take() {
+                            // Typing in one cell is one step back, not one for every letter.
+                            let step = ui.scope_id().with("table_step");
+                            let same = before.rows.len() == match &word_data.blocks[at] {
+                                DocBlock::Table(t) => t.rows.len(),
+                                _ => 0,
+                            };
+                            let time = ui.input(|i| i.time);
+                            let last: f64 = ui.data(|d| d.get_temp(step)).unwrap_or(-9.0);
+                            ui.data_mut(|d| d.insert_temp(step, time));
+                            if !same || time - last > 1.0 {
+                                let mut snap = word_data.blocks.clone();
+                                snap[at] = DocBlock::Table(before);
+                                wc.push_block_undo(&snap);
                             }
                         }
 
@@ -1428,6 +1581,16 @@ pub fn show_block_flow_document(
                     });
                 }
             });
+        let origin = page_frame.response.rect.min;
+        dirty |= floats(
+            ui,
+            word_data,
+            wc,
+            slice,
+            (origin, scale),
+            (read_only, ink),
+            false,
+        );
         paint_page_decorations(
             ui.painter(),
             page_frame.response.rect,
@@ -1492,11 +1655,12 @@ pub fn show_block_flow_document(
         }
     }
 
-    if let Some(cs) = bold_cross_req {
-        wc.push_block_undo(&word_data.blocks);
-        cs.format_range(&mut word_data.blocks, |c| c.flags ^= BOLD);
-        dirty = true;
-    } else if let Some(cs) = delete_cross_req {
+    super::reach::after(ui.ctx(), wc, &word_data.blocks, field);
+
+    if let Some(cs) = copy_cross_req {
+        ui.ctx().copy_text(cs.extract_text(&word_data.blocks));
+    }
+    if let Some(cs) = delete_cross_req {
         wc.push_block_undo(&word_data.blocks);
         let (nb, nc) = cs.delete_and_merge(&mut word_data.blocks);
         wc.cross_sel = None;
@@ -1685,6 +1849,7 @@ pub fn show_block_flow_document(
         wc.push_block_undo(&word_data.blocks);
         let new_id = word_data.alloc_id();
         match &mut cloned {
+            DocBlock::Float(f) => (f.x_mm, f.y_mm) = (f.x_mm + 8.0, f.y_mm + 8.0),
             DocBlock::Paragraph { id, .. }
             | DocBlock::Image { id, .. }
             | DocBlock::Equation { id, .. }
@@ -1765,12 +1930,8 @@ pub fn show_block_flow_document(
             };
             let mut pa = decode_runs(runs, plen);
             for ch in pa.iter_mut().skip(lo).take(hi.saturating_sub(lo)) {
-                let cur_pt = if ch.size_pt == 0 {
-                    meta.default_size_pt
-                } else {
-                    ch.size_pt
-                } as i16;
-                ch.size_pt = (cur_pt + i16::from(delta)).clamp(8, 72) as u8;
+                let now = ch.half_points(meta.default_size_pt) as i16;
+                ch.set_half_points((now + i16::from(delta) * 2).clamp(16, 144) as u16);
             }
             *runs = encode_runs(&pa);
             wc.push_block_undo(&before);
@@ -1802,6 +1963,23 @@ pub fn show_block_flow_document(
             wc.active_block_idx = next;
             dirty = true;
         }
+    } else if let Some(idx) = table_to_text
+        && let Some(DocBlock::Table(table)) = word_data.blocks.get(idx)
+    {
+        let lines: Vec<String> = table.to_text().lines().map(str::to_owned).collect();
+        wc.push_block_undo(&word_data.blocks);
+        word_data.blocks.remove(idx);
+        for (n, text) in lines.into_iter().enumerate() {
+            let id = word_data.alloc_id();
+            let line = DocBlock::Paragraph {
+                id,
+                text,
+                runs: Vec::new(),
+                props: ParaProps::default(),
+            };
+            word_data.blocks.insert(idx + n, line);
+        }
+        dirty = true;
     } else if let Some(idx) = delete_idx
         && idx < word_data.blocks.len()
     {

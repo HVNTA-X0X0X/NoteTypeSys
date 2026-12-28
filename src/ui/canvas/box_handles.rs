@@ -529,6 +529,7 @@ pub(super) fn show_image_handles(
     };
     let (page_w, page_h) = pg.effective_dimensions_mm();
     let img_latex = img.latex_source.clone();
+    let can_change = img_latex.is_some() || img.molecule.is_some();
     let img_crop_uv = img.crop_uv;
 
     const IMG_MIN_MM: f32 = 12.0;
@@ -743,7 +744,7 @@ pub(super) fn show_image_handles(
                         ui.spacing_mut().item_spacing.x = 4.0;
                         if ui
                             .small_button("⟲ 90°")
-                            .on_hover_text("Rotate 90° counter-clockwise")
+                            .tip("Rotate 90° counter-clockwise")
                             .clicked()
                         {
                             began = true;
@@ -753,7 +754,7 @@ pub(super) fn show_image_handles(
                         }
                         if ui
                             .small_button("⟳ 90°")
-                            .on_hover_text("Rotate 90° clockwise")
+                            .tip("Rotate 90° clockwise")
                             .clicked()
                         {
                             began = true;
@@ -762,11 +763,7 @@ pub(super) fn show_image_handles(
                             new_geo = Some(g);
                         }
                         ui.separator();
-                        if ui
-                            .small_button("−")
-                            .on_hover_text("Scale down (20%)")
-                            .clicked()
-                        {
+                        if ui.small_button("−").tip("Scale down (20%)").clicked() {
                             began = true;
                             let mut g = geo;
                             let aspect = g.h / g.w.max(1.0);
@@ -774,11 +771,7 @@ pub(super) fn show_image_handles(
                             g.h = (g.w * aspect).max(IMG_MIN_MM);
                             new_geo = Some(g);
                         }
-                        if ui
-                            .small_button("+")
-                            .on_hover_text("Scale up (20%)")
-                            .clicked()
-                        {
+                        if ui.small_button("+").tip("Scale up (20%)").clicked() {
                             began = true;
                             let mut g = geo;
                             let aspect = g.h / g.w.max(1.0);
@@ -789,8 +782,8 @@ pub(super) fn show_image_handles(
                             new_geo = Some(g);
                         }
                         if ui
-                            .small_button("Maximize")
-                            .on_hover_text("Scale up to fit page")
+                            .small_button(crate::i18n::say("Maximize"))
+                            .tip("Scale up to fit page")
                             .clicked()
                         {
                             began = true;
@@ -811,8 +804,8 @@ pub(super) fn show_image_handles(
                             });
                         }
                         if ui
-                            .small_button("Minimize")
-                            .on_hover_text("Scale down to compact thumbnail")
+                            .small_button(crate::i18n::say("Minimize"))
+                            .tip("Scale down to compact thumbnail")
                             .clicked()
                         {
                             began = true;
@@ -830,10 +823,7 @@ pub(super) fn show_image_handles(
                             new_geo = Some(g);
                         }
                         if geo.deg.abs() > 0.5
-                            && ui
-                                .small_button("0°")
-                                .on_hover_text("Reset rotation")
-                                .clicked()
+                            && ui.small_button("0°").tip("Reset rotation").clicked()
                         {
                             began = true;
                             let mut g = geo;
@@ -842,8 +832,12 @@ pub(super) fn show_image_handles(
                         }
                         ui.separator();
                         if ui
-                            .small_button("Crop")
-                            .on_hover_text("Crop image")
+                            .small_button(if can_change {
+                                crate::i18n::say("Change")
+                            } else {
+                                crate::i18n::say("Crop")
+                            })
+                            .tip(if can_change { "Change" } else { "Crop image" })
                             .clicked()
                         {
                             open_crop = true;
@@ -852,7 +846,7 @@ pub(super) fn show_image_handles(
                             ui,
                             crate::ui::icons::IconKind::Trash,
                             false,
-                            "Delete image",
+                            crate::i18n::say("Delete image"),
                             22.0,
                         )
                         .clicked()
@@ -901,6 +895,9 @@ pub(super) fn show_image_handles(
 
     // Apply edits
     if open_crop {
+        if crate::ui::molecule::change(app, page, id) {
+            return;
+        }
         if let Some(src) = img_latex {
             app.media_modals.latex_input = src;
             app.media_modals.latex_error = None;

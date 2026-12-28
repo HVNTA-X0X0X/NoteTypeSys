@@ -700,7 +700,10 @@ pub(super) fn airport_picker(
         .selected_text(format!("{label} · {}", airport.code))
         .show_ui(ui, |ui| {
             ui.set_min_width(196.0);
-            ui.add(crate::ui::theme::line_edit(query).hint_text("Code, city or country"));
+            ui.add(
+                crate::ui::theme::line_edit(query)
+                    .hint_text(crate::i18n::say("Code, city or country")),
+            );
             let search = query.trim();
             let mut results: Vec<_> = AIRPORTS
                 .iter()
@@ -718,7 +721,7 @@ pub(super) fn airport_picker(
                 })
                 .collect();
             if results.is_empty() {
-                ui.weak("No matching airports");
+                ui.weak(crate::i18n::say("No matching airports"));
             }
             results.sort_unstable();
             for (_, index) in results {
@@ -736,7 +739,7 @@ pub(super) fn airport_picker(
             }
         })
         .response
-        .on_hover_text(airport.city);
+        .tip(airport.city);
     if picked.is_some() {
         query.clear();
     }

@@ -138,7 +138,7 @@ pub struct Loader {
 
 fn record_worker_error(context: &str) {
     eprintln!("[notesys-loader] {context}");
-    let log_path = crate::model::archive::app_data_dir().join("notesys_worker.log");
+    let log_path = crate::model::storage::cache_dir().join("notesys_worker.log");
     let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -867,6 +867,13 @@ fn worker(shared: Arc<Shared>) {
     }
 }
 
+/// A page as the view gets it.
+#[cfg(test)]
+pub fn picture_of_page(pdf: &Pdf, index: usize, pixels: u16) -> Option<ColorImage> {
+    let color = crate::model::settings::PageColorMode::Normal;
+    render_page(pdf, &RenderCache::new(), index, pixels, color)
+}
+
 fn render_page<'a>(
     pdf: &'a Pdf,
     cache: &RenderCache<'a>,
@@ -918,17 +925,16 @@ fn picture(
         return None;
     }
     let raw = bitmap.data_as_u8_slice();
-    let mut out = Vec::with_capacity(bw.saturating_mul(bh));
-    if color_mode == crate::model::settings::PageColorMode::Normal {
-        for px in raw.as_chunks::<4>().0 {
-            out.push(Color32::from_rgba_premultiplied(px[0], px[1], px[2], px[3]));
-        }
+    let out: Vec<Color32> = if color_mode == crate::model::settings::PageColorMode::Normal {
+        let color = |&[r, g, b, a]: &[u8; 4]| Color32::from_rgba_premultiplied(r, g, b, a);
+        raw.as_chunks::<4>().0.iter().map(color).collect()
     } else {
-        for px in raw.as_chunks::<4>().0 {
+        let color = |px: &[u8; 4]| {
             let [r, g, b] = color_mode.process_rgb([px[0], px[1], px[2]]);
-            out.push(Color32::from_rgba_premultiplied(r, g, b, px[3]));
-        }
-    }
+            Color32::from_rgba_premultiplied(r, g, b, px[3])
+        };
+        raw.as_chunks::<4>().0.iter().map(color).collect()
+    };
     Some(ColorImage::new([bw, bh], out))
 }
 

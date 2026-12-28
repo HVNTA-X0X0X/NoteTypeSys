@@ -99,6 +99,7 @@ mod tests {
             search_corpus: String::new(),
             pos: None,
             locked: false,
+            file: None,
         }
     }
 

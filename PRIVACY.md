@@ -1,6 +1,6 @@
 # Privacy Policy
 
-NoteTypeSys v0.7 · Effective December 25, 2026
+NoteTypeSys v0.7.1 · Effective December 27, 2026
 
 **Your notes stay on your computer. There is no account, no tracking and no advertising, and we receive nothing about you or your notes.**
 
@@ -8,8 +8,8 @@ NoteTypeSys v0.7 · Effective December 25, 2026
 
 | What | Where |
 | :--- | :--- |
-| Notebooks, Knowledge, calendar, settings, downloaded models | `Documents\NoteTypeSys`, or the folder in `NOTESYS_DATA_DIR` |
-| Previews, temporary data, cloud sign-ins | `%LOCALAPPDATA%\NoteTypeSys`. Sign-ins are encrypted by Windows for your user |
+| Notebooks, Knowledge, calendar, settings | `Documents\NoteTypeSys`, the folder you chose in the settings, or the one in `NOTESYS_DATA_DIR` |
+| Previews, downloaded models, temporary data, cloud sign-ins | `%LOCALAPPDATA%\NoteTypeSys`. Sign-ins are encrypted by Windows for your user |
 | Short pieces of sound during Windows dictation | The temporary folder. Deleted once they are written down |
 
 The name and picture you enter at the start stay on the computer too.
@@ -20,6 +20,7 @@ NoteTypeSys goes online only for the things below. The other side sees your inte
 
 | When you | It talks to | What is sent |
 | :--- | :--- | :--- |
+| Press **Check for updates** | github.com | The request for the newest version, and for the installer if you want it |
 | Download a model for recognition or dictation | huggingface.co | Only the request for the file |
 | **Translate** | api.mymemory.translated.net | **The text you translate** |
 | Connect a cloud | Google, Microsoft, Apple or your WebDAV server | Your notebooks. Encrypted first, if you turn that on |
@@ -28,6 +29,8 @@ NoteTypeSys goes online only for the things below. The other side sees your inte
 | Use the buttons for public archives | archive.is, web.archive.org | The address of the page. Saving there makes the copy public |
 | Make notes from a video | youtube.com | The address of the video, to read its title |
 | Subscribe to a calendar | The address you typed | The request for the calendar, again from time to time |
+| Connect a calendar account | The CalDAV server you typed | Your name and password for it, and the events, in both directions |
+| Look for more in the **Gallery** | raw.githubusercontent.com | The request for the list and for the files you add |
 | Use **Edit Together** | Computers in your local network | The notebook, its changes and the name you typed, encrypted with the code |
 | Get currency rates in the calculator | ecb.europa.eu | The request for the daily list, only when you press the button |
 | Click a link | Your browser | The address |
@@ -44,7 +47,7 @@ What you send to one of the services above falls under its own privacy policy. P
 
 ## Encryption
 
-Notebooks can have a password, and cloud copies can be encrypted. Both use Argon2id and ChaCha20-Poly1305. No outside expert has audited this. We cannot recover a lost password.
+Notebooks can have a password, and cloud copies can be encrypted. Both use Argon2id and ChaCha20-Poly1305. With Windows Hello, the password is kept on this computer, encrypted with a key that Windows releases only after your face, finger or PIN. No outside expert has audited this. We cannot recover a lost password.
 
 ## Deleting everything
 

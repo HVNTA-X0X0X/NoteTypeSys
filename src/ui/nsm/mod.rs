@@ -221,6 +221,7 @@ pub fn button_wide(
     height: f32,
     width: f32,
 ) -> Response {
+    let label = crate::i18n::say(label);
     let pal = design_palette();
     let font = FontId::new(
         if height < 28.0 { 11.5 } else { 12.5 },
@@ -259,7 +260,10 @@ pub fn button_wide(
         let accessible_label = if !label.is_empty() {
             label.to_owned()
         } else {
-            icon.map_or_else(|| "Action".to_owned(), |icon| format!("{icon:?}"))
+            icon.map_or_else(
+                || crate::i18n::say("Action").to_owned(),
+                |icon| format!("{icon:?}"),
+            )
         };
         egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), accessible_label)
     });
@@ -342,6 +346,7 @@ pub fn search_trigger(
     placeholder: &str,
     shortcut: &str,
 ) -> Response {
+    let placeholder = crate::i18n::say(placeholder);
     let pal = design_palette();
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 34.0), Sense::click());
     if ui.is_rect_visible(rect) {
@@ -433,6 +438,7 @@ pub fn nav_item(
     active: bool,
     badge_count: Option<usize>,
 ) -> Response {
+    let label = crate::i18n::say(label);
     nav_item_with(ui, id_salt, (icon, label), (active, active), badge_count)
 }
 
@@ -487,13 +493,17 @@ pub fn nav_item_with(
                 egui::FontFamily::Proportional
             },
         );
-        p.text(
-            pos2(body.left() + 40.0, body.center().y),
-            Align2::LEFT_CENTER,
-            label,
-            label_font,
-            text_col,
-        );
+        // A long name ends in dots before the number.
+        let room = if badge_count.is_some_and(|c| c > 0) {
+            44.0
+        } else {
+            8.0
+        };
+        let mut job = egui::text::LayoutJob::simple_singleline(label.into(), label_font, text_col);
+        job.wrap = egui::text::TextWrapping::truncate_at_width(body.width() - 40.0 - room);
+        let words = p.layout_job(job);
+        let at = pos2(body.left() + 40.0, body.center().y - words.size().y * 0.5);
+        p.galley(at, words, text_col);
 
         if let Some(count) = badge_count.filter(|&c| c > 0) {
             use std::fmt::Write as _;
@@ -581,6 +591,11 @@ pub fn button_group<T: Copy + PartialEq>(
     if items.is_empty() {
         return false;
     }
+    let said: Vec<(T, &str)> = items
+        .iter()
+        .map(|(v, l)| (*v, crate::i18n::say(l)))
+        .collect();
+    let items = &said[..];
     let id = ui.scope_id().with(&id_salt);
     let count = items.len();
     let bold = FontId::new(12.5, semibold_family());

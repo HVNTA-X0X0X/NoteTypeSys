@@ -264,114 +264,12 @@ fn build_grid(h: &[Rule], v: &[Rule]) -> Option<TableGrid> {
     })
 }
 
-/// Detect a borderless table from text boxes: at least three consecutive rows sharing the same
-/// left-aligned columns. `boxes` holds each text box with its word count.
-pub fn detect_borderless_table(boxes: &[(Rect, usize)]) -> Option<TableGrid> {
-    let mut order: Vec<usize> = (0..boxes.len()).collect();
-    order.sort_by(|&a, &b| boxes[a].0.center().y.total_cmp(&boxes[b].0.center().y));
-    let mut rows: Vec<Vec<usize>> = Vec::new();
-    for i in order {
-        let r = boxes[i].0;
-        match rows.last_mut() {
-            Some(row) if (boxes[row[0]].0.center().y - r.center().y).abs() < r.height * 0.5 => {
-                row.push(i)
-            }
-            _ => rows.push(vec![i]),
-        }
-    }
-    rows.iter_mut()
-        .for_each(|r| r.sort_by(|&a, &b| boxes[a].0.x.total_cmp(&boxes[b].0.x)));
-    let aligned = |a: &[usize], b: &[usize]| {
-        a.len() == b.len()
-            && a.iter().zip(b).all(|(&p, &q)| {
-                (boxes[p].0.x - boxes[q].0.x).abs() < boxes[p].0.height.min(boxes[q].0.height)
-            })
-    };
-    let mut best: Option<&[Vec<usize>]> = None;
-    let mut start = 0;
-    for i in 1..=rows.len() {
-        let breaks = i == rows.len() || rows[i].len() < 2 || !aligned(&rows[i - 1], &rows[i]) || {
-            // A large vertical gap separates unrelated blocks.
-            let (a, b) = (boxes[rows[i - 1][0]].0, boxes[rows[i][0]].0);
-            b.y - a.bottom() > a.height * 2.5
-        };
-        if breaks {
-            let run = &rows[start..i];
-            if run.len() >= 3 && run[0].len() >= 2 && best.is_none_or(|b| run.len() > b.len()) {
-                best = Some(run);
-            }
-            start = i;
-        }
-    }
-    let run = best?;
-    let cols = run[0].len();
-    // Side-by-side prose columns align too; table cells are short.
-    let words: Vec<usize> = run.iter().flatten().map(|&i| boxes[i].1).collect();
-    let mean = words.iter().sum::<usize>() as f32 / words.len() as f32;
-    if mean > if cols == 2 { 2.5 } else { 4.0 } {
-        return None;
-    }
-    let fold = |c: usize, f: fn(f32, f32) -> f32, init: f32, g: fn(&Rect) -> f32| {
-        run.iter().map(|r| g(&boxes[r[c]].0)).fold(init, f)
-    };
-    let mut xs = vec![fold(0, f32::min, f32::INFINITY, |r| r.x)];
-    for c in 1..cols {
-        let left_end = fold(c - 1, f32::max, 0.0, |r| r.right());
-        let next = fold(c, f32::min, f32::INFINITY, |r| r.x);
-        if next <= left_end {
-            return None;
-        }
-        xs.push((left_end + next) * 0.5);
-    }
-    xs.push(fold(cols - 1, f32::max, 0.0, |r| r.right()));
-    let row_edge = |r: &[usize], top: bool| {
-        let it = r.iter().map(|&i| {
-            if top {
-                boxes[i].0.y
-            } else {
-                boxes[i].0.bottom()
-            }
-        });
-        if top {
-            it.fold(f32::INFINITY, f32::min)
-        } else {
-            it.fold(0.0, f32::max)
-        }
-    };
-    let mut ys = vec![row_edge(&run[0], true)];
-    ys.extend(
-        run.windows(2)
-            .map(|w| (row_edge(&w[0], false) + row_edge(&w[1], true)) * 0.5),
-    );
-    ys.push(row_edge(&run[run.len() - 1], false));
-    let mut grid = TableGrid {
-        bounds: Rect::new(xs[0], ys[0], xs[cols] - xs[0], ys[run.len()] - ys[0]),
-        bordered: false,
-        row_splits: ys,
-        col_splits: xs,
-        cells: Vec::new(),
-    };
-    for row in 0..run.len() {
-        for col in 0..cols {
-            let bounds = grid.cell_bounds(row, col);
-            grid.cells.push(GridCell {
-                row,
-                col,
-                row_span: 1,
-                col_span: 1,
-                bounds,
-            });
-        }
-    }
-    Some(grid)
-}
-
 fn push_cluster(out: &mut Vec<f32>, val: f32, min_dist: f32) {
-    if let Some(last) = out.last_mut() {
-        if (val - *last).abs() <= min_dist {
-            *last = (*last + val) * 0.5;
-            return;
-        }
+    if let Some(last) = out.last_mut()
+        && (val - *last).abs() <= min_dist
+    {
+        *last = (*last + val) * 0.5;
+        return;
     }
     out.push(val);
 }
@@ -447,10 +345,11 @@ mod tests {
         let t = detect_tables(&img, Rect::new(0.0, 0.0, 900.0, 700.0));
         assert_eq!(t.len(), 1);
         assert_eq!((t[0].rows(), t[0].cols(), t[0].cells.len()), (3, 3, 8));
-        assert!(t[0]
-            .cells
-            .iter()
-            .any(|c| (c.row, c.col, c.row_span, c.col_span) == (0, 1, 1, 2)));
+        assert!(
+            t[0].cells
+                .iter()
+                .any(|c| (c.row, c.col, c.row_span, c.col_span) == (0, 1, 1, 2))
+        );
     }
 
     #[test]
@@ -473,22 +372,5 @@ mod tests {
             ],
         );
         assert!(detect_tables(&img, Rect::new(0.0, 0.0, 500.0, 200.0)).is_empty());
-    }
-
-    #[test]
-    fn borderless_columns_but_not_prose_columns() {
-        let mut b = Vec::new();
-        for r in 0..4 {
-            for c in 0..3 {
-                b.push((
-                    Rect::new(40.0 + c as f32 * 150.0, 40.0 + r as f32 * 34.0, 80.0, 20.0),
-                    1,
-                ));
-            }
-        }
-        let t = detect_borderless_table(&b).unwrap();
-        assert_eq!((t.rows(), t.cols(), t.bordered), (4, 3, false));
-        let prose: Vec<_> = b.iter().map(|&(r, _)| (r, 7)).collect();
-        assert!(detect_borderless_table(&prose).is_none());
     }
 }

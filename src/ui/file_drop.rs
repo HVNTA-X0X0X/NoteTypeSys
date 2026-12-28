@@ -86,10 +86,10 @@ pub fn finished(ctx: &Context, ok: bool) {
 pub fn file_size(bytes: u64) -> String {
     let b = bytes as f64;
     match bytes {
-        0..1_000 => format!("{bytes} bytes"),
-        1_000..1_000_000 => format!("{:.0} KB", b / 1e3),
-        1_000_000..1_000_000_000 => format!("{:.1} MB", b / 1e6),
-        _ => format!("{:.1} GB", b / 1e9),
+        0..1_000 => crate::i18n::fill("{bytes} bytes", &[&bytes]),
+        1_000..1_000_000 => crate::i18n::fill("{} KB", &[&format_args!("{:.0}", b / 1e3)]),
+        1_000_000..1_000_000_000 => crate::i18n::fill("{} MB", &[&format_args!("{:.1}", b / 1e6)]),
+        _ => crate::i18n::fill("{} GB", &[&format_args!("{:.1}", b / 1e9)]),
     }
 }
 
@@ -207,9 +207,9 @@ fn paint(ctx: &Context, id: Id, s: &mut State, hovering: bool, open: f32, now: f
         ];
         p.add(Shape::line(head.to_vec(), line));
         let title = if s.names.len() > 1 {
-            "Drop your files here"
+            crate::i18n::say("Drop your files here")
         } else {
-            "Drop your file here"
+            crate::i18n::say("Drop your file here")
         };
         words(&p, card, title, &s.hint, idle, 0.0);
     }
@@ -315,14 +315,14 @@ fn ring(
             text_primary().gamma_multiply(busy),
         );
         let detail = if known {
-            format!("{} of {} {}", import.done, import.total, import.unit)
+            crate::i18n::fill("{} of {} {}", &[&import.done, &import.total, &import.unit])
         } else {
             import.size.clone()
         };
         words(
             p,
             card,
-            &format!("Importing {}", import.label),
+            &crate::i18n::fill("Importing {}", &[&import.label]),
             &detail,
             seen * (1.0 - 2.0 * done).max(0.0),
             -4.0 * done,
@@ -333,9 +333,12 @@ fn ring(
         let grow = motion::spring_to(ctx, id.with("grow"), over, 0.35, 0.72);
         let tick = motion::tween(ctx, id.with("tick"), over, 0.34, EASE);
         let (color, title) = if ok {
-            (MINT_GREEN, "Import complete")
+            (MINT_GREEN, crate::i18n::say("Import complete"))
         } else {
-            (ACCENT_DANGER, "This file could not be imported")
+            (
+                ACCENT_DANGER,
+                crate::i18n::say("This file could not be imported"),
+            )
         };
         p.circle_filled(
             disc,
@@ -415,7 +418,7 @@ fn chip(
         (Color32::BLACK, Color32::WHITE)
     };
     let label = if s.names.len() > 1 {
-        format!("{} files", s.names.len())
+        crate::i18n::fill("{} files", &[&s.names.len()])
     } else {
         first.clone()
     };

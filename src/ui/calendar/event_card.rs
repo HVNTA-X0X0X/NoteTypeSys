@@ -57,7 +57,7 @@ pub(super) fn event_card(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                 ui.horizontal(|ui| {
                     if locked {
                         ui.label(
-                            RichText::new("From a subscribed calendar")
+                            RichText::new(crate::i18n::say("From a subscribed calendar"))
                                 .size(12.0)
                                 .color(text_muted()),
                         );
@@ -70,11 +70,15 @@ pub(super) fn event_card(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
                             ButtonVariant::Ghost,
                             32.0,
                         )
-                        .on_hover_text("Delete")
+                        .tip("Delete")
                         .clicked();
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let label = if card.is_new { "Add event" } else { "Done" };
+                        let label = if card.is_new {
+                            crate::i18n::say("Add event")
+                        } else {
+                            crate::i18n::say("Done")
+                        };
                         close |= nsm::button(
                             ui,
                             "cal_card_ok",
@@ -101,7 +105,9 @@ pub(super) fn event_card(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
         st.change(ui, ks, Change::Delete(card.ev.id), card.day);
         return;
     }
-    if ctx.input(|i| i.key_pressed(Key::Escape)) && !egui::Popup::is_any_open(&ctx) {
+    if !egui::Popup::is_any_open(&ctx)
+        && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape))
+    {
         return; // drop the changes
     }
     // A press on the calendar itself closes the card; one in a list that belongs to it does not.
@@ -120,7 +126,7 @@ pub(super) fn event_card(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State) {
     }
     if card.is_new {
         if card.ev.title.trim().is_empty() {
-            card.ev.title = "New event".to_owned();
+            card.ev.title = crate::i18n::say("New event").to_owned();
         }
         let day = card.day;
         st.commit(ui, ks, Change::Save(card.ev), day, Scope::All);
@@ -136,7 +142,7 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
     let title = ui.add(
         egui::TextEdit::singleline(&mut card.ev.title)
             .font(FontId::new(18.0, semibold_family()))
-            .hint_text(RichText::new("New event").color(text_muted()))
+            .hint_text(RichText::new(crate::i18n::say("New event")).color(text_muted()))
             .frame(egui::Frame::NONE)
             .margin(Margin::symmetric(0, 4))
             .desired_width(CARD_W),
@@ -155,12 +161,12 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
                 if read.recurrence == EventRecurrence::None {
                     String::new()
                 } else {
-                    format!(" · {}", cal::repeat_summary(&read))
+                    format!(" · {}", repeats(&read))
                 }
             );
             let hint = ui.add(
                 egui::Button::new(
-                    RichText::new(format!("{when}   Tab"))
+                    RichText::new(crate::i18n::fill("{when}   Tab", &[&when]))
                         .size(12.0)
                         .color(accent_ink()),
                 )
@@ -198,10 +204,10 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
     ui.add_space(4.0);
     let mut start = parse_day(&card.ev.date).unwrap_or(card.day);
     let end = start + Duration::days(i64::from(card.ev.extra_days));
-    row(ui, "All day", |ui| {
+    row(ui, crate::i18n::say("All day"), |ui| {
         widgets::switch(ui, &mut card.ev.all_day);
     });
-    row(ui, "Starts", |ui| {
+    row(ui, crate::i18n::say("Starts"), |ui| {
         if let Some(d) = date_button(ui, "cal_from", start, sunday) {
             start = d;
             card.ev.date = day_key(d);
@@ -219,7 +225,7 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
             ev.end_min = (e - i32::from(ev.extra_days) * 1440) as u16;
         }
     });
-    row(ui, "Ends", |ui| {
+    row(ui, crate::i18n::say("Ends"), |ui| {
         if let Some(d) = date_button(ui, "cal_to", end, sunday) {
             card.ev.extra_days = (d - start).num_days().max(0) as u16;
             if d < start {
@@ -233,9 +239,12 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
             cal::normalise(&mut card.ev);
         }
     });
-    row(ui, "Repeat", |ui| {
+    row(ui, crate::i18n::say("Repeat"), |ui| {
         let now = card.ev.recurrence;
-        let label = REPEATS.iter().find(|r| r.0 == now).map_or("Never", |r| r.1);
+        let label = REPEATS
+            .iter()
+            .find(|r| r.0 == now)
+            .map_or(crate::i18n::say("Never"), |r| crate::i18n::say(r.1));
         let w = 160.0;
         if widgets::dropdown_sized(
             ui,
@@ -253,13 +262,15 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
     if card.ev.recurrence != EventRecurrence::None {
         repeat_fields(ui, &mut card.ev, start, sunday);
     }
-    row(ui, "Remind", |ui| {
+    row(ui, crate::i18n::say("Remind"), |ui| {
         let now = card.ev.alert_min;
-        let other = now.map(|m| format!("{m} minutes before"));
+        let other = now.map(|m| crate::i18n::fill("{m} minutes before", &[&m]));
         let label = ALERTS
             .iter()
             .find(|a| a.0 == now)
-            .map_or(other.as_deref().unwrap_or("None"), |a| a.1);
+            .map_or(other.as_deref().unwrap_or(crate::i18n::say("None")), |a| {
+                a.1
+            });
         widgets::dropdown_sized(
             ui,
             "cal_alert",
@@ -269,7 +280,7 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
             160.0,
         );
     });
-    row(ui, "Calendar", |ui| {
+    row(ui, crate::i18n::say("Calendar"), |ui| {
         let names: Vec<(Uuid, String)> = ks
             .categories
             .iter()
@@ -280,7 +291,7 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
         let label = items
             .iter()
             .find(|i| i.0 == card.ev.category_id)
-            .map_or("None", |i| i.1);
+            .map_or(crate::i18n::say("None"), |i| i.1);
         widgets::dropdown_sized(
             ui,
             "cal_cat",
@@ -294,13 +305,17 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
         ui.painter().circle_filled(r.center(), 5.0, c);
     });
     ui.add_space(8.0);
-    ui.add(field(&mut card.ev.location, "Place", CARD_W));
+    ui.add(field(
+        &mut card.ev.location,
+        crate::i18n::say("Place"),
+        CARD_W,
+    ));
     ui.add_space(4.0);
     ui.horizontal(|ui| {
         let link = card.ev.url.trim().to_owned();
         let web = link.starts_with("https://") || link.starts_with("http://");
         let w = CARD_W - if web { 40.0 } else { 0.0 };
-        ui.add(field(&mut card.ev.url, "Link", w));
+        ui.add(field(&mut card.ev.url, crate::i18n::say("Link"), w));
         if web
             && nsm::button(
                 ui,
@@ -310,16 +325,16 @@ pub(super) fn card_fields(ui: &mut Ui, ks: &mut KnowledgeSpace, card: &mut Card,
                 ButtonVariant::Ghost,
                 32.0,
             )
-            .on_hover_text("Open the link")
+            .tip("Open the link")
             .clicked()
         {
-            ui.ctx().open_url(egui::OpenUrl::new_tab(link));
+            crate::ui::cloud_page::open_note_link(ui.ctx(), &link);
         }
     });
     ui.add_space(4.0);
     ui.add(
         egui::TextEdit::multiline(&mut card.ev.notes)
-            .hint_text("Notes")
+            .hint_text(crate::i18n::say("Notes"))
             .desired_rows(3)
             .margin(Margin::symmetric(8, 8))
             .desired_width(CARD_W),
@@ -339,7 +354,7 @@ pub(super) fn repeat_fields(
         EventRecurrence::Monthly => "months",
         _ => "years",
     };
-    row(ui, "Every", |ui| {
+    row(ui, crate::i18n::say("Every"), |ui| {
         ui.add(
             egui::DragValue::new(&mut ev.repeat_every)
                 .range(1..=99)
@@ -348,7 +363,7 @@ pub(super) fn repeat_fields(
         ui.label(RichText::new(unit).size(12.0).color(text_secondary()));
     });
     if ev.recurrence == EventRecurrence::Weekly {
-        row(ui, "On", |ui| {
+        row(ui, crate::i18n::say("On"), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
             let shift = if sunday_first { 6 } else { 0 };
             let own = 1u8 << start.weekday().num_days_from_monday();
@@ -384,14 +399,14 @@ pub(super) fn repeat_fields(
         ev.recurrence,
         EventRecurrence::Monthly | EventRecurrence::Yearly
     ) {
-        row(ui, "On", |ui| {
+        row(ui, crate::i18n::say("On"), |ui| {
             let nth = ((start.day() - 1) / 7 + 1) as i8;
             let last = start.day() + 7 > cal::days_in_month(start.year(), start.month());
-            let day = start.format("%A");
+            let day = start.said("%A");
             let word = ["first", "second", "third", "fourth", "fifth"][nth as usize - 1];
-            let by_day = format!("the {}", start.format("%-d."));
-            let by_nth = format!("the {word} {day}");
-            let by_last = format!("the last {day}");
+            let by_day = crate::i18n::fill("the {}", &[&(start.format("%-d."))]);
+            let by_nth = crate::i18n::fill("the {word} {day}", &[&word, &day]);
+            let by_last = crate::i18n::fill("the last {day}", &[&day]);
             let mut items = vec![(0i8, by_day.as_str()), (nth, by_nth.as_str())];
             if last {
                 items.push((-1, by_last.as_str()));
@@ -406,13 +421,17 @@ pub(super) fn repeat_fields(
             widgets::dropdown_sized(ui, "cal_nth", label, &mut ev.repeat_nth, &items, 176.0);
         });
     }
-    row(ui, "Until", |ui| {
+    row(ui, crate::i18n::say("Until"), |ui| {
         let mut mode = match (&ev.repeat_until, ev.repeat_count) {
             (Some(_), _) => 1,
             (None, Some(_)) => 2,
             _ => 0,
         };
-        let items = [(0, "Forever"), (1, "A date"), (2, "A number of times")];
+        let items = [
+            (0, crate::i18n::say("Forever")),
+            (1, crate::i18n::say("A date")),
+            (2, crate::i18n::say("A number of times")),
+        ];
         let w = if mode == 0 { 160.0 } else { 104.0 };
         if widgets::dropdown_sized(ui, "cal_until", items[mode].1, &mut mode, &items, w) {
             ev.repeat_until = (mode == 1).then(|| day_key(cal::shift_months(start, 3)));
@@ -428,4 +447,36 @@ pub(super) fn repeat_fields(
             ui.label(RichText::new("times").size(12.0).color(text_secondary()));
         }
     });
+}
+
+/// "Every 2 weeks · Mon, Wed · until 3 Mar 2027", in the language of the app.
+fn repeats(ev: &KnowledgeEvent) -> String {
+    use crate::i18n::{Said, fill, say};
+    let n = ev.repeat_every.max(1);
+    let (one, more) = match ev.recurrence {
+        EventRecurrence::None => return say("Never").to_owned(),
+        EventRecurrence::Daily => ("Every day", "Every {n} days"),
+        EventRecurrence::Weekly => ("Every week", "Every {n} weeks"),
+        EventRecurrence::Monthly => ("Every month", "Every {n} months"),
+        EventRecurrence::Yearly => ("Every year", "Every {n} years"),
+    };
+    let mut parts = vec![if n == 1 {
+        say(one).to_owned()
+    } else {
+        fill(more, &[&n])
+    }];
+    if ev.recurrence == EventRecurrence::Weekly && ev.repeat_days & 0x7f != 0 {
+        let monday = NaiveDate::from_ymd_opt(2024, 1, 1).unwrap_or_default();
+        let days: Vec<String> = (0..7u8)
+            .filter(|i| ev.repeat_days & (1 << i) != 0)
+            .map(|i| (monday + chrono::Duration::days(i64::from(i))).said("%a"))
+            .collect();
+        parts.push(days.join(", "));
+    }
+    if let Some(day) = ev.repeat_until.as_deref().and_then(parse_day) {
+        parts.push(fill("until {}", &[&day.said("%-d %b %Y")]));
+    } else if let Some(n) = ev.repeat_count {
+        parts.push(fill("{n} times", &[&n]));
+    }
+    parts.join(" · ")
 }

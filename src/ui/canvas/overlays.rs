@@ -87,7 +87,7 @@ pub(super) fn show_floating_undo_redo_pill(
                                 ui,
                                 IconKind::Stop,
                                 false,
-                                "Stop Recording",
+                                crate::i18n::say("Stop Recording"),
                                 crate::ui::floating::BUTTON,
                             )
                             .clicked()
@@ -123,14 +123,14 @@ pub(super) fn show_floating_undo_redo_pill(
                                 accent_ink(),
                             );
                             ui.label(
-                                RichText::new("Mark text on the PDF / page to translate")
+                                RichText::new(crate::i18n::say("Draw a box around what to translate: print, scans or handwriting"))
                                     .size(13.0)
                                     .color(text_primary()),
                             );
                             if crate::ui::widgets::action_button(
                                 ui,
                                 Some(IconKind::Close),
-                                "Cancel",
+                                crate::i18n::say("Cancel"),
                                 false,
                             )
                             .clicked()
@@ -185,7 +185,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                         ui,
                                         IconKind::ChevronLeft,
                                         false,
-                                        "Previous page",
+                                        crate::i18n::say("Previous page"),
                                         crate::ui::floating::BUTTON,
                                     )
                                     .clicked()
@@ -220,10 +220,13 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     egui::WidgetInfo::labeled(
                                         egui::Role::Button,
                                         true,
-                                        format!("Page {cur} of {total}, open Go to Page"),
+                                        crate::i18n::fill(
+                                            "Page {cur} of {total}, open Go to Page",
+                                            &[&cur, &total],
+                                        ),
                                     )
                                 });
-                                if page_btn.on_hover_text("Go to Page (Ctrl+G)").clicked() {
+                                if page_btn.tip("Go to Page (Ctrl+G)").clicked() {
                                     app.drawer_tools.goto_dialog_open =
                                         !app.drawer_tools.goto_dialog_open;
                                 }
@@ -232,7 +235,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                         ui,
                                         IconKind::ChevronRight,
                                         false,
-                                        "Next page",
+                                        crate::i18n::say("Next page"),
                                         crate::ui::floating::BUTTON,
                                     )
                                     .clicked()
@@ -262,7 +265,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                                     prev = next;
                                 }
                                 ui.label(
-                                    RichText::new("Indexing PDF\u{2026}")
+                                    RichText::new(crate::i18n::say("Indexing PDF\u{2026}"))
                                         .size(11.0)
                                         .color(text_muted()),
                                 );
@@ -304,7 +307,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                             ui,
                             IconKind::Minus,
                             false,
-                            "Zoom out",
+                            crate::i18n::say("Zoom out"),
                             crate::ui::floating::BUTTON,
                         )
                         .clicked()
@@ -346,17 +349,20 @@ pub(super) fn show_floating_page_and_zoom_pills(
                             egui::WidgetInfo::labeled(
                                 egui::Role::Button,
                                 true,
-                                format!("Zoom {zoom_pct} percent, reset to 100 percent"),
+                                crate::i18n::fill(
+                                    "Zoom {zoom_pct} percent, reset to 100 percent",
+                                    &[&zoom_pct],
+                                ),
                             )
                         });
                         // One spread at a time: the first press shows all of it, the next its size.
                         let to_fit = is_horiz && !fitted;
                         let hint = if to_fit {
-                            "Show the whole page"
+                            crate::i18n::say("Show the whole page")
                         } else {
-                            "Reset zoom to 100%"
+                            crate::i18n::say("Reset zoom to 100%")
                         };
-                        if z_btn.on_hover_text(hint).clicked()
+                        if z_btn.tip(hint).clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
                             d.fit = to_fit.then_some(0.0);
@@ -369,7 +375,7 @@ pub(super) fn show_floating_page_and_zoom_pills(
                             ui,
                             IconKind::Plus,
                             false,
-                            "Zoom in",
+                            crate::i18n::say("Zoom in"),
                             crate::ui::floating::BUTTON,
                         )
                         .clicked()
@@ -402,20 +408,35 @@ pub(super) fn show_presentation_exit_pill(
                 Margin::same(8),
                 |ui| {
                     ui.horizontal(|ui| {
-                        if dark_icon_button(ui, IconKind::ChevronLeft, false, "Previous page", 32.0)
-                            .clicked()
+                        if dark_icon_button(
+                            ui,
+                            IconKind::ChevronLeft,
+                            false,
+                            crate::i18n::say("Previous page"),
+                            32.0,
+                        )
+                        .clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
                             d.turn_page(false);
                         }
-                        if dark_icon_button(ui, IconKind::ChevronRight, false, "Next page", 32.0)
-                            .clicked()
+                        if dark_icon_button(
+                            ui,
+                            IconKind::ChevronRight,
+                            false,
+                            crate::i18n::say("Next page"),
+                            32.0,
+                        )
+                        .clicked()
                             && let Some(d) = app.active_doc_mut()
                         {
                             d.turn_page(true);
                         }
                         if ui
-                            .button(RichText::new("Exit Presentation").color(text_primary()))
+                            .button(
+                                RichText::new(crate::i18n::say("Exit Presentation"))
+                                    .color(text_primary()),
+                            )
                             .clicked()
                         {
                             app.split_ui.presentation_mode = false;
@@ -470,9 +491,12 @@ pub(super) fn show_scrub_card(
                     ui.add_space(4.0);
                     ui.vertical_centered(|ui| {
                         ui.label(
-                            RichText::new(format!("Page {} of {}", idx + 1, total))
-                                .size(12.0)
-                                .color(text_primary()),
+                            RichText::new(crate::i18n::fill(
+                                "Page {} of {}",
+                                &[&(idx + 1), &total],
+                            ))
+                            .size(12.0)
+                            .color(text_primary()),
                         );
                     });
                 },
@@ -621,18 +645,18 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                             ui.spacing_mut().item_spacing.x = 6.0;
                             let r = ui.add(
                                 crate::ui::theme::line_edit(&mut doc.doc_search_query)
-                                    .hint_text("Search document\u{2026}")
+                                    .hint_text(crate::i18n::say("Search document\u{2026}"))
                                     .desired_width(170.0),
                             );
                             if r.changed() {
                                 doc.doc_search_idx = 0;
                             }
                             ui.toggle_value(&mut doc.doc_search_case, "Aa")
-                                .on_hover_text("Match case");
+                                .tip("Match case");
                             ui.toggle_value(&mut doc.doc_search_word, "ab")
-                                .on_hover_text("Whole words");
+                                .tip("Whole words");
                             ui.toggle_value(&mut doc.doc_search_regex, ".*")
-                                .on_hover_text("Regular expression");
+                                .tip("Regular expression");
                             doc.refresh_search();
                             let count = doc.doc_search_hits.len();
                             let lbl = if let Some(err) = &doc.doc_search_err {
@@ -640,9 +664,12 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                             } else if doc.doc_search_query.is_empty() {
                                 String::new()
                             } else if count == 0 {
-                                "0 hits".into()
+                                crate::i18n::say("0 hits").into()
                             } else {
-                                format!("{} of {}", doc.doc_search_idx.min(count - 1) + 1, count)
+                                crate::i18n::fill(
+                                    "{} of {}",
+                                    &[&(doc.doc_search_idx.min(count - 1) + 1), &count],
+                                )
                             };
                             ui.label(RichText::new(lbl).size(11.5).color(text_secondary()));
                             let enter =
@@ -655,8 +682,14 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                                 doc.doc_search_idx = (doc.doc_search_idx + 1) % count;
                                 jump_to = Some(doc.doc_search_hits[doc.doc_search_idx].page_index);
                             }
-                            if dark_icon_button(ui, IconKind::Close, false, "Close search", 22.0)
-                                .clicked()
+                            if dark_icon_button(
+                                ui,
+                                IconKind::Close,
+                                false,
+                                crate::i18n::say("Close search"),
+                                22.0,
+                            )
+                            .clicked()
                                 || ui.input(|i| i.key_pressed(egui::Key::Escape))
                             {
                                 close_search = true;
@@ -696,9 +729,12 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                     |ui| {
                         ui.horizontal(|ui| {
                             ui.label(
-                                RichText::new(format!("Go to page (1-{total}):"))
-                                    .size(12.5)
-                                    .color(text_primary()),
+                                RichText::new(crate::i18n::fill(
+                                    "Go to page (1-{total}):",
+                                    &[&total],
+                                ))
+                                .size(12.5)
+                                .color(text_primary()),
                             );
                             let ed = ui.add(
                                 crate::ui::theme::line_edit(&mut app.drawer_tools.goto_page_text)
@@ -710,15 +746,25 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                             {
                                 app.drawer_tools.goto_preview = Some(n - 1);
                                 if ui.input(|i| i.key_pressed(egui::Key::Enter))
-                                    || ui.button("Go").clicked()
+                                    || ui.button(crate::i18n::say("Go")).clicked()
                                 {
                                     go_page = Some(n - 1);
                                     close_goto = true;
                                 }
-                            } else if ui.button("Go").clicked() {
-                                app.notify(format!("Enter a page number 1..={total}"));
+                            } else if ui.button(crate::i18n::say("Go")).clicked() {
+                                app.notify(crate::i18n::fill(
+                                    "Enter a page number 1..={total}",
+                                    &[&total],
+                                ));
                             }
-                            if dark_icon_button(ui, IconKind::Close, false, "Close", 22.0).clicked()
+                            if dark_icon_button(
+                                ui,
+                                IconKind::Close,
+                                false,
+                                crate::i18n::say("Close"),
+                                22.0,
+                            )
+                            .clicked()
                                 || ui.input(|i| i.key_pressed(egui::Key::Escape))
                             {
                                 close_goto = true;
@@ -749,9 +795,9 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                 crate::ui::surfaces::frame(ui, 16, crate::ui::surfaces::Elevation::Popover, Margin::same(12), |ui| {
                     ui.set_width(300.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Dictionary").strong().size(13.5).color(text_primary()));
+                        ui.label(RichText::new(crate::i18n::say("Dictionary")).strong().size(13.5).color(text_primary()));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if dark_icon_button(ui, IconKind::Close, false, "Close", 22.0).clicked()
+                            if dark_icon_button(ui, IconKind::Close, false, crate::i18n::say("Close"), 22.0).clicked()
                                 || ui.input(|i| i.key_pressed(egui::Key::Escape))
                             {
                                 close_dict = true;
@@ -759,7 +805,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                         });
                     });
                     ui.add_space(6.0);
-                    ui.add(crate::ui::theme::line_edit(&mut app.drawer_tools.dict_lookup_query).hint_text("Type a word (e.g. calibrated)\u{2026}").desired_width(276.0));
+                    ui.add(crate::ui::theme::line_edit(&mut app.drawer_tools.dict_lookup_query).hint_text(crate::i18n::say("Type a word (e.g. calibrated)\u{2026}")).desired_width(276.0));
                     ui.add_space(8.0);
                     let q = app.drawer_tools.dict_lookup_query.trim().to_owned();
                     if let Some(entry) = crate::engine::dictionary::lookup(&q) {
@@ -770,7 +816,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                         ui.add_space(3.0);
                         ui.label(RichText::new(entry.definition).size(12.5).color(text_primary()));
                     } else if !q.is_empty() {
-                        ui.label(RichText::new("No exact match in offline lexicon.").size(12.0).color(text_muted()));
+                        ui.label(RichText::new(crate::i18n::say("No exact match in offline lexicon.")).size(12.0).color(text_muted()));
                         let sugs = crate::engine::dictionary::suggest(&q, 5);
                         if !sugs.is_empty() {
                             ui.add_space(4.0);
@@ -783,7 +829,7 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
                             });
                         }
                     } else {
-                        ui.label(RichText::new("Look up definitions offline (500+ academic, scientific & drafting terms).").size(11.5).color(text_muted()));
+                        ui.label(RichText::new(crate::i18n::say("Look up definitions offline (500+ academic, scientific & drafting terms).")).size(11.5).color(text_muted()));
                     }
                 });
             });

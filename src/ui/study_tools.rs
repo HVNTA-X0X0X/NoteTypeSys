@@ -1,6 +1,7 @@
 //! The study sheet: a summary, what is missing from the notes, things to do, cards, a quiz and
 //! questions about a notebook or a Knowledge page. All of it is worked out on this computer.
 
+use crate::i18n::Said as _;
 use egui::{Align, Layout, Pos2, Rect, RichText, Sense, Ui, Vec2};
 use uuid::Uuid;
 
@@ -190,12 +191,12 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui,
                 &mut me.tab,
                 &[
-                    (Tab::Summary, "Summary"),
-                    (Tab::Missing, "Not in my notes"),
-                    (Tab::Tasks, "To do"),
-                    (Tab::Cards, "Cards"),
+                    (Tab::Summary, crate::i18n::say("Summary")),
+                    (Tab::Missing, crate::i18n::say("Not in my notes")),
+                    (Tab::Tasks, crate::i18n::say("To do")),
+                    (Tab::Cards, crate::i18n::say("Cards")),
                     (Tab::Quiz, "Quiz"),
-                    (Tab::Ask, "Ask"),
+                    (Tab::Ask, crate::i18n::say("Ask")),
                 ],
             );
         });
@@ -204,8 +205,10 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             nothing(
                 ui,
                 IconKind::Page,
-                "There is no readable text here yet",
-                "Typed text, PDF text, recognised handwriting and transcribed recordings count.",
+                crate::i18n::say("There is no readable text here yet"),
+                crate::i18n::say(
+                    "Typed text, PDF text, recognised handwriting and transcribed recordings count.",
+                ),
             );
         } else {
             match me.tab {
@@ -308,9 +311,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, act: Act) {
             app.knowledge_space.tasks.extend(new);
             app.knowledge_space.dirty = true;
             app.notify(match n {
-                0 => "They are in your tasks already".to_owned(),
-                1 => "1 task added".to_owned(),
-                n => format!("{n} tasks added"),
+                0 => crate::i18n::say("They are in your tasks already").to_owned(),
+                1 => crate::i18n::say("1 task added").to_owned(),
+                n => crate::i18n::fill("{n} tasks added", &[&n]),
             });
         }
         Act::MakeDeck => {
@@ -333,7 +336,10 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, act: Act) {
             app.screen = AppScreen::Library;
             app.library_ui.section = LibrarySection::StudyDecks;
             app.study_tools.open = false;
-            app.notify(format!("Study set with {}", crate::ui::count_of(n, "card")));
+            app.notify(crate::i18n::fill(
+                "Study set with {}",
+                &[&(crate::ui::count_of(n, "card"))],
+            ));
         }
         Act::WriteDown => {
             for clip in app.study_tools.silent.clone() {
@@ -379,7 +385,7 @@ fn nothing(ui: &mut Ui, icon: IconKind, title: &str, why: &str) {
 fn where_to(place: Place) -> Option<String> {
     match place {
         Place::Body => None,
-        Place::Page(p) => Some(format!("Page {}", p + 1)),
+        Place::Page(p) => Some(crate::i18n::fill("Page {}", &[&(p + 1)])),
         Place::Recording { ms, .. } => {
             let s = ms / 1000;
             Some(format!("\u{25b6} {}:{:02}", s / 60, s % 60))
@@ -468,26 +474,39 @@ fn summary(ui: &mut Ui, me: &StudyTools, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Page,
-            "Too little to sum up",
-            "A few full sentences are enough.",
+            crate::i18n::say("Too little to sum up"),
+            crate::i18n::say("A few full sentences are enough."),
         );
         return;
     }
-    let md = || me.notes.markdown(&format!("{}: summary", me.title));
+    let md = || {
+        me.notes
+            .markdown(&crate::i18n::fill("{}: summary", &[&me.title]))
+    };
     ui.horizontal(|ui| {
-        if action_button(ui, None, "Save as a page", true).clicked() {
-            acts.push(Act::SavePage(format!("{}: summary", me.title), md()));
+        if action_button(ui, None, crate::i18n::say("Save as a page"), true).clicked() {
+            acts.push(Act::SavePage(
+                crate::i18n::fill("{}: summary", &[&me.title]),
+                md(),
+            ));
         }
         if matches!(me.source, Some(Source::Page(_)))
-            && action_button(ui, None, "Add to this page", false).clicked()
+            && action_button(ui, None, crate::i18n::say("Add to this page"), false).clicked()
         {
-            acts.push(Act::AppendHere(me.notes.markdown("Summary")));
+            acts.push(Act::AppendHere(
+                me.notes.markdown(crate::i18n::say("Summary")),
+            ));
         }
-        if action_button(ui, None, "Copy", false).clicked() {
+        if action_button(ui, None, crate::i18n::say("Copy"), false).clicked() {
             acts.push(Act::Copy(md()));
         }
     });
-    passage_group(ui, "Main points", &me.notes.main_points, acts);
+    passage_group(
+        ui,
+        crate::i18n::say("Main points"),
+        &me.notes.main_points,
+        acts,
+    );
     for t in &me.notes.topics {
         group(ui, &t.title, "", |ui| {
             for (i, p) in t.points.iter().enumerate() {
@@ -509,8 +528,8 @@ fn missing(ui: &mut Ui, me: &StudyTools, waiting: bool, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Mic,
-            "Writing down the recording",
-            "This works in the background.",
+            crate::i18n::say("Writing down the recording"),
+            crate::i18n::say("This works in the background."),
         );
         return;
     }
@@ -518,11 +537,12 @@ fn missing(ui: &mut Ui, me: &StudyTools, waiting: bool, acts: &mut Vec<Act>) {
         ui.horizontal(|ui| {
             let n = me.silent.len();
             ui.label(if n == 1 {
-                "One recording is not written down yet".to_owned()
+                crate::i18n::say("One recording is not written down yet").to_owned()
             } else {
-                format!("{n} recordings are not written down yet")
+                crate::i18n::fill("{n} recordings are not written down yet", &[&n])
             });
-            if action_button(ui, None, "Write down", !me.has_recordings).clicked() {
+            if action_button(ui, None, crate::i18n::say("Write down"), !me.has_recordings).clicked()
+            {
                 acts.push(Act::WriteDown);
             }
         });
@@ -530,8 +550,10 @@ fn missing(ui: &mut Ui, me: &StudyTools, waiting: bool, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Mic,
-            "This compares a recording with your notes",
-            "Record the lesson in this notebook, and what you did not write down appears here.",
+            crate::i18n::say("This compares a recording with your notes"),
+            crate::i18n::say(
+                "Record the lesson in this notebook, and what you did not write down appears here.",
+            ),
         );
         return;
     }
@@ -539,15 +561,20 @@ fn missing(ui: &mut Ui, me: &StudyTools, waiting: bool, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Check,
-            "Nothing is missing",
-            "Your notes cover what was said.",
+            crate::i18n::say("Nothing is missing"),
+            crate::i18n::say("Your notes cover what was said."),
         );
     } else if !me.missing.is_empty() {
         let lines: Vec<String> = me.missing.iter().map(|p| format!("- {}", p.text)).collect();
-        if action_button(ui, None, "Copy", false).clicked() {
+        if action_button(ui, None, crate::i18n::say("Copy"), false).clicked() {
             acts.push(Act::Copy(lines.join("\n")));
         }
-        passage_group(ui, "Said, but not in your notes", &me.missing, acts);
+        passage_group(
+            ui,
+            crate::i18n::say("Said, but not in your notes"),
+            &me.missing,
+            acts,
+        );
     }
 }
 
@@ -556,12 +583,12 @@ fn tasks(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::CheckList,
-            "Nothing to do here",
-            "Homework, deadlines and lines that start with \"todo\" are found.",
+            crate::i18n::say("Nothing to do here"),
+            crate::i18n::say("Homework, deadlines and lines that start with \"todo\" are found."),
         );
         return;
     }
-    if action_button(ui, None, "Add to my tasks", true).clicked() {
+    if action_button(ui, None, crate::i18n::say("Add to my tasks"), true).clicked() {
         acts.push(Act::AddTasks);
     }
     group(
@@ -571,7 +598,7 @@ fn tasks(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         |ui| {
             for (i, t) in me.notes.tasks.iter().enumerate() {
                 let text = match t.date {
-                    Some(d) => format!("{}  ({})", t.title, d.format("%a %d.%m.")),
+                    Some(d) => format!("{}  ({})", t.title, d.said("%a %d.%m.")),
                     None => t.title.clone(),
                 };
                 if line(ui, i == 0, &text, t.place, Some(me.tasks_on[i])) {
@@ -587,21 +614,34 @@ fn cards(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Flashcards,
-            "No cards could be made",
-            "Lines such as \"Osmosis: water moves through a membrane\" become cards.",
+            crate::i18n::say("No cards could be made"),
+            crate::i18n::say(
+                "Lines such as \"Osmosis: water moves through a membrane\" become cards.",
+            ),
         );
         return;
     }
     let n = me.cards.iter().filter(|c| c.1).count();
     ui.horizontal(|ui| {
         ui.add_enabled_ui(n > 0, |ui| {
-            let label = format!("Make a set of {}", crate::ui::count_of(n, "card"));
+            let label = crate::i18n::fill("Make a set of {}", &[&(crate::ui::count_of(n, "card"))]);
             if action_button(ui, None, &label, true).clicked() {
                 acts.push(Act::MakeDeck);
             }
         });
         let all = n == me.cards.len();
-        if action_button(ui, None, if all { "None" } else { "All" }, false).clicked() {
+        if action_button(
+            ui,
+            None,
+            if all {
+                crate::i18n::say("None")
+            } else {
+                crate::i18n::say("All")
+            },
+            false,
+        )
+        .clicked()
+        {
             me.cards.iter_mut().for_each(|c| c.1 = !all);
         }
     });
@@ -622,25 +662,25 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
             "",
             "Every question comes from your own lines, so nothing in it is made up.",
             |ui| {
-                row(ui, true, "Difficulty", |ui| {
+                row(ui, true, crate::i18n::say("Difficulty"), |ui| {
                     segmented(
                         ui,
                         &mut me.level,
                         &[
-                            (Difficulty::Easy, "Easy"),
-                            (Difficulty::Medium, "Medium"),
-                            (Difficulty::Hard, "Type the answer"),
+                            (Difficulty::Easy, crate::i18n::say("Easy")),
+                            (Difficulty::Medium, crate::i18n::say("Medium")),
+                            (Difficulty::Hard, crate::i18n::say("Type the answer")),
                         ],
                     );
                 });
-                row(ui, false, "Questions", |ui| {
+                row(ui, false, crate::i18n::say("Questions"), |ui| {
                     segmented(ui, &mut me.count, &[(5, "5"), (10, "10"), (20, "20")]);
                 });
             },
         );
         ui.add_space(12.0);
         ui.vertical_centered(|ui| {
-            if action_button(ui, None, "Start", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Start"), true).clicked() {
                 me.seed = me.seed.wrapping_add(1);
                 me.round = Some(Round {
                     questions: quiz(&me.items, me.level, me.count, me.seed),
@@ -657,8 +697,8 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Lightbulb,
-            "Too little for a quiz",
-            "It needs a few terms with their meaning, or some full sentences.",
+            crate::i18n::say("Too little for a quiz"),
+            crate::i18n::say("It needs a few terms with their meaning, or some full sentences."),
         );
         me.round = None;
         return;
@@ -670,10 +710,16 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
     let q = &round.questions[round.at];
     let answered = round.given.len() > round.at;
     ui.horizontal(|ui| {
-        section_label(ui, &format!("Question {} of {total}", round.at + 1));
+        section_label(
+            ui,
+            &crate::i18n::fill("Question {} of {total}", &[&(round.at + 1), &total]),
+        );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let right = round.given.iter().filter(|g| g.1).count();
-            ui.label(RichText::new(format!("{right} right")).color(text_secondary()));
+            ui.label(
+                RichText::new(crate::i18n::fill("{right} right", &[&right]))
+                    .color(text_secondary()),
+            );
         });
     });
     ui.add_space(6.0);
@@ -690,12 +736,12 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
             let field = ui.add_enabled(
                 !answered,
                 super::theme::line_edit(&mut round.typed)
-                    .hint_text("Your answer")
+                    .hint_text(crate::i18n::say("Your answer"))
                     .desired_width(320.0),
             );
             if !answered {
                 let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if action_button(ui, None, "Check", true).clicked() || enter {
+                if action_button(ui, None, crate::i18n::say("Check"), true).clicked() || enter {
                     answer = Some(round.typed.trim().to_owned());
                 }
                 if field.lost_focus() || round.typed.is_empty() {
@@ -732,13 +778,13 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         let right = round.given[round.at].1;
         ui.add_space(6.0);
         let (word, color) = if right {
-            ("Right", super::theme::status_success())
+            (crate::i18n::say("Right"), super::theme::status_success())
         } else {
-            ("Not quite", ACCENT_DANGER)
+            (crate::i18n::say("Not quite"), ACCENT_DANGER)
         };
         ui.label(RichText::new(word).family(semibold_family()).color(color));
         if !right {
-            ui.label(format!("The answer is: {}", q.answer));
+            ui.label(crate::i18n::fill("The answer is: {}", &[&q.answer]));
         }
         group(ui, "In your notes", "", |ui| {
             if line(ui, true, &q.source, q.place, None) {
@@ -746,7 +792,7 @@ fn quiz_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
             }
         });
         ui.add_space(12.0);
-        let next = action_button(ui, None, "Next", true).clicked();
+        let next = action_button(ui, None, crate::i18n::say("Next"), true).clicked();
         if next || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
             round.at += 1;
             round.typed.clear();
@@ -809,10 +855,13 @@ fn result(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         super::widgets::progress_ring(ui, share, 72.0, accent_color());
         ui.add_space(8.0);
         ui.label(
-            RichText::new(format!("{right} of {total} right"))
-                .size(20.0)
-                .family(semibold_family())
-                .color(text_primary()),
+            RichText::new(crate::i18n::fill(
+                "{right} of {total} right",
+                &[&right, &total],
+            ))
+            .size(20.0)
+            .family(semibold_family())
+            .color(text_primary()),
         );
     });
     ui.add_space(12.0);
@@ -826,9 +875,10 @@ fn result(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
     let (mut again, mut fresh) = (false, false);
     ui.horizontal(|ui| {
         if !wrong.is_empty() {
-            again = action_button(ui, None, "Repeat the wrong ones", true).clicked();
+            again =
+                action_button(ui, None, crate::i18n::say("Repeat the wrong ones"), true).clicked();
         }
-        fresh = action_button(ui, None, "New quiz", wrong.is_empty()).clicked();
+        fresh = action_button(ui, None, crate::i18n::say("New quiz"), wrong.is_empty()).clicked();
     });
     if !wrong.is_empty() {
         group(ui, "Look at these again", "", |ui| {
@@ -853,7 +903,7 @@ fn result(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
 fn ask_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
     let field = ui.add(
         super::theme::line_edit(&mut me.question)
-            .hint_text("What is osmosis?")
+            .hint_text(crate::i18n::say("What is osmosis?"))
             .desired_width(ui.available_width() - 24.0),
     );
     if field.changed() {
@@ -864,7 +914,7 @@ fn ask_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         ui.horizontal_wrapped(|ui| {
             for (term, _) in me.notes.terms.iter().take(6) {
                 if tool_chip(ui, term, false).clicked() {
-                    me.question = format!("What is {term}?");
+                    me.question = crate::i18n::fill("What is {term}?", &[&term]);
                     me.found = ask(&me.items, &me.question, 6);
                 }
             }
@@ -872,17 +922,17 @@ fn ask_tab(ui: &mut Ui, me: &mut StudyTools, acts: &mut Vec<Act>) {
         nothing(
             ui,
             IconKind::Search,
-            "Ask your notes",
-            "You get the lines that answer the question, not a made-up text.",
+            crate::i18n::say("Ask your notes"),
+            crate::i18n::say("You get the lines that answer the question, not a made-up text."),
         );
     } else if me.found.is_empty() {
         nothing(
             ui,
             IconKind::Search,
-            "Nothing about that in here",
-            "Try another word.",
+            crate::i18n::say("Nothing about that in here"),
+            crate::i18n::say("Try another word."),
         );
     } else {
-        passage_group(ui, "In your notes", &me.found, acts);
+        passage_group(ui, crate::i18n::say("In your notes"), &me.found, acts);
     }
 }

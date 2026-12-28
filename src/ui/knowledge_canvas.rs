@@ -1,6 +1,7 @@
 //! The Knowledge canvas: an endless board of cards and pages, joined by arrows. Scroll moves it,
 //! Ctrl+scroll or a pinch zooms, double-click makes a card, and a card's side dots start an arrow.
 
+use crate::ui::spoken::Tip as _;
 use std::cell::RefCell;
 
 use egui::epaint::{CubicBezierShape, Mesh};
@@ -440,7 +441,7 @@ fn edit_card(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) {
             .text_color(ink)
             .margin(Margin::ZERO)
             .frame(egui::Frame::NONE)
-            .hint_text("Title")
+            .hint_text(crate::i18n::say("Title"))
             .desired_width(inner.width()),
     );
     let body = field.add(
@@ -450,7 +451,7 @@ fn edit_card(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) {
             .text_color(ink)
             .margin(Margin::ZERO)
             .frame(egui::Frame::NONE)
-            .hint_text("Write something")
+            .hint_text(crate::i18n::say("Write something"))
             .desired_rows(1)
             .desired_width(inner.width()),
     );
@@ -535,7 +536,7 @@ fn selection_bar(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) 
                         let (_, bar, _) = tint_colors(t, is_dark());
                         let k = super::motion::hover_fade(ui.ctx(), resp.id, resp.hovered());
                         ui.painter().circle_filled(r.center(), 7.0 + k, bar);
-                        if resp.on_hover_text(t.label()).clicked() {
+                        if resp.tip(crate::i18n::say(t.label())).clicked() {
                             tint = Some(t);
                         }
                     }
@@ -544,12 +545,16 @@ fn selection_bar(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) 
                             .clicked()
                     };
                     if linked.is_some() {
-                        open = tool(ui, IconKind::Page, "Open page");
+                        open = tool(ui, IconKind::Page, crate::i18n::say("Open page"));
                     } else if st.chosen.len() == 1 {
-                        edit = tool(ui, IconKind::Pen, "Edit (Enter)");
+                        edit = tool(ui, IconKind::Pen, crate::i18n::say("Edit (Enter)"));
                     }
-                    copy = tool(ui, IconKind::Duplicate, "Duplicate (Ctrl+D)");
-                    remove = tool(ui, IconKind::Trash, "Delete (Del)");
+                    copy = tool(
+                        ui,
+                        IconKind::Duplicate,
+                        crate::i18n::say("Duplicate (Ctrl+D)"),
+                    );
+                    remove = tool(ui, IconKind::Trash, crate::i18n::say("Delete (Del)"));
                 });
             });
         });
@@ -592,10 +597,16 @@ fn tool_bar(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) {
                     let tool = |ui: &mut Ui, icon, tip: &str| {
                         nsm::icon_button(ui, ("kc_main", tip), icon, false, ButtonSize::Md, tip)
                     };
-                    if tool(ui, IconKind::Plus, "New card (or double-click the board)").clicked() {
+                    if tool(
+                        ui,
+                        IconKind::Plus,
+                        crate::i18n::say("New card (or double-click the board)"),
+                    )
+                    .clicked()
+                    {
                         st.add_card(ks, middle, None);
                     }
-                    let page = tool(ui, IconKind::Page, "Add a page");
+                    let page = tool(ui, IconKind::Page, crate::i18n::say("Add a page"));
                     let mut picked = None;
                     egui::Popup::menu(&page).show(|ui| {
                         ui.set_width(264.0);
@@ -616,18 +627,20 @@ fn tool_bar(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) {
                     }
                     ui.add_space(8.0);
                     ui.add_enabled_ui(!st.undo.is_empty(), |ui| {
-                        if tool(ui, IconKind::Undo, "Undo (Ctrl+Z)").clicked() {
+                        if tool(ui, IconKind::Undo, crate::i18n::say("Undo (Ctrl+Z)")).clicked() {
                             st.step(ks, true);
                         }
                     });
                     ui.add_enabled_ui(!st.redo.is_empty(), |ui| {
-                        if tool(ui, IconKind::Redo, "Redo (Ctrl+Shift+Z)").clicked() {
+                        if tool(ui, IconKind::Redo, crate::i18n::say("Redo (Ctrl+Shift+Z)"))
+                            .clicked()
+                        {
                             st.step(ks, false);
                         }
                     });
                     ui.add_space(8.0);
                     let mid = v.rect.size() * 0.5;
-                    if tool(ui, IconKind::Minus, "Zoom out").clicked() {
+                    if tool(ui, IconKind::Minus, crate::i18n::say("Zoom out")).clicked() {
                         (st.pan, st.zoom) = zoomed(st.pan, st.zoom, 0.8, mid);
                     }
                     let shown = format!("{:.0}%", st.zoom * 100.0);
@@ -639,13 +652,11 @@ fn tool_bar(ui: &mut Ui, st: &mut State, ks: &mut KnowledgeSpace, v: View) {
                     )
                     .selectable(false)
                     .sense(Sense::click());
-                    let resp = ui
-                        .add_sized(vec2(48.0, 32.0), label)
-                        .on_hover_text("Show everything");
+                    let resp = ui.add_sized(vec2(48.0, 32.0), label).tip("Show everything");
                     if resp.clicked() {
                         (st.pan, st.zoom) = fitted(&ks.canvas_cards, v.rect.size());
                     }
-                    if tool(ui, IconKind::Plus, "Zoom in").clicked() {
+                    if tool(ui, IconKind::Plus, crate::i18n::say("Zoom in")).clicked() {
                         (st.pan, st.zoom) = zoomed(st.pan, st.zoom, 1.25, mid);
                     }
                 });
@@ -932,14 +943,14 @@ fn board(ui: &mut Ui, ks: &mut KnowledgeSpace, st: &mut State, rect: Rect, base:
         p.text(
             at,
             Align2::CENTER_CENTER,
-            "Double-click anywhere to write a card",
+            crate::i18n::say("Double-click anywhere to write a card"),
             FontId::proportional(15.0),
             text_secondary(),
         );
         p.text(
             at + vec2(0.0, 24.0),
             Align2::CENTER_CENTER,
-            "Drag from a card’s side to connect it",
+            crate::i18n::say("Drag from a card’s side to connect it"),
             FontId::proportional(13.0),
             text_muted(),
         );

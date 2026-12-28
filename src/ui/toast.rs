@@ -88,6 +88,7 @@ impl<A> Default for ToastHost<A> {
 impl<A: Copy> ToastHost<A> {
     pub fn push(&mut self, kind: Kind, text: impl Into<String>, action: Option<(&'static str, A)>) {
         let text = text.into();
+        let text = crate::i18n::heard(&text).into_owned();
         // Saying the same thing again only starts its clock over.
         if let Some(last) = self.toasts.last_mut()
             && last.text == text

@@ -29,6 +29,8 @@ pub enum Undo {
     Event,
     /// Things in Documents that were moved together.
     Items,
+    /// The habit that was deleted last.
+    Habit,
 }
 
 impl Undo {
@@ -37,7 +39,7 @@ impl Undo {
         egui::Id::unique("notesys_undo").with(match self {
             Self::Edit => Uuid::nil(),
             Self::Notebook(id) | Self::Folder(id) | Self::Page(id) | Self::Database(id) => id,
-            Self::Deck | Self::Event | Self::Items => Uuid::max(),
+            Self::Deck | Self::Event | Self::Items | Self::Habit => Uuid::max(),
         })
     }
 }
@@ -76,11 +78,11 @@ pub enum LibraryFilter {
 impl LibraryFilter {
     pub fn label(self) -> &'static str {
         match self {
-            LibraryFilter::All => "All",
-            LibraryFilter::Documents => "Documents",
-            LibraryFilter::Folders => "Folders",
+            LibraryFilter::All => crate::i18n::say("All"),
+            LibraryFilter::Documents => crate::i18n::say("Documents"),
+            LibraryFilter::Folders => crate::i18n::say("Folders"),
             LibraryFilter::Pdfs => "PDFs",
-            LibraryFilter::Starred => "Starred",
+            LibraryFilter::Starred => crate::i18n::say("Starred"),
         }
     }
 }
@@ -88,15 +90,15 @@ impl LibraryFilter {
 impl LibrarySort {
     pub fn label(self) -> &'static str {
         match self {
-            LibrarySort::Created => "Date Created",
-            LibrarySort::Date => "Last Modified",
+            LibrarySort::Created => crate::i18n::say("Date Created"),
+            LibrarySort::Date => crate::i18n::say("Last Modified"),
             LibrarySort::Name => "Name",
             LibrarySort::Type => "Type",
         }
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum ActiveTool {
     Pen,
     Eraser,
@@ -257,7 +259,7 @@ impl Default for NewNotebookModal {
     fn default() -> Self {
         Self {
             open: false,
-            title: "Untitled Notebook".into(),
+            title: crate::i18n::say("Untitled Notebook").into(),
             cover: CoverStyle::Bright,
             include_cover: true,
             size: PaperSize::GoodNotesStandard,

@@ -211,3 +211,53 @@ fn nothing_goes_wrong_with_small_pages() {
     let text = to_markdown(file.bytes.clone(), |_| String::new()).unwrap();
     assert!(text.contains("a.pdf"), "{text:?}");
 }
+
+/// How many tables there are in the Markdown of a file, and how many rows they have together.
+fn tables_of(name: &str) -> (String, usize, usize) {
+    let path = format!(
+        "{}/tests/data/tables/{name}.pdf",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let bytes = std::fs::read(path).unwrap();
+    let md = to_markdown(bytes, crate::engine::to_markdown::table).unwrap();
+    let rows = md.lines().filter(|l| l.starts_with('|')).count();
+    let rules = md
+        .lines()
+        .filter(|l| l.starts_with("| --") || l.starts_with("|--"));
+    let tables = rules.count();
+    (md, tables, rows)
+}
+
+#[test]
+fn a_table_over_several_pages_is_one_table_with_one_heading() {
+    for (name, rows) in [
+        ("open_book", 92),
+        ("open_mirror", 72),
+        ("open_short0", 44),
+        ("open_short1", 45),
+        ("ruled_split", 47),
+    ] {
+        let (md, tables, found) = tables_of(name);
+        assert_eq!((tables, found), (1, rows), "{name}\n{md}");
+        assert_eq!(md.matches("| No |").count(), 1, "{name}");
+        let numbers = md
+            .lines()
+            .filter_map(|l| l.split('|').nth(1)?.trim().parse().ok());
+        let expected: Vec<u32> = (1..=rows as u32 - 2).collect();
+        assert_eq!(numbers.collect::<Vec<u32>>(), expected, "{name}");
+    }
+}
+
+#[test]
+fn two_tables_after_each_other_stay_two() {
+    let (md, tables, rows) = tables_of("two_tables");
+    assert_eq!((tables, rows), (2, 62), "{md}");
+    let second = md.find("Table 2: The other workshop").unwrap();
+    assert!(md[second..].contains("| No |"));
+}
+
+#[test]
+fn headings_over_several_columns_and_labels_for_several_rows_are_read() {
+    let (md, tables, rows) = tables_of("hard");
+    assert_eq!((tables, rows), (3, 31), "{md}");
+}

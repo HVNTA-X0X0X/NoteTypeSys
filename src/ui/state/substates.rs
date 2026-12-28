@@ -57,8 +57,8 @@ impl Default for SignaturesState {
         Self {
             open: false,
             tab: 0,
-            name: "My Signature".to_string(),
-            text: "NoteTypeSys User".to_string(),
+            name: crate::i18n::say("My Signature").to_string(),
+            text: crate::i18n::say("NoteTypeSys User").to_string(),
             font: "Georgia".to_string(),
             strokes: Vec::new(),
         }
@@ -143,7 +143,7 @@ impl Default for DocBuilderState {
             wm_opacity: 0.18,
             wm_above: true,
             wm_color: RgbaColor::rgb(190, 30, 45),
-            overlay_layer: "Overlay".to_string(),
+            overlay_layer: crate::i18n::say("Overlay").to_string(),
         }
     }
 }
@@ -204,7 +204,7 @@ impl CustomTemplateState {
             open: false,
             store: crate::model::custom_templates::CustomTemplateStore::load(),
             editing_id: None,
-            name: "My Custom Paper".to_string(),
+            name: crate::i18n::say("My Custom Paper").to_string(),
             base: crate::model::document::PaperTemplate::RuledMedium,
             size: crate::model::document::PaperSize::A4,
             custom_w: 210.0,
@@ -230,7 +230,7 @@ impl Default for MarkupUiState {
     fn default() -> Self {
         Self {
             query: crate::engine::markup_io::MarkupQuery::default(),
-            custom_columns: vec!["Status".to_string()],
+            custom_columns: vec![crate::i18n::say("Status").to_string()],
             new_custom_col_name: String::new(),
             reply_draft: String::new(),
             selected_id: None,
@@ -284,12 +284,13 @@ pub struct ToastUiState {
 
 impl ToastUiState {
     pub fn say(&mut self, msg: impl Into<String>, undo: Option<super::Undo>) {
-        let msg = msg.into();
+        let msg: String = msg.into();
+        let msg = crate::i18n::say(&msg).to_owned();
         self.last_undo = undo.or(self.last_undo);
         self.host.push(
             super::toast_kind(&msg),
             msg.clone(),
-            undo.map(|u| ("Undo", u)),
+            undo.map(|u| (crate::i18n::say("Undo"), u)),
         );
         self.current = Some((msg, Instant::now()));
     }
@@ -451,6 +452,7 @@ pub struct OverlayUiState {
     pub add_page_open: bool,
     pub toolbar_customize_open: bool,
     pub page_setup_open: bool,
+    pub word_lock: Option<crate::ui::word_lock::Ask>,
     pub import_sheet: Option<ImportSheet>,
     pub export_sheet: Option<ExportSheet>,
     pub export_after_open: Option<Uuid>,

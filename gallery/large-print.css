@@ -1,0 +1,4 @@
+/* Large print: everything a good step larger. */
+body { font-size: 130%; }
+h1 { font-size: 40px; }
+h2 { font-size: 30px; }

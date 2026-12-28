@@ -35,12 +35,13 @@ pub enum SettingsPage {
     CloudAdvanced,
     Backup,
     Privacy,
+    Gallery,
     Plugins,
     Troubleshooting,
 }
 
 impl SettingsPage {
-    const ALL: [Self; 18] = [
+    const ALL: [Self; 19] = [
         Self::Appearance,
         Self::Look,
         Self::SplashScreen,
@@ -55,6 +56,7 @@ impl SettingsPage {
         Self::CloudAdvanced,
         Self::Backup,
         Self::Privacy,
+        Self::Gallery,
         Self::Plugins,
         Self::Troubleshooting,
         Self::Main,
@@ -64,23 +66,24 @@ impl SettingsPage {
     pub(super) fn title(self) -> &'static str {
         use crate::i18n::{Key, t};
         match self {
-            Self::Main => "Profile & about",
+            Self::Main => crate::i18n::say("Profile & about"),
             Self::Account => t(Key::Account),
             Self::Appearance => t(Key::Appearance),
-            Self::Look => "Look & feel",
-            Self::SplashScreen => "Splash screen",
+            Self::Look => crate::i18n::say("Look & feel"),
+            Self::SplashScreen => crate::i18n::say("Splash screen"),
             Self::Stylus => t(Key::StylusPalm),
-            Self::Calibration => "Pen buttons & pressure",
+            Self::Calibration => crate::i18n::say("Pen buttons & pressure"),
             Self::Editing => t(Key::DocumentEditing),
             Self::AppLanguage => t(Key::AppLanguage),
             Self::Handwriting => t(Key::HandwritingRecognition),
             Self::Language => t(Key::DocumentLanguage),
-            Self::Dictation => "Dictation",
+            Self::Dictation => crate::i18n::say("Dictation"),
             Self::Cloud => t(Key::CloudSync),
-            Self::CloudAdvanced => "Own keys, folders & tags",
+            Self::CloudAdvanced => crate::i18n::say("Own keys, folders & tags"),
             Self::Backup => t(Key::BackupWorkspaces),
             Self::Privacy => t(Key::DocumentPrivacy),
-            Self::Plugins => "Plugins",
+            Self::Gallery => crate::i18n::say("Gallery"),
+            Self::Plugins => crate::i18n::say("Plugins"),
             Self::Troubleshooting => t(Key::Troubleshooting),
         }
     }
@@ -111,6 +114,7 @@ impl SettingsPage {
             Self::Dictation => IconKind::Mic,
             Self::Cloud => IconKind::Cloud,
             Self::Privacy => IconKind::ReadOnly,
+            Self::Gallery => IconKind::Star,
             Self::Plugins => IconKind::Elements,
             Self::Troubleshooting => IconKind::Lightbulb,
             _ => IconKind::Gear,
@@ -137,6 +141,7 @@ fn body(ui: &mut Ui, app: &mut NoteSysApp, page: SettingsPage) {
         SettingsPage::CloudAdvanced => super::cloud_page::advanced(ui, app),
         SettingsPage::Backup => pages::backup(ui, app),
         SettingsPage::Privacy => pages::privacy(ui, app),
+        SettingsPage::Gallery => super::gallery::page(ui, app),
         SettingsPage::Plugins => super::plugins::page(ui, app),
         SettingsPage::Troubleshooting => pages::storage(ui, app),
     }
@@ -230,7 +235,7 @@ fn left(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
                 bottom: 8,
             })
             .desired_width(f32::INFINITY)
-            .hint_text("Search"),
+            .hint_text(crate::i18n::say("Search")),
     );
     let glass = Rect::from_center_size(
         pos2(field.rect.left() + 16.0, field.rect.center().y),
@@ -286,6 +291,7 @@ fn go(ui: &Ui, app: &mut NoteSysApp, page: SettingsPage) {
 fn header(ui: &mut Ui, app: &mut NoteSysApp, title: &str, back: Option<SettingsPage>) {
     let head = ui.max_rect().with_max_y(ui.max_rect().top() + HEAD_H);
     ui.advance_cursor_after_rect(head);
+    let title = crate::i18n::say(title);
     let font = egui::FontId::new(FONT_SHEET_TITLE, semibold_family());
     let center = egui::Align2::CENTER_CENTER;
     ui.painter()
@@ -345,13 +351,16 @@ fn scroll(ui: &mut Ui, salt: impl std::hash::Hash + std::fmt::Debug, add: impl F
 fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
     let rows = search.rows.clone();
     let hits = finder::search(&rows, &search.text);
-    header(ui, app, "Search", None);
+    header(ui, app, crate::i18n::say("Search"), None);
     if hits.is_empty() {
-        let text = format!(
-            "No setting is called \u{201c}{}\u{201d}.",
-            search.text.trim()
+        let text = crate::i18n::fill("No setting is called “{}”.", &[&search.text.trim()]);
+        super::empty::show(
+            ui,
+            IconKind::Search,
+            crate::i18n::say("Nothing found"),
+            &text,
+            None,
         );
-        super::empty::show(ui, IconKind::Search, "Nothing found", &text, None);
         return;
     }
     let last = hits.len().min(40) - 1;

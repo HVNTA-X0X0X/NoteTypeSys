@@ -43,6 +43,7 @@ fn choices_to_json(ids: &[Service]) -> String {
 
 pub const APP_NAME: &str = "NoteTypeSys";
 pub const EXE_NAME: &str = payload::APP_EXE;
+const PREVIEWER: &str = "NoteTypeSysPreview.dll";
 pub const UNINSTALLER_NAME: &str = "Uninstall.exe";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -63,8 +64,12 @@ impl Layout {
             .unwrap_or_else(std::env::temp_dir)
             .join(APP_NAME);
         // Same rule as the app itself (NOTESYS_DATA_DIR overrides Documents).
-        let user_data = match std::env::var_os("NOTESYS_DATA_DIR") {
-            Some(p) => PathBuf::from(p),
+        // A folder chosen in the settings of the app comes before the usual one.
+        let chosen = std::env::var_os("NOTESYS_DATA_DIR")
+            .map(PathBuf::from)
+            .or_else(|| chosen_folder(&local_data));
+        let user_data = match chosen {
+            Some(p) => p,
             None => dirs::document_dir()
                 .map(|d| d.join(APP_NAME))
                 .unwrap_or_else(|| local_data.clone()),
@@ -83,6 +88,14 @@ impl Layout {
     }
 }
 
+/// The folder the user has moved the library to.
+fn chosen_folder(local_data: &Path) -> Option<PathBuf> {
+    let json = fs::read(local_data.join("storage.json")).ok()?;
+    let record: serde_json::Value = serde_json::from_slice(&json).ok()?;
+    let path = record.get("path")?.as_str()?;
+    (!path.is_empty()).then(|| PathBuf::from(path))
+}
+
 pub fn default_install_dir() -> PathBuf {
     platform::program_files().join(APP_NAME)
 }
@@ -94,6 +107,7 @@ fn ensure_not_running(install_dir: &Path) -> Result<(), String> {
     if !exe.exists() {
         return Ok(());
     }
+    platform::close_companion();
     match fs::OpenOptions::new().write(true).open(&exe) {
         Ok(_) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(format!(
@@ -288,6 +302,18 @@ fn rename_with_defender_retry(tmp: &Path, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// The File Explorer may be using the previews at this moment. A file that is in use can still get
+/// another name, and is removed the next time.
+fn step_aside(install_dir: &Path) {
+    let old = |n: u32| install_dir.join(format!("{PREVIEWER}.old{n}"));
+    for n in 0..9 {
+        let _ = fs::remove_file(old(n));
+    }
+    if let Some(free) = (0..9).map(old).find(|f| !f.exists()) {
+        let _ = fs::rename(install_dir.join(PREVIEWER), free);
+    }
+}
+
 /// Stream the installer payload to sibling `.tmp` files first, then atomically rename after all
 /// entries are verified so a damaged bundle never leaves a mixed-version install.
 fn extract_bundle_to(install_dir: &Path, bytes: &[u8]) -> Result<u64, String> {
@@ -376,6 +402,7 @@ fn extract_bundle_to(install_dir: &Path, bytes: &[u8]) -> Result<u64, String> {
         total_size = total_size.saturating_add(copied);
         staged.push((tmp, dest));
     }
+    step_aside(install_dir);
     for (i, (tmp, dest)) in staged.iter().enumerate() {
         if let Err(e) = rename_with_defender_retry(tmp, dest) {
             cleanup_staged(&staged[i + 1..]);
@@ -524,8 +551,6 @@ pub fn install(
     for d in [
         layout.local_data.join("logs"),
         layout.local_data.join("cache"),
-        layout.user_data.join("notebooks"),
-        layout.user_data.join("profile"),
     ] {
         fs::create_dir_all(&d).map_err(|e| io_msg("Could not create", &d, e))?;
     }
@@ -616,6 +641,7 @@ pub fn uninstall(
     }
 
     progress(Step::Files, 0.0);
+    platform::close_companion();
     let exe = layout.exe();
     if exe.exists() {
         fs::remove_file(&exe).map_err(|e| match e.kind() {
@@ -625,15 +651,18 @@ pub fn uninstall(
             _ => io_msg("Could not remove", &exe, e),
         })?;
     }
+    step_aside(&layout.install_dir);
+    // And away with it, if nothing uses it.
+    step_aside(&layout.install_dir);
     for name in payload::RUNTIME_FILES.iter().chain(payload::FORMER_FILES) {
         remove_installed_file(&layout.install_dir.join(name))?;
     }
     progress(Step::Folders, 0.0);
     // Only what Setup created: never sweep a whole folder the user may have put other things in.
-    for f in ["install.json", CHOICES_FILE, CLOUD_REPORT] {
+    for f in ["install.json", CHOICES_FILE, CLOUD_REPORT, "starting"] {
         let _ = fs::remove_file(layout.local_data.join(f));
     }
-    for d in ["logs", "cache"] {
+    for d in ["logs", "cache", "previews"] {
         let _ = fs::remove_dir_all(layout.local_data.join(d));
     }
     let _ = fs::remove_dir(&layout.local_data);
@@ -706,7 +735,10 @@ mod tests {
         })
         .unwrap();
         assert_eq!(fs::read(l.exe()).unwrap(), b"MZ-fake-exe");
-        assert!(l.user_data.join("notebooks").is_dir() && l.user_data.join("profile").is_dir());
+        assert!(
+            !l.user_data.exists(),
+            "the app makes it, where the user wants it"
+        );
         assert!(l.local_data.join("logs").is_dir() && l.local_data.join("install.json").is_file());
         assert_eq!(steps.last(), Some(&Step::Done));
         assert!(steps.contains(&Step::Files) && steps.contains(&Step::Folders));
@@ -765,6 +797,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let l = layout(tmp.path());
         install(&l, &quiet(), &payload(b"v1"), &mut |_, _| {}).unwrap();
+        fs::create_dir_all(l.user_data.join("notebooks")).unwrap();
         fs::write(
             l.user_data.join("notebooks").join("mine.notes"),
             b"my notes",
@@ -783,6 +816,7 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let l = layout(tmp.path());
         install(&l, &quiet(), &payload(b"exe"), &mut |_, _| {}).unwrap();
+        fs::create_dir_all(l.user_data.join("notebooks")).unwrap();
         fs::write(l.user_data.join("notebooks").join("mine.notes"), b"x").unwrap();
         fs::write(l.install_dir.join("readme-from-user.txt"), b"keep").unwrap();
         uninstall(&l, &quiet(), &mut |_, _| {}).unwrap();

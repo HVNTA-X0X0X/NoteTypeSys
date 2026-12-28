@@ -1,5 +1,6 @@
 //! Dragging blocks around a Knowledge page, and its image and file blocks.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::{Arc, Mutex};
 
 use egui::{
@@ -172,7 +173,7 @@ fn error_id(block: Uuid) -> Id {
 fn choose(ui: &Ui, blk: &mut NotionBlock) -> bool {
     let mut dialog = rfd::FileDialog::new();
     if blk.kind == NotionBlockKind::Image {
-        dialog = dialog.add_filter("Images", &tree::IMAGE_TYPES);
+        dialog = dialog.add_filter(crate::i18n::say("Images"), &tree::IMAGE_TYPES);
     }
     let Some(path) = dialog.pick_file() else {
         return false;
@@ -190,7 +191,7 @@ fn choose(ui: &Ui, blk: &mut NotionBlock) -> bool {
             true
         }
         Err(e) => {
-            let text = format!("Could not add the file: {e}");
+            let text = crate::i18n::fill("Could not add the file: {e}", &[&e]);
             ui.data_mut(|d| d.insert_temp(error_id(blk.id), text));
             false
         }
@@ -200,9 +201,9 @@ fn choose(ui: &Ui, blk: &mut NotionBlock) -> bool {
 fn empty_block(ui: &mut Ui, blk: &mut NotionBlock, locked: bool) -> bool {
     let mut changed = false;
     let (icon, label) = if blk.kind == NotionBlockKind::Image {
-        (IconKind::Image, "Choose an image")
+        (IconKind::Image, crate::i18n::say("Choose an image"))
     } else {
-        (IconKind::Folder, "Choose a file")
+        (IconKind::Folder, crate::i18n::say("Choose a file"))
     };
     ui.add_enabled_ui(!locked, |ui| {
         let id = ("kb_choose", blk.id);
@@ -236,7 +237,7 @@ pub fn image_block(ui: &mut Ui, blk: &mut NotionBlock, width: f32, locked: bool)
         }
         Picture::Failed => {
             ui.label(
-                RichText::new("This image is missing or cannot be read.")
+                RichText::new(crate::i18n::say("This image is missing or cannot be read."))
                     .size(12.5)
                     .color(text_muted()),
             );
@@ -253,18 +254,26 @@ pub fn image_block(ui: &mut Ui, blk: &mut NotionBlock, width: f32, locked: bool)
             if !locked {
                 changed |= resize_grip(ui, blk, r, width);
             }
-            if resp.double_clicked()
+            if resp.double_clicked() && !locked && super::drawing::is_drawing(&blk.details) {
+                super::drawing::open(ui.ctx(), blk.id, &blk.details);
+            } else if resp.double_clicked()
                 && let Some(path) = tree::stored_file(&blk.details)
             {
                 super::quicklook_view::open_path(ui.ctx(), path);
             }
             resp.context_menu(|ui| {
                 ui.add_enabled_ui(!locked, |ui| {
-                    if ui.button("Replace image").clicked() {
+                    if super::drawing::is_drawing(&blk.details)
+                        && ui.button(crate::i18n::say("Edit drawing")).clicked()
+                    {
+                        super::drawing::open(ui.ctx(), blk.id, &blk.details);
+                        ui.close();
+                    }
+                    if ui.button(crate::i18n::say("Replace image")).clicked() {
                         changed |= choose(ui, blk);
                         ui.close();
                     }
-                    if ui.button("Fit to page").clicked() {
+                    if ui.button(crate::i18n::say("Fit to page")).clicked() {
                         blk.width_pct = 100;
                         changed = true;
                         ui.close();
@@ -281,7 +290,7 @@ pub fn image_block(ui: &mut Ui, blk: &mut NotionBlock, width: f32, locked: bool)
                         .font(egui::FontId::proportional(12.0))
                         .text_color(text_secondary())
                         .frame(egui::Frame::NONE)
-                        .hint_text("Add a caption…")
+                        .hint_text(crate::i18n::say("Add a caption…"))
                         .desired_width(width),
                 )
                 .changed();
@@ -334,17 +343,17 @@ pub fn file_block(ui: &mut Ui, blk: &mut NotionBlock, width: f32, locked: bool) 
             let kind = blk.details.rsplit('.').next().unwrap_or("").to_uppercase();
             ui.label(RichText::new(kind).size(11.0).color(text_muted()));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if soft_button(ui, "Open").clicked()
+                if soft_button(ui, crate::i18n::say("Open")).clicked()
                     && let Some(path) = tree::stored_file(&blk.details)
                 {
                     super::quicklook_view::open_path(ui.ctx(), path);
                 }
-                if soft_button(ui, "Save a copy").clicked()
+                if soft_button(ui, crate::i18n::say("Save a copy")).clicked()
                     && let Some(path) = tree::stored_file(&blk.details)
                     && let Some(to) = rfd::FileDialog::new().set_file_name(&blk.text).save_file()
                     && let Err(e) = std::fs::copy(path, to)
                 {
-                    let text = format!("Could not save the copy: {e}");
+                    let text = crate::i18n::fill("Could not save the copy: {e}", &[&e]);
                     ui.data_mut(|d| d.insert_temp(error_id(blk.id), text));
                 }
                 ui.add_enabled_ui(!locked, |ui| {
@@ -352,7 +361,7 @@ pub fn file_block(ui: &mut Ui, blk: &mut NotionBlock, width: f32, locked: bool) 
                         .add(
                             line_edit(&mut blk.text)
                                 .frame(egui::Frame::NONE)
-                                .hint_text("File name")
+                                .hint_text(crate::i18n::say("File name"))
                                 .desired_width(ui.available_width()),
                         )
                         .changed();
@@ -380,7 +389,7 @@ pub fn attachment(ui: &mut Ui, blk: &NotionBlock, width: f32) {
         return;
     }
     let name = if blk.text.trim().is_empty() {
-        blk.kind.label()
+        crate::i18n::say(blk.kind.label())
     } else {
         blk.text.trim()
     };
@@ -468,7 +477,7 @@ pub fn embed_block(
                     line_edit(text)
                         .id(field)
                         .frame(egui::Frame::NONE)
-                        .hint_text("Page to show here")
+                        .hint_text(crate::i18n::say("Page to show here"))
                         .desired_width(w - 32.0),
                 );
                 changed |= resp.changed();
@@ -517,13 +526,13 @@ pub fn embed_block(
             });
             if id == Some(own) {
                 ui.label(
-                    RichText::new("A page cannot show itself.")
+                    RichText::new(crate::i18n::say("A page cannot show itself."))
                         .size(12.0)
                         .color(text_muted()),
                 );
             } else if !editing && !target.trim().is_empty() {
                 ui.label(
-                    RichText::new("There is no page with this name yet.")
+                    RichText::new(crate::i18n::say("There is no page with this name yet."))
                         .size(12.0)
                         .color(text_muted()),
                 );
@@ -545,7 +554,7 @@ pub fn embed_block(
         );
         if head
             .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text("Open this page")
+            .tip("Open this page")
             .clicked()
         {
             act = Some(LiveAct::Open(page.id, None));
@@ -602,7 +611,7 @@ pub fn query_block(
                 line_edit(&mut ks.notes[at.0].blocks[at.1].text)
                     .font(egui::FontId::new(13.0, mono_family()))
                     .frame(egui::Frame::NONE)
-                    .hint_text("tag:biology task:open sort:title")
+                    .hint_text(crate::i18n::say("tag:biology task:open sort:title"))
                     .desired_width(w - 72.0),
             );
             if want_focus {
@@ -620,7 +629,7 @@ pub fn query_block(
         if text.trim().is_empty() {
             ui.label(
                 RichText::new(
-                    "Words, tag:, in:, status: or any property, task:open, sort:, limit:. A minus in front leaves things out.",
+                    crate::i18n::say("Words, tag:, in:, status: or any property, task:open, sort:, limit:. A minus in front leaves things out."),
                 )
                 .size(12.0)
                 .color(text_muted()),
@@ -629,7 +638,7 @@ pub fn query_block(
         }
         if hits.is_empty() {
             ui.label(
-                RichText::new("Nothing matches yet.")
+                RichText::new(crate::i18n::say("Nothing matches yet."))
                     .size(12.5)
                     .color(text_muted()),
             );
@@ -668,7 +677,7 @@ pub fn query_block(
                         });
                     }
                     if let Some(n) = page {
-                        resp.on_hover_text(&n.title);
+                        resp.tip(&n.title);
                     }
                 }
             });

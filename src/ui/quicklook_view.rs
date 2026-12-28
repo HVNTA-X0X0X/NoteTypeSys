@@ -12,6 +12,7 @@
 //! - Quantized `WIDTH_STEP = 128.0` PDF page rasterization capped at `1024 px` for snappy <20 ms
 //!   first paint, with immediate GPU texture release + working-set trim on close.
 
+use crate::ui::spoken::Tip as _;
 use crate::ui::surfaces::OrGlass as _;
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -146,7 +147,11 @@ impl PeekState {
                 return self.ctx_info.title.clone();
             }
             let n = notebook.pages.len().max(1);
-            let unit = if n == 1 { "page" } else { "pages" };
+            let unit = if n == 1 {
+                crate::i18n::say("page")
+            } else {
+                crate::i18n::say("pages")
+            };
             return format!("{n} {unit}: {}", self.ctx_info.title);
         }
         format!("{}: {}", self.ctx_info.viewer_name, self.ctx_info.title)
@@ -176,7 +181,7 @@ impl PeekState {
                                     ));
                                 }
                                 self.ctx_info.subtitle = if info.is_empty() {
-                                    format!("{width} × {height} px")
+                                    crate::i18n::fill("{width} × {height} px", &[&width, &height])
                                 } else {
                                     info.clone()
                                 };
@@ -190,9 +195,9 @@ impl PeekState {
                             } => {
                                 let n = notebook.pages.len().max(1);
                                 self.ctx_info.subtitle = if *partial {
-                                    format!("{n} page(s) · streaming…")
+                                    crate::i18n::fill("{n} page(s) · streaming…", &[&n])
                                 } else {
-                                    format!("{n} page(s)")
+                                    crate::i18n::fill("{n} page(s)", &[&n])
                                 };
                             }
                             _ => {}
@@ -268,15 +273,18 @@ fn build_notebook_state(
         .iter()
         .find(|n| n.id == nb_id)
         .map(|n| n.title.clone())
-        .unwrap_or_else(|| "Quick Look".to_owned());
+        .unwrap_or_else(|| crate::i18n::say("Quick Look").to_owned());
 
     if let Some(live) = app.open_docs.iter().find(|d| d.notebook.id == nb_id) {
         let info = QuickLookContext {
             title,
-            viewer_name: "NoteTypeSys Document",
+            viewer_name: crate::i18n::say("NoteTypeSys Document"),
             preferred_size: [780.0, 840.0],
             is_busy: false,
-            subtitle: format!("{} page(s) · live", live.notebook.pages.len().max(1)),
+            subtitle: crate::i18n::fill(
+                "{} page(s) · live",
+                &[&(live.notebook.pages.len().max(1))],
+            ),
         };
         let payload = QuickLookPayload::Notebook {
             notebook: Arc::new(live.notebook.clone()),
@@ -651,14 +659,14 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
 
                     tb_ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
-                        if super::nsm::close_button(ui, "dl_close", "Close (Space / Esc)").clicked() {
+                        if super::nsm::close_button(ui, "dl_close", crate::i18n::say("Close (Space / Esc)")).clicked() {
                             close = true;
                         }
                         if super::icons::dark_icon_button(
                             ui,
                             IconKind::Grid,
                             s.maximized,
-                            if s.maximized { "Restore size" } else { "Maximize" },
+                            if s.maximized { crate::i18n::say("Restore size") } else { crate::i18n::say("Maximize") },
                             26.0,
                         )
                         .clicked()
@@ -674,31 +682,31 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             }
                         }
                         ui.separator();
-                        if super::icons::dark_icon_button(ui, IconKind::Rotate, false, "Reload preview", 26.0).clicked() {
+                        if super::icons::dark_icon_button(ui, IconKind::Rotate, false, crate::i18n::say("Reload preview"), 26.0).clicked() {
                             reload = true;
                         }
                         if let Some(nid) = s.notebook_id
-                            && super::icons::dark_icon_button(ui, IconKind::Export, false, "Open in NoteTypeSys", 26.0).clicked()
+                            && super::icons::dark_icon_button(ui, IconKind::Export, false, crate::i18n::say("Open in NoteTypeSys"), 26.0).clicked()
                         {
                             open_nb = Some(nid);
                         }
-                        if ui.small_button("+").on_hover_text("Zoom in (Ctrl++)").clicked() {
+                        if ui.small_button("+").tip("Zoom in (Ctrl++)").clicked() {
                             s.zoom = (s.zoom + 0.15).clamp(0.5, 2.5);
                         }
-                        if ui.small_button(format!("{:.0}%", s.zoom * 100.0)).on_hover_text("Reset zoom (Ctrl+0)").clicked() {
+                        if ui.small_button(format!("{:.0}%", s.zoom * 100.0)).tip("Reset zoom (Ctrl+0)").clicked() {
                             s.zoom = 1.0;
                         }
-                        if ui.small_button("-").on_hover_text("Zoom out (Ctrl+-)").clicked() {
+                        if ui.small_button("-").tip("Zoom out (Ctrl+-)").clicked() {
                             s.zoom = (s.zoom - 0.15).clamp(0.5, 2.5);
                         }
-                        if super::icons::dark_icon_button(ui, IconKind::Sidebar, s.show_page_strip, "Toggle page thumbnails", 26.0).clicked() {
+                        if super::icons::dark_icon_button(ui, IconKind::Sidebar, s.show_page_strip, crate::i18n::say("Toggle page thumbnails"), 26.0).clicked() {
                             s.show_page_strip = !s.show_page_strip;
                         }
                         if super::icons::dark_icon_button(
                             ui,
                             if s.pinned { IconKind::BookmarkFilled } else { IconKind::Bookmark },
                             s.pinned,
-                            "Pin preview open",
+                            crate::i18n::say("Pin preview open"),
                             26.0,
                         )
                         .clicked()
@@ -870,12 +878,12 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                         ui.horizontal(|ui| {
                                                             ui.label(RichText::new(language.as_str()).size(11.5).family(mono_family()).color(text_muted()));
                                                             if *truncated {
-                                                                super::widgets::status_pill(ui, "Truncated", status_warning());
+                                                                super::widgets::status_pill(ui, crate::i18n::say("Truncated"), status_warning());
                                                             }
                                                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                                                 ui.add(
                                                                     crate::ui::theme::line_edit(search_query)
-                                                                        .hint_text("Filter lines…")
+                                                                        .hint_text(crate::i18n::say("Filter lines…"))
                                                                         .desired_width(180.0),
                                                                 );
                                                             });
@@ -907,7 +915,7 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                                     .color(text_muted()),
                                                             );
                                                             if *truncated {
-                                                                super::widgets::status_pill(ui, "Preview", accent_color());
+                                                                super::widgets::status_pill(ui, crate::i18n::say("Preview"), accent_color());
                                                             }
                                                         });
                                                         ui.add_space(6.0);
@@ -926,19 +934,14 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                     }
                                                     QuickLookPayload::ArchiveList { entries, total_uncompressed, total_compressed } => {
                                                         ui.label(
-                                                            RichText::new(format!(
-                                                                "{} entries · {} raw ({} compressed)",
-                                                                entries.len(),
-                                                                format_bytes(*total_uncompressed),
-                                                                format_bytes(*total_compressed),
-                                                            ))
+                                                            RichText::new(crate::i18n::fill("{} entries · {} raw ({} compressed)", &[&entries.len(), &(format_bytes(*total_uncompressed)), &(format_bytes(*total_compressed))]))
                                                             .size(11.5)
                                                             .color(text_muted()),
                                                         );
                                                         ui.add_space(6.0);
                                                         egui::Grid::new("dl_zip_grid").striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
-                                                            ui.label(RichText::new("Entry").size(12.0).family(semibold_family()).color(text_primary()));
-                                                            ui.label(RichText::new("Size").size(12.0).family(semibold_family()).color(text_primary()));
+                                                            ui.label(RichText::new(crate::i18n::say("Entry")).size(12.0).family(semibold_family()).color(text_primary()));
+                                                            ui.label(RichText::new(crate::i18n::say("Size")).size(12.0).family(semibold_family()).color(text_primary()));
                                                             ui.end_row();
                                                             for (name, sz, _) in entries {
                                                                 ui.label(RichText::new(name).size(12.0).family(mono_family()).color(text_primary()));
@@ -967,12 +970,12 @@ pub(crate) fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                                         ui.vertical_centered(|ui| {
                                                             ui.spinner();
                                                             ui.add_space(8.0);
-                                                            ui.label(RichText::new("Loading DirectLook Preview\u{2026}").size(13.0).color(text_muted()));
+                                                            ui.label(RichText::new(crate::i18n::say("Loading DirectLook Preview\u{2026}")).size(13.0).color(text_muted()));
                                                         });
                                                     },
                                                 );
                                             } else {
-                                                let msg = error_ref.as_deref().unwrap_or("Preview unavailable for this item.");
+                                                let msg = error_ref.as_deref().unwrap_or(crate::i18n::say("Preview unavailable for this item."));
                                                 ui.allocate_ui_with_layout(
                                                     vec2(inner_w, (inner_h - 16.0).max(160.0)),
                                                     Layout::centered_and_justified(egui::Direction::TopDown),

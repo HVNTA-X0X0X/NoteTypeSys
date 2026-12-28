@@ -482,8 +482,9 @@ impl InkCache {
             revision,
             close: None,
         });
-        self.worker
-            .submit(build_request(ctx, page, job, px_per_mm, ppp, dark, None));
+        let mut request = build_request(ctx, page, job, px_per_mm, ppp, dark, None);
+        request.later = true;
+        self.worker.submit(request);
     }
 
     /// Draw this page's cached ink if it is valid and ready, and say what is left for the vector path.
@@ -636,6 +637,7 @@ impl InkCache {
         // Helper closure to paint an active Ready generation with strict frame-wide upload time/count budget.
         let draw_ready = |r: &mut Ready,
                           allow_upload: bool,
+                          bare: bool,
                           uploads: &mut usize,
                           upload_ms: &mut f32,
                           stats: &mut InkStats|
@@ -716,13 +718,16 @@ impl InkCache {
                     if !rect_of(tx, ty).intersects(visible) {
                         continue;
                     }
+                    // With nothing else to show, every stroke would be drawn anew in this frame,
+                    // which takes longer than handing over the finished tile.
+                    let urgent = bare && matches!(slot, Slot::Pending(_));
                     let admit = budget.admit(
                         Some(frame_key),
                         frame_key,
                         tile_bytes,
                         batch_start.elapsed(),
                     );
-                    if admit != notesys_design_system::pending_work::Admission::Install {
+                    if !urgent && admit != notesys_design_system::pending_work::Admission::Install {
                         crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
                         has_deferred_update = true;
                         continue;
@@ -841,6 +846,7 @@ impl InkCache {
                 && draw_ready(
                     &mut c.copy,
                     true,
+                    false,
                     &mut self.frame_uploads,
                     &mut self.frame_upload_ms,
                     &mut self.stats,
@@ -856,10 +862,12 @@ impl InkCache {
             }
         }
 
+        let bare = pc.fallback.is_none();
         if let (Some(n), Some(r)) = (covered, pc.ready.as_mut())
             && let Some(deferred) = draw_ready(
                 r,
                 true,
+                bare,
                 &mut self.frame_uploads,
                 &mut self.frame_upload_ms,
                 &mut self.stats,
@@ -879,6 +887,7 @@ impl InkCache {
             && !strokes[n..].iter().any(|s| s.tool == PenTool::Highlighter)
             && draw_ready(
                 fb,
+                false,
                 false,
                 &mut self.frame_uploads,
                 &mut self.frame_upload_ms,
@@ -944,6 +953,7 @@ fn build_request(
         page_mm: page.effective_dimensions_mm(),
         tess: ctx.tessellation_options(|o| *o),
         dirty_tiles,
+        later: false,
     }
 }
 

@@ -82,7 +82,7 @@ pub fn paint_thinking(p: &Painter, rect: Rect, t: f32, accent: Color32) {
 
 /// Whether a notification reports something that worked (it gets the green check).
 pub fn is_success_message(msg: &str) -> bool {
-    let m = msg.trim_start().to_lowercase();
+    let m = crate::i18n::back(msg.trim_start()).to_lowercase();
     let failed = [
         "fail",
         "could not",

@@ -11,7 +11,7 @@
 //!   and an infinite Spatial Canvas board with connecting edges, persisted strictly in
 //!   `app_data_dir()/knowledge_space.json` with zero references to NoteTypeSys Documents.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Duration, Local, NaiveDate, Utc};
@@ -20,6 +20,7 @@ use uuid::Uuid;
 
 use super::knowledge_db::{DbRelation, DbRollup, DbView};
 use crate::engine::{knowledge_blocks, knowledge_vault};
+use crate::model::templates::{own, own_lines};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum KnowledgeSection {
@@ -145,6 +146,8 @@ pub struct CalendarCategory {
     /// A subscribed calendar is filled from this `.ics` address and is read-only.
     pub source_url: Option<String>,
     pub refreshed_at: Option<DateTime<Utc>>,
+    /// A calendar that is kept on a server, and changed on both sides.
+    pub account: Option<crate::cloud::caldav::Account>,
 }
 
 impl Default for CalendarCategory {
@@ -156,6 +159,7 @@ impl Default for CalendarCategory {
             visible: true,
             source_url: None,
             refreshed_at: None,
+            account: None,
         }
     }
 }
@@ -263,26 +267,6 @@ impl Default for KnowledgeTask {
             tags: Vec::new(),
             linked_note_id: None,
             created_at: Utc::now(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(default)]
-pub struct KnowledgeHabit {
-    pub id: Uuid,
-    pub name: String,
-    pub tint: CategoryTint,
-    pub completed_dates: BTreeSet<String>,
-}
-
-impl Default for KnowledgeHabit {
-    fn default() -> Self {
-        Self {
-            id: Uuid::new_v4(),
-            name: "Daily Review".to_owned(),
-            tint: CategoryTint::Mint,
-            completed_dates: BTreeSet::new(),
         }
     }
 }
@@ -1125,6 +1109,16 @@ impl KnowledgeNote {
                     NotionBlock::new(NotionBlockKind::Heading3, "Highlights"),
                     NotionBlock::new(NotionBlockKind::Quote, "Capture memorable insights here."),
                 ];
+            }
+        }
+        n.title = own(&n.title).to_owned();
+        for b in &mut n.blocks {
+            b.text = own_lines(&b.text);
+            if b.kind != NotionBlockKind::Bookmark {
+                b.details = own_lines(&b.details);
+            }
+            for cell in b.table_rows.iter_mut().flatten() {
+                *cell = own(cell).to_owned();
             }
         }
         n.sync_body_from_blocks();
@@ -2252,7 +2246,7 @@ impl Default for TileBoard {
     fn default() -> Self {
         Self {
             id: Uuid::new_v4(),
-            name: "My board".into(),
+            name: own("My board").to_owned(),
             columns: 3,
             tiles: Vec::new(),
         }
@@ -2265,7 +2259,7 @@ impl TileBoard {
             items
                 .iter()
                 .map(|&(t, d)| TileCheckItem {
-                    text: t.to_owned(),
+                    text: own(t).to_owned(),
                     done: d,
                 })
                 .collect()
@@ -2274,7 +2268,7 @@ impl TileBoard {
             TileBoardTemplate::FlexiblePlanner => vec![
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Three most important".into(),
+                    title: own("Three most important").to_owned(),
                     column: 0,
                     tint: CategoryTint::Rose,
                     kind: TileKind::Checklist,
@@ -2283,7 +2277,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Ideas".into(),
+                    title: own("Ideas").to_owned(),
                     column: 1,
                     tint: CategoryTint::Amber,
                     kind: TileKind::Note,
@@ -2291,7 +2285,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Links".into(),
+                    title: own("Links").to_owned(),
                     column: 2,
                     tint: CategoryTint::Sky,
                     kind: TileKind::Links,
@@ -2299,7 +2293,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Done today".into(),
+                    title: own("Done today").to_owned(),
                     column: 1,
                     tint: CategoryTint::Mint,
                     kind: TileKind::Note,
@@ -2309,7 +2303,7 @@ impl TileBoard {
             TileBoardTemplate::ProjectHub => vec![
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Milestones".into(),
+                    title: own("Milestones").to_owned(),
                     column: 0,
                     tint: CategoryTint::Sky,
                     kind: TileKind::Checklist,
@@ -2322,7 +2316,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Decisions".into(),
+                    title: own("Decisions").to_owned(),
                     column: 1,
                     tint: CategoryTint::Lavender,
                     kind: TileKind::Note,
@@ -2330,7 +2324,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Open Questions".into(),
+                    title: own("Open Questions").to_owned(),
                     column: 2,
                     tint: CategoryTint::Amber,
                     kind: TileKind::Checklist,
@@ -2341,7 +2335,7 @@ impl TileBoard {
             TileBoardTemplate::AcademicGlowUp => vec![
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Before the exam".into(),
+                    title: own("Before the exam").to_owned(),
                     column: 0,
                     tint: CategoryTint::Mint,
                     kind: TileKind::Checklist,
@@ -2354,7 +2348,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Memory hooks".into(),
+                    title: own("Memory hooks").to_owned(),
                     column: 1,
                     tint: CategoryTint::Sky,
                     kind: TileKind::Note,
@@ -2362,7 +2356,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Study Habits".into(),
+                    title: own("Study Habits").to_owned(),
                     column: 2,
                     tint: CategoryTint::Rose,
                     kind: TileKind::Checklist,
@@ -2376,7 +2370,7 @@ impl TileBoard {
             TileBoardTemplate::WeeklyReview => vec![
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "What went well".into(),
+                    title: own("What went well").to_owned(),
                     column: 0,
                     tint: CategoryTint::Mint,
                     kind: TileKind::Note,
@@ -2384,7 +2378,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "Next week".into(),
+                    title: own("Next week").to_owned(),
                     column: 1,
                     tint: CategoryTint::Sky,
                     kind: TileKind::Checklist,
@@ -2393,7 +2387,7 @@ impl TileBoard {
                 },
                 TileCard {
                     id: Uuid::new_v4(),
-                    title: "What I learned".into(),
+                    title: own("What I learned").to_owned(),
                     column: 2,
                     tint: CategoryTint::Lavender,
                     kind: TileKind::Note,
@@ -2403,7 +2397,7 @@ impl TileBoard {
         };
         Self {
             id: Uuid::new_v4(),
-            name: tpl.label().to_owned(),
+            name: own(tpl.label()).to_owned(),
             columns: 3,
             tiles,
         }
@@ -2450,6 +2444,7 @@ pub enum HomeWidget {
     Recent,
     Databases,
     Templates,
+    Habits,
 }
 
 /// Which tile it is, and how many columns and rows it takes. The order of the tiles is their place:
@@ -2462,7 +2457,7 @@ pub struct HomeTile {
 }
 
 impl HomeWidget {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Today,
         Self::Cards,
         Self::Month,
@@ -2470,13 +2465,14 @@ impl HomeWidget {
         Self::Recent,
         Self::Databases,
         Self::Templates,
+        Self::Habits,
     ];
 
     /// The size it is added with.
     pub const fn tile(self) -> HomeTile {
         let (w, h) = match self {
             Self::Cards => (2, 1),
-            Self::Today | Self::Month | Self::Tasks | Self::Recent => (2, 2),
+            Self::Today | Self::Month | Self::Tasks | Self::Recent | Self::Habits => (2, 2),
             Self::Databases | Self::Templates => (2, 1),
         };
         HomeTile { kind: self, w, h }
@@ -2486,7 +2482,7 @@ impl HomeWidget {
     pub const fn least(self) -> (u8, u8) {
         match self {
             Self::Month => (2, 2),
-            Self::Tasks | Self::Recent | Self::Databases | Self::Templates => (2, 1),
+            Self::Tasks | Self::Recent | Self::Databases | Self::Templates | Self::Habits => (2, 1),
             Self::Today | Self::Cards => (1, 1),
         }
     }
@@ -2514,6 +2510,8 @@ pub struct HomeFeed {
     pub streak: u32,
     /// Cards that come up on each of the next seven days, from today on.
     pub ahead: [u32; 7],
+    /// What was worked on last, and its name.
+    pub left: Option<(String, crate::ui::resume::Left)>,
 }
 
 /// A sheet of the app that a menu of Knowledge can open.
@@ -2553,6 +2551,9 @@ pub struct KnowledgeSpace {
     /// The database deleted last and its place, for Undo.
     #[serde(skip)]
     pub removed_base: Option<(usize, KnowledgeBase)>,
+    /// The same for a habit.
+    #[serde(skip)]
+    pub removed_habit: Option<(usize, super::habits::Habit)>,
     /// The name of a database that was deleted just now, for the message about it.
     #[serde(skip)]
     pub database_gone: Option<String>,
@@ -2581,7 +2582,7 @@ pub struct KnowledgeSpace {
     pub notes: Vec<KnowledgeNote>,
     pub active_note_id: Option<Uuid>,
     pub tasks: Vec<KnowledgeTask>,
-    pub habits: Vec<KnowledgeHabit>,
+    pub habits: Vec<super::habits::Habit>,
     pub bases: Vec<KnowledgeBase>,
     pub active_base_id: Option<Uuid>,
     pub tile_boards: Vec<TileBoard>,
@@ -2767,8 +2768,9 @@ impl KnowledgeSpace {
 
     fn load(path: &std::path::Path, backup: &std::path::Path) -> Self {
         let why = match Self::read(path) {
-            Ok(Some(ks)) => {
+            Ok(Some(mut ks)) => {
                 Self::back_up(path, backup);
+                ks.habits.iter_mut().for_each(super::habits::Habit::tidy);
                 return ks;
             }
             // Nothing was ever saved here, unless only the backup is left.
@@ -2912,6 +2914,7 @@ impl KnowledgeSpace {
             home: first_home(),
             trashed_now: None,
             removed_base: None,
+            removed_habit: None,
             database_gone: None,
             active_section: KnowledgeSection::Notes,
             calendar_mode: WodayCalendarMode::Grid,
@@ -2975,8 +2978,8 @@ impl KnowledgeSpace {
         let mut ks = Self::empty();
         let id = super::knowledge_vault::add_markdown_page(
             &mut ks,
-            "Welcome",
-            include_str!("knowledge_welcome.md"),
+            own("Welcome"),
+            &own_lines(include_str!("knowledge_welcome.md")),
             None,
         );
         if let Some(page) = ks.notes.iter_mut().find(|n| n.id == id) {
@@ -3251,22 +3254,16 @@ impl KnowledgeSpace {
             },
         ];
 
-        let mut h1 = KnowledgeHabit {
-            id: Uuid::new_v4(),
-            name: "Deep work (45m)".into(),
-            tint: CategoryTint::Sky,
-            completed_dates: BTreeSet::new(),
+        let habit = |name: &str, days: &[i64]| super::habits::Habit {
+            name: name.into(),
+            done: days
+                .iter()
+                .map(|n| (today - Duration::days(*n), 1))
+                .collect(),
+            ..Default::default()
         };
-        h1.completed_dates
-            .insert((today - Duration::days(1)).format("%Y-%m-%d").to_string());
-        h1.completed_dates
-            .insert(today.format("%Y-%m-%d").to_string());
-        let h2 = KnowledgeHabit {
-            id: Uuid::new_v4(),
-            name: "Evening review".into(),
-            tint: CategoryTint::Mint,
-            completed_dates: BTreeSet::new(),
-        };
+        let h1 = habit("Deep work (45m)", &[0, 1]);
+        let h2 = habit("Evening review", &[]);
 
         let board = TileBoard::from_template(TileBoardTemplate::FlexiblePlanner);
         let board_id = board.id;

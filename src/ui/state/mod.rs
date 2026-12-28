@@ -106,6 +106,8 @@ pub struct NoteSysApp {
     pub find_on_open: Option<(uuid::Uuid, String)>,
     /// The notebook the user saved by hand and has not been told about yet.
     pub tell_saved: Option<uuid::Uuid>,
+    pub files: super::files::Files,
+    pub copies: super::copies::Copies,
     pub library_writer: crate::model::saver::LibraryWriter,
     /// Where each page was drawn last frame (screen points) and the scale used; read by tests.
     pub last_page_rects: Vec<(usize, egui::Rect)>,
@@ -158,6 +160,15 @@ pub struct NoteSysApp {
     pub audio: AudioEngine,
     pub stt: crate::engine::stt::SttEngine,
     pub dictation: super::dictation::DictationUi,
+    pub school: super::school::SchoolPage,
+    pub organize: super::organize::Organize,
+    pub style_watch: super::knowledge_style::Watch,
+    /// Tabs that were closed, the last one at the end, with their page.
+    pub closed_tabs: Vec<(Uuid, usize)>,
+    pub vim: super::vim::Vim,
+    pub typing: super::typing::Order,
+    /// When the companion was last told what is coming.
+    pub reminders_left: Option<std::time::Instant>,
     pub study_tools: super::study_tools::StudyTools,
     pub study_import: super::study_import::StudyImport,
     pub picture_cards: super::picture_cards::PictureCards,
@@ -174,6 +185,9 @@ pub struct NoteSysApp {
     pub blocks_open: bool,
     pub knowledge_index: crate::engine::knowledge::KnowledgeIndex,
     pub notesy: super::notesy::NotesyCompanion,
+    pub resume: super::resume::Resume,
+    pub tips: super::tips::Tips,
+    pub molecules: super::molecule::Molecules,
     pub cutout_job: Option<super::cutout::Job>,
 
     // Toast notification banner & stacked Sileo ToastHost queue
@@ -291,6 +305,7 @@ impl NoteSysApp {
             theme_mode: self.tools.theme_mode,
             welcomed: self.tools.welcomed,
             typing_dust: self.tools.typing_dust,
+            vim_keys: self.tools.vim_keys,
             reduce_motion: Some(self.tools.reduce_motion),
             low_power: Some(self.tools.low_power),
             ui_scale: self.tools.ui_scale,
@@ -320,6 +335,11 @@ impl NoteSysApp {
             toolbar_order: self.tools.toolbar_order.clone(),
             toolbar_hidden: self.tools.toolbar_hidden.clone(),
             last_viewed_pages: self.import_ui.notebook_opener.export_persisted_pages(),
+            resume: super::resume::Resume {
+                pens: Some(super::resume::Pens::of(&self.tools)),
+                ..self.resume.clone()
+            },
+            told: self.tips.told.clone(),
         }
         .clamped()
     }
@@ -407,11 +427,15 @@ impl NoteSysApp {
             split_ui: WorkspaceSplitState::default(),
             keys: crate::model::keybindings::KeybindingMap::load(),
             tools: {
-                let d = ToolConfig::default();
+                let mut d = ToolConfig::default();
+                if let Some(pens) = &prefs.resume.pens {
+                    pens.give(&mut d);
+                }
                 ToolConfig {
                     theme_mode: prefs.theme_mode,
                     welcomed: prefs.welcomed,
                     typing_dust: prefs.typing_dust,
+                    vim_keys: prefs.vim_keys,
                     reduce_motion: prefs.reduce_motion.unwrap_or(d.reduce_motion),
                     low_power: prefs.low_power.unwrap_or(d.low_power),
                     ui_scale: prefs.ui_scale,
@@ -455,8 +479,8 @@ impl NoteSysApp {
             clipboard: LassoClipboard::default(),
             copied_page: None,
             active_element_id: None,
-            new_element_name: "My Sticker".into(),
-            new_element_collection: "Custom".into(),
+            new_element_name: crate::i18n::say("My Sticker").into(),
+            new_element_collection: crate::i18n::say("Custom").into(),
             drawer_tools: DrawerToolsState::default(),
             window_chrome_dark: None,
             pen_input: PenInputState {
@@ -487,6 +511,15 @@ impl NoteSysApp {
                 move || c.request_repaint()
             }))),
             dictation: Default::default(),
+            files: Default::default(),
+            copies: Default::default(),
+            school: Default::default(),
+            organize: Default::default(),
+            style_watch: Default::default(),
+            closed_tabs: Vec::new(),
+            vim: Default::default(),
+            typing: Default::default(),
+            reminders_left: None,
             study_tools: Default::default(),
             study_import: Default::default(),
             picture_cards: Default::default(),
@@ -500,6 +533,9 @@ impl NoteSysApp {
             blocks_open: false,
             knowledge_index: crate::engine::knowledge::KnowledgeIndex::default(),
             notesy: Default::default(),
+            resume: prefs.resume.clone(),
+            tips: super::tips::Tips::new(prefs.told.clone()),
+            molecules: Default::default(),
             cutout_job: None,
             toast_ui: ToastUiState::default(),
             pending_save_as_element: false,
@@ -593,7 +629,7 @@ impl NoteSysApp {
         let result = match rx.try_recv() {
             Ok(r) => r,
             Err(std::sync::mpsc::TryRecvError::Empty) => return,
-            Err(_) => Err("Recognition worker stopped".into()),
+            Err(_) => Err(crate::i18n::say("Recognition worker stopped").into()),
         };
         let target = (*doc_id, *page_id, *revision);
         self.recognition = None;
@@ -617,9 +653,9 @@ impl NoteSysApp {
         doc.notebook.pages[i].recognized_ink = spans;
         doc.notebook.pages[i].bump_dirty();
         self.notify(match count {
-            0 => "There is no handwriting to read on this page".to_owned(),
-            1 => "Handwriting read: 1 line".to_owned(),
-            n => format!("Handwriting read: {n} lines"),
+            0 => crate::i18n::say("There is no handwriting to read on this page").to_owned(),
+            1 => crate::i18n::say("Handwriting read: 1 line").to_owned(),
+            n => crate::i18n::fill("Handwriting read: {n} lines", &[&n]),
         });
     }
 
@@ -731,7 +767,7 @@ pub fn take_told(ctx: &egui::Context) -> Vec<(String, Option<Undo>)> {
 /// How a message should look, from what it says.
 pub(super) fn toast_kind(msg: &str) -> super::toast::Kind {
     use super::toast::Kind;
-    let lower = msg.to_lowercase();
+    let lower = crate::i18n::back(msg).to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| lower.contains(w));
     if has(&[
         "error",

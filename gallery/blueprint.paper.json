@@ -1,0 +1,3 @@
+{ "name": "Blueprint", "width_mm": 297.0, "height_mm": 210.0,
+  "bg_color": { "r": 18, "g": 60, "b": 110, "a": 255 }, "line_color": { "r": 74, "g": 122, "b": 178, "a": 255 },
+  "base_template": "grid", "line_spacing_mm": 5.0, "margin_left_mm": 0.0 }

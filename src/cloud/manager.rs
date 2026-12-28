@@ -511,7 +511,7 @@ impl CloudManager {
             }
         }
         self.save_config();
-        self.note(format!("Disconnected from {}", kind.name()));
+        self.note(crate::i18n::fill("Disconnected from {}", &[&kind.name()]));
     }
 
     /// The service, with everything encrypted that goes there if the user wants it so.
@@ -820,7 +820,9 @@ impl CloudManager {
         let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
         let store = self.store.clone();
         let tx = self.tx.clone();
+        let held = crate::model::places::hold();
         std::thread::spawn(move || {
+            let _held = held;
             let (mut ok, mut failed) = (0, 0);
             for (item, name) in items.into_iter().zip(names) {
                 let result = match store.lock() {
@@ -862,7 +864,9 @@ impl CloudManager {
         let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
         let store = self.store.clone();
         let tx = self.tx.clone();
+        let held = crate::model::places::hold();
         std::thread::spawn(move || {
+            let _held = held;
             let (mut ok, mut failed) = (0, 0);
             for (item, name) in items.into_iter().zip(names) {
                 let result = match store.lock() {
@@ -901,7 +905,9 @@ impl CloudManager {
         let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
         let store = self.store.clone();
         let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let held = crate::model::places::hold();
         std::thread::spawn(move || {
+            let _held = held;
             for (item, name) in items.into_iter().zip(names) {
                 if let Ok(mut s) = store.lock() {
                     let _ = push_overwrite_notebook(
@@ -935,7 +941,9 @@ impl CloudManager {
         let store = self.store.clone();
         let tx = self.tx.clone();
         let local_path = item.path.clone();
+        let held = crate::model::places::hold();
         std::thread::spawn(move || {
+            let _held = held;
             let result = (|| -> Result<String> {
                 // A link needs the file to be in the cloud: sync it first.
                 {
@@ -1036,7 +1044,7 @@ impl CloudManager {
                 Event::Connected(k, r) => {
                     self.busy.remove(&format!("connect/{}", k.id()));
                     match r {
-                        Ok(()) => self.note(format!("Connected to {}", k.name())),
+                        Ok(()) => self.note(crate::i18n::fill("Connected to {}", &[&k.name()])),
                         Err(e) => self.note(format!("{}: {e}", k.name())),
                     }
                 }
@@ -1087,8 +1095,8 @@ impl CloudManager {
                     self.busy.remove("encrypt");
                 }
                 Event::Link { title, result } => match result {
-                    Ok(_) => self.note(format!("Link for {title} copied")),
-                    Err(e) => self.note(format!("Link for {title}: {e}")),
+                    Ok(_) => self.note(crate::i18n::fill("Link for {title} copied", &[title])),
+                    Err(e) => self.note(format!("{title}: {e}")),
                 },
                 Event::Listed(..) | Event::Downloaded { .. } | Event::OpenBrowser(_) => {}
             }

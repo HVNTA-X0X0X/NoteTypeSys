@@ -88,6 +88,8 @@ pub struct Request {
     pub tess: egui::epaint::TessellationOptions,
     /// When `Some`, only rasterise tiles in this list (and tessellate only strokes overlapping them).
     pub dirty_tiles: Option<Vec<(usize, usize)>>,
+    /// The page is not in view yet. Pages in view come first.
+    pub later: bool,
 }
 
 pub struct Generation {
@@ -164,7 +166,8 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
         })
         .collect();
     // Tessellate in parallel via Rayon; concatenating chunks in order preserves z/stroke order.
-    let chunk = ordered.len().div_ceil(threads.max(1)).max(1);
+    // Small parts keep all cores busy to the end, however unlike the strokes are.
+    let chunk = ordered.len().div_ceil(threads.max(1) * 16).clamp(8, 256);
     let (px, ppp, dark, opts) = (req.px_per_mm, req.ppp, req.dark, req.tess);
     let parts: Vec<(Vec<Item>, Vec<Image>)> = if ordered.is_empty() {
         Vec::new()
@@ -193,27 +196,21 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
             })
             .collect()
     };
-    let mut items: Vec<Item> = Vec::with_capacity(parts.iter().map(|p| p.0.len()).sum());
-    let mut images: Vec<Image> = Vec::new();
-    for (its, imgs) in parts {
-        let base = images.len();
-        items.extend(its.into_iter().map(|it| match it {
-            Item::Img { img, rect } => Item::Img {
-                img: img + base,
-                rect,
-            },
-            t => t,
-        }));
-        images.extend(imgs);
+    #[cfg(test)]
+    let shaped = t0.elapsed();
+    let groups: Vec<(&[Item], &[Image])> = parts.iter().map(|p| (&p.0[..], &p.1[..])).collect();
+    let tiles = inkraster::raster_groups(&groups, w, h, threads, req.dirty_tiles.as_deref());
+    #[cfg(test)]
+    let triangles: usize = parts.iter().map(|p| p.0.len()).sum();
+    #[cfg(test)]
+    if std::env::var_os("INK_PHASES").is_some() {
+        println!(
+            "    {} triangles, shapes {:.1} ms, pixels {:.1} ms",
+            triangles,
+            shaped.as_secs_f64() * 1e3,
+            (t0.elapsed() - shaped).as_secs_f64() * 1e3
+        );
     }
-    let tiles = inkraster::raster_items_filtered(
-        &items,
-        &images,
-        w,
-        h,
-        threads,
-        req.dirty_tiles.as_deref(),
-    );
     Some(Generation {
         scale_bits: scale.to_bits(),
         dark: req.dark,
@@ -227,7 +224,7 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
         partial,
         build_ms: t0.elapsed().as_secs_f32() * 1000.0,
         #[cfg(test)]
-        triangles: items.len(),
+        triangles,
     })
 }
 
@@ -277,20 +274,22 @@ impl Worker {
         let handle = std::thread::Builder::new()
             .name("notesys-ink-cache".into())
             .spawn(move || {
-                while let Ok(first) = req_rx.recv() {
-                    // Skip requests that a newer one for the same page has overtaken.
-                    let mut batch = vec![first];
-                    while let Ok(more) = req_rx.try_recv() {
-                        batch.push(more);
+                let mut waiting: Vec<Request> = Vec::new();
+                loop {
+                    if waiting.is_empty() {
+                        let Ok(first) = req_rx.recv() else { return };
+                        waiting.push(first);
                     }
-                    let mut latest: Vec<Request> = Vec::new();
-                    for r in batch {
-                        match latest.iter_mut().find(|l| l.page == r.page) {
-                            Some(slot) => *slot = r,
-                            None => latest.push(r),
+                    // A newer request for the same page takes the place of the older one.
+                    while let Ok(more) = req_rx.try_recv() {
+                        match waiting.iter_mut().find(|l| l.page == more.page) {
+                            Some(slot) => *slot = more,
+                            None => waiting.push(more),
                         }
                     }
-                    for r in latest {
+                    let next = waiting.iter().position(|r| !r.later).unwrap_or(0);
+                    {
+                        let r = waiting.remove(next);
                         let (page, job) = (r.page, r.job);
                         let g = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                             build(r, threads).map(prepare_color_images)
@@ -399,6 +398,7 @@ mod tests {
             page_mm: (210.0, 297.0),
             tess: Default::default(),
             dirty_tiles: None,
+            later: false,
         }
     }
 

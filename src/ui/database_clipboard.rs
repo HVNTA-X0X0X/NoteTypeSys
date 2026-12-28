@@ -38,7 +38,9 @@ pub(super) fn copy(
         .saturating_mul(range.columns.clone().count())
         > MAX_CELLS
     {
-        return Err("A clipboard selection can include up to 10,000 cells.".into());
+        return Err(
+            crate::i18n::say("A clipboard selection can include up to 10,000 cells.").into(),
+        );
     }
     let mut writer = csv::WriterBuilder::new()
         .delimiter(b'\t')
@@ -63,7 +65,7 @@ pub(super) fn copy(
     }
     let bytes = writer.into_inner().map_err(|error| error.to_string())?;
     if bytes.len() > MAX_TEXT {
-        return Err("Clipboard text exceeds 4 MiB.".into());
+        return Err(crate::i18n::say("Clipboard text exceeds 4 MiB.").into());
     }
     String::from_utf8(bytes).map_err(|error| error.to_string())
 }
@@ -136,7 +138,7 @@ pub(super) fn paste(
     clipboard: &str,
 ) -> Result<PasteResult, String> {
     if clipboard.len() > MAX_TEXT {
-        return Err("Clipboard text exceeds 4 MiB.".into());
+        return Err(crate::i18n::say("Clipboard text exceeds 4 MiB.").into());
     }
     let mut reader = csv::ReaderBuilder::new()
         .has_headers(false)
@@ -150,7 +152,7 @@ pub(super) fn paste(
         let record = record.map_err(|error| error.to_string())?;
         count = count.saturating_add(record.len());
         if count > MAX_CELLS {
-            return Err("A paste can include up to 10,000 cells.".into());
+            return Err(crate::i18n::say("A paste can include up to 10,000 cells.").into());
         }
         let row = rows.get(start.0.saturating_add(row_offset)).copied();
         for (column_offset, text) in record.iter().enumerate() {

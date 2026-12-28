@@ -1,0 +1,3 @@
+{ "name": "Kraft dots", "width_mm": 148.0, "height_mm": 210.0,
+  "bg_color": { "r": 226, "g": 205, "b": 172, "a": 255 }, "line_color": { "r": 150, "g": 120, "b": 84, "a": 255 },
+  "base_template": "dotted", "line_spacing_mm": 5.0, "margin_left_mm": 0.0 }

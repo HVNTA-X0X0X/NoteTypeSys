@@ -1,6 +1,7 @@
 //! Apple-style controls: iOS switch, segmented control with a springing selection pill, and
 //! bouncy (underdamped spring) text entrances.
 
+use crate::ui::spoken::Tip as _;
 use egui::{Color32, FontId, Pos2, Rect, Response, RichText, Sense, Ui, Vec2};
 
 use super::motion;
@@ -73,6 +74,7 @@ pub fn switch(ui: &mut Ui, on: &mut bool) -> Response {
 
 /// Inset-grouped list section: compact header, rounded GoodNotes card, hairline-separated rows, optional footnote.
 pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)) {
+    let shown = crate::i18n::say(header);
     if header.is_empty() {
         ui.add_space(4.0);
     }
@@ -80,7 +82,7 @@ pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)
         ui.add_space(16.0);
         inset_text(
             ui,
-            RichText::new(header)
+            RichText::new(shown)
                 .size(FONT_ROW)
                 .family(semibold_family())
                 .color(text_secondary()),
@@ -111,7 +113,7 @@ pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)
         ui.add_space(6.0);
         inset_text(
             ui,
-            RichText::new(footer)
+            RichText::new(crate::i18n::say(footer))
                 .size(FONT_SUBTITLE)
                 .color(text_muted()),
         );
@@ -237,6 +239,8 @@ pub fn row_icon<R>(
     let h = ROW_HEIGHT * surface_density();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), Sense::hover());
     super::settings::found_row(ui, label, rect);
+    let label = crate::i18n::say(label);
+    super::spoken::row(rect, label);
     let mut child = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(rect)
@@ -355,6 +359,7 @@ pub fn menu_item(
     subtitle: Option<&str>,
     trail: Trail,
 ) -> Response {
+    let title = crate::i18n::say(title);
     const LEAD: f32 = 30.0;
     if !first {
         let y = ui.cursor().top();
@@ -541,6 +546,7 @@ pub fn all_caps_label(ui: &mut Ui, text: &str, size: f32, color: Color32) -> Res
 
 /// Small tracked uppercase section label above a group.
 pub fn section_label(ui: &mut Ui, text: &str) {
+    let text = crate::i18n::say(text);
     ui.add_space(10.0);
     all_caps_label(ui, text, FONT_SUBTITLE, text_secondary());
     ui.add_space(4.0);
@@ -564,6 +570,8 @@ pub fn sheet(
     max_h: f32,
     add: impl FnOnce(&mut Ui),
 ) -> SheetOut {
+    let title = crate::i18n::say(title);
+    let done_label = crate::i18n::say(done_label);
     let mut out = SheetOut::default();
     let screen = ctx.content_rect();
     let width = width.min(screen.width() - 32.0);
@@ -584,7 +592,9 @@ pub fn sheet(
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("Cancel").size(FONT_ROW).color(accent_ink()),
+                                RichText::new(crate::i18n::say("Cancel"))
+                                    .size(FONT_ROW)
+                                    .color(accent_ink()),
                             )
                             .frame(false),
                         )
@@ -643,6 +653,8 @@ pub fn settings_sheet(
     max_h: f32,
     add: impl FnOnce(&mut Ui),
 ) -> SheetOut {
+    let title = crate::i18n::say(title);
+    let done_label = crate::i18n::say(done_label);
     let mut out = SheetOut::default();
     let screen = ctx.content_rect();
     let width = width.min(screen.width() - 32.0);
@@ -674,7 +686,7 @@ pub fn settings_sheet(
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let lbl = if done_label.is_empty() {
-                            "Done"
+                            crate::i18n::say("Done")
                         } else {
                             done_label
                         };
@@ -795,6 +807,12 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
     width: f32,
     tooltip: Option<&str>,
 ) -> bool {
+    let selected_label = crate::i18n::say(selected_label);
+    let own: Vec<(T, &str)> = items
+        .iter()
+        .map(|&(v, l)| (v, crate::i18n::say(l)))
+        .collect();
+    let items = &own[..];
     let dd_id = ui.make_persistent_id(id_salt);
     let open = ui
         .ctx()
@@ -852,7 +870,7 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
         egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), a11y.clone())
     });
     let clicked = match tooltip {
-        Some(tip) => resp.on_hover_text(tip).clicked(),
+        Some(tip) => resp.tip(tip).clicked(),
         None => resp.clicked(),
     };
     if clicked {
@@ -1000,16 +1018,23 @@ fn text_width(ui: &Ui, text: &str, font: FontId) -> f32 {
     galley.size().x
 }
 
-/// One row of a menu: an icon and a label, in `tint` if there is one.
+/// One row of a menu: an icon, a label and the keys that do the same, in `tint` if there is one.
 pub fn menu_row(
     ui: &mut Ui,
     icon: impl FnOnce(&egui::Painter, Rect, Color32),
     label: &str,
+    keys: &str,
     tint: Option<Color32>,
 ) -> Response {
     let row_h = (30.0 * surface_density()).clamp(26.0, 36.0);
     let font = FontId::proportional(FONT_ROW);
-    let wanted = text_width(ui, label, font.clone()) + 36.0 + 14.0;
+    let small = FontId::proportional(FONT_ROW - 1.5);
+    let keys_w = if keys.is_empty() {
+        0.0
+    } else {
+        text_width(ui, keys, small.clone()) + 22.0
+    };
+    let wanted = text_width(ui, label, font.clone()) + 36.0 + 14.0 + keys_w;
     let size = Vec2::new(menu_row_width(ui, wanted), row_h);
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
@@ -1040,18 +1065,59 @@ pub fn menu_row(
             font,
             tint.unwrap_or_else(text_primary),
         );
+        if !keys.is_empty() && !motion::touch(&ctx) {
+            p.text(
+                Pos2::new(rect.right() - 12.0, rect.center().y),
+                egui::Align2::RIGHT_CENTER,
+                keys,
+                small,
+                text_muted(),
+            );
+        }
     }
     resp
 }
 
-pub fn cmd_row_svg(ui: &mut Ui, svg: &'static str, label: &str, danger: bool) -> Response {
+/// A row for something that lies in Documents, Knowledge or the calendar, with the keys that do it
+/// there.
+pub fn cmd_row_do(
+    ui: &mut Ui,
+    svg: &'static str,
+    what: super::gestures::Do,
+    label: &str,
+) -> Response {
+    let danger = what == super::gestures::Do::Trash;
     let draw = |p: &egui::Painter, r, c| super::svg_icons::paint(p, r, svg, c);
-    menu_row(ui, draw, label, danger.then_some(ACCENT_DANGER))
+    let label = crate::i18n::say(label);
+    menu_row(
+        ui,
+        draw,
+        label,
+        what.hint(),
+        danger.then_some(ACCENT_DANGER),
+    )
+}
+
+pub fn cmd_row_svg(ui: &mut Ui, svg: &'static str, label: &str, danger: bool) -> Response {
+    let keys = crate::model::keybindings::menu_hint(label);
+    let label = crate::i18n::say(label);
+    let draw = |p: &egui::Painter, r, c| super::svg_icons::paint(p, r, svg, c);
+    menu_row(ui, draw, label, &keys, danger.then_some(ACCENT_DANGER))
 }
 
 pub fn cmd_row(ui: &mut Ui, icon: super::icons::IconKind, label: &str, danger: bool) -> Response {
-    let draw = |p: &egui::Painter, r, c| super::icons::paint_icon(p, r, icon, c);
-    menu_row(ui, draw, label, danger.then_some(ACCENT_DANGER))
+    let keys = crate::model::keybindings::menu_hint(label);
+    cmd_row_shortcut(ui, icon, label, &keys, danger)
+}
+
+/// A menu below a button that lies on the white paper of a text document. It has the colours of
+/// the paper, so it needs a ground of its own.
+pub fn paper_menu(button: &Response, add: impl FnOnce(&mut Ui)) {
+    use super::surfaces::{Elevation, frame};
+    egui::Popup::menu(button)
+        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+        .frame(egui::Frame::NONE)
+        .show(|ui| frame(ui, 12, Elevation::Popover, egui::Margin::same(8), add));
 }
 
 /// The name of the thing a menu is for. A long one is cut and does not make the menu wider.
@@ -1311,6 +1377,7 @@ mod tests;
 
 /// Compact rounded chip (6 px radius) for tools, tags, and filter states.
 pub fn tool_chip(ui: &mut Ui, label: &str, active: bool) -> Response {
+    let label = crate::i18n::say(label);
     let fill = if active {
         Color32::from_rgba_unmultiplied(
             accent_color().r(),
@@ -1727,7 +1794,7 @@ pub fn menu_divider(ui: &mut Ui) {
     );
 }
 
-/// Crisp Word / macOS context menu row with leading icon, label, and right-aligned muted shortcut.
+/// A menu row with the keys that do the same.
 pub fn cmd_row_shortcut(
     ui: &mut Ui,
     icon: super::icons::IconKind,
@@ -1735,69 +1802,9 @@ pub fn cmd_row_shortcut(
     shortcut: &str,
     danger: bool,
 ) -> Response {
-    let row_h = (28.0 * surface_density()).clamp(24.0, 34.0);
-    let label_w = ui.fonts_mut(|f| {
-        f.layout_no_wrap(label.to_owned(), FontId::proportional(12.5), Color32::WHITE)
-            .size()
-            .x
-    });
-    let sc_w = if shortcut.is_empty() {
-        0.0
-    } else {
-        ui.fonts_mut(|f| {
-            f.layout_no_wrap(
-                shortcut.to_owned(),
-                FontId::proportional(11.0),
-                Color32::WHITE,
-            )
-            .size()
-            .x
-        }) + 16.0
-    };
-    let wide = menu_row_width(ui, label_w + sc_w + 46.0);
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(wide, row_h), Sense::click());
-    if ui.is_rect_visible(rect) {
-        let hov = motion::hover_fade(ui.ctx(), resp.id.with("cmd_sc_hov"), resp.hovered());
-        if hov > 0.01 {
-            ui.painter().rect_filled(
-                rect.shrink2(Vec2::new(2.0, 1.0)),
-                egui::CornerRadius::same(8),
-                toolbar_hover().gamma_multiply(hov),
-            );
-        }
-        let col = if danger {
-            ACCENT_DANGER
-        } else {
-            text_primary()
-        };
-        let ic_col = if danger {
-            ACCENT_DANGER
-        } else {
-            text_secondary().lerp_to_gamma(text_primary(), hov)
-        };
-        let ir = Rect::from_center_size(
-            Pos2::new(rect.left() + 16.0, rect.center().y),
-            Vec2::splat(14.0),
-        );
-        super::icons::paint_icon(ui.painter(), ir, icon, ic_col);
-        ui.painter().text(
-            Pos2::new(rect.left() + 34.0, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            FontId::proportional(12.5),
-            col,
-        );
-        if !shortcut.is_empty() {
-            ui.painter().text(
-                Pos2::new(rect.right() - 10.0, rect.center().y),
-                egui::Align2::RIGHT_CENTER,
-                shortcut,
-                FontId::proportional(11.0),
-                text_muted(),
-            );
-        }
-    }
-    resp
+    let label = crate::i18n::say(label);
+    let draw = |p: &egui::Painter, r, c| super::icons::paint_icon(p, r, icon, c);
+    menu_row(ui, draw, label, shortcut, danger.then_some(ACCENT_DANGER))
 }
 
 /// Crisp, scrollbar-free right-click context menu backed by `Elevation::Popover` with

@@ -105,10 +105,12 @@ pub(super) fn handle_canvas_tool_input(
                 return;
             }
             let secs = offset_ms / 1000;
-            app.notify(format!(
-                "Playing audio from {:02}:{:02}",
-                secs / 60,
-                secs % 60
+            app.notify(crate::i18n::fill(
+                "Playing audio from {}:{}",
+                &[
+                    &format_args!("{:02}", secs / 60),
+                    &format_args!("{:02}", secs % 60),
+                ],
             ));
             return;
         }
@@ -392,7 +394,7 @@ pub(super) fn handle_canvas_tool_input(
                         page.text_boxes.push(tb);
                     }
                     app.open_docs[tab_idx].invalidate_quadtree(p_idx);
-                    app.notify(format!("Stamped '{}'", elem.name));
+                    app.notify(crate::i18n::fill("Stamped '{}'", &[&elem.name]));
                 }
                 return;
             }
@@ -1025,6 +1027,7 @@ pub(super) fn finalize_stroke_capture(
 
     // 1. Snapped Geometric Shape (from Draw & Hold)
     if let Some(shape) = cap.snapped_shape {
+        app.tips.knows(crate::ui::tips::Tip::Straight);
         let glued = if matches!(
             shape.kind,
             ShapeKind::Line | ShapeKind::Arrow | ShapeKind::DoubleArrow
@@ -1219,6 +1222,15 @@ pub(super) fn finalize_stroke_capture(
             app.tools.active_pen_width(),
         )
     };
+
+    if cap.samples.len() > 5 && crate::ui::tips::is_crooked_line(&cap.samples) {
+        use crate::ui::tips::Tip;
+        if pen_tool == PenTool::Highlighter && !app.tools.hl_straight_line {
+            app.tips.count(Tip::Highlighter);
+        } else if pen_tool != PenTool::Highlighter && app.tools.draw_and_hold {
+            app.tips.count(Tip::Straight);
+        }
+    }
 
     let straight_hl = pen_tool == PenTool::Highlighter && cap.samples.len() == 2;
     let samples = if straight_hl {

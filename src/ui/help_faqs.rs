@@ -53,7 +53,7 @@ const FAQS: &[FaqItem] = &[
     FaqItem {
         cat: FaqCat::Text,
         q: "Where is my work saved, and how do I get it out?",
-        a: "Notebooks save themselves in Documents\\NoteTypeSys. Export makes PDF, Word, pictures and more. “Plain files” writes Markdown, a drawing of every page and all attachments, which any program can open.",
+        a: "Everything saves itself in Documents\\NoteTypeSys, or in the folder you choose under Settings › Profile. Export makes PDF, Word, pictures and more. “Plain files” writes Markdown, a drawing of every page and all attachments, which any program can open.",
     },
     FaqItem {
         cat: FaqCat::Text,
@@ -138,13 +138,17 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                             ui.add(
                                 crate::ui::theme::line_edit(&mut query)
                                     .frame(egui::Frame::NONE)
-                                    .hint_text("Search the answers…")
+                                    .hint_text(crate::i18n::say("Search the answers…"))
                                     .desired_width(ui.available_width()),
                             )
                         })
                         .inner;
                     search_resp.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Search FAQs")
+                        egui::WidgetInfo::labeled(
+                            egui::Role::TextInput,
+                            true,
+                            crate::i18n::say("Search FAQs"),
+                        )
                     });
                     if HELP_JUST_OPENED.swap(false, Ordering::Relaxed) {
                         search_resp.request_focus();
@@ -173,8 +177,16 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                     continue;
                                 }
                                 if !needle.is_empty()
-                                    && crate::engine::fuzzy::fuzzy_match(needle, item.q).is_none()
-                                    && crate::engine::fuzzy::fuzzy_match(needle, item.a).is_none()
+                                    && crate::engine::fuzzy::fuzzy_match(
+                                        needle,
+                                        crate::i18n::say(item.q),
+                                    )
+                                    .is_none()
+                                    && crate::engine::fuzzy::fuzzy_match(
+                                        needle,
+                                        crate::i18n::say(item.a),
+                                    )
+                                    .is_none()
                                 {
                                     continue;
                                 }
@@ -192,7 +204,7 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                     .show(ui, |ui| {
                                         let row = ui.horizontal(|ui| {
                                             ui.label(
-                                                RichText::new(item.q)
+                                                RichText::new(crate::i18n::say(item.q))
                                                     .size(13.5)
                                                     .strong()
                                                     .color(text_primary()),
@@ -224,7 +236,7 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                         if is_open {
                                             ui.add_space(4.0);
                                             ui.label(
-                                                RichText::new(item.a)
+                                                RichText::new(crate::i18n::say(item.a))
                                                     .size(12.5)
                                                     .color(text_secondary()),
                                             );
@@ -236,9 +248,11 @@ pub fn show(ctx: &egui::Context, _app: &mut NoteSysApp) {
                                 && super::empty::show(
                                     ui,
                                     super::icons::IconKind::Search,
-                                    "No matching answers",
-                                    "Try another keyword or switch back to All topics.",
-                                    Some("Clear search"),
+                                    crate::i18n::say("No matching answers"),
+                                    crate::i18n::say(
+                                        "Try another keyword or switch back to All topics.",
+                                    ),
+                                    Some(crate::i18n::say("Clear search")),
                                 )
                             {
                                 clear_query = true;

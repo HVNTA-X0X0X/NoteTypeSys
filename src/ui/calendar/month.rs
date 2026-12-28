@@ -38,7 +38,7 @@ pub(super) fn month_view(
                 rect.top() + 14.0,
             ),
             Align2::RIGHT_CENTER,
-            d.format("%a").to_string(),
+            d.said("%a"),
             FontId::proportional(11.5),
             text_secondary(),
         );
@@ -122,7 +122,12 @@ pub(super) fn month_cell(
         Sense::click_and_drag(),
     );
     let inside = d.month() == month.month();
-    if resp.double_clicked() {
+    let chosen = day_menu(&resp, true);
+    if chosen == Some(DayMenu::Open) {
+        act.go = Some(d);
+        act.view = Some(View::List);
+    }
+    if resp.double_clicked() || chosen == Some(DayMenu::New) {
         act.create = Some((blank_event(ks, d, 9 * 60, None), cell.shrink(8.0)));
     } else if resp.drag_started_by(egui::PointerButton::Primary) {
         let mut ev = blank_event(ks, d, 9 * 60, None);
@@ -162,7 +167,7 @@ pub(super) fn month_cell(
         ui.painter().circle_filled(c, 11.0, fill_soft());
     }
     let label = if d.day() == 1 && d != today {
-        d.format("%-d %b").to_string()
+        d.said("%-d %b")
     } else {
         d.day().to_string()
     };
@@ -314,7 +319,7 @@ pub(super) fn month_row(
         ui.painter().text(
             pos2(r.left() + 8.0, r.center().y),
             Align2::LEFT_CENTER,
-            format!("{hidden} more"),
+            crate::i18n::fill("{hidden} more", &[&hidden]),
             FontId::proportional(11.0),
             text_secondary(),
         );

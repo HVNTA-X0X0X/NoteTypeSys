@@ -908,7 +908,10 @@ pub(super) fn paint_ruler(
     painter.text(
         c,
         Align2::CENTER_CENTER,
-        format!("{:.0}° (Press R to rotate)", ruler.angle_deg),
+        crate::i18n::fill(
+            "{}° (Press R to rotate)",
+            &[&format_args!("{:.0}", ruler.angle_deg)],
+        ),
         FontId::proportional(11.0),
         Color32::WHITE,
     );

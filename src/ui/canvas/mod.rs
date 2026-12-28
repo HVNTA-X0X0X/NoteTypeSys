@@ -1,5 +1,6 @@
 //! Workspace canvas: viewport, tool input, zoom window, paper painters and floating overlays.
 
+use crate::ui::spoken::Tip as _;
 use std::time::Instant;
 
 use egui::{
@@ -36,6 +37,7 @@ pub(crate) const PAGE_GAP_PX: f32 = 22.0;
 pub(crate) const SPINE_PX: f32 = 2.0;
 
 mod box_handles;
+pub mod clipboard;
 pub(crate) mod document_tools;
 mod editors;
 mod ink_layer;
@@ -110,8 +112,8 @@ fn never_mark_unseen(ctx: &egui::Context, app: &mut NoteSysApp) {
                 egui::Margin::symmetric(16, 8),
                 |ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Annotations are hidden");
-                        if ui.link("Show").clicked() {
+                        ui.label(crate::i18n::say("Annotations are hidden"));
+                        if ui.link(crate::i18n::say("Show")).clicked() {
                             app.tools.show_annotations = true;
                         }
                     });
@@ -262,7 +264,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             .open_docs
                             .get(tab_idx)
                             .map(|d| d.notebook.title.as_str())
-                            .unwrap_or("Document");
+                            .unwrap_or(crate::i18n::say("Document"));
                         let pick_id = egui::Id::unique(("split_pane_picker_open", is_secondary));
                         let pick_open = ui.ctx().data(|d| d.get_temp::<bool>(pick_id)).unwrap_or(false);
                         let (pr, presp) = ui.allocate_exact_size(Vec2::new(156.0, 22.0), Sense::click());
@@ -302,7 +304,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         crate::ui::live_icons::paint(ui, presp.id, Rect::from_center_size(Pos2::new(pr.right() - 10.0, pr.center().y), Vec2::splat(10.0)), if pick_open { "chevron-up" } else { "chevron-down" }, text_secondary(),
                         );
                         let presp_clicked = presp
-                            .on_hover_text("Switch document in this split pane")
+                            .tip("Switch document in this split pane")
                             .clicked();
                         if presp_clicked {
                             ui.ctx().data_mut(|d| d.insert_temp(pick_id, !pick_open));
@@ -358,7 +360,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             for (lbl, r_val) in [("25/75", 0.25_f32), ("50/50", 0.50_f32), ("75/25", 0.75_f32)] {
                                 let active = (app.split_ui.split_ratio - r_val).abs() < 0.04;
                                 if crate::ui::widgets::tool_chip(ui, lbl, active)
-                                    .on_hover_text("Set split pane proportion")
+                                    .tip("Set split pane proportion")
                                     .clicked()
                                 {
                                     ui.ctx().data_mut(|d| {
@@ -372,7 +374,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::SplitView,
                                 effective_vertical,
-                                if effective_vertical { "Switch to Side-by-Side" } else { "Switch to Top/Bottom" },
+                                if effective_vertical { crate::i18n::say("Switch to Side-by-Side") } else { crate::i18n::say("Switch to Top/Bottom") },
                                 22.0,
                             )
                             .clicked()
@@ -381,19 +383,19 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 ui.ctx().data_mut(|d| d.insert_temp(override_id, true));
                             }
                             if crate::ui::widgets::tool_chip(ui, "Sync Scroll", app.split_ui.split_sync_scroll)
-                                .on_hover_text("Scroll both split panes in lockstep")
+                                .tip("Scroll both split panes in lockstep")
                                 .clicked()
                             {
                                 app.split_ui.split_sync_scroll = !app.split_ui.split_sync_scroll;
                             }
-                            if dark_icon_button(ui, IconKind::Swap, false, "Swap split panes", 22.0).clicked() {
+                            if dark_icon_button(ui, IconKind::Swap, false, crate::i18n::say("Swap split panes"), 22.0).clicked() {
                                 let prev = app.active_tab;
                                 app.active_tab = tab_idx;
                                 app.split_ui.split_tab = Some(prev);
                             }
                             if app.active_tab != tab_idx
                                 && crate::ui::widgets::tool_chip(ui, "Send Excerpt", false)
-                                    .on_hover_text("Copy a source-linked excerpt from this page into the other pane")
+                                    .tip("Copy a source-linked excerpt from this page into the other pane")
                                     .clicked()
                             {
                                 let excerpt_info = app.open_docs.get(tab_idx).and_then(|src| {
@@ -404,7 +406,7 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         .map(|tb| tb.text.clone())
                                         .or_else(|| p.recognized_ink.first().map(|r| r.text.clone()))
                                         .or_else(|| p.ocr_spans.first().map(|o| o.text.clone()))
-                                        .unwrap_or_else(|| format!("Excerpt from {} (p. {})", src.notebook.title, src.active_page + 1));
+                                        .unwrap_or_else(|| crate::i18n::fill("Excerpt from {} (p. {})", &[&src.notebook.title, &(src.active_page + 1)]));
                                     Some((src.notebook.title.clone(), src.active_page, sample))
                                 });
                                 if let Some((src_title, src_pg, text)) = excerpt_info
@@ -418,22 +420,22 @@ pub fn show_workspace_canvas(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         y: 16.0,
                                         width: 140.0,
                                         height: 36.0,
-                                        text: format!("{text}\n— Source: {src_title}, p. {}", src_pg + 1),
+                                        text: crate::i18n::fill("{text}\n— Source: {src_title}, p. {}", &[&text, &src_title, &(src_pg + 1)]),
                                         font_size_pt: 11.0,
                                         color: RgbaColor::rgb(24, 28, 36),
                                         ..Default::default()
                                     });
                                     dst.dirty = true;
                                     dst.notebook.touch();
-                                    app.notify(format!("Sent source-linked excerpt from {src_title}"));
+                                    app.notify(crate::i18n::fill("Sent source-linked excerpt from {src_title}", &[&src_title]));
                                 }
                             }
-                            if dark_icon_button(ui, IconKind::Close, false, "Close split screen", 22.0).clicked() {
+                            if dark_icon_button(ui, IconKind::Close, false, crate::i18n::say("Close split screen"), 22.0).clicked() {
                                 app.split_ui.split_view = false;
                                 app.split_ui.split_focus_secondary = false;
                             }
                         } else if focused {
-                            ui.weak("Active");
+                            ui.weak(crate::i18n::say("Active"));
                         }
                     });
 

@@ -76,11 +76,15 @@ pub fn graph_to_curve(rect: Rect, pos: Pos2) -> (f32, f32) {
 /// A human description of the digitizer's pressure resolution.
 pub fn resolution_label(max: u32) -> String {
     match max {
-        0 => "No native pen data yet. Touch the pen to the screen.".to_owned(),
-        1024 => "1024 levels (Windows-normalised; the device's own resolution is not exposed)"
-            .to_owned(),
-        m if m >= 4000 => format!("{} levels (Wacom AES 2.0 class)", pressure_levels(m)),
-        m => format!("{} levels", pressure_levels(m)),
+        0 => crate::i18n::say("No native pen data yet. Touch the pen to the screen.").to_owned(),
+        1024 => crate::i18n::say(
+            "1024 levels (Windows-normalised; the device's own resolution is not exposed)",
+        )
+        .to_owned(),
+        m if m >= 4000 => {
+            crate::i18n::fill("{} levels (Wacom AES 2.0 class)", &[&(pressure_levels(m))])
+        }
+        m => crate::i18n::fill("{} levels", &[&(pressure_levels(m))]),
     }
 }
 
@@ -232,7 +236,7 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
     ui.painter().with_clip_rect(label_clip).text(
         Pos2::new(rect.left() + 30.0, rect.center().y),
         Align2::LEFT_CENTER,
-        current.label(),
+        crate::i18n::say(current.label()),
         FontId::new(12.5, semibold_family()),
         text_primary(),
     );
@@ -247,7 +251,11 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
         text_secondary(),
     );
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::ComboBox, ui.is_enabled(), current.label())
+        egui::WidgetInfo::labeled(
+            egui::Role::ComboBox,
+            ui.is_enabled(),
+            crate::i18n::say(current.label()),
+        )
     });
     let clicked = resp.clicked();
     if clicked {
@@ -282,7 +290,7 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
                                         ui,
                                         idx == 0,
                                         Some(action_icon(a)),
-                                        a.label(),
+                                        crate::i18n::say(a.label()),
                                         None,
                                         super::widgets::Trail::Check(*current == a),
                                     )
@@ -315,13 +323,13 @@ fn telemetry_card(ui: &mut Ui, app: &NoteSysApp) {
     let ph = t.physical;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::new(6.0, 6.0);
-        lamp(ui, "In range", ph.in_range);
-        lamp(ui, "Touching", ph.in_contact);
-        lamp(ui, "Barrel", ph.barrel);
-        lamp(ui, "Eraser switch", ph.eraser_flag);
-        lamp(ui, "Right-click", ph.second_button);
-        lamp(ui, "Middle-click", ph.third_button);
-        lamp(ui, "Eraser end", ph.inverted);
+        lamp(ui, crate::i18n::say("In range"), ph.in_range);
+        lamp(ui, crate::i18n::say("Touching"), ph.in_contact);
+        lamp(ui, crate::i18n::say("Barrel"), ph.barrel);
+        lamp(ui, crate::i18n::say("Eraser switch"), ph.eraser_flag);
+        lamp(ui, crate::i18n::say("Right-click"), ph.second_button);
+        lamp(ui, crate::i18n::say("Middle-click"), ph.third_button);
+        lamp(ui, crate::i18n::say("Eraser end"), ph.inverted);
     });
     ui.add_space(8.0);
     // Pressure bar.
@@ -359,9 +367,9 @@ fn telemetry_card(ui: &mut Ui, app: &NoteSysApp) {
     );
     if t.max_seen > 0 {
         ui.label(
-            RichText::new(format!(
+            RichText::new(crate::i18n::fill(
                 "Highest level reached: {} of {}",
-                t.max_seen, t.pressure_max
+                &[&t.max_seen, &t.pressure_max],
             ))
             .size(11.5)
             .color(text_muted()),
@@ -395,18 +403,26 @@ fn telemetry_card(ui: &mut Ui, app: &NoteSysApp) {
         p.circle_filled(dot, 4.0, accent_color());
         ui.vertical(|ui| {
             ui.label(
-                RichText::new(format!(
-                    "Tilt  X {:+.0}\u{b0}   Y {:+.0}\u{b0}",
-                    t.tilt_deg[0], t.tilt_deg[1]
+                RichText::new(crate::i18n::fill(
+                    "Tilt  X {}°   Y {}°",
+                    &[
+                        &format_args!("{:+.0}", t.tilt_deg[0]),
+                        &format_args!("{:+.0}", t.tilt_deg[1]),
+                    ],
                 ))
                 .size(12.5),
             );
-            ui.label(RichText::new(format!("Rotation  {:.0}\u{b0}", t.rotation_deg)).size(12.5));
             ui.label(
-                RichText::new(format!(
-                    "Reports  {:.0} Hz   ({} per frame)",
-                    t.report_rate_hz(),
-                    t.last_batch
+                RichText::new(crate::i18n::fill(
+                    "Rotation  {}°",
+                    &[&format_args!("{:.0}", t.rotation_deg)],
+                ))
+                .size(12.5),
+            );
+            ui.label(
+                RichText::new(crate::i18n::fill(
+                    "Reports  {} Hz   ({} per frame)",
+                    &[&format_args!("{:.0}", t.report_rate_hz()), &t.last_batch],
                 ))
                 .size(12.5),
             );
@@ -448,7 +464,7 @@ fn test_pad(ui: &mut Ui, app: &mut NoteSysApp) {
         p.text(
             pad.center(),
             Align2::CENTER_CENTER,
-            "Write here to test pressure, tilt and your buttons",
+            crate::i18n::say("Write here to test pressure, tilt and your buttons"),
             FontId::proportional(12.5),
             Color32::from_gray(150),
         );
@@ -559,7 +575,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             test_pad(ui, app);
             ui.add_space(4.0);
-            if super::widgets::action_button(ui, None, "Clear", false).clicked() {
+            if super::widgets::action_button(ui, None, crate::i18n::say("Clear"), false).clicked() {
                 app.pen_input.calib.pad.clear();
             }
             ui.add_space(8.0);
@@ -571,16 +587,16 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         "Pressure response",
         "Soft reacts to a light touch, Firm needs more force. Custom lets you drag the curve.",
         |ui| {
-            row(ui, true, "Curve", |ui| {
+            row(ui, true, crate::i18n::say("Curve"), |ui| {
                 let mut c = app.tools.pressure_curve;
                 if segmented(
                     ui,
                     &mut c,
                     &[
-                        (PressureCurve::Soft, "Soft"),
-                        (PressureCurve::Linear, "Linear"),
-                        (PressureCurve::Firm, "Firm"),
-                        (PressureCurve::Custom, "Custom"),
+                        (PressureCurve::Soft, crate::i18n::say("Soft")),
+                        (PressureCurve::Linear, crate::i18n::say("Linear")),
+                        (PressureCurve::Firm, crate::i18n::say("Firm")),
+                        (PressureCurve::Custom, crate::i18n::say("Custom")),
                     ],
                 ) {
                     app.tools.pressure_curve = c;
@@ -590,13 +606,19 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.horizontal(|ui| {
                 curve_editor(ui, app);
                 if app.tools.pressure_curve == PressureCurve::Custom
-                    && super::widgets::action_button(ui, None, "Reset curve", false).clicked()
+                    && super::widgets::action_button(
+                        ui,
+                        None,
+                        crate::i18n::say("Reset curve"),
+                        false,
+                    )
+                    .clicked()
                 {
                     app.tools.pressure_bezier = crate::engine::pen::DEFAULT_BEZIER;
                 }
             });
             ui.add_space(8.0);
-            row(ui, false, "Shading when tilted", |ui| {
+            row(ui, false, crate::i18n::say("Shading when tilted"), |ui| {
                 let slider =
                     super::widgets::LiquidSlider::new(&mut app.tools.tilt_sensitivity, 0.0..=1.0);
                 ui.add(slider.show_value(false));
@@ -605,38 +627,46 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     );
 
     let mut cfg = app.pen_input.session.cfg;
-    for (i, title) in ["Lower button", "Upper button"].into_iter().enumerate() {
+    for (i, title) in [
+        crate::i18n::say("Lower button"),
+        crate::i18n::say("Upper button"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
         group(
             ui,
             title,
             if i == 0 {
-                "Hold works while touching or hovering."
+                crate::i18n::say("Hold works while touching or hovering.")
             } else {
-                "A click opens the round palette. Held down, it draws a lasso."
+                crate::i18n::say("A click opens the round palette. Held down, it draws a lasso.")
             },
             |ui| {
-                row(ui, true, "Reads", |ui| {
+                row(ui, true, crate::i18n::say("Reads"), |ui| {
                     let learning = app.pen_input.calib.learning == Some(i);
                     let label = if learning {
-                        "Press the button\u{2026}"
+                        crate::i18n::say("Press the button\u{2026}")
                     } else {
-                        "Detect"
+                        crate::i18n::say("Detect")
                     };
                     if super::widgets::action_button(ui, None, label, learning).clicked() {
                         app.pen_input.calib.learning = if learning { None } else { Some(i) };
                     }
-                    let src_items: Vec<(ButtonSource, &str)> =
-                        ButtonSource::ALL.iter().map(|&s| (s, s.label())).collect();
+                    let src_items: Vec<(ButtonSource, &str)> = ButtonSource::ALL
+                        .iter()
+                        .map(|&s| (s, crate::i18n::say(s.label())))
+                        .collect();
                     super::widgets::dropdown_sized(
                         ui,
                         ("btn_src", i),
-                        cfg.barrel.sources[i].label(),
+                        crate::i18n::say(cfg.barrel.sources[i].label()),
                         &mut cfg.barrel.sources[i],
                         &src_items,
                         160.0,
                     );
                 });
-                row(ui, false, "Press and hold", |ui| {
+                row(ui, false, crate::i18n::say("Press and hold"), |ui| {
                     action_combo(
                         ui,
                         Id::unique(("btn_hold", i)),
@@ -644,7 +674,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                         true,
                     );
                 });
-                row(ui, false, "Click", |ui| {
+                row(ui, false, crate::i18n::say("Click"), |ui| {
                     action_combo(
                         ui,
                         Id::unique(("btn_click", i)),
@@ -652,7 +682,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                         false,
                     );
                 });
-                row(ui, false, "Double-click", |ui| {
+                row(ui, false, crate::i18n::say("Double-click"), |ui| {
                     action_combo(
                         ui,
                         Id::unique(("btn_dbl", i)),
@@ -664,7 +694,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         );
     }
     group(ui, "Eraser end and timing", "", |ui| {
-        row(ui, true, "Eraser end", |ui| {
+        row(ui, true, crate::i18n::say("Eraser end"), |ui| {
             action_combo(
                 ui,
                 Id::unique("eraser_end"),
@@ -672,10 +702,15 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 true,
             );
         });
-        row(ui, false, "Clicks only while hovering", |ui| {
-            switch(ui, &mut cfg.barrel.click_requires_hover);
-        });
-        row(ui, false, "Hold delay", |ui| {
+        row(
+            ui,
+            false,
+            crate::i18n::say("Clicks only while hovering"),
+            |ui| {
+                switch(ui, &mut cfg.barrel.click_requires_hover);
+            },
+        );
+        row(ui, false, crate::i18n::say("Hold delay"), |ui| {
             let mut v = cfg.barrel.hold_delay_ms as f32;
             if ui
                 .add(
@@ -688,7 +723,7 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 cfg.barrel.hold_delay_ms = v as f64;
             }
         });
-        row(ui, false, "Double-click window", |ui| {
+        row(ui, false, crate::i18n::say("Double-click window"), |ui| {
             let mut v = cfg.barrel.double_ms as f32;
             if ui
                 .add(
@@ -707,18 +742,18 @@ pub fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         "Palm and ink",
         "Strict ignores a single finger beside a hovering pen but still allows a two-finger pinch.",
         |ui| {
-            row(ui, true, "Touch while writing", |ui| {
+            row(ui, true, crate::i18n::say("Touch while writing"), |ui| {
                 segmented(
                     ui,
                     &mut cfg.palm,
                     &[
-                        (PalmMode::Off, "Allow"),
-                        (PalmMode::Contact, "Writing"),
-                        (PalmMode::Strict, "Strict"),
+                        (PalmMode::Off, crate::i18n::say("Allow")),
+                        (PalmMode::Contact, crate::i18n::say("Writing")),
+                        (PalmMode::Strict, crate::i18n::say("Strict")),
                     ],
                 );
             });
-            row(ui, false, "Ink prediction", |ui| {
+            row(ui, false, crate::i18n::say("Ink prediction"), |ui| {
                 ui.add(
                     super::widgets::LiquidSlider::new(&mut cfg.predict_ms, 0.0..=16.0)
                         .suffix(" ms")

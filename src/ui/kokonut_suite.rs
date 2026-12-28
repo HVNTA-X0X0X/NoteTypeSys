@@ -113,7 +113,11 @@ fn slide_to_confirm_ex(ui: &mut Ui, id: Id, label: &str, destructive: bool) -> b
         p.text(
             rect.center() + vec2(10.0 * (1.0 - ratio), 0.0),
             Align2::CENTER_CENTER,
-            if state.confirmed { "Confirmed" } else { label },
+            if state.confirmed {
+                crate::i18n::say("Confirmed")
+            } else {
+                label
+            },
             FontId::proportional(13.5),
             if state.confirmed {
                 if destructive {
@@ -168,7 +172,11 @@ pub fn scroll_index(ui: &mut Ui, id: Id, norm: &mut f32, ticks: usize) -> bool {
     let (rect, resp) =
         ui.allocate_exact_size(vec2(24.0, count as f32 * 8.0), Sense::click_and_drag());
     resp.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Slider, ui.is_enabled(), "Outline section")
+        egui::WidgetInfo::labeled(
+            egui::Role::Slider,
+            ui.is_enabled(),
+            crate::i18n::say("Outline section"),
+        )
     });
     let dt = frame_dt(ui);
     let pref = motion_pref(ui);
@@ -724,7 +732,10 @@ fn flick_face_mesh(
             inner * 0.6,
             false,
         );
-        let number = mono12(&format!("No. {:06}", c.number));
+        let number = mono12(&crate::i18n::fill(
+            "No. {}",
+            &[&format_args!("{:06}", c.number)],
+        ));
         place(
             &mut shapes,
             number.clone(),
@@ -1032,7 +1043,7 @@ pub fn flick_card_sized(
         egui::WidgetInfo::labeled(
             egui::Role::Button,
             true,
-            format!("{}, flip card. Showing the {side}. Press Enter or Space, or drag, to turn it over.", content.label),
+            crate::i18n::fill("{}, flip card. Showing the {side}. Press Enter or Space, or drag, to turn it over.", &[&content.label, &side]),
         )
     });
 

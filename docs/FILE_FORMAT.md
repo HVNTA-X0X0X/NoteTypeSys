@@ -45,9 +45,22 @@ A reader should check the SHA-256 first, refuse unknown versions, and limit how 
 | `manifest.json` | Title, order of pages, settings, list of attachments |
 | `pages/<id>.json` | One page: paper, text boxes, shapes, pictures, links |
 | `pages/<id>.ink` | The strokes of that page |
+| `thumbnails/<id>.png` | A small picture of the first page |
 | others | Pictures, PDFs and recordings, under the names in the manifest |
 
 Ink is stored as `NSINK2`: position, pressure, tilt and time are written one after the other as small differences. Positions have steps of 1/128 mm and pressure has 4096 levels.
+
+Some fields of text documents (`word_data` in the manifest):
+
+| Field | Content |
+| :--- | :--- |
+| `blocks` | Paragraphs, tables, pictures and the rest, in their order |
+| `looks` in a table | Colour and alignment of single cells. A table without it looks as its style says |
+| `fx` in the look of letters | Bits: 1 all capitals, 2 double strikethrough, 4 hidden, 0x70 the kind of underline |
+| `own_styles` | Styles made in this document |
+| `about` | Author, subject, keywords and remarks |
+
+A picture that was drawn as a molecule carries `molecule`, its atoms and bonds as text, so that it can be edited again. Readers can ignore it and show the picture.
 
 Unknown JSON fields should be kept when a file is saved again.
 
@@ -68,6 +81,10 @@ The fields before the nonce are authenticated too, so nobody can weaken them unn
 ## The older `.notes`
 
 Earlier versions wrote a ZIP that also starts with `manifest.json`. NoteTypeSys still opens it, and saves it in the new format.
+
+## In the folder
+
+Each notebook is `<its name>.notesysnote` below `notebooks`, in folders with the names they have in the library. The id inside the file is what counts, so files may be renamed and moved at any time.
 
 ## Without NoteTypeSys
 

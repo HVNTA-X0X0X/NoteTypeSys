@@ -2,6 +2,57 @@
 
 use super::*;
 
+/// How a cell looks, from its own settings and those of its first letters.
+fn cell_look(tc: Node, tc_pr: Option<Node>) -> crate::engine::wordcraft::CellLook {
+    let mut look = crate::engine::wordcraft::CellLook::default();
+    let named = |n: Option<Node>, name: &str| {
+        n.and_then(|n| w(n, name))
+            .and_then(w_val)
+            .map(str::to_owned)
+    };
+    let fill = tc_pr.and_then(|p| w(p, "shd")).and_then(|s| {
+        let v = s.attributes().find(|a| a.name() == "fill")?;
+        (v.value().len() == 6).then(|| u32::from_str_radix(v.value(), 16).ok())?
+    });
+    // White is what an uncoloured cell looks like, and the head's own shade is the table's.
+    look.fill = fill
+        .filter(|f| *f != 0xFF_FFFF && *f != 0xF2_F4F8)
+        .map_or(0, |f| 0xFF00_0000 | f);
+    look.valign = match named(tc_pr, "vAlign").as_deref() {
+        Some("center") => 1,
+        Some("bottom") => 2,
+        _ => 0,
+    };
+    let p = w(tc, "p");
+    look.align = match named(p.and_then(|p| w(p, "pPr")), "jc").as_deref() {
+        Some("center") => 1,
+        Some("right" | "end") => 2,
+        _ => 0,
+    };
+    if let Some(pr) = p.and_then(|p| w(p, "r")).and_then(|r| w(r, "rPr")) {
+        apply_rpr(pr, &mut look.style);
+    }
+    let mut letters: Vec<CharStyle> = Vec::new();
+    let named_p = |n: &Node| n.is_element() && n.tag_name().name() == "p";
+    for (i, p) in tc.descendants().filter(named_p).enumerate() {
+        if i > 0 {
+            letters.push(letters.last().copied().unwrap_or(look.style));
+        }
+        for t in p.descendants().filter(|d| d.tag_name().name() == "t") {
+            let mut style = CharStyle::default();
+            if let Some(pr) = t.parent().and_then(|r| w(r, "rPr")) {
+                apply_rpr(pr, &mut style);
+            }
+            let count = t.text().map_or(0, |s| s.chars().count());
+            letters.extend(std::iter::repeat_n(style, count));
+        }
+    }
+    if letters.windows(2).any(|w| w[0] != w[1]) {
+        look.runs = crate::engine::richtext::encode_runs(&letters);
+    }
+    look
+}
+
 pub(super) fn apply_rpr(rpr: Node, c: &mut CharStyle) {
     if on(rpr, "b") {
         c.flags |= BOLD;
@@ -12,8 +63,29 @@ pub(super) fn apply_rpr(rpr: Node, c: &mut CharStyle) {
     if on(rpr, "strike") {
         c.flags |= STRIKE;
     }
-    if w(rpr, "u").is_some_and(|n| !matches!(w_val(n), Some("none"))) {
-        c.flags |= UNDERLINE;
+    if on(rpr, "smallCaps") {
+        c.flags |= SMALL_CAPS;
+    }
+    if let Some(u) = w(rpr, "u").filter(|n| w_val(*n) != Some("none")) {
+        let kind = match w_val(u).unwrap_or("single") {
+            "double" | "wavyDouble" => 1,
+            "dotted" | "dottedHeavy" => 2,
+            v if v.contains("ash") => 3,
+            "wave" | "wavyHeavy" => 4,
+            "thick" => 5,
+            _ => 0,
+        };
+        c.set_line_below(kind);
+    }
+    if on(rpr, "caps") {
+        c.fx |= CAPS;
+    }
+    if on(rpr, "dstrike") {
+        c.flags |= STRIKE;
+        c.fx |= DOUBLE_STRIKE;
+    }
+    if on(rpr, "vanish") {
+        c.fx |= HIDDEN;
     }
     match w(rpr, "vertAlign").and_then(w_val) {
         Some("superscript") => c.flags |= SUPER,
@@ -27,7 +99,7 @@ pub(super) fn apply_rpr(rpr: Node, c: &mut CharStyle) {
         .and_then(w_val)
         .and_then(|v| v.parse::<u32>().ok())
     {
-        c.size_pt = (sz / 2).clamp(1, 255) as u8;
+        c.set_half_points(sz.min(510) as u16);
     }
     if let Some(sp) = w(rpr, "spacing")
         .and_then(w_val)
@@ -344,19 +416,22 @@ pub fn page_setup_from_docx(bytes: &[u8]) -> PageSetup {
                 .any(|a| a.name() == "orient" && a.value() == "landscape")
                 || w > h;
             let (short, long) = (w.min(h) / 1440.0 * 25.4, w.max(h) / 1440.0 * 25.4);
-            setup.size = (0..4u8)
-                .min_by(|a, b| {
-                    let d = |i: u8| {
-                        let t = PageSetup {
-                            size: i,
-                            ..Default::default()
-                        }
-                        .paper_mm();
-                        (t.0 - short).abs() + (t.1 - long).abs()
-                    };
-                    d(*a).total_cmp(&d(*b))
-                })
+            let off = |i: u8| {
+                let t = PageSetup {
+                    size: i,
+                    ..Default::default()
+                }
+                .paper_mm();
+                (t.0 - short).abs() + (t.1 - long).abs()
+            };
+            let known = 0..crate::engine::pagesetup::SIZE_NAMES.len() as u8;
+            setup.size = known
+                .min_by(|a, b| off(*a).total_cmp(&off(*b)))
                 .unwrap_or(0);
+            if off(setup.size) > 4.0 {
+                setup.size = crate::engine::pagesetup::OWN_SIZE;
+                setup.own_mm = (short, long);
+            }
             setup.landscape = landscape;
         }
         if let Some(m) = sect
@@ -489,8 +564,8 @@ pub fn from_docx_full(
     String,
 > {
     use crate::engine::wordcraft::{
-        DocBlock, DocComment, DocFormControl, DocTable, FormControlKind, ImageWrap, ParaProps,
-        TabLeader, TabStop, WordDocumentData,
+        CellLook, DocBlock, DocComment, DocFormControl, DocTable, FormControlKind, ImageWrap,
+        ParaProps, TabLeader, TabStop, WordDocumentData,
     };
     let (text, attrs, meta) = from_docx(bytes)?;
     let setup = page_setup_from_docx(bytes);
@@ -498,6 +573,25 @@ pub fn from_docx_full(
     let mut assets = crate::model::archive::NotebookAssets::default();
     let mut zip = ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("not a zip: {e}"))?;
     let names = style_names(&mut zip);
+    if let Ok(xml) = read_docx_entry_bounded(&mut zip, "docProps/core.xml")
+        && let Ok(core) = Document::parse(&xml)
+    {
+        let text = |name: &str| {
+            let of = core.descendants().find(|n| n.tag_name().name() == name);
+            of.and_then(|n| n.text())
+                .unwrap_or_default()
+                .trim()
+                .to_owned()
+        };
+        wd.about = crate::engine::wordcraft::About {
+            author: Some(text("creator"))
+                .filter(|a| a != "NoteTypeSys")
+                .unwrap_or_default(),
+            subject: text("subject"),
+            keywords: text("keywords"),
+            remarks: text("description"),
+        };
+    }
 
     // Map relationship IDs -> `word/media/*` targets for binary image extraction
     let mut rel_media: rustc_hash::FxHashMap<String, String> = rustc_hash::FxHashMap::default();
@@ -628,6 +722,13 @@ pub fn from_docx_full(
                         pending_charts.push((b_idx, zip_path.clone()));
                         continue;
                     }
+                    // A text box or a shape.
+                    if let Some(shape) = read_float(child) {
+                        let mut shape = shape;
+                        shape.id = wd.alloc_id();
+                        wd.blocks.push(DocBlock::Float(shape));
+                        continue;
+                    }
                     // 2. Check for inline Section Break `<w:pPr><w:sectPr>`
                     if let Some(ppr) = w(child, "pPr")
                         && let Some(sp) = w(ppr, "sectPr")
@@ -665,11 +766,26 @@ pub fn from_docx_full(
                         let is_anchor = child
                             .descendants()
                             .any(|d| d.is_element() && d.tag_name().name() == "anchor");
+                        // As wide as in Word, against a 16 cm column in its units.
+                        let wide = child
+                            .descendants()
+                            .find(|d| d.tag_name().name() == "extent")
+                            .and_then(|d| d.attribute("cx")?.parse::<f32>().ok())
+                            .filter(|w| *w > 0.0);
+                        let width_pct = wide.map_or(0.72, |w| (w / 5_760_000.0).clamp(0.05, 1.0));
                         pending_images.push((id, zip_path.clone(), key.clone()));
+                        let alt = child
+                            .descendants()
+                            .find(|d| d.tag_name().name() == "docPr")
+                            .and_then(|d| d.attribute("descr"))
+                            .filter(|a| !a.trim().is_empty());
+                        if let Some(alt) = alt {
+                            wd.alts.insert(key.clone(), alt.to_owned());
+                        }
                         wd.blocks.push(DocBlock::Image {
                             id,
                             asset_key: key,
-                            width_pct: 0.72,
+                            width_pct,
                             align: 1,
                             wrap: if is_anchor {
                                 ImageWrap::FloatLeft
@@ -677,7 +793,7 @@ pub fn from_docx_full(
                                 ImageWrap::Inline
                             },
                             side_note: String::new(),
-                            caption: format!("Figure {id}"),
+                            caption: String::new(),
                         });
                         continue;
                     }
@@ -934,6 +1050,7 @@ pub fn from_docx_full(
                     let mut rows_out: Vec<Vec<String>> = Vec::new();
                     let mut spans_out: Vec<Vec<u8>> = Vec::new();
                     let mut vmerge_flags: Vec<Vec<u8>> = Vec::new();
+                    let mut looks: Vec<(usize, usize, CellLook)> = Vec::new();
                     for tr in child
                         .children()
                         .filter(|n| n.is_element() && n.tag_name().name() == "tr")
@@ -951,18 +1068,35 @@ pub fn from_docx_full(
                                 .and_then(w_val)
                                 .and_then(|v| v.parse::<u8>().ok())
                                 .unwrap_or(1)
-                                .clamp(1, 12);
+                                .clamp(1, 63);
                             let vm = match tc_pr.and_then(|p| w(p, "vMerge")) {
                                 Some(n) if w_val(n) == Some("restart") => 1u8,
                                 Some(_) => 2u8,
                                 None => 0u8,
                             };
-                            let cell_txt: String = tc
-                                .descendants()
-                                .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                                .filter_map(|t| t.text())
-                                .collect();
-                            r_cells.push(cell_txt);
+                            let words = |p: Node| -> String {
+                                p.descendants()
+                                    .filter(|d| d.is_element() && d.tag_name().name() == "t")
+                                    .filter_map(|t| t.text())
+                                    .collect()
+                            };
+                            let paras = tc.descendants().filter(|d| {
+                                d.has_tag_name((d.tag_name().namespace().unwrap_or(""), "p"))
+                            });
+                            let paras: Vec<String> = paras.map(words).collect();
+                            let look = cell_look(tc, tc_pr);
+                            if look != CellLook::default() {
+                                looks.push((rows_out.len(), r_cells.len(), look));
+                            }
+                            r_cells.push(
+                                paras
+                                    .join(
+                                        "
+",
+                                    )
+                                    .trim_end()
+                                    .to_owned(),
+                            );
                             r_spans.push(span);
                             r_vm.push(vm);
                             for _ in 1..span {
@@ -983,7 +1117,7 @@ pub fn from_docx_full(
                             .map(Vec::len)
                             .max()
                             .unwrap_or(1)
-                            .clamp(1, 12);
+                            .clamp(1, 63);
                         for ((r, s), v) in rows_out
                             .iter_mut()
                             .zip(spans_out.iter_mut())
@@ -1017,6 +1151,15 @@ pub fn from_docx_full(
                         tbl.col_spans = spans_out;
                         tbl.row_spans = row_spans;
                         tbl.ensure_grid_invariants();
+                        for (r, c, look) in looks {
+                            let runs = look.runs.clone();
+                            tbl.restyle((r, c), (r, c), |l| *l = look.clone());
+                            if !runs.is_empty() {
+                                let len = tbl.rows[r][c].chars().count();
+                                let letters = crate::engine::richtext::decode_runs(&runs, len);
+                                tbl.set_cell_letters(r, c, &letters);
+                            }
+                        }
                         wd.blocks.push(DocBlock::Table(tbl));
                     }
                 }
@@ -1195,4 +1338,78 @@ pub(super) fn md_wrap(s: &str, open: &str, close: &str) -> String {
         s.trim(),
         &s[s.len() - trail..]
     )
+}
+
+fn read_float(paragraph: Node) -> Option<crate::engine::wordcraft::Floating> {
+    use crate::engine::wordcraft::{FloatShape, Floating};
+    let named = |n: Node, name: &str| n.is_element() && n.tag_name().name() == name;
+    let shape = paragraph.descendants().find(|n| named(*n, "wsp"))?;
+    let anchor = paragraph.descendants().find(|n| named(*n, "anchor"))?;
+    let find = |of: Node<'_, '_>, name: &str| of.descendants().find(|n| named(*n, name)).is_some();
+    let mm = |v: Option<&str>| v.and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0) / 36_000.0;
+    let lines: Vec<String> = shape
+        .descendants()
+        .filter(|n| named(*n, "p"))
+        .map(|p| {
+            p.descendants()
+                .filter(|d| named(*d, "t"))
+                .filter_map(|t| t.text())
+                .collect()
+        })
+        .collect();
+    let preset = anchor
+        .descendants()
+        .find(|n| named(*n, "prstGeom"))
+        .and_then(|n| n.attribute("prst"));
+    let arrow = find(anchor, "tailEnd") || find(anchor, "headEnd");
+    let named_rectangle = anchor.descendants().any(|n| {
+        named(n, "docPr")
+            && n.attribute("name")
+                .is_some_and(|v| v.starts_with("Rectangle "))
+    });
+    let kind = match preset {
+        Some("ellipse") => FloatShape::Ellipse,
+        Some("roundRect") => FloatShape::Rounded,
+        Some("line" | "straightConnector1") if arrow => FloatShape::Arrow,
+        Some("line" | "straightConnector1") => FloatShape::Line,
+        // Words in a rectangle make it a text box, unless it says it is a rectangle.
+        _ if find(shape, "txbxContent") && !named_rectangle => FloatShape::TextBox,
+        _ => FloatShape::Rectangle,
+    };
+    let mut out = Floating::new(0, kind);
+    out.text = lines.join("\n");
+    let at = |axis: &str| {
+        let pos = anchor.descendants().find(|n| named(*n, axis))?;
+        let off = pos.descendants().find(|n| named(*n, "posOffset"))?;
+        // A place inside the margins is moved in by the usual margin.
+        let inside = if pos.attribute("relativeFrom") == Some("page") {
+            0.0
+        } else {
+            25.4
+        };
+        Some(mm(off.text()) + inside)
+    };
+    out.x_mm = at("positionH").unwrap_or(out.x_mm);
+    out.y_mm = at("positionV").unwrap_or(out.y_mm);
+    if let Some(size) = anchor.descendants().find(|n| named(*n, "extent")) {
+        out.w_mm = mm(size.attribute("cx")).clamp(0.0, 1000.0);
+        out.h_mm = mm(size.attribute("cy")).clamp(0.0, 1000.0);
+    }
+    out.behind = anchor.attribute("behindDoc") == Some("1");
+    // Colours given by name of the theme stay as the shape has them by itself.
+    if let Some(look) = shape.descendants().find(|n| named(*n, "spPr")) {
+        let color = |of: Node<'_, '_>| -> Option<u32> {
+            if of.children().any(|c| named(c, "noFill")) {
+                return Some(0);
+            }
+            let solid = of.children().find(|c| named(*c, "solidFill"))?;
+            let hex = solid.descendants().find_map(|n| n.attribute("val"))?;
+            Some(0xFF00_0000 | u32::from_str_radix(hex, 16).ok()?)
+        };
+        out.fill = color(look).unwrap_or(out.fill);
+        if let Some(line) = look.children().find(|c| named(*c, "ln")) {
+            out.line = color(line).unwrap_or(out.line);
+        }
+    }
+    Some(out)
 }

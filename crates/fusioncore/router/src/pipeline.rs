@@ -1093,6 +1093,7 @@ impl FusionOcrEngine {
         self.vote_on_doubtful_latin(lines, readings, todo, &engines, tm)
     }
 
+    #[allow(clippy::type_complexity)]
     /// Names, brands and code inside a line of another script: cut out the words the script
     /// engine failed on and read them with PP-OCRv6, which is reliable once they stand alone.
     fn reread_latin_words(

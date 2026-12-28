@@ -1,5 +1,7 @@
 //! The journal: a week to pick a day from, what is on that day, and the day's page.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
 use eframe::egui::{
     self, Align, Align2, CornerRadius, FontId, Id, Key, Layout, Rect, RichText, Sense, Ui, pos2,
@@ -109,27 +111,24 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, dark: bool, 
             ui.set_width(column);
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(day.format("%B %Y").to_string())
+                    RichText::new(day.said("%B %Y"))
                         .size(SCREEN_TITLE)
                         .family(display_family())
                         .color(text_primary()),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 8.0;
-                    if bare_button(ui, "›").on_hover_text("Next week").clicked() {
+                    if bare_button(ui, "›").tip("Next week").clicked() {
                         day += Duration::days(7);
                     }
-                    if soft_button(ui, "Today").clicked() {
+                    if soft_button(ui, crate::i18n::say("Today")).clicked() {
                         day = today;
                     }
-                    if bare_button(ui, "‹")
-                        .on_hover_text("Previous week")
-                        .clicked()
-                    {
+                    if bare_button(ui, "‹").tip("Previous week").clicked() {
                         day -= Duration::days(7);
                     }
-                    if bare_button(ui, "Template")
-                        .on_hover_text("What every new day starts with")
+                    if bare_button(ui, crate::i18n::say("Template"))
+                        .tip("What every new day starts with")
                         .clicked()
                     {
                         open = Some(template_page(ks));
@@ -145,8 +144,8 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, dark: bool, 
                 ui.horizontal(|ui| {
                     for (years, page) in earlier {
                         let label = match years {
-                            1 => "One year ago".to_owned(),
-                            n => format!("{n} years ago"),
+                            1 => crate::i18n::say("One year ago").to_owned(),
+                            n => crate::i18n::fill("{n} years ago", &[&n]),
                         };
                         if soft_button(ui, &label).clicked() {
                             back_to = ks
@@ -222,7 +221,7 @@ fn week(ui: &mut Ui, ks: &KnowledgeSpace, today: NaiveDate, day: &mut NaiveDate,
         p.text(
             pos2(at.x, band.top() + 8.0),
             Align2::CENTER_CENTER,
-            d.format("%a").to_string(),
+            d.said("%a"),
             FontId::proportional(11.0),
             text_muted(),
         );
@@ -305,7 +304,7 @@ fn agenda(ui: &mut Ui, ks: &mut KnowledgeSpace, day: NaiveDate) {
                 text,
                 text_secondary(),
             );
-            show |= hit.on_hover_text("Show in the calendar").clicked();
+            show |= hit.tip("Show in the calendar").clicked();
         }
     });
     if show {
@@ -324,12 +323,12 @@ fn template_page(ks: &mut KnowledgeSpace) -> Uuid {
     }
     let mut page = KnowledgeNote {
         title: journal::TEMPLATE.to_owned(),
-        folder: "Workspace".to_owned(),
+        folder: crate::i18n::say("Workspace").to_owned(),
         icon: "✎".to_owned(),
         blocks: vec![
-            NotionBlock::new(NotionBlockKind::Heading2, "Plan"),
+            NotionBlock::new(NotionBlockKind::Heading2, crate::i18n::say("Plan")),
             NotionBlock::new(NotionBlockKind::Todo, ""),
-            NotionBlock::new(NotionBlockKind::Heading2, "Notes"),
+            NotionBlock::new(NotionBlockKind::Heading2, crate::i18n::say("Notes")),
             NotionBlock::new(NotionBlockKind::Paragraph, ""),
         ],
         ..KnowledgeNote::default()

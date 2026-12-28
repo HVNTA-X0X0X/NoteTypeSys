@@ -2,14 +2,15 @@
 
 use hayro::hayro_interpret::font::Glyph;
 use hayro::hayro_interpret::{
-    BlendMode, CacheKey, ClipPath, Device, GlyphDrawMode, Image, Paint, PathDrawMode, SoftMask,
+    BlendMode, CacheKey, ClipPath, Device, GlyphDrawMode, Image, InterpreterCache, Paint,
+    PathDrawMode, SoftMask,
 };
 use hayro::hayro_syntax::object::{Dict, Name, Stream};
 use hayro::hayro_syntax::page::Page as PdfPage;
 use hayro::vello_cpu::kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape};
 use rustc_hash::FxHashMap;
 
-use crate::engine::pdf_text::{MM_PER_PT, Placed, into_runs, placed, walk};
+use crate::engine::pdf_text::{Glyphs, MM_PER_PT, Placed, into_runs, walk};
 use crate::engine::richtext::{BOLD, CharStyle, ITALIC, SUB, SUPER, rgb_u32};
 
 /// Left, top, right and bottom in millimetres.
@@ -53,6 +54,8 @@ pub struct Table {
     pub rows: Vec<Vec<String>>,
     pub across: Vec<Vec<u8>>,
     pub down: Vec<Vec<u8>>,
+    /// The rows as they stand on the page, if the table has no lines.
+    pub loose: Vec<Vec<Piece>>,
 }
 
 #[derive(Default, Debug)]
@@ -76,6 +79,7 @@ struct Rule {
 
 #[derive(Default)]
 struct Reader {
+    known: Glyphs,
     glyphs: Vec<(Placed, CharStyle)>,
     /// Text that runs up or down the page.
     turned: Vec<(Placed, CharStyle)>,
@@ -272,7 +276,7 @@ impl<'a> Device<'a> for Reader {
         mode: &GlyphDrawMode,
     ) {
         let m = way * glyph_way;
-        let Some(mut p) = placed(glyph, m) else {
+        let Some(mut p) = self.known.placed(glyph, m, false) else {
             return;
         };
         let (flags, serif) = match glyph {
@@ -611,6 +615,7 @@ fn table(level: &[Rule], upright: &[Rule], pieces: &mut Vec<Piece>) -> Option<Ta
         rows: rows.collect(),
         across,
         down,
+        loose: Vec::new(),
     })
 }
 
@@ -693,13 +698,24 @@ fn together(mut pictures: Vec<Area>) -> Vec<Area> {
 }
 
 /// `links` are the places of links on the page, by number.
-pub fn read(page: &PdfPage<'_>, links: &[(Area, u16)]) -> Parts {
+/// What the pages of a document share, so it is worked out once.
+#[derive(Default)]
+pub struct Shared<'a> {
+    cache: InterpreterCache<'a>,
+    glyphs: Glyphs,
+}
+
+pub fn read<'a>(page: &'a PdfPage<'a>, links: &[(Area, u16)], shared: &mut Shared<'a>) -> Parts {
     let (w, h) = page.render_dimensions();
     let size = (w * MM_PER_PT as f32, h * MM_PER_PT as f32);
-    let mut reader = Reader::default();
+    let mut reader = Reader {
+        known: std::mem::take(&mut shared.glyphs),
+        ..Default::default()
+    };
     let all = page.resources();
     known_fonts(&all.fonts, &all.x_objects, 3, &mut reader.fonts);
-    walk(page, (MM_PER_PT, MM_PER_PT), &mut reader);
+    walk(page, (MM_PER_PT, MM_PER_PT), &shared.cache, &mut reader);
+    shared.glyphs = reader.known;
     let on_page = |a: Area| {
         [
             a[0].max(0.0),

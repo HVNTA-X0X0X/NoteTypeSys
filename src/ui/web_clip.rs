@@ -1,5 +1,6 @@
 //! "Save a web page": a readable copy of an article as a page in Knowledge, with its pictures.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::{Arc, Mutex};
 
 use egui::RichText;
@@ -23,6 +24,11 @@ pub struct WebClip {
     problem: String,
     fresh: bool,
 }
+
+/// Selected words go into the clipboard, because a link from a page must not write notes by itself.
+const BROWSER_BUTTON: &str = "javascript:(()=>{const q=String(getSelection());\
+    if(q&&navigator.clipboard)navigator.clipboard.writeText('> '+q+'\\n'+location.href);\
+    location.href='notesys://clip?url='+encodeURIComponent(location.href)})()";
 
 /// Open the sheet. An address in the clipboard is filled in, but nothing is fetched yet.
 pub fn open(app: &mut NoteSysApp, url: Option<&str>) {
@@ -63,7 +69,7 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
                 keep(app, &clip);
                 return false;
             }
-            Err(e) => me.problem = e,
+            Err(e) => me.problem = crate::i18n::heard(&e).into_owned(),
         }
     }
     let waiting = me.asked.is_some();
@@ -80,14 +86,14 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
         640.0,
         |ui| {
             ui.label(
-                RichText::new(
+                RichText::new(crate::i18n::say(
                     "You get the article as a page in Knowledge, without menus and advertising. It \
                  stays on this computer and can be read offline.",
-                )
+                ))
                 .color(text_secondary()),
             );
             group(ui, "", "", |ui| {
-                row(ui, true, "Address", |ui| {
+                row(ui, true, crate::i18n::say("Address"), |ui| {
                     let field = ui.add_enabled(
                         !waiting,
                         super::theme::line_edit(&mut me.url)
@@ -100,7 +106,7 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
                     let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
                     save |= field.lost_focus() && enter && address.is_some();
                 });
-                row(ui, false, "Keep the pictures", |ui| {
+                row(ui, false, crate::i18n::say("Keep the pictures"), |ui| {
                     switch(ui, &mut me.pictures);
                 });
             });
@@ -114,7 +120,7 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
                     let label = if waiting {
                         "Saving\u{2026}"
                     } else {
-                        "Save page"
+                        crate::i18n::say("Save page")
                     };
                     save |= action_button(ui, None, label, true).clicked();
                 });
@@ -122,17 +128,33 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
                     if action_button(
                         ui,
                         Some(IconKind::Import),
-                        "From a saved file\u{2026}",
+                        crate::i18n::say("From a saved file\u{2026}"),
                         false,
                     )
-                    .on_hover_text(
-                        "For pages that need a sign-in: save them in the browser with Ctrl+S",
-                    )
+                    .tip("For pages that need a sign-in: save them in the browser with Ctrl+S")
                     .clicked()
                     {
                         file = rfd::FileDialog::new()
-                            .add_filter("Web page", &["html", "htm"])
+                            .add_filter(crate::i18n::say("Web page"), &["html", "htm"])
                             .pick_file();
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            let about = crate::i18n::say(
+                "Make a new bookmark in your browser and paste this as its address. A click on it sends the page you are on to NoteTypeSys. Words that you selected are copied with their address.",
+            );
+            group(ui, "Button for your browser", about, |ui| {
+                row(ui, true, crate::i18n::say("Save to NoteTypeSys"), |ui| {
+                    if action_button(
+                        ui,
+                        Some(IconKind::Copy),
+                        crate::i18n::say("Copy button"),
+                        false,
+                    )
+                    .clicked()
+                    {
+                        ui.ctx().copy_text(BROWSER_BUTTON.into());
                     }
                 });
             });
@@ -146,15 +168,15 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
                  long it is kept. Your own copy does not depend on it.",
                 |ui| {
                     row(ui, true, "archive.is", |ui| {
-                        if action_button(ui, None, "Save there", false).clicked() {
+                        if action_button(ui, None, crate::i18n::say("Save there"), false).clicked() {
                             archive = Some(Archive::SaveToday);
                         }
-                        if action_button(ui, None, "Find copies", false).clicked() {
+                        if action_button(ui, None, crate::i18n::say("Find copies"), false).clicked() {
                             archive = Some(Archive::FindToday);
                         }
                     });
-                    row(ui, false, "Wayback Machine", |ui| {
-                        if action_button(ui, None, "Save there", false).clicked() {
+                    row(ui, false, crate::i18n::say("Wayback Machine"), |ui| {
+                        if action_button(ui, None, crate::i18n::say("Save there"), false).clicked() {
                             archive = Some(Archive::SaveWayback);
                         }
                     });
@@ -170,8 +192,8 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
     let work: Option<Box<dyn FnOnce() -> Result<Clip, String> + Send>> = if let Some(path) = file {
         let url = address.unwrap_or_default();
         Some(Box::new(move || {
-            let bytes =
-                std::fs::read(&path).map_err(|e| format!("The file cannot be read: {e}"))?;
+            let bytes = std::fs::read(&path)
+                .map_err(|e| crate::i18n::fill("The file cannot be read: {e}", &[&e]))?;
             let html = web_clipper::decode_page(&bytes, None);
             let from = Some(url).filter(|u| !u.is_empty());
             let from = from
@@ -216,9 +238,13 @@ fn keep(app: &mut NoteSysApp, clip: &Clip) {
     app.screen = AppScreen::Library;
     app.library_ui.section = LibrarySection::Knowledge;
     app.notify(match clip.missing {
-        0 => "Page saved".to_owned(),
-        1 => "Page saved. One picture could not be fetched and is a link".to_owned(),
-        n => format!("Page saved. {n} pictures could not be fetched and are links"),
+        0 => crate::i18n::say("Page saved").to_owned(),
+        1 => crate::i18n::say("Page saved. One picture could not be fetched and is a link")
+            .to_owned(),
+        n => crate::i18n::fill(
+            "Page saved. {n} pictures could not be fetched and are links",
+            &[&n],
+        ),
     });
 }
 
@@ -235,14 +261,20 @@ pub fn source_menu(
         return false;
     };
     let mut open = None;
-    if ui.button("Open the original").clicked() {
+    if ui.button(crate::i18n::say("Open the original")).clicked() {
         open = Some(url.clone());
     }
-    ui.menu_button("Archive", |ui| {
+    ui.menu_button(crate::i18n::say("Archive"), |ui| {
         for (label, a) in [
-            ("Find copies on archive.is", Archive::FindToday),
-            ("Save on archive.is", Archive::SaveToday),
-            ("Save on the Wayback Machine", Archive::SaveWayback),
+            (
+                crate::i18n::say("Find copies on archive.is"),
+                Archive::FindToday,
+            ),
+            (crate::i18n::say("Save on archive.is"), Archive::SaveToday),
+            (
+                crate::i18n::say("Save on the Wayback Machine"),
+                Archive::SaveWayback,
+            ),
         ] {
             if ui.button(label).clicked() {
                 open = Some(a.address(&url));

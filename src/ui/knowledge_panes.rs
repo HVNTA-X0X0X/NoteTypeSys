@@ -1,6 +1,7 @@
 //! The linked-notes side of Knowledge: page tabs with history, rendered inline Markdown with
 //! clickable links, `[[` completion, link previews, the right-hand page panel and the status bar.
 
+use crate::ui::spoken::Tip as _;
 use std::cell::RefCell;
 use std::rc::Rc;
 
@@ -72,7 +73,11 @@ pub fn link_index(notes: &[KnowledgeNote]) -> Rc<LinkIndex> {
 
 fn title_of(note: &KnowledgeNote) -> &str {
     let t = note.title.trim();
-    if t.is_empty() { "Untitled" } else { t }
+    if t.is_empty() {
+        crate::i18n::say("Untitled")
+    } else {
+        t
+    }
 }
 
 fn glyph_of(note: &KnowledgeNote) -> &str {
@@ -131,7 +136,7 @@ pub fn follow(ks: &mut KnowledgeSpace, ctx: &egui::Context, target: LinkTarget) 
         LinkTarget::Url(url) if url.starts_with("notesys://") => {
             ks.wants = Some(crate::engine::knowledge_standalone::Wants::Link(url));
         }
-        LinkTarget::Url(url) => ctx.open_url(egui::OpenUrl::new_tab(url)),
+        LinkTarget::Url(url) => crate::ui::cloud_page::open_note_link(ctx, &url),
     }
 }
 
@@ -160,9 +165,16 @@ pub fn finish_rename(ctx: &egui::Context, ks: &mut KnowledgeSpace) -> Option<Str
     let title = ks.notes.iter().find(|n| n.id == page)?.title.clone();
     let count = rename_links(ks, page, &before, &title);
     (count > 0).then(|| {
-        format!(
+        crate::i18n::fill(
             "Links updated in {count} {}",
-            if count == 1 { "place" } else { "places" }
+            &[
+                &count,
+                &(if count == 1 {
+                    crate::i18n::say("place")
+                } else {
+                    crate::i18n::say("places")
+                }),
+            ],
         )
     })
 }
@@ -283,8 +295,16 @@ pub fn show_tab_strip(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
     ui.spacing_mut().item_spacing.x = 2.0;
     super::floating::capsule(ui, super::floating::TOP_CAPSULE, 4.0, |ui| {
         for (back, icon, tip) in [
-            (true, IconKind::ChevronLeft, "Back (Alt+Left)"),
-            (false, IconKind::ChevronRight, "Forward (Alt+Right)"),
+            (
+                true,
+                IconKind::ChevronLeft,
+                crate::i18n::say("Back (Alt+Left)"),
+            ),
+            (
+                false,
+                IconKind::ChevronRight,
+                crate::i18n::say("Forward (Alt+Right)"),
+            ),
         ] {
             let on = !if back { &ks.nav_back } else { &ks.nav_forward }.is_empty();
             ui.add_enabled_ui(on, |ui| {
@@ -406,7 +426,7 @@ pub fn show_tab_strip(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                 FontId::proportional(13.0),
                 text_muted(),
             );
-            if xr.on_hover_text("Close tab (Ctrl+W)").clicked() {
+            if xr.tip("Close tab (Ctrl+W)").clicked() {
                 close = Some(i);
             }
         }
@@ -433,7 +453,7 @@ pub fn show_tab_strip(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
             IconKind::Plus,
             false,
             ButtonSize::Sm,
-            "Open a page in a new tab",
+            crate::i18n::say("Open a page in a new tab"),
         )
     });
     if new.clicked() {
@@ -699,10 +719,15 @@ fn link_preview(ui: &Ui, ks: &KnowledgeSpace, title: &str, at: Rect) {
                 );
                 ui.add_space(4.0);
                 let text = match found {
-                    None => "This page does not exist yet. Click to create it.".to_owned(),
+                    None => crate::i18n::say("This page does not exist yet. Click to create it.")
+                        .to_owned(),
                     Some(n) => {
                         let t = excerpt(n, 220);
-                        if t.is_empty() { "Empty page".into() } else { t }
+                        if t.is_empty() {
+                            crate::i18n::say("Empty page").into()
+                        } else {
+                            t
+                        }
                     }
                 };
                 ui.label(RichText::new(text).size(12.0).color(text_secondary()));
@@ -974,10 +999,10 @@ pub fn link_menu(
             surfaces::frame(ui, 12, Elevation::Popover, Margin::same(8), |ui| {
                 ui.set_width(288.0);
                 ui.spacing_mut().item_spacing.y = 2.0;
-                quiet(ui, "Link to page");
+                quiet(ui, crate::i18n::say("Link to page"));
                 for (i, (g, t)) in hits.iter().enumerate() {
                     let label = if *g == "+" {
-                        format!("Link to new page “{t}”")
+                        crate::i18n::fill("Link to new page “{t}”", &[&t])
                     } else {
                         (*t).to_owned()
                     };
@@ -1113,11 +1138,18 @@ pub fn show_page_panel(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
                         ui,
                         "kp_panel_tabs",
                         &mut ks.panel_tab,
-                        &[(0, "Outline"), (1, "Links"), (2, "Graph"), (3, "Tags")],
+                        &[
+                            (0, crate::i18n::say("Outline")),
+                            (1, "Links"),
+                            (2, crate::i18n::say("Graph")),
+                            (3, crate::i18n::say("Tags")),
+                        ],
                     );
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if nsm::close_button(ui, "kp_panel_close", "Close panel").clicked() {
+                    if nsm::close_button(ui, "kp_panel_close", crate::i18n::say("Close panel"))
+                        .clicked()
+                    {
                         ks.page_drawer_mode = 0;
                     }
                 });
@@ -1143,7 +1175,7 @@ fn outline(ui: &mut Ui, ks: &KnowledgeSpace, aid: Uuid) {
         return;
     };
     let mut any = false;
-    caption(ui, "On this page");
+    caption(ui, crate::i18n::say("On this page"));
     for b in &n.blocks {
         let Some(level) = heading_level(b).filter(|_| !b.text.trim().is_empty()) else {
             continue;
@@ -1155,7 +1187,10 @@ fn outline(ui: &mut Ui, ks: &KnowledgeSpace, aid: Uuid) {
         }
     }
     if !any {
-        quiet(ui, "Headings you add to the page are listed here.");
+        quiet(
+            ui,
+            crate::i18n::say("Headings you add to the page are listed here."),
+        );
     }
 }
 
@@ -1175,21 +1210,21 @@ fn links(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) {
     let of = |m: &rustc_hash::FxHashMap<Uuid, Vec<Uuid>>| m.get(&aid).cloned().unwrap_or_default();
     let (back, out) = (of(&ix.back), of(&ix.out));
 
-    caption(ui, &format!("Linked from ({})", back.len()));
+    caption(ui, &crate::i18n::fill("Linked from ({})", &[&back.len()]));
     let mut open = page_rows(ui, ks, &back);
     if back.is_empty() {
-        quiet(ui, "No other page links here yet.");
+        quiet(ui, crate::i18n::say("No other page links here yet."));
     }
-    caption(ui, &format!("Links to ({})", out.len()));
+    caption(ui, &crate::i18n::fill("Links to ({})", &[&out.len()]));
     open = page_rows(ui, ks, &out).or(open);
     if out.is_empty() {
-        quiet(ui, "Type [[ in a block to link a page.");
+        quiet(ui, crate::i18n::say("Type [[ in a block to link a page."));
     }
     if let Some(missing) = ix.missing.get(&aid) {
-        caption(ui, "Not created yet");
+        caption(ui, crate::i18n::say("Not created yet"));
         for t in missing {
             if row(ui, "+", t, false, 0.0)
-                .on_hover_text("Create this page")
+                .tip("Create this page")
                 .clicked()
             {
                 ks.create_titled = Some(t.clone());
@@ -1201,7 +1236,7 @@ fn links(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) {
     if !mentions.is_empty() {
         caption(
             ui,
-            &format!("Mentioned without a link ({})", mentions.len()),
+            &crate::i18n::fill("Mentioned without a link ({})", &[&mentions.len()]),
         );
         let title = ks
             .notes
@@ -1213,14 +1248,11 @@ fn links(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) {
             ui.horizontal(|ui| {
                 let w = ui.available_width() - 56.0;
                 ui.allocate_ui(vec2(w, 28.0), |ui| {
-                    if row(ui, "◇", &name, false, 0.0)
-                        .on_hover_text(snippet)
-                        .clicked()
-                    {
+                    if row(ui, "◇", &name, false, 0.0).tip(snippet).clicked() {
                         open = Some(id);
                     }
                 });
-                if ui.small_button("Link").clicked() {
+                if ui.small_button(crate::i18n::say("Link")).clicked() {
                     ks.link_mention_in_note(id, &title);
                 }
             });
@@ -1253,20 +1285,25 @@ fn tags(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) {
                 (t, c)
             })
             .collect();
-        caption(ui, "On this page");
+        caption(ui, crate::i18n::say("On this page"));
         if own.is_empty() {
-            quiet(ui, "Type #tag in a block or use the Tags property.");
+            quiet(
+                ui,
+                crate::i18n::say("Type #tag in a block or use the Tags property."),
+            );
         }
         tag_chips(ui, &own, &mut ks.tag_focus);
     }
     let mut all: Vec<(String, usize)> = ix.tags.iter().map(|(t, v)| (t.clone(), v.len())).collect();
     all.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
-    caption(ui, &format!("All tags ({})", all.len()));
+    caption(ui, &crate::i18n::fill("All tags ({})", &[&all.len()]));
     tag_chips(ui, &all, &mut ks.tag_focus);
     if let Some(t) = ks.tag_focus.clone() {
         let ids = ix.tags.get(&t).cloned().unwrap_or_default();
-        caption(ui, &format!("Pages with #{t}"));
-        if super::knowledge_standalone::soft_button(ui, "Open as a database").clicked() {
+        caption(ui, &crate::i18n::fill("Pages with #{t}", &[&t]));
+        if super::knowledge_standalone::soft_button(ui, crate::i18n::say("Open as a database"))
+            .clicked()
+        {
             ks.active_base_id = Some(ks.database_of(PageSource::Tag(t)));
             ks.active_section = KnowledgeSection::Bases;
         }
@@ -1343,11 +1380,17 @@ fn local_graph(ui: &mut Ui, ks: &mut KnowledgeSpace, ix: &LinkIndex, aid: Uuid) 
     }
     ui.add_space(8.0);
     if ids.is_empty() {
-        quiet(ui, "Pages linked to this one appear around it.");
+        quiet(
+            ui,
+            crate::i18n::say("Pages linked to this one appear around it."),
+        );
     } else if more > 0 {
-        quiet(ui, &format!("{more} more linked pages in the Links tab."));
+        quiet(
+            ui,
+            &crate::i18n::fill("{more} more linked pages in the Links tab.", &[&more]),
+        );
     }
-    if ui.button("Open full graph").clicked() {
+    if ui.button(crate::i18n::say("Open full graph")).clicked() {
         ks.active_section = KnowledgeSection::Graph;
     }
     if let Some(id) = open {
@@ -1382,19 +1425,27 @@ pub fn show_status_bar(ui: &mut Ui, ks: &mut KnowledgeSpace, width: f32) {
     let ui = &mut bar_ui;
     ui.spacing_mut().item_spacing.x = 16.0;
     let text = |t: String| RichText::new(t).size(11.5).color(text_muted());
-    let plural = |n: usize, one: &str| format!("{n} {one}{}", if n == 1 { "" } else { "s" });
-    ui.label(text(if ks.dirty { "Saving…" } else { "Saved" }.into()));
+    let plural =
+        |n: usize, one: &str, many: &str| crate::i18n::fill(if n == 1 { one } else { many }, &[&n]);
+    ui.label(text(
+        if ks.dirty {
+            crate::i18n::say("Saving…")
+        } else {
+            crate::i18n::say("Saved")
+        }
+        .into(),
+    ));
     if width > 520.0 {
-        ui.label(text(plural(chars, "character")));
+        ui.label(text(plural(chars, "{} character", "{} characters")));
     }
-    ui.label(text(plural(words, "word")));
-    let links = egui::Label::new(text(plural(back, "backlink")))
+    ui.label(text(plural(words, "{} word", "{} words")));
+    let links = egui::Label::new(text(plural(back, "{} backlink", "{} backlinks")))
         .selectable(false)
         .sense(Sense::click());
     if ui
         .add(links)
         .on_hover_cursor(CursorIcon::PointingHand)
-        .on_hover_text("Show links to this page")
+        .tip("Show links to this page")
         .clicked()
     {
         ks.panel_tab = 1;

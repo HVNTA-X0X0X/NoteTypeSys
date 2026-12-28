@@ -520,7 +520,7 @@ mod tests {
             w("Аппа", 0.92),
             w("Іее", 0.75),
         ];
-        assert_eq!(foreign_runs(&line), [3..5]);
+        assert_eq!(foreign_runs(&line), std::slice::from_ref(&(3..5)));
         assert!(foreign_runs(&line[..4]).is_empty());
         let out = from_words(&line);
         assert_eq!(out.text, "отчёт на почту Аппа Іее");

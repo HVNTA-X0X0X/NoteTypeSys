@@ -58,6 +58,143 @@ impl PointScale {
 
 // ----------------------------------------------------------------------------
 
+/// NoteTypeSys: text with Arabic or Hebrew in it, after the Unicode Bidirectional Algorithm.
+struct Bidi {
+    /// One for each byte of the text.
+    levels: Vec<unicode_bidi::Level>,
+    /// One for each character: its level, and that of its paragraph.
+    chars: Vec<(unicode_bidi::Level, unicode_bidi::Level)>,
+}
+
+impl Bidi {
+    /// `None` for text that only runs from left to right, which is nearly always.
+    fn of(text: &str) -> Option<Self> {
+        use unicode_bidi::{BidiClass, Level, ParagraphBidiInfo, bidi_class};
+
+        // Hebrew and Arabic start with these bytes, their presentation forms with `EF`.
+        let maybe = |b: u8| (0xD6..=0xDF).contains(&b) || b == 0xE0 || b == 0xEF;
+        let is_rtl = |c: char| matches!(bidi_class(c), BidiClass::R | BidiClass::AL);
+        if !text.bytes().any(maybe) || !text.chars().any(is_rtl) {
+            return None;
+        }
+        let mut levels = Vec::with_capacity(text.len());
+        let mut chars = Vec::with_capacity(text.len());
+        for paragraph in text.split_inclusive('\n') {
+            // A paragraph runs the way it starts. One in Arabic may start with a Latin name.
+            let (mut first, mut rtl, mut ltr) = (None, 0, 0);
+            for c in paragraph.chars() {
+                match bidi_class(c) {
+                    BidiClass::L => {
+                        first = first.or(Some(false));
+                        ltr += 1;
+                    }
+                    BidiClass::R | BidiClass::AL => {
+                        first = first.or(Some(true));
+                        rtl += 1;
+                    }
+                    _ => {}
+                }
+            }
+            let base = if first == Some(true) || rtl > ltr {
+                Level::rtl()
+            } else {
+                Level::ltr()
+            };
+            let own = ParagraphBidiInfo::new(paragraph, Some(base)).levels;
+            chars.extend(paragraph.char_indices().map(|(i, _)| (own[i], base)));
+            levels.extend(own);
+        }
+        Some(Self { levels, chars })
+    }
+
+    /// Put the glyphs of every row where they are seen. They stay in reading order in the row.
+    fn order(&self, rows: &mut [PlacedRow], halign: Align, scale: PointScale) {
+        let num_rows = rows.len();
+        let mut next_char = 0;
+        for (i, placed) in rows.iter_mut().enumerate() {
+            let start = next_char;
+            next_char += placed.glyphs.len() + usize::from(placed.ends_with_newline);
+            let Some(&(_, base)) = self.chars.get(start) else {
+                continue;
+            };
+            let level = |i: usize| self.chars.get(start + i).map_or(base, |c| c.0);
+            if base.is_ltr() && (0..placed.glyphs.len()).all(|i| level(i).is_ltr()) {
+                continue;
+            }
+            let row = Arc::make_mut(&mut placed.row);
+            row.rtl = base.is_rtl();
+            if row.glyphs.is_empty() {
+                continue;
+            }
+
+            // Letters with the marks on them move together.
+            let mut starts: Vec<usize> = (0..row.glyphs.len())
+                .filter(|&i| i == 0 || row.glyphs[i].advance_width > 0.0)
+                .collect();
+            let end_of_text = row
+                .glyphs
+                .iter()
+                .rposition(|g| !g.chr.is_whitespace())
+                .map_or(0, |i| i + 1);
+            let order: Vec<unicode_bidi::Level> = starts
+                .iter()
+                .map(|&i| if i < end_of_text { level(i) } else { base })
+                .collect();
+            let pixel = 1.01 / scale.pixels_per_point();
+            let width = |i: usize| {
+                let from = row.glyphs[starts[i]];
+                let advance = from.advance_width;
+                match starts.get(i + 1) {
+                    Some(&next) => {
+                        let step = row.glyphs[next].pos.x - from.pos.x;
+                        if (step - advance).abs() <= pixel { advance } else { step }
+                    }
+                    None => advance,
+                }
+            };
+            let widths: Vec<f32> = (0..starts.len()).map(width).collect();
+            let mut x = row.glyphs[0].pos.x;
+            // The spaces a line breaks at hang over its left end.
+            let wraps = i + 1 < num_rows && !placed.ends_with_newline;
+            if base.is_rtl() && (wraps || halign != Align::LEFT) {
+                let spaces: f32 = iter::zip(&starts, &widths)
+                    .filter(|(i, _)| **i >= end_of_text)
+                    .map(|(_, w)| w)
+                    .sum();
+                x -= spaces;
+                if halign == Align::LEFT {
+                    row.size.x -= spaces;
+                }
+            }
+            let seen = unicode_bidi::BidiInfo::reorder_visual(&order);
+            starts.push(row.glyphs.len());
+            for unit in seen {
+                let rtl = order[unit].is_rtl();
+                let glyphs = &mut row.glyphs[starts[unit]..starts[unit + 1]];
+                let left = scale.round_to_pixel(x);
+                let dx = left - glyphs[0].pos.x;
+                for glyph in glyphs {
+                    glyph.rtl = rtl;
+                    let follows = rtl && glyph.uv_rect.is_nothing() && glyph.advance_width == 0.0;
+                    glyph.pos.x = if follows { left } else { glyph.pos.x + dx };
+                }
+                x += widths[unit];
+            }
+        }
+        if halign == Align::LEFT {
+            let right = rows.iter().fold(0.0, |r: f32, p| r.max(p.rect().right()));
+            for placed in rows.iter_mut().filter(|p| p.row.rtl) {
+                let indent = placed.pos.x;
+                placed.pos.x = scale
+                    .round_to_pixel(right - indent - placed.row.size.x)
+                    .at_least(0.0);
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+
 /// Temporary storage before line-wrapping.
 #[derive(Clone)]
 struct Paragraph {
@@ -116,6 +253,7 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
 
     // For most of this we ignore the y coordinate:
 
+    let bidi = Bidi::of(&job.text);
     let mut paragraphs = vec![Paragraph::from_section_index(0)];
     {
         let mut shape_buffer = fonts.take_shape_buffer();
@@ -125,6 +263,7 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
                 &mut shape_buffer,
                 pixels_per_point,
                 &job,
+                bidi.as_ref(),
                 section_index as u32,
                 section,
                 &mut paragraphs,
@@ -171,6 +310,10 @@ pub(crate) fn layout(fonts: &mut FontsImpl, pixels_per_point: f32, job: Arc<Layo
                 job.keep_trailing_whitespace,
             );
         }
+    }
+
+    if let Some(bidi) = &bidi {
+        bidi.order(&mut rows, job.halign, point_scale);
     }
 
     // Calculate the Y positions and tessellate the text:
@@ -272,6 +415,7 @@ impl ShapingContext {
             is_color,
             section_index: self.section_index,
             first_vertex: 0,
+            rtl: false,
         }
     }
 }
@@ -291,6 +435,9 @@ struct TextRun {
     ///
     /// Such a run is exactly one grapheme cluster, and is not shaped.
     raster: Option<RasterGlyphAllocation>,
+
+    /// NoteTypeSys: written from right to left.
+    rtl: bool,
 }
 
 /// Emit shaped glyphs from a [`harfrust::Buffer`] into a [`Paragraph`].
@@ -319,7 +466,16 @@ fn layout_shaped_run(
     let mut cluster_start_byte: usize = 0;
     let mut cluster_glyph_count: usize = 0;
 
-    for (info, pos) in iter::zip(glyph_buffer.glyph_infos(), glyph_buffer.glyph_positions()) {
+    // NoteTypeSys: the shaper hands out right-to-left text as it is seen, so its last glyph is the
+    // first one read. Here glyphs stand in reading order, and [`Bidi::order`] places them.
+    let glyph_count = glyph_buffer.glyph_infos().len();
+    let mut base_x_px = paragraph.cursor_x_px;
+    for nth in 0..glyph_count {
+        let at = if run.rtl { glyph_count - 1 - nth } else { nth };
+        let (info, pos) = (
+            &glyph_buffer.glyph_infos()[at],
+            &glyph_buffer.glyph_positions()[at],
+        );
         let glyph_id = skrifa::GlyphId::new(info.glyph_id);
         let cluster = info.cluster;
         let mut advance_width_px = pos.x_advance as f32 * px_scale;
@@ -434,6 +590,11 @@ fn layout_shaped_run(
                 ctx.glyph(chr, x_px, advance_width_px, &fallback_metrics, allocation)
             }
         } else {
+            // A mark stands on the letter before it.
+            let on_base = run.rtl && !is_new_cluster && advance_width_px == 0.0;
+            if !on_base {
+                base_x_px = paragraph.cursor_x_px;
+            }
             let OutlineGlyph {
                 allocation: mut glyph_alloc,
                 x_px,
@@ -442,7 +603,7 @@ fn layout_shaped_run(
                 face_metrics,
                 &ShapedGlyph {
                     glyph_id,
-                    h_pos: paragraph.cursor_x_px + x_offset_px,
+                    h_pos: base_x_px + x_offset_px,
                     is_cjk: is_cjk(chr),
                 },
             );
@@ -590,6 +751,7 @@ fn layout_section(
     shape_buffer: &mut harfrust::Buffer,
     pixels_per_point: f32,
     job: &LayoutJob,
+    bidi: Option<&Bidi>,
     section_index: u32,
     section: &LayoutSection,
     out_paragraphs: &mut Vec<Paragraph>,
@@ -634,7 +796,10 @@ fn layout_section(
     let is_figure = is_figure(&job.text);
 
     // Process each paragraph segment (split on newlines — the shaper can't handle them).
+    let mut segment_end = byte_range.start.0;
     for (seg_idx, segment) in SplitOrWhole::new(section_text, job.break_on_newline).enumerate() {
+        let segment_start = segment_end + usize::from(0 < seg_idx);
+        segment_end = segment_start + segment.len();
         if 0 < seg_idx {
             paragraph = out_paragraphs.push_mut(Paragraph::from_section_index(section_index));
             paragraph.empty_paragraph_height = line_height;
@@ -646,7 +811,8 @@ fn layout_section(
             continue;
         }
 
-        segment_into_runs(fonts, &ctx, segment, &mut runs);
+        let levels = bidi.map(|b| &b.levels[segment_start..segment_end]);
+        segment_into_runs(fonts, &ctx, segment, levels, &mut runs);
 
         let num_runs = runs.len();
         for (run_idx, run) in runs.iter().enumerate() {
@@ -682,6 +848,7 @@ fn layout_section(
                 shape_buffer,
                 flags,
                 is_figure,
+                run.rtl,
             );
 
             layout_shaped_run(
@@ -789,6 +956,7 @@ fn rows_from_paragraphs(
                     glyphs: vec![],
                     visuals: Default::default(),
                     size: vec2(0.0, paragraph.empty_paragraph_height),
+                    rtl: false,
                 }),
                 ends_with_newline: !is_last_paragraph,
             });
@@ -806,6 +974,7 @@ fn rows_from_paragraphs(
                         glyphs: paragraph.glyphs,
                         visuals: Default::default(),
                         size: vec2(paragraph_width, 0.0),
+                        rtl: false,
                     }),
                     ends_with_newline: !is_last_paragraph,
                 });
@@ -868,6 +1037,7 @@ fn line_break(
                         glyphs: vec![],
                         visuals: Default::default(),
                         size: Vec2::ZERO,
+                        rtl: false,
                     }),
                     ends_with_newline: false,
                 });
@@ -894,6 +1064,7 @@ fn line_break(
                         glyphs,
                         visuals: Default::default(),
                         size: vec2(paragraph_max_x, 0.0),
+                        rtl: false,
                     }),
                     ends_with_newline: false,
                 });
@@ -939,6 +1110,7 @@ fn line_break(
                     glyphs,
                     visuals: Default::default(),
                     size: vec2(paragraph_max_x - paragraph_min_x, 0.0),
+                    rtl: false,
                 }),
                 ends_with_newline: false,
             });
@@ -1055,6 +1227,7 @@ fn replace_last_glyph_with_overflow_character(
                 is_color: replacement_glyph_alloc.is_color,
                 section_index,
                 first_vertex: 0, // filled in later
+                rtl: false,
             });
             return;
         }
@@ -1299,7 +1472,16 @@ fn tessellate_row(
     mesh.reserve_triangles(row.glyphs.len() * 2);
     mesh.reserve_vertices(row.glyphs.len() * 4);
 
+    // Backgrounds and lines run over neighbours, so they need the glyphs as they are seen.
+    let seen = row.glyphs.iter().any(|g| g.rtl).then(|| {
+        let mut seen = row.clone();
+        seen.glyphs.retain(|g| g.advance_width > 0.0);
+        seen.glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
+        seen
+    });
+
     if format_summary.any_background {
+        let row = seen.as_ref().unwrap_or(row);
         add_row_backgrounds(point_scale, job, scratch, row, &mut mesh);
     }
 
@@ -1309,6 +1491,7 @@ fn tessellate_row(
     let glyph_vertex_end = mesh.vertices.len();
 
     if format_summary.any_underline {
+        let row = seen.as_ref().unwrap_or(row);
         add_row_hline(point_scale, row, &mut mesh, |glyph| {
             let format = &job.sections[glyph.section_index as usize].format;
             let stroke = format.underline;
@@ -1318,6 +1501,7 @@ fn tessellate_row(
     }
 
     if format_summary.any_strikethrough {
+        let row = seen.as_ref().unwrap_or(row);
         add_row_hline(point_scale, row, &mut mesh, |glyph| {
             let format = &job.sections[glyph.section_index as usize].format;
             let stroke = format.strikethrough;
@@ -1649,6 +1833,7 @@ fn segment_into_runs(
     fonts: &mut FontsImpl,
     ctx: &ShapingContext,
     text: &str,
+    levels: Option<&[unicode_bidi::Level]>,
     out: &mut Vec<TextRun>,
 ) {
     use unicode_segmentation::UnicodeSegmentation as _;
@@ -1656,6 +1841,7 @@ fn segment_into_runs(
     out.clear();
 
     for (byte_offset, grapheme_str) in text.grapheme_indices(true) {
+        let rtl = levels.is_some_and(|l| l[byte_offset].is_rtl());
         let byte_offset = ByteIndex(byte_offset);
         let byte_end = byte_offset + grapheme_str.len();
 
@@ -1670,6 +1856,7 @@ fn segment_into_runs(
                 font_key: FontFaceKey::INVALID,
                 byte_range: byte_offset..byte_end,
                 raster: Some(raster),
+                rtl,
             });
             continue;
         }
@@ -1689,6 +1876,7 @@ fn segment_into_runs(
                 font_key,
                 byte_range: byte_offset..byte_end,
                 raster: Some(raster),
+                rtl,
             });
             continue;
         }
@@ -1696,6 +1884,7 @@ fn segment_into_runs(
         if let Some(last_run) = out.last_mut()
             && last_run.raster.is_none()
             && last_run.font_key == font_key
+            && last_run.rtl == rtl
         {
             last_run.byte_range.end = byte_end;
             continue;
@@ -1704,6 +1893,7 @@ fn segment_into_runs(
             font_key,
             byte_range: byte_offset..byte_end,
             raster: None,
+            rtl,
         });
     }
 }
@@ -1730,6 +1920,7 @@ fn shape_text(
     buffer: &mut harfrust::Buffer,
     flags: harfrust::BufferFlags,
     tabular: bool,
+    rtl: bool,
 ) {
     let base_font = font_face.shaper_font();
     let tweak = font_face.tweak();
@@ -1746,6 +1937,11 @@ fn shape_text(
     buffer.set_flags(flags);
     buffer.push_str(text);
     buffer.guess_segment_properties();
+    buffer.set_direction(if rtl {
+        harfrust::Direction::RightToLeft
+    } else {
+        harfrust::Direction::LeftToRight
+    });
 
     let shaper_font = harfrust::ShaperFont::new(font);
     let tnum = [harfrust::Feature::new(harfrust::Tag::new(b"tnum"), 1, ..)];

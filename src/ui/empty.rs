@@ -32,6 +32,7 @@ pub fn show(
     button: Option<&str>,
 ) -> bool {
     let narrow = ui.available_width() < 300.0;
+    let (title, text) = (crate::i18n::say(title), crate::i18n::say(text));
     let grown = super::motion::enter_progress(ui.ctx(), Id::unique(("empty", title)));
     let mut clicked = false;
     ui.vertical_centered(|ui| {

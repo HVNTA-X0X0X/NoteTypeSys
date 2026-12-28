@@ -2,6 +2,7 @@
 //! numbers or room for notes, make Word documents and searchable scans, clean and check, sign. It works on files
 //! on the computer, without opening them as notebooks, and never changes the originals.
 
+use crate::ui::spoken::Tip as _;
 #[path = "pdf_files/more.rs"]
 mod more;
 
@@ -169,7 +170,8 @@ pub fn drop_files(ctx: &egui::Context, paths: &[PathBuf]) -> bool {
 
 fn read(path: &Path) -> Result<Source, String> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let bytes = std::fs::read(path).map_err(|e| format!("“{name}” cannot be read: {e}"))?;
+    let bytes = std::fs::read(path)
+        .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))?;
     Source::open(&name, bytes)
 }
 
@@ -262,7 +264,7 @@ impl State {
             Ok(a) => a,
             Err(mpsc::TryRecvError::Empty) => return,
             Err(mpsc::TryRecvError::Disconnected) => {
-                Answer::Failed("This PDF could not be processed".to_owned())
+                Answer::Failed(crate::i18n::say("This PDF could not be processed").to_owned())
             }
         };
         self.working = None;
@@ -293,19 +295,19 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
     STATE.with_borrow_mut(|s| {
         s.take_answer();
-        let title = "PDF files";
+        let title = crate::i18n::say("PDF files");
         let out = settings_sheet(ctx, "pdf_files", title, "Done", 640.0, 700.0, |ui| {
             let busy = s.working.is_some();
             let before = s.tab;
             ui.add_enabled_ui(!busy, |ui| {
                 let tabs = [
-                    (Tab::Combine, "Combine"),
-                    (Tab::Split, "Split"),
-                    (Tab::Compress, "Compress"),
+                    (Tab::Combine, crate::i18n::say("Combine")),
+                    (Tab::Split, crate::i18n::say("Split")),
+                    (Tab::Compress, crate::i18n::say("Compress")),
                     (Tab::Arrange, "Pages"),
-                    (Tab::Convert, "Convert"),
-                    (Tab::Clean, "Clean"),
-                    (Tab::Sign, "Sign"),
+                    (Tab::Convert, crate::i18n::say("Convert")),
+                    (Tab::Clean, crate::i18n::say("Clean")),
+                    (Tab::Sign, crate::i18n::say("Sign")),
                 ];
                 segmented(ui, &mut s.tab, &tabs);
                 if s.tab != before {
@@ -336,7 +338,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                         more::progress(ui, &s.more);
                     } else {
                         ui.spinner();
-                        ui.label(RichText::new("Working…").color(text_secondary()));
+                        ui.label(
+                            RichText::new(crate::i18n::say("Working…")).color(text_secondary()),
+                        );
                     }
                 });
             }
@@ -346,7 +350,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             if let Some((said, path)) = &s.done {
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(said).color(text_primary()));
-                    if ui.link("Show in folder").clicked() {
+                    if ui.link(crate::i18n::say("Show in folder")).clicked() {
                         let folder = if path.is_dir() {
                             path
                         } else {
@@ -377,7 +381,9 @@ fn hint(ui: &mut Ui, text: &str) {
 fn combine(ui: &mut Ui, s: &mut State) {
     hint(
         ui,
-        "Put files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.",
+        crate::i18n::say(
+            "Put files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.",
+        ),
     );
     let (mut up, mut drop) = (None, None);
     let mut picks = Vec::new();
@@ -398,15 +404,22 @@ fn combine(ui: &mut Ui, s: &mut State) {
             }));
             let unknown = taken == 0;
             let about = match (unknown, taken == count) {
-                (true, _) => format!("The file has pages 1 to {count}"),
-                (_, true) => format!("{count} pages"),
-                _ => format!("{taken} of {count} pages"),
+                (true, _) => crate::i18n::fill("The file has pages 1 to {count}", &[&count]),
+                (_, true) => crate::i18n::fill("{count} pages", &[&count]),
+                _ => crate::i18n::fill("{taken} of {count} pages", &[&taken, &count]),
             };
             group(ui, "", &about, |ui| {
                 row(ui, true, &file.source.name, |ui| {
                     let size = nsm::ButtonSize::Sm;
-                    if nsm::icon_button(ui, ("drop", i), IconKind::Close, false, size, "Remove")
-                        .clicked()
+                    if nsm::icon_button(
+                        ui,
+                        ("drop", i),
+                        IconKind::Close,
+                        false,
+                        size,
+                        crate::i18n::say("Remove"),
+                    )
+                    .clicked()
                     {
                         drop = Some(i);
                     }
@@ -418,13 +431,14 @@ fn combine(ui: &mut Ui, s: &mut State) {
                             IconKind::ChevronUp,
                             false,
                             size,
-                            "Earlier",
+                            crate::i18n::say("Earlier"),
                         )
                         .clicked()
                     {
                         up = Some(i);
                     }
-                    let tip = format!("Turn right (now {}°)", u32::from(file.turns) * 90);
+                    let tip =
+                        crate::i18n::fill("Turn right (now {}°)", &[&(u32::from(file.turns) * 90)]);
                     if nsm::icon_button(
                         ui,
                         ("turn", i),
@@ -438,9 +452,9 @@ fn combine(ui: &mut Ui, s: &mut State) {
                         file.turns = (file.turns + 1) % 4;
                     }
                     let field = line_edit(&mut file.pages)
-                        .hint_text("All pages")
+                        .hint_text(crate::i18n::say("All pages"))
                         .desired_width(110.0);
-                    ui.add(field).on_hover_text("For example 1-3, 7");
+                    ui.add(field).tip("For example 1-3, 7");
                 });
             });
         }
@@ -454,19 +468,30 @@ fn combine(ui: &mut Ui, s: &mut State) {
     if s.files.len() > 1 {
         group(ui, "", "", |ui| {
             if !s.pile {
-                row(ui, true, "A bookmark for every file", |ui| {
-                    switch(ui, &mut s.marks)
-                });
+                row(
+                    ui,
+                    true,
+                    crate::i18n::say("A bookmark for every file"),
+                    |ui| switch(ui, &mut s.marks),
+                );
             }
             if s.files.len() == 2 {
-                row(ui, s.pile, "Front and back sides of a scan", |ui| {
-                    switch(ui, &mut s.pile).on_hover_text("Takes a page of each file in turn")
-                });
+                row(
+                    ui,
+                    s.pile,
+                    crate::i18n::say("Front and back sides of a scan"),
+                    |ui| switch(ui, &mut s.pile).tip("Takes a page of each file in turn"),
+                );
                 if s.pile {
-                    row(ui, false, "Back sides run from last to first", |ui| {
-                        switch(ui, &mut s.backwards)
-                            .on_hover_text("As when the whole pile was turned over")
-                    });
+                    row(
+                        ui,
+                        false,
+                        crate::i18n::say("Back sides run from last to first"),
+                        |ui| {
+                            switch(ui, &mut s.backwards)
+                                .tip("As when the whole pile was turned over")
+                        },
+                    );
                 }
             }
         });
@@ -477,10 +502,9 @@ fn combine(ui: &mut Ui, s: &mut State) {
         let order = fronts_and_backs(fronts.len(), backs.len(), s.backwards).into_iter();
         picks = order.map(|(file, i)| [&fronts, &backs][file][i]).collect();
         if fronts.len() != backs.len() {
-            let text = format!(
+            let text = crate::i18n::fill(
                 "There are {} front and {} back sides. Check that no page is missing.",
-                fronts.len(),
-                backs.len()
+                &[&fronts.len(), &backs.len()],
             );
             hint(ui, &text);
         }
@@ -489,7 +513,13 @@ fn combine(ui: &mut Ui, s: &mut State) {
     ui.horizontal(|ui| {
         let ctx = ui.ctx().clone();
         let first = s.files.is_empty();
-        if action_button(ui, Some(IconKind::Plus), "Add files…", first).clicked()
+        if action_button(
+            ui,
+            Some(IconKind::Plus),
+            crate::i18n::say("Add files…"),
+            first,
+        )
+        .clicked()
             && let Some(paths) = pdf_dialog().pick_files()
         {
             s.add(&ctx, paths);
@@ -498,7 +528,7 @@ fn combine(ui: &mut Ui, s: &mut State) {
         if !first
             && ui
                 .add_enabled_ui(ready, |ui| {
-                    action_button(ui, None, "Save as one PDF…", true)
+                    action_button(ui, None, crate::i18n::say("Save as one PDF…"), true)
                 })
                 .inner
                 .clicked()
@@ -515,7 +545,7 @@ fn combine(ui: &mut Ui, s: &mut State) {
                 let bytes = pdf_files::assemble(&files, &picks, marks)?;
                 Ok((
                     bytes,
-                    format!("Saved {}.", crate::ui::count_of(count, "page")),
+                    crate::i18n::fill("Saved {}.", &[&(crate::ui::count_of(count, "page"))]),
                 ))
             });
         }
@@ -529,16 +559,22 @@ fn chosen_file(ui: &mut Ui, s: &mut State) -> bool {
     match &s.one {
         Some(one) => group(ui, "", "", |ui| {
             row(ui, true, &one.source.name, |ui| {
-                choose = action_button(ui, None, "Change…", false).clicked();
+                choose = action_button(ui, None, crate::i18n::say("Change…"), false).clicked();
             });
         }),
         None => {
             hint(
                 ui,
-                "Drop a PDF here or choose one. The original stays as it is.",
+                crate::i18n::say("Drop a PDF here or choose one. The original stays as it is."),
             );
             ui.add_space(8.0);
-            choose = action_button(ui, Some(IconKind::Folder), "Choose a PDF…", true).clicked();
+            choose = action_button(
+                ui,
+                Some(IconKind::Folder),
+                crate::i18n::say("Choose a PDF…"),
+                true,
+            )
+            .clicked();
         }
     }
     if choose && let Some(path) = pdf_dialog().pick_file() {
@@ -551,19 +587,22 @@ fn split(ui: &mut Ui, s: &mut State) {
     let Some(one) = &s.one else { return };
     let count = one.source.page_count();
     group(ui, "", "", |ui| {
-        row(ui, true, "Cut", |ui| {
+        row(ui, true, crate::i18n::say("Cut"), |ui| {
             segmented(
                 ui,
                 &mut s.each,
-                &[(true, "After every"), (false, "Into these parts")],
+                &[
+                    (true, crate::i18n::say("After every")),
+                    (false, crate::i18n::say("Into these parts")),
+                ],
             );
         });
         if s.each {
-            row(ui, false, "Pages in each file", |ui| {
+            row(ui, false, crate::i18n::say("Pages in each file"), |ui| {
                 ui.add(egui::DragValue::new(&mut s.every).range(1..=count.max(1)));
             });
         } else {
-            row(ui, false, "Pages", |ui| {
+            row(ui, false, crate::i18n::say("Pages"), |ui| {
                 ui.add(
                     line_edit(&mut s.ranges)
                         .hint_text("1-3, 4-9")
@@ -580,9 +619,9 @@ fn split(ui: &mut Ui, s: &mut State) {
     let parts = pdf_files::cut(count, &plan).len();
     ui.add_space(12.0);
     let label = match parts {
-        0 => "Save the parts…".to_owned(),
-        1 => "Save 1 file…".to_owned(),
-        n => format!("Save {n} files…"),
+        0 => crate::i18n::say("Save the parts…").to_owned(),
+        1 => crate::i18n::say("Save 1 file…").to_owned(),
+        n => crate::i18n::fill("Save {n} files…", &[&n]),
     };
     let pressed = ui
         .add_enabled_ui(parts > 0, |ui| action_button(ui, None, &label, true))
@@ -604,7 +643,7 @@ fn split(ui: &mut Ui, s: &mut State) {
                 Ok(n)
             });
             match saved {
-                Ok(n) => Answer::Done(format!("Saved {n} files."), folder),
+                Ok(n) => Answer::Done(crate::i18n::fill("Saved {n} files.", &[&n]), folder),
                 Err(e) => Answer::Failed(e),
             }
         });
@@ -626,7 +665,7 @@ fn free_name(folder: &Path, name: &str) -> PathBuf {
 fn signatures(ui: &mut Ui, one: &Single) {
     for c in &one.signatures {
         let who = if c.signer.is_empty() {
-            "Unknown signer"
+            crate::i18n::say("Unknown signer")
         } else {
             &c.signer
         };
@@ -648,7 +687,7 @@ fn clean(ui: &mut Ui, s: &mut State) {
         for (i, (label, value)) in one.facts.iter().enumerate() {
             row(ui, i == 0, label, |ui| {
                 let text = egui::Label::new(RichText::new(value).color(text_secondary()));
-                ui.add(text.truncate()).on_hover_text(value);
+                ui.add(text.truncate()).tip(value);
             });
         }
     });
@@ -662,18 +701,24 @@ fn clean(ui: &mut Ui, s: &mut State) {
     if !warn.is_empty() {
         hint(ui, warn);
     }
-    let button = action_button(ui, None, "Save without hidden details…", true);
-    let tip = "Author, programs, dates, names on notes, and camera data in photos";
-    if button.on_hover_text(tip).clicked() {
+    let button = action_button(
+        ui,
+        None,
+        crate::i18n::say("Save without hidden details…"),
+        true,
+    );
+    let tip =
+        crate::i18n::say("Author, programs, dates, names on notes, and camera data in photos");
+    if button.tip(tip).clicked() {
         let source = one.source.clone();
         let name = format!("{} (clean).pdf", source.name.trim_end_matches(".pdf"));
         let ctx = ui.ctx().clone();
         s.save(&ctx, &name, move || {
             let (bytes, gone) = pdf_files::clean(&source)?;
             let said = if gone.is_empty() {
-                "There were no hidden details.".to_owned()
+                crate::i18n::say("There were no hidden details.").to_owned()
             } else {
-                format!("Removed: {}.", gone.join("; "))
+                crate::i18n::fill("Removed: {}.", &[&(gone.join("; "))])
             };
             Ok((bytes, said))
         });
@@ -686,39 +731,53 @@ fn compress(ui: &mut Ui, s: &mut State) {
     let before = source.bytes.len();
     let was = (s.squeeze, s.limit);
     let about = match s.squeeze {
-        Squeeze::Exact => {
-            "Everything looks exactly the same. Only doubled and loosely packed data goes."
+        Squeeze::Exact => crate::i18n::say(
+            "Everything looks exactly the same. Only doubled and loosely packed data goes.",
+        ),
+        Squeeze::Fine => {
+            crate::i18n::say("For printing. Pictures keep all the detail that paper shows.")
         }
-        Squeeze::Fine => "For printing. Pictures keep all the detail that paper shows.",
-        Squeeze::Middle => "For reading and sending. Pictures look the same at normal size.",
-        Squeeze::Small => "For the smallest mail. Pictures get softer when you zoom in.",
-        Squeeze::Fit => "Pictures keep as much detail as fits. Text always stays sharp.",
+        Squeeze::Middle => {
+            crate::i18n::say("For reading and sending. Pictures look the same at normal size.")
+        }
+        Squeeze::Small => {
+            crate::i18n::say("For the smallest mail. Pictures get softer when you zoom in.")
+        }
+        Squeeze::Fit => {
+            crate::i18n::say("Pictures keep as much detail as fits. Text always stays sharp.")
+        }
     };
     group(ui, "", about, |ui| {
-        row(ui, true, "Pictures", |ui| {
+        row(ui, true, crate::i18n::say("Pictures"), |ui| {
             let choices = [
-                (Squeeze::Exact, "As they are"),
-                (Squeeze::Fine, "Fine"),
-                (Squeeze::Middle, "Medium"),
-                (Squeeze::Small, "Small"),
-                (Squeeze::Fit, "Fit a size"),
+                (Squeeze::Exact, crate::i18n::say("As they are")),
+                (Squeeze::Fine, crate::i18n::say("Fine")),
+                (Squeeze::Middle, crate::i18n::say("Medium")),
+                (Squeeze::Small, crate::i18n::say("Small")),
+                (Squeeze::Fit, crate::i18n::say("Fit a size")),
             ];
             segmented(ui, &mut s.squeeze, &choices);
         });
         if s.squeeze == Squeeze::Fit {
-            row(ui, false, "At most", |ui| {
+            row(ui, false, crate::i18n::say("At most"), |ui| {
                 let size = egui::DragValue::new(&mut s.limit).range(0.05..=2000.0);
                 ui.add(size.speed(0.1).max_decimals(2).suffix(" MB"));
             });
         }
-        row(ui, false, "Size now", |ui| {
+        row(ui, false, crate::i18n::say("Size now"), |ui| {
             ui.label(RichText::new(pdf_files::size_label(before)).color(text_secondary()));
         });
         if let Some(new) = &s.smaller {
-            row(ui, false, "New size", |ui| {
+            row(ui, false, crate::i18n::say("New size"), |ui| {
                 let less = before.saturating_sub(new.len()) * 100 / before.max(1);
                 let size = pdf_files::size_label(new.len());
-                ui.label(RichText::new(format!("{size}, {less} % smaller")).color(text_primary()));
+                ui.label(
+                    RichText::new(crate::i18n::fill(
+                        "{size}, {less} % smaller",
+                        &[&size, &less],
+                    ))
+                    .color(text_primary()),
+                );
             });
         }
     });
@@ -732,11 +791,14 @@ fn compress(ui: &mut Ui, s: &mut State) {
     let new = s.smaller.clone();
     if let Some(new) = &new {
         if new.len() == before {
-            hint(ui, "The file is already as small as this makes it.");
+            hint(
+                ui,
+                crate::i18n::say("The file is already as small as this makes it."),
+            );
         } else if s.squeeze == Squeeze::Fit && new.len() > limit {
             hint(
                 ui,
-                "This file does not get smaller than that. Splitting it helps.",
+                crate::i18n::say("This file does not get smaller than that. Splitting it helps."),
             );
         }
     }
@@ -744,17 +806,17 @@ fn compress(ui: &mut Ui, s: &mut State) {
     let ctx = ui.ctx().clone();
     match new {
         Some(new) if new.len() < before => {
-            if action_button(ui, None, "Save as…", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Save as…"), true).clicked() {
                 let name = format!("{} (small).pdf", source.name.trim_end_matches(".pdf"));
                 s.save(&ctx, &name, move || {
                     let size = pdf_files::size_label(new.len());
-                    Ok((new.to_vec(), format!("Saved {size}.")))
+                    Ok((new.to_vec(), crate::i18n::fill("Saved {size}.", &[&size])))
                 });
             }
         }
         Some(_) => {}
         None => {
-            if action_button(ui, None, "Compress", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Compress"), true).clicked() {
                 let squeeze = s.squeeze;
                 s.work(&ctx, move || {
                     Answer::Smaller(match squeeze {
@@ -778,22 +840,26 @@ fn sign(ui: &mut Ui, s: &mut State) {
     let mut problem = None;
     let note = people.get(s.person).map(|p| {
         if p.self_made() {
-            "Made on this computer: it proves that the file was not changed since, but nobody \
-             else confirms the name. Your private key stays with Windows."
+            crate::i18n::say(
+                "Made on this computer: it proves that the file was not changed since, but nobody \
+             else confirms the name. Your private key stays with Windows.",
+            )
         } else {
-            "Your private key stays with Windows."
+            crate::i18n::say("Your private key stays with Windows.")
         }
     });
     group(
         ui,
         "Sign as",
-        note.unwrap_or("A signature needs a certificate. Windows can make one."),
+        note.unwrap_or(crate::i18n::say(
+            "A signature needs a certificate. Windows can make one.",
+        )),
         |ui| {
             if let Some(now) = people.get(s.person) {
-                row(ui, true, "Certificate", |ui| {
+                row(ui, true, crate::i18n::say("Certificate"), |ui| {
                     let names: Vec<String> = people
                         .iter()
-                        .map(|p| format!("{} (until {})", p.name, p.until))
+                        .map(|p| crate::i18n::fill("{} (until {})", &[&p.name, &p.until]))
                         .collect();
                     let items: Vec<(usize, &str)> = names
                         .iter()
@@ -803,71 +869,86 @@ fn sign(ui: &mut Ui, s: &mut State) {
                     dropdown_sized(ui, "sign_as", &now.name, &mut s.person, &items, 240.0)
                 });
             }
-            row(ui, people.is_empty(), "New certificate", |ui| {
-                let ready = !s.new_name.trim().is_empty();
-                if ui
-                    .add_enabled_ui(ready, |ui| action_button(ui, None, "Make", false))
-                    .inner
-                    .clicked()
-                {
-                    match pdf_sign::create_identity(&s.new_name) {
-                        Ok(_) => {
-                            let new = s.new_name.trim();
-                            *people = pdf_sign::identities();
-                            s.person = people.iter().position(|p| p.name == new).unwrap_or(0);
-                            s.new_name.clear();
+            row(
+                ui,
+                people.is_empty(),
+                crate::i18n::say("New certificate"),
+                |ui| {
+                    let ready = !s.new_name.trim().is_empty();
+                    if ui
+                        .add_enabled_ui(ready, |ui| {
+                            action_button(ui, None, crate::i18n::say("Make"), false)
+                        })
+                        .inner
+                        .clicked()
+                    {
+                        match pdf_sign::create_identity(&s.new_name) {
+                            Ok(_) => {
+                                let new = s.new_name.trim();
+                                *people = pdf_sign::identities();
+                                s.person = people.iter().position(|p| p.name == new).unwrap_or(0);
+                                s.new_name.clear();
+                            }
+                            Err(e) => problem = Some(crate::i18n::heard(&e).into_owned()),
                         }
-                        Err(e) => problem = Some(e),
                     }
-                }
-                ui.add(
-                    line_edit(&mut s.new_name)
-                        .hint_text("Your name")
-                        .desired_width(200.0),
-                );
-            });
-            row(ui, false, "From a .pfx or .p12 file", |ui| {
-                if action_button(ui, None, "Choose…", false).clicked()
-                    && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("Certificate", &["pfx", "p12"])
-                        .pick_file()
-                {
-                    let made = std::fs::read(&path)
-                        .map_err(|e| e.to_string())
-                        .and_then(|file| pdf_sign::import_identity(&file, &s.password));
-                    s.password.clear();
-                    match made {
-                        Ok(new) => {
-                            *people = pdf_sign::identities();
-                            s.person = people.iter().position(|p| *p == new).unwrap_or(0);
+                    ui.add(
+                        line_edit(&mut s.new_name)
+                            .hint_text(crate::i18n::say("Your name"))
+                            .desired_width(200.0),
+                    );
+                },
+            );
+            row(
+                ui,
+                false,
+                crate::i18n::say("From a .pfx or .p12 file"),
+                |ui| {
+                    if action_button(ui, None, crate::i18n::say("Choose…"), false).clicked()
+                        && let Some(path) = rfd::FileDialog::new()
+                            .add_filter(crate::i18n::say("Certificate"), &["pfx", "p12"])
+                            .pick_file()
+                    {
+                        let made = std::fs::read(&path)
+                            .map_err(|e| e.to_string())
+                            .and_then(|file| pdf_sign::import_identity(&file, &s.password));
+                        s.password.clear();
+                        match made {
+                            Ok(new) => {
+                                *people = pdf_sign::identities();
+                                s.person = people.iter().position(|p| *p == new).unwrap_or(0);
+                            }
+                            Err(e) => problem = Some(crate::i18n::heard(&e).into_owned()),
                         }
-                        Err(e) => problem = Some(e),
                     }
-                }
-                ui.add(
-                    line_edit(&mut s.password)
-                        .password(true)
-                        .hint_text("Its password")
-                        .desired_width(140.0),
-                );
-            });
+                    ui.add(
+                        line_edit(&mut s.password)
+                            .password(true)
+                            .hint_text(crate::i18n::say("Its password"))
+                            .desired_width(140.0),
+                    );
+                },
+            );
         },
     );
     group(ui, "Signature", "", |ui| {
-        row(ui, true, "Show it on the last page", |ui| {
-            switch(ui, &mut s.options.visible)
-        });
-        row(ui, false, "Reason", |ui| {
+        row(
+            ui,
+            true,
+            crate::i18n::say("Show it on the last page"),
+            |ui| switch(ui, &mut s.options.visible),
+        );
+        row(ui, false, crate::i18n::say("Reason"), |ui| {
             ui.add(
                 line_edit(&mut s.options.reason)
-                    .hint_text("Optional")
+                    .hint_text(crate::i18n::say("Optional"))
                     .desired_width(240.0),
             );
         });
-        row(ui, false, "Place", |ui| {
+        row(ui, false, crate::i18n::say("Place"), |ui| {
             ui.add(
                 line_edit(&mut s.options.place)
-                    .hint_text("Optional")
+                    .hint_text(crate::i18n::say("Optional"))
                     .desired_width(240.0),
             );
         });
@@ -879,7 +960,12 @@ fn sign(ui: &mut Ui, s: &mut State) {
         return;
     }
     let pressed = ui.add_enabled_ui(person.is_some(), |ui| {
-        action_button(ui, Some(IconKind::Pen), "Sign and save…", true)
+        action_button(
+            ui,
+            Some(IconKind::Pen),
+            crate::i18n::say("Sign and save…"),
+            true,
+        )
     });
     if pressed.inner.clicked()
         && let Some(person) = person
@@ -892,9 +978,12 @@ fn sign(ui: &mut Ui, s: &mut State) {
             let signed = pdf_sign::sign(&source.bytes, &person, &options, chrono::Local::now())?;
             let check = pdf_sign::check(&signed)?;
             if !check.last().is_some_and(|c| c.intact) {
-                return Err("The signature did not pass the check, so nothing was saved".to_owned());
+                return Err(crate::i18n::say(
+                    "The signature did not pass the check, so nothing was saved",
+                )
+                .to_owned());
             }
-            Ok((signed, format!("Signed as {}.", person.name)))
+            Ok((signed, crate::i18n::fill("Signed as {}.", &[&person.name])))
         });
     }
 }

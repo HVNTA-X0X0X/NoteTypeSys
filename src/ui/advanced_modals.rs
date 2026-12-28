@@ -73,14 +73,18 @@ fn header_bar(ui: &mut egui::Ui, title: &str, close: &mut bool) {
 
 fn show_page_reformat(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool) {
     use crate::model::pageops::{PageReformatPolicy, apply_page_reformat, preview_page_reformat};
-    header_bar(ui, "Page Reformat & Overflow Preview", close);
+    header_bar(
+        ui,
+        crate::i18n::say("Page Reformat & Overflow Preview"),
+        close,
+    );
     let size_id = egui::Id::unique("reformat_target_size");
     let pol_id = egui::Id::unique("reformat_policy");
     let mut target: (f32, f32) = ui.data(|d| d.get_temp(size_id)).unwrap_or((148.0, 210.0)); // A5 default
     let mut pol: u8 = ui.data(|d| d.get_temp(pol_id)).unwrap_or(1);
 
     ui.horizontal_wrapped(|ui| {
-        ui.label("Target size:");
+        ui.label(crate::i18n::say("Target size:"));
         if ui
             .selectable_label((target.0 - 148.0).abs() < 1.0, "A5 (148×210 mm)")
             .clicked()
@@ -94,25 +98,31 @@ fn show_page_reformat(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool)
             target = (210.0, 297.0);
         }
         if ui
-            .selectable_label((target.0 - 215.9).abs() < 1.0, "US Letter (216×279 mm)")
+            .selectable_label(
+                (target.0 - 215.9).abs() < 1.0,
+                crate::i18n::say("US Letter (216×279 mm)"),
+            )
             .clicked()
         {
             target = (215.9, 279.4);
         }
     });
     ui.horizontal_wrapped(|ui| {
-        ui.label("Policy:");
+        ui.label(crate::i18n::say("Policy:"));
         if ui
-            .selectable_label(pol == 0, "Preserve Coordinates")
+            .selectable_label(pol == 0, crate::i18n::say("Preserve Coordinates"))
             .clicked()
         {
             pol = 0;
         }
-        if ui.selectable_label(pol == 1, "Scale to Fit").clicked() {
+        if ui
+            .selectable_label(pol == 1, crate::i18n::say("Scale to Fit"))
+            .clicked()
+        {
             pol = 1;
         }
         if ui
-            .selectable_label(pol == 2, "Reflow Handwriting")
+            .selectable_label(pol == 2, crate::i18n::say("Reflow Handwriting"))
             .clicked()
         {
             pol = 2;
@@ -124,27 +134,32 @@ fn show_page_reformat(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool)
         && let Some(pg) = doc.notebook.pages.get(doc.active_page)
     {
         let prev = preview_page_reformat(pg, target.0, target.1);
-        ui.label(format!(
-            "Current: {:.0}×{:.0} mm → Target: {:.0}×{:.0} mm (recommended scale {:.0}%)",
-            prev.old_size_mm.0,
-            prev.old_size_mm.1,
-            prev.new_size_mm.0,
-            prev.new_size_mm.1,
-            prev.recommended_scale * 100.0
+        ui.label(crate::i18n::fill(
+            "Current: {}×{} mm → Target: {}×{} mm (recommended scale {}%)",
+            &[
+                &format_args!("{:.0}", prev.old_size_mm.0),
+                &format_args!("{:.0}", prev.old_size_mm.1),
+                &format_args!("{:.0}", prev.new_size_mm.0),
+                &format_args!("{:.0}", prev.new_size_mm.1),
+                &format_args!("{:.0}", prev.recommended_scale * 100.0),
+            ],
         ));
         if prev.total_overflow() > 0 {
             ui.colored_label(
                 ACCENT_DANGER,
-                format!(
-                    "Overflow warning if unscaled: {} strokes, {} boxes, {} images, {} shapes extend past new bounds.",
-                    prev.overflowing_strokes, prev.overflowing_boxes, prev.overflowing_images, prev.overflowing_shapes
-                ),
+                crate::i18n::fill("Overflow warning if unscaled: {} strokes, {} boxes, {} images, {} shapes extend past new bounds.", &[&prev.overflowing_strokes, &prev.overflowing_boxes, &prev.overflowing_images, &prev.overflowing_shapes]),
             );
         } else {
-            super::widgets::status_pill(ui, "Zero overflow detected", status_success_text());
+            super::widgets::status_pill(
+                ui,
+                crate::i18n::say("Zero overflow detected"),
+                status_success_text(),
+            );
         }
         ui.add_space(8.0);
-        if ui.button("Apply Reformat to Active Page").clicked()
+        if ui
+            .button(crate::i18n::say("Apply Reformat to Active Page"))
+            .clicked()
             && let Some(doc_mut) = app.active_doc_mut()
             && doc_mut.active_page < doc_mut.notebook.pages.len()
         {
@@ -163,7 +178,9 @@ fn show_page_reformat(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool)
             *close = true;
         }
     } else {
-        ui.weak("Open a notebook page to preview reformatting.");
+        ui.weak(crate::i18n::say(
+            "Open a notebook page to preview reformatting.",
+        ));
     }
     ui.data_mut(|d| {
         d.insert_temp(size_id, target);
@@ -172,32 +189,43 @@ fn show_page_reformat(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool)
 }
 
 fn show_multi_doc_compare(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut bool) {
-    header_bar(ui, "Side-by-Side Document Compare", close);
+    header_bar(ui, crate::i18n::say("Side-by-Side Document Compare"), close);
     let q_id = egui::Id::unique("pdf_compare_filter");
     let col_id = egui::Id::unique("pdf_compare_collapse");
     let mut filter: String = ui.data(|d| d.get_temp(q_id)).unwrap_or_default();
     let mut collapse_irrelevant: bool = ui.data(|d| d.get_temp(col_id)).unwrap_or(true);
 
     ui.horizontal(|ui| {
-        ui.label("Passage filter:");
+        ui.label(crate::i18n::say("Passage filter:"));
         ui.add(
             crate::ui::theme::line_edit(&mut filter)
-                .hint_text("Filter passages across open PDFs & notes…")
+                .hint_text(crate::i18n::say(
+                    "Filter passages across open PDFs & notes…",
+                ))
                 .desired_width(260.0),
         );
-        ui.checkbox(&mut collapse_irrelevant, "Collapse irrelevant pages");
+        ui.checkbox(
+            &mut collapse_irrelevant,
+            crate::i18n::say("Collapse irrelevant pages"),
+        );
     });
     ui.add_space(6.0);
     let ba_id = egui::Id::unique("pdf_compare_split_ratio");
     let mut split_r = ui.data(|d| d.get_temp::<f32>(ba_id)).unwrap_or(0.5);
-    super::nsm::before_after(ui, ba_id, &mut split_r, "Source A", "Compare B");
+    super::nsm::before_after(
+        ui,
+        ba_id,
+        &mut split_r,
+        crate::i18n::say("Source A"),
+        crate::i18n::say("Compare B"),
+    );
     ui.data_mut(|d| d.insert_temp(ba_id, split_r));
     ui.add_space(6.0);
     let needle = filter.trim().to_ascii_lowercase();
     let mut jump: Option<(usize, usize)> = None;
     egui::ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
         if app.open_docs.is_empty() {
-            ui.weak("Open 1 or more PDFs / notebooks to compare distant passages side-by-side.");
+            ui.weak(crate::i18n::say("Open 1 or more PDFs / notebooks to compare distant passages side-by-side."));
         }
         for (ti, doc) in app.open_docs.iter().enumerate() {
             ui.strong(&doc.notebook.title);
@@ -210,7 +238,7 @@ fn show_multi_doc_compare(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut b
                     continue;
                 }
                 if hidden > 0 {
-                    ui.weak(format!("   ⋯ {hidden} non-matching page(s) collapsed (view-only, PDF untouched) ⋯"));
+                    ui.weak(crate::i18n::fill("   ⋯ {hidden} non-matching page(s) collapsed (view-only, PDF untouched) ⋯", &[&hidden]));
                     hidden = 0;
                 }
                 let snippet: String = txt.chars().take(160).collect();
@@ -222,7 +250,7 @@ fn show_multi_doc_compare(ui: &mut egui::Ui, app: &mut NoteSysApp, close: &mut b
                 });
             }
             if hidden > 0 {
-                ui.weak(format!("   ⋯ {hidden} non-matching page(s) collapsed ⋯"));
+                ui.weak(crate::i18n::fill("   ⋯ {hidden} non-matching page(s) collapsed ⋯", &[&hidden]));
             }
             ui.separator();
         }

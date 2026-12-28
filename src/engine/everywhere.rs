@@ -99,6 +99,86 @@ pub fn page_with(nb: &crate::model::document::Notebook, query: &str) -> Option<u
     nb.pages.iter().position(has)
 }
 
+/// The pages of the whole library, ready to be searched by meaning.
+#[derive(Default)]
+pub struct Meaning {
+    index: super::semantic_search::Index,
+    pages: Vec<(Place, String, String)>,
+    /// What the notes were when they were read.
+    stand: u64,
+}
+
+fn stand(library: &LibraryIndex, space: &KnowledgeSpace) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = rustc_hash::FxHasher::default();
+    for nb in &library.notebooks {
+        (
+            nb.id,
+            nb.trashed,
+            nb.locked,
+            nb.search_corpus.len(),
+            &nb.title,
+            nb.modified_at,
+        )
+            .hash(&mut h);
+    }
+    for n in &space.notes {
+        (n.id, n.trashed, &n.title, n.blocks.len(), n.updated_at).hash(&mut h);
+    }
+    h.finish()
+}
+
+impl Meaning {
+    /// Reads the notes again if they have changed.
+    pub fn renew(&mut self, library: &LibraryIndex, space: &KnowledgeSpace) {
+        let now = stand(library, space);
+        if self.stand == now {
+            return;
+        }
+        let mut pages = Vec::new();
+        for nb in library.notebooks.iter().filter(|n| !n.trashed && !n.locked) {
+            let paged = nb.search_corpus.contains(PAGE);
+            for (i, part) in nb.search_corpus.split(PAGE).enumerate() {
+                if part.trim().is_empty() {
+                    continue;
+                }
+                let page = if paged { i.checked_sub(1) } else { None };
+                let name = match page {
+                    Some(p) => format!("{}, page {}", nb.title, p + 1),
+                    None => nb.title.clone(),
+                };
+                pages.push((Place::Notebook(nb.id, page), name, part.to_owned()));
+            }
+        }
+        for n in space.notes.iter().filter(|n| !n.trashed) {
+            let Some(first) = n.blocks.first() else {
+                continue;
+            };
+            let text: Vec<&str> = n.blocks.iter().map(|b| b.text.as_str()).collect();
+            let text = format!("{}\n{}", n.title, text.join("\n"));
+            pages.push((Place::Note(n.id, first.id), n.title.clone(), text));
+        }
+        self.index = super::semantic_search::Index::new(pages.iter().map(|p| p.2.as_str()));
+        self.pages = pages;
+        self.stand = now;
+    }
+
+    pub fn search(&self, query: &str, most: usize) -> Vec<Found> {
+        self.index
+            .search(query, most, |i| &self.pages[i].2)
+            .into_iter()
+            .map(|h| {
+                let (place, name, _) = &self.pages[h.page];
+                Found {
+                    place: *place,
+                    name: name.clone(),
+                    text: h.snippet,
+                }
+            })
+            .collect()
+    }
+}
+
 pub fn search(library: &LibraryIndex, space: &KnowledgeSpace, query: &str) -> Vec<Found> {
     let Some(words) = Words::new(query) else {
         return Vec::new();

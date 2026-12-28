@@ -157,7 +157,7 @@ fn load(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut RecordingEdit, clip:
     me.shape = Shared::default();
     (me.from, me.to, me.head) = (0, clip.duration_ms, 0);
     let Some(sound) = sound else {
-        me.problem = "The recording is missing from this notebook".into();
+        me.problem = crate::i18n::say("The recording is missing from this notebook").into();
         return;
     };
     let (out, ctx) = (Arc::clone(&me.shape), ctx.clone());
@@ -191,7 +191,7 @@ fn body(
         let choices: Vec<(Uuid, &str)> = names.iter().map(|(i, n)| (*i, n.as_str())).collect();
         let mut id = clip.id;
         ui.horizontal(|ui| {
-            ui.label("Recording");
+            ui.label(crate::i18n::say("Recording"));
             let name = choices.iter().find(|c| c.0 == id).map_or("", |c| c.1);
             dropdown(ui, "recording_pick", name, &mut id, &choices);
         });
@@ -222,13 +222,24 @@ fn body(
         } else {
             IconKind::Play
         };
-        if action_button(ui, Some(icon), if playing { "Pause" } else { "Play" }, true).clicked() {
+        if action_button(
+            ui,
+            Some(icon),
+            if playing {
+                crate::i18n::say("Pause")
+            } else {
+                crate::i18n::say("Play")
+            },
+            true,
+        )
+        .clicked()
+        {
             *act = Some(Act::Play);
         }
         ui.label(RichText::new(clock(me.head)).color(text_secondary()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let text = if whole {
-                "Drag the ends to choose a part".to_owned()
+                crate::i18n::say("Drag the ends to choose a part").to_owned()
             } else {
                 format!("{} \u{2013} {}", clock(me.from), clock(me.to))
             };
@@ -245,17 +256,25 @@ fn body(
             ui.add_enabled_ui(!busy, |ui| {
                 ui.horizontal_wrapped(|ui| {
                     ui.add_enabled_ui(!whole, |ui| {
-                        if action_button(ui, None, "Keep only this part", false).clicked() {
+                        if action_button(ui, None, crate::i18n::say("Keep only this part"), false)
+                            .clicked()
+                        {
                             *act = Some(Act::Keep);
                         }
-                        if action_button(ui, None, "Remove this part", false).clicked() {
+                        if action_button(ui, None, crate::i18n::say("Remove this part"), false)
+                            .clicked()
+                        {
                             *act = Some(Act::Cut);
                         }
                     });
-                    if action_button(ui, None, "Split at the line", false).clicked() {
+                    if action_button(ui, None, crate::i18n::say("Split at the line"), false)
+                        .clicked()
+                    {
                         *act = Some(Act::Split);
                     }
-                    if clips.len() > 1 && action_button(ui, None, "Join all", false).clicked() {
+                    if clips.len() > 1
+                        && action_button(ui, None, crate::i18n::say("Join all"), false).clicked()
+                    {
                         *act = Some(Act::Join);
                     }
                 });
@@ -268,9 +287,9 @@ fn body(
         "Voice",
         "Less background noise and rumble, clearer consonants, and quiet voices come closer.",
         |ui| {
-            row(ui, true, "Make voices clearer", |ui| {
+            row(ui, true, crate::i18n::say("Make voices clearer"), |ui| {
                 ui.add_enabled_ui(!busy, |ui| {
-                    if action_button(ui, None, "Apply", false).clicked() {
+                    if action_button(ui, None, crate::i18n::say("Apply"), false).clicked() {
                         *act = Some(Act::Clearer);
                     }
                 });
@@ -278,9 +297,9 @@ fn body(
                     ui,
                     &mut me.strength,
                     &[
-                        (Strength::Light, "Light"),
-                        (Strength::Medium, "Medium"),
-                        (Strength::Strong, "Strong"),
+                        (Strength::Light, crate::i18n::say("Light")),
+                        (Strength::Medium, crate::i18n::say("Medium")),
+                        (Strength::Strong, crate::i18n::say("Strong")),
                     ],
                 );
             });
@@ -294,29 +313,39 @@ fn body(
         ui,
         "Who is speaking",
         if written {
-            "Every line of the text gets its speaker. Voices that are alike can be mixed up, so give \
-             the number of people if you know it."
+            crate::i18n::say(
+                "Every line of the text gets its speaker. Voices that are alike can be mixed up, so give \
+             the number of people if you know it.",
+            )
         } else {
-            "The recording has to be written down first."
+            crate::i18n::say("The recording has to be written down first.")
         },
         |ui| {
-            row(ui, true, "People", |ui| {
+            row(ui, true, crate::i18n::say("People"), |ui| {
                 if written {
                     ui.add_enabled_ui(!busy, |ui| {
-                        if action_button(ui, None, "Find speakers", false).clicked() {
+                        if action_button(ui, None, crate::i18n::say("Find speakers"), false)
+                            .clicked()
+                        {
                             *act = Some(Act::Voices);
                         }
                     });
-                    let names: Vec<(usize, String)> = std::iter::once((0, "Find out".to_owned()))
-                        .chain((2..=MAX_SPEAKERS).map(|n| (n, n.to_string())))
-                        .collect();
+                    let names: Vec<(usize, String)> =
+                        std::iter::once((0, crate::i18n::say("Find out").to_owned()))
+                            .chain((2..=MAX_SPEAKERS).map(|n| (n, n.to_string())))
+                            .collect();
                     let list: Vec<(usize, &str)> =
                         names.iter().map(|(n, s)| (*n, s.as_str())).collect();
                     let name = list.iter().find(|n| n.0 == me.people).map_or("", |n| n.1);
                     dropdown(ui, "recording_people", name, &mut me.people, &list);
                 } else if let Some(share) = app.reading_share(clip.id) {
-                    ui.label(format!("Writing it down, {:.0} %", share * 100.0));
-                } else if action_button(ui, None, "Write it down", false).clicked() {
+                    ui.label(crate::i18n::fill(
+                        "Writing it down, {} %",
+                        &[&format_args!("{:.0}", share * 100.0)],
+                    ));
+                } else if action_button(ui, None, crate::i18n::say("Write it down"), false)
+                    .clicked()
+                {
                     app.write_down_clip(clip.id, ui.ctx());
                     if app.overlays_ui.settings_open {
                         me.open = false;
@@ -329,7 +358,7 @@ fn body(
         row(
             ui,
             true,
-            "Show the ink as it was written while playing",
+            crate::i18n::say("Show the ink as it was written while playing"),
             |ui| {
                 switch(ui, &mut app.tools.note_replay_progressive);
             },
@@ -344,7 +373,10 @@ fn body(
         } else {
             let here = app.active_doc().map(|d| d.notebook.id);
             let last = me.undo.last().is_some_and(|u| Some(u.0) == here);
-            if last && action_button(ui, Some(IconKind::Undo), "Undo", false).clicked() {
+            if last
+                && action_button(ui, Some(IconKind::Undo), crate::i18n::say("Undo"), false)
+                    .clicked()
+            {
                 *act = Some(Act::Undo);
             }
         }
@@ -471,12 +503,20 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, clip: &AudioClip, act: Act) {
     };
     let people = Some(app.recording_edit.people).filter(|p| *p > 0);
     match act {
-        Act::Clearer => start(ctx, app, clip, "Making voices clearer", move |wav| {
-            recording::clearer(wav, strength).map(Done::Clearer)
-        }),
-        Act::Voices => start(ctx, app, clip, "Listening for the speakers", move |wav| {
-            recording::turns(wav, people).map(Done::Voices)
-        }),
+        Act::Clearer => start(
+            ctx,
+            app,
+            clip,
+            crate::i18n::say("Making voices clearer"),
+            move |wav| recording::clearer(wav, strength).map(Done::Clearer),
+        ),
+        Act::Voices => start(
+            ctx,
+            app,
+            clip,
+            crate::i18n::say("Listening for the speakers"),
+            move |wav| recording::turns(wav, people).map(Done::Voices),
+        ),
         Act::Undo => {
             app.audio.stop_playback();
             if let Some((id, before)) = app.recording_edit.undo.pop()
@@ -515,7 +555,7 @@ fn edit(
             doc.dirty = true;
             remember(&mut app.recording_edit, id, before);
         }
-        Err(e) => app.recording_edit.problem = e,
+        Err(e) => app.recording_edit.problem = crate::i18n::heard(&e).into_owned(),
     }
 }
 
@@ -586,7 +626,8 @@ fn finish(app: &mut NoteSysApp) {
         .and_then(|c| files.get_arc(&c.asset_name))
         .is_some_and(|now| Arc::ptr_eq(now, &job.sound));
     if !same {
-        app.recording_edit.problem = "The recording has changed in the meantime".into();
+        app.recording_edit.problem =
+            crate::i18n::say("The recording has changed in the meantime").into();
         return;
     }
     match result {
@@ -600,7 +641,7 @@ fn finish(app: &mut NoteSysApp) {
                     remember(&mut app.recording_edit, job.notebook, before);
                     app.notify("The voices are clearer now");
                 }
-                Err(e) => app.recording_edit.problem = e,
+                Err(e) => app.recording_edit.problem = crate::i18n::heard(&e).into_owned(),
             }
         }
         Ok(Done::Voices(turns)) => {
@@ -616,11 +657,11 @@ fn finish(app: &mut NoteSysApp) {
             doc.dirty = true;
             let n = turns.iter().map(|t| t.speaker + 1).max().unwrap_or(0);
             app.notify(match n {
-                0 => "Nobody could be heard".to_owned(),
-                1 => "One speaker".to_owned(),
-                n => format!("{n} speakers. Give them names above the text."),
+                0 => crate::i18n::say("Nobody could be heard").to_owned(),
+                1 => crate::i18n::say("One speaker").to_owned(),
+                n => crate::i18n::fill("{n} speakers. Give them names above the text.", &[&n]),
             });
         }
-        Err(e) => app.recording_edit.problem = e,
+        Err(e) => app.recording_edit.problem = crate::i18n::heard(&e).into_owned(),
     }
 }

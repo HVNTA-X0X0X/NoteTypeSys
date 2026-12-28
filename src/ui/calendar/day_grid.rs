@@ -1,6 +1,7 @@
 //! Day and week: hours downward, events as blocks that can be dragged.
 
 use super::*;
+use crate::ui::gestures::{self, Do};
 
 #[allow(clippy::too_many_arguments)]
 pub(super) fn time_grid(
@@ -46,7 +47,7 @@ pub(super) fn time_grid(
             ui.painter().text(
                 pos2(r.center().x, r.top() + 14.0),
                 Align2::CENTER_CENTER,
-                d.format("%a").to_string(),
+                d.said("%a"),
                 FontId::proportional(11.5),
                 if on { accent_ink() } else { text_secondary() },
             );
@@ -102,7 +103,7 @@ pub(super) fn time_grid(
     ui.painter().text(
         pos2(grid_x - 8.0, strip.top() + 4.0 + LANE_H * 0.5),
         Align2::RIGHT_CENTER,
-        "all day",
+        crate::i18n::say("all day"),
         FontId::proportional(10.5),
         text_muted(),
     );
@@ -233,9 +234,17 @@ pub(super) fn time_grid(
                 Id::unique(("cal_slot", d.num_days_from_ce())),
                 Sense::click_and_drag(),
             );
-            if let Some(q) = slot.interact_pointer_pos() {
-                let at = min_at(q.y);
-                if slot.double_clicked() {
+            // The menu stays where it was opened, however far the pointer moves to choose.
+            let spot = slot.id.with("menu");
+            if slot.secondary_clicked()
+                && let Some(q) = slot.interact_pointer_pos()
+            {
+                ui.data_mut(|m| m.insert_temp(spot, min_at(q.y)));
+            }
+            let chosen = day_menu(&slot, false).and_then(|_| ui.data(|m| m.get_temp(spot)));
+            let at = slot.interact_pointer_pos().map(|q| min_at(q.y));
+            if let Some(at) = chosen.or(at) {
+                if slot.double_clicked() || chosen.is_some() {
                     let s = snap(at - 7.0).min(DAY_MIN - 60);
                     let ev = blank_event(ks, *d, s, Some(s + 60));
                     let r = Rect::from_min_max(
@@ -368,7 +377,7 @@ pub(super) fn drop_drag(
     if st.drag.is_none() && st.task_drag.is_none() {
         return;
     }
-    if ui.input(|i| i.key_pressed(Key::Escape)) {
+    if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
         (st.drag, st.task_drag) = (None, None);
         return;
     }
@@ -664,33 +673,73 @@ pub(super) fn context(
     let Kind::Event(i) = item.kind else { return };
     let Some(ev) = ks.events.get(i) else { return };
     let locked = read_only(ks, ev);
+    let can: &[Do] = if locked {
+        &[Do::Open, Do::Duplicate]
+    } else {
+        &[Do::Open, Do::Duplicate, Do::Trash]
+    };
+    // Space shows an event as it shows a document: its card is all there is to it.
+    let over = [&[Do::Look], can].concat();
+    let mut todo = st
+        .card
+        .is_none()
+        .then(|| gestures::keys(resp, &over))
+        .flatten();
     egui::Popup::context_menu(resp)
         .frame(egui::Frame::NONE)
         .show(|ui| {
             surfaces::frame(ui, 12, Elevation::Popover, Margin::same(4), |ui| {
                 crate::ui::widgets::fit_menu(ui);
-                if widgets::cmd_row_shortcut(ui, IconKind::Pen, "Open", "", false).clicked() {
-                    st.open(ev, item.from, resp.rect, false);
-                }
-                let copy =
-                    widgets::cmd_row_shortcut(ui, IconKind::Duplicate, "Duplicate", "", false);
-                if copy.clicked() {
-                    let mut twin = ev.clone();
-                    twin.id = Uuid::new_v4();
-                    twin.uid.clear();
-                    twin.recurrence = EventRecurrence::None;
-                    st.open(&twin, item.from, resp.rect, true);
-                }
-                if !locked {
-                    widgets::menu_divider(ui);
-                    let del = widgets::cmd_row_shortcut(ui, IconKind::Trash, "Delete", "Del", true);
-                    if del.clicked() {
-                        ui.data_mut(|d| d.insert_temp(delete_id(), (ev.id, item.from)));
-                    }
+                if let Some(chosen) = gestures::rows(ui, can) {
+                    todo = Some(chosen);
                 }
             })
         });
-    let _ = ui;
+    match todo {
+        Some(Do::Open | Do::Look) => st.open(ev, item.from, resp.rect, false),
+        Some(Do::Duplicate) => {
+            let mut twin = ev.clone();
+            twin.id = Uuid::new_v4();
+            twin.uid.clear();
+            twin.recurrence = EventRecurrence::None;
+            st.open(&twin, item.from, resp.rect, true);
+        }
+        Some(Do::Trash) => {
+            ui.data_mut(|d| d.insert_temp(delete_id(), (ev.id, item.from)));
+        }
+        Some(Do::Rename) | None => {}
+    }
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum DayMenu {
+    New,
+    Open,
+}
+
+/// A right-click on an empty spot of a day.
+pub(super) fn day_menu(resp: &egui::Response, can_open: bool) -> Option<DayMenu> {
+    use crate::ui::icons::IconKind;
+    let mut chosen = None;
+    egui::Popup::context_menu(resp)
+        .frame(egui::Frame::NONE)
+        .show(|ui| {
+            surfaces::frame(ui, 12, Elevation::Popover, Margin::same(4), |ui| {
+                crate::ui::widgets::fit_menu(ui);
+                if crate::ui::widgets::cmd_row(ui, IconKind::Plus, "New event", false).clicked() {
+                    chosen = Some(DayMenu::New);
+                    ui.close();
+                }
+                if can_open
+                    && crate::ui::widgets::cmd_row(ui, IconKind::Calendar, "Open this day", false)
+                        .clicked()
+                {
+                    chosen = Some(DayMenu::Open);
+                    ui.close();
+                }
+            })
+        });
+    chosen
 }
 
 pub(super) fn delete_id() -> Id {

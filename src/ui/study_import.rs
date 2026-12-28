@@ -1,6 +1,8 @@
 //! Two ways to bring a course into the app: its outline becomes a calendar, and the captions of a
 //! video become a page.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use std::sync::{Arc, Mutex};
 
 use egui::{Align, Layout, RichText, Ui};
@@ -53,7 +55,7 @@ fn text_of(path: &std::path::Path) -> Result<String, String> {
     let bytes = crate::model::import_safety::read_bounded(
         std::fs::File::open(path).map_err(|e| e.to_string())?,
         64 * 1024 * 1024,
-        "The file",
+        crate::i18n::say("The file"),
     )?;
     let ext = path
         .extension()
@@ -65,7 +67,10 @@ fn text_of(path: &std::path::Path) -> Result<String, String> {
         _ => String::from_utf8_lossy(&bytes).into_owned(),
     };
     if text.trim().is_empty() {
-        return Err("There is no text in this file. A scan has to be recognised first.".into());
+        return Err(crate::i18n::say(
+            "There is no text in this file. A scan has to be recognised first.",
+        )
+        .into());
     }
     Ok(text)
 }
@@ -110,27 +115,36 @@ fn outline_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Outline) ->
             }
             ui.label(
             RichText::new(
-                "Choose the outline of a course, or paste it. Classes, exams and deadlines are read \
-                 from it, and you check them before anything is added.",
+                crate::i18n::say("Choose the outline of a course, or paste it. Classes, exams and deadlines are read \
+                 from it, and you check them before anything is added."),
             )
             .color(text_secondary()),
         );
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if action_button(ui, Some(IconKind::Import), "Choose a file\u{2026}", false)
-                    .clicked()
+                if action_button(
+                    ui,
+                    Some(IconKind::Import),
+                    crate::i18n::say("Choose a file\u{2026}"),
+                    false,
+                )
+                .clicked()
                     && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("Course outline", &["pdf", "docx", "txt", "md"])
+                        .add_filter(
+                            crate::i18n::say("Course outline"),
+                            &["pdf", "docx", "txt", "md"],
+                        )
                         .pick_file()
                 {
                     me.problem.clear();
                     match text_of(&path) {
                         Ok(t) => me.text = t,
-                        Err(e) => me.problem = e,
+                        Err(e) => me.problem = crate::i18n::heard(&e).into_owned(),
                     }
                 }
                 if let Some(doc) = app.active_doc()
-                    && action_button(ui, None, "Take the open notebook", false).clicked()
+                    && action_button(ui, None, crate::i18n::say("Take the open notebook"), false)
+                        .clicked()
                 {
                     let mut text = doc.notebook.flow_text.clone();
                     for p in &doc.notebook.pages {
@@ -155,21 +169,21 @@ fn outline_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Outline) ->
                         .desired_width(f32::INFINITY)
                         .desired_rows(16)
                         .hint_text(
-                            "Biology 101\nMon, Wed 10:00-11:15 Room 204\nMidterm: March 12, 10:00\n\
-                             Essay due April 3",
+                            crate::i18n::say("Biology 101\nMon, Wed 10:00-11:15 Room 204\nMidterm: March 12, 10:00\n\
+                             Essay due April 3"),
                         ),
                 );
                 });
             ui.add_space(10.0);
             ui.add_enabled_ui(!me.text.trim().is_empty(), |ui| {
-                if action_button(ui, None, "Find dates", true).clicked() {
+                if action_button(ui, None, crate::i18n::say("Find dates"), true).clicked() {
                     me.read = syllabus::read(&me.text, today);
                     me.on = vec![true; me.read.entries.len()];
                     me.review = !me.read.entries.is_empty();
                     me.problem = if me.review {
                         String::new()
                     } else {
-                        "No dates or class times were found in this text".into()
+                        crate::i18n::say("No dates or class times were found in this text").into()
                     };
                 }
             });
@@ -177,7 +191,7 @@ fn outline_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Outline) ->
     );
     if add {
         let name = match me.read.course.trim() {
-            "" => "Course",
+            "" => crate::i18n::say("Course"),
             n => n,
         };
         let ks = &mut app.knowledge_space;
@@ -203,9 +217,9 @@ fn outline_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Outline) ->
         app.screen = AppScreen::Library;
         app.library_ui.section = LibrarySection::Knowledge;
         app.notify(match n {
-            0 => format!("Everything is in {name} already"),
-            1 => format!("1 event added to {name}"),
-            n => format!("{n} events added to {name}"),
+            0 => crate::i18n::fill("Everything is in {name} already", &[&name]),
+            1 => crate::i18n::fill("1 event added to {name}", &[&name]),
+            n => crate::i18n::fill("{n} events added to {name}", &[&n, &name]),
         });
         return false;
     }
@@ -215,10 +229,10 @@ fn outline_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Outline) ->
 fn review(ui: &mut Ui, me: &mut Outline, add: &mut bool) {
     let n = me.on.iter().filter(|on| **on).count();
     group(ui, "", "", |ui| {
-        row(ui, true, "Calendar", |ui| {
+        row(ui, true, crate::i18n::say("Calendar"), |ui| {
             ui.add(
                 super::theme::line_edit(&mut me.read.course)
-                    .hint_text("Course")
+                    .hint_text(crate::i18n::say("Course"))
                     .desired_width(300.0),
             );
         });
@@ -227,13 +241,13 @@ fn review(ui: &mut Ui, me: &mut Outline, add: &mut bool) {
     ui.horizontal(|ui| {
         ui.add_enabled_ui(n > 0, |ui| {
             let label = if n == 1 {
-                "Add 1 event".to_owned()
+                crate::i18n::say("Add 1 event").to_owned()
             } else {
-                format!("Add {n} events")
+                crate::i18n::fill("Add {n} events", &[&n])
             };
             *add = action_button(ui, None, &label, true).clicked();
         });
-        if action_button(ui, None, "Back to the text", false).clicked() {
+        if action_button(ui, None, crate::i18n::say("Back to the text"), false).clicked() {
             me.review = false;
         }
     });
@@ -258,10 +272,14 @@ fn review(ui: &mut Ui, me: &mut Outline, add: &mut bool) {
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             ui.label(RichText::new(when(e)).size(12.5).color(text_secondary()));
-                            super::widgets::status_pill(ui, e.kind.label(), accent_color());
+                            super::widgets::status_pill(
+                                ui,
+                                crate::i18n::say(e.kind.label()),
+                                accent_color(),
+                            );
                         });
                     });
-                    r.response.on_hover_text(&e.line);
+                    r.response.tip(&e.line);
                 });
             }
         },
@@ -271,10 +289,18 @@ fn review(ui: &mut Ui, me: &mut Outline, add: &mut bool) {
 fn when(e: &syllabus::Entry) -> String {
     let ev = &e.event;
     let day = chrono::NaiveDate::parse_from_str(&ev.date, "%Y-%m-%d")
-        .map_or_else(|_| ev.date.clone(), |d| d.format("%a %d.%m.").to_string());
+        .map_or_else(|_| ev.date.clone(), |d| d.said("%a %d.%m."));
     let clock = |m: u16| format!("{}:{:02}", m / 60, m % 60);
     if ev.repeat_days != 0 {
-        let names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+        let names = [
+            crate::i18n::say("Mon"),
+            crate::i18n::say("Tue"),
+            crate::i18n::say("Wed"),
+            crate::i18n::say("Thu"),
+            crate::i18n::say("Fri"),
+            crate::i18n::say("Sat"),
+            crate::i18n::say("Sun"),
+        ];
         let days: Vec<&str> = (0..7)
             .filter(|i| ev.repeat_days & (1 << i) != 0)
             .map(|i| names[i])
@@ -314,7 +340,7 @@ fn ask_title(ctx: &egui::Context, url: &str) -> Title {
                 serde_json::from_str::<serde_json::Value>(&r.text())
                     .ok()
                     .and_then(|v| v["title"].as_str().map(str::to_owned))
-                    .ok_or_else(|| "YouTube did not say what the video is called".into())
+                    .ok_or_else(|| crate::i18n::say("YouTube did not say what the video is called").into())
             });
         if let Ok(mut s) = out.lock() {
             *s = Some(res);
@@ -344,26 +370,26 @@ fn video_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Video) -> boo
         |ui| {
             ui.label(
             RichText::new(
-                "On YouTube, open the description and choose \"Show transcript\". Copy it and paste \
-                 it here. You get a page with the main points, and every time leads to its moment.",
+                crate::i18n::say("On YouTube, open the description and choose \"Show transcript\". Copy it and paste \
+                 it here. You get a page with the main points, and every time leads to its moment."),
             )
             .color(text_secondary()),
         );
             group(ui, "", "", |ui| {
-                row(ui, true, "Link", |ui| {
+                row(ui, true, crate::i18n::say("Link"), |ui| {
                     ui.add(
                         super::theme::line_edit(&mut me.url)
                             .hint_text("https://youtu.be/\u{2026}")
                             .desired_width(360.0),
                     );
                 });
-                row(ui, false, "Title", |ui| {
+                row(ui, false, crate::i18n::say("Title"), |ui| {
                     ui.add(
                         super::theme::line_edit(&mut me.title)
                             .hint_text(if video_notes::youtube_id(&me.url).is_some() {
-                                "Taken from YouTube"
+                                crate::i18n::say("Taken from YouTube")
                             } else {
-                                "Name of the page"
+                                crate::i18n::say("Name of the page")
                             })
                             .desired_width(360.0),
                     );
@@ -378,7 +404,9 @@ fn video_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Video) -> boo
                         egui::TextEdit::multiline(&mut me.captions)
                             .desired_width(f32::INFINITY)
                             .desired_rows(12)
-                            .hint_text("0:00\nWelcome back\n0:05\nToday we look at osmosis"),
+                            .hint_text(crate::i18n::say(
+                                "0:00\nWelcome back\n0:05\nToday we look at osmosis",
+                            )),
                     );
                 });
             problem(ui, &me.problem);
@@ -386,26 +414,26 @@ fn video_sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut Video) -> boo
             ui.horizontal(|ui| {
                 ui.add_enabled_ui(!waiting && !me.captions.trim().is_empty(), |ui| {
                     let label = if waiting {
-                        "One moment\u{2026}"
+                        crate::i18n::say("One moment\u{2026}")
                     } else {
-                        "Make a page"
+                        crate::i18n::say("Make a page")
                     };
                     add = action_button(ui, None, label, true).clicked();
                 });
                 if action_button(
                     ui,
                     Some(IconKind::Import),
-                    "Captions from a file\u{2026}",
+                    crate::i18n::say("Captions from a file\u{2026}"),
                     false,
                 )
                 .clicked()
                     && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("Captions", &["srt", "vtt", "txt"])
+                        .add_filter(crate::i18n::say("Captions"), &["srt", "vtt", "txt"])
                         .pick_file()
                 {
                     match text_of(&path) {
                         Ok(t) => me.captions = t,
-                        Err(e) => me.problem = e,
+                        Err(e) => me.problem = crate::i18n::heard(&e).into_owned(),
                     }
                 }
             });

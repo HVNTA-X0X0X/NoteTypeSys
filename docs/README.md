@@ -17,7 +17,7 @@
 
 **Working on the code**
 
-- [Building](../WINDOWS.md) · [Architecture](ARCHITECTURE.md) · [Rules for contributors](../AGENTS.md)
+- [Building](../WINDOWS.md) · [Publishing a version](RELEASING.md) · [Architecture](ARCHITECTURE.md) · [Rules for contributors](../AGENTS.md)
 - [Design](../DESIGN.md) · [Motion](MOTION.md) · [Translations](LOCALIZATION.md)
 - [Pen input](PEN.md) · [Text recognition](OCR.md) · [Speed](PERFORMANCE.md) · [Demo mode](DEMO.md)
 

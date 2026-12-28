@@ -74,7 +74,7 @@ impl NoteSysApp {
         };
         if let Err(e) = self.ocr_ui.coordinator.submit(req) {
             if !silent {
-                self.notify(format!("Could not start OCR: {e}"));
+                self.notify(crate::i18n::fill("Could not start OCR: {e}", &[&e]));
             }
         } else if !silent {
             self.notify("Reading the text on this page\u{2026}");
@@ -99,9 +99,9 @@ impl NoteSysApp {
             && let Some(tab) = self.open_docs.iter().position(|d| d.notebook.id == id)
         {
             self.start_ocr_mode(tab, first_page, false);
-            self.notify(format!(
-                "Running OCR on {}\u{2026}",
-                crate::ui::count_of(total, "page")
+            self.notify(crate::i18n::fill(
+                "Running OCR on {}…",
+                &[&(crate::ui::count_of(total, "page"))],
             ));
         }
     }
@@ -251,7 +251,9 @@ impl NoteSysApp {
                     self.ocr_ui.download_rx = None;
                     match res {
                         Ok(msg) => self.notify(msg),
-                        Err(e) => self.notify(format!("OCR model download failed: {e}")),
+                        Err(e) => {
+                            self.notify(crate::i18n::fill("OCR model download failed: {e}", &[&e]))
+                        }
                     }
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
@@ -325,11 +327,15 @@ impl NoteSysApp {
                 }
                 if !has_more_batch {
                     self.notify(if n == 0 {
-                        "No printed text was found on this page".to_string()
+                        crate::i18n::say("No printed text was found on this page").to_string()
                     } else if n == 1 {
-                        "Found 1 line of text; the page is now searchable".to_string()
+                        crate::i18n::say("Found 1 line of text; the page is now searchable")
+                            .to_string()
                     } else {
-                        format!("Found {n} lines of text; the page is now searchable")
+                        crate::i18n::fill(
+                            "Found {n} lines of text; the page is now searchable",
+                            &[&n],
+                        )
                     });
                 } else if let Some((nb_id, p_idx)) = self.ocr_ui.manual_queue.pop_front()
                     && let Some(tab_idx) =
@@ -343,7 +349,7 @@ impl NoteSysApp {
             }
             Err(e) => {
                 self.ocr_ui.manual_queue.clear();
-                self.notify(format!("Text recognition failed: {e}"));
+                self.notify(crate::i18n::fill("Text recognition failed: {e}", &[&e]));
             }
         }
     }
@@ -401,9 +407,14 @@ impl NoteSysApp {
         self.cloud.save_local();
         self.persist_library();
         let gone = expired.notebooks.len() + expired.folders.len();
-        let item_word = if gone == 1 { "item" } else { "items" };
-        self.notify(format!(
-            "{gone} {item_word} deleted after 30 days in the Recycling Bin"
+        let item_word = if gone == 1 {
+            crate::i18n::say("item")
+        } else {
+            crate::i18n::say("items")
+        };
+        self.notify(crate::i18n::fill(
+            "{gone} {item_word} deleted after 30 days in the Recycling Bin",
+            &[&gone, &item_word],
         ));
     }
 

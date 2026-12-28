@@ -37,14 +37,14 @@ impl Operation {
 
     fn label(self) -> &'static str {
         match self {
-            CompactNsn => "Compact NoteTypeSys Archive",
-            ImageToPng => "Convert Image to PNG",
-            ImageToJpeg => "Convert Image to JPEG",
-            ImageToTiff => "Convert Image to TIFF",
-            TextToHtml => "Export Markdown / Text to HTML",
-            CsvToJson => "Convert CSV to JSON",
-            PdfToText => "Extract PDF Text",
-            ToMarkdown => "Convert to Markdown",
+            CompactNsn => crate::i18n::say("Compact NoteTypeSys Archive"),
+            ImageToPng => crate::i18n::say("Convert Image to PNG"),
+            ImageToJpeg => crate::i18n::say("Convert Image to JPEG"),
+            ImageToTiff => crate::i18n::say("Convert Image to TIFF"),
+            TextToHtml => crate::i18n::say("Export Markdown / Text to HTML"),
+            CsvToJson => crate::i18n::say("Convert CSV to JSON"),
+            PdfToText => crate::i18n::say("Extract PDF Text"),
+            ToMarkdown => crate::i18n::say("Convert to Markdown"),
         }
     }
 
@@ -93,13 +93,13 @@ impl Filee {
             match job.try_recv() {
                 Ok(result) => {
                     self.status = match result {
-                        Ok(p) => format!("Saved {}", p.display()),
-                        Err(e) => format!("Conversion failed: {e}"),
+                        Ok(p) => crate::i18n::fill("Saved {}", &[&p.display()]),
+                        Err(e) => crate::i18n::fill("Conversion failed: {e}", &[&e]),
                     };
                     self.job = None;
                 }
                 Err(TryRecvError::Disconnected) => {
-                    self.status = "Conversion stopped unexpectedly.".into();
+                    self.status = crate::i18n::say("Conversion stopped unexpectedly.").into();
                     self.job = None;
                 }
                 Err(TryRecvError::Empty) => {}
@@ -109,19 +109,19 @@ impl Filee {
         super::sheets::show_native_sheet(
             ctx,
             "notesys_converter_sheet",
-            "File Converter",
+            crate::i18n::say("File Converter"),
             &mut open,
             560.0,
             |ui| {
                 if self.job.is_some() {
                     ui.horizontal(|ui| {
                         ui.spinner();
-                        ui.label("Converting…");
+                        ui.label(crate::i18n::say("Converting…"));
                     });
                     return;
                 }
                 ui.horizontal(|ui| {
-                    if ui.button("Choose Source File…").clicked()
+                    if ui.button(crate::i18n::say("Choose Source File…")).clicked()
                         && let Some(input) = rfd::FileDialog::new().pick_file()
                     {
                         let ext = input
@@ -136,7 +136,11 @@ impl Filee {
                         self.input = Some(input);
                         self.status.clear();
                     }
-                    status_pill(ui, "On this computer", status_success_text());
+                    status_pill(
+                        ui,
+                        crate::i18n::say("On this computer"),
+                        status_success_text(),
+                    );
                 });
                 ui.add_space(8.0);
                 if let Some(source) = &self.input {
@@ -145,10 +149,12 @@ impl Filee {
                         ui.strong(source.file_name().unwrap_or_default().to_string_lossy());
                         ui.add_space(4.0);
                         if self.choices.is_empty() {
-                            ui.label("This kind of file cannot be converted here.");
+                            ui.label(crate::i18n::say(
+                                "This kind of file cannot be converted here.",
+                            ));
                         }
                         for &op in &self.choices {
-                            if ui.button(op.label()).clicked() {
+                            if ui.button(crate::i18n::say(op.label())).clicked() {
                                 let name = format!(
                                     "{}-converted.{}",
                                     source.file_stem().unwrap_or_default().to_string_lossy(),
@@ -202,15 +208,18 @@ fn convert_native(op: Operation, source: &Path, dest: &Path) -> Result<(), Strin
             ))?;
         }
         ImageToPng | ImageToJpeg | ImageToTiff => {
-            let img = image::open(source).map_err(|e| format!("Decode error: {e}"))?;
+            let img =
+                image::open(source).map_err(|e| crate::i18n::fill("Decode error: {e}", &[&e]))?;
             let fmt = match op {
                 ImageToPng => image::ImageFormat::Png,
                 ImageToJpeg => image::ImageFormat::Jpeg,
                 ImageToTiff => image::ImageFormat::Tiff,
-                _ => return Err("Unsupported image conversion target.".to_owned()),
+                _ => {
+                    return Err(crate::i18n::say("Unsupported image conversion target.").to_owned());
+                }
             };
             img.save_with_format(dest, fmt)
-                .map_err(|e| format!("Encode error: {e}"))?;
+                .map_err(|e| crate::i18n::fill("Encode error: {e}", &[&e]))?;
         }
         TextToHtml => {
             let raw = std::fs::read_to_string(source).map_err(io_err)?;
@@ -277,11 +286,12 @@ fn convert_native(op: Operation, source: &Path, dest: &Path) -> Result<(), Strin
             std::fs::write(dest, json).map_err(io_err)?;
         }
         PdfToText => {
-            let doc = lopdf::Document::load(source).map_err(|e| format!("PDF load error: {e}"))?;
+            let doc = lopdf::Document::load(source)
+                .map_err(|e| crate::i18n::fill("PDF load error: {e}", &[&e]))?;
             let page_nums: Vec<u32> = doc.get_pages().keys().copied().collect();
             let text = doc
                 .extract_text(&page_nums)
-                .map_err(|e| format!("PDF text error: {e}"))?;
+                .map_err(|e| crate::i18n::fill("PDF text error: {e}", &[&e]))?;
             std::fs::write(dest, text).map_err(io_err)?;
         }
     }

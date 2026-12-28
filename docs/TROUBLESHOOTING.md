@@ -4,15 +4,19 @@
 
 **The window stays empty or does not open.** Update the graphics driver. NoteTypeSys uses DirectX 12 and falls back to OpenGL.
 
+**It closes right after starting.** After the second time it offers **safe mode** by itself: no plugins, the normal look, and your notes unchanged. You can also start it with `notesys --safe` or from Settings.
+
+**It says the folder for everything is missing.** It is on a disk or in a cloud that is not there right now. Connect it and choose **Try again**, or choose the folder again. NoteTypeSys does not start with an empty library in its place.
+
 **It feels slow, or the battery drains.** Turn on **Low power** in Settings, or turn off Liquid Glass.
 
 **Everything is too small or too large.** Settings › Appearance › Interface size.
 
 ## Pen and touch
 
-**The pen draws, but without pressure.** Open Settings › Pen buttons & pressure and press on the pad. If nothing changes there, Windows is not getting pressure either: reinstall the pen's driver.
+**The pen draws, but without pressure.** Open Settings › Pen & touch › Pen buttons & pressure and press on the pad. If nothing changes there, Windows is not getting pressure either: reinstall the pen's driver.
 
-**My palm leaves marks.** Turn on **Only the pen writes** under Settings › Stylus.
+**My palm leaves marks.** Turn on **Only the pen writes** under Settings › Pen & touch.
 
 **A side button does nothing.** Press it on the same page and see which lamp lights, then choose **Detect**.
 

@@ -307,12 +307,15 @@ pub enum PaperTemplate {
     LyricsChords,
     ChordCharts,
     DrumTab,
+    RuledPlain,
 }
 
 impl PaperTemplate {
     pub fn line_spacing_mm(self) -> f32 {
         match self {
-            PaperTemplate::RuledNarrow | PaperTemplate::RuledMedium => 7.0,
+            PaperTemplate::RuledNarrow | PaperTemplate::RuledMedium | PaperTemplate::RuledPlain => {
+                7.0
+            }
             PaperTemplate::RuledMini => 5.0,
             PaperTemplate::RuledWide => 9.0,
             PaperTemplate::LegalPad => 8.7,
@@ -2610,7 +2613,7 @@ impl Notebook {
         {
             use crate::engine::richtext::*;
             let title = "Untitled Document";
-            let body = "\n\nStart typing your notes here. Use the ribbon above for fonts, sizes, colours, lists and more.\n\n[ ] Try Bold with Ctrl+B\n[ ] Make a numbered list\n[ ] Export to Word (.rtf) from the Insert tab";
+            let body = "\n\nStart typing your notes here. Use the ribbon above for fonts, sizes, colours, lists and more.\n\n[ ] Try Bold with Ctrl+B\n[ ] Make a numbered list\n[ ] Export to Word (.docx) from the File tab";
             nb.flow_text = format!("{title}{body}");
             let n = char_len(&nb.flow_text);
             let mut attrs = vec![CharStyle::default(); n];

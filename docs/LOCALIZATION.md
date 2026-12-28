@@ -1,34 +1,58 @@
 # Translations
 
-The interface knows 57 regional versions of 50 languages. It takes the language of Windows, or the one chosen under **Settings › App language**.
+NoteTypeSys speaks twelve languages, and every text in the app exists in all of them: English, German, French, Italian, Portuguese, Spanish, Dutch, Polish, Chinese, Japanese, Arabic and Afrikaans. It takes the language of Windows, or the one chosen under **Settings › Editing › App language**.
 
-**What is translated:** the texts in `src/i18n/catalog.rs`, which are the main names and commands. Many longer texts, among them most settings and help, are still only in English. Corrections by people who speak a language are very welcome.
+Swiss German has no ß and writes 1'000.50. Brazilian Portuguese and traditional Chinese start from the European and the simplified text and change what is said differently. Dates, numbers and currencies follow the region.
 
-Dates, numbers and plurals follow the region everywhere.
+## Where the texts are
 
-## Changing or adding a text
+`src/i18n/phrases/` has one file for each language. **The same line in every file is the same phrase**, with English in `en.txt`. To correct a translation, find the English line and change the line with that number. `src/i18n/catalog.rs` has a few names that differ by region, such as Favourites and Favorites.
 
-1. Add it to `src/i18n/catalog.rs` for every language. A test fails if one is missing.
-2. Use it with `t(Key::…)`.
-3. Write whole sentences with named places such as `{count}`. Do not join pieces: word order differs.
+## Using a text in the code
+
+```rust
+use crate::i18n::{Said, fill, say};
+
+say("Open the page");                       // a fixed text
+fill("{} moved to {to}", &[&title, &to]);   // with places to fill
+date.said("%A, %-d %B");                    // Monday, 7 December, in the order of the language
+```
+
+- Write whole sentences. Do not join pieces, since the order of words differs.
+- Constants keep the English text. Translate where it is drawn.
+- Files that `notesys-core` shares (`src/engine`, `src/model`) have no access to translations. They return English, and the interface translates it.
+- Add the English line and all eleven others. A test fails if a line is missing, empty, or has other places to fill.
+
+**Plurals** are one phrase with the forms separated by `¦`. The first number that is filled in decides.
+
+| Language | Forms |
+| :--- | :--- |
+| Polish | one ¦ few ¦ many |
+| Arabic | one ¦ two ¦ few ¦ many |
+| All others | one ¦ more |
 
 ## Style
 
-- Calm and direct, as in the English text.
-- German, French and Spanish use the infinitive on buttons: Speichern, Enregistrer, Guardar.
-- Swiss German has no ß, and writes 1'000.50.
-- British and American English differ: Favourites and Favorites, Bin and Trash.
-- Chinese for the mainland, Taiwan and Hong Kong are three texts, not one converted.
-- Never translate NoteTypeSys, NoteBro or file endings.
+- Say it as somebody would who grew up with the language. A translation that follows the English word for word is a mistake.
+- Calm and direct. The app says *du*, *tu*, *je* and *jy*. Polish avoids forms that assume a man or a woman.
+- Buttons in German, French, Spanish, Italian and Portuguese are in the infinitive: Speichern, Enregistrer, Guardar.
+- One word for one thing: what is called Knowledge in the sidebar has the same name in the help.
+- Never translate NoteTypeSys, NoteBro, Focus Flight or file endings. Arabic, Chinese and Japanese may write Focus Flight in their own letters.
 
 ## Right to left
 
-In Arabic, Hebrew, Persian and Urdu the sidebar stands at the right and arrows turn around. Numbers and player controls do not.
+Arabic runs from right to left with numbers and Latin names inside it, after the Unicode Bidirectional Algorithm. `vendor/epaint` orders the letters, and `vendor/egui` the selection. A paragraph takes the direction it starts with, or the one most of its letters have. The glyphs of a row stay in reading order, so `Row::x_offset` and `Row::char_at` answer for the cursor.
+
+The library's sidebar stands at the right. The rest of the window is not mirrored, and neither are pages, canvases and player controls.
+
+Chinese and Japanese write many characters differently. `text_outline::HAN_SHAPES` picks the Windows font that fits the language.
 
 ## Trying a language
 
 ```powershell
-$env:NOTESYS_LANG = "de-CH"; cargo run --release
+$env:NOTESYS_LANG = "ar"; cargo run --release
 ```
 
-Look for cut-off words, above all in German, and for lines too close together in Thai or Hindi.
+Look for cut-off words, above all in German, Dutch and Polish.
+
+The website has its own files in `website/lang/`.

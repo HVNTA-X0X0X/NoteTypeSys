@@ -1,5 +1,7 @@
 //! The Study screen: what is due today from all sets, the sets themselves, the review and the quiz.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use crate::ui::surfaces::OrGlass as _;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
@@ -19,6 +21,7 @@ use super::widgets::{
     status_pill,
 };
 use crate::engine::anki_fsrs::{self, FsrsRating, review_card_fsrs_v5};
+use crate::engine::anki_package;
 use crate::engine::knowledge_standalone::{HomeFeed, KnowledgeSection};
 use crate::engine::page_cards;
 use crate::model::library::{Flashcard, FlashcardDeck};
@@ -161,6 +164,7 @@ fn home_feed(app: &NoteSysApp) -> HomeFeed {
         notebooks: notebooks.collect(),
         streak: app.library.exam_stats.streak(today),
         ahead,
+        left: app.knowledge_space.home_feed.left.clone(),
     }
 }
 
@@ -205,6 +209,7 @@ pub fn review_due(app: &mut NoteSysApp) {
     app.screen = AppScreen::Library;
     app.library_ui.section = LibrarySection::StudyDecks;
     app.study.quiz_mode = false;
+    app.school.tab = super::school::Tab::Cards;
     start(app, None, false);
 }
 
@@ -248,21 +253,29 @@ fn title(ui: &mut Ui, text: &str) {
 
 fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
     ui.horizontal(|ui| {
-        title(ui, "Study");
+        title(ui, crate::i18n::say("Study"));
+        if app.school.tab != super::school::Tab::Cards {
+            return;
+        }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if action_button(ui, Some(IconKind::Import), "From Anki\u{2026}", false)
-                .on_hover_text("A text file that was exported from Anki")
-                .clicked()
+            if action_button(
+                ui,
+                Some(IconKind::Import),
+                crate::i18n::say("From Anki\u{2026}"),
+                false,
+            )
+            .tip("A package (.apkg) or a text file that was exported from Anki")
+            .clicked()
             {
                 import_anki(app);
             }
-            let new = action_button(ui, Some(IconKind::Plus), "New set", true);
+            let new = action_button(ui, Some(IconKind::Plus), crate::i18n::say("New set"), true);
             egui::Popup::menu(&new)
                 .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
                 .show(|ui| {
                     let field = ui.add(
                         line_edit(&mut app.study.new_deck_title)
-                            .hint_text("Name")
+                            .hint_text(crate::i18n::say("Name"))
                             .desired_width(220.0),
                     );
                     if new.clicked() {
@@ -270,7 +283,8 @@ fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
                     }
                     let enter = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                     let name = app.study.new_deck_title.trim().to_owned();
-                    let ok = action_button(ui, None, "Create", true).clicked() || enter;
+                    let ok = action_button(ui, None, crate::i18n::say("Create"), true).clicked()
+                        || enter;
                     if ok && !name.is_empty() {
                         let deck = FlashcardDeck::new(name);
                         app.study.selected_deck_id = Some(deck.id);
@@ -283,6 +297,14 @@ fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
         });
     });
     ui.add_space(12.0);
+    super::school::tabs(ui, app);
+    ui.add_space(16.0);
+    if app.school.tab != super::school::Tab::Cards {
+        super::school::page(ui, app);
+        return;
+    }
+    super::school::now_line(ui, app);
+    ui.add_space(12.0);
     let list: Vec<SetCard> = sets(app).map(|d| SetCard::of(d, app)).collect();
     if !list.is_empty() {
         today(ui, app);
@@ -292,12 +314,12 @@ fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
         if super::empty::show(
             ui,
             IconKind::Flashcards,
-            "No cards yet",
+            crate::i18n::say("No cards yet"),
             "Write “Question :: Answer” in any page and it becomes a card here. \
              “Study this notebook” makes cards from a notebook.",
-            Some("Make a set"),
+            Some(crate::i18n::say("Make a set")),
         ) {
-            let deck = FlashcardDeck::new("New set");
+            let deck = FlashcardDeck::new(crate::i18n::say("New set"));
             app.study.selected_deck_id = Some(deck.id);
             app.library.flashcard_decks.push(deck);
             app.persist_library();
@@ -313,7 +335,7 @@ fn overview(ui: &mut Ui, app: &mut NoteSysApp) {
     app.study.flight.show(ui);
     if !list.is_empty() {
         ui.add_space(8.0);
-        egui::CollapsingHeader::new("Statistics")
+        egui::CollapsingHeader::new(crate::i18n::say("Statistics"))
             .id_salt("study_analytics_charts")
             .default_open(false)
             .show(ui, |ui| statistics(ui, app));
@@ -333,10 +355,10 @@ fn today(ui: &mut Ui, app: &mut NoteSysApp) {
             ui.vertical(|ui| {
                 ui.label(
                     RichText::new(match waiting {
-                        0 if any => "All done for today".to_owned(),
-                        0 => "Nothing to review yet".to_owned(),
-                        1 => "1 card is due".to_owned(),
-                        n => format!("{n} cards are due"),
+                        0 if any => crate::i18n::say("All done for today").to_owned(),
+                        0 => crate::i18n::say("Nothing to review yet").to_owned(),
+                        1 => crate::i18n::say("1 card is due").to_owned(),
+                        n => crate::i18n::fill("{n} cards are due", &[&n]),
                     })
                     .size(22.0)
                     .family(semibold_family())
@@ -346,19 +368,20 @@ fn today(ui: &mut Ui, app: &mut NoteSysApp) {
                 let mins = (waiting * 8).div_ceil(60);
                 let mut parts = Vec::new();
                 if waiting > 0 {
-                    parts.push(format!("About {mins} min"));
+                    parts.push(crate::i18n::fill("About {mins} min", &[&mins]));
                 }
                 if streak > 1 {
-                    parts.push(format!("{streak} days in a row"));
+                    parts.push(crate::i18n::fill("{streak} days in a row", &[&streak]));
                 }
                 let next: u32 = ahead[1..7].iter().sum();
                 if next > 0 {
-                    parts.push(format!("{next} more in the next days"));
+                    parts.push(crate::i18n::fill("{next} more in the next days", &[&next]));
                 }
                 ui.label(RichText::new(parts.join("  \u{b7}  ")).color(text_secondary()));
                 ui.add_space(8.0);
                 if waiting > 0 {
-                    go = action_button(ui, Some(IconKind::Play), "Review", true).clicked();
+                    go = action_button(ui, Some(IconKind::Play), crate::i18n::say("Review"), true)
+                        .clicked();
                 }
             });
             if any {
@@ -395,18 +418,18 @@ fn forecast(ui: &mut Ui, day: chrono::NaiveDate, ahead: &[u32; 14]) {
         };
         ui.painter().rect_filled(bar, 3.0, color);
         let date = day + chrono::Days::new(i as u64);
-        let name = date.format("%a").to_string();
+        let name = crate::i18n::day_letter(date);
         ui.painter().text(
             Pos2::new(x + 9.0, rect.bottom() - 6.0),
             Align2::CENTER_CENTER,
-            name.chars().next().unwrap_or(' '),
+            name,
             FontId::proportional(10.5),
             if i == 0 { accent_ink() } else { text_muted() },
         );
     }
     if let Some(i) = hover.filter(|i| *i < 14) {
         let date = day + chrono::Days::new(i as u64);
-        resp.on_hover_text(format!("{}: {}", date.format("%A, %-d %B"), ahead[i]));
+        resp.tip(format!("{}: {}", date.said("%A, %-d %B"), ahead[i]));
     }
 }
 
@@ -428,7 +451,7 @@ impl SetCard {
         Self {
             id: d.id,
             title: if d.title.trim().is_empty() {
-                "Untitled".into()
+                crate::i18n::say("Untitled").into()
             } else {
                 d.title.clone()
             },
@@ -489,7 +512,7 @@ fn set_grid(ui: &mut Ui, list: &[SetCard]) -> Option<Uuid> {
                     ui.painter().text(
                         rect.right_top() + Vec2::new(-16.0, 54.0),
                         Align2::RIGHT_CENTER,
-                        format!("{} due", set.due),
+                        crate::i18n::fill("{} due", &[&set.due]),
                         FontId::new(12.5, semibold_family()),
                         accent_ink(),
                     );
@@ -512,7 +535,10 @@ fn set_grid(ui: &mut Ui, list: &[SetCard]) -> Option<Uuid> {
                     picked = Some(set.id);
                 }
                 let known = (set.known * 100.0).round();
-                resp.on_hover_text(format!("{known} % known for three weeks or longer"));
+                resp.tip(crate::i18n::fill(
+                    "{known} % known for three weeks or longer",
+                    &[&known],
+                ));
             }
         });
         ui.add_space(gap - ui.spacing().item_spacing.y);
@@ -541,7 +567,14 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
     let mut act = None;
     let mut save = false;
     let page = app.library.flashcard_decks[i].source_note_id;
-    if action_button(ui, Some(IconKind::ChevronLeft), "Study", false).clicked() {
+    if action_button(
+        ui,
+        Some(IconKind::ChevronLeft),
+        crate::i18n::say("Study"),
+        false,
+    )
+    .clicked()
+    {
         act = Some(SetAct::Back);
     }
     ui.add_space(6.0);
@@ -553,7 +586,7 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
             let field = egui::TextEdit::singleline(&mut deck.title)
                 .font(FontId::new(38.0, display_family()))
                 .frame(egui::Frame::NONE)
-                .hint_text("Name")
+                .hint_text(crate::i18n::say("Name"))
                 .desired_width(ui.available_width() - 420.0);
             save |= ui.add(field).lost_focus();
         }
@@ -579,17 +612,23 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
                 }
             });
             if page.is_some()
-                && action_button(ui, Some(IconKind::Page), "Open page", false).clicked()
+                && action_button(
+                    ui,
+                    Some(IconKind::Page),
+                    crate::i18n::say("Open page"),
+                    false,
+                )
+                .clicked()
             {
                 act = Some(SetAct::Page(None));
             }
-            if n > 1 && action_button(ui, None, "Quiz", false).clicked() {
+            if n > 1 && action_button(ui, None, crate::i18n::say("Quiz"), false).clicked() {
                 act = Some(SetAct::Quiz);
             }
             let label = if waiting > 0 {
-                format!("Review {waiting}")
+                crate::i18n::fill("Review {waiting}", &[&waiting])
             } else {
-                "Nothing due".to_owned()
+                crate::i18n::say("Nothing due").to_owned()
             };
             ui.add_enabled_ui(waiting > 0, |ui| {
                 if action_button(ui, Some(IconKind::Play), &label, true).clicked() {
@@ -600,32 +639,38 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
     });
     if page.is_some() {
         ui.label(
-            RichText::new("These cards are written in a page. Change them there.")
-                .color(text_secondary()),
+            RichText::new(crate::i18n::say(
+                "These cards are written in a page. Change them there.",
+            ))
+            .color(text_secondary()),
         );
     } else {
         let picture = action_button(
             ui,
             Some(IconKind::Image),
-            "Cards from a picture\u{2026}",
+            crate::i18n::say("Cards from a picture\u{2026}"),
             false,
         );
         if picture.clicked() {
             super::picture_cards::open(app);
         }
         group(ui, "New card", "", |ui| {
-            row(ui, true, "Question", |ui| {
+            row(ui, true, crate::i18n::say("Question"), |ui| {
                 ui.add(line_edit(&mut app.study.new_card_q).desired_width(420.0));
             });
-            row(ui, false, "Answer", |ui| {
+            row(ui, false, crate::i18n::say("Answer"), |ui| {
                 ui.add(line_edit(&mut app.study.new_card_a).desired_width(420.0));
             });
             row(ui, false, "", |ui| {
                 let q = app.study.new_card_q.trim().to_owned();
                 let a = app.study.new_card_a.trim().to_owned();
                 ui.add_enabled_ui(!q.is_empty() && !a.is_empty(), |ui| {
-                    let one = action_button(ui, Some(IconKind::Plus), "Add", true).clicked();
-                    let two = action_button(ui, None, "Add in both directions", false).clicked();
+                    let one =
+                        action_button(ui, Some(IconKind::Plus), crate::i18n::say("Add"), true)
+                            .clicked();
+                    let two =
+                        action_button(ui, None, crate::i18n::say("Add in both directions"), false)
+                            .clicked();
                     if one || two {
                         let cards = &mut app.library.flashcard_decks[i].cards;
                         if two {
@@ -669,7 +714,7 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
             app.persist_library();
             app.study.deleted = Some(gone.clone());
             app.notify_undoable(
-                format!("\u{201c}{}\u{201d} deleted", gone.title),
+                crate::i18n::fill("“{}” deleted", &[&gone.title]),
                 super::state::Undo::Deck,
             );
         }
@@ -694,7 +739,7 @@ fn show_set(ui: &mut Ui, app: &mut NoteSysApp, id: Uuid) {
 
 fn when(c: &Flashcard) -> String {
     if c.suspended {
-        return "Paused".into();
+        return crate::i18n::say("Paused").into();
     }
     if is_new(c) {
         return "New".into();
@@ -703,10 +748,10 @@ fn when(c: &Flashcard) -> String {
         (c.next_review.with_timezone(&Local).date_naive() - Local::now().date_naive()).num_days();
     match days {
         ..=0 => "Due".into(),
-        1 => "Tomorrow".into(),
-        2..=45 => format!("In {days} days"),
-        46..=700 => format!("In {} months", (days as f32 / 30.4).round()),
-        _ => format!("In {} years", (days as f32 / 365.0).round()),
+        1 => crate::i18n::say("Tomorrow").into(),
+        2..=45 => crate::i18n::fill("In {days} days", &[&days]),
+        46..=700 => crate::i18n::fill("In {} months", &[&((days as f32 / 30.4).round())]),
+        _ => crate::i18n::fill("In {} years", &[&((days as f32 / 365.0).round())]),
     }
 }
 
@@ -716,8 +761,8 @@ fn edit_row(ui: &mut Ui, n: usize, c: &mut Flashcard, open: &mut Option<Uuid>) -
     }
     let w = ui.available_width();
     for (text, hint) in [
-        (&mut c.question_text, "Question"),
-        (&mut c.answer_text, "Answer"),
+        (&mut c.question_text, crate::i18n::say("Question")),
+        (&mut c.answer_text, crate::i18n::say("Answer")),
     ] {
         ui.add(
             egui::TextEdit::multiline(text)
@@ -726,7 +771,7 @@ fn edit_row(ui: &mut Ui, n: usize, c: &mut Flashcard, open: &mut Option<Uuid>) -
                 .desired_width(w),
         );
     }
-    let done = action_button(ui, None, "Done", true).clicked();
+    let done = action_button(ui, None, crate::i18n::say("Done"), true).clicked();
     if done {
         *open = None;
     }
@@ -750,14 +795,14 @@ fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<
                 );
                 let answer = match (c.answer_text.is_empty(), c.answer_strokes.is_empty()) {
                     (false, _) => c.answer_text.as_str(),
-                    (true, false) => "Handwriting",
-                    (true, true) if c.image.is_some() => "Part of a picture",
-                    _ => "No answer yet",
+                    (true, false) => crate::i18n::say("Handwriting"),
+                    (true, true) if c.image.is_some() => crate::i18n::say("Part of a picture"),
+                    _ => crate::i18n::say("No answer yet"),
                 };
                 ui.label(RichText::new(answer).size(13.0).color(text_secondary()));
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let more = widgets_icon(ui, IconKind::MoreDots, "Options");
+                let more = widgets_icon(ui, IconKind::MoreDots, crate::i18n::say("Options"));
                 egui::Popup::menu(&more).show(|ui| {
                     crate::ui::widgets::fit_menu(ui);
                     if fixed && cmd_row(ui, IconKind::Page, "Show in the page", false).clicked() {
@@ -765,8 +810,13 @@ fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<
                         ui.close();
                     }
                     if let (Some(nb), Some(p)) = (c.source_notebook_id, c.source_page)
-                        && cmd_row(ui, IconKind::Page, &format!("Open page {}", p + 1), false)
-                            .clicked()
+                        && cmd_row(
+                            ui,
+                            IconKind::Page,
+                            &crate::i18n::fill("Open page {}", &[&(p + 1)]),
+                            false,
+                        )
+                        .clicked()
                     {
                         *act = Some(SetAct::Notebook(nb, p));
                         ui.close();
@@ -775,7 +825,11 @@ fn card_row(ui: &mut Ui, n: usize, c: &Flashcard, fixed: bool, act: &mut Option<
                         *act = Some(SetAct::Edit(c.id));
                         ui.close();
                     }
-                    let label = if c.suspended { "Resume" } else { "Pause" };
+                    let label = if c.suspended {
+                        crate::i18n::say("Resume")
+                    } else {
+                        crate::i18n::say("Pause")
+                    };
                     if cmd_row(ui, IconKind::Pause, label, false).clicked() {
                         *act = Some(SetAct::Suspend(n));
                         ui.close();
@@ -813,32 +867,57 @@ pub fn open_page(ctx: &egui::Context, app: &mut NoteSysApp, page: Uuid, block: O
 
 fn import_anki(app: &mut NoteSysApp) {
     let Some(path) = rfd::FileDialog::new()
-        .add_filter("Anki text", &["tsv", "txt"])
+        .add_filter(crate::i18n::say("Anki"), &["apkg", "colpkg", "tsv", "txt"])
         .pick_file()
     else {
         return;
     };
-    let raw = match std::fs::read(&path) {
-        Ok(raw) => raw,
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+    let read = if matches!(ext.as_deref(), Some("apkg" | "colpkg")) {
+        std::fs::File::open(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|f| {
+                anki_package::read(std::io::BufReader::new(f), |name, bytes| {
+                    crate::engine::knowledge_blocks::store_bytes(name, bytes).ok()
+                })
+            })
+    } else {
+        std::fs::read(&path).map_err(|e| e.to_string()).map(|raw| {
+            let name = path
+                .file_stem()
+                .map_or_else(|| "Anki".into(), |s| s.to_string_lossy().into_owned());
+            let deck = anki_fsrs::import_deck_anki_tsv(&name, &String::from_utf8_lossy(&raw));
+            anki_package::Imported {
+                decks: vec![deck],
+                sounds: 0,
+            }
+        })
+    };
+    let got = match read {
+        Ok(got) => got,
         Err(e) => {
-            app.notify(format!("Could not read the file: {e}"));
+            app.notify(crate::i18n::fill("Could not read the file: {e}", &[&e]));
             return;
         }
     };
-    let name = path
-        .file_stem()
-        .map_or_else(|| "Anki".into(), |s| s.to_string_lossy().into_owned());
-    let deck = anki_fsrs::import_deck_anki_tsv(&name, &String::from_utf8_lossy(&raw));
-    if deck.cards.is_empty() {
+    let cards = got.decks.iter().map(|d| d.cards.len()).sum();
+    if cards == 0 {
         app.notify("There are no cards in this file");
         return;
     }
-    app.notify(format!(
-        "{} added",
-        crate::ui::count_of(deck.cards.len(), "card")
-    ));
-    app.study.selected_deck_id = Some(deck.id);
-    app.library.flashcard_decks.push(deck);
+    let mut said = crate::i18n::fill("{} added", &[&(crate::ui::count_of(cards, "card"))]);
+    if got.sounds > 0 {
+        said.push_str(&crate::i18n::fill(
+            ". {} in them stayed behind",
+            &[&(crate::ui::count_of(got.sounds, "sound"))],
+        ));
+    }
+    app.notify(said);
+    app.study.selected_deck_id = match &got.decks[..] {
+        [one] => Some(one.id),
+        _ => None,
+    };
+    app.library.flashcard_decks.extend(got.decks);
     app.persist_library();
 }
 
@@ -856,27 +935,27 @@ fn export_anki(app: &mut NoteSysApp, i: usize) {
         })
         .collect();
     let Some(dest) = rfd::FileDialog::new()
-        .add_filter("Text for Anki", &["tsv"])
-        .add_filter("Text and schedule", &["zip"])
-        .set_file_name(format!("{name}.tsv"))
+        .add_filter(crate::i18n::say("Anki package"), &["apkg"])
+        .add_filter(crate::i18n::say("Text"), &["tsv"])
+        .set_file_name(format!("{name}.apkg"))
         .save_file()
     else {
         return;
     };
-    let zip = dest
+    let text = dest
         .extension()
-        .is_some_and(|e| e.eq_ignore_ascii_case("zip"));
-    let bytes = if zip {
-        anki_fsrs::export_deck_anki_zip(deck)
-    } else {
+        .is_some_and(|e| e.eq_ignore_ascii_case("tsv"));
+    let bytes = if text {
         Ok(anki_fsrs::export_deck_anki_tsv(deck).into_bytes())
+    } else {
+        anki_package::make(&[deck], Utc::now(), super::picture_cards::for_export)
     };
     let done = bytes.and_then(|b| {
         crate::engine::atomic_save::write_atomic_checked(&dest, &b, None).map(|_| ())
     });
     app.notify(match done {
-        Ok(()) => format!("Saved to {}", dest.display()),
-        Err(e) => format!("Could not export: {e}"),
+        Ok(()) => crate::i18n::fill("Saved to {}", &[&dest.display()]),
+        Err(e) => crate::i18n::fill("Could not export: {e}", &[&e]),
     });
 }
 
@@ -888,9 +967,9 @@ fn next_text(c: &Flashcard, r: FsrsRating) -> String {
     match days.round() as i64 {
         0 => "10 min".into(),
         1 => "1 day".into(),
-        d @ 2..=30 => format!("{d} days"),
-        d @ 31..=364 => format!("{} months", (d as f32 / 30.4).round().max(1.0)),
-        d => format!("{:.1} years", d as f32 / 365.0),
+        d @ 2..=30 => crate::i18n::fill("{d} days", &[&d]),
+        d @ 31..=364 => crate::i18n::fill("{} months", &[&((d as f32 / 30.4).round().max(1.0))]),
+        d => crate::i18n::fill("{} years", &[&format_args!("{:.1}", d as f32 / 365.0)]),
     }
 }
 
@@ -907,7 +986,13 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
     let me = &app.study.review;
     let share = me.done as f32 / me.total.max(1) as f32;
     ui.horizontal(|ui| {
-        close |= action_button(ui, Some(IconKind::ChevronLeft), "Done", false).clicked();
+        close |= action_button(
+            ui,
+            Some(IconKind::ChevronLeft),
+            crate::i18n::say("Done"),
+            false,
+        )
+        .clicked();
         let bar_w = (ui.available_width() - 220.0).clamp(80.0, 520.0);
         let (bar, _) = ui.allocate_exact_size(Vec2::new(bar_w, 6.0), Sense::hover());
         ui.painter().rect_filled(bar, 3.0, fill_soft());
@@ -921,8 +1006,13 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
         let mut part = bar;
         part.set_width(bar.width() * shown.clamp(0.0, 1.0));
         ui.painter().rect_filled(part, 3.0, accent_color());
-        ui.label(RichText::new(format!("{} of {}", me.done, me.total)).color(text_secondary()));
-        if me.before.is_some() && action_button(ui, Some(IconKind::Undo), "Undo", false).clicked() {
+        ui.label(
+            RichText::new(crate::i18n::fill("{} of {}", &[&me.done, &me.total]))
+                .color(text_secondary()),
+        );
+        if me.before.is_some()
+            && action_button(ui, Some(IconKind::Undo), crate::i18n::say("Undo"), false).clicked()
+        {
             app.study.undo_wanted = true;
         }
     });
@@ -992,15 +1082,20 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
                 ui.add_space(10.0);
                 let from = page.is_some() || card.source_notebook_id.is_some();
                 if from
-                    && action_button(ui, Some(IconKind::Page), "Show where it is from", false)
-                        .clicked()
+                    && action_button(
+                        ui,
+                        Some(IconKind::Page),
+                        crate::i18n::say("Show where it is from"),
+                        false,
+                    )
+                    .clicked()
                 {
                     source = true;
                 }
             } else {
                 let space = ui.input(|i| i.key_pressed(Key::Space) || i.key_pressed(Key::Enter));
-                if action_button(ui, None, "Show the answer", true)
-                    .on_hover_text("Space")
+                if action_button(ui, None, crate::i18n::say("Show the answer"), true)
+                    .tip("Space")
                     .clicked()
                     || space
                 {
@@ -1143,7 +1238,7 @@ fn swipe_face(
     if *open && x.abs() > 8.0 {
         let share = (x.abs() / SWIPE).min(1.0);
         let (color, word) = match x > 0.0 {
-            true => (status_success(), FsrsRating::Good.label()),
+            true => (status_success(), crate::i18n::say(FsrsRating::Good.label())),
             false => (ACCENT_DANGER, FsrsRating::Again.label()),
         };
         let moved = rect.translate(Vec2::new(x, x.abs() * 0.04));
@@ -1253,7 +1348,7 @@ fn rate_button(ui: &mut Ui, w: f32, n: usize, r: FsrsRating, next: &str, color: 
     ui.painter().text(
         rect.center() - Vec2::new(0.0, 9.0),
         Align2::CENTER_CENTER,
-        r.label(),
+        crate::i18n::say(r.label()),
         FontId::new(14.5, semibold_family()),
         text_primary(),
     );
@@ -1264,13 +1359,15 @@ fn rate_button(ui: &mut Ui, w: f32, n: usize, r: FsrsRating, next: &str, color: 
         FontId::proportional(11.5),
         text_secondary(),
     );
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, r.label()));
+    resp.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::say(r.label()))
+    });
     let key = [Key::Num1, Key::Num2, Key::Num3, Key::Num4][n];
     let good = r == FsrsRating::Good;
     let pressed = ui.input(|i| {
         i.key_pressed(key) || (good && (i.key_pressed(Key::Space) || i.key_pressed(Key::Enter)))
     });
-    resp.on_hover_text(format!("Key {}", n + 1)).clicked() || pressed
+    resp.tip(crate::i18n::fill("Key {}", &[&(n + 1)])).clicked() || pressed
 }
 
 fn finished(ui: &mut Ui, app: &mut NoteSysApp, close: &mut bool) {
@@ -1288,24 +1385,25 @@ fn finished(ui: &mut Ui, app: &mut NoteSysApp, close: &mut bool) {
         progress_ring(ui, 1.0, 72.0, status_success());
         ui.add_space(14.0);
         ui.label(
-            RichText::new("Done")
+            RichText::new(crate::i18n::say("Done"))
                 .size(28.0)
                 .family(semibold_family())
                 .color(text_primary()),
         );
         ui.label(
             RichText::new(match n {
-                0 => "There was nothing to review".to_owned(),
+                0 => crate::i18n::say("There was nothing to review").to_owned(),
                 1 => "1 card reviewed".to_owned(),
-                n => format!("{n} cards reviewed"),
+                n => crate::i18n::fill("{n} cards reviewed", &[&n]),
             })
             .color(text_secondary()),
         );
         ui.add_space(14.0);
         if more > 0 {
-            go = action_button(ui, None, &format!("{more} more"), false).clicked();
+            go = action_button(ui, None, &crate::i18n::fill("{more} more", &[&more]), false)
+                .clicked();
         }
-        *close |= action_button(ui, None, "Back to Study", true).clicked();
+        *close |= action_button(ui, None, crate::i18n::say("Back to Study"), true).clicked();
     });
     if go {
         start(app, app.study.review.from, false);
@@ -1320,10 +1418,13 @@ fn statistics(ui: &mut Ui, app: &NoteSysApp) {
     let stats = &app.library.exam_stats;
     ui.label(
         RichText::new(if stats.total_reviewed == 0 {
-            "No reviews yet".to_owned()
+            crate::i18n::say("No reviews yet").to_owned()
         } else {
             let right = stats.total_correct as f32 / stats.total_reviewed as f32 * 100.0;
-            format!("{} reviews, {right:.0} % known", stats.total_reviewed)
+            crate::i18n::fill(
+                "{} reviews, {right} % known",
+                &[&stats.total_reviewed, &format_args!("{:.0}", right)],
+            )
         })
         .color(text_secondary()),
     );
@@ -1371,45 +1472,48 @@ fn statistics(ui: &mut Ui, app: &NoteSysApp) {
     ui.columns(2, |cols| {
         super::nsm::contributions_heatmap_card(
             &mut cols[0],
-            "Review Activity (8 Weeks)",
-            Some("Daily reviews"),
+            crate::i18n::say("Review Activity (8 Weeks)"),
+            Some(crate::i18n::say("Daily reviews")),
             &daily,
         );
         cols[0].add_space(8.0);
         super::nsm::donut_chart_card(
             &mut cols[0],
-            "Card Mastery Breakdown",
+            crate::i18n::say("Card Mastery Breakdown"),
             None,
             &[
-                ("Mastered", mastered as f32),
-                ("Learning", learning as f32),
-                ("Unseen", unseen as f32),
+                (crate::i18n::say("Mastered"), mastered as f32),
+                (crate::i18n::say("Learning"), learning as f32),
+                (crate::i18n::say("Unseen"), unseen as f32),
             ],
         );
         super::nsm::funnel_chart_card(
             &mut cols[1],
-            "Active Recall Funnel",
+            crate::i18n::say("Active Recall Funnel"),
             None,
             &[
-                ("Total Cards", (mastered + learning + unseen) as f32),
-                ("Reviewed", (mastered + learning) as f32),
-                ("Mastered", mastered as f32),
+                (
+                    crate::i18n::say("Total Cards"),
+                    (mastered + learning + unseen) as f32,
+                ),
+                (crate::i18n::say("Reviewed"), (mastered + learning) as f32),
+                (crate::i18n::say("Mastered"), mastered as f32),
             ],
         );
         cols[1].add_space(8.0);
         super::nsm::scatter_chart_card(
             &mut cols[1],
-            "FSRS Memory Curve",
-            Some("Difficulty vs Stability"),
+            crate::i18n::say("FSRS Memory Curve"),
+            Some(crate::i18n::say("Difficulty vs Stability")),
             &scatter_pts,
-            "Difficulty",
-            "Stability",
+            crate::i18n::say("Difficulty"),
+            crate::i18n::say("Stability"),
         );
     });
     if radar_axes.len() >= 3 {
         ui.add_space(8.0);
         let borrowed: Vec<(&str, f32)> = radar_axes.iter().map(|(s, v)| (s.as_str(), *v)).collect();
-        super::nsm::radar_chart_card(ui, "Deck Mastery Radar", None, &borrowed);
+        super::nsm::radar_chart_card(ui, crate::i18n::say("Deck Mastery Radar"), None, &borrowed);
     }
 }
 
@@ -1472,10 +1576,20 @@ fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
     let at = app.study.quiz_idx;
     let mut close = ui.input(|i| i.key_pressed(Key::Escape));
     ui.horizontal(|ui| {
-        close |= action_button(ui, Some(IconKind::ChevronLeft), "Done", false).clicked();
+        close |= action_button(
+            ui,
+            Some(IconKind::ChevronLeft),
+            crate::i18n::say("Done"),
+            false,
+        )
+        .clicked();
         if at < total {
             ui.label(
-                RichText::new(format!("Question {} of {total}", at + 1)).color(text_secondary()),
+                RichText::new(crate::i18n::fill(
+                    "Question {} of {total}",
+                    &[&(at + 1), &total],
+                ))
+                .color(text_secondary()),
             );
         }
     });
@@ -1492,13 +1606,16 @@ fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
             progress_ring(ui, share, 72.0, accent_color());
             ui.add_space(14.0);
             ui.label(
-                RichText::new(format!("{score} of {total} right"))
-                    .size(28.0)
-                    .family(semibold_family())
-                    .color(text_primary()),
+                RichText::new(crate::i18n::fill(
+                    "{score} of {total} right",
+                    &[&score, &total],
+                ))
+                .size(28.0)
+                .family(semibold_family())
+                .color(text_primary()),
             );
             ui.add_space(14.0);
-            if action_button(ui, None, "Back to the set", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Back to the set"), true).clicked() {
                 app.study.quiz_mode = false;
             }
         });
@@ -1532,12 +1649,17 @@ fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
         if let Some(sel) = app.study.quiz_selected {
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                next = action_button(ui, None, "Next", true).clicked()
+                next = action_button(ui, None, crate::i18n::say("Next"), true).clicked()
                     || ui.input(|i| i.key_pressed(Key::Enter) || i.key_pressed(Key::Space));
                 source = sel != q.correct_idx
                     && q.source_page.is_some()
-                    && action_button(ui, Some(IconKind::Page), "Show where it is from", false)
-                        .clicked();
+                    && action_button(
+                        ui,
+                        Some(IconKind::Page),
+                        crate::i18n::say("Show where it is from"),
+                        false,
+                    )
+                    .clicked();
             });
         }
     });
@@ -1561,6 +1683,44 @@ fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
     } else if source && let Some(nb) = q.source_notebook_id {
         app.study.quiz_mode = false;
         app.open_notebook_by_id(nb, q.source_page);
+    }
+}
+
+impl NoteSysApp {
+    /// Runs before every frame: the flight's clock, and the tasks it shares with the rest.
+    pub fn follow_flight(&mut self, ctx: &egui::Context) {
+        use super::flight::FlightNews;
+        match self.study.flight.tick(ctx) {
+            Some(FlightNews::Landed) => self.notify("Focus flight complete. Welcome back!"),
+            Some(FlightNews::Back(away)) => {
+                let minutes = away.as_secs().div_ceil(60);
+                let word = if minutes == 1 {
+                    crate::i18n::say("minute")
+                } else {
+                    crate::i18n::say("minutes")
+                };
+                self.notify(format!(
+                    "A little turbulence: {minutes} {word} away. Back on course."
+                ));
+            }
+            None => {}
+        }
+        let flight = &mut self.study.flight;
+        let ks = &mut self.knowledge_space;
+        if let Some(id) = flight.task_done.take()
+            && let Some(task) = ks.tasks.iter_mut().find(|t| t.id == id)
+        {
+            task.done = true;
+            ks.dirty = true;
+        }
+        flight.open_tasks.clear();
+        if flight.is_panel_open() && !flight.is_active() {
+            let mut open: Vec<_> = ks.tasks.iter().filter(|t| !t.done).collect();
+            // Those with the nearest date first.
+            open.sort_by_key(|t| (t.due_date.is_none(), t.due_date.as_deref()));
+            let next = open.iter().take(3).map(|t| (t.id, t.title.clone()));
+            flight.open_tasks.extend(next);
+        }
     }
 }
 
@@ -1657,39 +1817,5 @@ mod tests {
         s.answered(true, day(5));
         assert_eq!(s.streak(day(5)), 1);
         assert_eq!((s.total_reviewed, s.total_correct), (4, 3));
-    }
-}
-
-impl NoteSysApp {
-    /// Runs before every frame: the flight's clock, and the tasks it shares with the rest.
-    pub fn follow_flight(&mut self, ctx: &egui::Context) {
-        use super::flight::FlightNews;
-        match self.study.flight.tick(ctx) {
-            Some(FlightNews::Landed) => self.notify("Focus flight complete. Welcome back!"),
-            Some(FlightNews::Back(away)) => {
-                let minutes = away.as_secs().div_ceil(60);
-                let word = if minutes == 1 { "minute" } else { "minutes" };
-                self.notify(format!(
-                    "A little turbulence: {minutes} {word} away. Back on course."
-                ));
-            }
-            None => {}
-        }
-        let flight = &mut self.study.flight;
-        let ks = &mut self.knowledge_space;
-        if let Some(id) = flight.task_done.take()
-            && let Some(task) = ks.tasks.iter_mut().find(|t| t.id == id)
-        {
-            task.done = true;
-            ks.dirty = true;
-        }
-        flight.open_tasks.clear();
-        if flight.is_panel_open() && !flight.is_active() {
-            let mut open: Vec<_> = ks.tasks.iter().filter(|t| !t.done).collect();
-            // Those with the nearest date first.
-            open.sort_by_key(|t| (t.due_date.is_none(), t.due_date.as_deref()));
-            let next = open.iter().take(3).map(|t| (t.id, t.title.clone()));
-            flight.open_tasks.extend(next);
-        }
     }
 }

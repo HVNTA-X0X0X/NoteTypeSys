@@ -36,6 +36,8 @@ struct Snippets<'a> {
     /// Where the walk is, in characters and in bytes.
     chars: usize,
     bytes: usize,
+    /// One byte is one character, so places are known without walking.
+    ascii: bool,
 }
 
 impl<'a> Snippets<'a> {
@@ -44,11 +46,32 @@ impl<'a> Snippets<'a> {
             text,
             chars: 0,
             bytes: 0,
+            ascii: text.is_ascii(),
         }
     }
 
     fn around(&mut self, char_start: usize, char_end: usize) -> String {
         let from = char_start.saturating_sub(24);
+        if self.ascii {
+            let to = (char_end + 24).min(self.text.len());
+            let from = from.min(to);
+            let mut out = Vec::with_capacity(to - from + 6);
+            if from > 0 {
+                out.extend_from_slice("\u{2026}".as_bytes());
+            }
+            let blank = |b: &u8| {
+                if matches!(b, b'\n' | b'\r' | b'\t') {
+                    b' '
+                } else {
+                    *b
+                }
+            };
+            out.extend(self.text.as_bytes()[from..to].iter().map(blank));
+            if to < self.text.len() {
+                out.extend_from_slice("\u{2026}".as_bytes());
+            }
+            return String::from_utf8(out).unwrap_or_default();
+        }
         let mut it = self.text[self.bytes..].chars();
         for _ in self.chars..from {
             let Some(c) = it.next() else { break };
@@ -276,9 +299,13 @@ pub fn search_notebook_limited(
         }
     }
 
-    if hits.len() < max_hits && !nb.flow_text.is_empty() {
-        compiled.find_into(&nb.flow_text, &mut scratch);
-        let mut snippets = Snippets::of(&nb.flow_text);
+    let cells = nb.word_data.table_text();
+    for text in [&nb.flow_text, &cells] {
+        if hits.len() >= max_hits || text.is_empty() {
+            continue;
+        }
+        compiled.find_into(text, &mut scratch);
+        let mut snippets = Snippets::of(text);
         for &(ms, me) in &scratch {
             hits.push(SearchHit {
                 page_index: 0,
@@ -308,6 +335,12 @@ mod tests {
 
     #[test]
     fn snippets_show_the_surroundings_of_every_hit() {
+        let plain = "ea\n".repeat(50);
+        let (mut quick, mut slow) = (Snippets::of(&plain), Snippets::of(&plain));
+        slow.ascii = false;
+        for at in [0usize, 3, 30, 125, 126, 149] {
+            assert_eq!(quick.around(at, at + 1), slow.around(at, at + 1), "{at}");
+        }
         let text = "\u{e9}a\n".repeat(50);
         let mut s = Snippets::of(&text);
         assert_eq!(
@@ -326,6 +359,23 @@ mod tests {
             }
             assert_eq!(s.around(at, at + 1), want, "{at}");
         }
+    }
+
+    #[test]
+    fn words_in_tables_are_found_and_counted() {
+        let mut nb = Notebook::new_text_document("Lab", None);
+        let mut table = crate::engine::wordcraft::DocTable::new(77, 2, 2);
+        table.rows[1][1] = "Kaliumpermanganat 5 g".into();
+        let block = crate::engine::wordcraft::DocBlock::Table(table);
+        let before = nb.word_data.table_words();
+        nb.word_data.blocks.push(block);
+        assert_eq!(nb.word_data.table_words(), before + 7);
+        let options = SearchOpts::default();
+        let hits = search_notebook_limited(&nb, "permanganat", options, 10).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert!(hits[0].snippet.contains("Kaliumpermanganat"));
+        let meta = crate::model::archive::build_notebook_meta(&nb, 1);
+        assert!(meta.search_corpus.contains("Kaliumpermanganat"));
     }
 
     #[test]

@@ -248,7 +248,16 @@ fn registry() -> &'static Mutex<HashMap<PathBuf, UnlockedKey>> {
 }
 
 fn norm(path: &Path) -> PathBuf {
-    path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
+    if let Ok(p) = path.canonicalize() {
+        return p;
+    }
+    // A file that is gone, as when it was renamed outside, is still the one with this key: saving
+    // it again must not leave it open.
+    let dir = path.parent().and_then(|d| d.canonicalize().ok());
+    match (dir, path.file_name()) {
+        (Some(dir), Some(name)) => dir.join(name),
+        _ => path.to_path_buf(),
+    }
 }
 
 /// Remember the key for `path` so saves keep the notebook encrypted.

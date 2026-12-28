@@ -777,6 +777,8 @@ fn layout_glyph(face: Option<&ttf_parser::Face<'_>>, ch: char, em: f32, italic: 
     if let Some(boxed) = fallback_vector_glyph(ch, em) {
         return boxed;
     }
+    // The font has no centred dot of its own for sums, but it has the middle dot.
+    let ch = if ch == '\u{22C5}' { '\u{B7}' } else { ch };
     if let Some(face) = face
         && let Some(gid) = face.glyph_index(ch)
     {
@@ -850,6 +852,24 @@ fn fallback_vector_glyph(ch: char, em: f32) -> Option<BoxLayout> {
     let sw = (em * 0.068).max(0.8);
     let mut ops = Vec::new();
     let w = match ch {
+        '\u{2213}' => {
+            // minus over plus
+            let w = em * 0.62;
+            let (a, m, b) = (w * 0.12, w * 0.5, w * 0.88);
+            ops.push(DrawOp::StrokePath {
+                d: format!(
+                    "M{a:.2} {:.2}L{b:.2} {:.2}M{a:.2} {:.2}L{b:.2} {:.2}M{m:.2} {:.2}L{m:.2} {:.2}",
+                    -em * 0.62,
+                    -em * 0.62,
+                    -em * 0.28,
+                    -em * 0.28,
+                    -em * 0.48,
+                    -em * 0.08,
+                ),
+                width: sw,
+            });
+            w
+        }
         '\u{03C0}' => {
             // pi
             let w = em * 0.62;
@@ -1791,10 +1811,48 @@ pub fn rasterize_latex_to_png(
 ) -> Result<(Vec<u8>, u32, u32), String> {
     let hex = format!("#{:02X}{:02X}{:02X}", color.r, color.g, color.b);
     let rendered = latex_to_svg(expr, &hex, 42.0 * scale.clamp(0.5, 4.0))?;
-    let tree = resvg::usvg::Tree::from_str(&rendered.svg, &resvg::usvg::Options::default())
+    svg_to_png(&rendered.svg, rendered.width_px, rendered.height_px)
+}
+
+/// The outline of one letter with its left end at `x` on the line `y`, and how wide it is.
+pub fn letter(c: char, em: f32, x: f32, y: f32) -> (String, f32) {
+    static FACE: std::sync::OnceLock<Option<ttf_parser::Face<'static>>> =
+        std::sync::OnceLock::new();
+    let face = FACE.get_or_init(|| ttf_parser::Face::parse(SANS_FONT_BYTES, 0).ok());
+    let Some((face, id)) = face.as_ref().and_then(|f| Some((f, f.glyph_index(c)?))) else {
+        return (String::new(), em * 0.5);
+    };
+    let scale = em / f32::from(face.units_per_em().max(1));
+    let mut lines = OutlineCollector {
+        d: String::new(),
+        scale,
+        ox: x,
+        oy: y,
+        skew_x: 0.0,
+    };
+    face.outline_glyph(id, &mut lines);
+    let wide = face
+        .glyph_hor_advance(id)
+        .map_or(em * 0.5, |a| f32::from(a) * scale);
+    (lines.d, wide)
+}
+
+/// A picture without a background from an SVG of this size.
+pub fn svg_to_png(svg: &str, w: f32, h: f32) -> Result<(Vec<u8>, u32, u32), String> {
+    let (rgba, w, h) = svg_rgba(svg, w, h)?;
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png)
+        .write_image(&rgba, w, h, image::ExtendedColorType::Rgba8)
+        .map_err(|e| e.to_string())?;
+    Ok((png, w, h))
+}
+
+/// The same as pixels.
+pub fn svg_rgba(svg: &str, w: f32, h: f32) -> Result<(Vec<u8>, u32, u32), String> {
+    let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default())
         .map_err(|e| format!("SVG parse error: {e}"))?;
-    let w = (rendered.width_px.ceil() as u32).clamp(16, 2048);
-    let h = (rendered.height_px.ceil() as u32).clamp(16, 2048);
+    let w = (w.ceil() as u32).clamp(16, 2048);
+    let h = (h.ceil() as u32).clamp(16, 2048);
     let mut pm = resvg::tiny_skia::Pixmap::new(w, h)
         .ok_or_else(|| "Failed to allocate raster pixmap".to_string())?;
     let t = resvg::tiny_skia::Transform::from_scale(
@@ -1818,11 +1876,7 @@ pub fn rasterize_latex_to_png(
             rgba.push(a);
         }
     }
-    let mut png = Vec::new();
-    image::codecs::png::PngEncoder::new(&mut png)
-        .write_image(&rgba, w, h, image::ExtendedColorType::Rgba8)
-        .map_err(|e| e.to_string())?;
-    Ok((png, w, h))
+    Ok((rgba, w, h))
 }
 
 #[cfg(test)]

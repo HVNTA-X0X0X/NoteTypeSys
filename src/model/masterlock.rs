@@ -28,6 +28,8 @@ pub struct PrivacySettings {
     pub auto_lock_minutes: u32,
     pub hide_locked_in_search: bool,
     pub blur_locked_in_library: bool,
+    /// Face, finger or PIN are enough once the password was entered.
+    pub windows_hello: bool,
 }
 
 impl Default for PrivacySettings {
@@ -36,6 +38,7 @@ impl Default for PrivacySettings {
             auto_lock_minutes: 2,
             hide_locked_in_search: true,
             blur_locked_in_library: true,
+            windows_hello: false,
         }
     }
 }
@@ -366,6 +369,7 @@ mod tests {
             auto_lock_minutes: 15,
             hide_locked_in_search: false,
             blur_locked_in_library: true,
+            windows_hello: true,
         })
         .unwrap();
         let mut again = MasterLock::load_from(d.path().join("lock.json"), KdfParams::TEST);

@@ -50,6 +50,7 @@ Each writes a new file beside the original. `--markdown` reads Word, PowerPoint,
 ## Others
 
 - `notesys --quick-capture` opens the window for a quick note.
+- `notesys --safe` starts without plugins and with the normal look, if one of them causes trouble.
 - `notesys --help` prints this in short.
 
 ## A second copy of the library
@@ -66,7 +67,7 @@ notesys-syncd --local "D:\Notes" --remote "E:\Notes copy" --interval 30
 
 | Variable | |
 | :--- | :--- |
-| `NOTESYS_DATA_DIR` | Folder for everything the app saves, for example on a USB stick |
+| `NOTESYS_DATA_DIR` | Folder for everything the app saves, for example on a USB stick. It wins over the folder chosen in Settings |
 | `NOTESYS_LANG` | Interface language, such as `de-CH` |
 | `NOTESYS_LOG` | `off`, `error`, `warn`, `info` or `debug` |
 | `NOTESYS_LOW_POWER` | `1` saves power |

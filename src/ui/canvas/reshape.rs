@@ -305,7 +305,7 @@ pub(super) fn show_interactive_smart_ink_overlays(
     painter.text(
         pill.center(),
         Align2::CENTER_CENTER,
-        "⇅ Drag to Insert / Remove Space",
+        crate::i18n::say("⇅ Drag to Insert / Remove Space"),
         FontId::proportional(11.5),
         Color32::WHITE,
     );

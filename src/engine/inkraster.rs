@@ -38,6 +38,19 @@ pub fn mesh_to_tris(mesh: &Mesh, offset_pts: [f32; 2], ppp: f32, out: &mut Vec<T
     }
 }
 
+impl Tri {
+    /// Whether the box around it holds the centre of any pixel. Most triangles of small ink do not
+    /// and draw nothing.
+    pub fn may_draw(&self) -> bool {
+        let spans = |axis: usize| {
+            let (lo, hi) = minmax(self.p[0][axis], self.p[1][axis], self.p[2][axis]);
+            // Half a step of the grid corners are put on, so that nothing drawn is left out.
+            (hi - 0.495).floor() >= (lo - 0.505).ceil()
+        };
+        spans(0) && spans(1)
+    }
+}
+
 /// A rendered texture drawn as a rectangle (pencil and imported-brush strokes): premultiplied RGBA.
 pub struct Image {
     pub w: usize,
@@ -80,20 +93,19 @@ pub fn raster_items(
     height: usize,
     threads: usize,
 ) -> Vec<TileImage> {
-    raster_items_filtered(items, images, width, height, threads, None)
+    raster_groups(&[(items, images)], width, height, threads, None)
 }
 
-/// Same as [`raster_items`], but when `only_tiles` is `Some`, only those `(tx, ty)` coordinates are
-/// rasterised (used by incremental ink-cache updates when new strokes touch a few tiles).
-pub fn raster_items_filtered(
-    items: &[Item],
-    images: &[Image],
+/// Draws groups of items one after the other. Each group counts its own images. They stay where
+/// they were made: putting millions of triangles into one list takes longer than drawing them.
+pub fn raster_groups(
+    groups: &[(&[Item], &[Image])],
     width: usize,
     height: usize,
     threads: usize,
     only_tiles: Option<&[(usize, usize)]>,
 ) -> Vec<TileImage> {
-    if items.is_empty() || width == 0 || height == 0 {
+    if groups.iter().all(|g| g.0.is_empty()) || width == 0 || height == 0 {
         return Vec::new();
     }
     let (nx, ny) = (width.div_ceil(TILE), height.div_ceil(TILE));
@@ -107,35 +119,53 @@ pub fn raster_items_filtered(
         m
     });
     // Bin items into the tiles their bounding box touches, in drawing order.
-    let mut bins: Vec<Vec<u32>> = vec![Vec::new(); nx * ny];
-    for (i, item) in items.iter().enumerate() {
-        let ((x0, x1), (y0, y1)) = match item {
-            Item::Tri(t) => (
-                minmax(t.p[0][0], t.p[1][0], t.p[2][0]),
-                minmax(t.p[0][1], t.p[1][1], t.p[2][1]),
-            ),
-            Item::Img { rect, .. } => ((rect[0], rect[2]), (rect[1], rect[3])),
-        };
-        if x1 < 0.0 || y1 < 0.0 || x0 >= width as f32 || y0 >= height as f32 {
-            continue;
-        }
-        let tx0 = (x0.max(0.0) as usize / TILE).min(nx - 1);
-        let tx1 = (x1.max(0.0) as usize / TILE).min(nx - 1);
-        let ty0 = (y0.max(0.0) as usize / TILE).min(ny - 1);
-        let ty1 = (y1.max(0.0) as usize / TILE).min(ny - 1);
-        for ty in ty0..=ty1 {
-            for tx in tx0..=tx1 {
-                let idx = ty * nx + tx;
-                if let Some(ref m) = filter_mask
-                    && !m[idx]
-                {
-                    continue;
+    let sort = |items: &[Item]| -> Vec<Vec<u32>> {
+        let mut bins: Vec<Vec<u32>> = vec![Vec::new(); nx * ny];
+        for (i, item) in items.iter().enumerate() {
+            let ((x0, x1), (y0, y1)) = match item {
+                Item::Tri(t) => (
+                    minmax(t.p[0][0], t.p[1][0], t.p[2][0]),
+                    minmax(t.p[0][1], t.p[1][1], t.p[2][1]),
+                ),
+                Item::Img { rect, .. } => ((rect[0], rect[2]), (rect[1], rect[3])),
+            };
+            if x1 < 0.0 || y1 < 0.0 || x0 >= width as f32 || y0 >= height as f32 {
+                continue;
+            }
+            let tx0 = (x0.max(0.0) as usize / TILE).min(nx - 1);
+            let tx1 = (x1.max(0.0) as usize / TILE).min(nx - 1);
+            let ty0 = (y0.max(0.0) as usize / TILE).min(ny - 1);
+            let ty1 = (y1.max(0.0) as usize / TILE).min(ny - 1);
+            for ty in ty0..=ty1 {
+                for tx in tx0..=tx1 {
+                    let idx = ty * nx + tx;
+                    if filter_mask.as_ref().is_none_or(|m| m[idx]) {
+                        bins[idx].push(i as u32);
+                    }
                 }
-                bins[idx].push(i as u32);
             }
         }
-    }
-    let jobs: Vec<usize> = (0..nx * ny).filter(|i| !bins[*i].is_empty()).collect();
+        bins
+    };
+    let bins: Vec<Vec<Vec<u32>>> = if threads <= 1 || groups.len() == 1 {
+        groups.iter().map(|g| sort(g.0)).collect()
+    } else {
+        use rayon::prelude::*;
+        groups.par_iter().map(|g| sort(g.0)).collect()
+    };
+    let draw = |buf: &mut [u8], idx: usize| {
+        let origin = ((idx % nx * TILE) as i32, (idx / nx * TILE) as i32);
+        let mut wrote = false;
+        for ((items, images), bins) in groups.iter().zip(&bins) {
+            if !bins[idx].is_empty() {
+                wrote |= draw_items(buf, origin, &bins[idx], items, images);
+            }
+        }
+        wrote
+    };
+    let jobs: Vec<usize> = (0..nx * ny)
+        .filter(|i| bins.iter().any(|b| !b[*i].is_empty()))
+        .collect();
     if jobs.is_empty() {
         return Vec::new();
     }
@@ -148,19 +178,7 @@ pub fn raster_items_filtered(
         for (pos, idx) in jobs.into_iter().enumerate() {
             let (tx, ty) = (idx % nx, idx / nx);
             let buf = scratch.get_or_insert_with(|| vec![0u8; TILE * TILE * 4]);
-            let mut wrote_any = false;
-            for &ti in &bins[idx] {
-                wrote_any |= match &items[ti as usize] {
-                    Item::Tri(t) => draw_triangle(buf, (tx * TILE) as i32, (ty * TILE) as i32, t),
-                    Item::Img { img, rect } => draw_image(
-                        buf,
-                        (tx * TILE) as i32,
-                        (ty * TILE) as i32,
-                        &images[*img],
-                        *rect,
-                    ),
-                };
-            }
+            let wrote_any = draw(buf, idx);
             if wrote_any {
                 let rgba = scratch.take().unwrap_or_default();
                 tiles.push(TileImage { tx, ty, rgba });
@@ -176,21 +194,7 @@ pub fn raster_items_filtered(
             .filter_map(|&idx| {
                 let (tx, ty) = (idx % nx, idx / nx);
                 let mut rgba = vec![0u8; TILE * TILE * 4];
-                let mut wrote_any = false;
-                for &ti in &bins[idx] {
-                    wrote_any |= match &items[ti as usize] {
-                        Item::Tri(t) => {
-                            draw_triangle(&mut rgba, (tx * TILE) as i32, (ty * TILE) as i32, t)
-                        }
-                        Item::Img { img, rect } => draw_image(
-                            &mut rgba,
-                            (tx * TILE) as i32,
-                            (ty * TILE) as i32,
-                            &images[*img],
-                            *rect,
-                        ),
-                    };
-                }
+                let wrote_any = draw(&mut rgba, idx);
                 wrote_any.then_some(TileImage { tx, ty, rgba })
             })
             .collect()
@@ -199,8 +203,60 @@ pub fn raster_items_filtered(
     out
 }
 
+/// Draws the items of one tile in their order. True if anything became visible.
+#[inline(always)]
+fn draw_items_here(
+    buf: &mut [u8],
+    origin: (i32, i32),
+    which: &[u32],
+    items: &[Item],
+    images: &[Image],
+) -> bool {
+    let mut wrote = false;
+    for &i in which {
+        wrote |= match &items[i as usize] {
+            Item::Tri(t) => draw_triangle(buf, origin.0, origin.1, t),
+            Item::Img { img, rect } => draw_image(buf, origin.0, origin.1, &images[*img], *rect),
+        };
+    }
+    wrote
+}
+
+/// The same for processors that multiply and add in one step, which is most of the work here:
+/// without them every such step is a call into the C library. The pixels are the same.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,bmi1,bmi2")]
+fn draw_items_fma(
+    buf: &mut [u8],
+    origin: (i32, i32),
+    which: &[u32],
+    items: &[Item],
+    images: &[Image],
+) -> bool {
+    draw_items_here(buf, origin, which, items, images)
+}
+
+fn draw_items(
+    buf: &mut [u8],
+    origin: (i32, i32),
+    which: &[u32],
+    items: &[Item],
+    images: &[Image],
+) -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::arch::is_x86_feature_detected as has;
+        if has!("avx2") && has!("fma") && has!("bmi1") && has!("bmi2") {
+            // SAFETY: this processor has all the instructions the function was built for.
+            return unsafe { draw_items_fma(buf, origin, which, items, images) };
+        }
+    }
+    draw_items_here(buf, origin, which, items, images)
+}
+
 /// A texture stretched over `rect`, sampled bilinearly at pixel centres (clamped at the edges), as
 /// the GPU does for a textured rectangle, then blended over what is there.
+#[inline(always)]
 fn draw_image(buf: &mut [u8], ox: i32, oy: i32, im: &Image, rect: [f32; 4]) -> bool {
     if im.w == 0
         || im.h == 0
@@ -291,22 +347,11 @@ fn div255_round(x: u32) -> u32 {
     (t + (t >> 8)) >> 8
 }
 
-#[inline(always)]
-fn div_ceil_pos_i128(a: i128, b: i128) -> i128 {
-    let q = a / b;
-    let r = a % b;
-    if r > 0 { q + 1 } else { q }
-}
-
-#[inline(always)]
-fn div_floor_pos_i128(a: i128, b: i128) -> i128 {
-    let q = a / b;
-    let r = a % b;
-    if r < 0 { q - 1 } else { q }
-}
-
 /// Exact integer horizontal coverage span `[lo, hi)` within `0..count` where all three linear
 /// edge functions `w_k + sx_k * dx >= 0` hold simultaneously. Bit-identical to per-pixel testing.
+///
+/// Coordinates are at most 1e6 pixels, so every product here stays far inside an `i64`. An edge
+/// that cuts nothing off is known from its two ends, which spares most of the divisions.
 #[inline(always)]
 fn scanline_span_x(
     w0: i64,
@@ -317,33 +362,34 @@ fn scanline_span_x(
     sx2: i64,
     count: i64,
 ) -> (usize, usize) {
-    let mut lo: i128 = 0;
-    let mut hi: i128 = count as i128 - 1;
-    for (w, sx) in [
-        (w0 as i128, sx0 as i128),
-        (w1 as i128, sx1 as i128),
-        (w2 as i128, sx2 as i128),
-    ] {
-        if sx == 0 {
-            if w < 0 {
-                return (0, 0);
-            }
-        } else if sx > 0 {
-            let need = div_ceil_pos_i128(-w, sx);
-            if need > lo {
-                lo = need;
-            }
-        } else {
-            let lim = div_floor_pos_i128(w, -sx);
-            if lim < hi {
-                hi = lim;
-            }
+    let (mut lo, mut hi) = (0i64, count - 1);
+    for (w, sx) in [(w0, sx0), (w1, sx1), (w2, sx2)] {
+        let end = w + sx * (count - 1);
+        if w >= 0 && end >= 0 {
+            continue;
         }
-        if lo > hi {
+        if w < 0 && end < 0 {
             return (0, 0);
         }
+        if sx > 0 {
+            lo = lo.max(over(-w + sx - 1, sx));
+        } else {
+            hi = hi.min(over(w, -sx));
+        }
+    }
+    if lo > hi {
+        return (0, 0);
     }
     (lo as usize, (hi + 1) as usize)
+}
+
+/// `a / b` of positive numbers. Dividing 32 bits takes a fraction of the time on older processors.
+#[inline(always)]
+fn over(a: i64, b: i64) -> i64 {
+    match (u32::try_from(a), u32::try_from(b)) {
+        (Ok(a), Ok(b)) => i64::from(a / b),
+        _ => a / b,
+    }
 }
 
 #[inline(always)]
@@ -502,6 +548,7 @@ fn is_top_left(a: (i64, i64), b: (i64, i64)) -> bool {
     dy < 0 || (dy == 0 && dx > 0)
 }
 
+#[inline(always)]
 fn draw_triangle(buf: &mut [u8], ox: i32, oy: i32, t: &Tri) -> bool {
     const MAX_COORD: f32 = 1e6;
     if !t.p.iter().all(|p| {
@@ -521,10 +568,11 @@ fn draw_triangle(buf: &mut [u8], ox: i32, oy: i32, t: &Tri) -> bool {
         std::mem::swap(&mut cb, &mut cc);
         area = -area;
     }
-    let min_x = (a.0.min(b.0).min(c.0) >> 8).max(ox as i64) as i32;
-    let max_x = ((a.0.max(b.0).max(c.0) + 255) >> 8).min((ox + TILE as i32) as i64) as i32;
-    let min_y = (a.1.min(b.1).min(c.1) >> 8).max(oy as i64) as i32;
-    let max_y = ((a.1.max(b.1).max(c.1) + 255) >> 8).min((oy + TILE as i32) as i64) as i32;
+    // The pixels whose centres lie between the outermost corners.
+    let min_x = ((a.0.min(b.0).min(c.0) + 127) >> 8).max(ox as i64) as i32;
+    let max_x = ((a.0.max(b.0).max(c.0) + 128) >> 8).min((ox + TILE as i32) as i64) as i32;
+    let min_y = ((a.1.min(b.1).min(c.1) + 127) >> 8).max(oy as i64) as i32;
+    let max_y = ((a.1.max(b.1).max(c.1) + 128) >> 8).min((oy + TILE as i32) as i64) as i32;
     if min_x >= max_x || min_y >= max_y {
         return false;
     }

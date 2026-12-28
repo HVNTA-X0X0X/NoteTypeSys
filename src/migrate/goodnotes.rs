@@ -1208,7 +1208,7 @@ fn attach_pending_images(
 }
 
 /// Read PDF page dimensions `(width_mm, height_mm)` for every page using zero-copy `hayro`.
-fn pdf_page_dims_mm(bytes: Arc<Vec<u8>>) -> (Vec<(f32, f32)>, Vec<u8>) {
+pub(super) fn pdf_page_dims_mm(bytes: Arc<Vec<u8>>) -> (Vec<(f32, f32)>, Vec<u8>) {
     let arc = Arc::clone(&bytes);
     let parsed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         hayro::hayro_syntax::Pdf::new(Arc::clone(&arc)).ok()

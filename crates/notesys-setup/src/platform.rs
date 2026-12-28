@@ -13,6 +13,29 @@ pub struct Registration<'a> {
     pub size_kb: u32,
 }
 
+/// The small companion next to the clock holds the program file open. It is asked to end, and starts
+/// again with the app or with Windows.
+pub fn close_companion() {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn FindWindowW(class: *const u16, title: *const u16) -> *mut std::ffi::c_void;
+        fn PostMessageW(window: *mut std::ffi::c_void, message: u32, w: usize, l: isize) -> i32;
+    }
+    const WM_CLOSE: u32 = 0x10;
+    let class: Vec<u16> = "NoteTypeSysCompanion".encode_utf16().chain([0]).collect();
+    for _ in 0..20 {
+        // SAFETY: The class name ends in zero; the window handle is used at once.
+        unsafe {
+            let window = FindWindowW(class.as_ptr(), std::ptr::null());
+            if window.is_null() {
+                return;
+            }
+            PostMessageW(window, WM_CLOSE, 0, 0);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(150));
+    }
+}
+
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\NoteTypeSys";
 
 /// `Start menu\Programs` for every user (the installer runs elevated).
@@ -121,16 +144,27 @@ pub fn delete_self_later(exe: &Path, dir: &Path) {
             .spawn();
 }
 
-/// Make `.notes` files open with NoteTypeSys (double-click and "Open with").
+/// The same as in `src/engine/win_shell.rs`.
+const PREVIEWS: [&str; 2] = [
+    "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A701}",
+    "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A702}",
+];
+
+/// Files of notebooks: the present form, and the one of older versions.
+const KINDS: [&str; 2] = [".notesysnote", ".notes"];
+
+/// Make notebook files open with NoteTypeSys (double-click and "Open with").
 pub fn register_file_type(exe: &Path) -> Result<(), String> {
     use winreg::{RegKey, enums::*};
     let err = |e: std::io::Error| format!("registry: {e}");
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
     let (classes, _) = hklm.create_subkey(r"Software\Classes").map_err(err)?;
-    let (ext, _) = classes.create_subkey(".notes").map_err(err)?;
-    ext.set_value("", &"NoteTypeSys.Notebook").map_err(err)?;
-    ext.set_value("Content Type", &"application/x-notesys-notebook")
-        .map_err(err)?;
+    for kind in KINDS {
+        let (ext, _) = classes.create_subkey(kind).map_err(err)?;
+        ext.set_value("", &"NoteTypeSys.Notebook").map_err(err)?;
+        ext.set_value("Content Type", &"application/x-notesys-notebook")
+            .map_err(err)?;
+    }
     let (prog, _) = classes.create_subkey("NoteTypeSys.Notebook").map_err(err)?;
     prog.set_value("", &"NoteTypeSys notebook").map_err(err)?;
     let (icon, _) = prog.create_subkey("DefaultIcon").map_err(err)?;
@@ -143,20 +177,36 @@ pub fn register_file_type(exe: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Undo [`register_file_type`], leaving `.notes` alone if another program has taken it over.
+/// Undo [`register_file_type`], leaving a kind of file alone if another program has taken it over.
 pub fn unregister_file_type() {
     use winreg::{RegKey, enums::*};
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
     if let Ok(classes) = hklm.open_subkey_with_flags(r"Software\Classes", KEY_ALL_ACCESS) {
-        let owned = classes
-            .open_subkey(".notes")
-            .ok()
-            .and_then(|k| k.get_value::<String, _>("").ok())
-            .is_some_and(|v| v == "NoteTypeSys.Notebook");
-        if owned {
-            let _ = classes.delete_subkey_all(".notes");
+        for kind in KINDS {
+            let owned = classes
+                .open_subkey(kind)
+                .ok()
+                .and_then(|k| k.get_value::<String, _>("").ok())
+                .is_some_and(|v| v == "NoteTypeSys.Notebook");
+            if owned {
+                let _ = classes.delete_subkey_all(kind);
+            }
         }
         let _ = classes.delete_subkey_all("NoteTypeSys.Notebook");
+    }
+    // The app has registered its previews for this user.
+    let user = RegKey::predef(HKEY_CURRENT_USER);
+    if let Ok(classes) = user.open_subkey_with_flags(r"Software\Classes", KEY_ALL_ACCESS) {
+        for class in PREVIEWS {
+            let _ = classes.delete_subkey_all(format!(r"CLSID\{class}"));
+        }
+        for key in [".notesysnote", "NoteTypeSys.Notebook"] {
+            let _ = classes.delete_subkey_all(format!(r"{key}\shellex"));
+        }
+    }
+    let list = r"Software\Microsoft\Windows\CurrentVersion\PreviewHandlers";
+    if let Ok(list) = user.open_subkey_with_flags(list, KEY_ALL_ACCESS) {
+        let _ = list.delete_value(PREVIEWS[1]);
     }
     notify_associations_changed();
 }

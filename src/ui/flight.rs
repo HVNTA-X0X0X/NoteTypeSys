@@ -7,6 +7,8 @@
 //! - Touchdown celebration with particle burst, drawn checkmark, count-up telemetry & Passport log
 //! - Monotonic deadline + zero idle CPU when settled.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 mod cabin;
 mod logbook;
 mod map;
@@ -41,9 +43,9 @@ pub enum SeatClass {
 impl SeatClass {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Window => "Window",
-            Self::Aisle => "Aisle",
-            Self::Cockpit => "Cockpit",
+            Self::Window => crate::i18n::say("Window"),
+            Self::Aisle => crate::i18n::say("Aisle"),
+            Self::Cockpit => crate::i18n::say("Cockpit"),
         }
     }
 }
@@ -61,10 +63,10 @@ impl FocusIntent {
     pub const ALL: [Self; 4] = [Self::Study, Self::DeepWork, Self::Create, Self::ExamPrep];
     pub fn label(self) -> &'static str {
         match self {
-            Self::Study => "Study",
-            Self::DeepWork => "Deep Work",
-            Self::Create => "Create",
-            Self::ExamPrep => "Exam Prep",
+            Self::Study => crate::i18n::say("Study"),
+            Self::DeepWork => crate::i18n::say("Deep Work"),
+            Self::Create => crate::i18n::say("Create"),
+            Self::ExamPrep => crate::i18n::say("Exam Prep"),
         }
     }
 }
@@ -167,10 +169,13 @@ impl Away {
     fn words(&self) -> String {
         let minutes = (self.time.as_secs() + 30) / 60;
         match (self.times, minutes) {
-            (0, _) => "A smooth flight, you never left".to_owned(),
-            (1, 0 | 1) => "Turbulence once, for a minute".to_owned(),
-            (1, m) => format!("Turbulence once, for {m} minutes"),
-            (n, m) => format!("Turbulence {n} times, {} minutes in all", m.max(1)),
+            (0, _) => crate::i18n::say("A smooth flight, you never left").to_owned(),
+            (1, 0 | 1) => crate::i18n::say("Turbulence once, for a minute").to_owned(),
+            (1, m) => crate::i18n::fill("Turbulence once, for {m} minutes", &[&m]),
+            (n, m) => crate::i18n::fill(
+                "Turbulence {n} times, {} minutes in all",
+                &[&n, &(m.max(1))],
+            ),
         }
     }
 }
@@ -470,7 +475,7 @@ impl Flight {
             }
             "landed" => {
                 let now = Instant::now();
-                self.destination = "Finish chapter 3 summary".to_owned();
+                self.destination = crate::i18n::say("Finish chapter 3 summary").to_owned();
                 self.phase = Phase::Flying(now);
                 self.arrive(now);
             }
@@ -482,7 +487,11 @@ impl Flight {
                     logbook::add(
                         &mut self.log,
                         CompletedFlight {
-                            goal: ["Finish chapter 3", "Problem sheet 7", "Essay draft"][i % 3]
+                            goal: [
+                                crate::i18n::say("Finish chapter 3"),
+                                crate::i18n::say("Problem sheet 7"),
+                                crate::i18n::say("Essay draft"),
+                            ][i % 3]
                                 .to_owned(),
                             from: "ZRH".to_owned(),
                             to: a.code.to_owned(),
@@ -548,7 +557,7 @@ impl Flight {
                 cabin::stop();
             }
             let goal = if self.destination.trim().is_empty() {
-                self.intent.label().to_owned()
+                crate::i18n::say(self.intent.label()).to_owned()
             } else {
                 self.destination.trim().to_owned()
             };
@@ -674,24 +683,34 @@ impl Flight {
                                     .color(status_col),
                             );
                             ui.label(
-                                RichText::new(format!("{km_done}/{km_total} km"))
-                                    .size(11.0_f32)
-                                    .family(mono_family())
-                                    .color(text_muted()),
+                                RichText::new(crate::i18n::fill(
+                                    "{km_done}/{km_total} km",
+                                    &[&km_done, &km_total],
+                                ))
+                                .size(11.0_f32)
+                                .family(mono_family())
+                                .color(text_muted()),
                             );
 
                             let ctrl_bg = token_color(pal.surface_secondary);
                             let ctrl_fg = text_primary();
                             match self.phase {
                                 Phase::Flying(_) => {
-                                    if hud_pill_button(ui, "Pause", ctrl_bg, ctrl_fg).clicked() {
+                                    if hud_pill_button(
+                                        ui,
+                                        crate::i18n::say("Pause"),
+                                        ctrl_bg,
+                                        ctrl_fg,
+                                    )
+                                    .clicked()
+                                    {
                                         self.phase = Phase::Paused(remaining);
                                     }
                                 }
                                 Phase::Paused(t)
                                     if hud_pill_button(
                                         ui,
-                                        "Resume",
+                                        crate::i18n::say("Resume"),
                                         accent_color(),
                                         crate::ui::theme::on_accent(),
                                     )
@@ -701,8 +720,8 @@ impl Flight {
                                 }
                                 _ => {}
                             }
-                            if hud_pill_button(ui, "Map", ctrl_bg, ctrl_fg)
-                                .on_hover_text("Expand stylized Focus Flight map")
+                            if hud_pill_button(ui, crate::i18n::say("Map"), ctrl_bg, ctrl_fg)
+                                .tip("Expand stylized Focus Flight map")
                                 .clicked()
                             {
                                 self.map_expanded = true;
@@ -713,7 +732,7 @@ impl Flight {
                                 ctrl_bg,
                                 text_secondary(),
                             )
-                            .on_hover_text("Hide floating pill (flight keeps running)")
+                            .tip("Hide floating pill (flight keeps running)")
                             .clicked()
                             {
                                 self.pure_focus_hud = false;
@@ -926,7 +945,7 @@ impl Flight {
             let picker_w = ((ui.available_width() - 32.0_f32 - 16.0_f32) * 0.5_f32).max(96.0_f32);
             if let Some(index) = airport_picker(
                 ui,
-                "From",
+                crate::i18n::say("From"),
                 self.departure_idx,
                 &mut self.airport_queries[0],
                 picker_w,
@@ -934,14 +953,14 @@ impl Flight {
                 self.select_airport(index, true);
             }
             if round_hud_circle_button(ui, super::icons::IconKind::Swap, ctrl_bg, fg)
-                .on_hover_text("Swap airports")
+                .tip("Swap airports")
                 .clicked()
             {
                 std::mem::swap(&mut self.departure_idx, &mut self.destination_idx);
             }
             if let Some(index) = airport_picker(
                 ui,
-                "To",
+                crate::i18n::say("To"),
                 self.destination_idx,
                 &mut self.airport_queries[1],
                 picker_w,
@@ -955,7 +974,12 @@ impl Flight {
             .iter()
             .position(|&i| i == self.intent)
             .unwrap_or(0);
-        let intent_labels = ["Study", "Deep Work", "Create", "Exam"];
+        let intent_labels = [
+            crate::i18n::say("Study"),
+            crate::i18n::say("Deep Work"),
+            crate::i18n::say("Create"),
+            crate::i18n::say("Exam"),
+        ];
         if super::nsm::tabs(
             ui,
             egui::Id::unique("flight_intent_smooth_tab"),
@@ -1022,7 +1046,7 @@ impl Flight {
                     2.0_f32,
                     dot,
                 );
-                resp = resp.on_hover_text("Suggested for this route");
+                resp = resp.tip("Suggested for this route");
             }
             if resp.clicked() {
                 self.choose_minutes(mins);
@@ -1042,7 +1066,8 @@ impl Flight {
                         .text_color(fg)
                         .desired_width(ui.available_width())
                         .hint_text(
-                            RichText::new("What will you finish on this flight?").color(muted),
+                            RichText::new(crate::i18n::say("What will you finish on this flight?"))
+                                .color(muted),
                         ),
                 );
             });
@@ -1083,13 +1108,13 @@ impl Flight {
             if toggle_chip(
                 ui,
                 super::icons::IconKind::MusicNote,
-                "Cabin audio",
+                crate::i18n::say("Cabin audio"),
                 self.ambient_requested,
                 ctrl_bg,
                 fg,
                 muted,
             )
-            .on_hover_text("Play a soft cabin hum while you focus")
+            .tip("Play a soft cabin hum while you focus")
             .clicked()
             {
                 self.ambient_requested = !self.ambient_requested;
@@ -1097,13 +1122,13 @@ impl Flight {
             if toggle_chip(
                 ui,
                 super::icons::IconKind::Clock,
-                "Mini HUD",
+                crate::i18n::say("Mini HUD"),
                 self.pure_focus_hud,
                 ctrl_bg,
                 fg,
                 muted,
             )
-            .on_hover_text("Show a small countdown while the theater is closed")
+            .tip("Show a small countdown while the theater is closed")
             .clicked()
             {
                 self.pure_focus_hud = !self.pure_focus_hud;
@@ -1116,7 +1141,7 @@ impl Flight {
         if widgets::full_width_button(
             ui,
             Some(super::icons::IconKind::Ticket),
-            "Choose seat",
+            crate::i18n::say("Choose seat"),
             true,
             false,
         )
@@ -1181,7 +1206,7 @@ impl Flight {
                 p.text(
                     pos2(mid, y + 14.0_f32),
                     Align2::CENTER_TOP,
-                    format!("{} km", great_circle_km(from, to)),
+                    crate::i18n::fill("{} km", &[&(great_circle_km(from, to))]),
                     FontId::new(10.5_f32, mono_family()),
                     muted,
                 );
@@ -1226,7 +1251,7 @@ impl Flight {
         ui.painter().text(
             hdr_rect.center(),
             Align2::CENTER_CENTER,
-            "SELECT A SEAT",
+            crate::i18n::say("SELECT A SEAT"),
             FontId::new(11.5_f32, semibold_family()),
             token_color(bp.shell_muted),
         );
@@ -1247,10 +1272,9 @@ impl Flight {
         ui.vertical_centered(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0_f32;
             ui.label(
-                RichText::new(format!(
+                RichText::new(crate::i18n::fill(
                     "Seat {}  ·  {}",
-                    self.seat_code(),
-                    self.seat.label()
+                    &[&self.seat_code(), &crate::i18n::say(self.seat.label())],
                 ))
                 .size(14.0_f32)
                 .family(semibold_family())
@@ -1258,7 +1282,7 @@ impl Flight {
             );
             ui.add_space(4.0_f32);
             ui.label(
-                RichText::new("Tap a seat to change it")
+                RichText::new(crate::i18n::say("Tap a seat to change it"))
                     .size(11.5_f32)
                     .color(token_color(bp.shell_muted)),
             );
@@ -1276,7 +1300,7 @@ impl Flight {
             if widgets::full_width_button(
                 ui,
                 Some(super::icons::IconKind::Ticket),
-                "Continue to boarding pass",
+                crate::i18n::say("Continue to boarding pass"),
                 true,
                 false,
             )
@@ -1351,18 +1375,16 @@ impl Flight {
         paint.text(
             pos2(mid_x, full.bottom() - 64.0_f32),
             Align2::CENTER_CENTER,
-            "Cleared for takeoff",
+            crate::i18n::say("Cleared for takeoff"),
             FontId::new(16.0_f32, semibold_family()),
             token_color(bp.shell_fg),
         );
         paint.text(
             pos2(mid_x, full.bottom() - 40.0_f32),
             Align2::CENTER_CENTER,
-            format!(
+            crate::i18n::fill(
                 "{}  ·  Seat {}  ·  {} min",
-                self.route_short(),
-                self.seat_code(),
-                self.minutes
+                &[&self.route_short(), &self.seat_code(), &self.minutes],
             ),
             FontId::new(11.5_f32, mono_family()),
             token_color(bp.shell_muted),
@@ -1401,14 +1423,20 @@ impl Flight {
                 Vec2::splat(32.0),
             );
             let (icon, hint) = if in_logbook {
-                (super::icons::IconKind::ChevronLeft, "Back")
+                (
+                    super::icons::IconKind::ChevronLeft,
+                    crate::i18n::say("Back"),
+                )
             } else {
-                (super::icons::IconKind::Bookmark, "Logbook")
+                (
+                    super::icons::IconKind::Bookmark,
+                    crate::i18n::say("Logbook"),
+                )
             };
             ui.scope_builder(egui::UiBuilder::new().max_rect(slot), |ui| {
                 let (fill, ink) = (token_color(bp.seat_avail), token_color(bp.shell_fg));
                 if round_hud_circle_button(ui, icon, fill, ink)
-                    .on_hover_text(hint)
+                    .tip(hint)
                     .clicked()
                 {
                     self.phase = Phase::Ready;
@@ -1439,7 +1467,7 @@ impl Flight {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        egui::CollapsingHeader::new("Focus Flight (Pomo Flight)")
+        egui::CollapsingHeader::new(crate::i18n::say("Focus Flight (Pomo Flight)"))
             .id_salt("focus-flight")
             .default_open(self.is_active() || !self.log.is_empty())
             .show(ui, |ui| {
@@ -1459,15 +1487,21 @@ impl Flight {
                             }
                             ui.vertical(|ui| {
                                 let status = match self.phase {
-                                    Phase::Ready => {
-                                        format!("Boarding Pass · {}", self.flight_number())
+                                    Phase::Ready => crate::i18n::fill(
+                                        "Boarding Pass · {}",
+                                        &[&self.flight_number()],
+                                    ),
+                                    Phase::Flying(_) => crate::i18n::fill(
+                                        "In Flight · {}",
+                                        &[&self.flight_number()],
+                                    ),
+                                    Phase::Paused(_) => {
+                                        crate::i18n::say("Holding Pattern").to_owned()
                                     }
-                                    Phase::Flying(_) => {
-                                        format!("In Flight · {}", self.flight_number())
+                                    Phase::Layover { .. } => {
+                                        crate::i18n::say("Layover: take a break").to_owned()
                                     }
-                                    Phase::Paused(_) => "Holding Pattern".to_owned(),
-                                    Phase::Layover { .. } => "Layover: take a break".to_owned(),
-                                    Phase::Landed => "Arrived Safely".to_owned(),
+                                    Phase::Landed => crate::i18n::say("Arrived Safely").to_owned(),
                                 };
                                 ui.strong(status);
                                 let seconds =
@@ -1483,19 +1517,25 @@ impl Flight {
                                     .strong()
                                     .color(accent_ink()),
                                 );
-                                ui.weak(format!(
+                                ui.weak(crate::i18n::fill(
                                     "{} · {} km · {} · {}",
-                                    self.route_label(),
-                                    total_km,
-                                    self.seat_code(),
-                                    self.intent.label()
+                                    &[
+                                        &self.route_label(),
+                                        &total_km,
+                                        &self.seat_code(),
+                                        &crate::i18n::say(self.intent.label()),
+                                    ],
                                 ));
                             });
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if widgets::hover_slide_button(ui, "Open Flight Theater", true)
-                                        .clicked()
+                                    if widgets::hover_slide_button(
+                                        ui,
+                                        crate::i18n::say("Open Flight Theater"),
+                                        true,
+                                    )
+                                    .clicked()
                                     {
                                         self.map_expanded = true;
                                     }
@@ -1508,17 +1548,19 @@ impl Flight {
                             self.show_route_and_seat_picker(ui, false);
                             if !self.log.is_empty() {
                                 ui.add_space(6.0_f32);
-                                ui.weak(format!(
+                                ui.weak(crate::i18n::fill(
                                     "Passport: {} flight(s) · {} total focus min",
-                                    self.log.len(),
-                                    self.log.iter().map(|f| f.minutes).sum::<u32>()
+                                    &[
+                                        &self.log.len(),
+                                        &(self.log.iter().map(|f| f.minutes).sum::<u32>()),
+                                    ],
                                 ));
                             }
                             return;
                         }
 
                         let goal_lbl = if self.destination.trim().is_empty() {
-                            self.intent.label()
+                            crate::i18n::say(self.intent.label())
                         } else {
                             self.destination.trim()
                         };
@@ -1526,9 +1568,9 @@ impl Flight {
                             - remaining.as_secs_f32() / self.duration().as_secs_f32())
                         .clamp(0.0_f32, 1.0_f32);
                         let flown_km = (total_km as f32 * progress).round() as u32;
-                        ui.label(format!(
+                        ui.label(crate::i18n::fill(
                             "{goal_lbl}  ·  {} ({flown_km} / {total_km} km)",
-                            self.route_short()
+                            &[&goal_lbl, &self.route_short(), &flown_km, &total_km],
                         ));
                         route(
                             ui,
@@ -1540,22 +1582,24 @@ impl Flight {
                             match self.phase {
                                 Phase::Flying(_) => {
                                     ui.ctx().request_repaint_after(Duration::from_secs(1));
-                                    if ui.button("Pause").clicked() {
+                                    if ui.button(crate::i18n::say("Pause")).clicked() {
                                         self.phase = Phase::Paused(remaining);
                                     }
                                 }
-                                Phase::Paused(t) if ui.button("Resume").clicked() => {
+                                Phase::Paused(t)
+                                    if ui.button(crate::i18n::say("Resume")).clicked() =>
+                                {
                                     self.phase = Phase::Flying(now + t);
                                 }
                                 Phase::Paused(_) => {}
                                 _ => {}
                             }
-                            ui.checkbox(&mut self.pure_focus_hud, "Floating HUD");
+                            ui.checkbox(&mut self.pure_focus_hud, crate::i18n::say("Floating HUD"));
                             if ui
                                 .button(if matches!(self.phase, Phase::Landed) {
-                                    "New flight"
+                                    crate::i18n::say("New flight")
                                 } else {
-                                    "Land early"
+                                    crate::i18n::say("Land early")
                                 })
                                 .clicked()
                             {
@@ -1578,7 +1622,7 @@ impl Flight {
             cols[0].vertical(|ui| {
                 widgets::section_label(ui, "Route & Focus");
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("From");
+                    ui.label(crate::i18n::say("From"));
                     egui::ComboBox::from_id_salt(("flight_from_airport", in_theater))
                         .selected_text(format!(
                             "{} · {}",
@@ -1595,7 +1639,7 @@ impl Flight {
                                 );
                             }
                         });
-                    ui.label("To");
+                    ui.label(crate::i18n::say("To"));
                     egui::ComboBox::from_id_salt(("flight_to_airport", in_theater))
                         .selected_text(format!(
                             "{} · {}",
@@ -1619,7 +1663,10 @@ impl Flight {
                 ui.horizontal_wrapped(|ui| {
                     for intent in FocusIntent::ALL {
                         if ui
-                            .selectable_label(self.intent == intent, intent.label())
+                            .selectable_label(
+                                self.intent == intent,
+                                crate::i18n::say(intent.label()),
+                            )
                             .clicked()
                         {
                             self.intent = intent;
@@ -1628,11 +1675,11 @@ impl Flight {
                 });
                 ui.add_space(4.0_f32);
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Goal");
+                    ui.label(crate::i18n::say("Goal"));
                     ui.add(
                         crate::ui::theme::line_edit(&mut self.destination)
                             .desired_width(190.0_f32)
-                            .hint_text("What will you finish?"),
+                            .hint_text(crate::i18n::say("What will you finish?")),
                     );
                 });
                 ui.add_space(6.0_f32);
@@ -1653,20 +1700,32 @@ impl Flight {
                 });
                 ui.add_space(6.0_f32);
                 ui.horizontal_wrapped(|ui| {
-                    ui.checkbox(&mut self.pure_focus_hud, "Floating HUD");
+                    ui.checkbox(&mut self.pure_focus_hud, crate::i18n::say("Floating HUD"));
                     if in_theater {
-                        if widgets::hover_slide_button(ui, "Issue Boarding Pass", true).clicked() {
+                        if widgets::hover_slide_button(
+                            ui,
+                            crate::i18n::say("Issue Boarding Pass"),
+                            true,
+                        )
+                        .clicked()
+                        {
                             self.setup_stage = SetupStage::BoardingPass;
                             self.card_flipped = false;
                         }
-                    } else if ui.button("Tear Boarding Pass & Take Off").clicked() {
+                    } else if ui
+                        .button(crate::i18n::say("Tear Boarding Pass & Take Off"))
+                        .clicked()
+                    {
                         self.take_off();
                     }
                 });
             });
 
             cols[1].vertical(|ui| {
-                widgets::section_label(ui, &format!("Cabin Seat · {}", self.seat.label()));
+                widgets::section_label(
+                    ui,
+                    &crate::i18n::fill("Cabin Seat · {}", &[&crate::i18n::say(self.seat.label())]),
+                );
                 self.paint_fuselage_seat_map(ui, in_theater);
             });
         });
@@ -1904,7 +1963,7 @@ impl Flight {
         ui.painter().text(
             hdr_rect.center(),
             Align2::CENTER_CENTER,
-            "BOARDING PASS",
+            crate::i18n::say("BOARDING PASS"),
             FontId::new(11.5_f32, semibold_family()),
             token_color(bp.shell_muted),
         );
@@ -2016,7 +2075,7 @@ impl Flight {
                     paint.text(
                         pos2(l_col + 26.0_f32, card_rect.top() + 22.0_f32),
                         Align2::LEFT_CENTER,
-                        format!("NoteTypeSys  {}", self.flight_number()),
+                        crate::i18n::fill("NoteTypeSys  {}", &[&self.flight_number()]),
                         FontId::new(12.5_f32, semibold_family()),
                         ink,
                     );
@@ -2028,7 +2087,7 @@ impl Flight {
                     };
                     let (st_bg, st_fg) = bp_status.colors(false);
                     let st_galley = paint.layout_no_wrap(
-                        bp_status.label().to_owned(),
+                        crate::i18n::say(bp_status.label()).to_owned(),
                         FontId::new(10.5_f32, semibold_family()),
                         st_fg,
                     );
@@ -2044,7 +2103,7 @@ impl Flight {
                     paint.text(
                         st_rect.center(),
                         Align2::CENTER_CENTER,
-                        bp_status.label(),
+                        crate::i18n::say(bp_status.label()),
                         FontId::new(10.5_f32, semibold_family()),
                         st_fg,
                     );
@@ -2062,10 +2121,10 @@ impl Flight {
                         (self.departure_idx + self.destination_idx * 3) % 36 + 1
                     );
                     let cols = [
-                        ("Gate", gate_code),
-                        ("Boards", board_time),
-                        ("Seat", self.seat_code()),
-                        ("Duration", format!("{}m", self.minutes)),
+                        (crate::i18n::say("Gate"), gate_code),
+                        (crate::i18n::say("Boarding"), board_time),
+                        (crate::i18n::say("Seat"), self.seat_code()),
+                        (crate::i18n::say("Duration"), format!("{}m", self.minutes)),
                     ];
                     let col_w = (card_rect.width() - 40.0_f32) / 4.0_f32;
                     let grid_y = card_rect.top() + 50.0_f32;
@@ -2094,10 +2153,12 @@ impl Flight {
                     paint.text(
                         pos2(l_col, card_rect.top() + 104.0_f32),
                         Align2::LEFT_TOP,
-                        format!(
+                        crate::i18n::fill(
                             "{}  ·  {} km  ·  Tap card to flip",
-                            self.intent.label(),
-                            great_circle_km(from, to)
+                            &[
+                                &crate::i18n::say(self.intent.label()),
+                                &(great_circle_km(from, to)),
+                            ],
                         ),
                         FontId::proportional(10.5_f32),
                         muted,
@@ -2118,21 +2179,21 @@ impl Flight {
                     paint.text(
                         pos2(card_rect.right() - 18.0_f32, perf_y + 16.0_f32),
                         Align2::RIGHT_TOP,
-                        "Passenger",
+                        crate::i18n::say("Passenger"),
                         FontId::proportional(9.5_f32),
                         muted,
                     );
                     paint.text(
                         pos2(card_rect.right() - 18.0_f32, perf_y + 29.0_f32),
                         Align2::RIGHT_TOP,
-                        "Focus Pilot",
+                        crate::i18n::say("Focus Pilot"),
                         FontId::new(11.5_f32, semibold_family()),
                         ink,
                     );
                     paint.text(
                         pos2(card_rect.right() - 18.0_f32, perf_y + 45.0_f32),
                         Align2::RIGHT_TOP,
-                        now_local.format("%a, %d %b").to_string(),
+                        now_local.said("%a, %d %b"),
                         FontId::monospace(9.5_f32),
                         muted,
                     );
@@ -2140,12 +2201,12 @@ impl Flight {
                     paint.text(
                         pos2(l_col, card_rect.top() + 22.0_f32),
                         Align2::LEFT_CENTER,
-                        "FLIGHT MANIFEST",
+                        crate::i18n::say("FLIGHT MANIFEST"),
                         FontId::new(11.5_f32, semibold_family()),
                         muted,
                     );
                     let goal = if self.destination.trim().is_empty() {
-                        self.intent.label()
+                        crate::i18n::say(self.intent.label())
                     } else {
                         self.destination.trim()
                     };
@@ -2159,21 +2220,24 @@ impl Flight {
                     paint.text(
                         pos2(l_col, card_rect.top() + 82.0_f32),
                         Align2::LEFT_CENTER,
-                        format!("Distance: {} km great-circle", great_circle_km(from, to)),
+                        crate::i18n::fill(
+                            "Distance: {} km great-circle",
+                            &[&(great_circle_km(from, to))],
+                        ),
                         FontId::proportional(12.0_f32),
                         muted,
                     );
                     paint.text(
                         pos2(l_col, card_rect.top() + 104.0_f32),
                         Align2::LEFT_CENTER,
-                        format!("Passport flights logged: {}", self.log.len()),
+                        crate::i18n::fill("Passport flights logged: {}", &[&self.log.len()]),
                         FontId::proportional(12.0_f32),
                         muted,
                     );
                     paint.text(
                         pos2(card_rect.center().x, perf_y + 34.0_f32),
                         Align2::CENTER_CENTER,
-                        "Click ticket to flip back",
+                        crate::i18n::say("Click ticket to flip back"),
                         FontId::proportional(11.5_f32),
                         muted,
                     );
@@ -2203,7 +2267,7 @@ impl Flight {
                 ui.painter().text(
                     body.center(),
                     Align2::CENTER_CENTER,
-                    "Return to Live Map",
+                    crate::i18n::say("Return to Live Map"),
                     FontId::new(14.0_f32, semibold_family()),
                     token_color(bp.ticket_ink),
                 );
@@ -2212,7 +2276,7 @@ impl Flight {
                 super::kokonut_suite::slide_to_confirm(
                     ui,
                     egui::Id::unique("flight_bp_slide_board"),
-                    "Slide to board flight",
+                    crate::i18n::say("Slide to board flight"),
                 )
             };
             if launch_confirmed {
@@ -2282,7 +2346,7 @@ impl Flight {
                 );
                 let status_col = if paused { warn_col } else { success_col };
                 let status_txt = match layover {
-                    Some(place) => format!("BREAK · {}", place.code),
+                    Some(place) => crate::i18n::fill("BREAK · {}", &[&place.code]),
                     None if paused => "PAUSED".to_owned(),
                     None => "IN FLIGHT".to_owned(),
                 };
@@ -2290,16 +2354,16 @@ impl Flight {
 
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if round_hud_circle_button(ui, super::icons::IconKind::Minus, ctrl_bg, ink)
-                        .on_hover_text("Collapse to Mini HUD")
+                        .tip("Collapse to Mini HUD")
                         .clicked()
                     {
                         self.map_expanded = false;
                         self.pure_focus_hud = true;
                     }
                     let g_label = if self.give_up_confirm {
-                        "Confirm"
+                        crate::i18n::say("Confirm")
                     } else {
-                        "Give up"
+                        crate::i18n::say("Give up")
                     };
                     let g_fill = if self.give_up_confirm {
                         ACCENT_DANGER
@@ -2366,7 +2430,12 @@ impl Flight {
             ui.add_space(12.0_f32);
 
             // 3. 4-Stage Milestone Progress Tracker (Nexus UI Order Tracking / Kokonut AI Order Status)
-            let mut stages = ["Departed", "Cruising", "Approach", "Landed"];
+            let mut stages = [
+                crate::i18n::say("Departed"),
+                crate::i18n::say("Cruising"),
+                crate::i18n::say("Approach"),
+                crate::i18n::say("Landed"),
+            ];
             let active_stage = if progress >= 0.99 {
                 3usize
             } else if progress >= 0.75 {
@@ -2465,10 +2534,13 @@ impl Flight {
                         );
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
-                                RichText::new(format!("{km_done} / {km_total} km · {pct}%"))
-                                    .size(11.0_f32)
-                                    .family(mono_family())
-                                    .color(muted),
+                                RichText::new(crate::i18n::fill(
+                                    "{km_done} / {km_total} km · {pct}%",
+                                    &[&km_done, &km_total, &pct],
+                                ))
+                                .size(11.0_f32)
+                                .family(mono_family())
+                                .color(muted),
                             );
                         });
                     });
@@ -2477,7 +2549,11 @@ impl Flight {
             if self.ambient_sound {
                 ui.add_space(8.0_f32);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Cabin audio").size(11.5_f32).color(muted));
+                    ui.label(
+                        RichText::new(crate::i18n::say("Cabin audio"))
+                            .size(11.5_f32)
+                            .color(muted),
+                    );
                     if ui
                         .add(
                             widgets::LiquidSlider::new(&mut self.ambient_volume, 0..=100)
@@ -2498,9 +2574,9 @@ impl Flight {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0_f32;
                 let p_lbl = match (layover, paused) {
-                    (Some(_), _) => "Board now",
-                    (None, true) => "Resume",
-                    (None, false) => "Pause",
+                    (Some(_), _) => crate::i18n::say("Board now"),
+                    (None, true) => crate::i18n::say("Resume"),
+                    (None, false) => crate::i18n::say("Pause"),
                 };
                 let next = paused || layover.is_some();
                 let p_bg = if next { accent_color() } else { ctrl_bg };
@@ -2530,7 +2606,7 @@ impl Flight {
                         ink,
                         pill_accent,
                     )
-                    .on_hover_text("Boarding Pass")
+                    .tip("Boarding Pass")
                     .clicked()
                     {
                         self.setup_stage = SetupStage::BoardingPass;
@@ -2545,7 +2621,7 @@ impl Flight {
                         ink,
                         pill_accent,
                     )
-                    .on_hover_text("Atlas Theme")
+                    .tip("Atlas Theme")
                     .clicked()
                     {
                         self.cycle_theme();
@@ -2560,7 +2636,7 @@ impl Flight {
                         ink,
                         pill_accent,
                     )
-                    .on_hover_text("Cabin Audio")
+                    .tip("Cabin Audio")
                     .clicked()
                     {
                         if self.ambient_sound {
@@ -2584,7 +2660,7 @@ impl Flight {
                         ink,
                         pill_accent,
                     )
-                    .on_hover_text("Follow Plane")
+                    .tip("Follow Plane")
                     .clicked()
                     {
                         self.follow_plane = !self.follow_plane;
@@ -2631,10 +2707,13 @@ impl Flight {
 
             ui.add_space(12.0_f32);
             ui.label(
-                RichText::new(format!("Arrived in {}", self.to_airport().city))
-                    .size(24.0_f32)
-                    .family(semibold_family())
-                    .color(token_color(bp.shell_fg)),
+                RichText::new(crate::i18n::fill(
+                    "Arrived in {}",
+                    &[&(self.to_airport().city)],
+                ))
+                .size(24.0_f32)
+                .family(semibold_family())
+                .color(token_color(bp.shell_fg)),
             );
             let km = motion::count_up_u32(
                 ctx,
@@ -2650,9 +2729,9 @@ impl Flight {
             );
             ui.add_space(6.0_f32);
             ui.label(
-                RichText::new(format!(
+                RichText::new(crate::i18n::fill(
                     "{km} km flown  ·  {mins} focus min  ·  Seat {}",
-                    self.seat_code()
+                    &[&km, &mins, &self.seat_code()],
                 ))
                 .size(14.0_f32)
                 .color(token_color(bp.shell_muted)),
@@ -2676,10 +2755,15 @@ impl Flight {
                         let total: u32 = self.log.iter().map(|f| f.minutes).sum();
                         let (hours, rest) = (total / 60, total % 60);
                         let flights = self.log.len();
-                        let noun = if flights == 1 { "flight" } else { "flights" };
+                        let noun = if flights == 1 {
+                            crate::i18n::say("flight")
+                        } else {
+                            crate::i18n::say("flights")
+                        };
                         ui.label(
-                            RichText::new(format!(
-                                "Passport  ·  {flights} {noun}  ·  {hours}h {rest:02}m total"
+                            RichText::new(crate::i18n::fill(
+                                "Passport  ·  {flights} {noun}  ·  {hours}h {rest}m total",
+                                &[&flights, &noun, &hours, &format_args!("{:02}", rest)],
                             ))
                             .size(11.5_f32)
                             .color(token_color(bp.shell_muted)),
@@ -2692,9 +2776,9 @@ impl Flight {
                 ui.add_space(16.0);
                 let done = self.task_checked;
                 let label = if done {
-                    "Checked off"
+                    crate::i18n::say("Checked off")
                 } else {
-                    "Check off this task"
+                    crate::i18n::say("Check off this task")
                 };
                 let icon = super::icons::IconKind::Check;
                 let (fill, fg) = (token_color(bp.seat_avail), token_color(bp.shell_fg));
@@ -2716,7 +2800,7 @@ impl Flight {
             if widgets::full_width_button(
                 ui,
                 Some(super::icons::IconKind::Airplane),
-                "Book next flight",
+                crate::i18n::say("Book next flight"),
                 true,
                 false,
             )

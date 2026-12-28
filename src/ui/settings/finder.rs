@@ -140,6 +140,12 @@ const ALSO: &[(&str, &str)] = &[
     ("speech voice transcribe", "Dictate (Ctrl+Shift+M)"),
     ("encrypt e2ee lock", "Encrypt cloud copies"),
     ("obsidian vault md", "Folder"),
+    (
+        "storage location save path data library documents drive vault move",
+        "Folder for everything",
+    ),
+    ("crash broken plugin", "Start again in safe mode"),
+    ("update new version upgrade", env!("CARGO_PKG_VERSION")),
     ("pin password", "Lock after"),
     ("startup launch journal", "Start with"),
     ("space disk size", "Notebooks on this computer"),
@@ -157,7 +163,10 @@ pub fn search<'a>(rows: &'a [Found], query: &str) -> Vec<&'a Found> {
     for (i, found) in rows.iter().enumerate() {
         let label = found.label.to_lowercase();
         let near = format!("{} {}", found.group, found.page.title()).to_lowercase();
-        let also = ALSO.iter().filter(|a| a.1 == found.label).map(|a| a.0);
+        let also = ALSO
+            .iter()
+            .filter(|a| crate::i18n::say(a.1) == found.label)
+            .map(|a| a.0);
         let also = also.collect::<Vec<_>>().join(" ");
         let about = found.about.to_lowercase();
         let rate = |word: &str| {
@@ -236,7 +245,7 @@ mod tests {
     fn rows_have_one_style_of_name() {
         // "Lock After Use" would be a title. Only names keep their capitals.
         const NAMES: &str = "Notebro Google Drive Proton Dropbox Windows English WebDAV Markdown Whisper \
-                             Small Base";
+                             Small Base PDF Word";
         let wrong = |r: &Found| {
             let languages = [
                 SettingsPage::Language,

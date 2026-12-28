@@ -17,6 +17,9 @@ use hayro::hayro_syntax::Pdf;
 use hayro::hayro_syntax::page::Page as PdfPage;
 use hayro::vello_cpu::kurbo::{Affine, BezPath, Point, Rect, Shape};
 
+use rustc_hash::FxHashMap;
+use std::rc::Rc;
+
 use crate::model::document::PdfTextSpan;
 
 pub(super) const MM_PER_PT: f64 = 25.4 / 72.0;
@@ -24,7 +27,7 @@ pub(super) const MM_PER_PT: f64 = 25.4 / 72.0;
 const UNITS_PER_EM: f64 = 1000.0;
 
 pub(super) struct Placed {
-    pub text: String,
+    pub text: Rc<str>,
     /// Origin of the glyph (left end of its baseline), in millimetres, y down.
     pub x: f64,
     pub y: f64,
@@ -36,59 +39,88 @@ pub(super) struct Placed {
     pub adv_w: f64,
 }
 
-/// Where a glyph stands, `m` being the way from its own coordinates to millimetres on the page.
-pub(super) fn placed(glyph: &Glyph<'_>, m: Affine) -> Option<Placed> {
-    let text = match glyph.as_unicode()? {
-        BfString::Char(c) => c.to_string(),
-        BfString::String(s) => s,
-    };
-    if text.is_empty() {
-        return None;
-    }
-    let o = m * Point::new(0.0, 0.0);
-    let up = m * Point::new(0.0, UNITS_PER_EM);
-    let em = ((up.x - o.x).powi(2) + (up.y - o.y).powi(2))
-        .sqrt()
-        .max(0.5);
-    let (adv_w, top, bottom) = match glyph {
-        Glyph::Outline(og) => {
-            let adv = og.advance_width().unwrap_or(500.0) as f64;
-            let adv_pt = m * Point::new(adv, 0.0);
-            let adv_w = ((adv_pt.x - o.x).powi(2) + (adv_pt.y - o.y).powi(2))
-                .sqrt()
-                .max(0.0);
-            let outline = m * og.outline();
-            if outline.segments().next().is_some() {
-                let bb = outline.bounding_box();
-                if bb.x0.is_finite()
-                    && bb.y0.is_finite()
-                    && bb.x1.is_finite()
-                    && bb.y1.is_finite()
-                    && bb.height() > 0.05
-                {
-                    (adv_w, bb.y0, bb.y1)
-                } else {
-                    (adv_w, o.y - em * 0.78, o.y + em * 0.22)
+/// What is the same wherever a glyph stands.
+struct Known {
+    text: Rc<str>,
+    /// Advance width, in glyph units.
+    advance: f64,
+    /// Not set for a space.
+    outline: Option<(BezPath, Rect)>,
+}
+
+/// The glyphs of a document that were seen before, as working out their outline takes longest.
+#[derive(Default)]
+pub(super) struct Glyphs(FxHashMap<(u128, u32), Option<Known>>);
+
+impl Glyphs {
+    /// Where a glyph stands, `m` being the way from its own coordinates to millimetres on the page.
+    /// Without `ink`, its top and bottom are those of its line.
+    pub fn placed(&mut self, glyph: &Glyph<'_>, m: Affine, ink: bool) -> Option<Placed> {
+        let text = |g: &Glyph<'_>| {
+            let text: Rc<str> = match g.as_unicode()? {
+                BfString::Char(c) => c.encode_utf8(&mut [0; 4]).into(),
+                BfString::String(s) => s.into(),
+            };
+            (!text.is_empty()).then_some(text)
+        };
+        let known = match glyph {
+            Glyph::Outline(og) => {
+                let key = (og.font_cache_key(), og.char_code());
+                let known = self.0.entry(key).or_insert_with(|| {
+                    Some(Known {
+                        text: text(glyph)?,
+                        advance: f64::from(og.advance_width().unwrap_or(500.0)),
+                        outline: None,
+                    })
+                });
+                let known = known.as_mut()?;
+                if ink && known.outline.is_none() {
+                    let path = og.outline();
+                    let area = path.bounding_box();
+                    known.outline = Some((path, area));
                 }
+                Some(&*known)
+            }
+            Glyph::Type3(_) => None,
+        };
+        let text = match known {
+            Some(k) => Rc::clone(&k.text),
+            None => text(glyph)?,
+        };
+        let o = m * Point::ZERO;
+        let long = |p: Point| ((p.x - o.x).powi(2) + (p.y - o.y).powi(2)).sqrt();
+        let em = long(m * Point::new(0.0, UNITS_PER_EM)).max(0.5);
+        let adv_w = known.map_or(em * 0.5, |k| long(m * Point::new(k.advance, 0.0)));
+        let (mut top, mut bottom) = (o.y - em * 0.78, o.y + em * 0.22);
+        if let Some((path, area)) = known.and_then(|k| k.outline.as_ref()).filter(|_| ink)
+            && path.segments().next().is_some()
+        {
+            let [a, b, c, d, ..] = m.as_coeffs();
+            let straight = b == 0.0 && c == 0.0 || a == 0.0 && d == 0.0;
+            let area = if straight {
+                m.transform_rect_bbox(*area)
             } else {
-                (adv_w, o.y - em * 0.78, o.y + em * 0.22)
+                (m * path).bounding_box()
+            };
+            if area.is_finite() && area.height() > 0.05 {
+                (top, bottom) = (area.y0, area.y1);
             }
         }
-        Glyph::Type3(_) => (em * 0.5, o.y - em * 0.78, o.y + em * 0.22),
-    };
-    Some(Placed {
-        text,
-        x: o.x,
-        y: o.y,
-        em,
-        top,
-        bottom,
-        adv_w,
-    })
+        Some(Placed {
+            text,
+            x: o.x,
+            y: o.y,
+            em,
+            top,
+            bottom,
+            adv_w,
+        })
+    }
 }
 
 #[derive(Default)]
 struct Collector {
+    known: Glyphs,
     glyphs: Vec<Placed>,
 }
 
@@ -106,8 +138,8 @@ impl<'a> Device<'a> for Collector {
         _: &Paint<'a>,
         _: &GlyphDrawMode,
     ) {
-        self.glyphs
-            .extend(placed(glyph, transform * glyph_transform));
+        let placed = self.known.placed(glyph, transform * glyph_transform, true);
+        self.glyphs.extend(placed);
     }
     fn draw_image(&mut self, _: Image<'a, '_>, _: Affine) {}
     fn pop_clip_path(&mut self) {}
@@ -211,15 +243,19 @@ pub(super) fn into_runs(glyphs: &[Placed]) -> Vec<PdfTextSpan> {
 }
 
 /// Shows `dev` everything on a page, in millimetres with y down. `sx` and `sy` are those of a point.
-pub(super) fn walk<'a>(page: &'a PdfPage<'a>, (sx, sy): (f64, f64), dev: &mut impl Device<'a>) {
+pub(super) fn walk<'a>(
+    page: &'a PdfPage<'a>,
+    (sx, sy): (f64, f64),
+    cache: &InterpreterCache<'a>,
+    dev: &mut impl Device<'a>,
+) {
     let (w, h) = page.render_dimensions();
     let initial = Affine::scale_non_uniform(sx, sy) * page.initial_transform(true).to_kurbo();
     let bbox = Rect::new(0.0, 0.0, (w as f64 * sx).max(1.0), (h as f64 * sy).max(1.0));
-    let cache = InterpreterCache::new();
     let mut ctx = Context::new(
         initial,
         bbox,
-        &cache,
+        cache,
         page.xref(),
         InterpreterSettings::default(),
     );
@@ -245,7 +281,7 @@ pub fn extract_spans(pdf: &Pdf, index: usize, page_size_mm: (f32, f32)) -> Vec<P
         MM_PER_PT
     };
     let mut dev = Collector::default();
-    walk(page, (sx, sy), &mut dev);
+    walk(page, (sx, sy), &InterpreterCache::new(), &mut dev);
     into_runs(&dev.glyphs)
 }
 

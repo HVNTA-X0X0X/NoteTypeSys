@@ -18,8 +18,8 @@ pub fn show(ui: &mut Ui, id: Id, done: Option<f32>, text: &str, stopping: bool) 
     let at = motion::spring_to(&ctx, id.with("fill"), done.unwrap_or(0.0), 0.35, 1.0);
     let stop = r.hovered() || r.has_focus();
     let label = match (stopping, stop) {
-        (true, _) => "Stopping\u{2026}",
-        (_, true) => "Stop",
+        (true, _) => crate::i18n::say("Stopping\u{2026}"),
+        (_, true) => crate::i18n::say("Stop"),
         _ => text,
     };
     let round = rect.height() * 0.5;
@@ -63,7 +63,11 @@ pub fn show(ui: &mut Ui, id: Id, done: Option<f32>, text: &str, stopping: bool) 
         ctx.set_cursor_icon(CursorIcon::PointingHand);
     }
     r.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Button, !stopping, format!("{text}. Stop"))
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            !stopping,
+            crate::i18n::fill("{text}. Stop", &[&text]),
+        )
     });
     r
 }

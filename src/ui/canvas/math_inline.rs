@@ -429,7 +429,11 @@ pub(super) fn show_math_inline(
                 Margin::same(16),
                 |ui| {
                     ui.set_width(340.0);
-                    ui.label(RichText::new("Teach me").size(13.0).color(text_muted()));
+                    ui.label(
+                        RichText::new(crate::i18n::say("Teach me"))
+                            .size(13.0)
+                            .color(text_muted()),
+                    );
                     ui.label(
                         RichText::new(format!("{} {}", result.expr, result.answer))
                             .size(20.0)
@@ -452,7 +456,8 @@ pub(super) fn show_math_inline(
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Remove answer").color(ACCENT_DANGER),
+                                    RichText::new(crate::i18n::say("Remove answer"))
+                                        .color(ACCENT_DANGER),
                                 )
                                 .frame(false),
                             )
@@ -464,7 +469,9 @@ pub(super) fn show_math_inline(
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("Done").color(accent_ink()).strong(),
+                                        RichText::new(crate::i18n::say("Done"))
+                                            .color(accent_ink())
+                                            .strong(),
                                     )
                                     .frame(false),
                                 )

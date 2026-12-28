@@ -1,0 +1,110 @@
+# Push a version tag such as v0.7.2, and this tests the app, builds it, and publishes the release with
+# its notes from CHANGELOG.md. The website shows the new version by itself. See docs/RELEASING.md.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to publish. It is made from the newest commit if it does not exist yet"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: release
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  ORT: "1.23.2"
+  ORT_SHA256: "0b38df9af21834e41e73d602d90db5cb06dbd1ca618948b8f1d66d607ac9f3cd"
+defaults:
+  run:
+    shell: pwsh
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check the version and take the notes from the changelog
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$') { throw "The tag has to look like v0.7.2, not $env:TAG" }
+          $version = $env:TAG.Substring(1)
+          $toml = Get-Content -LiteralPath Cargo.toml -Raw
+          if ($toml -notmatch '(?m)^version\s*=\s*"([^"]+)"' -or $Matches[1] -ne $version) {
+            throw "Cargo.toml says $($Matches[1]), and the tag says $version. Change one of them."
+          }
+          $log = Get-Content -LiteralPath CHANGELOG.md -Raw
+          $here = [regex]::Match($log, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)")
+          if (-not $here.Success) { throw "CHANGELOG.md has no part for $version" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $extra = Join-Path docs "releases/$env:TAG.md"
+          $notes = if (Test-Path $extra) { Get-Content -LiteralPath $extra -Raw } else { $here.Groups[1].Value.Trim() }
+          Set-Content -LiteralPath dist/notes.md -Value $notes -Encoding utf8
+          "VERSION=$version" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Run every test
+        run: cargo test --workspace --no-fail-fast
+
+      - name: Build
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo build --release --bin notesys --bin notesys-syncd
+          cargo build --release -p notesys-setup -p notesys-pack -p notesys-shell
+
+      - name: Fetch ONNX Runtime and the Visual C++ runtime
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $zip = "$env:RUNNER_TEMP/ort.zip"
+          $name = "onnxruntime-win-x64-$env:ORT"
+          Invoke-WebRequest "https://github.com/microsoft/onnxruntime/releases/download/v$env:ORT/$name.zip" -OutFile $zip
+          $sum = (Get-FileHash $zip -Algorithm SHA256).Hash
+          if ($sum -ne $env:ORT_SHA256) { throw "ONNX Runtime has the checksum $sum" }
+          Expand-Archive $zip "$env:RUNNER_TEMP/ort"
+          $from = "$env:RUNNER_TEMP/ort/$name"
+          New-Item -ItemType Directory -Force runtime | Out-Null
+          Copy-Item "$from/lib/onnxruntime.dll", "$from/lib/onnxruntime_providers_shared.dll" runtime
+          Copy-Item "$from/LICENSE" runtime/ONNX-Runtime-LICENSE.txt
+          Copy-Item "$from/ThirdPartyNotices.txt" runtime/ONNX-Runtime-ThirdPartyNotices.txt
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName | Select-Object -Last 1
+          if (-not $crt) { throw "The Visual C++ runtime was not found" }
+          foreach ($dll in "msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$($crt.FullName)\$dll" runtime
+          }
+
+      - name: Pack the installer and the standalone app
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Copy-Item target/release/notesys.exe NoteTypeSys.exe
+          Copy-Item target/release/NoteTypeSysPreview.dll runtime
+          $setup = "dist/NoteTypeSys-Setup-v$env:VERSION.exe"
+          ./target/release/notesys-pack.exe target/release/NoteSys-Setup.exe NoteTypeSys.exe $setup runtime
+          $folder = "dist/NoteTypeSys-v$env:VERSION-standalone"
+          New-Item -ItemType Directory $folder | Out-Null
+          Copy-Item NoteTypeSys.exe, LICENSE, THIRD_PARTY_NOTICES.md $folder
+          Copy-Item runtime/* $folder
+          Compress-Archive $folder "$folder.zip"
+          $files = $setup, "$folder.zip" | Get-Item
+          $files | ForEach-Object { "$((Get-FileHash $_).Hash.ToLower())  $($_.Name)" } | Set-Content dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NoteTypeSys-${{ env.VERSION }}
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $files = "dist/NoteTypeSys-Setup-v$env:VERSION.exe", "dist/NoteTypeSys-v$env:VERSION-standalone.zip", "dist/SHA256SUMS.txt"
+          gh release create $env:TAG @files --target $env:GITHUB_SHA --title "NoteTypeSys $env:TAG beta" --notes-file dist/notes.md --latest

@@ -2,6 +2,7 @@
 //! with the real pen, pick a colour and a look and see the whole app change, put notes into a
 //! folder. Everything that is done here stays done. It can be skipped at any time.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Instant;
 
@@ -108,6 +109,7 @@ enum Begin {
     File,
     Tour,
     Look,
+    Folder,
 }
 
 /// Call every frame.
@@ -235,36 +237,55 @@ impl Welcome {
             Step::Write => match (&self.read, name.is_empty()) {
                 (Some(read), false) if !self.typed && read == name => {
                     return (
-                        format!("Nice to meet you, {name}!"),
-                        "I read that myself. Wrong? Write again, or fix it below.".into(),
+                        crate::i18n::fill("Nice to meet you, {name}!", &[&name]),
+                        crate::i18n::say(
+                            "I read that myself. Wrong? Write again, or fix it below.",
+                        )
+                        .into(),
                     );
                 }
-                (_, false) => return (format!("Hi, {name}!"), "That's a good name.".into()),
-                _ if !self.ink.is_empty() => ("Lovely handwriting", "Now I know your pen."),
+                (_, false) => {
+                    return (
+                        crate::i18n::fill("Hi, {name}!", &[&name]),
+                        crate::i18n::say("That's a good name.").into(),
+                    );
+                }
+                _ if !self.ink.is_empty() => (
+                    crate::i18n::say("Lovely handwriting"),
+                    crate::i18n::say("Now I know your pen."),
+                ),
                 _ => (
-                    "Hi! What's your name?",
-                    "Write it here, with a pen, a finger or the mouse.",
+                    crate::i18n::say("Hi! What's your name?"),
+                    crate::i18n::say("Write it here, with a pen, a finger or the mouse."),
                 ),
             },
-            Step::Color => ("Pick your colour", "I'll wear it too."),
+            Step::Color => (
+                crate::i18n::say("Pick your colour"),
+                crate::i18n::say("I'll wear it too."),
+            ),
             Step::Look => (
-                "How should it look?",
-                "Try them all. You can't break anything.",
+                crate::i18n::say("How should it look?"),
+                crate::i18n::say("Try them all. You can't break anything."),
             ),
             Step::Tidy => match self.notes.iter().filter(|n| n.put).count() {
                 0 => (
-                    "Grab a note, drop it in the folder",
-                    "Files, folders and pages all move like this.",
+                    crate::i18n::say("Grab a note, drop it in the folder"),
+                    crate::i18n::say("Files, folders and pages all move like this."),
                 ),
                 3 => (
-                    "Spotless!",
-                    "Drag several at once by drawing a frame around them.",
+                    crate::i18n::say("Spotless!"),
+                    crate::i18n::say("Drag several at once by drawing a frame around them."),
                 ),
-                _ => ("Just like that", "Keep going\u{2026}"),
+                _ => (
+                    crate::i18n::say("Just like that"),
+                    crate::i18n::say("Keep going\u{2026}"),
+                ),
             },
             Step::Begin => (
-                "What comes first?",
-                "Everything stays on this computer. No account, no cloud unless you want one.",
+                crate::i18n::say("What comes first?"),
+                crate::i18n::say(
+                    "Everything stays on this computer. No account, no cloud unless you want one.",
+                ),
             ),
         };
         (a.into(), b.into())
@@ -473,7 +494,7 @@ fn write(ui: &mut Ui, w: &mut Welcome, below: Rect) {
         let on = motion::hover_fade(ui.ctx(), again.id, again.hovered());
         p.circle_filled(at.center(), 16.0, fill_soft().gamma_multiply(on));
         svg_icons::paint(&p, at, "undo", text_secondary());
-        if again.on_hover_text("Write it again").clicked() {
+        if again.tip("Write it again").clicked() {
             w.ink.clear();
             w.last_ink = None;
             w.reading = None;
@@ -490,7 +511,7 @@ fn write(ui: &mut Ui, w: &mut Welcome, below: Rect) {
     p.rect_filled(field, 18.0, fill_soft());
     let edit = egui::TextEdit::singleline(&mut w.name)
         .id(Id::unique("welcome_name"))
-        .hint_text("or type it")
+        .hint_text(crate::i18n::say("or type it"))
         .font(FontId::proportional(15.0))
         .frame(egui::Frame::NONE)
         .align(Align2::CENTER_CENTER);
@@ -506,6 +527,7 @@ fn color(ui: &mut Ui, app: &mut NoteSysApp, w: &Welcome, below: Rect) {
     let pitch = (58.0 * s).min((below.width() - 40.0) / COLORS.len() as f32);
     let x0 = below.center().x - pitch * (COLORS.len() as f32 - 1.0) * 0.5;
     for (i, (rgb, name)) in COLORS.into_iter().enumerate() {
+        let name = crate::i18n::say(name);
         let c = pos2(x0 + pitch * i as f32, top);
         let id = Id::unique(("welcome_color", i));
         let hit = Rect::from_center_size(c, Vec2::splat(pitch * 0.9));
@@ -533,7 +555,7 @@ fn color(ui: &mut Ui, app: &mut NoteSysApp, w: &Welcome, below: Rect) {
             let line = Stroke::new(2.5_f32, fill.gamma_multiply(ring));
             p.circle_stroke(c, 18.0 * s * big + 3.0 + 2.0 * ring, line);
         }
-        if resp.on_hover_text(name).clicked() {
+        if resp.tip(name).clicked() {
             app.tools.accent_color = rgb;
         }
     }
@@ -542,7 +564,7 @@ fn color(ui: &mut Ui, app: &mut NoteSysApp, w: &Welcome, below: Rect) {
     let at = pos2(below.center().x, top + 52.0 + PAD.y * k * 0.5);
     if w.ink.is_empty() {
         let text = if w.name.trim().is_empty() {
-            "Hello!"
+            crate::i18n::say("Hello!")
         } else {
             w.name.trim()
         };
@@ -656,9 +678,9 @@ fn look(ui: &mut Ui, app: &mut NoteSysApp, below: Rect) {
     };
     let glass = appearance::material().0 != Material::Standard;
     let modes = [
-        (0, "Same as Windows", [false, true]),
-        (1, "Light", [false, false]),
-        (2, "Dark", [true, true]),
+        (0, crate::i18n::say("Same as Windows"), [false, true]),
+        (1, crate::i18n::say("Light"), [false, false]),
+        (2, crate::i18n::say("Dark"), [true, true]),
     ];
     for (col, (mode, name, dark)) in modes.into_iter().enumerate() {
         let rect = place(0, col, 3);
@@ -676,9 +698,12 @@ fn look(ui: &mut Ui, app: &mut NoteSysApp, below: Rect) {
         }
     }
     let now = is_dark();
-    for (col, (name, is_glass)) in [("Clean", false), ("Liquid Glass", true)]
-        .into_iter()
-        .enumerate()
+    for (col, (name, is_glass)) in [
+        (crate::i18n::say("Clean"), false),
+        (crate::i18n::say("Liquid Glass"), true),
+    ]
+    .into_iter()
+    .enumerate()
     {
         if look_card(
             ui,
@@ -838,15 +863,30 @@ fn tidy(ui: &mut Ui, w: &mut Welcome, below: Rect) {
 
 fn begin(ui: &mut Ui, below: Rect) -> Option<Begin> {
     let tiles = [
-        ("pen", "A blank page", "Start writing", Begin::Blank),
-        ("import", "Open a file", "PDF, picture, Word", Begin::File),
+        (
+            "pen",
+            crate::i18n::say("A blank page"),
+            crate::i18n::say("Start writing"),
+            Begin::Blank,
+        ),
+        (
+            "import",
+            crate::i18n::say("Open a file"),
+            crate::i18n::say("PDF, picture, Word"),
+            Begin::File,
+        ),
         (
             "compass",
-            "Show me around",
-            "Two minutes, hands on",
+            crate::i18n::say("Show me around"),
+            crate::i18n::say("Two minutes, hands on"),
             Begin::Tour,
         ),
-        ("home", "Just look", "I'll find my way", Begin::Look),
+        (
+            "home",
+            crate::i18n::say("Just look"),
+            crate::i18n::say("I'll find my way"),
+            Begin::Look,
+        ),
     ];
     let gap = 16.0;
     let s = below.height() / 300.0;
@@ -887,6 +927,23 @@ fn begin(ui: &mut Ui, below: Rect) -> Option<Begin> {
             chosen = Some(what);
         }
     }
+    if crate::model::storage::fixed().is_none() {
+        let line = Rect::from_center_size(
+            pos2(below.center().x, below.top() + 30.0 * s + tall + 34.0 * s),
+            vec2(below.width().min(700.0), 30.0),
+        );
+        ui.scope_builder(egui::UiBuilder::new().max_rect(line), |ui| {
+            let words = crate::i18n::say(
+                "Keep everything in another folder, such as an Obsidian vault\u{2026}",
+            );
+            let b = nsm::ButtonVariant::Ghost;
+            ui.vertical_centered(|ui| {
+                if nsm::button(ui, "welcome_folder", None, words, b, 30.0).clicked() {
+                    chosen = Some(Begin::Folder);
+                }
+            });
+        });
+    }
     chosen
 }
 
@@ -914,8 +971,25 @@ fn footer(ui: &mut Ui, w: &mut Welcome, screen: Rect) -> bool {
         ui.horizontal_centered(|ui| {
             use nsm::ButtonVariant::{Ghost, Primary};
             if w.step == Step::Write {
-                skip = nsm::button(ui, "welcome_skip", None, "Skip", Ghost, 36.0).clicked();
-            } else if nsm::button(ui, "welcome_back", None, "Back", Ghost, 36.0).clicked() {
+                skip = nsm::button(
+                    ui,
+                    "welcome_skip",
+                    None,
+                    crate::i18n::say("Skip"),
+                    Ghost,
+                    36.0,
+                )
+                .clicked();
+            } else if nsm::button(
+                ui,
+                "welcome_back",
+                None,
+                crate::i18n::say("Back"),
+                Ghost,
+                36.0,
+            )
+            .clicked()
+            {
                 by = -1;
             }
             let right = egui::Layout::right_to_left(egui::Align::Center);
@@ -929,7 +1003,15 @@ fn footer(ui: &mut Ui, w: &mut Welcome, screen: Rect) -> bool {
                     by = 1;
                 }
                 if w.step != Step::Write {
-                    skip = nsm::button(ui, "welcome_skip", None, "Skip", Ghost, 36.0).clicked();
+                    skip = nsm::button(
+                        ui,
+                        "welcome_skip",
+                        None,
+                        crate::i18n::say("Skip"),
+                        Ghost,
+                        36.0,
+                    )
+                    .clicked();
                 }
             });
         });
@@ -963,7 +1045,10 @@ fn finish(ctx: &egui::Context, app: &mut NoteSysApp, w: &Welcome, what: &Begin) 
             acct.intro_done = !matches!(what, Begin::Tour);
             match acct.save() {
                 Ok(()) => app.account_ui.account = Some(acct),
-                Err(e) => app.notify(format!("Your name could not be saved: {e}")),
+                Err(e) => app.notify(crate::i18n::fill(
+                    "Your name could not be saved: {e}",
+                    &[&e],
+                )),
             }
         }
     }
@@ -973,7 +1058,7 @@ fn finish(ctx: &egui::Context, app: &mut NoteSysApp, w: &Welcome, what: &Begin) 
                 CoverStyle, Notebook, PaperSize, PaperTemplate, PaperTheme,
             };
             let nb = Notebook::new(
-                "My first notebook",
+                crate::i18n::say("My first notebook"),
                 None,
                 CoverStyle::NoCover,
                 PaperSize::A4,
@@ -985,6 +1070,7 @@ fn finish(ctx: &egui::Context, app: &mut NoteSysApp, w: &Welcome, what: &Begin) 
         Begin::File => super::sheets::open_import(app, false),
         Begin::Tour => onboarding::start_tour(ctx, app),
         Begin::Look => {}
+        Begin::Folder => super::storage_page::choose(),
     }
 }
 

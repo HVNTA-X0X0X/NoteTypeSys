@@ -246,7 +246,7 @@ pub fn start_tour(_ctx: &egui::Context, app: &mut NoteSysApp) {
     use crate::model::archive::NotebookAssets;
     use crate::model::document::{CoverStyle, Notebook, PaperSize, PaperTemplate, PaperTheme};
     let mut nb = Notebook::new(
-        "Welcome to NoteTypeSys",
+        crate::i18n::say("Welcome to NoteTypeSys"),
         None,
         CoverStyle::NoCover,
         PaperSize::A4,
@@ -266,8 +266,9 @@ pub fn start_tour(_ctx: &egui::Context, app: &mut NoteSysApp) {
             y: 18.0,
             width: 174.0,
             height: 30.0,
-            text: format!(
-                "Welcome, {name}!\nThis page is yours to experiment on. Follow the tips below."
+            text: crate::i18n::fill(
+                "Welcome, {name}!\nThis page is yours to experiment on. Follow the tips below.",
+                &[&name],
             ),
             font_size_pt: 16.0,
             color: crate::model::ink::RgbaColor::rgb(20, 22, 26),
@@ -294,6 +295,7 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
     let (goal, title, body) = STEPS[step.min(STEPS.len() - 1)];
+    let (title, body) = (crate::i18n::say(title), crate::i18n::say(body));
     let done = reached(goal, app, &base);
     let screen = ctx.content_rect();
     let mut advance = false;
@@ -335,9 +337,12 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
-                                RichText::new(format!("{} of {}", step + 1, STEPS.len()))
-                                    .size(13.0)
-                                    .color(text_muted()),
+                                RichText::new(crate::i18n::fill(
+                                    "{} of {}",
+                                    &[&(step + 1), &STEPS.len()],
+                                ))
+                                .size(13.0)
+                                .color(text_muted()),
                             );
                         });
                     });
@@ -362,7 +367,9 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("End tour").size(14.0).color(text_muted()),
+                                    RichText::new(crate::i18n::say("End tour"))
+                                        .size(14.0)
+                                        .color(text_muted()),
                                 )
                                 .frame(false),
                             )
@@ -373,9 +380,13 @@ pub fn show_tour(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let last = step + 1 >= STEPS.len();
                             let label = if done {
-                                if last { "Finish" } else { "Next" }
+                                if last {
+                                    crate::i18n::say("Finish")
+                                } else {
+                                    "Next"
+                                }
                             } else {
-                                "Skip step"
+                                crate::i18n::say("Skip step")
                             };
                             let btn =
                                 egui::Button::new(RichText::new(label).size(15.0).color(if done {

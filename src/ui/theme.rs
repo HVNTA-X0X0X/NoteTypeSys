@@ -1016,7 +1016,7 @@ pub fn sf_dirs() -> Vec<std::path::PathBuf> {
 }
 
 /// Family used for semibold UI text (SF Pro Text Semibold) and display titles (SF Pro Display
-/// Semibold). Both use the bundled NoteTypeSys Sans family by default.
+/// Semibold). Both use the bundled Allo family by default.
 pub fn semibold_family() -> egui::FontFamily {
     egui::FontFamily::Name("sf-semibold".into())
 }
@@ -1027,7 +1027,7 @@ pub fn display_family() -> egui::FontFamily {
 static WIDE_GLYPHS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// True when `s` contains non-European scripts (CJK, Arabic, Hebrew, Indic, Thai) that
-/// NoteTypeSys Sans does not cover. Greek (`0x0370..=0x03FF`), Cyrillic (`0x0400..=0x04FF`),
+/// Allo does not cover. Greek (`0x0370..=0x03FF`), Cyrillic (`0x0400..=0x04FF`),
 /// and math/symbol blocks never trigger the heavy OS CJK fallback path.
 pub fn needs_wide_glyphs(s: &str) -> bool {
     s.chars().any(|c| {
@@ -1049,10 +1049,15 @@ pub fn enable_wide_glyphs() {
     WIDE_GLYPHS.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
+/// Load them anew: another language may want other shapes of the same characters.
+pub fn forget_wide_glyphs() {
+    WIDE_GLYPHS.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Base font set shared by the app theme and the text editor's font book:
-/// SF Pro Text for UI (if present), NoteTypeSys Sans as the bundled fallback.
+/// SF Pro Text for UI (if present), Allo as the bundled fallback.
 /// Fonts the user picked (the app font and the families used by text boxes), by name.
-static USER_FONTS: std::sync::Mutex<Vec<(String, std::sync::Arc<Vec<u8>>)>> =
+static USER_FONTS: std::sync::Mutex<Vec<(String, std::sync::Arc<Vec<u8>>, u32)>> =
     std::sync::Mutex::new(Vec::new());
 static UI_FONT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -1064,7 +1069,7 @@ pub fn user_family(family: &str) -> egui::FontFamily {
 pub fn user_font_loaded(family: &str) -> bool {
     USER_FONTS
         .lock()
-        .map(|l| l.iter().any(|(n, _)| n == family))
+        .map(|l| l.iter().any(|(n, _, _)| n == family))
         .unwrap_or(false)
 }
 
@@ -1091,20 +1096,20 @@ pub fn load_user_font(family: &str) -> bool {
         }
         false
     };
-    let Some(path) = super::sysfonts::path_of(family) else {
+    let Some(face) = super::sysfonts::face_of(family) else {
         return fail(family);
     };
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok(bytes) = std::fs::read(face.path) else {
         return fail(family);
     };
     if let Ok(mut l) = USER_FONTS.lock() {
-        l.push((family.to_string(), std::sync::Arc::new(bytes)));
+        l.push((family.to_string(), std::sync::Arc::new(bytes), face.index));
         return true;
     }
     false
 }
 
-/// Choose the font the whole interface is drawn in (`None` is NoteTypeSys Sans).
+/// Choose the font the whole interface is drawn in (`None` is Allo).
 pub fn set_ui_font(family: Option<String>) {
     if let Ok(mut f) = UI_FONT.lock() {
         *f = family;
@@ -1167,18 +1172,45 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
         defs.font_data
             .insert(name.into(), sans(weight, optical_size, round));
     }
+    if look.easy_reading {
+        for (name, bytes) in [
+            (
+                "EasyRegular",
+                &include_bytes!("../../assets/fonts/EasyReading-Regular.ttf")[..],
+            ),
+            (
+                "EasyBold",
+                &include_bytes!("../../assets/fonts/EasyReading-Bold.ttf")[..],
+            ),
+        ] {
+            // The letters are large and wide for their size.
+            let font = FontData::from_static(bytes).tweak(egui::FontTweak {
+                scale: 0.76,
+                ..Default::default()
+            });
+            defs.font_data.insert(name.into(), Arc::new(font));
+        }
+    }
     let defaults: Vec<String> = defs
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
-    // One typeface for the whole app: NoteTypeSys Sans, then egui's defaults for any missing glyph.
+    // One typeface for the whole app: Allo, then egui's defaults for any missing glyph.
     for (family, primary) in [
         (FontFamily::Proportional, "NoteSysSans"),
         (semibold_family(), "NoteSysSansSemi"),
         (display_family(), "NoteSysSansDisplay"),
     ] {
         let mut list: Vec<String> = vec![primary.into()];
+        if look.easy_reading {
+            let easy = if primary == "NoteSysSans" {
+                "EasyRegular"
+            } else {
+                "EasyBold"
+            };
+            list.insert(0, easy.into());
+        }
         list.extend(defaults.iter().cloned());
         defs.families.insert(family, list);
     }
@@ -1223,12 +1255,11 @@ pub fn base_font_definitions() -> egui::FontDefinitions {
     // Fonts the user picked: each one is its own family (falling back to the app font), and the
     // chosen interface font goes first in every interface family.
     if let Ok(list) = USER_FONTS.lock() {
-        for (name, bytes) in list.iter() {
+        for (name, bytes, index) in list.iter() {
             let key = format!("user:{name}");
-            defs.font_data.insert(
-                key.clone(),
-                Arc::new(FontData::from_owned(bytes.as_ref().clone())),
-            );
+            let mut data = FontData::from_owned(bytes.as_ref().clone());
+            data.index = *index;
+            defs.font_data.insert(key.clone(), Arc::new(data));
             let mut fallback: Vec<String> = vec![key.clone(), "NoteSysSans".into()];
             fallback.extend(defaults.iter().cloned());
             fallback.extend(["Greek".into(), "Symbols".into()]);
@@ -1306,7 +1337,7 @@ mod font_tests {
         assert!(widths.iter().all(|w| *w > 40.0), "{widths:?}");
         // SemiBold is a different cut, so the same text is wider than Regular.
         assert!(widths[1] > widths[0], "{widths:?}");
-        // The families put NoteTypeSys Sans first.
+        // The families put Allo first.
         let defs = base_font_definitions();
         assert_eq!(
             defs.families[&egui::FontFamily::Proportional][0],

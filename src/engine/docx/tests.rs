@@ -402,6 +402,31 @@ fn quotes_and_subtitles_get_their_markdown_forms() {
 }
 
 #[test]
+fn half_points_and_small_capitals_survive_a_round_trip() {
+    let mut st = CharStyle {
+        flags: SMALL_CAPS,
+        ..CharStyle::default()
+    };
+    st.set_half_points(21);
+    assert_eq!((st.size_pt, st.points()), (10, Some(10.5)));
+    let xml = rpr(&st, &CharStyle::default());
+    assert!(
+        xml.contains("w:val=\"21\"") && xml.contains("<w:smallCaps/>"),
+        "{xml}"
+    );
+    assert_eq!(
+        crate::engine::richtext::small_cap_parts("Straße A"),
+        [
+            (false, "S".into()),
+            (true, "TRA".into()),
+            (false, "ß".into()),
+            (true, "E".into()),
+            (false, " A".into())
+        ]
+    );
+}
+
+#[test]
 fn shading_borders_and_hyphenation_survive_a_round_trip() {
     use crate::engine::richtext::rgb_u32;
     use crate::engine::wordcraft::{DocBlock, ParaProps, WordDocumentData};
@@ -447,4 +472,152 @@ fn shading_borders_and_hyphenation_survive_a_round_trip() {
         .collect();
     let shade = rgb_u32([255, 242, 204]);
     assert_eq!(got, [(shade, 2), (shade, 15), (0, 0)]);
+}
+
+#[test]
+fn effects_cells_papers_and_properties_survive_a_round_trip() {
+    use crate::engine::wordcraft::{CellLook, DocBlock, DocTable, WordDocumentData};
+    let mut wd = WordDocumentData::default();
+    wd.about.author = "A & B".into();
+    wd.about.keywords = "heat, work".into();
+    let mut looks = Vec::new();
+    for kind in 0..LINES.len() {
+        let mut st = CharStyle::default();
+        st.set_line_below(kind);
+        looks.push((1, st));
+    }
+    for (flags, fx) in [(0, CAPS), (STRIKE, DOUBLE_STRIKE), (0, HIDDEN)] {
+        let st = CharStyle {
+            flags,
+            fx,
+            ..Default::default()
+        };
+        looks.push((1, st));
+    }
+    wd.blocks.push(DocBlock::Paragraph {
+        id: 1,
+        text: "abcdefghi".into(),
+        runs: looks.clone(),
+        props: Default::default(),
+    });
+    let mut table = DocTable::new(2, 3, 2);
+    table.rows[1][1] = "two\nlines".into();
+    let look = CellLook {
+        runs: Vec::new(),
+        style: CharStyle {
+            flags: ITALIC,
+            color: rgb_u32([200, 0, 0]),
+            ..Default::default()
+        },
+        fill: rgb_u32([255, 242, 204]),
+        align: 2,
+        valign: 1,
+    };
+    table.restyle((1, 1), (1, 1), |l| *l = look.clone());
+    wd.blocks.push(DocBlock::Table(table));
+    let setup = PageSetup {
+        size: crate::engine::pagesetup::OWN_SIZE,
+        own_mm: (120.0, 180.0),
+        ..Default::default()
+    };
+    let (text, attrs) = wd.flatten_blocks_with_attrs();
+    let (meta, assets) = (FlowMeta::default(), Default::default());
+    let bytes = to_docx_full("T", &text, &attrs, &meta, &setup, &wd, &assets).unwrap();
+    let (_, _, _, page, back, _) = from_docx_full(&bytes).unwrap();
+    assert_eq!(back.about, wd.about);
+    let (w, h) = page.paper_mm();
+    assert!(
+        (w - 120.0).abs() < 0.1 && (h - 180.0).abs() < 0.1,
+        "{w} {h}"
+    );
+    let first = back.blocks.iter().find_map(|b| match b {
+        DocBlock::Paragraph { runs, .. } => Some(runs.clone()),
+        _ => None,
+    });
+    assert_eq!(first.unwrap(), looks);
+    let table = back.blocks.iter().find_map(|b| match b {
+        DocBlock::Table(t) => Some(t),
+        _ => None,
+    });
+    let table = table.unwrap();
+    assert_eq!(table.rows[1][1], "two\nlines");
+    assert_eq!(table.look(1, 1), look);
+    assert_eq!(table.look(2, 1), CellLook::default());
+}
+
+#[test]
+fn letters_of_one_cell_keep_their_own_looks_through_word() {
+    use crate::engine::wordcraft::{DocBlock, DocTable, WordDocumentData, follow};
+    let mut table = DocTable::new(1, 2, 2);
+    table.header_row = false;
+    table.rows[1][1] = "red and\nbold".to_owned();
+    let mut letters = vec![CharStyle::default(); 12];
+    letters[..3].iter_mut().for_each(|l| l.color = 0xFFFF_0000);
+    letters[8..].iter_mut().for_each(|l| l.flags |= BOLD);
+    table.set_cell_letters(1, 1, &letters);
+    let typed = follow("red and\nbold", &letters, "reddish and\nbold");
+    assert_eq!(typed[3].color, 0xFFFF_0000);
+    assert_eq!(typed.len(), 16);
+    assert!(typed[15].has(BOLD) && !typed[9].has(BOLD));
+
+    let mut wd = WordDocumentData::default();
+    wd.blocks.push(DocBlock::Table(table.clone()));
+    let bytes = to_docx_full(
+        "t",
+        "",
+        &[],
+        &Default::default(),
+        &Default::default(),
+        &wd,
+        &Default::default(),
+    )
+    .unwrap();
+    let back = from_docx_full(&bytes).unwrap();
+    let found = back.4.blocks.iter().find_map(|b| match b {
+        DocBlock::Table(t) => Some(t),
+        _ => None,
+    });
+    let got = found.unwrap().cell_letters(1, 1);
+    assert_eq!(got[0].color, 0xFFFF_0000);
+    assert!(!got[4].has(BOLD) && got[9].has(BOLD));
+}
+
+#[test]
+fn boxes_and_shapes_keep_their_places_through_word() {
+    use crate::engine::wordcraft::{DocBlock, FloatShape, Floating, WordDocumentData};
+    let mut wd = WordDocumentData::default();
+    for (i, shape) in FloatShape::ALL.into_iter().enumerate() {
+        let mut f = Floating::new(i as u32 + 1, shape);
+        f.x_mm = 20.0 + i as f32;
+        f.behind = i % 2 == 0;
+        if shape.holds_text() {
+            f.text = "Fire & <ice>\nsecond line".to_owned();
+        }
+        wd.blocks.push(DocBlock::Float(f));
+    }
+    let bytes = to_docx_full(
+        "t",
+        "",
+        &[],
+        &Default::default(),
+        &Default::default(),
+        &wd,
+        &Default::default(),
+    )
+    .unwrap();
+    let back = from_docx_full(&bytes).unwrap();
+    let floats = |w: &WordDocumentData| -> Vec<Floating> {
+        let all = w.blocks.iter().filter_map(|b| match b {
+            DocBlock::Float(f) => Some(Floating { id: 0, ..f.clone() }),
+            _ => None,
+        });
+        all.collect()
+    };
+    let (sent, got) = (floats(&wd), floats(&back.4));
+    assert_eq!(got.len(), sent.len());
+    for (s, g) in sent.iter().zip(&got) {
+        assert_eq!((g.shape, &g.text, g.behind), (s.shape, &s.text, s.behind));
+        assert_eq!((g.fill, g.line), (s.fill, s.line));
+        assert!((g.x_mm - s.x_mm).abs() < 0.01 && (g.w_mm - s.w_mm).abs() < 0.01);
+    }
 }

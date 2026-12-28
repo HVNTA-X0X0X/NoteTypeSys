@@ -46,13 +46,13 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.set_width(520.0);
                     ui.horizontal(|ui| {
                         ui.label(
-                            egui::RichText::new("Quick Capture")
+                            egui::RichText::new(crate::i18n::say("Quick Capture"))
                                 .size(15.0)
                                 .family(semibold_family())
                                 .color(text_primary()),
                         );
                         ui.label(
-                            egui::RichText::new("Write first, route anywhere")
+                            egui::RichText::new(crate::i18n::say("Write first, route anywhere"))
                                 .size(12.0)
                                 .color(text_muted()),
                         );
@@ -76,7 +76,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     .frame(egui::Frame::NONE)
                                     .desired_rows(6)
                                     .desired_width(f32::INFINITY)
-                                    .hint_text("Capture a thought, quote, task, or [[wikilink]]…"),
+                                    .hint_text(crate::i18n::say(
+                                        "Capture a thought, quote, task, or [[wikilink]]…",
+                                    )),
                             )
                         })
                         .inner;
@@ -90,16 +92,19 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui,
                                 "draft_doc",
                                 Some(super::icons::IconKind::Page),
-                                "New text doc",
+                                crate::i18n::say("New text doc"),
                                 super::nsm::ButtonVariant::Primary,
                                 32.0,
                             )
                             .clicked()
                             {
-                                let first_line =
-                                    text.lines().next().unwrap_or("Quick Capture").trim();
+                                let first_line = text
+                                    .lines()
+                                    .next()
+                                    .unwrap_or(crate::i18n::say("Quick Capture"))
+                                    .trim();
                                 let title = if first_line.is_empty() {
-                                    "Quick Capture"
+                                    crate::i18n::say("Quick Capture")
                                 } else {
                                     first_line
                                 };
@@ -117,7 +122,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui,
                                 "draft_ink",
                                 Some(super::icons::IconKind::Pen),
-                                "Handwritten note",
+                                crate::i18n::say("Handwritten note"),
                                 super::nsm::ButtonVariant::Secondary,
                                 32.0,
                             )
@@ -126,7 +131,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 let ws = app.library.active_workspace.clone();
                                 let nb = crate::engine::inkside::parse_inkside_to_notebook(
                                     &text,
-                                    "Quick Ink",
+                                    crate::i18n::say("Quick Ink"),
                                     app.library_ui.current_folder_id,
                                     &ws,
                                 );
@@ -138,7 +143,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui,
                                 "draft_inbox",
                                 Some(super::icons::IconKind::Folder),
-                                "Send to inbox",
+                                crate::i18n::say("Send to inbox"),
                                 super::nsm::ButtonVariant::Secondary,
                                 32.0,
                             )
@@ -146,9 +151,9 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                             {
                                 let mut n =
                                     crate::engine::knowledge_standalone::KnowledgeNote::default();
-                                n.title = format!(
+                                n.title = crate::i18n::fill(
                                     "Inbox {}",
-                                    chrono::Local::now().format("%Y-%m-%d %H:%M")
+                                    &[&(chrono::Local::now().format("%Y-%m-%d %H:%M"))],
                                 );
                                 n.body = text.clone();
                                 let id = n.id;
@@ -163,7 +168,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui,
                                 "draft_copy",
                                 Some(super::icons::IconKind::Copy),
-                                "Copy",
+                                crate::i18n::say("Copy"),
                                 super::nsm::ButtonVariant::Ghost,
                                 32.0,
                             )

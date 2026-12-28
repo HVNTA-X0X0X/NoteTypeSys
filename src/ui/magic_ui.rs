@@ -6,6 +6,7 @@
 //! - `shimmer_button`: Capsule primary CTA with hover/press diagonal specular shimmer sweep (0% idle CPU)
 //! - `flick_card`: 3D perspective Y-axis flip card with edge thickness bevel, diagonal glass sheen & FSRS/ticket layout
 
+use crate::ui::spoken::Tip as _;
 use std::f32::consts::PI;
 
 use egui::{
@@ -196,7 +197,12 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
     };
     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     resp.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, true, is_dark_now, "Toggle theme")
+        egui::WidgetInfo::selected(
+            egui::Role::Button,
+            true,
+            is_dark_now,
+            crate::i18n::say("Toggle theme"),
+        )
     });
 
     let mut st = ui
@@ -302,7 +308,11 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
         ui.painter().text(
             pos2(draw_rect.left() + 29.0, draw_rect.center().y),
             Align2::LEFT_CENTER,
-            if is_dark_now { "Dark" } else { "Light" },
+            if is_dark_now {
+                crate::i18n::say("Dark")
+            } else {
+                crate::i18n::say("Light")
+            },
             FontId::new(12.0, semibold_family()),
             fg,
         );
@@ -312,10 +322,10 @@ pub fn animated_theme_toggler(ui: &mut Ui, id: Id, is_dark_now: bool, show_label
     if animating {
         request_repaint_tier(RepaintTier::Continuous);
     }
-    let _ = resp.on_hover_text(if is_dark_now {
-        "Switch to light mode"
+    let _ = resp.tip(if is_dark_now {
+        crate::i18n::say("Switch to light mode")
     } else {
-        "Switch to dark mode"
+        crate::i18n::say("Switch to dark mode")
     });
     toggled
 }

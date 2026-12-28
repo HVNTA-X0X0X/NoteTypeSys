@@ -2,6 +2,7 @@
 
 use crate::ui::icons::IconKind;
 use crate::ui::icons::paint_icon;
+use crate::ui::spoken::Tip as _;
 use crate::ui::state::ActiveTool;
 use crate::ui::state::NoteSysApp;
 use crate::ui::state::RightDrawer;
@@ -90,14 +91,17 @@ pub(super) fn show_audio_bar_if_active(ui: &mut egui::Ui, app: &mut NoteSysApp) 
         let idx = clip.bookmarks.len() + 1;
         clip.bookmarks.push(crate::model::document::AudioBookmark {
             id: Uuid::new_v4(),
-            label: format!("Mark {idx} ({:.1}s)", pos as f32 / 1000.0),
+            label: crate::i18n::fill(
+                "Mark {idx} ({}s)",
+                &[&idx, &format_args!("{:.1}", pos as f32 / 1000.0)],
+            ),
             offset_ms: pos,
         });
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!(
-            "Saved lecture bookmark at {:.1}s",
-            pos as f32 / 1000.0
+        app.notify(crate::i18n::fill(
+            "Saved lecture bookmark at {}s",
+            &[&format_args!("{:.1}", pos as f32 / 1000.0)],
         ));
     }
     if acts.stop_playback {
@@ -135,7 +139,7 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.set_width(276.0);
                     ui.vertical_centered(|ui| {
                         ui.label(
-                            RichText::new("Accessories")
+                            RichText::new(crate::i18n::say("Accessories"))
                                 .strong()
                                 .size(crate::ui::theme::FONT_ROW)
                                 .color(text_primary()),
@@ -184,14 +188,14 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         IconKind::Mic
                                     }),
                                     if stt_active {
-                                        "Stop Dictation"
+                                        crate::i18n::say("Stop Dictation")
                                     } else {
-                                        "Dictate"
+                                        crate::i18n::say("Dictate")
                                     },
                                     Some(if stt_active {
                                         "Esc"
                                     } else {
-                                        "Speech to Text · Ctrl+Shift+M"
+                                        crate::i18n::say("Speech to Text · Ctrl+Shift+M")
                                     }),
                                     Trail::None,
                                 )
@@ -205,7 +209,7 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     false,
                                     Some(IconKind::Translate),
                                     "Translate\u{2026}",
-                                    Some("Ctrl+Shift+T"),
+                                    Some(crate::i18n::say("Ctrl+Shift+T")),
                                     Trail::Chevron,
                                 )
                                 .clicked()
@@ -364,7 +368,8 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     close = true;
                                 }
                                 let due = crate::ui::study_view::due_count(app);
-                                let label = (due > 0).then(|| format!("{due} due"));
+                                let label =
+                                    (due > 0).then(|| crate::i18n::fill("{due} due", &[&due]));
                                 if menu_item(
                                     ui,
                                     false,
@@ -400,87 +405,97 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 )] = &[
                                     (
                                         IconKind::Pen,
-                                        "Scratchpad",
+                                        crate::i18n::say("Scratchpad"),
                                         Some("N"),
                                         po::toggle_scratchpad,
                                     ),
                                     (
                                         IconKind::Sparkles,
-                                        "Graphs and algebra",
+                                        crate::i18n::say("Graphs and algebra"),
                                         None,
                                         po::open_grapher_cas,
                                     ),
                                     (
                                         IconKind::Lightbulb,
-                                        "Chemistry, units and solids",
+                                        crate::i18n::say("Chemistry, units and solids"),
                                         None,
                                         po::open_stem_lab_sheet,
                                     ),
                                     (
                                         IconKind::GraphNetwork,
-                                        "Diagram from text",
+                                        crate::i18n::say("Diagram from text"),
                                         None,
                                         po::open_mermaid_studio_sheet,
                                     ),
                                     (
                                         IconKind::Search,
-                                        "Search by meaning",
+                                        crate::i18n::say("Search by meaning"),
                                         None,
                                         po::open_semantic_search_sheet,
                                     ),
                                     (
                                         IconKind::Grid,
-                                        "Calculation cells",
+                                        crate::i18n::say("Calculation cells"),
                                         None,
                                         po::open_reactive_cells_sheet,
                                     ),
                                     (
                                         IconKind::MusicNote,
-                                        "Notation and metronome",
+                                        crate::i18n::say("Notation and metronome"),
                                         None,
                                         po::open_music_synth_sheet,
                                     ),
-                                    (IconKind::Bookmark, "Citations", None, po::open_bibtex_sheet),
+                                    (
+                                        IconKind::Bookmark,
+                                        crate::i18n::say("Citations"),
+                                        None,
+                                        po::open_bibtex_sheet,
+                                    ),
                                     (
                                         IconKind::Image,
-                                        "Read from the screen",
-                                        Some("Ctrl+Alt+S"),
+                                        crate::i18n::say("Read from the screen"),
+                                        Some(crate::i18n::say("Ctrl+Alt+S")),
                                         po::open_global_snip_sheet,
                                     ),
                                     (
                                         IconKind::Copy,
-                                        "Combine, compress or sign PDF files",
+                                        crate::i18n::say("Combine, compress or sign PDF files"),
                                         None,
                                         crate::ui::pdf_files::open,
                                     ),
                                     (
                                         IconKind::Page,
-                                        "PDF forms and passwords",
+                                        crate::i18n::say("PDF forms and passwords"),
                                         None,
                                         po::open_pdf_tools_sheet,
                                     ),
                                     (
                                         IconKind::List,
-                                        "PDF outline",
+                                        crate::i18n::say("PDF outline"),
                                         None,
                                         po::open_outline_editor_sheet,
                                     ),
                                     (
                                         IconKind::Bookmark,
-                                        "EPUB book",
+                                        crate::i18n::say("EPUB book"),
                                         None,
                                         po::open_epub_reader_sheet,
                                     ),
                                     (
                                         IconKind::Mic,
-                                        "Edit recording",
+                                        crate::i18n::say("Edit recording"),
                                         None,
                                         crate::ui::recording_edit::open,
                                     ),
-                                    (IconKind::Clock, "Macros", None, crate::ui::macros::open),
+                                    (
+                                        IconKind::Clock,
+                                        crate::i18n::say("Macros"),
+                                        None,
+                                        crate::ui::macros::open,
+                                    ),
                                     (
                                         IconKind::Gear,
-                                        "Links and hotkeys",
+                                        crate::i18n::say("Links and hotkeys"),
                                         None,
                                         po::open_win_shell_sheet,
                                     ),
@@ -581,6 +596,19 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 if menu_item(
                                     ui,
                                     false,
+                                    Some(IconKind::Molecule),
+                                    "Molecule\u{2026}",
+                                    None,
+                                    Trail::Chevron,
+                                )
+                                .clicked()
+                                {
+                                    crate::ui::molecule::open(app);
+                                    close = true;
+                                }
+                                if menu_item(
+                                    ui,
+                                    false,
                                     Some(IconKind::FountainNib),
                                     "Signatures\u{2026}",
                                     None,
@@ -662,13 +690,15 @@ pub(crate) fn show_audio_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         .active_doc()
         .is_some_and(|d| !d.notebook.audio_clips.is_empty());
     if !has_clips {
-        let text = "Write while it records. Tap a stroke later, and you hear what was said at that moment.";
+        let text = crate::i18n::say(
+            "Write while it records. Tap a stroke later, and you hear what was said at that moment.",
+        );
         if crate::ui::empty::show(
             ui,
             IconKind::Mic,
-            "No recordings yet",
+            crate::i18n::say("No recordings yet"),
             text,
-            Some("Start recording"),
+            Some(crate::i18n::say("Start recording")),
         ) {
             toggle_audio_recording(app);
         }
@@ -730,6 +760,32 @@ pub(crate) fn show_audio_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     crate::ui::recording_edit::open_clip(ui.ctx(), clip.id);
                     ui.close();
                 }
+                if crate::ui::widgets::cmd_row(
+                    ui,
+                    IconKind::Link,
+                    "Copy link to this moment",
+                    false,
+                )
+                .clicked()
+                {
+                    let ms = if playing_this {
+                        app.audio.playback_position_ms()
+                    } else {
+                        0
+                    };
+                    if let Some(d) = app.active_doc() {
+                        let page = crate::engine::win_shell::build_page_uri(
+                            d.notebook.id,
+                            d.active_page + 1,
+                        );
+                        let (m, s) = (ms / 60_000, ms / 1000 % 60);
+                        let label = clip.label.replace(['[', ']'], " ");
+                        let link = format!("[{label} {m}:{s:02}]({page}?clip={}&t={ms})", clip.id);
+                        ui.ctx().copy_text(link);
+                    }
+                    app.notify("Link copied. Paste it into a page of Knowledge");
+                    ui.close();
+                }
                 if crate::ui::widgets::cmd_row(ui, IconKind::Import, "Attach SRT or WebVTT", false)
                     .clicked()
                 {
@@ -752,9 +808,11 @@ pub(crate) fn show_audio_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     if !clips.is_empty() {
         ui.add_space(4.0);
         ui.label(
-            RichText::new("Right-click a recording to edit or delete it.")
-                .size(11.0)
-                .color(text_muted()),
+            RichText::new(crate::i18n::say(
+                "Right-click a recording to edit or delete it.",
+            ))
+            .size(11.0)
+            .color(text_muted()),
         );
     }
     if let Some(id) = delete {
@@ -805,7 +863,7 @@ pub(super) fn import_audio_transcript(app: &mut NoteSysApp, clip: uuid::Uuid) {
     use std::io::Read;
 
     let Some(path) = rfd::FileDialog::new()
-        .add_filter("Caption files", &["srt", "vtt"])
+        .add_filter(crate::i18n::say("Caption files"), &["srt", "vtt"])
         .pick_file()
     else {
         return;
@@ -836,7 +894,10 @@ pub(super) fn import_audio_transcript(app: &mut NoteSysApp, clip: uuid::Uuid) {
                 doc.dirty = true;
             }
         }
-        Err(error) => app.notify(format!("Could not attach captions: {error}")),
+        Err(error) => app.notify(crate::i18n::fill(
+            "Could not attach captions: {error}",
+            &[&error],
+        )),
     }
 }
 
@@ -855,12 +916,17 @@ pub(super) fn show_audio_transcript(
     let name = asset_name(clip.id);
     let bytes = doc.assets.files.materialize_lazy(&name);
     ui.add_space(8.0);
-    ui.label(RichText::new("Transcript").strong());
+    ui.label(RichText::new(crate::i18n::say("Transcript")).strong());
     if let Some(share) = app.reading_share(clip.id) {
         ui.horizontal(|ui| {
             crate::ui::widgets::progress_ring(ui, share, 22.0, accent_color());
-            ui.label(format!("Writing it down, {:.0} %", share * 100.0));
-            if crate::ui::widgets::action_button(ui, None, "Stop", false).clicked() {
+            ui.label(crate::i18n::fill(
+                "Writing it down, {} %",
+                &[&format_args!("{:.0}", share * 100.0)],
+            ));
+            if crate::ui::widgets::action_button(ui, None, crate::i18n::say("Stop"), false)
+                .clicked()
+            {
                 app.stop_reading(clip.id);
             }
         });
@@ -869,12 +935,24 @@ pub(super) fn show_audio_transcript(
     let Some(bytes) = bytes else {
         ui.horizontal(|ui| {
             use crate::ui::widgets::action_button;
-            if action_button(ui, Some(IconKind::TextBox), "Write it down", true).clicked() {
+            if action_button(
+                ui,
+                Some(IconKind::TextBox),
+                crate::i18n::say("Write it down"),
+                true,
+            )
+            .clicked()
+            {
                 app.write_down_clip(clip.id, ui.ctx());
             }
-            if action_button(ui, Some(IconKind::Import), "Attach captions", false)
-                .on_hover_text("An SRT or WebVTT file")
-                .clicked()
+            if action_button(
+                ui,
+                Some(IconKind::Import),
+                crate::i18n::say("Attach captions"),
+                false,
+            )
+            .tip("An SRT or WebVTT file")
+            .clicked()
             {
                 import_audio_transcript(app, clip.id);
             }
@@ -887,12 +965,16 @@ pub(super) fn show_audio_transcript(
         cues
     } else {
         if bytes.len() as u64 > crate::engine::transcript::MAX_BYTES * 4 {
-            ui.label("The saved caption file is too large to preview.");
+            ui.label(crate::i18n::say(
+                "The saved caption file is too large to preview.",
+            ));
             return;
         }
         let parsed = serde_json::from_slice::<Vec<Cue>>(bytes.as_slice());
         let Ok(parsed) = parsed else {
-            ui.label("The saved caption file could not be read.");
+            ui.label(crate::i18n::say(
+                "The saved caption file could not be read.",
+            ));
             return;
         };
         let cues = Arc::new(parsed);
@@ -911,9 +993,9 @@ pub(super) fn show_audio_transcript(
     let mut follow_changed = false;
     ui.horizontal(|ui| {
         follow_changed = crate::ui::nsm::switch(ui, &mut follow)
-            .on_hover_text("Follow the active caption")
+            .tip("Follow the active caption")
             .changed();
-        ui.label("Follow playback");
+        ui.label(crate::i18n::say("Follow playback"));
     });
     speaker_names(ui, app, clip.id, &cues);
     let previous = ui.data(|data| data.get_temp::<usize>(id.with("last_cue")));
@@ -979,7 +1061,7 @@ pub(super) fn show_audio_transcript(
                     [ui.available_width(), row_h],
                     egui::Button::new(label).selected(current == Some(index)),
                 )
-                .on_hover_text(&cue.text)
+                .tip(&cue.text)
                 .clicked()
             {
                 seek_to = Some(cue.start_ms.min(clip.duration_ms.saturating_sub(1)));
@@ -1037,7 +1119,7 @@ fn speaker_names(
     let mut change = None;
     ui.horizontal_wrapped(|ui| {
         for who in names {
-            let chip = crate::ui::widgets::tool_chip(ui, who, false).on_hover_text("Rename");
+            let chip = crate::ui::widgets::tool_chip(ui, who, false).tip("Rename");
             let id = ui.scope_id().with((clip, who, "speaker"));
             if chip.clicked() {
                 ui.data_mut(|d| d.insert_temp(id, who.to_owned()));
@@ -1050,7 +1132,7 @@ fn speaker_names(
                         .unwrap_or_else(|| who.to_owned());
                     let field = ui.add(
                         crate::ui::theme::line_edit(&mut name)
-                            .hint_text("Name")
+                            .hint_text(crate::i18n::say("Name"))
                             .desired_width(180.0),
                     );
                     if chip.clicked() {
@@ -1058,7 +1140,12 @@ fn speaker_names(
                     }
                     let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     ui.data_mut(|d| d.insert_temp(id, name.clone()));
-                    let done = crate::ui::widgets::action_button(ui, None, "Rename", true);
+                    let done = crate::ui::widgets::action_button(
+                        ui,
+                        None,
+                        crate::i18n::say("Rename"),
+                        true,
+                    );
                     if (done.clicked() || enter) && !name.trim().is_empty() {
                         change = Some((who.to_owned(), name));
                         ui.close();
@@ -1120,7 +1207,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                                     paint_icon(ui.painter(), r, IconKind::Search, text_secondary());
                                     let te = ui.add(
                                         crate::ui::theme::line_edit(&mut doc.doc_search_query)
-                                            .hint_text("Search")
+                                            .hint_text(crate::i18n::say("Search"))
                                             .desired_width(164.0)
                                             .frame(egui::Frame::NONE),
                                     );
@@ -1167,7 +1254,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                                 ui,
                                 IconKind::ChevronLeft,
                                 false,
-                                "Previous match (Shift+Enter)",
+                                crate::i18n::say("Previous match (Shift+Enter)"),
                                 26.0,
                             )
                             .clicked()
@@ -1182,7 +1269,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                                 ui,
                                 IconKind::ChevronRight,
                                 false,
-                                "Next match (Enter)",
+                                crate::i18n::say("Next match (Enter)"),
                                 26.0,
                             )
                             .clicked()
@@ -1198,7 +1285,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                             ui,
                             IconKind::Close,
                             false,
-                            "Close search",
+                            crate::i18n::say("Close search"),
                             28.0,
                         )
                         .clicked()
@@ -1210,17 +1297,19 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                     crate::ui::widgets::segmented(
                         ui,
                         &mut tab,
-                        &[(0u8, "Notes"), (1u8, "Outlines")],
+                        &[(0u8, crate::i18n::say("Notes")), (1u8, "Outlines")],
                     );
                     ui.data_mut(|d| d.insert_temp(tab_id, tab));
                     ui.add_space(8.0);
                     let q = doc.doc_search_query.trim().to_lowercase();
                     if q.is_empty() {
-                        let text = "Handwriting, typed notes, PDF text and outline titles.";
+                        let text = crate::i18n::say(
+                            "Handwriting, typed notes, PDF text and outline titles.",
+                        );
                         crate::ui::empty::show(
                             ui,
                             IconKind::Search,
-                            "Find anything in here",
+                            crate::i18n::say("Find anything in here"),
                             text,
                             None,
                         );
@@ -1245,7 +1334,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                             crate::ui::empty::show(
                                 ui,
                                 IconKind::List,
-                                "No outline title fits",
+                                crate::i18n::say("No outline title fits"),
                                 "",
                                 None,
                             );
@@ -1256,7 +1345,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                                 false,
                                 Some(IconKind::List),
                                 &title,
-                                Some(&format!("Page {}", page + 1)),
+                                Some(&crate::i18n::fill("Page {}", &[&(page + 1)])),
                                 crate::ui::widgets::Trail::None,
                             )
                             .clicked()
@@ -1300,9 +1389,9 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                     }
                     let hit_n = doc.doc_panel_search_hits.len();
                     let hit_lbl = if hit_n == 1 {
-                        "1 page matched".to_string()
+                        crate::i18n::say("1 page matched").to_string()
                     } else {
-                        format!("{} matched", crate::ui::count_of(hit_n, "page"))
+                        crate::i18n::fill("{} matched", &[&(crate::ui::count_of(hit_n, "page"))])
                     };
                     ui.label(RichText::new(hit_lbl).size(11.5).color(accent_ink()));
                     ui.add_space(4.0);
@@ -1332,7 +1421,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                                 ui.painter().text(
                                     Pos2::new(text_left, rect.top() + 14.0),
                                     egui::Align2::LEFT_CENTER,
-                                    format!("Page {}", i + 1),
+                                    crate::i18n::fill("Page {}", &[&(i + 1)]),
                                     egui::FontId::new(12.5, crate::ui::theme::semibold_family()),
                                     text_primary(),
                                 );

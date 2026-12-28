@@ -338,7 +338,7 @@ pub(super) fn paint_snap_reticle(
     painter.text(
         p + Vec2::new(8.0, -8.0),
         Align2::LEFT_BOTTOM,
-        s.kind.label(),
+        crate::i18n::say(s.kind.label()),
         FontId::proportional(10.0),
         col,
     );
@@ -430,9 +430,9 @@ pub(super) fn paint_protractor(
         painter.text(
             center + Vec2::new(0.0, rad + 12.0),
             Align2::CENTER_TOP,
-            format!(
-                "Angle: {:.1}\u{00b0} (Drag center/rim)",
-                m_deg.rem_euclid(360.0)
+            crate::i18n::fill(
+                "Angle: {}° (Drag center/rim)",
+                &[&format_args!("{:.1}", m_deg.rem_euclid(360.0))],
             ),
             FontId::proportional(11.0),
             rim,
@@ -698,7 +698,7 @@ pub(super) fn commit_draft_measurement(app: &mut NoteSysApp, tab_idx: usize) {
     doc.notebook.pages[p_idx].bump_dirty();
     doc.notebook.touch();
     doc.dirty = true;
-    app.notify(format!("Measured {cap}"));
+    app.notify(crate::i18n::fill("Measured {cap}", &[&cap]));
 }
 
 /// Modal dialog for Page Scale calibration, presets, 2-point calibration & Detail Viewports.
@@ -732,7 +732,10 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
             crate::ui::widgets::group(
                 ui,
                 "",
-                &format!("Current: {} ({})", cur_scale.name, cur_scale.unit.suffix()),
+                &crate::i18n::fill(
+                    "Current: {} ({})",
+                    &[&cur_scale.name, &cur_scale.unit.suffix()],
+                ),
                 |ui| {
                     crate::ui::widgets::row_icon(ui, true, Some(IconKind::Ruler), "Preset", |ui| {
                         let presets = PageScale::presets();
@@ -766,8 +769,10 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                     Some(IconKind::ScaleUp),
                     "Known real length",
                     |ui| {
-                        let units: Vec<(LengthUnit, &'static str)> =
-                            LengthUnit::ALL.iter().map(|&u| (u, u.label())).collect();
+                        let units: Vec<(LengthUnit, &'static str)> = LengthUnit::ALL
+                            .iter()
+                            .map(|&u| (u, crate::i18n::say(u.label())))
+                            .collect();
                         crate::ui::widgets::dropdown(
                             ui,
                             "cal_unit_combo",
@@ -792,7 +797,7 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                         if crate::ui::widgets::action_button(
                             ui,
                             Some(IconKind::Ruler),
-                            "Pick 2 Points",
+                            crate::i18n::say("Pick 2 Points"),
                             false,
                         )
                         .clicked()
@@ -812,7 +817,7 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                             if crate::ui::widgets::action_button(
                                 ui,
                                 Some(IconKind::Check),
-                                &format!("Apply ({d:.1} mm)"),
+                                &crate::i18n::fill("Apply ({d} mm)", &[&format_args!("{:.1}", d)]),
                                 true,
                             )
                             .clicked()
@@ -845,7 +850,7 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                             if crate::ui::icons::icon_button_tinted(
                                 ui,
                                 IconKind::Trash,
-                                "Remove",
+                                crate::i18n::say("Remove"),
                                 28.0,
                                 crate::ui::theme::ACCENT_DANGER,
                             )
@@ -863,11 +868,16 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                     Some(IconKind::Plus),
                     "New Viewport",
                     |ui| {
-                        if crate::ui::widgets::action_button(ui, Some(IconKind::Plus), "Add", true)
-                            .clicked()
+                        if crate::ui::widgets::action_button(
+                            ui,
+                            Some(IconKind::Plus),
+                            crate::i18n::say("Add"),
+                            true,
+                        )
+                        .clicked()
                         {
                             let name = if app.new_viewport_name.trim().is_empty() {
-                                format!("Viewport {}", cur_vps.len() + 1)
+                                crate::i18n::fill("Viewport {}", &[&(cur_vps.len() + 1)])
                             } else {
                                 app.new_viewport_name.trim().to_string()
                             };
@@ -886,7 +896,7 @@ pub(super) fn show_scale_calibration_modal(ctx: &egui::Context, app: &mut NoteSy
                         ui.add_space(6.0);
                         ui.add(
                             crate::ui::theme::line_edit(&mut app.new_viewport_name)
-                                .hint_text("Name\u{2026}")
+                                .hint_text(crate::i18n::say("Name\u{2026}"))
                                 .desired_width(140.0),
                         );
                     },

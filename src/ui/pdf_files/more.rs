@@ -1,6 +1,7 @@
 //! The parts of the PDF files sheet that make new pages: numbers and room for notes, several pages on
 //! a sheet, scans that can be searched, and Word.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
@@ -91,25 +92,35 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
     let source = one.source.clone();
     let ctx = ui.ctx().clone();
     group(ui, "", "", |ui| {
-        row(ui, true, "Add", |ui| {
+        row(ui, true, crate::i18n::say("Add"), |ui| {
             let kinds = [
-                (Arrange::Numbers, "Numbers and text"),
-                (Arrange::Notes, "Room for notes"),
-                (Arrange::Sheets, "Pages per sheet"),
+                (Arrange::Numbers, crate::i18n::say("Numbers and text")),
+                (Arrange::Notes, crate::i18n::say("Room for notes")),
+                (Arrange::Sheets, crate::i18n::say("Pages per sheet")),
             ];
             segmented(ui, &mut s.more.arrange, &kinds);
         });
     });
     match s.more.arrange {
         Arrange::Numbers => {
-            let about = "{page}, {pages}, {date} and {file} are filled in.";
+            let about = crate::i18n::say("{page}, {pages}, {date} and {file} are filled in.");
             let stamp = &mut s.more.stamp;
             group(ui, "", about, |ui| {
-                for (r, label) in ["At the top", "At the bottom"].into_iter().enumerate() {
+                for (r, label) in [
+                    crate::i18n::say("At the top"),
+                    crate::i18n::say("At the bottom"),
+                ]
+                .into_iter()
+                .enumerate()
+                {
                     row(ui, r == 0, label, |ui| {
                         // Rows fill from the right.
                         for c in (0..3).rev() {
-                            let hints = ["Left", "Middle", "Right"];
+                            let hints = [
+                                crate::i18n::say("Left"),
+                                crate::i18n::say("Middle"),
+                                crate::i18n::say("Right"),
+                            ];
                             let field = super::line_edit(&mut stamp.texts[r * 3 + c])
                                 .hint_text(hints[c])
                                 .desired_width(112.0);
@@ -117,79 +128,84 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
                         }
                     });
                 }
-                row(ui, false, "First number", |ui| {
+                row(ui, false, crate::i18n::say("First number"), |ui| {
                     ui.add(egui::DragValue::new(&mut stamp.first).range(0..=9_999_999));
                 });
-                row(ui, false, "Digits", |ui| {
+                row(ui, false, crate::i18n::say("Digits"), |ui| {
                     ui.add(egui::DragValue::new(&mut stamp.digits).range(1..=10))
-                        .on_hover_text("6 gives 000123, as for numbered evidence");
+                        .tip("6 gives 000123, as for numbered evidence");
                 });
-                row(ui, false, "Text size", |ui| {
+                row(ui, false, crate::i18n::say("Text size"), |ui| {
                     let size = egui::DragValue::new(&mut stamp.size_pt).range(5.0..=36.0);
                     ui.add(size.speed(0.1).max_decimals(1).suffix(" pt"));
                 });
-                row(ui, false, "Leave out the first page", |ui| {
-                    switch(ui, &mut stamp.skip_first)
-                });
+                row(
+                    ui,
+                    false,
+                    crate::i18n::say("Leave out the first page"),
+                    |ui| switch(ui, &mut stamp.skip_first),
+                );
             });
             signed(ui, s);
             ui.add_space(12.0);
             let stamp = s.more.stamp.clone();
             let ready = stamp.texts.iter().any(|t| !t.trim().is_empty());
-            let button = ui.add_enabled_ui(ready, |ui| action_button(ui, None, "Save as…", true));
+            let button = ui.add_enabled_ui(ready, |ui| {
+                action_button(ui, None, crate::i18n::say("Save as…"), true)
+            });
             if button.inner.clicked() {
                 let name = named(s, "numbered");
                 s.save(&ctx, &name, move || {
                     let bytes = pdf_layout::stamp(&source, &stamp)?;
                     Ok((
                         bytes,
-                        format!(
+                        crate::i18n::fill(
                             "Saved {}.",
-                            crate::ui::count_of(source.page_count(), "page")
+                            &[&(crate::ui::count_of(source.page_count(), "page"))],
                         ),
                     ))
                 });
             }
         }
         Arrange::Notes => {
-            let about = "The pages get larger, and nothing on them gets smaller.";
+            let about = crate::i18n::say("The pages get larger, and nothing on them gets smaller.");
             let more = &mut s.more;
             group(ui, "", about, |ui| {
-                row(ui, true, "Where", |ui| {
+                row(ui, true, crate::i18n::say("Where"), |ui| {
                     let sides = [
-                        (Side::Right, "Right"),
-                        (Side::Left, "Left"),
-                        (Side::Below, "Below"),
-                        (Side::Around, "All around"),
+                        (Side::Right, crate::i18n::say("Right")),
+                        (Side::Left, crate::i18n::say("Left")),
+                        (Side::Below, crate::i18n::say("Below")),
+                        (Side::Around, crate::i18n::say("All around")),
                     ];
                     segmented(ui, &mut more.side, &sides);
                 });
-                row(ui, false, "How much", |ui| {
+                row(ui, false, crate::i18n::say("How much"), |ui| {
                     let size = egui::DragValue::new(&mut more.room_mm).range(10.0..=300.0);
                     ui.add(size.speed(0.5).max_decimals(0).suffix(" mm"));
                 });
-                row(ui, false, "Paper", |ui| {
+                row(ui, false, crate::i18n::say("Paper"), |ui| {
                     let kinds = [
-                        (Ruling::Blank, "Blank"),
-                        (Ruling::Lines, "Lines"),
-                        (Ruling::Dots, "Dots"),
-                        (Ruling::Grid, "Grid"),
+                        (Ruling::Blank, crate::i18n::say("Blank")),
+                        (Ruling::Lines, crate::i18n::say("Lines")),
+                        (Ruling::Dots, crate::i18n::say("Dots")),
+                        (Ruling::Grid, crate::i18n::say("Grid")),
                     ];
                     segmented(ui, &mut more.ruling, &kinds);
                 });
             });
             signed(ui, s);
             ui.add_space(12.0);
-            if action_button(ui, None, "Save as…", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Save as…"), true).clicked() {
                 let (side, room, ruling) = (s.more.side, s.more.room_mm, s.more.ruling);
                 let name = named(s, "notes");
                 s.save(&ctx, &name, move || {
                     let bytes = pdf_layout::margins(&source, side, room, ruling)?;
                     Ok((
                         bytes,
-                        format!(
+                        crate::i18n::fill(
                             "Saved {}.",
-                            crate::ui::count_of(source.page_count(), "page")
+                            &[&(crate::ui::count_of(source.page_count(), "page"))],
                         ),
                     ))
                 });
@@ -200,38 +216,48 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
             let sides = pdf_layout::sheets(count, s.more.sheet).len();
             let booklet = s.more.sheet == Sheet::Booklet;
             let sheets = sides.div_ceil(2);
-            let paper = if sheets == 1 { "sheet" } else { "sheets" };
+            let paper = if sheets == 1 {
+                crate::i18n::say("sheet")
+            } else {
+                crate::i18n::say("sheets")
+            };
             let about = if booklet {
-                format!(
-                    "{count} pages on {sheets} {paper} of paper. Print on both sides, flipped on the \
-                     short edge, then fold."
+                crate::i18n::fill(
+                    "{count} pages on {sheets} {paper} of paper. Print on both sides, flipped on the short edge, then fold.",
+                    &[&count, &sheets, &paper],
                 )
             } else {
-                format!("{count} pages become {sides}. Links and form fields are only printed.")
+                crate::i18n::fill(
+                    "{count} pages become {sides}. Links and form fields are only printed.",
+                    &[&count, &sides],
+                )
             };
             let more = &mut s.more;
             group(ui, "", &about, |ui| {
-                row(ui, true, "On each side", |ui| {
+                row(ui, true, crate::i18n::say("On each side"), |ui| {
                     let kinds = [
                         (Sheet::Pages(2), "2"),
                         (Sheet::Pages(4), "4"),
                         (Sheet::Pages(6), "6"),
                         (Sheet::Pages(9), "9"),
-                        (Sheet::Booklet, "Booklet"),
+                        (Sheet::Booklet, crate::i18n::say("Booklet")),
                     ];
                     segmented(ui, &mut more.sheet, &kinds);
                 });
-                row(ui, false, "Paper", |ui| {
+                row(ui, false, crate::i18n::say("Paper"), |ui| {
                     let papers: Vec<_> = PAPERS.iter().map(|p| p.0).enumerate().collect();
                     let now = PAPERS[more.paper].0;
                     dropdown_sized(ui, "sheet_paper", now, &mut more.paper, &papers, 120.0)
                 });
-                row(ui, false, "A frame around each page", |ui| {
-                    switch(ui, &mut more.frames)
-                });
+                row(
+                    ui,
+                    false,
+                    crate::i18n::say("A frame around each page"),
+                    |ui| switch(ui, &mut more.frames),
+                );
             });
             ui.add_space(12.0);
-            if action_button(ui, None, "Save as…", true).clicked() {
+            if action_button(ui, None, crate::i18n::say("Save as…"), true).clicked() {
                 let (how, frames) = (s.more.sheet, s.more.frames);
                 let paper = PAPERS[s.more.paper].1;
                 let name = named(s, if booklet { "booklet" } else { "sheets" });
@@ -239,7 +265,7 @@ pub fn arrange(ui: &mut Ui, s: &mut State) {
                     let bytes = pdf_layout::on_sheets(&source, how, paper, frames)?;
                     Ok((
                         bytes,
-                        format!("Saved {}.", crate::ui::count_of(sides, "page")),
+                        crate::i18n::fill("Saved {}.", &[&(crate::ui::count_of(sides, "page"))]),
                     ))
                 });
             }
@@ -253,17 +279,21 @@ pub fn convert(ui: &mut Ui, s: &mut State, app: &NoteSysApp) {
     let ctx = ui.ctx().clone();
     let word = s.more.convert == Convert::Word;
     let about = if word {
-        "Text, headings, lists, tables and pictures can be edited in Word. Lines may break in other \
-         places than in the PDF."
+        crate::i18n::say(
+            "Text, headings, lists, tables and pictures can be edited in Word. Lines may break in other \
+         places than in the PDF.",
+        )
     } else {
-        "For scans. The pages look the same, but their text can be found and copied. Everything is \
-         read on this computer."
+        crate::i18n::say(
+            "For scans. The pages look the same, but their text can be found and copied. Everything is \
+         read on this computer.",
+        )
     };
     group(ui, "", about, |ui| {
-        row(ui, true, "Make", |ui| {
+        row(ui, true, crate::i18n::say("Make"), |ui| {
             let kinds = [
-                (Convert::Word, "A Word document"),
-                (Convert::Search, "A PDF to search"),
+                (Convert::Word, crate::i18n::say("A Word document")),
+                (Convert::Search, crate::i18n::say("A PDF to search")),
             ];
             segmented(ui, &mut s.more.convert, &kinds);
         });
@@ -272,7 +302,7 @@ pub fn convert(ui: &mut Ui, s: &mut State, app: &NoteSysApp) {
         signed(ui, s);
     }
     ui.add_space(12.0);
-    if !action_button(ui, None, "Save as…", true).clicked() {
+    if !action_button(ui, None, crate::i18n::say("Save as…"), true).clicked() {
         return;
     }
     let progress = Arc::new(Progress::default());
@@ -281,7 +311,7 @@ pub fn convert(ui: &mut Ui, s: &mut State, app: &NoteSysApp) {
     if word {
         s.save_kind(&ctx, "Word", "docx", &format!("{stem}.docx"), move || {
             let bytes = pdf_to_word::to_word(&source, &watch)?;
-            Ok((bytes, "Saved a Word document.".to_owned()))
+            Ok((bytes, crate::i18n::say("Saved a Word document.").to_owned()))
         });
     } else {
         let how = Reading {
@@ -298,10 +328,12 @@ pub fn convert(ui: &mut Ui, s: &mut State, app: &NoteSysApp) {
                 page.map(|p| p.spans).map_err(|e| e.to_string())
             })?;
             match (found, watch.total.load(Ordering::Relaxed)) {
-                (_, 0) => Err("Every page of this PDF can be searched already".to_owned()),
-                (0, _) => Err("No text was found on the pages".to_owned()),
-                (1, _) => Ok((bytes, "Read 1 page.".to_owned())),
-                (n, _) => Ok((bytes, format!("Read {n} pages."))),
+                (_, 0) => Err(
+                    crate::i18n::say("Every page of this PDF can be searched already").to_owned(),
+                ),
+                (0, _) => Err(crate::i18n::say("No text was found on the pages").to_owned()),
+                (1, _) => Ok((bytes, crate::i18n::say("Read 1 page.").to_owned())),
+                (n, _) => Ok((bytes, crate::i18n::fill("Read {n} pages.", &[&n]))),
             }
         });
     }
@@ -318,8 +350,8 @@ pub fn progress(ui: &mut Ui, more: &More) {
         p.total.load(Ordering::Relaxed),
     );
     let text = match total {
-        0 => "Working\u{2026}".to_owned(),
-        _ => format!("Page {} of {total}", (done + 1).min(total)),
+        0 => crate::i18n::say("Working\u{2026}").to_owned(),
+        _ => crate::i18n::fill("Page {} of {total}", &[&((done + 1).min(total)), &total]),
     };
     // Until the first page is done the light keeps running, or the button would look stuck.
     let share = (done > 0 && total > 0).then(|| done as f32 / total as f32);

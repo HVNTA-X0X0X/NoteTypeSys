@@ -70,7 +70,7 @@ impl NoteSysApp {
                 self.screen = AppScreen::Workspace;
             }
             Err(e) => {
-                self.notify(format!("Failed to create notebook: {e}"));
+                self.notify(crate::i18n::fill("Failed to create notebook: {e}", &[&e]));
             }
         }
     }
@@ -106,17 +106,15 @@ impl NoteSysApp {
                 let skipped = if rep.skipped.is_empty() {
                     String::new()
                 } else {
-                    format!(", {} skipped", rep.skipped.len())
+                    crate::i18n::fill(", {} skipped", &[&rep.skipped.len()])
                 };
-                self.notify(format!(
-                    "Imported {} brush{}{}",
-                    rep.added.len(),
-                    if rep.added.len() == 1 { "" } else { "es" },
-                    skipped
+                self.notify(crate::i18n::fill(
+                    "Brushes imported: {}{}",
+                    &[&rep.added.len(), &skipped],
                 ));
             }
             Ok(_) => self.notify("No brushes found in that file"),
-            Err(e) => self.notify(format!("Brush import failed: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Brush import failed: {e}", &[&e])),
         }
     }
 
@@ -153,7 +151,10 @@ impl NoteSysApp {
                         self.notify("Opened notebook");
                     }
                 }
-                Err(e) => self.notify(format!("Could not open {}: {e}", path.display())),
+                Err(e) => self.notify(crate::i18n::fill(
+                    "Could not open {}: {e}",
+                    &[&path.display(), &e],
+                )),
             }
             return;
         }
@@ -193,18 +194,28 @@ impl NoteSysApp {
 
     /// Handle a `notesys://...` deep link URI or regular file path argument (startup or single-instance).
     pub fn handle_uri_or_path_arg(&mut self, ctx: Option<&egui::Context>, raw: &str) {
-        use crate::engine::win_shell::{NoteSysUriTarget, parse_notesys_uri};
+        use crate::engine::win_shell::{NoteSysUriTarget, Spot, parse_notesys_uri};
         if let Some(target) = parse_notesys_uri(raw) {
             match target {
                 NoteSysUriTarget::OpenNotebook {
                     notebook_id,
                     page_1based,
+                    spot,
                 } => {
                     self.open_notebook_by_id(notebook_id, None);
                     if let Some(p1) = page_1based
                         && let Some(doc) = self.active_doc_mut()
                     {
                         doc.jump_to_page_with_history(p1.saturating_sub(1));
+                        if let Some(Spot::Height(mm)) = spot {
+                            doc.show_height(mm);
+                        }
+                    }
+                    if let Some(Spot::Sound { clip, ms }) = spot
+                        && let Some(sound) = self.active_doc_mut().and_then(|d| d.sound_of(clip))
+                        && let Err(e) = self.audio.play_wav_bytes(clip, &sound, ms)
+                    {
+                        self.notify(e);
                     }
                 }
                 NoteSysUriTarget::QuickNote => {
@@ -226,7 +237,9 @@ impl NoteSysApp {
                     );
                     match link.titles.get(&title.trim().to_lowercase()) {
                         Some(id) => self.show_knowledge_page(ctx, *id, None),
-                        None => self.notify(format!("There is no page \u{201c}{title}\u{201d}")),
+                        None => {
+                            self.notify(crate::i18n::fill("There is no page “{title}”", &[&title]))
+                        }
                     }
                 }
                 NoteSysUriTarget::KnowledgePage { page, block } => {
@@ -291,6 +304,11 @@ impl NoteSysApp {
 
         match ext.as_str() {
             "brush" | "brushset" => self.import_brush_file(&path),
+            "eml" | "enex" => {
+                if let Err(e) = crate::ui::organize::bring_in(self, &path) {
+                    self.notify(crate::i18n::fill("Could not read the file: {e}", &[&e]));
+                }
+            }
             "docx" | "pptx" => {
                 match crate::engine::office::import_with_assets(
                     &path,
@@ -302,7 +320,11 @@ impl NoteSysApp {
                         self.create_and_open_notebook(nb, assets);
                         self.notify("Imported editable Office document");
                     }
-                    Err(e) => self.notify(format!("Office import failed: {e}")),
+                    Err(e) if e == crate::engine::office::LOCKED => {
+                        let ask = crate::ui::word_lock::Ask::Open(path, String::new(), None);
+                        self.overlays_ui.word_lock = Some(ask);
+                    }
+                    Err(e) => self.notify(crate::i18n::fill("Office import failed: {e}", &[&e])),
                 }
             }
             "odt" | "epub" | "doc" | "xml" => {
@@ -331,9 +353,9 @@ impl NoteSysApp {
                         nb.flow_attrs.clear();
                         nb.word_data = wd;
                         self.create_and_open_notebook(nb, NotebookAssets::default());
-                        self.notify(format!("Imported .{ext} document"));
+                        self.notify(crate::i18n::fill("Imported .{ext} document", &[&ext]));
                     }
-                    Err(e) => self.notify(format!("Import failed: {e}")),
+                    Err(e) => self.notify(crate::i18n::fill("Import failed: {e}", &[&e])),
                 }
             }
             "pdf" => {
@@ -347,10 +369,12 @@ impl NoteSysApp {
                             let pcount = nb.pages.len();
                             let lcount: usize = nb.pages.iter().map(|p| p.pdf_links.len()).sum();
                             self.create_and_open_notebook(nb, assets);
-                            self.notify(format!(
+                            self.notify(crate::i18n::fill(
                                 "Imported PDF ({}, {})",
-                                crate::ui::count_of(pcount, "page"),
-                                crate::ui::count_of(lcount, "link")
+                                &[
+                                    &(crate::ui::count_of(pcount, "page")),
+                                    &(crate::ui::count_of(lcount, "link")),
+                                ],
                             ));
                         }
                         Err(e) => self.notify(e),
@@ -376,7 +400,7 @@ impl NoteSysApp {
                             self.create_and_open_notebook(nb, assets);
                             self.notify("Imported .notes archive");
                         }
-                        Err(e) => self.notify(format!("Import failed: {e}")),
+                        Err(e) => self.notify(crate::i18n::fill("Import failed: {e}", &[&e])),
                     }
                 }
             }
@@ -403,11 +427,11 @@ impl NoteSysApp {
                         let title = nb.title.clone();
                         self.create_and_open_notebook(nb, assets);
                         self.notify(if missing.is_empty() {
-                            format!("Imported {title}")
+                            crate::i18n::fill("Imported {title}", &[&title])
                         } else {
-                            format!(
+                            crate::i18n::fill(
                                 "Imported {title}, but could not find {}",
-                                missing.join(", ")
+                                &[&title, &(missing.join(", "))],
                             )
                         });
                     }
@@ -423,7 +447,7 @@ impl NoteSysApp {
                     Ok((nb, assets)) => {
                         let title = nb.title.clone();
                         self.create_and_open_notebook(nb, assets);
-                        self.notify(format!("Imported {title}"));
+                        self.notify(crate::i18n::fill("Imported {title}", &[&title]));
                     }
                     Err(e) => self.notify(e),
                 }
@@ -463,7 +487,10 @@ impl NoteSysApp {
         use crate::engine::dial::DialAction;
         for act in actions {
             match act {
-                DialAction::ModeChanged(m) => self.notify(format!("Dial: {}", m.label())),
+                DialAction::ModeChanged(m) => self.notify(crate::i18n::fill(
+                    "Dial: {}",
+                    &[&crate::i18n::say(m.label())],
+                )),
                 DialAction::AdjustThickness(d) => {
                     let i = self.tools.pen_width_idx.min(2);
                     self.tools.pen_widths_mm[i] = (self.tools.pen_widths_mm[i] + d).clamp(0.2, 8.0);
@@ -754,7 +781,10 @@ impl NoteSysApp {
             return;
         }
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("Images", &["png", "jpg", "jpeg", "tiff", "tif"])
+            .add_filter(
+                crate::i18n::say("Images"),
+                &["png", "jpg", "jpeg", "tiff", "tif"],
+            )
             .pick_file()
         else {
             return;
@@ -855,10 +885,17 @@ impl NoteSysApp {
                     // Show what was just added (a picture page, a few PDF pages), not the page we left.
                     doc.go_to_page(insert_at);
                 }
-                let page_word = if count == 1 { "page" } else { "pages" };
-                self.notify(format!("Imported {count} {page_word} into notebook"));
+                let page_word = if count == 1 {
+                    crate::i18n::say("page")
+                } else {
+                    crate::i18n::say("pages")
+                };
+                self.notify(crate::i18n::fill(
+                    "Imported {count} {page_word} into notebook",
+                    &[&count, &page_word],
+                ));
             }
-            Err(e) => self.notify(format!("Import pages failed: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Import pages failed: {e}", &[&e])),
         }
     }
 
@@ -873,7 +910,7 @@ impl NoteSysApp {
                 .map(|_| 0);
         }
         let mut copy = Notebook::new(
-            "Copied page",
+            crate::i18n::say("Copied page"),
             None,
             CoverStyle::NoCover,
             page.paper_size(),
@@ -927,7 +964,7 @@ impl NoteSysApp {
                 self.copied_page = Some(file);
                 self.notify("Page copied. Use Add Page to paste it.");
             }
-            Err(e) => self.notify(format!("Could not copy page: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Could not copy page: {e}", &[&e])),
         }
     }
 
@@ -987,6 +1024,61 @@ impl NoteSysApp {
         self.open_docs.get_mut(self.active_tab)
     }
 
+    /// Opens the tab again that was closed last.
+    pub fn reopen_tab(&mut self) {
+        while let Some((id, page)) = self.closed_tabs.pop() {
+            let there = self
+                .library
+                .notebooks
+                .iter()
+                .any(|n| n.id == id && !n.trashed);
+            if there && self.open_docs.iter().all(|d| d.notebook.id != id) {
+                self.open_notebook_by_id(id, Some(page));
+                return;
+            }
+        }
+        self.notify("No tab was closed");
+    }
+
+    /// Pins a tab to the left, or lets it go.
+    pub fn pin_tab(&mut self, idx: usize) {
+        let Some(id) = self.open_docs.get(idx).map(|d| d.notebook.id) else {
+            return;
+        };
+        if self.library.pinned_tabs.contains(&id) {
+            self.library.pinned_tabs.retain(|p| *p != id);
+        } else {
+            self.library.pinned_tabs.push(id);
+        }
+        self.sort_tabs();
+        self.persist_library();
+    }
+
+    /// Puts the pinned tabs first. What is shown stays shown.
+    pub fn sort_tabs(&mut self) {
+        let pins = &self.library.pinned_tabs;
+        let place = |d: &OpenDocument| {
+            let id = d.notebook.id;
+            pins.iter().position(|p| *p == id).unwrap_or(usize::MAX)
+        };
+        if self.open_docs.is_sorted_by_key(place) {
+            return;
+        }
+        let id_at = |app: &Self, i: usize| app.open_docs.get(i).map(|d| d.notebook.id);
+        let shown = id_at(self, self.active_tab);
+        let split = self.split_ui.split_tab.and_then(|i| id_at(self, i));
+        let out = self.split_ui.popout_tab.and_then(|i| id_at(self, i));
+        self.open_docs.sort_by_key(place);
+        let at = |id: Option<Uuid>| {
+            let id = id?;
+            self.open_docs.iter().position(|d| d.notebook.id == id)
+        };
+        let (shown, split, out) = (at(shown), at(split), at(out));
+        self.active_tab = shown.unwrap_or(0);
+        self.split_ui.split_tab = split;
+        self.split_ui.popout_tab = out;
+    }
+
     /// Closes a tab as soon as this frame is over. The last one shrinks back into its card.
     pub fn close_tab_softly(&mut self, idx: usize) {
         self.closing_tab = self.open_docs.get(idx).map(|d| d.notebook.id);
@@ -1025,6 +1117,12 @@ impl NoteSysApp {
             .iter()
             .map(|p| p.id)
             .collect();
+        self.closed_tabs.retain(|t| t.0 != closing);
+        self.closed_tabs
+            .push((closing, self.open_docs[idx].active_page));
+        if self.closed_tabs.len() > 30 {
+            self.closed_tabs.remove(0);
+        }
         self.open_docs.remove(idx);
         self.ink_cache.evict_pages(&closed_pages);
         crate::engine::ink_chunks::evict_pages(&closed_pages);
@@ -1090,9 +1188,9 @@ impl NoteSysApp {
             return;
         }
         let (label, ext) = match (png, indices.len()) {
-            (true, 1) => ("PNG image", "png"),
-            (true, _) => ("PNG images in ZIP", "zip"),
-            _ => ("Vector PDF", "pdf"),
+            (true, 1) => (crate::i18n::say("PNG image"), "png"),
+            (true, _) => (crate::i18n::say("PNG images in ZIP"), "zip"),
+            _ => (crate::i18n::say("Vector PDF"), "pdf"),
         };
         let base = doc.notebook.title.replace(['/', '\\', ':'], "_");
         let notebook = doc.notebook.clone();
@@ -1107,57 +1205,74 @@ impl NoteSysApp {
         else {
             return;
         };
-        self.spawn_export(&format!("Exporting {label}…"), move || {
-            let result = (|| -> Result<(), String> {
-                use std::io::Write as _;
-                let dir = path.parent().ok_or("Invalid output folder")?;
-                let mut tmp = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-                if png {
-                    let render = |i| {
-                        crate::engine::pdf_io::render_page_png(&notebook, &assets, i, 1800, layers)
-                    };
-                    if indices.len() == 1 {
-                        tmp.write_all(&render(indices[0])?)
-                            .map_err(|e| e.to_string())?;
-                    } else {
-                        let mut archive = zip::ZipWriter::new(std::io::BufWriter::with_capacity(
-                            64 * 1024,
-                            tmp.as_file_mut(),
-                        ));
-                        for &i in &indices {
-                            archive
-                                .start_file(
-                                    format!("page-{:04}.png", i + 1),
-                                    zip::write::SimpleFileOptions::default()
-                                        .compression_method(zip::CompressionMethod::Stored),
-                                )
+        self.spawn_export(
+            &crate::i18n::fill("Exporting {label}…", &[&label]),
+            move || {
+                let result = (|| -> Result<(), String> {
+                    use std::io::Write as _;
+                    let dir = path
+                        .parent()
+                        .ok_or(crate::i18n::say("Invalid output folder"))?;
+                    let mut tmp =
+                        tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+                    if png {
+                        let render = |i| {
+                            crate::engine::pdf_io::render_page_png(
+                                &notebook, &assets, i, 1800, layers,
+                            )
+                        };
+                        if indices.len() == 1 {
+                            tmp.write_all(&render(indices[0])?)
                                 .map_err(|e| e.to_string())?;
-                            archive.write_all(&render(i)?).map_err(|e| e.to_string())?;
+                        } else {
+                            let mut archive = zip::ZipWriter::new(
+                                std::io::BufWriter::with_capacity(64 * 1024, tmp.as_file_mut()),
+                            );
+                            for &i in &indices {
+                                archive
+                                    .start_file(
+                                        format!("page-{:04}.png", i + 1),
+                                        zip::write::SimpleFileOptions::default()
+                                            .compression_method(zip::CompressionMethod::Stored),
+                                    )
+                                    .map_err(|e| e.to_string())?;
+                                archive.write_all(&render(i)?).map_err(|e| e.to_string())?;
+                            }
+                            let mut bw = archive.finish().map_err(|e| e.to_string())?;
+                            bw.flush().map_err(|e| e.to_string())?;
                         }
-                        let mut bw = archive.finish().map_err(|e| e.to_string())?;
-                        bw.flush().map_err(|e| e.to_string())?;
+                    } else {
+                        crate::engine::pdf_io::export_pdf_layers(
+                            tmp.path(),
+                            &notebook,
+                            &assets,
+                            &indices,
+                            layers,
+                        )?;
                     }
-                } else {
-                    crate::engine::pdf_io::export_pdf_layers(
-                        tmp.path(),
-                        &notebook,
-                        &assets,
-                        &indices,
-                        layers,
-                    )?;
+                    tmp.persist(path).map_err(|e| e.to_string())?;
+                    Ok(())
+                })();
+                match result {
+                    Ok(()) => {
+                        let n = indices.len();
+                        let page_word = if n == 1 {
+                            crate::i18n::say("page")
+                        } else {
+                            crate::i18n::say("pages")
+                        };
+                        Ok((
+                            crate::i18n::fill(
+                                "Exported {n} {page_word} as {label}",
+                                &[&n, &page_word, &label],
+                            ),
+                            None,
+                        ))
+                    }
+                    Err(e) => Err(crate::i18n::fill("Export failed: {e}", &[&e])),
                 }
-                tmp.persist(path).map_err(|e| e.to_string())?;
-                Ok(())
-            })();
-            match result {
-                Ok(()) => {
-                    let n = indices.len();
-                    let page_word = if n == 1 { "page" } else { "pages" };
-                    Ok((format!("Exported {n} {page_word} as {label}"), None))
-                }
-                Err(e) => Err(format!("Export failed: {e}")),
-            }
-        });
+            },
+        );
     }
 
     /// Export pages as SVG (the same page-selection rules as PDF export). One page -> save file;
@@ -1193,7 +1308,7 @@ impl NoteSysApp {
             };
             match write(path, indices[0]) {
                 Ok(()) => self.notify("Exported SVG"),
-                Err(e) => self.notify(format!("SVG export failed: {e}")),
+                Err(e) => self.notify(crate::i18n::fill("SVG export failed: {e}", &[&e])),
             }
         } else {
             let Some(dir) = rfd::FileDialog::new().pick_folder() else {
@@ -1205,8 +1320,15 @@ impl NoteSysApp {
                     ok += 1;
                 }
             }
-            let page_word = if ok == 1 { "page" } else { "pages" };
-            self.notify(format!("Exported {ok} SVG {page_word}"));
+            let page_word = if ok == 1 {
+                crate::i18n::say("page")
+            } else {
+                crate::i18n::say("pages")
+            };
+            self.notify(crate::i18n::fill(
+                "Exported {ok} SVG {page_word}",
+                &[&ok, &page_word],
+            ));
         }
     }
 
@@ -1219,7 +1341,7 @@ impl NoteSysApp {
         let name = format!("{}.md", doc.notebook.title.replace(['/', '\\', ':'], "_"));
         let Some(dest) = rfd::FileDialog::new()
             .set_file_name(&name)
-            .add_filter("Markdown", &["md"])
+            .add_filter(crate::i18n::say("Markdown"), &["md"])
             .save_file()
         else {
             return;
@@ -1230,12 +1352,11 @@ impl NoteSysApp {
         let pages: Vec<usize> = (0..doc.notebook.pages.len()).collect();
         let done = crate::engine::plain_copy::write(&dest, &doc.notebook, &doc.assets, &pages);
         self.notify(match done {
-            Ok(files) => format!(
+            Ok(files) => crate::i18n::fill(
                 "Saved {} at {}",
-                crate::ui::count_of(files.len(), "file"),
-                dest.display()
+                &[&(crate::ui::count_of(files.len(), "file")), &dest.display()],
             ),
-            Err(e) => format!("Could not save the files: {e}"),
+            Err(e) => crate::i18n::fill("Could not save the files: {e}", &[&e]),
         });
     }
 
@@ -1247,7 +1368,7 @@ impl NoteSysApp {
         let default_name = format!("{}.xopp", doc.notebook.title.replace(['/', '\\', ':'], "_"));
         let Some(dest) = rfd::FileDialog::new()
             .set_file_name(&default_name)
-            .add_filter("Xournal++ document", &["xopp"])
+            .add_filter(crate::i18n::say("Xournal++ document"), &["xopp"])
             .save_file()
         else {
             return;
@@ -1257,14 +1378,13 @@ impl NoteSysApp {
         };
         match crate::engine::xopp::export_xopp_file(&doc.notebook, &doc.assets, &dest) {
             Ok(left_out) if left_out.is_empty() => {
-                self.notify(format!("Exported {}", dest.display()));
+                self.notify(crate::i18n::fill("Exported {}", &[&dest.display()]));
             }
-            Ok(left_out) => self.notify(format!(
+            Ok(left_out) => self.notify(crate::i18n::fill(
                 "Exported {} without {}",
-                dest.display(),
-                left_out.join(", ")
+                &[&dest.display(), &(left_out.join(", "))],
             )),
-            Err(e) => self.notify(format!("Xournal++ export failed: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Xournal++ export failed: {e}", &[&e])),
         }
     }
 
@@ -1285,18 +1405,29 @@ impl NoteSysApp {
         };
         let notebook = doc.notebook.clone();
         let assets = doc.assets.clone();
-        self.spawn_export("Preparing pages for printing…", move || {
-            let fail = |e: String| format!("Printing failed: {e}");
-            let pdf = tempfile::Builder::new()
-                .prefix("NoteTypeSys-print-")
-                .suffix(".pdf")
-                .tempfile()
-                .map_err(|e| fail(e.to_string()))?;
-            crate::engine::pdf_io::export_notebook_to_pdf(pdf.path(), &notebook, &assets, &pages)
+        self.spawn_export(
+            crate::i18n::say("Preparing pages for printing…"),
+            move || {
+                let fail = |e: String| crate::i18n::fill("Printing failed: {e}", &[&e]);
+                let pdf = tempfile::Builder::new()
+                    .prefix("NoteTypeSys-print-")
+                    .suffix(".pdf")
+                    .tempfile()
+                    .map_err(|e| fail(e.to_string()))?;
+                crate::engine::pdf_io::export_notebook_to_pdf(
+                    pdf.path(),
+                    &notebook,
+                    &assets,
+                    &pages,
+                )
                 .map_err(fail)?;
-            notesys_print::print_pdf(pdf.path()).map_err(fail)?;
-            Ok(("Sent PDF to the print handler".to_owned(), Some(pdf)))
-        });
+                notesys_print::print_pdf(pdf.path()).map_err(fail)?;
+                Ok((
+                    crate::i18n::say("Sent PDF to the print handler").to_owned(),
+                    Some(pdf),
+                ))
+            },
+        );
     }
 
     /// True (and tells the user) while an export or print job is still running.
@@ -1322,7 +1453,7 @@ impl NoteSysApp {
                 self.export_backup.export_worker = Some(handle);
                 self.notify(busy.to_owned());
             }
-            Err(error) => self.notify(format!("Export failed: {error}")),
+            Err(error) => self.notify(crate::i18n::fill("Export failed: {error}", &[&error])),
         }
     }
 
@@ -1334,10 +1465,9 @@ impl NoteSysApp {
             .is_some_and(|job| job.is_finished())
             && let Some(job) = self.export_backup.export_worker.take()
         {
-            match job
-                .join()
-                .unwrap_or_else(|_| Err("Export failed: the worker stopped unexpectedly".into()))
-            {
+            match job.join().unwrap_or_else(|_| {
+                Err(crate::i18n::say("Export failed: the worker stopped unexpectedly").into())
+            }) {
                 Ok((message, keep)) => {
                     if let Some(file) = keep {
                         self.export_backup.print_files.push(file);
@@ -1371,9 +1501,12 @@ impl NoteSysApp {
         {
             let result = job
                 .join()
-                .unwrap_or_else(|_| Err("Backup worker stopped".into()));
+                .unwrap_or_else(|_| Err(crate::i18n::say("Backup worker stopped").into()));
             if let Err(message) = result {
-                self.notify(format!("Automatic backup failed: {message}"));
+                self.notify(crate::i18n::fill(
+                    "Automatic backup failed: {message}",
+                    &[&message],
+                ));
                 self.export_backup.backup_due = self
                     .export_backup
                     .backup_folder
@@ -1414,24 +1547,37 @@ impl NoteSysApp {
         let stamp = chrono::Local::now().format("%Y-%m-%d").to_string();
         let Some(path) = rfd::FileDialog::new()
             .set_file_name(format!("NoteTypeSys-backup-{stamp}.zip"))
-            .add_filter("NoteTypeSys backup", &["zip"])
+            .add_filter(crate::i18n::say("NoteTypeSys backup"), &["zip"])
             .save_file()
         else {
             return;
         };
         match crate::model::backup::backup_library(&path) {
-            Ok(s) => self.notify(format!(
-                "Backed up {} files ({:.1} MB)",
-                s.files,
-                s.bytes as f64 / 1_048_576.0
+            Ok(s) => self.notify(crate::i18n::fill(
+                "Backed up {} files ({} MB)",
+                &[
+                    &s.files,
+                    &format_args!("{:.1}", s.bytes as f64 / 1_048_576.0),
+                ],
             )),
-            Err(e) => self.notify(format!("Backup failed: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Backup failed: {e}", &[&e])),
         }
+    }
+
+    /// Everything that came out of a backup next to the notebooks is read again.
+    fn after_restore(&mut self) {
+        use crate::engine::knowledge_standalone::KnowledgeSpace;
+        self.knowledge_space = KnowledgeSpace::load_or_default();
+        self.school = Default::default();
+        self.task_store = crate::model::tasks::TaskStore::load();
+        self.signature_library = crate::model::signatures::SignatureLibrary::load();
+        self.custom_tpl = super::CustomTemplateState::load();
+        super::super::files::follow_now(self);
     }
 
     pub fn restore_library_dialog(&mut self) {
         let Some(path) = rfd::FileDialog::new()
-            .add_filter("NoteTypeSys backup", &["zip"])
+            .add_filter(crate::i18n::say("NoteTypeSys backup"), &["zip"])
             .pick_file()
         else {
             return;
@@ -1443,22 +1589,27 @@ impl NoteSysApp {
                 let _ = self.saver.wait_all(std::time::Duration::from_secs(30));
                 self.poll_saves();
                 self.library_writer.flush();
+                self.knowledge_space.flush_if_dirty_sync();
+                let _ = self.school.save_now();
                 match crate::model::backup::restore_library(&path) {
                     Ok(s) => {
                         self.open_docs.clear();
                         self.library = load_library_index();
+                        self.after_restore();
                         self.screen = AppScreen::Library;
-                        self.notify(format!(
-                            "Verified & restored {} notebook(s) ({} files, {:.1} MB) from backup",
-                            prev.notebook_count,
-                            s.files,
-                            prev.total_bytes as f64 / 1_048_576.0
+                        self.notify(crate::i18n::fill(
+                            "Verified & restored {} notebook(s) ({} files, {} MB) from backup",
+                            &[
+                                &prev.notebook_count,
+                                &s.files,
+                                &format_args!("{:.1}", prev.total_bytes as f64 / 1_048_576.0),
+                            ],
                         ));
                     }
-                    Err(e) => self.notify(format!("Restore failed: {e}")),
+                    Err(e) => self.notify(crate::i18n::fill("Restore failed: {e}", &[&e])),
                 }
             }
-            Err(e) => self.notify(format!("Backup validation failed: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Backup validation failed: {e}", &[&e])),
         }
     }
 
@@ -1488,12 +1639,12 @@ impl NoteSysApp {
         if self.export_busy() {
             return;
         }
-        let busy = format!("Exporting {}…", fmt.label());
+        let busy = crate::i18n::fill("Exporting {}…", &[&crate::i18n::say(fmt.label())]);
         if indices.len() == 1 {
             let ext = fmt.ext();
             let Some(path) = rfd::FileDialog::new()
                 .set_file_name(format!("{base}.{ext}"))
-                .add_filter(fmt.label(), &[ext])
+                .add_filter(crate::i18n::say(fmt.label()), &[ext])
                 .save_file()
             else {
                 return;
@@ -1503,8 +1654,13 @@ impl NoteSysApp {
                     .and_then(|png| image::load_from_memory(&png).map_err(|e| e.to_string()))
                     .and_then(|dyn_img| crate::engine::formats::encode_image_bytes(&dyn_img, fmt))
                     .and_then(|bytes| std::fs::write(&path, bytes).map_err(|e| e.to_string()))
-                    .map(|()| (format!("Exported {}", fmt.label()), None))
-                    .map_err(|e| format!("Export failed: {e}"))
+                    .map(|()| {
+                        (
+                            crate::i18n::fill("Exported {}", &[&crate::i18n::say(fmt.label())]),
+                            None,
+                        )
+                    })
+                    .map_err(|e| crate::i18n::fill("Export failed: {e}", &[&e]))
             });
         } else {
             let Some(dir) = rfd::FileDialog::new().pick_folder() else {
@@ -1516,11 +1672,14 @@ impl NoteSysApp {
                 )
                 .map(|paths| {
                     (
-                        format!("Exported {} {} files", paths.len(), fmt.label()),
+                        crate::i18n::fill(
+                            "Exported {} {} files",
+                            &[&paths.len(), &crate::i18n::say(fmt.label())],
+                        ),
                         None,
                     )
                 })
-                .map_err(|e| format!("Export failed: {e}"))
+                .map_err(|e| crate::i18n::fill("Export failed: {e}", &[&e]))
             });
         }
     }
@@ -1533,7 +1692,7 @@ impl NoteSysApp {
         let base = doc.notebook.title.replace(['/', '\\', ':'], "_");
         let Some(path) = rfd::FileDialog::new()
             .set_file_name(format!("{base}_reviews.{ext}"))
-            .add_filter("Text Reviews", &[ext])
+            .add_filter(crate::i18n::say("Text Reviews"), &[ext])
             .save_file()
         else {
             return;
@@ -1567,7 +1726,10 @@ impl NoteSysApp {
         );
         let Some(path) = rfd::FileDialog::new()
             .set_file_name(&default_name)
-            .add_filter("NoteTypeSys note", &["notesysnote", "notes"])
+            .add_filter(
+                crate::i18n::say("NoteTypeSys note"),
+                &["notesysnote", "notes"],
+            )
             .save_file()
         else {
             return;
@@ -1579,10 +1741,18 @@ impl NoteSysApp {
             self.library.shared_copies.push(id);
             self.persist_library();
         }
-        self.spawn_export("Saving shareable notebook copy\u{2026}", move || {
-            save_notes_archive(&path, &nb, &assets)
-                .map(|_| ("Saved shareable notebook copy".to_owned(), None))
-                .map_err(|e| format!("Export failed: {e}"))
-        });
+        self.spawn_export(
+            crate::i18n::say("Saving shareable notebook copy\u{2026}"),
+            move || {
+                save_notes_archive(&path, &nb, &assets)
+                    .map(|_| {
+                        (
+                            crate::i18n::say("Saved shareable notebook copy").to_owned(),
+                            None,
+                        )
+                    })
+                    .map_err(|e| crate::i18n::fill("Export failed: {e}", &[&e]))
+            },
+        );
     }
 }

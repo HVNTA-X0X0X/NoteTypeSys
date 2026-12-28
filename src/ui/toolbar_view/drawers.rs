@@ -84,12 +84,12 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.set_width(w - 24.0);
                     ui.set_max_height(max_h - 24.0);
                     let title = match app.split_ui.right_drawer {
-                        RightDrawer::PageOptions => "More",
-                        RightDrawer::ShareExport => "Share and Export",
-                        RightDrawer::SmartTools => "Math & Smart Tools",
-                        RightDrawer::ElementsLibrary => "Elements",
-                        RightDrawer::Audio => "Audio",
-                        RightDrawer::Knowledge => "Knowledge",
+                        RightDrawer::PageOptions => crate::i18n::say("More"),
+                        RightDrawer::ShareExport => crate::i18n::say("Share and Export"),
+                        RightDrawer::SmartTools => crate::i18n::say("Math & Smart Tools"),
+                        RightDrawer::ElementsLibrary => crate::i18n::say("Elements"),
+                        RightDrawer::Audio => crate::i18n::say("Audio"),
+                        RightDrawer::Knowledge => crate::i18n::say("Knowledge"),
                         RightDrawer::AddPage | RightDrawer::None => "",
                     };
                     if !title.is_empty()
@@ -155,9 +155,9 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui,
                 &mut app.drawer_tools.add_page_position,
                 &[
-                    (InsertPosition::Before, "Before"),
-                    (InsertPosition::After, "After"),
-                    (InsertPosition::LastPage, "Last Page"),
+                    (InsertPosition::Before, crate::i18n::say("Before")),
+                    (InsertPosition::After, crate::i18n::say("After")),
+                    (InsertPosition::LastPage, crate::i18n::say("Last Page")),
                 ],
             );
             ui.add_space(10.0);
@@ -226,9 +226,9 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui.add_space(4.0);
                         ui.label(
                             RichText::new(if i == 0 {
-                                "Current Template".to_owned()
+                                crate::i18n::say("Current Template").to_owned()
                             } else {
-                                t.label().to_owned()
+                                crate::i18n::say(t.label()).to_owned()
                             })
                             .size(crate::ui::theme::FONT_SUBTITLE)
                             .color(text_secondary()),
@@ -238,7 +238,10 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
             if let Some(t) = add {
                 app.insert_blank_page(app.drawer_tools.add_page_position, t, cur_theme);
-                app.notify(format!("Added {} page", t.label()));
+                app.notify(crate::i18n::fill(
+                    "Added {} page",
+                    &[&crate::i18n::say(t.label())],
+                ));
                 should_close = true;
             }
 
@@ -308,7 +311,10 @@ pub fn show_add_page_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     page_landscape,
                 ) {
                     app.insert_blank_page(app.drawer_tools.add_page_position, picked, cur_theme);
-                    app.notify(format!("Added {} page", picked.label()));
+                    app.notify(crate::i18n::fill(
+                        "Added {} page",
+                        &[&crate::i18n::say(picked.label())],
+                    ));
                     should_close = true;
                 }
             }
@@ -340,8 +346,14 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut sub: u8 = ui.data(|d| d.get_temp(sub_id)).unwrap_or(0);
     let back = |ui: &mut Ui, title: &str, sub: &mut u8| {
         ui.horizontal(|ui| {
-            if crate::ui::icons::dark_icon_button(ui, IconKind::ChevronLeft, false, "Back", 28.0)
-                .clicked()
+            if crate::ui::icons::dark_icon_button(
+                ui,
+                IconKind::ChevronLeft,
+                false,
+                crate::i18n::say("Back"),
+                28.0,
+            )
+            .clicked()
             {
                 *sub = 0;
             }
@@ -366,11 +378,11 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     }
     match sub {
         1 => {
-            back(ui, "Rotate Page", &mut sub);
+            back(ui, crate::i18n::say("Rotate Page"), &mut sub);
             group(ui, "", "", |ui| {
                 for (i, (label, turns)) in [
-                    ("Clockwise 90\u{b0}", 1),
-                    ("Counter Clockwise 90\u{b0}", 3),
+                    (crate::i18n::say("Clockwise 90\u{b0}"), 1),
+                    (crate::i18n::say("Counter Clockwise 90\u{b0}"), 3),
                     ("180\u{b0}", 2),
                 ]
                 .into_iter()
@@ -388,28 +400,30 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                             doc.dirty = true;
                         });
                         app.notify(match turns {
-                            1 => "Page turned 90\u{b0} clockwise \u{2713}",
-                            3 => "Page turned 90\u{b0} counter-clockwise \u{2713}",
-                            _ => "Page turned 180\u{b0} \u{2713}",
+                            1 => crate::i18n::say("Page turned 90\u{b0} clockwise \u{2713}"),
+                            3 => {
+                                crate::i18n::say("Page turned 90\u{b0} counter-clockwise \u{2713}")
+                            }
+                            _ => crate::i18n::say("Page turned 180\u{b0} \u{2713}"),
                         });
                     }
                 }
             });
         }
         2 => {
-            back(ui, "Delete Specific Items", &mut sub);
+            back(ui, crate::i18n::say("Delete Specific Items"), &mut sub);
             let sel_id = egui::Id::unique("more_delete_sel");
             let mut sel: [bool; 8] = ui.data(|d| d.get_temp(sel_id)).unwrap_or([false; 8]);
             section_label(ui, "Tool");
             let names = [
-                "Pen",
-                "Pencil",
-                "Highlighter",
-                "Tape",
-                "Text",
-                "Images",
-                "Sticky Notes",
-                "Shapes",
+                crate::i18n::say("Pen"),
+                crate::i18n::say("Pencil"),
+                crate::i18n::say("Highlighter"),
+                crate::i18n::say("Tape"),
+                crate::i18n::say("Text"),
+                crate::i18n::say("Images"),
+                crate::i18n::say("Sticky Notes"),
+                crate::i18n::say("Shapes"),
             ];
             group(ui, "", "", |ui| {
                 for i in 0..names.len() {
@@ -457,7 +471,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     Some(n)
                 })
                 .unwrap_or(0);
-            let label = format!("Delete Page Items ({count})");
+            let label = crate::i18n::fill("Delete Page Items ({count})", &[&count]);
             let btn = ui.add_enabled(
                 count > 0,
                 egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
@@ -502,7 +516,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             }
         }
         3 => {
-            back(ui, "Change Template", &mut sub);
+            back(ui, crate::i18n::say("Change Template"), &mut sub);
             let mut tmpl_changed = false;
             let page_landscape = app
                 .active_doc()
@@ -532,7 +546,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             )
             .clicked()
                 && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Stationery", &["png", "jpg", "jpeg"])
+                    .add_filter(crate::i18n::say("Stationery"), &["png", "jpg", "jpeg"])
                     .pick_file()
             {
                 match std::fs::read(&path)
@@ -549,7 +563,9 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         doc.notebook.pages[i].background_asset = Some(key);
                         doc.notebook.pages[i].template = PaperTemplate::Blank;
                     }),
-                    Err(e) => app.notify(format!("Could not import stationery: {e}")),
+                    Err(e) => {
+                        app.notify(crate::i18n::fill("Could not import stationery: {e}", &[&e]))
+                    }
                 }
             }
             if tmpl_changed {
@@ -563,7 +579,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             }
         }
         4 => {
-            back(ui, "Go to Page", &mut sub);
+            back(ui, crate::i18n::say("Go to Page"), &mut sub);
             let page_picker = ui.make_persistent_id("document_page_picker");
             if let Some(page) = crate::ui::nsm::pagination(ui, page_picker, page_num, total) {
                 page_op!(doc, _i, {
@@ -571,7 +587,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 });
             }
             ui.horizontal(|ui| {
-                ui.label(format!("Page (1-{total})"));
+                ui.label(crate::i18n::fill("Page (1-{total})", &[&total]));
                 let field = ui.add(
                     crate::ui::theme::line_edit(&mut app.drawer_tools.goto_page_text)
                         .desired_width(60.0),
@@ -582,7 +598,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 {
                     app.drawer_tools.goto_preview = Some(n - 1);
                 }
-                let go = ui.button("Go").clicked()
+                let go = ui.button(crate::i18n::say("Go")).clicked()
                     || (field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
                 if go
                     && let Ok(n) = app.drawer_tools.goto_page_text.trim().parse::<usize>()
@@ -597,18 +613,21 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         _ => {
             ui.horizontal(|ui| {
                 ui.label(
-                    RichText::new(format!("Page {page_num} of {total}"))
-                        .strong()
-                        .size(crate::ui::theme::FONT_ROW)
-                        .color(text_primary()),
+                    RichText::new(crate::i18n::fill(
+                        "Page {page_num} of {total}",
+                        &[&page_num, &total],
+                    ))
+                    .strong()
+                    .size(crate::ui::theme::FONT_ROW)
+                    .color(text_primary()),
                 );
             });
             ui.add_space(6.0);
             group(ui, "", "", |ui| {
                 let fav_label = if is_bookmarked {
-                    "Remove from Favorites"
+                    crate::i18n::say("Remove from Favorites")
                 } else {
-                    "Add to Favorites"
+                    crate::i18n::say("Add to Favorites")
                 };
                 if menu_item(
                     ui,
@@ -698,9 +717,9 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     use crate::model::document::PageLayoutMode;
                     let mut lm = cur_layout;
                     let lm_label = match lm {
-                        PageLayoutMode::Single => "One page",
-                        PageLayoutMode::TwoPage => "Two pages",
-                        PageLayoutMode::CoverPage => "Book",
+                        PageLayoutMode::Single => crate::i18n::say("One page"),
+                        PageLayoutMode::TwoPage => crate::i18n::say("Two pages"),
+                        PageLayoutMode::CoverPage => crate::i18n::say("Book"),
                     };
                     if crate::ui::widgets::dropdown(
                         ui,
@@ -708,9 +727,9 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         lm_label,
                         &mut lm,
                         &[
-                            (PageLayoutMode::Single, "One page"),
-                            (PageLayoutMode::TwoPage, "Two pages"),
-                            (PageLayoutMode::CoverPage, "Book"),
+                            (PageLayoutMode::Single, crate::i18n::say("One page")),
+                            (PageLayoutMode::TwoPage, crate::i18n::say("Two pages")),
+                            (PageLayoutMode::CoverPage, crate::i18n::say("Book")),
                         ],
                     ) {
                         page_op!(doc, _i, {
@@ -731,7 +750,10 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         if crate::ui::widgets::segmented(
                             ui,
                             &mut h,
-                            &[(false, "Continuous"), (true, "By page")],
+                            &[
+                                (false, crate::i18n::say("Continuous")),
+                                (true, crate::i18n::say("By page")),
+                            ],
                         ) {
                             page_op!(doc, _i, {
                                 let way = if h {
@@ -799,12 +821,12 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 && !doc.notebook.deleted_pages.is_empty()
             {
                 ui.collapsing(
-                    format!("Deleted pages ({})", doc.notebook.deleted_pages.len()),
+                    crate::i18n::fill("Deleted pages ({})", &[&doc.notebook.deleted_pages.len()]),
                     |ui| {
                         let mut recover = None;
                         for (i, item) in doc.notebook.deleted_pages.iter().enumerate().rev() {
                             if ui
-                                .button(format!("Restore page {}", item.index + 1))
+                                .button(crate::i18n::fill("Restore page {}", &[&(item.index + 1)]))
                                 .clicked()
                             {
                                 recover = Some(i);
@@ -847,7 +869,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     false,
                     Some(IconKind::Translate),
                     "Translate\u{2026}",
-                    Some("Ctrl+Shift+T"),
+                    Some(crate::i18n::say("Ctrl+Shift+T")),
                     Trail::Chevron,
                 )
                 .clicked()
@@ -878,7 +900,7 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     false,
                     Some(IconKind::Bookmark),
                     "Word Dictionary",
-                    Some("Ctrl+Shift+D"),
+                    Some(crate::i18n::say("Ctrl+Shift+D")),
                     Trail::None,
                 )
                 .clicked()
@@ -916,7 +938,10 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         if crate::ui::widgets::segmented(
                             ui,
                             &mut right,
-                            &[(false, "Left"), (true, "Right")],
+                            &[
+                                (false, crate::i18n::say("Left")),
+                                (true, crate::i18n::say("Right")),
+                            ],
                         ) {
                             app.split_ui.sidebar_right = right;
                         }
@@ -932,10 +957,10 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         let mut cm = app.tools.page_color_mode;
                         let cm_label = match cm {
                             PageColorMode::Normal => "Original",
-                            PageColorMode::InvertDark => "Dark Paper",
-                            PageColorMode::Sepia => "Sepia",
-                            PageColorMode::HighContrast => "High Contrast",
-                            PageColorMode::CustomTint(_) => "Custom Tint",
+                            PageColorMode::InvertDark => crate::i18n::say("Dark Paper"),
+                            PageColorMode::Sepia => crate::i18n::say("Sepia"),
+                            PageColorMode::HighContrast => crate::i18n::say("High Contrast"),
+                            PageColorMode::CustomTint(_) => crate::i18n::say("Custom Tint"),
                         };
                         if crate::ui::widgets::dropdown(
                             ui,
@@ -944,9 +969,12 @@ pub(super) fn show_page_options_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                             &mut cm,
                             &[
                                 (PageColorMode::Normal, "Original"),
-                                (PageColorMode::InvertDark, "Dark Paper"),
-                                (PageColorMode::Sepia, "Sepia"),
-                                (PageColorMode::HighContrast, "High Contrast"),
+                                (PageColorMode::InvertDark, crate::i18n::say("Dark Paper")),
+                                (PageColorMode::Sepia, crate::i18n::say("Sepia")),
+                                (
+                                    PageColorMode::HighContrast,
+                                    crate::i18n::say("High Contrast"),
+                                ),
                             ],
                         ) {
                             app.tools.page_color_mode = cm;
@@ -1020,8 +1048,8 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             .active_doc()
             .and_then(|d| app.live.in_notebook(d.notebook.id));
         let about = match &others {
-            None => "Live, in the same network".to_owned(),
-            Some(names) if names.is_empty() => "Waiting for others".to_owned(),
+            None => crate::i18n::say("Live, in the same network").to_owned(),
+            Some(names) if names.is_empty() => crate::i18n::say("Waiting for others").to_owned(),
             Some(names) => names.join(", "),
         };
         if menu_item(
@@ -1041,7 +1069,7 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             false,
             Some(IconKind::People),
             "Share\u{2026}",
-            Some("Send a copy as a .notes file"),
+            Some(crate::i18n::say("Send a copy as a .notes file")),
             Trail::None,
         )
         .clicked()
@@ -1086,7 +1114,9 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             false,
             Some(IconKind::Page),
             "Export as SVG",
-            Some("Editable vector, opens in Figma or Inkscape"),
+            Some(crate::i18n::say(
+                "Editable vector, opens in Figma or Inkscape",
+            )),
             Trail::None,
         )
         .clicked()
@@ -1098,7 +1128,7 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             false,
             Some(IconKind::Folder),
             "Export NoteTypeSys note",
-            Some("One file with everything in it"),
+            Some(crate::i18n::say("One file with everything in it")),
             Trail::None,
         )
         .clicked()
@@ -1110,7 +1140,9 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             false,
             Some(IconKind::TextBox),
             "Export Text Reviews (.md)",
-            Some("Highlights, comments, replies & measurements"),
+            Some(crate::i18n::say(
+                "Highlights, comments, replies & measurements",
+            )),
             Trail::None,
         )
         .clicked()
@@ -1120,7 +1152,11 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     });
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        ui.label(RichText::new("Page range").size(11.5).color(text_muted()));
+        ui.label(
+            RichText::new(crate::i18n::say("Page range"))
+                .size(11.5)
+                .color(text_muted()),
+        );
         ui.add(
             crate::ui::theme::line_edit(&mut app.drawer_tools.export_range_text)
                 .hint_text("e.g. 1-3, 5")
@@ -1135,24 +1171,30 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         }
     });
 
-    ui.menu_button("Print", |ui| {
-        if ui.button("Print this page").clicked() {
+    ui.menu_button(crate::i18n::say("Print"), |ui| {
+        if ui.button(crate::i18n::say("Print this page")).clicked() {
             ui.close();
             app.print_pages(false);
         }
-        if ui.button("Print all pages").clicked() {
+        if ui.button(crate::i18n::say("Print all pages")).clicked() {
             ui.close();
             app.print_pages(true);
         }
     });
     section_label(ui, "Presentation Mode");
     let styles = [
-        ("Mirror Entire Screen", "Audience sees what presenter sees"),
         (
-            "Mirror Presenter Page",
-            "Audience doesn't see the interface",
+            crate::i18n::say("Mirror Entire Screen"),
+            crate::i18n::say("Audience sees what presenter sees"),
         ),
-        ("Mirror Full Page", "Audience doesn't see interface & zoom"),
+        (
+            crate::i18n::say("Mirror Presenter Page"),
+            crate::i18n::say("Audience doesn't see the interface"),
+        ),
+        (
+            crate::i18n::say("Mirror Full Page"),
+            crate::i18n::say("Audience doesn't see interface & zoom"),
+        ),
     ];
     group(ui, "", "", |ui| {
         for (i, (t, sub)) in styles.iter().enumerate() {
@@ -1183,7 +1225,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     // 1. On-Device Math Assist & Symbolic Solver
     egui::CollapsingHeader::new(
-        RichText::new("Math Assist")
+        RichText::new(crate::i18n::say("Math Assist"))
             .size(crate::ui::theme::FONT_ROW)
             .color(text_primary()),
     )
@@ -1194,21 +1236,23 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         crate::ui::widgets::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new("Math Assist (100% On-Device)")
+                RichText::new(crate::i18n::say("Math Assist (100% On-Device)"))
                     .strong()
                     .size(crate::ui::theme::FONT_ROW)
                     .color(accent_ink()),
             );
             ui.label(
-                RichText::new(
+                RichText::new(crate::i18n::say(
                     "Try: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)",
-                )
+                ))
                 .size(crate::ui::theme::FONT_SUBTITLE)
                 .color(text_muted()),
             );
             ui.add(
                 crate::ui::theme::line_edit(&mut app.math_ui.input)
-                    .hint_text("Type an expression, equation, 18% of 250, or 5 km to mi")
+                    .hint_text(crate::i18n::say(
+                        "Type an expression, equation, 18% of 250, or 5 km to mi",
+                    ))
                     .desired_width(f32::INFINITY),
             );
             // Live instant preview (cached across frames by input + math settings + theme)
@@ -1295,7 +1339,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     &mut unit,
                     &[
                         (crate::engine::math::MathAngleUnit::Radians, "Rad"),
-                        (crate::engine::math::MathAngleUnit::Degrees, "Deg"),
+                        (
+                            crate::engine::math::MathAngleUnit::Degrees,
+                            crate::i18n::say("Deg"),
+                        ),
                     ],
                 ) {
                     crate::engine::math::set_angle_unit(unit);
@@ -1313,9 +1360,11 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 }
             });
             ui.label(
-                RichText::new("Also: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2")
-                    .size(10.5)
-                    .color(text_muted()),
+                RichText::new(crate::i18n::say(
+                    "Also: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2",
+                ))
+                .size(10.5)
+                .color(text_muted()),
             );
             group(ui, "", "", |ui| {
                 if menu_item(
@@ -1395,7 +1444,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
             if let Some(res) = &app.math_ui.result {
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new(format!("Answer: {}", res.answer))
+                    RichText::new(crate::i18n::fill("Answer: {}", &[&res.answer]))
                         .size(14.5)
                         .strong()
                         .color(status_success_text()),
@@ -1406,7 +1455,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 if !res.verification.is_empty() {
                     ui.separator();
                     ui.label(
-                        RichText::new("Verification:")
+                        RichText::new(crate::i18n::say("Verification:"))
                             .size(11.0)
                             .color(text_muted()),
                     );
@@ -1423,7 +1472,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     // 2. OCR & Handwriting Recognition
     egui::CollapsingHeader::new(
-        RichText::new("OCR & Handwriting")
+        RichText::new(crate::i18n::say("OCR & Handwriting"))
             .size(crate::ui::theme::FONT_ROW)
             .color(text_primary()),
     )
@@ -1434,14 +1483,21 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         crate::ui::widgets::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new("Text recognition")
+                RichText::new(crate::i18n::say("Text recognition"))
                     .strong()
                     .size(crate::ui::theme::FONT_ROW)
                     .color(text_primary()),
             );
             ui.add_space(2.0);
             if app.ocr_ui.coordinator.is_busy() {
-                if full_width_button(ui, Some(IconKind::Stop), "Cancel OCR", false, true).clicked()
+                if full_width_button(
+                    ui,
+                    Some(IconKind::Stop),
+                    crate::i18n::say("Cancel OCR"),
+                    false,
+                    true,
+                )
+                .clicked()
                 {
                     app.cancel_manual_ocr();
                 }
@@ -1449,7 +1505,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 if full_width_button(
                     ui,
                     Some(IconKind::Search),
-                    "Run OCR on Current Page",
+                    crate::i18n::say("Run OCR on Current Page"),
                     true,
                     false,
                 )
@@ -1461,7 +1517,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 if full_width_button(
                     ui,
                     Some(IconKind::Page),
-                    "Run OCR on All Pages",
+                    crate::i18n::say("Run OCR on All Pages"),
                     false,
                     false,
                 )
@@ -1474,7 +1530,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                 if full_width_button(
                     ui,
                     Some(IconKind::Pen),
-                    "Recognize Handwriting on This Device",
+                    crate::i18n::say("Recognize Handwriting on This Device"),
                     false,
                     false,
                 )
@@ -1567,11 +1623,14 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         if fixed > 0 {
                             doc.notebook.pages[p].bump_ink();
                             doc.dirty = true;
-                            app.notify(format!("Straightened {fixed} handwritten line(s)"));
+                            app.notify(crate::i18n::fill(
+                                "Straightened {fixed} handwritten line(s)",
+                                &[&fixed],
+                            ));
                         } else {
-                            app.notify(format!(
+                            app.notify(crate::i18n::fill(
                                 "Detected {} line(s); baselines already level",
-                                lines.len()
+                                &[&lines.len()],
                             ));
                         }
                     } else {
@@ -1601,7 +1660,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         if touched > 0 {
                             doc.notebook.pages[p].bump_ink();
                             doc.dirty = true;
-                            app.notify(format!("Beautified {touched} handwritten stroke(s)"));
+                            app.notify(crate::i18n::fill(
+                                "Beautified {touched} handwritten stroke(s)",
+                                &[&touched],
+                            ));
                         } else {
                             app.notify("No strokes needed beautification");
                         }
@@ -1634,7 +1696,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     );
                     if moved > 0 {
                         doc.dirty = true;
-                        app.notify(format!("Shifted {moved} object(s) down by 15 mm"));
+                        app.notify(crate::i18n::fill(
+                            "Shifted {moved} object(s) down by 15 mm",
+                            &[&moved],
+                        ));
                     } else {
                         app.notify("No unlocked objects below page midpoint");
                     }
@@ -1664,7 +1729,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     );
                     if moved > 0 {
                         doc.dirty = true;
-                        app.notify(format!("Pulled {moved} object(s) up by 15 mm"));
+                        app.notify(crate::i18n::fill(
+                            "Pulled {moved} object(s) up by 15 mm",
+                            &[&moved],
+                        ));
                     } else {
                         app.notify("No unlocked objects below page midpoint");
                     }
@@ -1704,8 +1772,9 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                             doc.notebook.pages[p].bump_ink();
                             doc.invalidate_quadtree(p);
                             doc.dirty = true;
-                            app.notify(format!(
-                                "Reflowed {moved} stroke(s) cleanly into paragraph width"
+                            app.notify(crate::i18n::fill(
+                                "Reflowed {moved} stroke(s) cleanly into paragraph width",
+                                &[&moved],
                             ));
                         } else {
                             app.notify("Handwriting already fits target paragraph width");
@@ -1748,7 +1817,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         );
                         doc.notebook.pages[p].bump_ink();
                         doc.dirty = true;
-                        app.notify(format!("Mirrored {} selected stroke(s)", indices.len()));
+                        app.notify(crate::i18n::fill(
+                            "Mirrored {} selected stroke(s)",
+                            &[&indices.len()],
+                        ));
                     } else {
                         app.notify("Select strokes with Lasso first");
                     }
@@ -1794,7 +1866,10 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         );
                         doc.notebook.pages[p].bump_ink();
                         doc.dirty = true;
-                        app.notify(format!("Rotated {} selected stroke(s) 90°", indices.len()));
+                        app.notify(crate::i18n::fill(
+                            "Rotated {} selected stroke(s) 90°",
+                            &[&indices.len()],
+                        ));
                     } else {
                         app.notify("Select strokes with Lasso first");
                     }
@@ -1856,7 +1931,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
     if full_width_button(
         ui,
         Some(IconKind::Translate),
-        "Open Translate\u{2026} (Ctrl+Shift+T)",
+        crate::i18n::say("Open Translate\u{2026} (Ctrl+Shift+T)"),
         false,
         false,
     )
@@ -1870,7 +1945,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     // 4. Generate Study Deck & Mind Map
     egui::CollapsingHeader::new(
-        RichText::new("Study Tools")
+        RichText::new(crate::i18n::say("Study Tools"))
             .size(crate::ui::theme::FONT_ROW)
             .color(text_primary()),
     )
@@ -1881,7 +1956,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         crate::ui::widgets::card(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             ui.label(
-                RichText::new("Study Generators")
+                RichText::new(crate::i18n::say("Study Generators"))
                     .strong()
                     .size(crate::ui::theme::FONT_ROW)
                     .color(text_primary()),
@@ -1901,13 +1976,22 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                     let cards = generate_flashcards_from_notebook(&doc.notebook);
                     let n = cards.len();
                     if n > 0 {
-                        let mut deck =
-                            FlashcardDeck::new(format!("{} — Cards", doc.notebook.title));
+                        let mut deck = FlashcardDeck::new(crate::i18n::fill(
+                            "{} — Cards",
+                            &[&doc.notebook.title],
+                        ));
                         deck.cards = cards;
                         app.library.flashcard_decks.push(deck);
                         app.persist_library();
-                        let noun = if n == 1 { "flashcard" } else { "flashcards" };
-                        app.notify(format!("Generated {n} {noun} in Study & Decks!"));
+                        let noun = if n == 1 {
+                            crate::i18n::say("flashcard")
+                        } else {
+                            crate::i18n::say("flashcards")
+                        };
+                        app.notify(crate::i18n::fill(
+                            "Generated {n} {noun} in Study & Decks!",
+                            &[&n, &noun],
+                        ));
                     } else {
                         app.notify("Add 'Term: Definition' notes to generate cards.");
                     }
@@ -1938,7 +2022,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
     // 5. Local Tasks & Dates (.ics + tasks.bin)
     egui::CollapsingHeader::new(
-        RichText::new("Tasks & Dates")
+        RichText::new(crate::i18n::say("Tasks & Dates"))
             .size(crate::ui::theme::FONT_ROW)
             .color(text_primary()),
     )
@@ -1952,7 +2036,7 @@ pub(super) fn show_smart_tools_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
 
 pub(super) fn show_local_tasks_card(ui: &mut Ui, app: &mut NoteSysApp) {
     crate::ui::widgets::card(ui, |ui| {
-        ui.label(RichText::new("Local Tasks & Dates").strong());
+        ui.label(RichText::new(crate::i18n::say("Local Tasks & Dates")).strong());
         ui.horizontal_wrapped(|ui| {
             if crate::ui::icons::row_for(ui, "Scan Notebook").clicked()
                 && let Some(doc) = app.active_doc()
@@ -1962,9 +2046,9 @@ pub(super) fn show_local_tasks_card(ui: &mut Ui, app: &mut NoteSysApp) {
                 let added = app.task_store.merge_confirmed(found);
                 let _ = app.task_store.save();
                 app.notify(if added == 0 {
-                    "No new tasks or dates found (use [ ] or TODO:)".to_string()
+                    crate::i18n::say("No new tasks or dates found (use [ ] or TODO:)").to_string()
                 } else {
-                    format!("Added {added} local task(s) from notebook")
+                    crate::i18n::fill("Added {added} local task(s) from notebook", &[&added])
                 });
             }
             if !app.task_store.items.is_empty()
@@ -2006,7 +2090,7 @@ pub(super) fn show_local_tasks_card(ui: &mut Ui, app: &mut NoteSysApp) {
                     ui,
                     IconKind::Trash,
                     false,
-                    "Remove task",
+                    crate::i18n::say("Remove task"),
                     24.0,
                 )
                 .clicked()
@@ -2045,15 +2129,21 @@ pub(super) fn draw_mind_map_tree(ui: &mut Ui, node: &MindMapNode, depth: usize) 
 }
 
 pub(super) fn show_elements_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
-    drawer_header(ui, "Elements & Stickers", &mut app.split_ui.right_drawer);
+    drawer_header(
+        ui,
+        crate::i18n::say("Elements & Stickers"),
+        &mut app.split_ui.right_drawer,
+    );
     ui.label(
-        RichText::new("Select an element below, then click anywhere on the page to stamp it.")
-            .size(11.5)
-            .color(text_secondary()),
+        RichText::new(crate::i18n::say(
+            "Select an element below, then click anywhere on the page to stamp it.",
+        ))
+        .size(11.5)
+        .color(text_secondary()),
     );
     ui.add_space(4.0);
     ui.horizontal(|ui| {
-        ui.label("Tag:");
+        ui.label(crate::i18n::say("Tag:"));
         ui.text_edit_singleline(&mut app.markup_ui.stamp_tag_filter);
     });
     ui.add_space(4.0);
@@ -2104,9 +2194,13 @@ pub(super) fn show_elements_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui.vertical(|ui| {
                             ui.label(RichText::new(&elem.name).strong());
                             ui.label(
-                                RichText::new(format!(
-                                    "{} · {:.0}×{:.0} mm",
-                                    elem.collection, elem.width_mm, elem.height_mm
+                                RichText::new(crate::i18n::fill(
+                                    "{} · {}×{} mm",
+                                    &[
+                                        &elem.collection,
+                                        &format_args!("{:.0}", elem.width_mm),
+                                        &format_args!("{:.0}", elem.height_mm),
+                                    ],
                                 ))
                                 .size(11.0)
                                 .color(text_muted()),
@@ -2117,7 +2211,7 @@ pub(super) fn show_elements_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                                 ui,
                                 crate::ui::icons::IconKind::Trash,
                                 false,
-                                "Delete element",
+                                crate::i18n::say("Delete element"),
                                 32.0,
                             )
                             .clicked()
@@ -2125,7 +2219,11 @@ pub(super) fn show_elements_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
                                 delete_id = Some(elem.id);
                             }
                             if ui
-                                .button(if selected { "Armed" } else { "Stamp" })
+                                .button(if selected {
+                                    crate::i18n::say("Armed")
+                                } else {
+                                    crate::i18n::say("Stamp")
+                                })
                                 .clicked()
                             {
                                 arm_id = Some(elem.id);

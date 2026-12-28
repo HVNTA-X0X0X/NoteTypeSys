@@ -5,8 +5,8 @@ use fusion_ocr_document::{
     ElementId, ElementKind, Page, PageId, SourceReference, TableCell, TableStructure,
 };
 use fusion_ocr_preprocess::{
-    compute_crop_hash, crop_line, detect_borderless_table, detect_diagram_boxes, detect_tables,
-    LineBox, TableGrid,
+    compute_crop_hash, crop_line, detect_diagram_boxes, detect_open_tables, detect_tables, LineBox,
+    TableGrid,
 };
 
 use crate::pipeline::{map_line, Analysis};
@@ -142,15 +142,19 @@ pub(crate) fn build_page(
     let mut in_table = vec![false; lines.len()];
     let full = Rect::new(0.0, 0.0, bin.width as f32, bin.height as f32);
     let mut grids = detect_tables(&bin, full);
-    let outside: Vec<(Rect, usize)> = lines
-        .iter()
-        .filter(|l| {
-            let c = l.rect.center();
-            !grids.iter().any(|g| contains(&g.bounds, c.x, c.y))
-        })
-        .map(|l| (l.rect, l.text.split_whitespace().count()))
-        .collect();
-    grids.extend(detect_borderless_table(&outside));
+    let mut outside: Vec<(Rect, usize)> = Vec::new();
+    for l in &lines {
+        let c = l.rect.center();
+        if grids.iter().any(|g| contains(&g.bounds, c.x, c.y)) {
+            continue;
+        }
+        if l.words.is_empty() {
+            outside.push((l.rect, l.text.split_whitespace().count()));
+        }
+        // The word boxes of a line are as high as the line, or a little less.
+        outside.extend(l.words.iter().map(|w| (w.rect, 1)));
+    }
+    grids.extend(detect_open_tables(&outside));
 
     for grid in &grids {
         let (cells, consumed) = fill_cells(grid, &lines);

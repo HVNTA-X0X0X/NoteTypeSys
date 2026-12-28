@@ -2,12 +2,13 @@
 
 use super::Act;
 use super::PALETTE;
+use super::ParaStyle;
 use super::rgb_c32;
 use super::session::EditorSession;
 use super::session::FontBook;
-use super::{CATALOG, ParaStyle};
 use crate::engine::richtext::*;
 use crate::ui::motion;
+use crate::ui::spoken::Tip as _;
 use crate::ui::surfaces::OrGlass as _;
 use crate::ui::theme::*;
 use egui::Align;
@@ -107,6 +108,53 @@ fn word_ribbon_dropdown<T: PartialEq + Copy>(
     width: f32,
     tooltip: &str,
 ) -> bool {
+    let mut changed = false;
+    dropdown_with(ui, id_salt, selected_label, width, tooltip, |ui| {
+        let mut picked = false;
+        ui.set_min_width(width.max(124.0));
+        ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+            for (idx, &(v, lbl)) in items.iter().enumerate() {
+                let on = v == *value;
+                let trail = crate::ui::widgets::Trail::Check(on);
+                if crate::ui::widgets::menu_item(ui, idx == 0, None, lbl, None, trail).clicked() {
+                    if !on {
+                        *value = v;
+                        changed = true;
+                    }
+                    picked = true;
+                }
+            }
+        });
+        picked
+    });
+    changed
+}
+
+/// The font box: every font of the computer. Returns the one that was chosen.
+fn font_dropdown(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    font: u16,
+    width: f32,
+) -> Option<u16> {
+    let name = crate::engine::richtext::font_name(font);
+    let mut chosen = None;
+    dropdown_with(ui, id_salt, name, width, crate::i18n::say("Font"), |ui| {
+        chosen = crate::ui::font_menu::show(ui, name);
+        chosen.is_some()
+    });
+    chosen.map(|n| crate::engine::richtext::font_id(&n))
+}
+
+/// A box with a label that opens `body`, until that returns true or something else is clicked.
+fn dropdown_with(
+    ui: &mut Ui,
+    id_salt: impl std::hash::Hash + std::fmt::Debug,
+    selected_label: &str,
+    width: f32,
+    tooltip: &str,
+    body: impl FnOnce(&mut Ui) -> bool,
+) {
     let dd_id = ui.make_persistent_id(id_salt);
     let open = ui
         .ctx()
@@ -171,11 +219,10 @@ fn word_ribbon_dropdown<T: PartialEq + Copy>(
             format!("{tooltip}: {selected_label}"),
         )
     });
-    let clicked = resp.on_hover_text(tooltip).clicked();
+    let clicked = resp.tip(tooltip).clicked();
     if clicked {
         ui.ctx().data_mut(|d| d.insert_temp(dd_id, !open));
     }
-    let mut changed = false;
     if open {
         let mut picked = false;
         let pop = egui::Area::new(dd_id.with("popover"))
@@ -188,30 +235,7 @@ fn word_ribbon_dropdown<T: PartialEq + Copy>(
                     10,
                     crate::ui::surfaces::Elevation::Popover,
                     Margin::same(4),
-                    |ui| {
-                        ui.set_min_width(width.max(124.0));
-                        ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                            for (idx, &(v, lbl)) in items.iter().enumerate() {
-                                let on = v == *value;
-                                if crate::ui::widgets::menu_item(
-                                    ui,
-                                    idx == 0,
-                                    None,
-                                    lbl,
-                                    None,
-                                    crate::ui::widgets::Trail::Check(on),
-                                )
-                                .clicked()
-                                {
-                                    if !on {
-                                        *value = v;
-                                        changed = true;
-                                    }
-                                    picked = true;
-                                }
-                            }
-                        });
-                    },
+                    |ui| picked = body(ui),
                 );
             });
         if picked
@@ -221,8 +245,35 @@ fn word_ribbon_dropdown<T: PartialEq + Copy>(
             ui.ctx().data_mut(|d| d.insert_temp(dd_id, false));
         }
     }
-    changed
 }
+
+/// The sizes to choose from, in half points.
+pub(super) const SIZES: [(u16, &str); 24] = [
+    (10, "5"),
+    (13, "6.5"),
+    (15, "7.5"),
+    (16, "8"),
+    (17, "8.5"),
+    (18, "9"),
+    (19, "9.5"),
+    (20, "10"),
+    (21, "10.5"),
+    (22, "11"),
+    (23, "11.5"),
+    (24, "12"),
+    (25, "12.5"),
+    (28, "14"),
+    (32, "16"),
+    (36, "18"),
+    (40, "20"),
+    (44, "22"),
+    (48, "24"),
+    (52, "26"),
+    (56, "28"),
+    (72, "36"),
+    (96, "48"),
+    (144, "72"),
+];
 
 /// Compact Word ribbon icon button (24 px, selectable).
 pub(super) fn ribbon_icon(
@@ -280,11 +331,7 @@ fn paint_chrome(ui: &Ui, rect: egui::Rect, resp: &egui::Response, selected: bool
 }
 
 fn with_tip(resp: egui::Response, tip: &str) -> egui::Response {
-    if tip.is_empty() {
-        resp
-    } else {
-        resp.on_hover_text(tip)
-    }
+    if tip.is_empty() { resp } else { resp.tip(tip) }
 }
 
 /// A text-only toggle in the ribbon and its header.
@@ -371,7 +418,7 @@ pub(super) fn glyph_btn(ui: &mut Ui, kind: u8, selected: bool, tip: &str) -> egu
             );
         }
     }
-    resp.on_hover_text(tip)
+    resp.tip(tip)
 }
 
 pub(super) fn rbtn(
@@ -386,7 +433,7 @@ pub(super) fn rbtn(
             .min_size(Vec2::new(30.0, 28.0))
             .corner_radius(8),
     )
-    .on_hover_text(tip)
+    .tip(tip)
 }
 
 pub(super) fn section(ui: &mut Ui, title: &str) {
@@ -400,7 +447,7 @@ pub(super) fn section(ui: &mut Ui, title: &str) {
     ui.add_space(2.0);
 }
 
-pub(super) fn swatches(ui: &mut Ui, current: u32, none_label: &str, out: &mut Option<u32>) {
+pub(in crate::ui) fn swatches(ui: &mut Ui, current: u32, none_label: &str, out: &mut Option<u32>) {
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = Vec2::splat(3.0);
         for c in PALETTE.iter() {
@@ -526,7 +573,7 @@ fn word_table_grid_picker(
                 .data(|d| d.get_temp::<(usize, usize)>(hov_id))
                 .unwrap_or((3, 3));
             ui.label(
-                RichText::new(format!("Insert {hr} × {hc} Table"))
+                RichText::new(crate::i18n::fill("Insert {hr} × {hc} Table", &[&hr, &hc]))
                     .size(11.5)
                     .family(semibold_family())
                     .color(text_primary()),
@@ -716,15 +763,15 @@ pub(super) fn ribbon(
     let avail_w = ui.available_width();
     let narrow = avail_w < 860.0;
     let tab_labels = [
-        "File",
-        "Home",
-        "Insert",
+        crate::i18n::say("File"),
+        crate::i18n::say("Home"),
+        crate::i18n::say("Insert"),
         "Design",
-        "Layout",
-        "References",
-        "Mailings",
-        "Review",
-        "View",
+        crate::i18n::say("Layout"),
+        crate::i18n::say("References"),
+        crate::i18n::say("Mailings"),
+        crate::i18n::say("Review"),
+        crate::i18n::say("View"),
     ];
     s.ribbon_tab = s.ribbon_tab.min(tab_labels.len() - 1);
 
@@ -733,7 +780,7 @@ pub(super) fn ribbon(
         // Title bar: quick access, document name, search.
         let (bar, _) = ui.allocate_exact_size(Vec2::new(avail_w, 32.0), Sense::hover());
         let title = if doc_title.trim().is_empty() {
-            "Untitled document"
+            crate::i18n::say("Untitled document")
         } else {
             doc_title.trim()
         };
@@ -754,9 +801,21 @@ pub(super) fn ribbon(
         ui.scope_builder(egui::UiBuilder::new().max_rect(left_r).layout(row), |ui| {
             ui.spacing_mut().item_spacing.x = 2.0;
             for (art, tip, act) in [
-                (super::ribbon_art::SAVE, "Save (Ctrl+S)", Act::Save),
-                (super::ribbon_art::UNDO, "Undo (Ctrl+Z)", Act::Undo),
-                (super::ribbon_art::REDO, "Redo (Ctrl+Y)", Act::Redo),
+                (
+                    super::ribbon_art::SAVE,
+                    crate::i18n::say("Save (Ctrl+S)"),
+                    Act::Save,
+                ),
+                (
+                    super::ribbon_art::UNDO,
+                    crate::i18n::say("Undo (Ctrl+Z)"),
+                    Act::Undo,
+                ),
+                (
+                    super::ribbon_art::REDO,
+                    crate::i18n::say("Redo (Ctrl+Y)"),
+                    Act::Redo,
+                ),
             ] {
                 if tabs::icon(ui, art, false, tip) {
                     acts.push(act);
@@ -785,90 +844,48 @@ pub(super) fn ribbon(
         }
         ui.add_space(4.0);
         // Tab strip, with the document-wide controls on its right.
-        let wb = document_accent();
         ui.horizontal(|ui| {
             ui.set_height(32.0);
             ui.spacing_mut().item_spacing.x = 0.0;
-            let tab_pad = if avail_w < 1000.0 { 14.0 } else { 22.0 };
-            let mut tab_rects = [egui::Rect::NOTHING; 9];
-            for (idx, lbl) in tab_labels.iter().enumerate() {
-                let active = s.ribbon_tab == idx;
-                let font = |family| FontId::new(12.5, family);
-                // Sized for the bold label, so the strip does not shift when a tab is picked.
-                let bold = ui.painter().layout_no_wrap(
-                    (*lbl).to_owned(),
-                    font(semibold_family()),
-                    text_primary(),
-                );
-                let w = (bold.size().x + tab_pad).ceil();
-                let (r, resp) = ui.allocate_exact_size(Vec2::new(w, 30.0), Sense::click());
-                if resp.hovered() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                }
-                tab_rects[idx] = r;
-                let hov =
-                    motion::hover_fade(ui.ctx(), resp.id.with("rt_hov"), resp.hovered() && !active);
-                if hov > 0.01 || resp.has_focus() {
-                    let fill = fill_soft().gamma_multiply(hov.max(if resp.has_focus() {
-                        1.0
-                    } else {
-                        0.0
-                    }));
-                    ui.painter().rect_filled(
-                        r.shrink2(Vec2::new(2.0, 3.0)),
-                        CornerRadius::same(4),
-                        fill,
-                    );
-                }
-                let galley = if active {
-                    bold
+            use crate::ui::motion_components::{tab_pill, tab_pill_compact};
+            let salt = ("word_tabs", doc_id);
+            let strip = ui.scope(|ui| {
+                let pill = if avail_w < 1000.0 {
+                    tab_pill_compact
                 } else {
-                    ui.painter().layout_no_wrap(
-                        (*lbl).to_owned(),
-                        font(egui::FontFamily::Proportional),
-                        text_primary(),
-                    )
+                    tab_pill
                 };
-                ui.painter()
-                    .galley(r.center() - galley.size() * 0.5, galley, text_primary());
-                resp.widget_info(|| {
-                    egui::WidgetInfo::selected(egui::Role::Tab, true, active, *lbl)
-                });
-                if resp.clicked() {
-                    s.ribbon_tab = idx;
+                if pill(ui, salt, &tab_labels, &mut s.ribbon_tab) {
                     s.ribbon_collapsed = false;
                 }
-                if resp.double_clicked() {
+            });
+            // A click on the open tab shows a hidden ribbon, and two clicks hide it.
+            let (clicked, twice, at) = ui.input(|i| {
+                use egui::PointerButton::Primary;
+                (
+                    i.pointer.primary_clicked(),
+                    i.pointer.button_double_clicked(Primary),
+                    i.pointer.interact_pos(),
+                )
+            });
+            if at.is_some_and(|p| strip.response.rect.contains(p)) {
+                if twice {
                     s.ribbon_collapsed = true;
+                } else if clicked {
+                    s.ribbon_collapsed = false;
                 }
             }
-            let active_r = tab_rects[s.ribbon_tab.min(8)];
-            let ul_id = egui::Id::unique(("word_tab_ul", doc_id));
-            let line_w = (active_r.width() - tab_pad + 4.0).max(16.0);
-            let gx = motion::spring_to(
-                ui.ctx(),
-                ul_id.with("x"),
-                active_r.center().x - line_w * 0.5,
-                0.22,
-                0.92,
-            );
-            let gw = motion::spring_to(ui.ctx(), ul_id.with("w"), line_w, 0.22, 0.92);
-            let line = egui::Rect::from_min_size(
-                egui::pos2(gx, active_r.bottom() - 3.0),
-                Vec2::new(gw, 2.0),
-            );
-            ui.painter().rect_filled(line, CornerRadius::same(1), wb);
 
             ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
                 let (tip, icon) = if s.ribbon_collapsed {
                     (
-                        "Show the ribbon (Ctrl+F1)",
+                        crate::i18n::say("Show the ribbon (Ctrl+F1)"),
                         crate::ui::icons::IconKind::ChevronDown,
                     )
                 } else {
                     (
-                        "Hide the ribbon (Ctrl+F1)",
+                        crate::i18n::say("Hide the ribbon (Ctrl+F1)"),
                         crate::ui::icons::IconKind::ChevronUp,
                     )
                 };
@@ -880,9 +897,9 @@ pub(super) fn ribbon(
                 setup_dirty |= tabs::mode_menu(ui, compact, s, wd);
                 let n = wd.comments.len();
                 let label = if n == 0 {
-                    "Comments".to_owned()
+                    crate::i18n::say("Comments").to_owned()
                 } else {
-                    format!("Comments ({n})")
+                    crate::i18n::fill("Comments ({n})", &[&n])
                 };
                 let on = s.wc.drawer == WordDrawer::Comments;
                 if tabs::header_btn(
@@ -892,7 +909,7 @@ pub(super) fn ribbon(
                     false,
                     on,
                     false,
-                    "Show comments",
+                    crate::i18n::say("Show comments"),
                 )
                 .clicked()
                 {
@@ -985,7 +1002,6 @@ pub(super) fn ribbon(
                                 let mut cx = tabs::Cx {
                                     doc_id,
                                     s: &mut *s,
-                                    fb,
                                     meta,
                                     setup: &mut *setup,
                                     wd: &mut *wd,
@@ -1089,7 +1105,7 @@ pub(super) fn text_panel(
     crate::ui::widgets::bouncy_label(
         ui,
         "text_panel_title",
-        "Text",
+        crate::i18n::say("Text"),
         19.0,
         text_primary(),
         crate::ui::theme::display_family(),
@@ -1097,166 +1113,37 @@ pub(super) fn text_panel(
     ui.columns(2, |cols| {
         {
             let ui = &mut cols[0];
-            section(ui, "Font");
+            section(ui, crate::i18n::say("Font"));
             ui.horizontal_wrapped(|ui| {
                 let eff_font = if cur.font == 0 {
                     meta.default_font
                 } else {
                     cur.font
                 };
-                {
-                    let dd_id = ui.make_persistent_id("rt_font_dd");
-                    let open = ui
-                        .ctx()
-                        .data(|d| d.get_temp::<bool>(dd_id))
-                        .unwrap_or(false);
-                    let (rect, resp) =
-                        ui.allocate_exact_size(Vec2::new(152.0, 26.0), Sense::click());
-                    if resp.hovered() {
-                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                    }
-                    let wb = document_accent();
-                    ui.painter().rect_filled(
-                        rect,
-                        CornerRadius::same(4),
-                        if open {
-                            wb.gamma_multiply(0.12)
-                        } else if resp.hovered() {
-                            fill_soft()
-                        } else {
-                            fill_control()
-                        },
-                    );
-                    ui.painter().rect_stroke(
-                        rect,
-                        CornerRadius::same(4),
-                        Stroke::new(
-                            1.0_f32,
-                            if open {
-                                wb.gamma_multiply(0.75)
-                            } else {
-                                border_subtle()
-                            },
-                        ),
-                        egui::StrokeKind::Inside,
-                    );
-                    let clip = egui::Rect::from_min_max(
-                        egui::pos2(rect.left() + 8.0, rect.top()),
-                        egui::pos2((rect.right() - 20.0).max(rect.left() + 8.0), rect.bottom()),
-                    );
-                    ui.painter().with_clip_rect(clip).text(
-                        egui::pos2(rect.left() + 8.0, rect.center().y),
-                        egui::Align2::LEFT_CENTER,
-                        FontBook::name_of(eff_font),
-                        FontId::proportional(12.0),
-                        text_primary(),
-                    );
-                    crate::ui::icons::paint_icon(
-                        ui.painter(),
-                        egui::Rect::from_center_size(
-                            egui::pos2(rect.right() - 10.0, rect.center().y),
-                            Vec2::splat(10.0),
-                        ),
-                        if open {
-                            crate::ui::icons::IconKind::ChevronUp
-                        } else {
-                            crate::ui::icons::IconKind::ChevronDown
-                        },
-                        text_secondary(),
-                    );
-                    resp.widget_info(|| {
-                        egui::WidgetInfo::labeled(
-                            egui::Role::ComboBox,
-                            ui.is_enabled(),
-                            FontBook::name_of(eff_font),
-                        )
-                    });
-                    let clicked = resp.on_hover_text("Font family").clicked();
-                    if clicked {
-                        ui.ctx().data_mut(|d| d.insert_temp(dd_id, !open));
-                    }
-                    if open {
-                        let mut picked = false;
-                        let pop = egui::Area::new(dd_id.with("popover"))
-                            .order(egui::Order::Foreground)
-                            .fixed_pos(rect.left_bottom() + Vec2::new(0.0, 4.0))
-                            .constrain_to(ui.ctx().content_rect().shrink(8.0))
-                            .show(ui.ctx(), |ui| {
-                                crate::ui::surfaces::frame(
-                                    ui,
-                                    10,
-                                    crate::ui::surfaces::Elevation::Popover,
-                                    Margin::same(4),
-                                    |ui| {
-                                        ui.set_min_width(184.0);
-                                        ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
-                                            for (id, name, _) in CATALOG {
-                                                if fb.available(*id) || *id == 1 {
-                                                    // Each family is drawn in its own typeface, so the list is its own preview.
-                                                    let label = RichText::new(*name)
-                                                        .size(15.0)
-                                                        .family(fb.family(*id, 0));
-                                                    if ui
-                                                        .selectable_label(eff_font == *id, label)
-                                                        .clicked()
-                                                    {
-                                                        acts.push(Act::Font(*id));
-                                                        picked = true;
-                                                    }
-                                                }
-                                            }
-                                        });
-                                    },
-                                );
-                            });
-                        if picked
-                            || ui.ctx().input(|i| i.key_pressed(Key::Escape))
-                            || (pop.response.clicked_elsewhere() && !clicked)
-                        {
-                            ui.ctx().data_mut(|d| d.insert_temp(dd_id, false));
-                        }
-                    }
+                if let Some(id) = font_dropdown(ui, "rt_font_dd", eff_font, 152.0) {
+                    acts.push(Act::Font(id));
                 }
-                let mut eff_size = if cur.size_pt == 0 {
-                    meta.default_size_pt
-                } else {
-                    cur.size_pt
-                };
-                const ALL_SIZE_ITEMS: [(u8, &str); 16] = [
-                    (8, "8"),
-                    (9, "9"),
-                    (10, "10"),
-                    (11, "11"),
-                    (12, "12"),
-                    (14, "14"),
-                    (16, "16"),
-                    (18, "18"),
-                    (20, "20"),
-                    (22, "22"),
-                    (24, "24"),
-                    (28, "28"),
-                    (32, "32"),
-                    (36, "36"),
-                    (48, "48"),
-                    (72, "72"),
-                ];
+                let mut eff_size = cur.half_points(meta.default_size_pt);
                 let mut sz_lbl = crate::ui::kit_widgets::StackStr::<8>::new();
-                let _ = core::fmt::Write::write_fmt(&mut sz_lbl, format_args!("{eff_size}"));
+                let _ = core::fmt::Write::write_fmt(
+                    &mut sz_lbl,
+                    format_args!("{}", f32::from(eff_size) / 2.0),
+                );
                 if word_ribbon_dropdown(
                     ui,
                     "rt_size",
                     sz_lbl.as_str(),
                     &mut eff_size,
-                    &ALL_SIZE_ITEMS,
+                    &SIZES,
                     58.0,
-                    "Font size",
+                    crate::i18n::say("Font size"),
                 ) {
                     acts.push(Act::Size(eff_size));
                 }
-                if rbtn(ui, "A+", false, "Grow font").clicked() {
+                if rbtn(ui, "A+", false, crate::i18n::say("Grow font")).clicked() {
                     acts.push(Act::SizeDelta(1));
                 }
-                if rbtn(ui, "A-", false, "Shrink font").clicked() {
+                if rbtn(ui, "A-", false, crate::i18n::say("Shrink font")).clicked() {
                     acts.push(Act::SizeDelta(-1));
                 }
             });
@@ -1267,11 +1154,7 @@ pub(super) fn text_panel(
                 } else {
                     cur.font
                 };
-                let eff_size = if cur.size_pt == 0 {
-                    meta.default_size_pt
-                } else {
-                    cur.size_pt
-                };
+                let eff_size = f32::from(cur.half_points(meta.default_size_pt)) / 2.0;
                 let mut flags = 0u8;
                 if cur.has(BOLD) {
                     flags |= BOLD;
@@ -1285,38 +1168,45 @@ pub(super) fn text_panel(
                 ui.painter().text(
                     egui::Pos2::new(rect.left() + 12.0, rect.center().y),
                     egui::Align2::LEFT_CENTER,
-                    "The quick brown fox 0123",
-                    egui::FontId::new(
-                        (eff_size as f32).clamp(10.0, 24.0),
-                        fb.family(eff_font, flags),
-                    ),
+                    crate::i18n::say("The quick brown fox 0123"),
+                    egui::FontId::new(eff_size.clamp(10.0, 24.0), fb.family(eff_font, flags)),
                     text_primary(),
                 );
             }
             ui.horizontal_wrapped(|ui| {
-                if glyph_btn(ui, 0, cur.has(BOLD), "Bold").clicked() {
+                if glyph_btn(ui, 0, cur.has(BOLD), crate::i18n::say("Bold")).clicked() {
                     acts.push(Act::Toggle(BOLD));
                 }
-                if glyph_btn(ui, 1, cur.has(ITALIC), "Italic").clicked() {
+                if glyph_btn(ui, 1, cur.has(ITALIC), crate::i18n::say("Italic")).clicked() {
                     acts.push(Act::Toggle(ITALIC));
                 }
-                if glyph_btn(ui, 2, cur.has(UNDERLINE), "Underline").clicked() {
+                if glyph_btn(ui, 2, cur.has(UNDERLINE), crate::i18n::say("Underline")).clicked() {
                     acts.push(Act::Toggle(UNDERLINE));
                 }
-                if glyph_btn(ui, 3, cur.has(STRIKE), "Strikethrough").clicked() {
+                if glyph_btn(ui, 3, cur.has(STRIKE), crate::i18n::say("Strikethrough")).clicked() {
                     acts.push(Act::Toggle(STRIKE));
                 }
-                if glyph_btn(ui, 4, cur.has(SUB), "Subscript").clicked() {
+                if glyph_btn(ui, 4, cur.has(SUB), crate::i18n::say("Subscript")).clicked() {
                     acts.push(Act::Toggle(SUB));
                 }
-                if glyph_btn(ui, 5, cur.has(SUPER), "Superscript").clicked() {
+                if rbtn(
+                    ui,
+                    "Aᴀ",
+                    cur.has(SMALL_CAPS),
+                    crate::i18n::say("Small capitals"),
+                )
+                .clicked()
+                {
+                    acts.push(Act::Toggle(SMALL_CAPS));
+                }
+                if glyph_btn(ui, 5, cur.has(SUPER), crate::i18n::say("Superscript")).clicked() {
                     acts.push(Act::Toggle(SUPER));
                 }
                 if ribbon_icon(
                     ui,
                     crate::ui::icons::IconKind::Eraser,
                     false,
-                    "Clear all formatting",
+                    crate::i18n::say("Clear all formatting"),
                 )
                 .clicked()
                 {
@@ -1324,15 +1214,15 @@ pub(super) fn text_panel(
                 }
             });
 
-            section(ui, "TEXT COLOUR");
+            section(ui, crate::i18n::say("TEXT COLOUR"));
             let mut pick = None;
-            swatches(ui, cur.color, "Auto", &mut pick);
+            swatches(ui, cur.color, crate::i18n::say("Auto"), &mut pick);
             if let Some(c) = pick {
                 acts.push(Act::Color(c));
             }
-            section(ui, "HIGHLIGHT");
+            section(ui, crate::i18n::say("HIGHLIGHT"));
             let mut pick = None;
-            swatches(ui, cur.bg, "None", &mut pick);
+            swatches(ui, cur.bg, crate::i18n::say("None"), &mut pick);
             if let Some(c) = pick {
                 acts.push(Act::Highlight(c));
             }
@@ -1346,7 +1236,14 @@ pub(super) fn text_panel(
                     ("Abc def", 3),
                     ("aBC", 4),
                 ] {
-                    if rbtn(ui, name, false, "Change case of the selection").clicked() {
+                    if rbtn(
+                        ui,
+                        name,
+                        false,
+                        crate::i18n::say("Change case of the selection"),
+                    )
+                    .clicked()
+                    {
                         acts.push(Act::ChangeCase(m));
                     }
                 }
@@ -1356,7 +1253,7 @@ pub(super) fn text_panel(
             let ui = &mut cols[1];
             section(ui, "SPACING");
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Letters").color(text_secondary()));
+                ui.label(RichText::new(crate::i18n::say("Letters")).color(text_secondary()));
                 let mut v = cur.spacing as f32 / 10.0;
                 if ui
                     .add(
@@ -1370,14 +1267,26 @@ pub(super) fn text_panel(
                 }
             });
             ui.horizontal(|ui| {
-                for (name, v) in [("Tight", -5i8), ("Normal", 0), ("Wide", 15), ("Extra", 30)] {
-                    if rbtn(ui, name, cur.spacing == v, "Letter spacing preset").clicked() {
+                for (name, v) in [
+                    (crate::i18n::say("Tight"), -5i8),
+                    ("Normal", 0),
+                    (crate::i18n::say("Wide"), 15),
+                    (crate::i18n::say("Extra"), 30),
+                ] {
+                    if rbtn(
+                        ui,
+                        name,
+                        cur.spacing == v,
+                        crate::i18n::say("Letter spacing preset"),
+                    )
+                    .clicked()
+                    {
                         acts.push(Act::LetterSpacing(v));
                     }
                 }
             });
             ui.horizontal(|ui| {
-                ui.label(RichText::new("Lines  ").color(text_secondary()));
+                ui.label(RichText::new(crate::i18n::say("Lines  ")).color(text_secondary()));
                 let mut ls = meta.line_spacing;
                 if ui
                     .add(
@@ -1394,7 +1303,7 @@ pub(super) fn text_panel(
                         ui,
                         format!("{sp}"),
                         (meta.line_spacing - sp).abs() < 0.01,
-                        "Line spacing",
+                        crate::i18n::say("Line spacing"),
                     )
                     .clicked()
                     {
@@ -1406,10 +1315,22 @@ pub(super) fn text_panel(
             section(ui, "PARAGRAPH");
             ui.horizontal(|ui| {
                 for (i, (icon, tip)) in [
-                    (crate::ui::icons::IconKind::AlignLeft, "Align left (Ctrl+L)"),
-                    (crate::ui::icons::IconKind::AlignCenter, "Center (Ctrl+E)"),
-                    (crate::ui::icons::IconKind::AlignRight, "Right (Ctrl+R)"),
-                    (crate::ui::icons::IconKind::AlignJustify, "Justify"),
+                    (
+                        crate::ui::icons::IconKind::AlignLeft,
+                        crate::i18n::say("Align left (Ctrl+L)"),
+                    ),
+                    (
+                        crate::ui::icons::IconKind::AlignCenter,
+                        crate::i18n::say("Center (Ctrl+E)"),
+                    ),
+                    (
+                        crate::ui::icons::IconKind::AlignRight,
+                        crate::i18n::say("Right (Ctrl+R)"),
+                    ),
+                    (
+                        crate::ui::icons::IconKind::AlignJustify,
+                        crate::i18n::say("Justify"),
+                    ),
                 ]
                 .into_iter()
                 .enumerate()
@@ -1420,8 +1341,13 @@ pub(super) fn text_panel(
                 }
             });
             ui.horizontal(|ui| {
-                if ribbon_icon(ui, crate::ui::icons::IconKind::List, false, "Bulleted list")
-                    .clicked()
+                if ribbon_icon(
+                    ui,
+                    crate::ui::icons::IconKind::List,
+                    false,
+                    crate::i18n::say("Bulleted list"),
+                )
+                .clicked()
                 {
                     acts.push(Act::Bullet);
                 }
@@ -1429,7 +1355,7 @@ pub(super) fn text_panel(
                     ui,
                     crate::ui::icons::IconKind::NumberList,
                     false,
-                    "Numbered list",
+                    crate::i18n::say("Numbered list"),
                 )
                 .clicked()
                 {
@@ -1439,7 +1365,7 @@ pub(super) fn text_panel(
                     ui,
                     crate::ui::icons::IconKind::CheckList,
                     false,
-                    "Checklist",
+                    crate::i18n::say("Checklist"),
                 )
                 .clicked()
                 {
@@ -1449,7 +1375,7 @@ pub(super) fn text_panel(
                     ui,
                     crate::ui::icons::IconKind::IndentOut,
                     false,
-                    "Decrease indent (Shift+Tab)",
+                    crate::i18n::say("Decrease indent (Shift+Tab)"),
                 )
                 .clicked()
                 {
@@ -1459,7 +1385,7 @@ pub(super) fn text_panel(
                     ui,
                     crate::ui::icons::IconKind::IndentIn,
                     false,
-                    "Increase indent (Tab)",
+                    crate::i18n::say("Increase indent (Tab)"),
                 )
                 .clicked()
                 {
@@ -1477,7 +1403,7 @@ pub(super) fn text_panel(
                     } else {
                         (9.5 + sig.size_pt as f32 * 0.28).clamp(11.0, 18.0)
                     };
-                    let mut t = RichText::new(st.label()).size(size);
+                    let mut t = RichText::new(crate::i18n::say(&st.label())).size(size);
                     if sig.color != 0 {
                         let mut col = rgb_c32(u32_rgb(sig.color));
                         if sig.bg == 0 && is_dark() {
@@ -1509,10 +1435,24 @@ pub(super) fn text_panel(
                 }
             });
 
-            section(ui, "Page");
+            section(ui, crate::i18n::say("Page"));
             ui.horizontal(|ui| {
-                for (i, n) in ["White", "Cream", "Dark"].iter().enumerate() {
-                    if rbtn(ui, *n, meta.paper == i as u8, "Page colour").clicked() {
+                for (i, n) in [
+                    crate::i18n::say("White"),
+                    crate::i18n::say("Cream"),
+                    crate::i18n::say("Dark"),
+                ]
+                .iter()
+                .enumerate()
+                {
+                    if rbtn(
+                        ui,
+                        *n,
+                        meta.paper == i as u8,
+                        crate::i18n::say("Page colour"),
+                    )
+                    .clicked()
+                    {
                         acts.push(Act::Paper(i as u8));
                     }
                 }
@@ -1536,13 +1476,19 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, text: &str, acts: &mu
         ))
         .inner_margin(Margin::symmetric(12, 4))
         .show_or_glass(ui, crate::ui::surfaces::Elevation::Pill, |ui| {
-            let (matches, find_err): (Arc<[(usize, usize)]>, Option<String>) =
-                match s.find_cached(text) {
+            let (matches, find_err): (Arc<[(usize, usize)]>, Option<String>) = {
+                let format = s.format_find;
+                match s.find_cached(text).map_err(str::to_owned) {
+                    Ok(m) if format.only != 0 => {
+                        let kept = m.iter().filter(|m| format.finds(s.attrs.get(m.0)));
+                        (kept.copied().collect(), None)
+                    }
                     Ok(m) => (m, None),
-                    Err(e) => (Arc::from([]), Some(e.to_owned())),
-                };
+                    Err(e) => (Arc::from([]), Some(e)),
+                }
+            };
             ui.horizontal(|ui| {
-                ui.label("Find");
+                ui.label(crate::i18n::say("Find"));
                 let r = ui.add(crate::ui::theme::line_edit(&mut s.find).desired_width(180.0));
                 if r.changed() {
                     s.match_idx = 0;
@@ -1553,51 +1499,59 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, text: &str, acts: &mu
                     } else if s.find.is_empty() {
                         String::new()
                     } else if matches.is_empty() {
-                        "No results".into()
+                        crate::i18n::say("No results").into()
                     } else {
-                        format!(
+                        crate::i18n::fill(
                             "{} of {}",
-                            s.match_idx.min(matches.len() - 1) + 1,
-                            matches.len()
+                            &[&(s.match_idx.min(matches.len() - 1) + 1), &matches.len()],
                         )
                     })
                     .color(text_secondary()),
                 );
                 let enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
-                if (word_chip(ui, "Next", false).clicked() || enter) && !matches.is_empty() {
+                if (word_chip(ui, crate::i18n::say("Next"), false).clicked() || enter)
+                    && !matches.is_empty()
+                {
                     s.match_idx = (s.match_idx + 1) % matches.len();
                     s.jump = Some(matches[s.match_idx]);
                 }
-                if word_chip(ui, "Prev", false).clicked() && !matches.is_empty() {
+                if word_chip(ui, crate::i18n::say("Prev"), false).clicked() && !matches.is_empty() {
                     s.match_idx = (s.match_idx + matches.len() - 1) % matches.len();
                     s.jump = Some(matches[s.match_idx]);
                 }
                 if word_chip(ui, "Aa", s.match_case)
-                    .on_hover_text("Match case")
+                    .tip("Match case")
                     .clicked()
                 {
                     s.match_case = !s.match_case;
                 }
                 if word_chip(ui, "ab", s.whole_word)
-                    .on_hover_text("Whole words")
+                    .tip("Whole words")
                     .clicked()
                 {
                     s.whole_word = !s.whole_word;
                 }
                 if word_chip(ui, ".*", s.use_regex)
-                    .on_hover_text("Regular expression")
+                    .tip("Regular expression")
                     .clicked()
                 {
                     s.use_regex = !s.use_regex;
                 }
+                let set = s.format_find != Default::default();
+                let button = word_chip(ui, crate::i18n::say("Formatting"), set);
+                crate::ui::widgets::paper_menu(&button, |ui| {
+                    format_choice(ui, &mut s.format_find, s.replace_open);
+                });
                 if s.replace_open {
                     ui.separator();
-                    ui.label("Replace");
+                    ui.label(crate::i18n::say("Replace"));
                     ui.add(crate::ui::theme::line_edit(&mut s.replace).desired_width(150.0));
-                    if word_chip(ui, "Replace", false).clicked() && !matches.is_empty() {
+                    if word_chip(ui, crate::i18n::say("Replace"), false).clicked()
+                        && !matches.is_empty()
+                    {
                         acts.push(Act::Insert("\u{1}replace_one".into()));
                     }
-                    if word_chip(ui, "Replace All", true).clicked() {
+                    if word_chip(ui, crate::i18n::say("Replace All"), true).clicked() {
                         acts.push(Act::Insert("\u{1}replace_all".into()));
                     }
                 }
@@ -1606,7 +1560,7 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, text: &str, acts: &mu
                         ui,
                         crate::ui::icons::IconKind::Close,
                         false,
-                        "Close",
+                        crate::i18n::say("Close"),
                         32.0,
                     )
                     .clicked()
@@ -1618,4 +1572,33 @@ pub(super) fn find_bar(ui: &mut Ui, s: &mut EditorSession, text: &str, acts: &mu
                 });
             });
         });
+}
+
+/// Which formatting is looked for, and which the replacement gets.
+fn format_choice(ui: &mut Ui, f: &mut crate::engine::richtext::FormatFind, replacing: bool) {
+    use crate::engine::richtext::{BOLD, ITALIC, UNDERLINE};
+    let flags = [
+        ("B", BOLD, "Bold"),
+        ("I", ITALIC, "Italic"),
+        ("U", UNDERLINE, "Underline"),
+    ];
+    let row = |ui: &mut Ui, on: &mut u8| {
+        for (label, flag, tip) in flags {
+            if word_chip(ui, label, *on & flag != 0).tip(tip).clicked() {
+                *on ^= flag;
+            }
+        }
+    };
+    ui.label(crate::i18n::say("Only find"));
+    ui.horizontal(|ui| row(ui, &mut f.only));
+    if replacing {
+        ui.add_space(6.0);
+        ui.label(crate::i18n::say("Replace with"));
+        ui.horizontal(|ui| {
+            row(ui, &mut f.add);
+            if word_chip(ui, crate::i18n::say("Highlight"), f.mark).clicked() {
+                f.mark = !f.mark;
+            }
+        });
+    }
 }

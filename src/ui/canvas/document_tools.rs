@@ -1,6 +1,7 @@
 //! Step 2D Canvas UI & Modals: Document Builder, Permanent Area/Text Redaction,
 //! Flatten Annotations, PDF Compression, Revision Diff, and Custom Paper Templates.
 
+use crate::ui::spoken::Tip as _;
 use std::ops::RangeInclusive;
 
 use egui::{Align2, Color32, CornerRadius, FontId, Pos2, Rect, RichText, Stroke, Vec2};
@@ -116,7 +117,7 @@ pub(super) fn paint_redactions(
         painter.text(
             r.center(),
             Align2::CENTER_CENTER,
-            "REDACT",
+            crate::i18n::say("REDACT"),
             FontId::proportional(11.0),
             Color32::WHITE,
         );
@@ -183,7 +184,10 @@ pub(super) fn handle_redact_input(
         doc.invalidate_quadtree(p_idx);
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(format!("Permanent redaction applied on page {}", p_idx + 1));
+        app.notify(crate::i18n::fill(
+            "Permanent redaction applied on page {}",
+            &[&(p_idx + 1)],
+        ));
     }
 }
 
@@ -212,7 +216,7 @@ fn color_swatch_row(ui: &mut egui::Ui, current: &mut RgbaColor, choices: &[(&str
                 ),
                 egui::StrokeKind::Inside,
             );
-            if resp.on_hover_text(name).clicked() {
+            if resp.tip(name).clicked() {
                 *current = col;
             }
         }
@@ -270,10 +274,24 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
 
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
-                if action_button(ui, Some(IconKind::CheckList), "Select All", false).clicked() {
+                if action_button(
+                    ui,
+                    Some(IconKind::CheckList),
+                    crate::i18n::say("Select All"),
+                    false,
+                )
+                .clicked()
+                {
                     app.doc_builder.selected = (0..page_count).collect();
                 }
-                if action_button(ui, Some(IconKind::Page), "Current Only", false).clicked() {
+                if action_button(
+                    ui,
+                    Some(IconKind::Page),
+                    crate::i18n::say("Current Only"),
+                    false,
+                )
+                .clicked()
+                {
                     app.doc_builder.selected.clear();
                     app.doc_builder
                         .selected
@@ -281,10 +299,9 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
                 ui.add_space(6.0);
                 ui.label(
-                    RichText::new(format!(
+                    RichText::new(crate::i18n::fill(
                         "{} / {} pages selected",
-                        app.doc_builder.selected.len(),
-                        page_count
+                        &[&app.doc_builder.selected.len(), &page_count],
                     ))
                     .size(FONT_SUBTITLE)
                     .color(text_secondary()),
@@ -292,117 +309,134 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
 
             ui.add_space(6.0);
-            egui::ScrollArea::vertical().max_height(170.0).show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing = Vec2::splat(6.0);
-                for (i, w, h, rot, objs, wms) in page_infos {
-                    let sel = app.doc_builder.selected.contains(&i);
-                    let label = format!("Page {}\n{:.0}\u{d7}{:.0}mm \u{b7} {}\u{b0}\n{} items \u{b7} {} wm", i + 1, w, h, rot, objs, wms);
-                    let resp = ui.selectable_label(sel, RichText::new(label).size(FONT_SUBTITLE));
-                    if resp.clicked() {
-                        if sel && app.doc_builder.selected.len() > 1 {
-                            app.doc_builder.selected.remove(&i);
-                        } else {
-                            app.doc_builder.selected.insert(i);
+            egui::ScrollArea::vertical()
+                .max_height(170.0)
+                .show(ui, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.spacing_mut().item_spacing = Vec2::splat(6.0);
+                        for (i, w, h, rot, objs, wms) in page_infos {
+                            let sel = app.doc_builder.selected.contains(&i);
+                            let label = crate::i18n::fill(
+                                "Page {}\n{}×{}mm · {}°\n{} items · {} wm",
+                                &[
+                                    &(i + 1),
+                                    &format_args!("{:.0}", w),
+                                    &format_args!("{:.0}", h),
+                                    &rot,
+                                    &objs,
+                                    &wms,
+                                ],
+                            );
+                            let resp =
+                                ui.selectable_label(sel, RichText::new(label).size(FONT_SUBTITLE));
+                            if resp.clicked() {
+                                if sel && app.doc_builder.selected.len() > 1 {
+                                    app.doc_builder.selected.remove(&i);
+                                } else {
+                                    app.doc_builder.selected.insert(i);
+                                }
+                                if let Some(d) = app.open_docs.get_mut(tab_idx) {
+                                    d.active_page = i;
+                                }
+                            }
                         }
-                        if let Some(d) = app.open_docs.get_mut(tab_idx) {
-                            d.active_page = i;
-                        }
-                    }
-                }
-            });
-        });
+                    });
+                });
 
             let sel_vec: Vec<usize> = app.doc_builder.selected.iter().copied().collect();
             section_label(ui, "Page & Document Actions");
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 8.0;
-                ui.menu_button(RichText::new("Document \u{25be}").size(FONT_BUTTON), |ui| {
-                    if crate::ui::widgets::cmd_row(
-                        ui,
-                        IconKind::Import,
-                        "Merge PDF / .notes\u{2026}",
-                        false,
-                    )
-                    .clicked()
-                        && let Some(path) = rfd::FileDialog::new()
-                            .add_filter(
-                                "Documents",
-                                &["pdf", "notes", "docx", "txt", "html", "rtf"],
-                            )
-                            .pick_file()
-                    {
-                        let ws = app.library.active_workspace.clone();
-                        match import_any_document(&path, app.library_ui.current_folder_id, &ws) {
-                            Ok((src_nb, src_assets)) => {
-                                if let Some(doc) = app.open_docs.get_mut(tab_idx) {
-                                    let at = doc.notebook.pages.len();
-                                    let added = merge_notebooks(
-                                        &mut doc.notebook,
-                                        &mut doc.assets,
-                                        &src_nb,
-                                        &src_assets,
-                                        at,
-                                    );
-                                    doc.quadtrees.resize(doc.notebook.pages.len(), None);
-                                    doc.dirty = true;
-                                    app.notify(format!(
-                                        "Merged {added} pages from {}",
-                                        src_nb.title
-                                    ));
-                                }
-                            }
-                            Err(e) => app.notify(format!("Merge failed: {e}")),
-                        }
-                    }
-                    if crate::ui::widgets::cmd_row(
-                        ui,
-                        IconKind::Export,
-                        "Extract Selected to New Doc",
-                        false,
-                    )
-                    .clicked()
-                    {
-                        let (nb, assets) = {
-                            let d = &app.open_docs[tab_idx];
-                            extract_pages(
-                                &d.notebook,
-                                &d.assets,
-                                &sel_vec,
-                                &format!("{} (Extracted)", d.notebook.title),
-                            )
-                        };
-                        app.create_and_open_notebook(nb, assets);
-                        close = true;
-                    }
-                    if page_count >= 2
-                        && crate::ui::widgets::cmd_row(
+                ui.menu_button(
+                    RichText::new(crate::i18n::say("Document \u{25be}")).size(FONT_BUTTON),
+                    |ui| {
+                        if crate::ui::widgets::cmd_row(
                             ui,
-                            IconKind::Cut,
-                            "Split at Selection",
+                            IconKind::Import,
+                            "Merge PDF / .notes\u{2026}",
                             false,
                         )
                         .clicked()
-                    {
-                        let mid = sel_vec
-                            .first()
-                            .copied()
-                            .unwrap_or(0)
-                            .clamp(0, page_count.saturating_sub(2));
-                        let r1: RangeInclusive<usize> = 0..=mid;
-                        let r2: RangeInclusive<usize> = (mid + 1)..=(page_count - 1);
-                        let parts = {
-                            let d = &app.open_docs[tab_idx];
-                            split_notebook(&d.notebook, &d.assets, &[r1, r2])
-                        };
-                        for (nb, assets) in parts.into_iter().rev() {
-                            app.create_and_open_notebook(nb, assets);
+                            && let Some(path) = rfd::FileDialog::new()
+                                .add_filter(
+                                    "Documents",
+                                    &["pdf", "notes", "docx", "txt", "html", "rtf"],
+                                )
+                                .pick_file()
+                        {
+                            let ws = app.library.active_workspace.clone();
+                            match import_any_document(&path, app.library_ui.current_folder_id, &ws)
+                            {
+                                Ok((src_nb, src_assets)) => {
+                                    if let Some(doc) = app.open_docs.get_mut(tab_idx) {
+                                        let at = doc.notebook.pages.len();
+                                        let added = merge_notebooks(
+                                            &mut doc.notebook,
+                                            &mut doc.assets,
+                                            &src_nb,
+                                            &src_assets,
+                                            at,
+                                        );
+                                        doc.quadtrees.resize(doc.notebook.pages.len(), None);
+                                        doc.dirty = true;
+                                        app.notify(crate::i18n::fill(
+                                            "Merged {added} pages from {}",
+                                            &[&added, &src_nb.title],
+                                        ));
+                                    }
+                                }
+                                Err(e) => app.notify(crate::i18n::fill("Merge failed: {e}", &[&e])),
+                            }
                         }
-                        close = true;
-                    }
-                });
+                        if crate::ui::widgets::cmd_row(
+                            ui,
+                            IconKind::Export,
+                            "Extract Selected to New Doc",
+                            false,
+                        )
+                        .clicked()
+                        {
+                            let (nb, assets) = {
+                                let d = &app.open_docs[tab_idx];
+                                extract_pages(
+                                    &d.notebook,
+                                    &d.assets,
+                                    &sel_vec,
+                                    &crate::i18n::fill("{} (Extracted)", &[&d.notebook.title]),
+                                )
+                            };
+                            app.create_and_open_notebook(nb, assets);
+                            close = true;
+                        }
+                        if page_count >= 2
+                            && crate::ui::widgets::cmd_row(
+                                ui,
+                                IconKind::Cut,
+                                "Split at Selection",
+                                false,
+                            )
+                            .clicked()
+                        {
+                            let mid = sel_vec
+                                .first()
+                                .copied()
+                                .unwrap_or(0)
+                                .clamp(0, page_count.saturating_sub(2));
+                            let r1: RangeInclusive<usize> = 0..=mid;
+                            let r2: RangeInclusive<usize> = (mid + 1)..=(page_count - 1);
+                            let parts = {
+                                let d = &app.open_docs[tab_idx];
+                                split_notebook(&d.notebook, &d.assets, &[r1, r2])
+                            };
+                            for (nb, assets) in parts.into_iter().rev() {
+                                app.create_and_open_notebook(nb, assets);
+                            }
+                            close = true;
+                        }
+                    },
+                );
                 ui.menu_button(
-                    RichText::new("Selected Pages \u{25be}").size(FONT_BUTTON),
+                    RichText::new(crate::i18n::say("Selected Pages \u{25be}")).size(FONT_BUTTON),
                     |ui| {
                         if crate::ui::widgets::cmd_row(
                             ui,
@@ -497,7 +531,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 .min(doc.notebook.pages.len().saturating_sub(1));
                             doc.dirty = true;
                             app.doc_builder.selected.clear();
-                            app.notify(format!("Deleted {removed} page(s)"));
+                            app.notify(crate::i18n::fill("Deleted {removed} page(s)", &[&removed]));
                         }
                     },
                 );
@@ -521,7 +555,14 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     },
                 );
                 row_icon(ui, false, Some(IconKind::Palette), "Margin Fill", |ui| {
-                    if action_button(ui, Some(IconKind::Check), "Apply Margins", true).clicked() {
+                    if action_button(
+                        ui,
+                        Some(IconKind::Check),
+                        crate::i18n::say("Apply Margins"),
+                        true,
+                    )
+                    .clicked()
+                    {
                         let [t, r, b, l] = app.doc_builder.margins;
                         let fill = app.doc_builder.margin_color;
                         if let Some(doc) = app.open_docs.get_mut(tab_idx) {
@@ -549,10 +590,10 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui,
                         &mut app.doc_builder.margin_color,
                         &[
-                            ("White", RgbaColor::rgb(255, 255, 255)),
-                            ("Cream", RgbaColor::rgb(253, 249, 238)),
-                            ("Slate", RgbaColor::rgb(235, 238, 245)),
-                            ("Dark", RgbaColor::rgb(34, 36, 40)),
+                            (crate::i18n::say("White"), RgbaColor::rgb(255, 255, 255)),
+                            (crate::i18n::say("Cream"), RgbaColor::rgb(253, 249, 238)),
+                            (crate::i18n::say("Slate"), RgbaColor::rgb(235, 238, 245)),
+                            (crate::i18n::say("Dark"), RgbaColor::rgb(34, 36, 40)),
                         ],
                     );
                 });
@@ -563,7 +604,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 row_icon(ui, true, Some(IconKind::TextBox), "Text & Style", |ui| {
                     crate::ui::widgets::switch(ui, &mut app.doc_builder.wm_above);
                     ui.label(
-                        RichText::new("Above")
+                        RichText::new(crate::i18n::say("Above"))
                             .size(FONT_SUBTITLE)
                             .color(text_secondary()),
                     );
@@ -590,7 +631,8 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     );
                 });
                 row_icon(ui, false, Some(IconKind::Palette), "Color & Apply", |ui| {
-                    if action_button(ui, Some(IconKind::Trash), "Clear", false).clicked()
+                    if action_button(ui, Some(IconKind::Trash), crate::i18n::say("Clear"), false)
+                        .clicked()
                         && let Some(doc) = app.open_docs.get_mut(tab_idx)
                     {
                         for &pi in &sel_vec {
@@ -605,7 +647,14 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         doc.dirty = true;
                     }
                     ui.add_space(6.0);
-                    if action_button(ui, Some(IconKind::Check), "Apply Watermark", true).clicked() {
+                    if action_button(
+                        ui,
+                        Some(IconKind::Check),
+                        crate::i18n::say("Apply Watermark"),
+                        true,
+                    )
+                    .clicked()
+                    {
                         let spec = WatermarkSpec {
                             id: Uuid::new_v4(),
                             text: Some(app.doc_builder.wm_text.clone()),
@@ -632,10 +681,10 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui,
                         &mut app.doc_builder.wm_color,
                         &[
-                            ("Crimson", RgbaColor::rgb(190, 30, 45)),
-                            ("Gray", RgbaColor::rgb(110, 114, 122)),
-                            ("Navy", RgbaColor::rgb(30, 75, 160)),
-                            ("Black", RgbaColor::rgb(20, 20, 24)),
+                            (crate::i18n::say("Crimson"), RgbaColor::rgb(190, 30, 45)),
+                            (crate::i18n::say("Gray"), RgbaColor::rgb(110, 114, 122)),
+                            (crate::i18n::say("Navy"), RgbaColor::rgb(30, 75, 160)),
+                            (crate::i18n::say("Black"), RgbaColor::rgb(20, 20, 24)),
                         ],
                     );
                 });
@@ -644,8 +693,13 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             section_label(ui, "Overlay on Layer");
             group(ui, "", "", |ui| {
                 row_icon(ui, true, Some(IconKind::Grid), "Layer Name", |ui| {
-                    if action_button(ui, Some(IconKind::Import), "Overlay File\u{2026}", false)
-                        .clicked()
+                    if action_button(
+                        ui,
+                        Some(IconKind::Import),
+                        crate::i18n::say("Overlay File\u{2026}"),
+                        false,
+                    )
+                    .clicked()
                         && let Some(path) = rfd::FileDialog::new()
                             .add_filter(
                                 "Overlay Source",
@@ -657,7 +711,7 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         match import_any_document(&path, app.library_ui.current_folder_id, &ws) {
                             Ok((src_nb, src_assets)) => {
                                 let lname = if app.doc_builder.overlay_layer.trim().is_empty() {
-                                    "Overlay".to_string()
+                                    crate::i18n::say("Overlay").to_string()
                                 } else {
                                     app.doc_builder.overlay_layer.trim().to_string()
                                 };
@@ -676,15 +730,21 @@ fn show_doc_builder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ) {
                                         Ok(_) => {
                                             doc.dirty = true;
-                                            app.notify(format!(
-                                                "Overlaid page 1 onto layer '{lname}'"
+                                            app.notify(crate::i18n::fill(
+                                                "Overlaid page 1 onto layer '{lname}'",
+                                                &[&lname],
                                             ));
                                         }
-                                        Err(e) => app.notify(format!("Overlay failed: {e}")),
+                                        Err(e) => app.notify(crate::i18n::fill(
+                                            "Overlay failed: {e}",
+                                            &[&e],
+                                        )),
                                     }
                                 }
                             }
-                            Err(e) => app.notify(format!("Overlay import failed: {e}")),
+                            Err(e) => {
+                                app.notify(crate::i18n::fill("Overlay import failed: {e}", &[&e]))
+                            }
                         }
                     }
                     ui.add_space(6.0);
@@ -737,9 +797,9 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             ui,
                             Some(IconKind::ReadOnly),
                             if on {
-                                "Tool Active"
+                                crate::i18n::say("Tool Active")
                             } else {
-                                "Activate Area Redact"
+                                crate::i18n::say("Activate Area Redact")
                             },
                             on,
                         )
@@ -755,9 +815,9 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui,
                         &mut app.pdf_ops.redact_fill_color,
                         &[
-                            ("Black", RgbaColor::rgb(18, 18, 22)),
-                            ("White", RgbaColor::rgb(255, 255, 255)),
-                            ("Crimson", RgbaColor::rgb(160, 24, 30)),
+                            (crate::i18n::say("Black"), RgbaColor::rgb(18, 18, 22)),
+                            (crate::i18n::say("White"), RgbaColor::rgb(255, 255, 255)),
+                            (crate::i18n::say("Crimson"), RgbaColor::rgb(160, 24, 30)),
                         ],
                     );
                     ui.add_space(6.0);
@@ -767,8 +827,14 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     );
                 });
                 row_icon(ui, false, Some(IconKind::Search), "Find & Redact", |ui| {
-                    if action_button_colored(ui, Some(IconKind::Trash), "Redact All", false, true)
-                        .clicked()
+                    if action_button_colored(
+                        ui,
+                        Some(IconKind::Trash),
+                        crate::i18n::say("Redact All"),
+                        false,
+                        true,
+                    )
+                    .clicked()
                     {
                         let q = app.pdf_ops.redact_search_query.clone();
                         let fill = app.pdf_ops.redact_fill_color;
@@ -781,13 +847,16 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 apply_text_redaction(&mut doc.notebook, &q, false, fill, &ov);
                             doc.quadtrees.fill(None);
                             doc.dirty = true;
-                            app.notify(format!("Redacted {hits} text match(es)"));
+                            app.notify(crate::i18n::fill(
+                                "Redacted {hits} text match(es)",
+                                &[&hits],
+                            ));
                         }
                     }
                     ui.add_space(6.0);
                     ui.add(
                         crate::ui::theme::line_edit(&mut app.pdf_ops.redact_search_query)
-                            .hint_text("Term / SSN / phrase\u{2026}")
+                            .hint_text(crate::i18n::say("Term / SSN / phrase\u{2026}"))
                             .desired_width(170.0),
                     );
                 });
@@ -801,7 +870,13 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     Some(IconKind::Page),
                     "Flatten Active Page",
                     |ui| {
-                        if action_button(ui, Some(IconKind::Check), "Flatten Page", false).clicked()
+                        if action_button(
+                            ui,
+                            Some(IconKind::Check),
+                            crate::i18n::say("Flatten Page"),
+                            false,
+                        )
+                        .clicked()
                             && let Some(doc) = app.open_docs.get_mut(tab_idx)
                         {
                             let pi = doc
@@ -819,7 +894,9 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     doc.dirty = true;
                                     app.notify("Active page flattened to permanent layer");
                                 }
-                                Err(e) => app.notify(format!("Flatten failed: {e}")),
+                                Err(e) => {
+                                    app.notify(crate::i18n::fill("Flatten failed: {e}", &[&e]))
+                                }
                             }
                         }
                     },
@@ -827,8 +904,8 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 row_icon(ui, false, Some(IconKind::Export), "Compress Preset", |ui| {
                     let lbl = match app.pdf_ops.compress_quality {
                         PdfQuality::Original => "Original",
-                        PdfQuality::Balanced => "Balanced",
-                        PdfQuality::Small => "Small",
+                        PdfQuality::Balanced => crate::i18n::say("Balanced"),
+                        PdfQuality::Small => crate::i18n::say("Small"),
                     };
                     dropdown(
                         ui,
@@ -837,8 +914,8 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         &mut app.pdf_ops.compress_quality,
                         &[
                             (PdfQuality::Original, "Original"),
-                            (PdfQuality::Balanced, "Balanced"),
-                            (PdfQuality::Small, "Small"),
+                            (PdfQuality::Balanced, crate::i18n::say("Balanced")),
+                            (PdfQuality::Small, crate::i18n::say("Small")),
                         ],
                     );
                 });
@@ -848,8 +925,13 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     Some(IconKind::Export),
                     "Export Compressed PDF",
                     |ui| {
-                        if action_button(ui, Some(IconKind::Export), "Export\u{2026}", true)
-                            .clicked()
+                        if action_button(
+                            ui,
+                            Some(IconKind::Export),
+                            crate::i18n::say("Export\u{2026}"),
+                            true,
+                        )
+                        .clicked()
                         {
                             let layers = ExportLayers {
                                 background: true,
@@ -871,7 +953,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 .and_then(|()| std::fs::read(tmp.path()).map_err(|e| e.to_string()))
                                 .and_then(|raw| {
                                     let orig_len = raw.len();
-                                    let file = Source::open("The export", raw)?;
+                                    let file = Source::open(crate::i18n::say("The export"), raw)?;
                                     let detail = match layers.quality {
                                         PdfQuality::Original => None,
                                         PdfQuality::Balanced => Some(Detail::FINE),
@@ -883,15 +965,21 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 match res {
                                     Ok((orig_len, comp)) => {
                                         let comp_len = comp.len();
-                                        app.pdf_ops.compress_report = Some(format!(
-                                            "Raw {:.1} KB -> Compressed {:.1} KB ({:.0}% saved)",
-                                            orig_len as f64 / 1024.0,
-                                            comp_len as f64 / 1024.0,
-                                            if orig_len > 0 {
-                                                (1.0 - comp_len as f64 / orig_len as f64) * 100.0
-                                            } else {
-                                                0.0
-                                            }
+                                        app.pdf_ops.compress_report = Some(crate::i18n::fill(
+                                            "Raw {} KB -> Compressed {} KB ({}% saved)",
+                                            &[
+                                                &format_args!("{:.1}", orig_len as f64 / 1024.0),
+                                                &format_args!("{:.1}", comp_len as f64 / 1024.0),
+                                                &format_args!(
+                                                    "{:.0}",
+                                                    if orig_len > 0 {
+                                                        (1.0 - comp_len as f64 / orig_len as f64)
+                                                            * 100.0
+                                                    } else {
+                                                        0.0
+                                                    }
+                                                ),
+                                            ],
                                         ));
                                         if let Some(save_p) = rfd::FileDialog::new()
                                             .set_file_name(format!(
@@ -905,7 +993,9 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             app.notify("Saved compressed PDF");
                                         }
                                     }
-                                    Err(e) => app.notify(format!("Compress failed: {e}")),
+                                    Err(e) => {
+                                        app.notify(crate::i18n::fill("Compress failed: {e}", &[&e]))
+                                    }
                                 }
                             }
                         }
@@ -932,12 +1022,12 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                         if action_button(
                             ui,
                             Some(IconKind::Import),
-                            "Choose .notes / .pdf\u{2026}",
+                            crate::i18n::say("Choose .notes / .pdf\u{2026}"),
                             false,
                         )
                         .clicked()
                             && let Some(path) = rfd::FileDialog::new()
-                                .add_filter("Documents", &["notes", "pdf"])
+                                .add_filter(crate::i18n::say("Documents"), &["notes", "pdf"])
                                 .pick_file()
                         {
                             let ws = app.library.active_workspace.clone();
@@ -957,19 +1047,24 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             app.pdf_ops.diff_selected_page = 0;
                                             app.pdf_ops.diff_preview_tex = None;
                                         }
-                                        Err(e) => app.notify(format!("Compare failed: {e}")),
+                                        Err(e) => app.notify(crate::i18n::fill(
+                                            "Compare failed: {e}",
+                                            &[&e],
+                                        )),
                                     }
                                 }
-                                Err(e) => app.notify(format!("Load failed: {e}")),
+                                Err(e) => app.notify(crate::i18n::fill("Load failed: {e}", &[&e])),
                             }
                         }
                         if !app.pdf_ops.diff_results.is_empty() {
                             ui.add_space(6.0);
                             ui.label(
-                                RichText::new(format!(
+                                RichText::new(crate::i18n::fill(
                                     "vs {} ({} pages)",
-                                    app.pdf_ops.diff_partner_name,
-                                    app.pdf_ops.diff_results.len()
+                                    &[
+                                        &app.pdf_ops.diff_partner_name,
+                                        &app.pdf_ops.diff_results.len(),
+                                    ],
                                 ))
                                 .size(FONT_SUBTITLE)
                                 .color(text_secondary()),
@@ -1026,9 +1121,11 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             .show(&mut cols[1], |ui| {
                                 if diff.added_text.is_empty() && diff.removed_text.is_empty() {
                                     ui.label(
-                                        RichText::new("No text differences on this page.")
-                                            .size(FONT_SUBTITLE)
-                                            .color(text_secondary()),
+                                        RichText::new(crate::i18n::say(
+                                            "No text differences on this page.",
+                                        ))
+                                        .size(FONT_SUBTITLE)
+                                        .color(text_secondary()),
                                     );
                                 }
                                 for line in &diff.added_text {
@@ -1078,9 +1175,9 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                 section_label(
                     ui_l,
                     if app.custom_tpl.editing_id.is_some() {
-                        "Edit Template"
+                        crate::i18n::say("Edit Template")
                     } else {
-                        "New Custom Template"
+                        crate::i18n::say("New Custom Template")
                     },
                 );
                 group(ui_l, "", "", |ui| {
@@ -1092,23 +1189,27 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                         );
                     });
                     row_icon(ui, false, Some(IconKind::Grid), "Pattern", |ui| {
-                        let items: Vec<(PaperTemplate, &'static str)> =
-                            PaperTemplate::ALL.iter().map(|&t| (t, t.label())).collect();
+                        let items: Vec<(PaperTemplate, &'static str)> = PaperTemplate::ALL
+                            .iter()
+                            .map(|&t| (t, crate::i18n::say(t.label())))
+                            .collect();
                         dropdown(
                             ui,
                             "ctpl_base",
-                            app.custom_tpl.base.label(),
+                            crate::i18n::say(app.custom_tpl.base.label()),
                             &mut app.custom_tpl.base,
                             &items,
                         );
                     });
                     row_icon(ui, false, Some(IconKind::Page), "Paper Size", |ui| {
-                        let items: Vec<(PaperSize, &'static str)> =
-                            PaperSize::ALL.iter().map(|&sz| (sz, sz.label())).collect();
+                        let items: Vec<(PaperSize, &'static str)> = PaperSize::ALL
+                            .iter()
+                            .map(|&sz| (sz, crate::i18n::say(sz.label())))
+                            .collect();
                         if dropdown(
                             ui,
                             "ctpl_size",
-                            app.custom_tpl.size.label(),
+                            crate::i18n::say(app.custom_tpl.size.label()),
                             &mut app.custom_tpl.size,
                             &items,
                         ) {
@@ -1150,13 +1251,13 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                             ui,
                             &mut app.custom_tpl.bg,
                             &[
-                                ("White", RgbaColor::rgb(255, 255, 255)),
-                                ("Cream", RgbaColor::rgb(252, 248, 236)),
-                                ("Blue", RgbaColor::rgb(236, 244, 255)),
-                                ("Dark", RgbaColor::rgb(30, 32, 36)),
+                                (crate::i18n::say("White"), RgbaColor::rgb(255, 255, 255)),
+                                (crate::i18n::say("Cream"), RgbaColor::rgb(252, 248, 236)),
+                                (crate::i18n::say("Blue"), RgbaColor::rgb(236, 244, 255)),
+                                (crate::i18n::say("Dark"), RgbaColor::rgb(30, 32, 36)),
                             ],
                         );
-                        ui.menu_button("Custom…", |ui| {
+                        ui.menu_button(crate::i18n::say("Custom…"), |ui| {
                             let mut hsva = crate::ui::kit_widgets::Hsva::from_rgb(
                                 app.custom_tpl.bg.r,
                                 app.custom_tpl.bg.g,
@@ -1174,13 +1275,13 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                             ui,
                             &mut app.custom_tpl.line,
                             &[
-                                ("Soft Blue", RgbaColor::rgb(198, 212, 232)),
-                                ("Gray", RgbaColor::rgb(190, 194, 200)),
-                                ("Teal", RgbaColor::rgb(130, 185, 185)),
-                                ("Light", RgbaColor::rgb(95, 102, 114)),
+                                (crate::i18n::say("Soft Blue"), RgbaColor::rgb(198, 212, 232)),
+                                (crate::i18n::say("Gray"), RgbaColor::rgb(190, 194, 200)),
+                                (crate::i18n::say("Teal"), RgbaColor::rgb(130, 185, 185)),
+                                (crate::i18n::say("Light"), RgbaColor::rgb(95, 102, 114)),
                             ],
                         );
-                        ui.menu_button("Custom…", |ui| {
+                        ui.menu_button(crate::i18n::say("Custom…"), |ui| {
                             let mut hsva = crate::ui::kit_widgets::Hsva::from_rgb(
                                 app.custom_tpl.line.r,
                                 app.custom_tpl.line.g,
@@ -1201,9 +1302,9 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                         ui,
                         Some(IconKind::Check),
                         if app.custom_tpl.editing_id.is_some() {
-                            "Update Template"
+                            crate::i18n::say("Update Template")
                         } else {
-                            "Save Template"
+                            crate::i18n::say("Save Template")
                         },
                         true,
                     )
@@ -1230,7 +1331,13 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                         app.notify("Custom paper template saved");
                     }
                     if app.custom_tpl.editing_id.is_some()
-                        && action_button(ui, Some(IconKind::Close), "Cancel", false).clicked()
+                        && action_button(
+                            ui,
+                            Some(IconKind::Close),
+                            crate::i18n::say("Cancel"),
+                            false,
+                        )
+                        .clicked()
                     {
                         app.custom_tpl.editing_id = None;
                     }
@@ -1242,9 +1349,11 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                     if app.custom_tpl.store.templates.is_empty() {
                         ui.add_space(10.0);
                         ui.label(
-                            RichText::new("No custom templates yet. Configure one above and save.")
-                                .size(FONT_SUBTITLE)
-                                .color(text_muted()),
+                            RichText::new(crate::i18n::say(
+                                "No custom templates yet. Configure one above and save.",
+                            ))
+                            .size(FONT_SUBTITLE)
+                            .color(text_muted()),
                         );
                         ui.add_space(10.0);
                     } else {
@@ -1266,7 +1375,7 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                                         ui,
                                         IconKind::AddPage,
                                         false,
-                                        "Insert Page",
+                                        crate::i18n::say("Insert Page"),
                                         26.0,
                                     )
                                     .clicked()
@@ -1277,7 +1386,7 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                                     ui,
                                     IconKind::TextBox,
                                     false,
-                                    "Edit",
+                                    crate::i18n::say("Edit"),
                                     26.0,
                                 )
                                 .clicked()
@@ -1330,7 +1439,10 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                                 doc.active_page = idx;
                                 doc.notebook.touch();
                                 doc.dirty = true;
-                                app.notify(format!("Inserted custom page '{}'", t.name));
+                                app.notify(crate::i18n::fill(
+                                    "Inserted custom page '{}'",
+                                    &[&t.name],
+                                ));
                             }
                         }
                         _ => {
@@ -1369,12 +1481,14 @@ pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSys
                     ui.add_space(6.0);
                     ui.vertical_centered(|ui| {
                         ui.label(
-                            RichText::new(format!(
-                                "{:.0} \u{d7} {:.0} mm  \u{b7}  {}  \u{b7}  {:.1} mm step",
-                                live_tpl.width_mm,
-                                live_tpl.height_mm,
-                                live_tpl.base_template.label(),
-                                live_tpl.line_spacing_mm,
+                            RichText::new(crate::i18n::fill(
+                                "{} × {} mm  ·  {}  ·  {} mm step",
+                                &[
+                                    &format_args!("{:.0}", live_tpl.width_mm),
+                                    &format_args!("{:.0}", live_tpl.height_mm),
+                                    &crate::i18n::say(live_tpl.base_template.label()),
+                                    &format_args!("{:.1}", live_tpl.line_spacing_mm),
+                                ],
                             ))
                             .size(FONT_SUBTITLE)
                             .color(text_secondary()),

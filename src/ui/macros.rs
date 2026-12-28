@@ -73,16 +73,15 @@ pub fn run(app: &mut NoteSysApp, id: Uuid) {
     let mut nothing = Vec::new();
     for step in &found.steps {
         if !run_step(app, *step) {
-            nothing.push(step.label());
+            nothing.push(crate::i18n::say(step.label()));
         }
     }
     app.notify(if nothing.is_empty() {
-        format!("“{}” is done", found.name)
+        crate::i18n::fill("“{}” is done", &[&found.name])
     } else {
-        format!(
+        crate::i18n::fill(
             "“{}”: nothing to do for “{}”",
-            found.name,
-            nothing.join("”, “")
+            &[&found.name, &(nothing.join("”, “"))],
         )
     });
 }
@@ -197,11 +196,15 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         let macros = state.macros();
         let before = macros.clone();
         let title = if editing.is_some() {
-            "Edit macro"
+            crate::i18n::say("Edit macro")
         } else {
-            "Macros"
+            crate::i18n::say("Macros")
         };
-        let done = if editing.is_some() { "Back" } else { "Done" };
+        let done = if editing.is_some() {
+            crate::i18n::say("Back")
+        } else {
+            crate::i18n::say("Done")
+        };
         let out =
             widgets::settings_sheet(ctx, "macros", title, done, 480.0, 600.0, |ui| match editing
                 .and_then(|id| macros.iter().position(|m| m.id == id))
@@ -226,7 +229,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
     });
     if let Some(e) = problem {
-        app.notify(format!("Could not save the macros: {e}"));
+        app.notify(crate::i18n::fill("Could not save the macros: {e}", &[&e]));
     }
     if let Some(id) = start {
         run(app, id);
@@ -240,14 +243,20 @@ fn overview(
     start: &mut Option<Uuid>,
 ) {
     ui.label(
-        RichText::new("A macro does several things to the open page at once.")
-            .size(12.5)
-            .color(text_secondary()),
+        RichText::new(crate::i18n::say(
+            "A macro does several things to the open page at once.",
+        ))
+        .size(12.5)
+        .color(text_secondary()),
     );
     for m in macros.iter() {
-        let steps: Vec<_> = m.steps.iter().map(|s| s.label()).collect();
+        let steps: Vec<_> = m
+            .steps
+            .iter()
+            .map(|s| crate::i18n::say(s.label()))
+            .collect();
         let steps = if steps.is_empty() {
-            "No steps yet".to_owned()
+            crate::i18n::say("No steps yet").to_owned()
         } else {
             steps.join(" · ")
         };
@@ -258,7 +267,7 @@ fn overview(
                     ui,
                     ("run", m.id),
                     None,
-                    "Run",
+                    crate::i18n::say("Run"),
                     nsm::ButtonVariant::Primary,
                     h,
                 )
@@ -270,7 +279,7 @@ fn overview(
                     ui,
                     ("edit", m.id),
                     None,
-                    "Edit",
+                    crate::i18n::say("Edit"),
                     nsm::ButtonVariant::Ghost,
                     h,
                 )
@@ -282,8 +291,15 @@ fn overview(
         });
     }
     ui.add_space(14.0);
-    if widgets::action_button(ui, Some(IconKind::Plus), "New macro", false).clicked() {
-        let new = Macro::new("New macro", Vec::new());
+    if widgets::action_button(
+        ui,
+        Some(IconKind::Plus),
+        crate::i18n::say("New macro"),
+        false,
+    )
+    .clicked()
+    {
+        let new = Macro::new(crate::i18n::say("New macro"), Vec::new());
         *editing = Some(new.id);
         macros.push(new);
     }
@@ -292,7 +308,7 @@ fn overview(
 /// True if the macro is to be deleted.
 fn edit(ui: &mut Ui, m: &mut Macro) -> bool {
     widgets::group(ui, "", "", |ui| {
-        widgets::row(ui, true, "Name", |ui| {
+        widgets::row(ui, true, crate::i18n::say("Name"), |ui| {
             ui.add(line_edit(&mut m.name).desired_width(260.0));
         });
     });
@@ -300,10 +316,17 @@ fn edit(ui: &mut Ui, m: &mut Macro) -> bool {
     if !m.steps.is_empty() {
         widgets::group(ui, "Steps, from top to bottom", "", |ui| {
             for (i, step) in m.steps.iter().enumerate() {
-                widgets::row(ui, i == 0, step.label(), |ui| {
+                widgets::row(ui, i == 0, crate::i18n::say(step.label()), |ui| {
                     let size = nsm::ButtonSize::Sm;
-                    if nsm::icon_button(ui, ("drop", i), IconKind::Close, false, size, "Remove")
-                        .clicked()
+                    if nsm::icon_button(
+                        ui,
+                        ("drop", i),
+                        IconKind::Close,
+                        false,
+                        size,
+                        crate::i18n::say("Remove"),
+                    )
+                    .clicked()
                     {
                         remove = Some(i);
                     }
@@ -314,7 +337,7 @@ fn edit(ui: &mut Ui, m: &mut Macro) -> bool {
                             IconKind::ChevronUp,
                             false,
                             size,
-                            "Earlier",
+                            crate::i18n::say("Earlier"),
                         )
                         .clicked()
                     {
@@ -332,14 +355,29 @@ fn edit(ui: &mut Ui, m: &mut Macro) -> bool {
     }
     widgets::group(ui, "Add a step", "", |ui| {
         for (i, step) in MacroStep::ALL.into_iter().enumerate() {
-            widgets::row(ui, i == 0, step.label(), |ui| {
+            widgets::row(ui, i == 0, crate::i18n::say(step.label()), |ui| {
                 let size = nsm::ButtonSize::Sm;
-                if nsm::icon_button(ui, ("add", i), IconKind::Plus, false, size, "Add").clicked() {
+                if nsm::icon_button(
+                    ui,
+                    ("add", i),
+                    IconKind::Plus,
+                    false,
+                    size,
+                    crate::i18n::say("Add"),
+                )
+                .clicked()
+                {
                     m.steps.push(step);
                 }
             });
         }
     });
     ui.add_space(14.0);
-    widgets::action_button(ui, Some(IconKind::Trash), "Delete macro", false).clicked()
+    widgets::action_button(
+        ui,
+        Some(IconKind::Trash),
+        crate::i18n::say("Delete macro"),
+        false,
+    )
+    .clicked()
 }

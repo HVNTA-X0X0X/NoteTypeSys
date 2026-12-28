@@ -1,4 +1,5 @@
 //! Import and Export sheets (iPad-style modals shared by the library and the editor).
+use crate::ui::spoken::Tip as _;
 use egui::{CornerRadius, RichText, Sense, Stroke, Vec2};
 
 use super::icons::IconKind;
@@ -26,7 +27,11 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         ctx,
         "import_sheet",
         "Import to NoteTypeSys",
-        if ready { "Import" } else { "" },
+        if ready {
+            crate::i18n::say("Import")
+        } else {
+            ""
+        },
         440.0,
         520.0,
         |ui| {
@@ -34,7 +39,10 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 if segmented(
                     ui,
                     &mut st.into_current,
-                    &[(false, "New Document"), (true, "Current Document")],
+                    &[
+                        (false, crate::i18n::say("New Document")),
+                        (true, crate::i18n::say("Current Document")),
+                    ],
                 ) && st.into_current
                     && st.path.as_ref().is_some_and(|p| {
                         !p.extension().and_then(|e| e.to_str()).is_some_and(|e| {
@@ -55,14 +63,11 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         p.file_name()
                             .map(|n| n.to_string_lossy().to_string())
                             .unwrap_or_default(),
-                        format!(
-                            "{:.1} MB",
-                            std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) as f64 / 1_048_576.0
-                        ),
+                        crate::i18n::fill("{} MB", &[&format_args!("{:.1}", std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) as f64 / 1_048_576.0)]),
                     ),
                     None => (
-                        "Choose a file\u{2026}".to_owned(),
-                        "PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word or image".to_owned(),
+                        crate::i18n::say("Choose a file\u{2026}").to_owned(),
+                        crate::i18n::say("PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word or image").to_owned(),
                     ),
                 };
                 if menu_item(
@@ -103,6 +108,8 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 "xoj",
                                 "inkside",
                                 "goodnotes",
+                                "note",
+                                "ntb",
                                 "zip",
                                 "docx",
                                 "pptx",
@@ -127,9 +134,9 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 section_label(ui, "Import location");
                 group(ui, "", "", |ui| {
                     for (i, l) in [
-                        "After Current Page",
-                        "Before Current Page",
-                        "End of Document",
+                        crate::i18n::say("After Current Page"),
+                        crate::i18n::say("Before Current Page"),
+                        crate::i18n::say("End of Document"),
                     ]
                     .iter()
                     .enumerate()
@@ -151,9 +158,11 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             } else {
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new("The file becomes a new document in the current folder.")
-                        .size(11.5)
-                        .color(text_muted()),
+                    RichText::new(crate::i18n::say(
+                        "The file becomes a new document in the current folder.",
+                    ))
+                    .size(11.5)
+                    .color(text_muted()),
                 );
             }
         },
@@ -191,21 +200,21 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         .map(|d| d.notebook.pages.len())
         .unwrap_or(0);
     let title = if st.range == 1 {
-        "Export This Page"
+        crate::i18n::say("Export This Page")
     } else if st.range == 0 {
-        "Export All Pages"
+        crate::i18n::say("Export All Pages")
     } else {
-        "Export Selected Pages"
+        crate::i18n::say("Export Selected Pages")
     };
     let out = sheet(ctx, "export_sheet", title, "Export", 460.0, 720.0, |ui| {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
             let cw = (ui.available_width() - 24.0) / 4.0;
             for (i, (label, sub, icon)) in [
-                ("PDF", "Vector", IconKind::Page),
-                ("Image", "PNG", IconKind::Image),
+                ("PDF", crate::i18n::say("Vector"), IconKind::Page),
+                (crate::i18n::say("Image"), "PNG", IconKind::Image),
                 ("NoteTypeSys", ".notesysnote", IconKind::Folder),
-                ("SVG", "Editable", IconKind::Shapes),
+                ("SVG", crate::i18n::say("Editable"), IconKind::Shapes),
             ]
             .into_iter()
             .enumerate()
@@ -259,9 +268,14 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.spacing_mut().item_spacing.x = 8.0;
             let cw = (ui.available_width() - 24.0) / 4.0;
             for (fmt_id, label, sub, icon) in [
-                (4u8, "JPEG", "Compressed", IconKind::Image),
-                (5u8, "TIFF", "Archival", IconKind::Image),
-                (6u8, "Reviews", "Markdown", IconKind::TextBox),
+                (4u8, "JPEG", crate::i18n::say("Compressed"), IconKind::Image),
+                (5u8, "TIFF", crate::i18n::say("Archival"), IconKind::Image),
+                (
+                    6u8,
+                    crate::i18n::say("Reviews"),
+                    "Markdown",
+                    IconKind::TextBox,
+                ),
                 (7u8, "Inkside", ".inkside", IconKind::Pen),
             ] {
                 let (r, resp) = ui.allocate_exact_size(Vec2::new(cw, 48.0), Sense::click());
@@ -313,13 +327,13 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             (
                 8u8,
                 "Xournal++",
-                ".xopp (Editable Ink & Pages)",
+                crate::i18n::say(".xopp (Editable Ink & Pages)"),
                 IconKind::Page,
             ),
             (
                 9u8,
-                "Plain files",
-                "Markdown, a drawing of every page (SVG), and all attachments",
+                crate::i18n::say("Plain files"),
+                crate::i18n::say("Markdown, a drawing of every page (SVG), and all attachments"),
                 IconKind::Folder,
             ),
         ] {
@@ -372,9 +386,9 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             section_label(ui, "Pages");
             group(ui, "", "", |ui| {
                 for (i, l) in [
-                    format!("All pages ({pages})"),
-                    "Current page".to_owned(),
-                    "Custom range".to_owned(),
+                    crate::i18n::fill("All pages ({pages})", &[&pages]),
+                    crate::i18n::say("Current page").to_owned(),
+                    crate::i18n::say("Custom range").to_owned(),
                 ]
                 .iter()
                 .enumerate()
@@ -396,14 +410,17 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             if matches!(st.format, 0 | 1 | 4 | 5) {
                 section_label(ui, "Options");
                 group(ui, "", "", |ui| {
-                    super::widgets::row(ui, true, "Include page background", |ui| {
-                        super::widgets::switch(ui, &mut st.layers.background)
-                    });
-                    super::widgets::row(ui, false, "Include annotations", |ui| {
+                    super::widgets::row(
+                        ui,
+                        true,
+                        crate::i18n::say("Include page background"),
+                        |ui| super::widgets::switch(ui, &mut st.layers.background),
+                    );
+                    super::widgets::row(ui, false, crate::i18n::say("Include annotations"), |ui| {
                         super::widgets::switch(ui, &mut st.layers.annotations)
                     });
                     if st.format == 0 && st.layers.annotations {
-                        super::widgets::row(ui, false, "Compression", |ui| {
+                        super::widgets::row(ui, false, crate::i18n::say("Compression"), |ui| {
                             let mut q = st.layers.quality;
                             use crate::engine::pdf_io::PdfQuality as Q;
                             if super::widgets::segmented(
@@ -411,19 +428,29 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 &mut q,
                                 &[
                                     (Q::Original, "Original"),
-                                    (Q::Balanced, "Balanced"),
-                                    (Q::Small, "Smallest"),
+                                    (Q::Balanced, crate::i18n::say("Balanced")),
+                                    (Q::Small, crate::i18n::say("Smallest")),
                                 ],
                             ) {
                                 st.layers.quality = q;
                             }
                         });
-                        super::widgets::row(ui, false, "One page per layer", |ui| {
-                            super::widgets::switch(ui, &mut st.layers.reveal_layers).on_hover_text("For presenting: each page repeats, adding one more visible layer every time.")
-                        });
-                        super::widgets::row(ui, false, "Searchable recognized ink", |ui| {
-                            super::widgets::switch(ui, &mut st.layers.searchable_ink).on_hover_text("Includes existing recognition results in the PDF text layer (WinAnsi / Latin-1).")
-                        });
+                        super::widgets::row(
+                            ui,
+                            false,
+                            crate::i18n::say("One page per layer"),
+                            |ui| {
+                                super::widgets::switch(ui, &mut st.layers.reveal_layers).tip("For presenting: each page repeats, adding one more visible layer every time.")
+                            },
+                        );
+                        super::widgets::row(
+                            ui,
+                            false,
+                            crate::i18n::say("Searchable recognized ink"),
+                            |ui| {
+                                super::widgets::switch(ui, &mut st.layers.searchable_ink).tip("Includes existing recognition results in the PDF text layer (WinAnsi / Latin-1).")
+                            },
+                        );
                     }
                 });
             }
@@ -438,9 +465,9 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         } else {
             ui.add_space(8.0);
             ui.label(
-                RichText::new(
+                RichText::new(crate::i18n::say(
                     "A self-contained archive of the whole notebook, including audio and images.",
-                )
+                ))
                 .size(11.5)
                 .color(text_muted()),
             );
@@ -472,15 +499,19 @@ pub fn show_export_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     );
                     if let Some(dest) = rfd::FileDialog::new()
                         .set_file_name(&default_name)
-                        .add_filter("Inkside document", &["inkside"])
+                        .add_filter(crate::i18n::say("Inkside document"), &["inkside"])
                         .save_file()
                     {
                         match crate::model::archive::write_file_atomically(
                             &dest,
                             content.as_bytes(),
                         ) {
-                            Ok(()) => app.notify(format!("Exported {}", dest.display())),
-                            Err(e) => app.notify(format!("Inkside export failed: {e}")),
+                            Ok(()) => {
+                                app.notify(crate::i18n::fill("Exported {}", &[&dest.display()]))
+                            }
+                            Err(e) => {
+                                app.notify(crate::i18n::fill("Inkside export failed: {e}", &[&e]))
+                            }
                         }
                     }
                 }
@@ -514,7 +545,7 @@ pub fn show_toolbar_customize(ctx: &egui::Context, app: &mut NoteSysApp) {
         400.0,
         600.0,
         |ui| {
-            ui.label(RichText::new("Drag the handle to reorder tools. Hidden tools stay available from their shortcuts.").size(11.5).color(text_muted()));
+            ui.label(RichText::new(crate::i18n::say("Drag the handle to reorder tools. Hidden tools stay available from their shortcuts.")).size(11.5).color(text_muted()));
             ui.add_space(8.0);
             let dragging = egui::DragAndDrop::has_payload_of_type::<usize>(ui.ctx());
             group(ui, "", "", |ui| {
@@ -570,7 +601,7 @@ pub fn show_toolbar_customize(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.painter().text(
                         egui::Pos2::new(rect.left() + 64.0, rect.center().y),
                         egui::Align2::LEFT_CENTER,
-                        TOOLBAR_ITEMS[item as usize],
+                        crate::i18n::say(TOOLBAR_ITEMS[item as usize]),
                         egui::FontId::proportional(13.5),
                         text_primary(),
                     );
@@ -599,8 +630,10 @@ pub fn show_toolbar_customize(ctx: &egui::Context, app: &mut NoteSysApp) {
             ui.add_space(8.0);
             if ui
                 .add(
-                    egui::Button::new(RichText::new("Reset to default").color(accent_ink()))
-                        .frame(false),
+                    egui::Button::new(
+                        RichText::new(crate::i18n::say("Reset to default")).color(accent_ink()),
+                    )
+                    .frame(false),
                 )
                 .clicked()
             {
@@ -649,7 +682,7 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
         |ui| {
             section_label(ui, "Paper");
             group(ui, "", "", |ui| {
-                super::widgets::row(ui, true, "Size", |ui| {
+                super::widgets::row(ui, true, crate::i18n::say("Size"), |ui| {
                     let size_items: [(u8, &str); 4] = [
                         (0, SIZE_NAMES[0]),
                         (1, SIZE_NAMES[1]),
@@ -665,14 +698,17 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
                         152.0,
                     );
                 });
-                super::widgets::row(ui, false, "Orientation", |ui| {
+                super::widgets::row(ui, false, crate::i18n::say("Orientation"), |ui| {
                     segmented(
                         ui,
                         &mut st.landscape,
-                        &[(false, "Portrait"), (true, "Landscape")],
+                        &[
+                            (false, crate::i18n::say("Portrait")),
+                            (true, crate::i18n::say("Landscape")),
+                        ],
                     );
                 });
-                super::widgets::row(ui, false, "Columns", |ui| {
+                super::widgets::row(ui, false, crate::i18n::say("Columns"), |ui| {
                     let mut c = st.columns.clamp(1, 3);
                     if segmented(ui, &mut c, &[(1u8, "1"), (2u8, "2"), (3u8, "3")]) {
                         st.columns = c;
@@ -680,15 +716,23 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
                 });
             });
             ui.label(
-                RichText::new(
+                RichText::new(crate::i18n::say(
                     "Columns apply to exported Word files; the editor shows one flowing column.",
-                )
+                ))
                 .size(11.0)
                 .color(text_muted()),
             );
             section_label(ui, "Margins (mm)");
             group(ui, "", "", |ui| {
-                for (i, name) in ["Top", "Right", "Bottom", "Left"].iter().enumerate() {
+                for (i, name) in [
+                    crate::i18n::say("Top"),
+                    crate::i18n::say("Right"),
+                    crate::i18n::say("Bottom"),
+                    crate::i18n::say("Left"),
+                ]
+                .iter()
+                .enumerate()
+                {
                     super::widgets::row(ui, i == 0, name, |ui| {
                         ui.add(
                             egui::DragValue::new(&mut st.margins_mm[i])
@@ -702,26 +746,28 @@ pub fn show_page_setup(ctx: &egui::Context, app: &mut NoteSysApp) {
             section_label(ui, "Header and footer");
             ui.add(
                 crate::ui::theme::line_edit(&mut st.header)
-                    .hint_text("Header, e.g. {title}")
+                    .hint_text(crate::i18n::say("Header, e.g. {title}"))
                     .desired_width(ui.available_width()),
             );
             ui.add_space(6.0);
             ui.add(
                 crate::ui::theme::line_edit(&mut st.footer)
-                    .hint_text("Footer, e.g. Page {page} of {pages}")
+                    .hint_text(crate::i18n::say("Footer, e.g. Page {page} of {pages}"))
                     .desired_width(ui.available_width()),
             );
             ui.add_space(4.0);
             ui.label(
-                RichText::new("Fields: {page}  {pages}  {title}  {date}")
+                RichText::new(crate::i18n::say("Fields: {page}  {pages}  {title}  {date}"))
                     .size(11.0)
                     .color(text_muted()),
             );
             ui.add_space(8.0);
             if ui
                 .add(
-                    egui::Button::new(RichText::new("Reset to defaults").color(accent_ink()))
-                        .frame(false),
+                    egui::Button::new(
+                        RichText::new(crate::i18n::say("Reset to defaults")).color(accent_ink()),
+                    )
+                    .frame(false),
                 )
                 .clicked()
             {
@@ -780,7 +826,7 @@ pub fn show_native_sheet(
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Done")
+                                    RichText::new(crate::i18n::say("Done"))
                                         .size(FONT_SHEET_TITLE)
                                         .color(accent_ink()),
                                 )

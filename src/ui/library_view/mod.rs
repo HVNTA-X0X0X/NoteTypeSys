@@ -4,11 +4,14 @@
 //! - [`ops`]: non-blocking archive metadata patches, duplication, conversion, and Recycling Bin ops
 //! - [`modals`]: cover picker, destructive slide-to-delete confirm, lock, rename, move, and creation sheets
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 pub(crate) mod cards;
 mod modals;
 mod ops;
 
 pub(crate) use cards::{friendly_date, friendly_date_on};
+pub(in crate::ui) use ops::duplicate_notebook;
 pub(crate) use ops::patch_notebook_archive_async;
 
 use crate::model::archive::NotebookAssets;
@@ -145,23 +148,32 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 }
                             }
                         }
-                        sidebar_nav_item(ui, IconKind::Home, "Home", false, None, |clicked| {
-                            if clicked {
-                                app.library_ui.section = LibrarySection::Knowledge;
-                                app.knowledge_space.active_section =
+                        sidebar_nav_item(
+                            ui,
+                            IconKind::Home,
+                            crate::i18n::say("Home"),
+                            false,
+                            None,
+                            |clicked| {
+                                if clicked {
+                                    app.library_ui.section = LibrarySection::Knowledge;
+                                    app.knowledge_space.active_section =
                                     crate::engine::knowledge_standalone::KnowledgeSection::Today;
-                                app.knowledge_space.trash_open = false;
-                            }
-                        });
+                                    app.knowledge_space.trash_open = false;
+                                }
+                            },
+                        );
                         ui.add_space(4.0);
                         let place = sidebar_nav_item(
                             ui,
                             IconKind::Folder,
                             crate::i18n::t(crate::i18n::Key::Documents),
-                            app.library_ui.section == LibrarySection::Documents,
+                            app.library_ui.section == LibrarySection::Documents
+                                && app.organize.smart.is_none(),
                             Some(docs_count),
                             |clicked| {
                                 if clicked {
+                                    app.organize.smart = None;
                                     app.library_ui.section = LibrarySection::Documents;
                                 }
                             },
@@ -189,7 +201,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         sidebar_nav_item(
                             ui,
                             IconKind::Flashcards,
-                            "Study",
+                            crate::i18n::say("Study"),
                             app.library_ui.section == LibrarySection::StudyDecks,
                             (waiting > 0).then_some(waiting),
                             |clicked| {
@@ -198,6 +210,8 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 }
                             },
                         );
+                        ui.add_space(4.0);
+                        super::organize::sidebar(ui, app);
                         sidebar_rule(ui);
                         let place = sidebar_nav_item(
                             ui,
@@ -295,7 +309,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 let in_row = super::floating::on();
                 if in_row && !app.library_ui.sidebar_open {
                     let show = super::floating::capsule(ui, super::floating::TOP_CAPSULE, 4.0, |ui| {
-                        crate::ui::icons::dark_icon_button(ui, IconKind::Sidebar, false, "Show the sidebar", 28.0)
+                        crate::ui::icons::dark_icon_button(ui, IconKind::Sidebar, false, crate::i18n::say("Show the sidebar"), 28.0)
                     });
                     app.library_ui.sidebar_open |= show.clicked();
                     ui.add_space(4.0);
@@ -303,7 +317,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 if !in_row {
                 let (tg, tgr) = ui.allocate_exact_size(Vec2::splat(44.0), Sense::click());
                 if !app.library_ui.sidebar_open {
-                    let tgr = tgr.on_hover_text("Toggle Sidebar");
+                    let tgr = tgr.tip("Toggle Sidebar");
                     let tg_hov = motion::hover_fade(ctx, tgr.id.with("sb_open_hov"), tgr.hovered());
                     if tgr.hovered() {
                         ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -379,6 +393,14 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     app.custom_tpl.open = true;
                                     close = true;
                                 }
+                                if app.library_ui.section == LibrarySection::Documents {
+                                    let on = crate::appearance::show_matrix_bg();
+                                    let label = if on { "Hide the Matrix trail" } else { "Show the Matrix trail" };
+                                    if super::widgets::cmd_row_svg(ui, "eye", label, false).clicked() {
+                                        crate::appearance::update(|a| a.show_matrix_bg = !on);
+                                        close = true;
+                                    }
+                                }
                                 if super::widgets::cmd_row_svg(ui, "cloud", "Cloud & Backup", false).clicked() {
                                     app.overlays_ui.settings_open = true;
                                     app.overlays_ui.settings_page = super::settings::SettingsPage::Backup;
@@ -434,7 +456,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 if ui.data_mut(|d| d.remove_temp::<bool>(sid.with("focus"))).unwrap_or(false) {
                                     te.request_focus();
                                 }
-                                if crate::ui::icons::dark_icon_button(ui, IconKind::Close, false, "Close search", 24.0).clicked() {
+                                if crate::ui::icons::dark_icon_button(ui, IconKind::Close, false, crate::i18n::say("Close search"), 24.0).clicked() {
                                     app.library_ui.search.clear();
                                     open = false;
                                 }
@@ -442,7 +464,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         });
                     } else {
                         let find = super::floating::capsule(ui, super::floating::TOP_CAPSULE, 4.0, |ui| {
-                            let tip = "Search library (Ctrl+F or /)";
+                            let tip = crate::i18n::say("Search library (Ctrl+F or /)");
                             crate::ui::icons::dark_icon_button(ui, IconKind::Search, false, tip, if glass { 28.0 } else { super::floating::BUTTON })
                         });
                         if find.clicked() {
@@ -467,7 +489,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             }
 
             if app.library_ui.section == LibrarySection::Marketplace {
-                ui.label(RichText::new("Notebook templates").size(15.0).strong());
+                ui.label(RichText::new(crate::i18n::say("Notebook templates")).size(15.0).strong());
                 ui.add_space(8.0);
                 return;
             }
@@ -487,7 +509,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 let filter_resp = super::icons::pill_button(
                     ui,
                     Some(super::icons::IconKind::Filter),
-                    app.library_ui.filter.label(),
+                    crate::i18n::say(app.library_ui.filter.label()),
                     None,
                     if filter_open || app.library_ui.filter != LibraryFilter::All {
                         accent_color().gamma_multiply(0.14)
@@ -528,7 +550,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                             ui,
                                             idx == 0,
                                             Some(icon),
-                                            f.label(),
+                                            crate::i18n::say(f.label()),
                                             None,
                                             super::widgets::Trail::Check(app.library_ui.filter == f),
                                         )
@@ -557,7 +579,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     let finder_cols_id = egui::Id::unique("library_finder_columns_mode");
                     let mut finder_cols = ui.ctx().data(|d| d.get_temp::<bool>(finder_cols_id)).unwrap_or(false);
                     let mut mode: u8 = if finder_cols { 2 } else if app.library_ui.grid_view { 0 } else { 1 };
-                    if super::floating::capsule(ui, 36.0, 2.0, |ui| super::widgets::segmented(ui, &mut mode, &[(0u8, "Icons"), (1u8, "List"), (2u8, "Columns")])) {
+                    if super::floating::capsule(ui, 36.0, 2.0, |ui| super::widgets::segmented(ui, &mut mode, &[(0u8, crate::i18n::say("Icons")), (1u8, crate::i18n::say("List")), (2u8, "Columns")])) {
                         match mode {
                             0 => {
                                 app.library_ui.grid_view = true;
@@ -594,13 +616,13 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         ui.painter().circle_filled(cr.right_top() + Vec2::new(-3.0, 4.0), 4.5, super::theme::status_warning());
                     }
                     let tip = if !waiting.is_empty() {
-                        format!("Waiting for you to sign in to {}", waiting.iter().map(|s| s.name()).collect::<Vec<_>>().join(", "))
+                        crate::i18n::fill("Waiting for you to sign in to {}", &[&(waiting.iter().map(|s| s.name()).collect::<Vec<_>>().join(", "))])
                     } else if connected {
-                        "Notes are also saved to your cloud".to_string()
+                        crate::i18n::say("Notes are also saved to your cloud").to_string()
                     } else {
-                        "Notes are saved on this computer. Add a cloud in Settings > Cloud & Sync".to_string()
+                        crate::i18n::say("Notes are saved on this computer. Add a cloud in Settings > Cloud & Sync").to_string()
                     };
-                    cresp.on_hover_text(tip);
+                    cresp.tip(tip);
                     if !glass {
                         ui.add_space(10.0);
                         let (dv, _) = ui.allocate_exact_size(Vec2::new(1.0, 28.0), Sense::hover());
@@ -610,7 +632,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     let sort_resp = super::icons::pill_button(
                         ui,
                         None,
-                        app.library_ui.sort.label(),
+                        crate::i18n::say(app.library_ui.sort.label()),
                         Some(IconKind::ChevronDown),
                         Color32::TRANSPARENT,
                         if glass { text_primary() } else { accent_color() },
@@ -628,7 +650,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         for sort in [LibrarySort::Created, LibrarySort::Date, LibrarySort::Name, LibrarySort::Type] {
                             let label = match sort {
                                 LibrarySort::Type => "Type",
-                                other => other.label(),
+                                other => crate::i18n::say(other.label()),
                             };
                             if row(ui, label, app.library_ui.sort == sort) {
                                 app.library_ui.sort = sort;
@@ -646,7 +668,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         if ui
                             .add_enabled(
                                 has_trashed,
-                                egui::Button::new(RichText::new("Empty").color(if has_trashed { ACCENT_DANGER } else { text_muted() })).frame(false),
+                                egui::Button::new(RichText::new(crate::i18n::say("Empty")).color(if has_trashed { ACCENT_DANGER } else { text_muted() })).frame(false),
                             )
                             .clicked()
                         {
@@ -656,7 +678,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         if ui
                             .add_enabled(
                                 has_trashed,
-                                egui::Button::new(RichText::new("Restore All").color(if has_trashed { accent_ink() } else { text_muted() })).frame(false),
+                                egui::Button::new(RichText::new(crate::i18n::say("Restore All")).color(if has_trashed { accent_ink() } else { text_muted() })).frame(false),
                             )
                             .clicked()
                         {
@@ -677,14 +699,14 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         ui.set_width(340.0);
                                         ui.vertical_centered(|ui| {
                                             ui.label(
-                                                RichText::new("Empty Recycling Bin?")
+                                                RichText::new(crate::i18n::say("Empty Recycling Bin?"))
                                                     .size(FONT_SHEET_TITLE)
                                                     .family(semibold_family())
                                                     .color(text_primary()),
                                             );
                                             ui.add_space(6.0);
                                             ui.label(
-                                                RichText::new("Everything in the Recycling Bin will be permanently deleted from this device. Click outside to cancel.")
+                                                RichText::new(crate::i18n::say("Everything in the Recycling Bin will be permanently deleted from this device. Click outside to cancel."))
                                                     .size(12.5)
                                                     .color(text_secondary()),
                                             );
@@ -692,7 +714,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                             if super::kokonut_suite::slide_to_confirm_destructive(
                                                 ui,
                                                 slider_id,
-                                                "Slide to Empty Recycling Bin",
+                                                crate::i18n::say("Slide to Empty Recycling Bin"),
                                             ) {
                                                 confirmed = true;
                                             }
@@ -715,7 +737,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui.add_space(4.0);
                         }
                         let (kind, height) = (super::nsm::ButtonVariant::Primary, if glass { 36.0 } else { 28.0 });
-                        let btn_resp = super::nsm::button(ui, "library_new", Some(IconKind::Plus), "New", kind, height);
+                        let btn_resp = super::nsm::button(ui, "library_new", Some(IconKind::Plus), crate::i18n::say("New"), kind, height);
                         if btn_resp.double_clicked() {
                             app.create_quick_scratchpad();
                         }
@@ -728,7 +750,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         }
                                         gpui_popover(ui, new_id, "new_menu_area", btn_resp.rect, |ui, close| {
                             ui.spacing_mut().item_spacing = Vec2::new(0.0, 0.0);
-                            for (svg, label, which) in [("notebook", "Notebook", 0), ("whiteboard", "Whiteboard", 1), ("text-document", "Text Doc", 2)] {
+                            for (svg, label, which) in [("notebook", crate::i18n::say("Notebook"), 0), ("whiteboard", "Whiteboard", 1), ("text-document", crate::i18n::say("Text Doc"), 2)] {
                                 if super::widgets::cmd_row_svg(ui, svg, label, false).clicked() {
                                     *close = true;
                                     match which {
@@ -737,11 +759,11 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                             app.overlays_ui.new_notebook_modal.open = true;
                                         }
                                         1 => {
-                                            let nb = Notebook::new_whiteboard("Untitled Whiteboard", app.library_ui.current_folder_id);
+                                            let nb = Notebook::new_whiteboard(crate::i18n::say("Untitled Whiteboard"), app.library_ui.current_folder_id);
                                             app.create_and_open_notebook(nb, NotebookAssets::default());
                                         }
                                         _ => {
-                                            let nb = Notebook::new_text_document("Untitled Text Document", app.library_ui.current_folder_id);
+                                            let nb = Notebook::new_text_document(crate::i18n::say("Untitled Text Document"), app.library_ui.current_folder_id);
                                             app.create_and_open_notebook(nb, NotebookAssets::default());
                                         }
                                     }
@@ -755,6 +777,10 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 super::sheets::open_import(app, false);
                                 *close = true;
                             }
+                            if super::widgets::cmd_row_svg(ui, "print", "Scan", false).clicked() {
+                                super::organize::scan(ui.ctx(), app);
+                                *close = true;
+                            }
                             if super::widgets::cmd_row_svg(ui, "export", "Convert a file", false).clicked() {
                                 app.filee.open = true;
                                 *close = true;
@@ -765,7 +791,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             }
                             // QuickNote: a blank notebook, open and ready to write in.
                             if super::widgets::cmd_row_svg(ui, "sticky-note", "QuickNote", false).clicked() {
-                                let title = format!("Quick Note {}", chrono::Local::now().format("%-d %b, %H:%M"));
+                                let title = crate::i18n::fill("Quick Note {}", &[&(chrono::Local::now().said("%-d %b, %H:%M"))]);
                                 let mut nb = Notebook::new(title, app.library_ui.current_folder_id, CoverStyle::NoCover, PaperSize::A4, crate::model::document::PaperTemplate::Blank, crate::model::document::PaperTheme::White);
                                 nb.workspace = app.library.active_workspace.clone();
                                 app.create_and_open_notebook(nb, NotebookAssets::default());
@@ -777,7 +803,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             }
                             // Image: a picture becomes a notebook page.
                             if super::widgets::cmd_row_svg(ui, "image", "Image", false).clicked() {
-                                if let Some(path) = rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg"]).pick_file() {
+                                if let Some(path) = rfd::FileDialog::new().add_filter(crate::i18n::say("Pictures"), &["png", "jpg", "jpeg"]).pick_file() {
                                     app.import_file_from_path(path);
                                 }
                                 *close = true;
@@ -804,9 +830,9 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     let query = app.library_ui.search.trim().to_lowercase();
                     for category in crate::model::templates::TemplateCategory::ALL {
                         let choices: Vec<_> = PaperTemplate::ALL.into_iter().filter(|t| t.category() == category
-                            && crate::ui::nsm::contains_ascii_ci(t.label(), &query)).collect();
+                            && crate::ui::nsm::contains_ascii_ci(crate::i18n::say(t.label()), &query)).collect();
                         if choices.is_empty() { continue; }
-                        widgets::section_label(ui, category.label());
+                        widgets::section_label(ui, crate::i18n::say(category.label()));
                         let cols = ((ui.available_width() + 8.0) / 120.0).floor().max(1.0) as usize;
                         for row in choices.chunks(cols) {
                             ui.horizontal_top(|ui| {
@@ -815,10 +841,10 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     ui.set_width(112.0);
                                     let (rect, response) = ui.allocate_exact_size(Vec2::new(100.0, 124.0), Sense::click());
                                     super::preview::paint_template_art(ui.painter(), rect, template, PaperTheme::White, PaperSize::A4, false);
-                                    let label = ui.add(egui::Label::new(template.label()).sense(Sense::click()));
+                                    let label = ui.add(egui::Label::new(crate::i18n::say(template.label())).sense(Sense::click()));
                                     if response.clicked() || label.clicked() {
                                         app.overlays_ui.new_notebook_modal = super::state::NewNotebookModal {
-                                            open: true, title: template.label().to_owned(), template, ..Default::default()
+                                            open: true, title: crate::i18n::say(template.label()).to_owned(), template, ..Default::default()
                                         };
                                     }
                                 });
@@ -830,6 +856,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 return;
             }
 
+            super::resume::on_documents(ui, app);
             app.poll_thumbs(ui.ctx());
 
     let ink_open_id = egui::Id::unique("inkside_paste_open");
@@ -841,26 +868,26 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
         let mut close_modal = false;
         let modal = super::surfaces::nsm_modal_dialog(ui.ctx(), egui::Id::unique("inkside_paste_modal"), |ui| {
             ui.set_min_width(480.0);
-            ui.heading("Import .inkside as Editable Handwriting");
-            ui.weak("Paste text in the `.inkside` format. It becomes pen strokes, highlights, tables and drawings that you can edit.");
+            ui.heading(crate::i18n::say("Import .inkside as Editable Handwriting"));
+            ui.weak(crate::i18n::say("Paste text in the `.inkside` format. It becomes pen strokes, highlights, tables and drawings that you can edit."));
             ui.add_space(6.0);
             egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                 ui.add_sized([ui.available_width(), 280.0], egui::TextEdit::multiline(&mut buf).code_editor());
             });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("Cancel").clicked() {
+                if ui.button(crate::i18n::say("Cancel")).clicked() {
                     close_modal = true;
                 }
-                if ui.button("Open .inkside file\u{2026}").clicked()
-                    && let Some(path) = rfd::FileDialog::new().add_filter("Inkside", &["inkside", "md", "txt"]).pick_file()
+                if ui.button(crate::i18n::say("Open .inkside file\u{2026}")).clicked()
+                    && let Some(path) = rfd::FileDialog::new().add_filter(crate::i18n::say("Inkside"), &["inkside", "md", "txt"]).pick_file()
                     && let Ok(text) = std::fs::read_to_string(&path)
                 {
                     buf = text;
                 }
-                if ui.add_enabled(!buf.trim().is_empty(), egui::Button::new("Create Handwritten Notebook")).clicked() {
+                if ui.add_enabled(!buf.trim().is_empty(), egui::Button::new(crate::i18n::say("Create Handwritten Notebook"))).clicked() {
                     let ws = app.library.active_workspace.clone();
-                    let nb = crate::engine::inkside::parse_inkside_to_notebook(&buf, "Inkside Note", app.library_ui.current_folder_id, &ws);
+                    let nb = crate::engine::inkside::parse_inkside_to_notebook(&buf, crate::i18n::say("Inkside Note"), app.library_ui.current_folder_id, &ws);
                     app.create_and_open_notebook(nb, NotebookAssets::default());
                     buf.clear();
                     close_modal = true;
@@ -938,6 +965,17 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 }
                 h.finish()
             };
+            let smart = app
+                .organize
+                .smart
+                .filter(|_| app.library_ui.section == LibrarySection::Documents)
+                .and_then(|id| app.library.smart_folders.iter().find(|f| f.id == id));
+            let lib_sig = smart.map_or(lib_sig, |f| {
+                use std::hash::{Hash, Hasher};
+                let mut h = rustc_hash::FxHasher::default();
+                (lib_sig, f.id, &f.words, &f.tags, f.sort as u8, f.days, f.starred).hash(&mut h);
+                h.finish()
+            });
             type LibCacheKey = (String, u8, u8, u8, Option<Uuid>, String, u64);
             type LibCacheVal = (LibCacheKey, std::sync::Arc<Vec<usize>>, std::sync::Arc<Vec<usize>>);
             let cache_id = egui::Id::unique("notesys_library_filtered_cache");
@@ -971,7 +1009,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                     LibrarySection::Trash => f.trashed && crate::ui::nsm::contains_ascii_ci(&f.name, &query),
                                     LibrarySection::Favorites => !f.trashed && f.favorite && crate::ui::nsm::contains_ascii_ci(&f.name, &query),
                                     LibrarySection::Documents => {
-                                        if f.trashed {
+                                        if f.trashed || smart.is_some() {
                                             return false;
                                         }
                                         if query.is_empty() {
@@ -1012,8 +1050,11 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         if app.library_ui.filter == LibraryFilter::Starred && !n.favorite {
                                             return false;
                                         }
+                                        if smart.is_some_and(|f| !f.holds(n, chrono::Utc::now())) {
+                                            return false;
+                                        }
                                         if query.is_empty() {
-                                            if matches!(app.library_ui.filter, LibraryFilter::Pdfs | LibraryFilter::Starred) {
+                                            if smart.is_some() || matches!(app.library_ui.filter, LibraryFilter::Pdfs | LibraryFilter::Starred) {
                                                 true
                                             } else {
                                                 n.folder_id == app.library_ui.current_folder_id
@@ -1088,9 +1129,9 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 && app.library_ui.section == LibrarySection::Documents
             {
                 let parent = app.library.folders.iter().find(|f| f.id == cur_fid).and_then(|f| f.parent_id);
-                let up = ui.small_button("↑ Up One Folder").on_hover_text("Go to the folder around this one. Drop things here to move them out.");
+                let up = ui.small_button(crate::i18n::say("↑ Up One Folder")).tip("Go to the folder around this one. Drop things here to move them out.");
                 super::library_pick::target(app, up.rect.expand(4.0), super::library_pick::Target::Folder(parent));
-                if up.clicked() {
+                if up.clicked() || (app.library_ui.pick.selected.is_empty() && super::gestures::back(ui.ctx())) {
                     app.library_ui.current_folder_id = parent;
                 }
                 ui.add_space(14.0);
@@ -1105,15 +1146,15 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 use super::notesy::NotebroMood as Mood;
                 let section = app.library_ui.section;
                 let (mood, icon, head, sub, button) = if !query.is_empty() {
-                    (Mood::Think, IconKind::Search, "No results", "Try a different title, tag, or phrase.", Some("Clear search"))
+                    (Mood::Think, IconKind::Search, crate::i18n::say("No results"), crate::i18n::say("Try a different title, tag, or phrase."), Some(crate::i18n::say("Clear search")))
                 } else if section == LibrarySection::Documents && app.library_ui.current_folder_id.is_some() {
-                    (Mood::Idle, IconKind::Folder, "This folder is empty", "Make a notebook here, or drop files and notebooks in.", Some("New notebook"))
+                    (Mood::Idle, IconKind::Folder, crate::i18n::say("This folder is empty"), crate::i18n::say("Make a notebook here, or drop files and notebooks in."), Some(crate::i18n::say("New notebook")))
                 } else {
                     match section {
-                        LibrarySection::Shared => (Mood::Wave, IconKind::People, "Nothing shared yet", "Notebooks that you share or that others share with you are kept here.", Some("Go to Documents")),
-                        LibrarySection::Trash => (Mood::Nap, IconKind::Trash, "Trash is empty", "What you delete waits here, so that you can take it back.", None),
-                        LibrarySection::Favorites => (Mood::Love, IconKind::Star, "No favorites yet", "Click the star on a notebook or a folder, and it is here at once.", Some("Go to Documents")),
-                        _ => (Mood::Wave, IconKind::Page, "Your library starts here", "Make a notebook, or drop a PDF, a picture or a whole folder into this window.", Some("New notebook")),
+                        LibrarySection::Shared => (Mood::Wave, IconKind::People, crate::i18n::say("Nothing shared yet"), crate::i18n::say("Notebooks that you share or that others share with you are kept here."), Some(crate::i18n::say("Go to Documents"))),
+                        LibrarySection::Trash => (Mood::Nap, IconKind::Trash, crate::i18n::say("Trash is empty"), crate::i18n::say("What you delete waits here, so that you can take it back."), None),
+                        LibrarySection::Favorites => (Mood::Love, IconKind::Star, crate::i18n::say("No favorites yet"), crate::i18n::say("Click the star on a notebook or a folder, and it is here at once."), Some(crate::i18n::say("Go to Documents"))),
+                        _ => (Mood::Wave, IconKind::Page, crate::i18n::say("Your library starts here"), crate::i18n::say("Make a notebook, or drop a PDF, a picture or a whole folder into this window."), Some(crate::i18n::say("New notebook"))),
                     }
                 };
                 let path_bar_h = if section == LibrarySection::Documents { 36.0 } else { 0.0 };
@@ -1163,7 +1204,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             if !bookmarked_entries.is_empty() {
                 ui.add_space(16.0);
                 ui.label(
-                    RichText::new("Bookmarked Pages")
+                    RichText::new(crate::i18n::say("Bookmarked Pages"))
                         .size(16.0)
                         .strong()
                         .color(text_primary()),
@@ -1172,7 +1213,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 ui.horizontal_wrapped(|ui| {
                     for (nb_id, title, page_idx) in bookmarked_entries {
                         if ui
-                            .button(format!("{} \u{2014} Page {}", title, page_idx + 1))
+                            .button(crate::i18n::fill("{} — Page {}", &[&title, &(page_idx + 1)]))
                             .clicked()
                         {
                             app.open_notebook_by_id(nb_id, Some(page_idx));
@@ -1382,7 +1423,7 @@ pub fn sidebar_header(ui: &mut Ui) -> bool {
         .horizontal(|ui| {
             ui.add_space(4.0);
             let (tg, tgr) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
-            let tgr = tgr.on_hover_text("Toggle Sidebar");
+            let tgr = tgr.tip("Toggle Sidebar");
             let tg_hov = motion::hover_fade(ui.ctx(), tgr.id.with("sb_hov"), tgr.hovered());
             if tgr.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -1402,7 +1443,7 @@ pub fn sidebar_header(ui: &mut Ui) -> bool {
             );
             ui.add_space(4.0);
             ui.label(
-                RichText::new("NoteTypeSys")
+                RichText::new(crate::i18n::say("NoteTypeSys"))
                     .size(22.0)
                     .family(semibold_family())
                     .color(text_primary()),
@@ -1422,7 +1463,7 @@ fn glass_sidebar_header(ui: &mut Ui) -> bool {
             ui,
             IconKind::Sidebar,
             false,
-            "Hide the sidebar",
+            crate::i18n::say("Hide the sidebar"),
             28.0,
         );
         let sign = super::chrome::library_emblem_rect(ui.ctx().content_rect());
@@ -1500,15 +1541,27 @@ fn sidebar_footer(ui: &mut Ui, open_docs: usize) -> Option<SidebarAction> {
                     dark_now,
                     false,
                 );
+                // In a language with long words for them, a question mark does.
+                let font = egui::FontId::proportional(12.5);
+                let wide = |t: &str| {
+                    let text = crate::i18n::say(t).to_owned();
+                    let painter = ui.painter();
+                    painter
+                        .layout_no_wrap(text, font.clone(), Color32::BLACK)
+                        .size()
+                        .x
+                        + 25.0
+                };
+                let fits = wide("FAQs") + wide("Keys") + 84.0 <= bar_w;
                 if super::nsm::button(
                     ui,
                     "lib_faqs",
                     None,
-                    "FAQs",
+                    if fits { crate::i18n::say("FAQs") } else { "?" },
                     super::nsm::ButtonVariant::Ghost,
                     28.0,
                 )
-                .on_hover_text("Searchable FAQs & Help")
+                .tip("Searchable FAQs & Help")
                 .clicked()
                 {
                     super::help_faqs::open();
@@ -1517,11 +1570,11 @@ fn sidebar_footer(ui: &mut Ui, open_docs: usize) -> Option<SidebarAction> {
                     ui,
                     "lib_keys",
                     None,
-                    "Keys",
+                    crate::i18n::say("Keys"),
                     super::nsm::ButtonVariant::Ghost,
                     28.0,
                 )
-                .on_hover_text("Keyboard shortcuts (Ctrl+/)")
+                .tip("Keyboard shortcuts (Ctrl+/)")
                 .clicked()
                 {
                     super::shortcuts::open(ui.ctx());
@@ -1534,7 +1587,7 @@ fn sidebar_footer(ui: &mut Ui, open_docs: usize) -> Option<SidebarAction> {
                     super::nsm::ButtonVariant::Secondary,
                     28.0,
                 )
-                .on_hover_text("Open Settings")
+                .tip("Open Settings")
                 .clicked()
                 {
                     action = Some(SidebarAction::Settings);

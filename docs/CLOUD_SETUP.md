@@ -1,6 +1,6 @@
 # Cloud sync
 
-Sync is optional and goes straight from your computer to your own cloud. Choose it under **Settings › Cloud**. The cloud button at the top pauses it, and changes are sent when you go online again.
+Sync is optional and goes straight from your computer to your own cloud. Choose it under **Settings › Sync & backup**. The cloud button at the top pauses it, and changes are sent when you go online again.
 
 ## Which way is easiest
 
@@ -24,7 +24,7 @@ NoteTypeSys merges what it can. Otherwise it keeps both, and one is called "(Con
 
 ## Your own keys
 
-Paste them under **Settings › Cloud › Own keys, folders & tags**. The websites of these companies change, so names may differ slightly.
+Paste them under **Settings › Sync & backup › Own keys, folders & tags**. The websites of these companies change, so names may differ slightly.
 
 ### Google Drive
 

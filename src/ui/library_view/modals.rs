@@ -3,11 +3,13 @@
 use super::ops::delete_notebook_forever;
 use super::ops::patch_notebook_archive_async;
 use super::ops::set_notebook_cover;
+use crate::engine::windows_hello;
 use crate::model::archive::NotebookAssets;
 use crate::model::archive::notebook_archive_path;
 use crate::model::document::CoverStyle;
 use crate::model::document::Notebook;
 use crate::model::document::PaperSize;
+use crate::ui::spoken::Tip as _;
 use crate::ui::state::LockMode;
 use crate::ui::state::NoteSysApp;
 use crate::ui::theme::*;
@@ -41,7 +43,7 @@ pub(super) fn cover_dots(ui: &mut Ui, cover: &mut CoverStyle) {
             ui.painter()
                 .circle_stroke(r.center(), 13.0, Stroke::new(2.0_f32, accent_color()));
         }
-        if resp.on_hover_text(style.label()).clicked() {
+        if resp.tip(crate::i18n::say(style.label())).clicked() {
             *cover = style;
         }
     }
@@ -102,13 +104,19 @@ pub(crate) fn show_cover_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             Stroke::new(2.5_f32, accent_color()),
                         );
                     }
-                    if resp.on_hover_text(style.label()).clicked() {
+                    if resp.tip(crate::i18n::say(style.label())).clicked() {
                         cover = style;
                     }
                 }
             });
             let (mut bg, mut accent) = cover.colors();
-            if crate::ui::preview::color_pair(ui, "Background", &mut bg, "Spine", &mut accent) {
+            if crate::ui::preview::color_pair(
+                ui,
+                crate::i18n::say("Background"),
+                &mut bg,
+                crate::i18n::say("Spine"),
+                &mut accent,
+            ) {
                 cover = CoverStyle::Custom {
                     background: bg,
                     accent,
@@ -170,23 +178,21 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
                     ui.set_width(340.0);
                     ui.vertical_centered(|ui| {
                     ui.label(
-                        RichText::new("Delete Permanently")
+                        RichText::new(crate::i18n::say("Delete Permanently"))
                             .size(FONT_SHEET_TITLE)
                             .family(semibold_family())
                             .color(text_primary()),
                     );
                     ui.add_space(6.0);
                     ui.label(
-                        RichText::new(format!(
-                            "This {kind_label} (\u{201c}{title_text}\u{201d}) will be permanently removed and cannot be recovered."
-                        ))
+                        RichText::new(crate::i18n::fill("This {kind_label} (“{title_text}”) will be permanently removed and cannot be recovered.", &[&kind_label, &title_text]))
                         .size(FONT_SUBTITLE)
                         .color(text_muted()),
                     );
                     ui.add_space(16.0);
                     let hold_id = egui::Id::unique("trash_permanent_hold_delete");
                     let danger = crate::ui::theme::ACCENT_DANGER;
-                    confirmed = crate::ui::nsm::hold_button(ui, hold_id, "Hold to delete for good", danger);
+                    confirmed = crate::ui::nsm::hold_button(ui, hold_id, crate::i18n::say("Hold to delete for good"), danger);
                 });
                 },
             );
@@ -208,12 +214,18 @@ pub(super) fn show_trash_confirm_modal(ctx: &egui::Context, app: &mut NoteSysApp
                     crate::ui::dust::scatter(ctx, egui::Id::unique(id), rect);
                 }
                 delete_notebook_forever(app, id);
-                app.notify(format!("Permanently deleted \u{201c}{title}\u{201d}"));
+                app.notify(crate::i18n::fill(
+                    "Permanently deleted “{title}”",
+                    &[&title],
+                ));
             }
             TrashDeleteTarget::Folder { id, title } => {
                 app.library.folders.retain(|x| x.id != id);
                 app.persist_library();
-                app.notify(format!("Permanently deleted \u{201c}{title}\u{201d}"));
+                app.notify(crate::i18n::fill(
+                    "Permanently deleted “{title}”",
+                    &[&title],
+                ));
             }
         }
         ctx.data_mut(|d| {
@@ -281,7 +293,7 @@ pub(crate) fn show_new_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add_space(8.0);
                 let te = ui.add(
                     crate::ui::theme::line_edit(&mut app.library_ui.new_folder_name)
-                        .hint_text("Untitled")
+                        .hint_text(crate::i18n::say("Untitled"))
                         .desired_width(260.0)
                         .align(egui::Align2::CENTER_CENTER),
                 );
@@ -348,11 +360,17 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
     let creating = matches!(st.mode, LockMode::Set) && !master_set;
     let changing = matches!(st.mode, LockMode::Change);
     let (heading, done_label) = match st.mode {
-        LockMode::Unlock { .. } => ("Unlock Notebook", "Unlock"),
-        LockMode::Set if creating => ("Password Protection", "Continue"),
-        LockMode::Set => ("Add Lock", "Lock"),
-        LockMode::Remove => ("Remove Lock", "Confirm"),
-        LockMode::Change => ("Change Password", "Change"),
+        LockMode::Unlock { .. } => (crate::i18n::say("Unlock Notebook"), "Unlock"),
+        LockMode::Set if creating => (
+            crate::i18n::say("Password Protection"),
+            crate::i18n::say("Continue"),
+        ),
+        LockMode::Set => (crate::i18n::say("Add Lock"), "Lock"),
+        LockMode::Remove => (crate::i18n::say("Remove Lock"), crate::i18n::say("Confirm")),
+        LockMode::Change => (
+            crate::i18n::say("Change Password"),
+            crate::i18n::say("Change"),
+        ),
     };
     let err_gen_id = egui::Id::unique("lock_err_gen");
     let prev_err_id = egui::Id::unique("lock_prev_err");
@@ -373,6 +391,23 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         0.0
     };
     let mut submit = false;
+    let mut from_hello = false;
+    let hello = matches!(st.mode, LockMode::Unlock { .. })
+        && app.master.privacy().windows_hello
+        && windows_hello::is_ready();
+    // It asks by itself when the sheet opens, and again with the button.
+    let asked = egui::Id::unique("lock_hello_for");
+    let mut ask = hello && ctx.data(|d| d.get_temp(asked)) != Some(st.id);
+    if hello {
+        match windows_hello::answer() {
+            Some(Ok(password)) => {
+                st.pw = password.to_string();
+                (submit, from_hello) = (true, true);
+            }
+            Some(Err(e)) => st.error = e,
+            None => {}
+        }
+    }
     let out = crate::ui::widgets::sheet(
         ctx,
         "lock_sheet",
@@ -393,7 +428,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             let mut show_pw = ctx
                 .data(|d| d.get_temp::<bool>(show_pw_id))
                 .unwrap_or(false);
-            let new_password = if creating { "Password" } else { "New password" };
+            let new_password = if creating { crate::i18n::say("Password") } else { "New password" };
             let mut field = |ui: &mut Ui, label: &str, buf: &mut String, password: bool| {
                 ui.label(label);
                 ui.horizontal(|ui| {
@@ -422,10 +457,10 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                             text_secondary(),
                         );
                         if btn_resp
-                            .on_hover_text(if show_pw {
-                                "Hide password"
+                            .tip(if show_pw {
+                                crate::i18n::say("Hide password")
                             } else {
-                                "Show password"
+                                crate::i18n::say("Show password")
                             })
                             .clicked()
                         {
@@ -441,37 +476,40 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             };
             if creating {
                 ui.label(
-                    egui::RichText::new("Lock your documents")
+                    egui::RichText::new(crate::i18n::say("Lock your documents"))
                         .size(15.0)
                         .strong(),
                 );
-                ui.label(egui::RichText::new("This password protects every document you lock. If you forget it, locked documents cannot be recovered.").size(11.5).color(text_secondary()));
+                ui.label(egui::RichText::new(crate::i18n::say("This password protects every document you lock. If you forget it, locked documents cannot be recovered.")).size(11.5).color(text_secondary()));
                 ui.add_space(6.0);
             }
             if changing {
-                field(ui, "Current password", &mut st.old, true);
-                field(ui, "New password", &mut st.pw, true);
-                field(ui, "Repeat password", &mut st.pw2, true);
-                field(ui, "Password hint (optional)", &mut st.hint, false);
+                field(ui, crate::i18n::say("Current password"), &mut st.old, true);
+                field(ui, crate::i18n::say("New password"), &mut st.pw, true);
+                field(ui, crate::i18n::say("Repeat password"), &mut st.pw2, true);
+                field(ui, crate::i18n::say("Password hint (optional)"), &mut st.hint, false);
             } else if creating {
-                field(ui, "Password", &mut st.pw, true);
-                field(ui, "Repeat password", &mut st.pw2, true);
+                field(ui, crate::i18n::say("Password"), &mut st.pw, true);
+                field(ui, crate::i18n::say("Repeat password"), &mut st.pw2, true);
                 field(
                     ui,
-                    "Password hint (shown after 3 failed attempts, optional)",
+                    crate::i18n::say("Password hint (shown after 3 failed attempts, optional)"),
                     &mut st.hint,
                     false,
                 );
             } else {
                 let label = if matches!(st.mode, LockMode::Unlock { .. }) {
-                    "Enter your password"
+                    crate::i18n::say("Enter your password")
                 } else {
-                    "Password"
+                    crate::i18n::say("Password")
                 };
                 field(ui, label, &mut st.pw, true);
+                if hello && crate::ui::widgets::action_button(ui, None, crate::i18n::say("Use Windows Hello"), false).clicked() {
+                    ask = true;
+                }
                 if let Some(h) = app.master.hint_if_due() {
                     ui.label(
-                        egui::RichText::new(format!("Hint: {h}"))
+                        egui::RichText::new(crate::i18n::fill("Hint: {h}", &[&h]))
                             .size(12.0)
                             .color(text_secondary()),
                     );
@@ -494,7 +532,12 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             });
         },
     );
+    if ask && !out.cancel {
+        ctx.data_mut(|d| d.insert_temp(asked, st.id));
+        windows_hello::ask(ctx);
+    }
     if out.cancel {
+        ctx.data_mut(|d| d.remove::<uuid::Uuid>(asked));
         app.overlays_ui.lock_prompt = None;
         return;
     }
@@ -546,9 +589,9 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 if failed.is_empty() {
                     Ok(())
                 } else {
-                    Err(format!(
+                    Err(crate::i18n::fill(
                         "{} notebook(s) could not be re-encrypted",
-                        failed.len()
+                        &[&failed.len()],
                     ))
                 }
             })
@@ -558,6 +601,17 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         Ok(()) => {
             app.overlays_ui.lock_prompt = None;
             app.refresh_lock_meta(st.id);
+            ctx.data_mut(|d| d.remove::<uuid::Uuid>(asked));
+            if matches!(st.mode, LockMode::Change) {
+                windows_hello::forget();
+            }
+            if app.master.privacy().windows_hello
+                && app.master.is_set()
+                && !windows_hello::is_ready()
+                && windows_hello::available()
+            {
+                windows_hello::remember(ctx, &st.pw);
+            }
             match st.mode {
                 LockMode::Unlock { jump } => {
                     app.auto_lock.touch(&path);
@@ -566,9 +620,9 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 LockMode::Set => {
                     app.auto_lock.touch(&path);
                     app.notify(if creating {
-                        "Password Created"
+                        crate::i18n::say("Password Created")
                     } else {
-                        "Notebook locked"
+                        crate::i18n::say("Notebook locked")
                     });
                 }
                 LockMode::Remove => {
@@ -579,6 +633,11 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
             }
         }
         Err(e) => {
+            if from_hello {
+                windows_hello::forget();
+                // The password was changed somewhere else since.
+                app.notify("Windows Hello knows an old password. Enter the new one.");
+            }
             st.error = e;
             st.pw.clear();
             st.pw2.clear();
@@ -661,7 +720,11 @@ pub(crate) fn show_move_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         340.0,
         420.0,
         |ui| {
-            ui.selectable_value(&mut selected_folder, None, "Documents (Root)");
+            ui.selectable_value(
+                &mut selected_folder,
+                None,
+                crate::i18n::say("Documents (Root)"),
+            );
             for (fid, fname) in &folders {
                 ui.selectable_value(&mut selected_folder, Some(*fid), fname);
             }
@@ -723,7 +786,9 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                         close_clicked = ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Cancel").size(17.0).color(accent_ink()),
+                                    RichText::new(crate::i18n::say("Cancel"))
+                                        .size(17.0)
+                                        .color(accent_ink()),
                                 )
                                 .frame(false),
                             )
@@ -731,7 +796,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                         ui.painter().text(
                             header.center(),
                             egui::Align2::CENTER_CENTER,
-                            "New Notebook",
+                            crate::i18n::say("New Notebook"),
                             egui::FontId::new(17.0, semibold_family()),
                             text_primary(),
                         );
@@ -739,7 +804,9 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                             create_clicked = ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("Create").size(17.0).color(Color32::WHITE),
+                                        RichText::new(crate::i18n::say("Create"))
+                                            .size(17.0)
+                                            .color(Color32::WHITE),
                                     )
                                     .fill(accent_color())
                                     .corner_radius(CornerRadius::same(16))
@@ -763,7 +830,9 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                 if !app.overlays_ui.new_notebook_modal.include_cover {
                                     tab = 1;
                                 }
-                                for (idx, label) in [(0u8, "Cover"), (1u8, "Paper")] {
+                                for (idx, label) in
+                                    [(0u8, crate::i18n::say("Cover")), (1u8, "Paper")]
+                                {
                                     if idx == 0 && !app.overlays_ui.new_notebook_modal.include_cover
                                     {
                                         continue;
@@ -842,64 +911,107 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                 ui.vertical(|ui| {
                                     ui.set_width(ui.available_width().max(360.0));
                                     crate::ui::widgets::group(ui, "", "", |ui| {
-                                        crate::ui::widgets::row(ui, true, "Name", |ui| {
-                                            ui.add(
-                                                crate::ui::theme::line_edit(
-                                                    &mut app.overlays_ui.new_notebook_modal.title,
-                                                )
-                                                .hint_text("Untitled Notebook")
-                                                .desired_width(240.0),
-                                            );
-                                        });
-                                        crate::ui::widgets::row(ui, false, "Cover", |ui| {
-                                            crate::ui::widgets::switch(
-                                                ui,
-                                                &mut app
-                                                    .overlays_ui
-                                                    .new_notebook_modal
-                                                    .include_cover,
-                                            );
-                                        });
-                                        if app.overlays_ui.new_notebook_modal.include_cover {
-                                            crate::ui::widgets::row(ui, false, "Color", |ui| {
-                                                cover_dots(
-                                                    ui,
-                                                    &mut app.overlays_ui.new_notebook_modal.cover,
+                                        crate::ui::widgets::row(
+                                            ui,
+                                            true,
+                                            crate::i18n::say("Name"),
+                                            |ui| {
+                                                ui.add(
+                                                    crate::ui::theme::line_edit(
+                                                        &mut app
+                                                            .overlays_ui
+                                                            .new_notebook_modal
+                                                            .title,
+                                                    )
+                                                    .hint_text(crate::i18n::say(
+                                                        "Untitled Notebook",
+                                                    ))
+                                                    .desired_width(240.0),
                                                 );
-                                            });
+                                            },
+                                        );
+                                        crate::ui::widgets::row(
+                                            ui,
+                                            false,
+                                            crate::i18n::say("Cover"),
+                                            |ui| {
+                                                crate::ui::widgets::switch(
+                                                    ui,
+                                                    &mut app
+                                                        .overlays_ui
+                                                        .new_notebook_modal
+                                                        .include_cover,
+                                                );
+                                            },
+                                        );
+                                        if app.overlays_ui.new_notebook_modal.include_cover {
+                                            crate::ui::widgets::row(
+                                                ui,
+                                                false,
+                                                crate::i18n::say("Color"),
+                                                |ui| {
+                                                    cover_dots(
+                                                        ui,
+                                                        &mut app
+                                                            .overlays_ui
+                                                            .new_notebook_modal
+                                                            .cover,
+                                                    );
+                                                },
+                                            );
                                         }
-                                        crate::ui::widgets::row(ui, false, "Size", |ui| {
-                                            let mut size_items: Vec<(PaperSize, &str)> =
-                                                PaperSize::ALL
-                                                    .iter()
-                                                    .map(|&sz| (sz, sz.label()))
-                                                    .collect();
-                                            size_items.push((
-                                                PaperSize::Custom,
-                                                PaperSize::Custom.label(),
-                                            ));
-                                            crate::ui::widgets::dropdown_sized(
-                                                ui,
-                                                "new_nb_size",
-                                                app.overlays_ui.new_notebook_modal.size.label(),
-                                                &mut app.overlays_ui.new_notebook_modal.size,
-                                                &size_items,
-                                                176.0,
-                                            );
-                                        });
-                                        crate::ui::widgets::row(ui, false, "Orientation", |ui| {
-                                            crate::ui::preview::orientation_toggle(
-                                                ui,
-                                                &mut app.overlays_ui.new_notebook_modal.landscape,
-                                            );
-                                        });
+                                        crate::ui::widgets::row(
+                                            ui,
+                                            false,
+                                            crate::i18n::say("Size"),
+                                            |ui| {
+                                                let mut size_items: Vec<(PaperSize, &str)> =
+                                                    PaperSize::ALL
+                                                        .iter()
+                                                        .map(|&sz| {
+                                                            (sz, crate::i18n::say(sz.label()))
+                                                        })
+                                                        .collect();
+                                                size_items.push((
+                                                    PaperSize::Custom,
+                                                    crate::i18n::say(PaperSize::Custom.label()),
+                                                ));
+                                                crate::ui::widgets::dropdown_sized(
+                                                    ui,
+                                                    "new_nb_size",
+                                                    crate::i18n::say(
+                                                        app.overlays_ui
+                                                            .new_notebook_modal
+                                                            .size
+                                                            .label(),
+                                                    ),
+                                                    &mut app.overlays_ui.new_notebook_modal.size,
+                                                    &size_items,
+                                                    176.0,
+                                                );
+                                            },
+                                        );
+                                        crate::ui::widgets::row(
+                                            ui,
+                                            false,
+                                            crate::i18n::say("Orientation"),
+                                            |ui| {
+                                                crate::ui::preview::orientation_toggle(
+                                                    ui,
+                                                    &mut app
+                                                        .overlays_ui
+                                                        .new_notebook_modal
+                                                        .landscape,
+                                                );
+                                            },
+                                        );
                                         if app.overlays_ui.new_notebook_modal.size
                                             == PaperSize::Custom
                                         {
                                             crate::ui::widgets::row(
                                                 ui,
                                                 false,
-                                                "Width \u{d7} Height (mm)",
+                                                crate::i18n::say("Width \u{d7} Height (mm)"),
                                                 |ui| {
                                                     ui.add(
                                                         egui::DragValue::new(
@@ -936,10 +1048,14 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                 1
                             };
                             ui.label(
-                                RichText::new(if tab == 0 { "Cover colour" } else { "Paper" })
-                                    .size(20.0)
-                                    .strong()
-                                    .color(text_primary()),
+                                RichText::new(if tab == 0 {
+                                    crate::i18n::say("Cover colour")
+                                } else {
+                                    "Paper"
+                                })
+                                .size(20.0)
+                                .strong()
+                                .color(text_primary()),
                             );
                             ui.add_space(8.0);
                             if tab == 0 {
@@ -966,7 +1082,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                                 egui::StrokeKind::Outside,
                                             );
                                         }
-                                        if resp.on_hover_text(cover.label()).clicked() {
+                                        if resp.tip(crate::i18n::say(cover.label())).clicked() {
                                             app.overlays_ui.new_notebook_modal.cover = cover;
                                         }
                                     }
@@ -975,9 +1091,9 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                     app.overlays_ui.new_notebook_modal.cover.colors();
                                 if crate::ui::preview::color_pair(
                                     ui,
-                                    "Background",
+                                    crate::i18n::say("Background"),
                                     &mut bg,
-                                    "Accent",
+                                    crate::i18n::say("Accent"),
                                     &mut accent,
                                 ) {
                                     app.overlays_ui.new_notebook_modal.cover = CoverStyle::Custom {
@@ -993,7 +1109,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
                                 ui.add_space(8.0);
                                 ui.horizontal_wrapped(|ui| {
                                     ui.label(
-                                        RichText::new("My papers")
+                                        RichText::new(crate::i18n::say("My papers"))
                                             .size(12.5)
                                             .color(text_secondary()),
                                     );
@@ -1046,7 +1162,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
     if create_clicked {
         let m = app.overlays_ui.new_notebook_modal.clone();
         let title = if m.title.trim().is_empty() {
-            "Untitled Notebook".to_string()
+            crate::i18n::say("Untitled Notebook").to_string()
         } else {
             m.title.trim().to_string()
         };
@@ -1084,7 +1200,7 @@ pub(crate) fn show_new_notebook_modal(ctx: &egui::Context, app: &mut NoteSysApp)
             });
             let mut bytes = std::io::Cursor::new(Vec::new());
             if let Err(err) = pixels.write_to(&mut bytes, image::ImageFormat::Png) {
-                app.notify(format!("Could not create cover: {err}"));
+                app.notify(crate::i18n::fill("Could not create cover: {err}", &[&err]));
                 return;
             }
             cover.background_asset = Some("cover.png".to_owned());

@@ -155,9 +155,9 @@ pub(super) fn pump_input(ctx: &egui::Context, app: &mut NoteSysApp) {
                 app.tools.canvas_focus_mode = !app.tools.canvas_focus_mode;
                 let on = app.tools.canvas_focus_mode;
                 app.notify(if on {
-                    "Focus Mode ON (4-finger tap or Esc to exit)"
+                    crate::i18n::say("Focus Mode ON (4-finger tap or Esc to exit)")
                 } else {
-                    "Focus Mode OFF"
+                    crate::i18n::say("Focus Mode OFF")
                 });
             }
             _ => {}
@@ -869,6 +869,16 @@ pub(super) fn render_document_viewport(
 
     // Allocate interactive canvas response
     let response = ui.allocate_rect(viewport_rect, Sense::click_and_drag());
+    crate::ui::spoken::name(response.id, || {
+        let doc = &app.open_docs[tab_idx];
+        let (at, pages) = (doc.active_page, &doc.notebook.pages);
+        let text = pages.get(at).map(|p| p.searchable_text());
+        let text: String = text.unwrap_or_default().chars().take(4000).collect();
+        crate::i18n::fill(
+            "Page {} of {}. {}",
+            &[&(at + 1), &pages.len(), &text.trim()],
+        )
+    });
     // Pages can be seen further than they can be written on: under the bars.
     let seen = if ui.clip_rect().contains_rect(viewport_rect) {
         ui.clip_rect()
@@ -1357,7 +1367,7 @@ pub(super) fn render_document_viewport(
                 painter.text(
                     visible.center(),
                     egui::Align2::CENTER_CENTER,
-                    "Loading page…",
+                    crate::i18n::say("Loading page…"),
                     crate::ui::nsm::role_font(notesys_design_system::nsm::TypeRole::Body),
                     crate::ui::theme::text_muted(),
                 );
@@ -3084,7 +3094,9 @@ pub(super) fn render_document_viewport(
     }
 
     // Double-clicked image opens LaTeX re-editor (if generated equation) or interactive UV Cropper
-    if let Some((p_idx, img_id, latex_src, cur_uv)) = double_clicked_image {
+    if let Some((p_idx, img_id, latex_src, cur_uv)) = double_clicked_image
+        && !crate::ui::molecule::change(app, p_idx, img_id)
+    {
         if let Some(src) = latex_src {
             app.media_modals.latex_input = src;
             app.media_modals.latex_error = None;
@@ -3102,7 +3114,10 @@ pub(super) fn render_document_viewport(
             doc.active_page + 1
         });
         if let Some(p_num) = jumped {
-            app.notify(format!("Jumped to Page {p_num} (Alt+← to return)"));
+            app.notify(crate::i18n::fill(
+                "Jumped to Page {p_num} (Alt+← to return)",
+                &[&p_num],
+            ));
         }
     }
 
@@ -3141,7 +3156,10 @@ pub(super) fn render_document_viewport(
     if let Some((clip_id, offset_ms)) = clicked_audio_stroke {
         if app.audio.playing_clip_id() == Some(clip_id) {
             app.audio.seek_ms(offset_ms);
-            app.notify(format!("Jumped audio to {:.1}s", offset_ms as f32 / 1000.0));
+            app.notify(crate::i18n::fill(
+                "Jumped audio to {}s",
+                &[&format_args!("{:.1}", offset_ms as f32 / 1000.0)],
+            ));
         } else if let Some(asset_name) = app.open_docs[tab_idx]
             .notebook
             .audio_clips
@@ -3155,9 +3173,9 @@ pub(super) fn render_document_viewport(
                 .cloned()
         {
             match app.audio.play_wav_bytes(clip_id, &bytes, offset_ms) {
-                Ok(()) => app.notify(format!(
-                    "Playing synced audio at {:.1}s",
-                    offset_ms as f32 / 1000.0
+                Ok(()) => app.notify(crate::i18n::fill(
+                    "Playing synced audio at {}s",
+                    &[&format_args!("{:.1}", offset_ms as f32 / 1000.0)],
                 )),
                 Err(e) => app.notify(e),
             }

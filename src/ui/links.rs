@@ -174,31 +174,40 @@ impl Links {
         super::sheets::show_native_sheet(
             ctx,
             "notesys_links_sheet",
-            "Links & Graph",
+            crate::i18n::say("Links & Graph"),
             &mut open,
             760.0,
             |ui| {
                 let state = &mut app.links;
                 ui.horizontal_wrapped(|ui| {
-                    ui.selectable_value(&mut state.local, false, "Workspace graph");
-                    ui.selectable_value(&mut state.local, true, "Local graph");
-                    refresh = ui.button("Refresh").clicked();
-                    if ui.button("Index Vault Folder…").clicked()
+                    ui.selectable_value(
+                        &mut state.local,
+                        false,
+                        crate::i18n::say("Workspace graph"),
+                    );
+                    ui.selectable_value(&mut state.local, true, crate::i18n::say("Local graph"));
+                    refresh = ui.button(crate::i18n::say("Refresh")).clicked();
+                    if ui.button(crate::i18n::say("Index Vault Folder…")).clicked()
                         && let Some(dir) = rfd::FileDialog::new().pick_folder()
                     {
                         let count = state.vault.scan_dir(&dir);
                         state.filter.clear();
                         let _ = count;
                     }
-                    if ui.button("Export JSON Canvas (.canvas)").clicked() {
+                    if ui
+                        .button(crate::i18n::say("Export JSON Canvas (.canvas)"))
+                        .clicked()
+                    {
                         export_canvas = true;
                     }
                 });
                 if state.vault.last_scan_files > 0 {
-                    ui.weak(format!(
+                    ui.weak(crate::i18n::fill(
                         "Indexed vault: {} Markdown notes, {} attachment names",
-                        state.vault.markdown_notes.len(),
-                        state.vault.attachments.len()
+                        &[
+                            &state.vault.markdown_notes.len(),
+                            &state.vault.attachments.len(),
+                        ],
                     ));
                     if !state.filter.trim().is_empty()
                         && let Some(resolved) = state.vault.resolve_target(&state.filter)
@@ -215,16 +224,19 @@ impl Links {
                             ent.path.display()
                         ));
                         } else {
-                            ui.weak(format!("Attachment resolved: {}", resolved.display()));
+                            ui.weak(crate::i18n::fill(
+                                "Attachment resolved: {}",
+                                &[&resolved.display()],
+                            ));
                         }
                     }
                 }
                 if state.nodes.is_empty() {
-                    let text = "Links between your notebooks are drawn here.";
+                    let text = crate::i18n::say("Links between your notebooks are drawn here.");
                     super::empty::show(
                         ui,
                         super::icons::IconKind::GraphNetwork,
-                        "No notebooks to link yet",
+                        crate::i18n::say("No notebooks to link yet"),
                         text,
                         None,
                     );
@@ -233,13 +245,13 @@ impl Links {
                 ui.horizontal(|ui| {
                     ui.add(
                         crate::ui::theme::line_edit(&mut state.filter)
-                            .hint_text("Find notebook…")
+                            .hint_text(crate::i18n::say("Find notebook…"))
                             .desired_width(155.0),
                     );
                     ui.add(
                         super::widgets::LiquidSlider::new(&mut state.zoom, 0.4..=3.0)
                             .fixed_decimals(2)
-                            .text("Zoom")
+                            .text(crate::i18n::say("Zoom"))
                             .width(108.0),
                     );
                 });
@@ -331,7 +343,7 @@ impl Links {
                     let node = &state.nodes[i];
                     ui.horizontal(|ui| {
                         ui.strong(&node.title);
-                        if ui.button("Open notebook").clicked() {
+                        if ui.button(crate::i18n::say("Open notebook")).clicked() {
                             jump = Some(node.id);
                         }
                     });
@@ -342,8 +354,8 @@ impl Links {
                         .show(ui, |ui| {
                             for (label, links) in [
                                 ("Links", &node.targets),
-                                ("Backlinks", &node.sources),
-                                ("Unlinked mentions", &node.mentions),
+                                (crate::i18n::say("Backlinks"), &node.sources),
+                                (crate::i18n::say("Unlinked mentions"), &node.mentions),
                             ] {
                                 ui.horizontal_wrapped(|ui| {
                                     ui.label(format!("{label} ({})", links.len()));
@@ -355,7 +367,7 @@ impl Links {
                                 });
                             }
                             for title in &node.missing {
-                                ui.weak(format!("Unresolved · {title}"));
+                                ui.weak(crate::i18n::fill("Unresolved · {title}", &[&title]));
                             }
                         });
                     if let Some(j) = select {
@@ -364,39 +376,40 @@ impl Links {
                 }
 
                 ui.separator();
-                egui::CollapsingHeader::new("YAML Frontmatter (Active Notebook)").show(ui, |ui| {
-                    for (k, v) in &active_fm {
+                egui::CollapsingHeader::new(crate::i18n::say("YAML Frontmatter (Active Notebook)"))
+                    .show(ui, |ui| {
+                        for (k, v) in &active_fm {
+                            ui.horizontal(|ui| {
+                                ui.strong(format!("{k}:"));
+                                ui.label(v);
+                                if ui.small_button("×").clicked() {
+                                    fm_delete = Some(k.clone());
+                                }
+                            });
+                        }
                         ui.horizontal(|ui| {
-                            ui.strong(format!("{k}:"));
-                            ui.label(v);
-                            if ui.small_button("×").clicked() {
-                                fm_delete = Some(k.clone());
+                            ui.add(
+                                crate::ui::theme::line_edit(&mut state.new_fm_key)
+                                    .hint_text("key")
+                                    .desired_width(110.0),
+                            );
+                            ui.add(
+                                crate::ui::theme::line_edit(&mut state.new_fm_val)
+                                    .hint_text(crate::i18n::say("value or tag1, tag2"))
+                                    .desired_width(180.0),
+                            );
+                            if ui.button(crate::i18n::say("Set Property")).clicked()
+                                && !state.new_fm_key.trim().is_empty()
+                            {
+                                frontmatter_edit = Some((
+                                    state.new_fm_key.trim().to_string(),
+                                    state.new_fm_val.trim().to_string(),
+                                ));
+                                state.new_fm_key.clear();
+                                state.new_fm_val.clear();
                             }
                         });
-                    }
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            crate::ui::theme::line_edit(&mut state.new_fm_key)
-                                .hint_text("key")
-                                .desired_width(110.0),
-                        );
-                        ui.add(
-                            crate::ui::theme::line_edit(&mut state.new_fm_val)
-                                .hint_text("value or tag1, tag2")
-                                .desired_width(180.0),
-                        );
-                        if ui.button("Set Property").clicked()
-                            && !state.new_fm_key.trim().is_empty()
-                        {
-                            frontmatter_edit = Some((
-                                state.new_fm_key.trim().to_string(),
-                                state.new_fm_val.trim().to_string(),
-                            ));
-                            state.new_fm_key.clear();
-                            state.new_fm_val.clear();
-                        }
                     });
-                });
             },
         );
 
@@ -438,7 +451,10 @@ impl Links {
                                 log_info!("export", "Exported JSON Canvas to {}", dest.display());
                             }
                         });
-                        app.notify(format!("Exporting JSON Canvas: {display}\u{2026}"));
+                        app.notify(crate::i18n::fill(
+                            "Exporting JSON Canvas: {display}…",
+                            &[&display],
+                        ));
                     }
                 }
                 Err(e) => app.notify(e),

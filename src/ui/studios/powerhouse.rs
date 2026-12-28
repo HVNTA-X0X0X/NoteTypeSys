@@ -206,7 +206,7 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     st.chem_eq_out =
                         match crate::engine::stem_tools::balance_chemical_equation(&st.chem_eq) {
                             Ok(s) => s,
-                            Err(e) => format!("Error: {e}"),
+                            Err(e) => crate::i18n::fill("Error: {e}", &[&e]),
                         };
                 }
             });
@@ -223,8 +223,11 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 if crate::ui::widgets::tool_chip(ui, "Molar Mass", false).clicked() {
                     st.chem_mass_out = match crate::engine::stem_tools::molar_mass(&st.chem_formula)
                     {
-                        Ok((m, _)) => format!("{} = {m:.3} g/mol", st.chem_formula),
-                        Err(e) => format!("Error: {e}"),
+                        Ok((m, _)) => crate::i18n::fill(
+                            "{} = {m} g/mol",
+                            &[&st.chem_formula, &format_args!("{:.3}", m)],
+                        ),
+                        Err(e) => crate::i18n::fill("Error: {e}", &[&e]),
                     };
                 }
                 if !st.chem_mass_out.is_empty() {
@@ -250,7 +253,7 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         &st.unit_to,
                     ) {
                         Ok(r) => format!("{r:.4} {}", st.unit_to),
-                        Err(e) => format!("Error: {e}"),
+                        Err(e) => crate::i18n::fill("Error: {e}", &[&e]),
                     };
                 }
                 if !st.unit_out.is_empty() {
@@ -261,19 +264,25 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             crate::ui::widgets::section_label(ui, "Interactive 3D Geometry Solids");
             ui.horizontal_wrapped(|ui| {
                 for k in crate::engine::stem_tools::GeometrySolidKind::ALL {
-                    if crate::ui::widgets::tool_chip(ui, k.label(), st.solid_kind == k).clicked() {
+                    if crate::ui::widgets::tool_chip(
+                        ui,
+                        crate::i18n::say(k.label()),
+                        st.solid_kind == k,
+                    )
+                    .clicked()
+                    {
                         st.solid_kind = k;
                     }
                 }
             });
             ui.horizontal(|ui| {
-                ui.label("Radius / Side:");
+                ui.label(crate::i18n::say("Radius / Side:"));
                 ui.add(
                     egui::DragValue::new(&mut st.solid_r)
                         .speed(0.1)
                         .range(0.1..=100.0),
                 );
-                ui.label("Height:");
+                ui.label(crate::i18n::say("Height:"));
                 ui.add(
                     egui::DragValue::new(&mut st.solid_h)
                         .speed(0.1)
@@ -283,10 +292,13 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             let (vol, sa) =
                 crate::engine::stem_tools::solid_metrics(st.solid_kind, st.solid_r, st.solid_h);
             ui.label(
-                RichText::new(format!("Volume = {vol:.3} u³ · Surface Area = {sa:.3} u²"))
-                    .size(12.5)
-                    .family(semibold_family())
-                    .color(accent_ink()),
+                RichText::new(crate::i18n::fill(
+                    "Volume = {vol} u³ · Surface Area = {sa} u²",
+                    &[&format_args!("{:.3}", vol), &format_args!("{:.3}", sa)],
+                ))
+                .size(12.5)
+                .family(semibold_family())
+                .color(accent_ink()),
             );
             if crate::ui::widgets::tool_chip(ui, "Insert 3D Solid onto Page", true).clicked() {
                 bake_solid = true;
@@ -307,9 +319,9 @@ fn show_stem_lab_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             pg.bump_shape();
             doc.notebook.touch();
             doc.dirty = true;
-            app.notify(format!(
+            app.notify(crate::i18n::fill(
                 "Inserted 3D {} diagram onto page",
-                st.solid_kind.label()
+                &[&crate::i18n::say(st.solid_kind.label())],
             ));
         }
     }
@@ -430,7 +442,9 @@ fn show_bibtex_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         |ui| {
             ui.horizontal(|ui| {
                 for s in crate::engine::bibtex::CitationStyle::ALL {
-                    if crate::ui::widgets::tool_chip(ui, s.label(), st.style == s).clicked() {
+                    if crate::ui::widgets::tool_chip(ui, crate::i18n::say(s.label()), st.style == s)
+                        .clicked()
+                    {
                         st.style = s;
                     }
                 }
@@ -446,7 +460,7 @@ fn show_bibtex_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.label(
-                RichText::new("BibTeX (.bib) library:")
+                RichText::new(crate::i18n::say("BibTeX (.bib) library:"))
                     .size(11.5)
                     .color(text_secondary()),
             );
@@ -457,7 +471,7 @@ fn show_bibtex_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                     .desired_width(ui.available_width()),
             );
             ui.label(
-                RichText::new("Text with [@key] citations:")
+                RichText::new(crate::i18n::say("Text with [@key] citations:"))
                     .size(11.5)
                     .color(text_secondary()),
             );
@@ -523,7 +537,10 @@ fn show_outline_editor_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.new_title)
                         .desired_width(220.0)
-                        .hint_text(format!("Bookmark title for Page {}…", active_p + 1)),
+                        .hint_text(crate::i18n::fill(
+                            "Bookmark title for Page {}…",
+                            &[&(active_p + 1)],
+                        )),
                 );
                 if crate::ui::widgets::tool_chip(ui, "+ Add Bookmark", true).clicked()
                     && !st.new_title.trim().is_empty()
@@ -539,7 +556,10 @@ fn show_outline_editor_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 .max_height(260.0)
                 .show(ui, |ui| {
                     if cur_items.is_empty() {
-                        ui.label(RichText::new("No outline chapters yet.").color(text_muted()));
+                        ui.label(
+                            RichText::new(crate::i18n::say("No outline chapters yet."))
+                                .color(text_muted()),
+                        );
                     }
                     for (i, item) in cur_items.iter().enumerate() {
                         ui.horizontal(|ui| {
@@ -547,7 +567,7 @@ fn show_outline_editor_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                             ui.with_layout(
                                 egui::Layout::right_to_left(egui::Align::Center),
                                 |ui| {
-                                    if ui.small_button("Remove").clicked() {
+                                    if ui.small_button(crate::i18n::say("Remove")).clicked() {
                                         del_idx = Some(i);
                                     }
                                 },
@@ -588,7 +608,7 @@ fn show_outline_editor_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             for nb in nbs {
                 app.create_and_open_notebook(nb, assets.clone());
             }
-            st.status = format!("Split document into {cnt} chapter notebook(s)");
+            st.status = crate::i18n::fill("Split document into {cnt} chapter notebook(s)", &[&cnt]);
             app.notify(st.status.clone());
         }
     }
@@ -619,19 +639,19 @@ fn show_excerpt_mindmap_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.new_title)
                         .desired_width(140.0)
-                        .hint_text("Concept title…"),
+                        .hint_text(crate::i18n::say("Concept title…")),
                 );
                 ui.add(
                     crate::ui::theme::line_edit(&mut st.new_excerpt)
                         .desired_width(220.0)
-                        .hint_text("Key excerpt from current page…"),
+                        .hint_text(crate::i18n::say("Key excerpt from current page…")),
                 );
                 if crate::ui::widgets::tool_chip(ui, "+ Link Current Page", true).clicked()
                     && let Some(doc) = app.active_doc()
                 {
                     let parent = st.map.nodes.last().map(|n| n.id);
                     let t = if st.new_title.trim().is_empty() {
-                        format!("Page {} Concept", doc.active_page + 1)
+                        crate::i18n::fill("Page {} Concept", &[&(doc.active_page + 1)])
                     } else {
                         st.new_title.trim().to_owned()
                     };
@@ -712,7 +732,10 @@ fn show_excerpt_mindmap_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     {
         app.active_tab = ti;
         app.open_docs[ti].jump_to_page_with_history(p_idx);
-        app.notify(format!("Jumped to source excerpt on Page {}", p_idx + 1));
+        app.notify(crate::i18n::fill(
+            "Jumped to source excerpt on Page {}",
+            &[&(p_idx + 1)],
+        ));
     }
     if out.done || out.cancel {
         st.open = false;
@@ -739,7 +762,7 @@ fn show_global_snip_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         360.0,
         |ui| {
             ui.horizontal(|ui| {
-                ui.checkbox(&mut st.math_mode, "It is a formula");
+                ui.checkbox(&mut st.math_mode, crate::i18n::say("It is a formula"));
                 if crate::ui::widgets::tool_chip(ui, "Read the screen", true).clicked() {
                     capture_now = true;
                 }
@@ -749,7 +772,9 @@ fn show_global_snip_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 egui::TextEdit::multiline(&mut st.result)
                     .desired_rows(5)
                     .desired_width(ui.available_width())
-                    .hint_text("Captured LaTeX or OCR text will appear here…"),
+                    .hint_text(crate::i18n::say(
+                        "Captured LaTeX or OCR text will appear here…",
+                    )),
             );
             ui.horizontal(|ui| {
                 if crate::ui::widgets::tool_chip(
@@ -779,9 +804,9 @@ fn show_global_snip_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         }) {
             Ok(txt) => {
                 st.result = txt;
-                st.status = "Captured & recognized locally".to_owned();
+                st.status = crate::i18n::say("Captured & recognized locally").to_owned();
             }
-            Err(e) => st.status = e,
+            Err(e) => st.status = crate::i18n::heard(&e).into_owned(),
         }
     }
     let pen_col = app.tools.active_pen_color();

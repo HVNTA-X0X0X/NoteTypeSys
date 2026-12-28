@@ -10,10 +10,14 @@ const INTERVAL_SECONDS: i64 = 300;
 const KEEP: usize = 12;
 const MAX_SNAPSHOT_BYTES: u64 = 128 * 1024 * 1024;
 
-fn directory(archive: &Path) -> Option<PathBuf> {
-    let id = archive.file_stem()?.to_str()?;
-    uuid::Uuid::parse_str(id).ok()?;
-    Some(archive.parent()?.join(".recovery").join(id))
+pub fn directory(archive: &Path) -> Option<PathBuf> {
+    let id = super::places::id_at(archive)?.to_string();
+    let all = super::places::root();
+    let dir = match archive.starts_with(&all) {
+        true => &all,
+        false => archive.parent()?,
+    };
+    Some(dir.join(".recovery").join(id))
 }
 
 pub struct Snapshot {

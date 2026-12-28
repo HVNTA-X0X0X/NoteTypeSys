@@ -130,6 +130,7 @@ fn say(g: &mut G, p: (f32, f32), s: &str, size: f32, align: Align, tone: Tone, b
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Text made smaller until it fits `max` mm.
 fn say_in(
     g: &mut G,
@@ -141,6 +142,7 @@ fn say_in(
     tone: Tone,
     bold: bool,
 ) {
+    let s = super::own(s);
     // The fonts on screen run a little wider than the one in PDF files.
     let wide = text_width(s, size, bold) * 1.08;
     let size = if wide > max { size * max / wide } else { size };
@@ -178,7 +180,7 @@ fn head(g: &mut G, title: &str, fields: &[(&str, f32)]) -> R {
     let m = (g.w.min(g.h) * 0.05).clamp(5.0, 12.0);
     let size = (g.w * 0.027).clamp(3.8, 6.0);
     let y = m + size * 0.5 + 1.0;
-    let title_w = text_width(title, size, true);
+    let title_w = text_width(super::own(title), size, true);
     let mut below = y + size * 0.5 + 5.0;
     say_in(
         g,
@@ -209,7 +211,7 @@ fn head(g: &mut G, title: &str, fields: &[(&str, f32)]) -> R {
         };
         let shares: Vec<f32> = fields.iter().map(|f| f.1).collect();
         for (cell, (name, _)) in line.across(&shares, 4.0).into_iter().zip(fields) {
-            let nw = text_width(name, 2.7, false).min(cell.w() * 0.6);
+            let nw = text_width(super::own(name), 2.7, false).min(cell.w() * 0.6);
             say_in(g, (cell.x0, fy), name, 2.7, nw, Align::Left, MUTED, false);
             rule(g, (cell.x0 + nw + 1.5, fy + 2.2), (cell.x1, fy + 2.2), EDGE);
         }

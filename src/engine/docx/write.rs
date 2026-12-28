@@ -1,6 +1,8 @@
 //! Text documents to Word.
 
 use super::*;
+use crate::engine::wordcraft::DocTableStyle;
+use std::fmt::Write as _;
 
 /// Run properties for formatting that differs from the paragraph style's own.
 pub(super) fn rpr(c: &CharStyle, base: &CharStyle) -> String {
@@ -28,9 +30,22 @@ pub(super) fn rpr(c: &CharStyle, base: &CharStyle) -> String {
         ensure_open(&mut o);
         o.push_str("<w:i/>");
     }
+    if c.fx & CAPS != 0 {
+        ensure_open(&mut o);
+        o.push_str("<w:caps/>");
+    }
+    if c.has(SMALL_CAPS) {
+        ensure_open(&mut o);
+        o.push_str("<w:smallCaps/>");
+    }
     if c.has(STRIKE) {
         ensure_open(&mut o);
-        o.push_str("<w:strike/>");
+        let twice = c.fx & DOUBLE_STRIKE != 0;
+        o.push_str(if twice { "<w:dstrike/>" } else { "<w:strike/>" });
+    }
+    if c.fx & HIDDEN != 0 {
+        ensure_open(&mut o);
+        o.push_str("<w:vanish/>");
     }
     if c.color != base.color && c.color != 0 {
         ensure_open(&mut o);
@@ -40,9 +55,9 @@ pub(super) fn rpr(c: &CharStyle, base: &CharStyle) -> String {
         ensure_open(&mut o);
         let _ = write!(o, "<w:spacing w:val=\"{}\"/>", c.spacing as i32 * 2);
     }
-    if c.size_pt != base.size_pt && c.size_pt != 0 {
+    if c.size_pt != 0 && c.half_points(0) != base.half_points(0) {
         ensure_open(&mut o);
-        let half_pt = c.size_pt as u32 * 2;
+        let half_pt = c.half_points(0);
         let _ = write!(
             o,
             "<w:sz w:val=\"{half_pt}\"/><w:szCs w:val=\"{half_pt}\"/>"
@@ -56,9 +71,9 @@ pub(super) fn rpr(c: &CharStyle, base: &CharStyle) -> String {
             hex(c.bg)
         );
     }
-    if c.has(UNDERLINE) {
+    if let Some(kind) = c.line_below() {
         ensure_open(&mut o);
-        o.push_str("<w:u w:val=\"single\"/>");
+        let _ = write!(o, "<w:u w:val=\"{}\"/>", LINES[kind]);
     }
     if c.has(SUPER) {
         ensure_open(&mut o);
@@ -482,6 +497,25 @@ pub(super) fn chart_space_xml(ch: &crate::engine::wordcraft::DocChart) -> String
     )
 }
 
+/// The rest of `docProps/core.xml`.
+fn about_xml(about: &crate::engine::wordcraft::About) -> String {
+    let author = match about.author.trim() {
+        "" => "NoteTypeSys",
+        a => a,
+    };
+    let mut x = format!("<dc:creator>{}</dc:creator>", esc(author));
+    for (tag, value) in [
+        ("dc:subject", &about.subject),
+        ("cp:keywords", &about.keywords),
+        ("dc:description", &about.remarks),
+    ] {
+        if !value.trim().is_empty() {
+            x += &format!("<{tag}>{}</{tag}>", esc(value.trim()));
+        }
+    }
+    x
+}
+
 pub(super) fn structured_table_xml(tbl: &crate::engine::wordcraft::DocTable) -> String {
     let cols = tbl.col_count().max(1);
     let w_sum: f32 = if tbl.col_weights.len() == cols {
@@ -489,9 +523,29 @@ pub(super) fn structured_table_xml(tbl: &crate::engine::wordcraft::DocTable) -> 
     } else {
         cols as f32
     };
-    let mut x = String::from(
-        "<w:tbl><w:tblPr><w:tblW w:w=\"9072\" w:type=\"dxa\"/><w:tblBorders><w:top w:val=\"single\" w:sz=\"4\" w:color=\"CCCCCC\"/><w:bottom w:val=\"single\" w:sz=\"4\" w:color=\"CCCCCC\"/><w:insideH w:val=\"single\" w:sz=\"4\" w:color=\"DDDDDD\"/><w:left w:val=\"none\"/><w:right w:val=\"none\"/><w:insideV w:val=\"single\" w:sz=\"4\" w:color=\"EEEEEE\"/></w:tblBorders></w:tblPr><w:tblGrid>",
-    );
+    // Which lines the style draws: those around, between the rows and between the columns.
+    let (around, across, along) = match tbl.style {
+        DocTableStyle::Plain => (false, false, false),
+        DocTableStyle::Lines => (false, true, false),
+        DocTableStyle::Grid => (true, true, true),
+        _ => (false, true, true),
+    };
+    let mut x = String::from("<w:tbl><w:tblPr><w:tblW w:w=\"9072\" w:type=\"dxa\"/><w:tblBorders>");
+    for (side, on) in [
+        ("top", around || across),
+        ("left", around),
+        ("bottom", around || across),
+        ("right", around),
+        ("insideH", across),
+        ("insideV", along),
+    ] {
+        x += &if on {
+            format!("<w:{side} w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"CCCCCC\"/>")
+        } else {
+            format!("<w:{side} w:val=\"none\" w:sz=\"0\" w:space=\"0\" w:color=\"auto\"/>")
+        };
+    }
+    x += "</w:tblBorders></w:tblPr><w:tblGrid>";
     for ci in 0..cols {
         let w =
             (9072.0_f32 * tbl.col_weights.get(ci).copied().unwrap_or(1.0) / w_sum).round() as i32;
@@ -524,21 +578,75 @@ pub(super) fn structured_table_xml(tbl: &crate::engine::wordcraft::DocTable) -> 
             } else {
                 ""
             };
-            let shd = if is_hdr {
-                "<w:shd w:val=\"clear\" w:fill=\"F2F4F8\"/>"
+            let look = tbl.look(ri, ci);
+            let accent = is_hdr && tbl.style == DocTableStyle::Bold;
+            let shd = if look.fill != 0 {
+                let [r, g, b] = u32_rgb(look.fill);
+                format!(
+                    "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{r:02X}{g:02X}{b:02X}\"/>"
+                )
+            } else if accent {
+                "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"2F6FEB\"/>".to_owned()
+            } else if is_hdr && tbl.style != DocTableStyle::Plain {
+                "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"F2F4F8\"/>".to_owned()
             } else {
-                ""
+                String::new()
             };
-            let bold = if is_hdr { "<w:rPr><w:b/></w:rPr>" } else { "" };
+            let valign = match look.valign {
+                1 => "<w:vAlign w:val=\"center\"/>",
+                2 => "<w:vAlign w:val=\"bottom\"/>",
+                _ => "",
+            };
+            let jc = match look.align {
+                1 => "<w:pPr><w:jc w:val=\"center\"/></w:pPr>",
+                2 => "<w:pPr><w:jc w:val=\"right\"/></w:pPr>",
+                _ => "",
+            };
+            let mut letters = look.style;
+            if is_hdr {
+                letters.flags |= BOLD;
+            }
+            if accent && letters.color == 0 {
+                letters.color = 0xFFFF_FFFF;
+            }
             let val = if rspan == 0 {
                 String::new()
             } else {
                 tbl.display_cell(ri, ci)
             };
-            x += &format!(
-                "<w:tc><w:tcPr>{gs}{vm}{shd}</w:tcPr><w:p><w:r>{bold}<w:t xml:space=\"preserve\">{}</w:t></w:r></w:p></w:tc>",
-                esc(&val)
-            );
+            x += &format!("<w:tc><w:tcPr>{gs}{vm}{shd}{valign}</w:tcPr>");
+            // A formula shows its result, which has one look.
+            let mut own = tbl.cell_letters(ri, ci);
+            if own.len() != val.chars().count() || tbl.rows[ri][ci] != val {
+                own = vec![look.style; val.chars().count()];
+            }
+            let mut own = own.into_iter();
+            for line in val.split('\n') {
+                let mut runs: Vec<(CharStyle, String)> = Vec::new();
+                for ch in line.chars() {
+                    let mut style = own.next().unwrap_or(look.style);
+                    style.flags |= letters.flags & BOLD;
+                    if style.color == 0 {
+                        style.color = letters.color;
+                    }
+                    match runs.last_mut() {
+                        Some((last, text)) if *last == style => text.push(ch),
+                        _ => runs.push((style, ch.to_string())),
+                    }
+                }
+                own.next();
+                x += &format!("<w:p>{jc}");
+                for (style, text) in runs {
+                    let pr = rpr(&style, &CharStyle::default());
+                    let _ = write!(
+                        x,
+                        "<w:r>{pr}<w:t xml:space=\"preserve\">{}</w:t></w:r>",
+                        esc(&text)
+                    );
+                }
+                x += "</w:p>";
+            }
+            x += "</w:tc>";
         }
         x.push_str("</w:tr>");
     }
@@ -764,6 +872,7 @@ pub(super) fn blocks_document_xml(
 
     for blk in &word_data.blocks {
         match blk {
+            DocBlock::Float(f) => body += &float_xml(f),
             DocBlock::Paragraph {
                 text, runs, props, ..
             } => {
@@ -875,7 +984,7 @@ pub(super) fn blocks_document_xml(
                     let cx_mm = (room_w * width_pct.clamp(0.05, 1.0)).min(widest);
                     let cx_emu = (cx_mm * 36_000.0).round() as i64;
                     let cy_emu = (cx_emu as f64 * (ih as f64 / iw as f64)).round() as i64;
-                    let draw_xml = match wrap {
+                    let mut draw_xml = match wrap {
                         ImageWrap::Inline => {
                             drawing_inline_xml(&rid, *id, asset_key, cx_emu, cy_emu)
                         }
@@ -886,6 +995,14 @@ pub(super) fn blocks_document_xml(
                             drawing_anchor_xml(&rid, *id, asset_key, cx_emu, cy_emu, true)
                         }
                     };
+                    if let Some(alt) = word_data
+                        .alts
+                        .get(asset_key)
+                        .filter(|a| !a.trim().is_empty())
+                    {
+                        let with = format!("<wp:docPr descr=\"{}\" ", esc(alt));
+                        draw_xml = draw_xml.replacen("<wp:docPr ", &with, 1);
+                    }
                     let side_xml = if !side_note.trim().is_empty() && *wrap != ImageWrap::Inline {
                         format!(
                             "<w:r><w:t xml:space=\"preserve\">{}</w:t></w:r>",
@@ -1002,7 +1119,7 @@ pub(super) fn blocks_document_xml(
         }
     }
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"{W_NS}\" xmlns:r=\"{REL_NS}\" xmlns:m=\"{M_NS}\" xmlns:wp=\"{WP_NS}\" xmlns:a=\"{A_NS}\" xmlns:pic=\"{PIC_NS}\" xmlns:c=\"{C_NS}\"><w:body>{body}{}</w:body></w:document>",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:document xmlns:w=\"{W_NS}\" xmlns:r=\"{REL_NS}\" xmlns:m=\"{M_NS}\" xmlns:wp=\"{WP_NS}\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\" xmlns:a=\"{A_NS}\" xmlns:pic=\"{PIC_NS}\" xmlns:c=\"{C_NS}\"><w:body>{body}{}</w:body></w:document>",
         sect_pr(&active_setup)
     )
 }
@@ -1143,7 +1260,7 @@ pub fn to_docx_full(
     )?;
     put(
         "docProps/core.xml",
-        format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>{}</dc:title><dc:creator>NoteTypeSys</dc:creator></cp:coreProperties>", esc(title)).as_bytes(),
+        format!("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>{}</dc:title>{}</cp:coreProperties>", esc(title), about_xml(&word_data.about)).as_bytes(),
     )?;
     put(
         "word/styles.xml",
@@ -1310,4 +1427,53 @@ pub(super) fn w_val<'a>(n: Node<'a, '_>) -> Option<&'a str> {
 /// A boolean run property: present and not explicitly off.
 pub(super) fn on(rpr: Node, name: &str) -> bool {
     w(rpr, name).is_some_and(|n| !matches!(w_val(n), Some("0" | "false" | "off")))
+}
+
+/// A text box or a shape, placed from the corner of the paper.
+fn float_xml(f: &crate::engine::wordcraft::Floating) -> String {
+    use crate::engine::wordcraft::FloatShape;
+    let emu = |mm: f32| (mm.clamp(-2000.0, 2000.0) * 36_000.0).round() as i64;
+    let (x, y, cx, cy) = (emu(f.x_mm), emu(f.y_mm), emu(f.w_mm), emu(f.h_mm));
+    let paint = |color: u32| {
+        if color == 0 {
+            "<a:noFill/>".to_owned()
+        } else {
+            let rgb = color & 0xFF_FFFF;
+            format!("<a:solidFill><a:srgbClr val=\"{rgb:06X}\"/></a:solidFill>")
+        }
+    };
+    let head = if f.shape == FloatShape::Arrow {
+        "<a:tailEnd type=\"triangle\"/>"
+    } else {
+        ""
+    };
+    let mut words = String::new();
+    if f.shape.holds_text() && !f.text.is_empty() {
+        words.push_str("<wps:txbx><w:txbxContent>");
+        for line in f.text.split('\n') {
+            let line = esc(line);
+            let _ = write!(
+                words,
+                "<w:p><w:r><w:t xml:space=\"preserve\">{line}</w:t></w:r></w:p>"
+            );
+        }
+        words.push_str("</w:txbxContent></wps:txbx>");
+    }
+    let id = 5000 + f.id;
+    let behind = u8::from(f.behind);
+    let name = f.shape.label();
+    let preset = f.shape.preset();
+    let (fill, line) = (paint(f.fill), paint(f.line));
+    format!(
+        "<w:p><w:r><w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" \
+         relativeHeight=\"251659264\" behindDoc=\"{behind}\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">\
+         <wp:simplePos x=\"0\" y=\"0\"/>\
+         <wp:positionH relativeFrom=\"page\"><wp:posOffset>{x}</wp:posOffset></wp:positionH>\
+         <wp:positionV relativeFrom=\"page\"><wp:posOffset>{y}</wp:posOffset></wp:positionV>\
+         <wp:extent cx=\"{cx}\" cy=\"{cy}\"/><wp:wrapNone/><wp:docPr id=\"{id}\" name=\"{name} {id}\"/>\
+         <a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">\
+         <wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm>\
+         <a:prstGeom prst=\"{preset}\"><a:avLst/></a:prstGeom>{fill}<a:ln w=\"12700\">{line}{head}</a:ln></wps:spPr>\
+         {words}<wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>"
+    )
 }

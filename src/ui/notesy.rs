@@ -1,6 +1,7 @@
 //! Interactive, freely draggable Notesy companion with tactile throw/bounce physics,
 //! quick actions, and strictly event-driven zero-idle-CPU scheduling.
 
+use crate::ui::spoken::Tip as _;
 use std::time::{Duration, Instant};
 
 use egui::{Color32, CornerRadius, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2, pos2, vec2};
@@ -224,7 +225,7 @@ pub fn show_notebro_badge(
     resp.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), hover_label)
     });
-    resp.on_hover_text(hover_label)
+    resp.tip(hover_label)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
@@ -245,16 +246,16 @@ pub enum NotesyActivity {
 impl NotesyActivity {
     pub fn label(self) -> &'static str {
         match self {
-            Self::Peeking => "Peeking",
-            Self::ReadingBook => "Reading a book",
-            Self::Studying => "Studying & taking notes",
-            Self::Flashcards => "Reviewing flashcards",
-            Self::CoffeeBreak => "Coffee break",
-            Self::Cheering => "Cheering you on!",
+            Self::Peeking => crate::i18n::say("Peeking"),
+            Self::ReadingBook => crate::i18n::say("Reading a book"),
+            Self::Studying => crate::i18n::say("Studying & taking notes"),
+            Self::Flashcards => crate::i18n::say("Reviewing flashcards"),
+            Self::CoffeeBreak => crate::i18n::say("Coffee break"),
+            Self::Cheering => crate::i18n::say("Cheering you on!"),
             Self::Startled => "Hey!!",
-            Self::Napping => "Power napping",
-            Self::Flying => "Wheee!",
-            Self::Dictating => "Listening to dictation",
+            Self::Napping => crate::i18n::say("Power napping"),
+            Self::Flying => crate::i18n::say("Wheee!"),
+            Self::Dictating => crate::i18n::say("Listening to dictation"),
         }
     }
 }
@@ -311,7 +312,7 @@ impl Default for NotesyCompanion {
             drag_quips: 0,
             greeted: 0,
             speech: Some((
-                "Hey! Drag me anywhere on your screen!".into(),
+                crate::i18n::say("Hey! Drag me anywhere on your screen!").into(),
                 now,
                 Duration::from_secs(4),
             )),
@@ -374,18 +375,23 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
         match app.screen {
             AppScreen::Workspace => {
                 app.notesy.activity = NotesyActivity::Studying;
-                app.notesy
-                    .greet(4, "Locking in! Drag me aside if I'm in your way.");
+                app.notesy.greet(
+                    4,
+                    crate::i18n::say("Locking in! Drag me aside if I'm in your way."),
+                );
             }
             AppScreen::Library => match app.library_ui.section {
                 LibrarySection::Knowledge => {
                     app.notesy.activity = NotesyActivity::ReadingBook;
-                    app.notesy.greet(1, "Connecting dots in Knowledge?");
+                    app.notesy
+                        .greet(1, crate::i18n::say("Connecting dots in Knowledge?"));
                 }
                 LibrarySection::StudyDecks => {
                     app.notesy.activity = NotesyActivity::Flashcards;
-                    app.notesy
-                        .greet(2, "Flashcards or Focus Flight? You've got this.");
+                    app.notesy.greet(
+                        2,
+                        crate::i18n::say("Flashcards or Focus Flight? You've got this."),
+                    );
                 }
                 LibrarySection::Documents => {
                     app.notesy.activity = NotesyActivity::Peeking;
@@ -604,8 +610,8 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                 );
                 ui.painter().galley(rect.min + vec2(12.0, 8.0), text, text_primary());
                 let resp = ui.interact(rect, own.id.with("words"), Sense::click());
-                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Dismiss Notebro message"));
-                if resp.on_hover_text("Click to dismiss").clicked() {
+                resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, crate::i18n::say("Dismiss Notebro message")));
+                if resp.tip("Click to dismiss").clicked() {
                     app.notesy.speech = None;
                 }
             }
@@ -619,10 +625,10 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                 app.notesy.activity = NotesyActivity::Flying;
                 app.notesy.last_interaction = now;
                 let quips = [
-                    "Wheee! Where are we going?",
-                    "Careful, my bookmarks!",
-                    "Taking me for a spin?",
-                    "Drop me anywhere on screen!",
+                    crate::i18n::say("Wheee! Where are we going?"),
+                    crate::i18n::say("Careful, my bookmarks!"),
+                    crate::i18n::say("Taking me for a spin?"),
+                    crate::i18n::say("Drop me anywhere on screen!"),
                 ];
                 let pick = quips[app.notesy.drag_quips % quips.len()];
                 app.notesy.drag_quips = app.notesy.drag_quips.wrapping_add(1);
@@ -690,9 +696,9 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                     app.notesy.poke_count = 0;
                 } else {
                     let quips = [
-                        "Need a Focus Flight or one more page?",
-                        "Tip: Ctrl+K opens the Command Palette!",
-                        "I step aside for your text and buttons.",
+                        crate::i18n::say("Need a Focus Flight or one more page?"),
+                        crate::i18n::say("Tip: Ctrl+K opens the Command Palette!"),
+                        crate::i18n::say("I step aside for your text and buttons."),
                     ];
                     let pick = quips[(app.notesy.poke_count as usize) % quips.len()];
                     app.notesy.say(pick, 2.8);
@@ -710,7 +716,7 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
             // Interactive quick-action + activity context menu
             super::widgets::clean_context_menu(&resp, "notesy_ctx", |ui| {
                 ui.label(
-                    RichText::new(format!("Notebro · {}", app.notesy.activity.label()))
+                    RichText::new(crate::i18n::fill("Notebro · {}", &[&crate::i18n::say(app.notesy.activity.label())]))
                         .strong()
                         .color(text_primary()),
                 );
@@ -719,7 +725,7 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                     start_flight = true;
                     ui.close();
                 }
-                if super::widgets::cmd_row(ui, super::icons::IconKind::Search, "Command palette (Ctrl+K)", false).clicked() {
+                if super::widgets::cmd_row(ui, super::icons::IconKind::Search, "Command palette", false).clicked() {
                     open_palette = true;
                     ui.close();
                 }
@@ -729,11 +735,11 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
                 ui.separator();
                 for (act, lbl, line) in [
-                    (NotesyActivity::ReadingBook, "Read a book", "Ooh, good chapter."),
-                    (NotesyActivity::Studying, "Study with me", "Stylus ready. Let's focus!"),
-                    (NotesyActivity::Flashcards, "Review flashcards", "Active recall time!"),
-                    (NotesyActivity::CoffeeBreak, "Coffee break", "Fresh brew. Take a breath."),
-                    (NotesyActivity::Napping, "Power nap (0% CPU)", "Zzz…"),
+                    (NotesyActivity::ReadingBook, crate::i18n::say("Read a book"), crate::i18n::say("Ooh, good chapter.")),
+                    (NotesyActivity::Studying, crate::i18n::say("Study with me"), crate::i18n::say("Stylus ready. Let's focus!")),
+                    (NotesyActivity::Flashcards, crate::i18n::say("Review flashcards"), crate::i18n::say("Active recall time!")),
+                    (NotesyActivity::CoffeeBreak, crate::i18n::say("Coffee break"), crate::i18n::say("Fresh brew. Take a breath.")),
+                    (NotesyActivity::Napping, crate::i18n::say("Power nap (0% CPU)"), "Zzz…"),
                 ] {
                     if ui.button(lbl).clicked() {
                         app.notesy.activity = act;
@@ -742,36 +748,36 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                         ui.close();
                     }
                 }
-                ui.menu_button("Notebro mood (20)…", |ui| {
-                    if ui.selectable_label(app.notesy.mood_override.is_none(), "Auto (match activity)").clicked() {
+                ui.menu_button(crate::i18n::say("Notebro mood (20)…"), |ui| {
+                    if ui.selectable_label(app.notesy.mood_override.is_none(), crate::i18n::say("Auto (match activity)")).clicked() {
                         app.notesy.mood_override = None;
                         ui.close();
                     }
                     ui.separator();
                     egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                         for m in NotebroMood::ALL {
-                            if ui.selectable_label(app.notesy.mood_override == Some(m), m.label()).clicked() {
+                            if ui.selectable_label(app.notesy.mood_override == Some(m), crate::i18n::say(m.label())).clicked() {
                                 app.notesy.mood_override = Some(m);
-                                app.notesy.say(format!("Mood: {}!", m.label()), 2.0);
+                                app.notesy.say(crate::i18n::fill("Mood: {}!", &[&crate::i18n::say(m.label())]), 2.0);
                                 ui.close();
                             }
                         }
                     });
                 });
                 ui.separator();
-                ui.checkbox(&mut app.notesy.snap_to_edges, "Snap to screen edges");
-                if ui.button("Reset to bottom-left corner").clicked() {
+                ui.checkbox(&mut app.notesy.snap_to_edges, crate::i18n::say("Snap to screen edges"));
+                if ui.button(crate::i18n::say("Reset to bottom-left corner")).clicked() {
                     app.notesy.reset_position();
                     ui.close();
                 }
-                let label = if small { "Show in full size" } else { "Shrink to a small icon" };
+                let label = if small { crate::i18n::say("Show in full size") } else { crate::i18n::say("Shrink to a small icon") };
                 if ui.button(label).clicked() {
                     crate::appearance::update(|look| look.notesy_small = !small);
                     app.notesy.looked = None;
                     ui.close();
                 }
                 let quiet = crate::appearance::get().notesy_quiet;
-                if ui.button(if quiet { "Speak again" } else { "Stay silent" }).clicked() {
+                if ui.button(if quiet { crate::i18n::say("Speak again") } else { crate::i18n::say("Stay silent") }).clicked() {
                     crate::appearance::update(|look| look.notesy_quiet = !quiet);
                     app.notesy.speech = None;
                     ui.close();
@@ -858,10 +864,7 @@ pub fn show_corner_companion(ctx: &egui::Context, app: &mut NoteSysApp) {
                     animating_this_frame = true;
                 }
 
-            resp.on_hover_text(format!(
-                "Notebro · {}\nDrag to move, double-click to change size, right-click for quick tools",
-                app.notesy.activity.label()
-            ));
+            resp.tip(crate::i18n::fill("Notebro · {}\nDrag to move, double-click to change size, right-click for quick tools", &[&crate::i18n::say(app.notesy.activity.label())]));
         });
 
     if start_flight {

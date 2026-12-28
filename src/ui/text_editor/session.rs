@@ -2,6 +2,7 @@
 
 use super::counts;
 use crate::engine::richtext::*;
+use crate::ui::sysfonts::{self, Face};
 use egui::epaint::text::FontData;
 use egui::epaint::text::FontFamily;
 use std::cell::RefCell;
@@ -12,8 +13,8 @@ use std::sync::Arc;
 
 pub(super) type FontFiles = [&'static [&'static str]; 4];
 
-pub(super) const CATALOG: &[(u8, &str, FontFiles)] = &[
-    (8, "NoteTypeSys Sans", [&[], &[], &[], &[]]),
+pub(super) const CATALOG: &[(u16, &str, FontFiles)] = &[
+    (8, "Allo", [&[], &[], &[], &[]]),
     (
         9,
         "SF Pro Text",
@@ -118,12 +119,14 @@ pub(super) fn font_dirs() -> Vec<PathBuf> {
 #[derive(Default)]
 pub struct FontBook {
     pub(super) scanned: bool,
-    pub(super) paths: BTreeMap<u8, [Option<PathBuf>; 4]>,
-    pub(super) families: BTreeMap<u8, [FontFamily; 4]>,
+    pub(super) paths: BTreeMap<u16, [Option<Face>; 4]>,
+    pub(super) families: BTreeMap<u16, [FontFamily; 4]>,
     /// Fonts registered with egui and safe to lay out with.
-    pub(super) loaded: BTreeSet<u8>,
+    pub(super) loaded: BTreeSet<u16>,
     /// Fonts handed to `set_fonts` this frame; egui applies them from the next frame.
-    pub(super) pending: BTreeSet<u8>,
+    pub(super) pending: BTreeSet<u16>,
+    /// The files, so that one more font does not read all the others again.
+    data: BTreeMap<Face, Arc<FontData>>,
     /// Monotonic generation bumped whenever egui's font definitions are updated or reset.
     pub rev: u64,
 }
@@ -144,13 +147,13 @@ impl FontBook {
         self.scanned = true;
         let dirs = font_dirs();
         for (id, _, files) in CATALOG {
-            let mut found: [Option<PathBuf>; 4] = Default::default();
+            let mut found: [Option<Face>; 4] = Default::default();
             for (v, cands) in files.iter().enumerate() {
                 'outer: for name in cands.iter() {
                     for d in &dirs {
                         let p = d.join(name);
                         if p.exists() {
-                            found[v] = Some(p);
+                            found[v] = Some(Face { path: p, index: 0 });
                             break 'outer;
                         }
                     }
@@ -162,7 +165,7 @@ impl FontBook {
         }
     }
 
-    pub(super) fn available(&self, id: u8) -> bool {
+    pub(super) fn available(&self, id: u16) -> bool {
         id == 8 || self.paths.contains_key(&id)
     }
 
@@ -173,14 +176,21 @@ impl FontBook {
         ctx: &egui::Context,
         nb: &crate::model::document::Notebook,
     ) {
-        let mut wanted: BTreeSet<u8> = nb.flow_attrs.iter().map(|(_, a)| a.font).collect();
+        let mut wanted: BTreeSet<u16> = nb.flow_attrs.iter().map(|(_, a)| a.font).collect();
         wanted.remove(&0);
         wanted.extend([nb.flow_meta.default_font, 1]);
         self.ensure(ctx, &wanted);
     }
 
-    pub(super) fn ensure(&mut self, ctx: &egui::Context, wanted: &BTreeSet<u8>) {
+    pub(super) fn ensure(&mut self, ctx: &egui::Context, wanted: &BTreeSet<u16>) {
         self.scan();
+        for id in wanted.iter().filter(|id| **id >= NAMED) {
+            if !self.paths.contains_key(id)
+                && let Some(styles) = sysfonts::styles_of(font_name(*id))
+            {
+                self.paths.insert(*id, styles);
+            }
+        }
         // Fonts submitted on an earlier frame are live now — bump `rev` so GalleyCacheKey refreshes.
         if !self.pending.is_empty() {
             while let Some(id) = self.pending.pop_first() {
@@ -188,7 +198,7 @@ impl FontBook {
             }
             self.rev = self.rev.wrapping_add(1);
         }
-        let missing: Vec<u8> = wanted
+        let missing: Vec<u16> = wanted
             .iter()
             .copied()
             .filter(|i| self.available(*i) && !self.loaded.contains(i))
@@ -198,7 +208,7 @@ impl FontBook {
         }
         self.pending.extend(missing);
         ctx.request_repaint();
-        let all: BTreeSet<u8> = self.loaded.union(&self.pending).copied().collect();
+        let all: BTreeSet<u16> = self.loaded.union(&self.pending).copied().collect();
         let mut defs = crate::ui::theme::base_font_definitions();
         let base: Vec<String> = defs
             .families
@@ -207,7 +217,7 @@ impl FontBook {
             .unwrap_or_default();
         for id in all {
             if id == 8 {
-                // Embedded NoteTypeSys Sans - all variants share the regular master.
+                // Embedded Allo - all variants share the regular master.
                 let fams: [FontFamily; 4] =
                     std::array::from_fn(|v| FontFamily::Name(format!("f8_{v}").into()));
                 for fam in &fams {
@@ -222,12 +232,17 @@ impl FontBook {
             };
             let mut names: [Option<String>; 4] = Default::default();
             for (v, p) in files.iter().enumerate() {
-                if let Some(p) = p
-                    && let Ok(bytes) = std::fs::read(p)
+                let Some(face) = p else { continue };
+                if !self.data.contains_key(face)
+                    && let Ok(bytes) = std::fs::read(&face.path)
                 {
+                    let mut data = FontData::from_owned(bytes);
+                    data.index = face.index;
+                    self.data.insert(face.clone(), Arc::new(data));
+                }
+                if let Some(data) = self.data.get(face) {
                     let n = format!("notesys_f{id}_{v}");
-                    defs.font_data
-                        .insert(n.clone(), Arc::new(FontData::from_owned(bytes)));
+                    defs.font_data.insert(n.clone(), data.clone());
                     names[v] = Some(n);
                 }
             }
@@ -262,11 +277,11 @@ impl FontBook {
         self.rev = self.rev.wrapping_add(1);
     }
 
-    pub(crate) fn is_loaded(&self, id: u8) -> bool {
+    pub(crate) fn is_loaded(&self, id: u16) -> bool {
         self.loaded.contains(&id)
     }
 
-    pub(crate) fn family(&self, id: u8, flags: u8) -> FontFamily {
+    pub(crate) fn family(&self, id: u16, flags: u8) -> FontFamily {
         if self.loaded.contains(&id)
             && let Some(fams) = self.families.get(&id)
         {
@@ -277,14 +292,6 @@ impl FontBook {
         } else {
             FontFamily::Proportional
         }
-    }
-
-    pub(super) fn name_of(id: u8) -> &'static str {
-        CATALOG
-            .iter()
-            .find(|c| c.0 == id)
-            .map(|c| c.1)
-            .unwrap_or("Default")
     }
 }
 
@@ -304,7 +311,7 @@ pub(super) struct GalleyCacheKey {
     pub(super) font_atlas_size: [usize; 2],
     pub(super) meta_align: u8,
     pub(super) meta_paper: u8,
-    pub(super) meta_font: u8,
+    pub(super) meta_font: u16,
     pub(super) meta_size: u8,
     pub(super) meta_spacing_bits: u32,
     pub(super) find_sig: u64,
@@ -320,6 +327,7 @@ pub struct EditorSession {
     pub(super) last_caret: usize,
     pub(super) panel_open: bool,
     pub(super) ribbon_tab: usize,
+    pub(super) format_find: crate::engine::richtext::FormatFind,
     pub(super) ribbon_collapsed: bool,
     pub(super) find_open: bool,
     pub(super) replace_open: bool,
@@ -410,6 +418,7 @@ impl EditorSession {
             last_caret: 0,
             panel_open: std::env::var("NOTESYS_PANEL").is_ok(),
             ribbon_tab: 1,
+            format_find: Default::default(),
             ribbon_collapsed: false,
             find_open: false,
             replace_open: false,

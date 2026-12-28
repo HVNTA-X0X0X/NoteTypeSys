@@ -14,6 +14,7 @@ pub const RUNTIME_FILES: &[&str] = &[
     "msvcp140_1.dll",
     "vcruntime140.dll",
     "vcruntime140_1.dll",
+    "NoteTypeSysPreview.dll",
     "ONNX-Runtime-LICENSE.txt",
     "ONNX-Runtime-ThirdPartyNotices.txt",
 ];

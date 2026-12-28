@@ -143,11 +143,7 @@ fn ruling(len: usize, n: usize, at: impl Fn(usize, usize) -> u8) -> Vec<Band> {
 /// Full-height vertical margin rules, which accompany horizontal ruling.
 fn margin_lines(w: usize, h: usize, luma: &[u8]) -> Vec<Band> {
     let bands = line_bands(h, w, &|along, across| luma[along * w + across]);
-    if bands.len() <= 2 {
-        bands
-    } else {
-        Vec::new()
-    }
+    if bands.len() <= 2 { bands } else { Vec::new() }
 }
 
 fn erase(out: &mut ImageBuffer, luma: &[u8], bands: &[Band], w: usize, horizontal: bool) {

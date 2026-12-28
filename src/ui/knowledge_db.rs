@@ -1,6 +1,8 @@
 //! Databases of the Knowledge workspace: the view bar, its panels, the table and the board. The
 //! other layouts are in `knowledge_db_views`.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use std::collections::BTreeMap;
 
 use chrono::{Datelike, Duration, Months, NaiveDate};
@@ -152,7 +154,7 @@ pub fn view_bar(
                 ui,
                 ("kdb_new", base.id, compact),
                 Some(IconKind::Plus),
-                "New",
+                crate::i18n::say("New"),
                 ButtonVariant::Primary,
                 28.0,
             )
@@ -163,9 +165,13 @@ pub fn view_bar(
             }
             let view = &base.views[base.active_view_index()];
             let counts = [
-                (Panel::Automations, "Automate", base.automations.len()),
-                (Panel::Properties, "Properties", 0),
-                (Panel::Sort, "Sort", view.sorts.len()),
+                (
+                    Panel::Automations,
+                    crate::i18n::say("Automate"),
+                    base.automations.len(),
+                ),
+                (Panel::Properties, crate::i18n::say("Properties"), 0),
+                (Panel::Sort, crate::i18n::say("Sort"), view.sorts.len()),
                 (Panel::Filter, "Filter", view.filters.len()),
             ];
             for (target, name, count) in counts {
@@ -201,7 +207,7 @@ pub fn view_bar(
                     ("kdb_search", base.id),
                     IconKind::Search,
                     search,
-                    "Search…",
+                    crate::i18n::say("Search…"),
                     128.0,
                 );
             }
@@ -223,7 +229,7 @@ fn view_tabs(ui: &mut Ui, base: &mut KnowledgeBase, compact: bool) -> bool {
         dirty = true;
     }
 
-    let more = bare_button(ui, "⋯").on_hover_text("View options");
+    let more = bare_button(ui, "⋯").tip("View options");
     Popup::menu(&more)
         .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
         .show(|ui| {
@@ -232,20 +238,21 @@ fn view_tabs(ui: &mut Ui, base: &mut KnowledgeBase, compact: bool) -> bool {
             dirty |= ui
                 .add(
                     line_edit(&mut base.views[at].name)
-                        .hint_text("View name")
+                        .hint_text(crate::i18n::say("View name"))
                         .desired_width(184.0),
                 )
                 .changed();
-            nsm::divider(ui, Some("Layout"));
+            nsm::divider(ui, Some(crate::i18n::say("Layout")));
             for mode in BaseViewMode::ALL {
                 if ui
-                    .selectable_label(base.views[at].mode == mode, mode.label())
+                    .selectable_label(base.views[at].mode == mode, crate::i18n::say(mode.label()))
                     .clicked()
                 {
                     let view = &mut base.views[at];
                     // A name nobody chose follows the layout.
-                    if view.name == view.mode.label() {
-                        view.name = mode.label().to_owned();
+                    let old = view.mode.label();
+                    if view.name == old || view.name == crate::i18n::say(old) {
+                        view.name = crate::i18n::say(mode.label()).to_owned();
                     }
                     view.mode = mode;
                     dirty = true;
@@ -254,16 +261,23 @@ fn view_tabs(ui: &mut Ui, base: &mut KnowledgeBase, compact: bool) -> bool {
             }
             dirty |= view_choices(ui, base, at);
             nsm::divider(ui, None);
-            if ui.selectable_label(false, "Duplicate view").clicked() {
+            if ui
+                .selectable_label(false, crate::i18n::say("Duplicate view"))
+                .clicked()
+            {
                 let mut copy = base.views[at].clone();
                 copy.id = Uuid::new_v4();
-                copy.name = format!("{} copy", copy.name);
+                copy.name = crate::i18n::fill("{} copy", &[&copy.name]);
                 base.active_view = copy.id;
                 base.views.insert(at + 1, copy);
                 dirty = true;
                 ui.close();
             }
-            if base.views.len() > 1 && ui.selectable_label(false, "Delete view").clicked() {
+            if base.views.len() > 1
+                && ui
+                    .selectable_label(false, crate::i18n::say("Delete view"))
+                    .clicked()
+            {
                 base.views.remove(at);
                 base.active_view = base.views[at.saturating_sub(1)].id;
                 dirty = true;
@@ -271,12 +285,15 @@ fn view_tabs(ui: &mut Ui, base: &mut KnowledgeBase, compact: bool) -> bool {
             }
         });
 
-    let add = bare_button(ui, "+").on_hover_text("Add a view");
+    let add = bare_button(ui, "+").tip("Add a view");
     Popup::menu(&add).show(|ui| {
         ui.set_min_width(148.0);
         for mode in BaseViewMode::ALL {
-            if ui.selectable_label(false, mode.label()).clicked() {
-                let view = DbView::new(mode.label(), mode);
+            if ui
+                .selectable_label(false, crate::i18n::say(mode.label()))
+                .clicked()
+            {
+                let view = DbView::new(crate::i18n::say(mode.label()), mode);
                 base.active_view = view.id;
                 base.views.push(view);
                 dirty = true;
@@ -317,7 +334,7 @@ fn view_choices(ui: &mut Ui, base: &mut KnowledgeBase, at: usize) -> bool {
     };
     if matches!(mode, BaseViewMode::Board | BaseViewMode::Chart) {
         let now = base.views[at].group_col().to_owned();
-        if let Some(c) = pick(ui, "Group by", None, &now, &groups) {
+        if let Some(c) = pick(ui, crate::i18n::say("Group by"), None, &now, &groups) {
             base.views[at].group_by = c;
         }
     }
@@ -327,16 +344,22 @@ fn view_choices(ui: &mut Ui, base: &mut KnowledgeBase, at: usize) -> bool {
             kinds.contains(&k) || matches!(k, DbPropKind::Formula | DbPropKind::Rollup)
         };
         let now = base.views[at].measure.clone();
-        if let Some(c) = pick(ui, "Measure", Some("Number of rows"), &now, &number) {
+        if let Some(c) = pick(
+            ui,
+            crate::i18n::say("Measure"),
+            Some(crate::i18n::say("Number of rows")),
+            &now,
+            &number,
+        ) {
             base.views[at].measure = c;
         }
     }
     if matches!(mode, BaseViewMode::Calendar | BaseViewMode::Timeline) {
         let now = base.date_col().unwrap_or_default();
         let title = if mode == BaseViewMode::Calendar {
-            "Date"
+            crate::i18n::say("Date")
         } else {
-            "End"
+            crate::i18n::say("End")
         };
         if let Some(c) = pick(ui, title, None, &now, &is_date) {
             base.views[at].date_by = c;
@@ -344,7 +367,13 @@ fn view_choices(ui: &mut Ui, base: &mut KnowledgeBase, at: usize) -> bool {
     }
     if mode == BaseViewMode::Timeline {
         let now = base.start_col().unwrap_or_default();
-        if let Some(c) = pick(ui, "Start", Some("No start"), &now, &is_date) {
+        if let Some(c) = pick(
+            ui,
+            "Start",
+            Some(crate::i18n::say("No start")),
+            &now,
+            &is_date,
+        ) {
             base.views[at].start_by = Some(c);
         }
     }
@@ -375,14 +404,14 @@ pub fn new_menu(
         .show(|ui| {
             crate::ui::widgets::fit_menu(ui);
             let icon = Some(IconKind::Plus);
-            let sub = Some("Rows that you fill in");
+            let sub = Some(crate::i18n::say("Rows that you fill in"));
             if menu_item(ui, true, icon, "Empty database", sub, Trail::None).clicked() {
                 out = Some(NewBase::Empty);
             }
             if let Some((id, title)) = page {
-                let sub = Some("The pages inside this page, as rows");
+                let sub = Some(crate::i18n::say("The pages inside this page, as rows"));
                 let icon = Some(IconKind::Page);
-                let name = format!("Pages in “{title}”");
+                let name = crate::i18n::fill("Pages in “{title}”", &[&title]);
                 if menu_item(ui, false, icon, &name, sub, Trail::None).clicked() {
                     out = Some(NewBase::Of(PageSource::Under(id)));
                 }
@@ -401,8 +430,8 @@ pub fn new_menu(
 fn tag_list(ui: &mut Ui, field: Id, tags: &[(String, usize)], now: Option<&str>) -> Option<String> {
     let mut out = None;
     ui.add_space(8.0);
-    caption(ui, "Pages with a tag", 220.0);
-    let (typed, enter) = picker_field(ui, field, "Find or type a tag…");
+    caption(ui, crate::i18n::say("Pages with a tag"), 220.0);
+    let (typed, enter) = picker_field(ui, field, crate::i18n::say("Find or type a tag…"));
     let typed = typed.trim().trim_start_matches('#').to_owned();
     ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
         let fits = tags.iter().filter(|t| nsm::contains_ascii_ci(&t.0, &typed));
@@ -419,7 +448,7 @@ fn tag_list(ui: &mut Ui, field: Id, tags: &[(String, usize)], now: Option<&str>)
         out = Some(tag.clone());
     } else if known.is_none() && !typed.is_empty() {
         let clean: String = typed.chars().filter(|c| is_tag_char(*c)).collect();
-        let label = format!("Use the new tag #{clean}");
+        let label = crate::i18n::fill("Use the new tag #{clean}", &[&clean]);
         if !clean.is_empty() && (enter || ui.selectable_label(false, label).clicked()) {
             out = Some(clean);
         }
@@ -441,18 +470,18 @@ pub fn source_line(
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         let text = match &source {
-            PageSource::Tag(_) => "Every page tagged",
-            PageSource::Under(_) => "Every page in",
+            PageSource::Tag(_) => crate::i18n::say("Every page tagged"),
+            PageSource::Under(_) => crate::i18n::say("Every page in"),
         };
         ui.label(RichText::new(text).size(13.0).color(text_muted()));
         let name = match &source {
             PageSource::Tag(t) => format!("#{t}"),
-            PageSource::Under(id) => notes
-                .iter()
-                .find(|n| n.id == *id)
-                .map_or_else(|| "a page that is gone".into(), |n| n.title.clone()),
+            PageSource::Under(id) => notes.iter().find(|n| n.id == *id).map_or_else(
+                || crate::i18n::say("a page that is gone").into(),
+                |n| n.title.clone(),
+            ),
         };
-        let button = soft_button(ui, &name).on_hover_text("Choose which pages are shown");
+        let button = soft_button(ui, &name).tip("Choose which pages are shown");
         let field = button.id.with("tag");
         if button.clicked() {
             button.ctx.data_mut(|d| d.remove::<String>(field));
@@ -527,7 +556,7 @@ fn choose<T: PartialEq + Clone>(
     let shown = options
         .iter()
         .find(|(v, _)| v == current)
-        .map_or("Choose…", |(_, l)| l.as_str());
+        .map_or(crate::i18n::say("Choose…"), |(_, l)| l.as_str());
     let mut picked = None;
     egui::ComboBox::from_id_salt(salt)
         .width(width)
@@ -568,9 +597,9 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
     let mut remove = None;
     if view.filters.is_empty() {
         ui.label(
-            RichText::new(
+            RichText::new(crate::i18n::say(
                 "Show only the rows that match. Dates understand today, tomorrow and yesterday.",
-            )
+            ))
             .size(12.0)
             .color(text_muted()),
         );
@@ -579,9 +608,9 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
         let kind = kinds[i];
         ui.horizontal(|ui| {
             let word = match (i, view.match_any) {
-                (0, _) => "Where",
-                (_, true) => "Or",
-                (_, false) => "And",
+                (0, _) => crate::i18n::say("Where"),
+                (_, true) => crate::i18n::say("Or"),
+                (_, false) => crate::i18n::say("And"),
             };
             caption(ui, word, 44.0);
             if let Some(col) = choose(ui, ("kdb_f_col", own, i), 148.0, &f.col, cols.clone()) {
@@ -597,8 +626,8 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
             if f.op.needs_value() {
                 let fixed: Option<Vec<(String, String)>> = match kind {
                     DbPropKind::Checkbox => Some(vec![
-                        ("true".into(), "Checked".into()),
-                        ("false".into(), "Unchecked".into()),
+                        ("true".into(), crate::i18n::say("Checked").into()),
+                        ("false".into(), crate::i18n::say("Unchecked").into()),
                     ]),
                     DbPropKind::Status => {
                         Some(statuses.iter().map(|s| (s.clone(), s.clone())).collect())
@@ -612,19 +641,16 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
                     }
                 } else {
                     let hint = if is_date(kind) {
-                        "today or 2026-12-31"
+                        crate::i18n::say("today or 2026-12-31")
                     } else {
-                        "Value"
+                        crate::i18n::say("Value")
                     };
                     dirty |= ui
                         .add(line_edit(&mut f.value).hint_text(hint).desired_width(148.0))
                         .changed();
                 }
             }
-            if bare_button(ui, "×")
-                .on_hover_text("Remove filter")
-                .clicked()
-            {
+            if bare_button(ui, "×").tip("Remove filter").clicked() {
                 remove = Some(i);
             }
         });
@@ -634,7 +660,7 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
         dirty = true;
     }
     ui.horizontal(|ui| {
-        if soft_button(ui, "+ Add filter").clicked() {
+        if soft_button(ui, crate::i18n::say("+ Add filter")).clicked() {
             view.filters.push(DbFilter {
                 col: "Name".into(),
                 ..Default::default()
@@ -646,7 +672,10 @@ fn filter_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
                 ui,
                 ("kdb_match", own),
                 &mut view.match_any,
-                &[(false, "Match all"), (true, "Match any")],
+                &[
+                    (false, crate::i18n::say("Match all")),
+                    (true, crate::i18n::say("Match any")),
+                ],
             );
         }
     });
@@ -661,14 +690,24 @@ fn sort_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
     let mut remove = None;
     if view.sorts.is_empty() {
         ui.label(
-            RichText::new("The first sort decides the order. Later ones break ties.")
-                .size(12.0)
-                .color(text_muted()),
+            RichText::new(crate::i18n::say(
+                "The first sort decides the order. Later ones break ties.",
+            ))
+            .size(12.0)
+            .color(text_muted()),
         );
     }
     for (i, s) in view.sorts.iter_mut().enumerate() {
         ui.horizontal(|ui| {
-            caption(ui, if i == 0 { "Sort by" } else { "Then by" }, 52.0);
+            caption(
+                ui,
+                if i == 0 {
+                    crate::i18n::say("Sort by")
+                } else {
+                    crate::i18n::say("Then by")
+                },
+                52.0,
+            );
             if let Some(col) = choose(ui, ("kdb_s_col", own, i), 148.0, &s.col, cols.clone()) {
                 s.col = col;
                 dirty = true;
@@ -677,9 +716,12 @@ fn sort_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
                 ui,
                 ("kdb_s_dir", own, i),
                 &mut s.descending,
-                &[(false, "Ascending"), (true, "Descending")],
+                &[
+                    (false, crate::i18n::say("Ascending")),
+                    (true, crate::i18n::say("Descending")),
+                ],
             );
-            if bare_button(ui, "×").on_hover_text("Remove sort").clicked() {
+            if bare_button(ui, "×").tip("Remove sort").clicked() {
                 remove = Some(i);
             }
         });
@@ -688,7 +730,7 @@ fn sort_panel(ui: &mut Ui, base: &mut KnowledgeBase) -> bool {
         view.sorts.remove(i);
         dirty = true;
     }
-    if soft_button(ui, "+ Add sort").clicked() {
+    if soft_button(ui, crate::i18n::say("+ Add sort")).clicked() {
         let unused = cols
             .iter()
             .find(|(c, _)| !view.sorts.iter().any(|s| s.col == *c))
@@ -722,19 +764,19 @@ fn properties_panel(ui: &mut Ui, base: &mut KnowledgeBase, compact: bool) -> boo
                 return;
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if soft_button(ui, "Edit").clicked() {
+                if soft_button(ui, crate::i18n::say("Edit")).clicked() {
                     set_panel(ui, base.id, compact, Panel::Edit(col.clone()));
                 }
-                if bare_button(ui, "↓").on_hover_text("Move right").clicked() {
+                if bare_button(ui, "↓").tip("Move right").clicked() {
                     dirty |= base.move_property(&col, true);
                 }
-                if bare_button(ui, "↑").on_hover_text("Move left").clicked() {
+                if bare_button(ui, "↑").tip("Move left").clicked() {
                     dirty |= base.move_property(&col, false);
                 }
             });
         });
     }
-    if soft_button(ui, "+ New property").clicked() {
+    if soft_button(ui, crate::i18n::say("+ New property")).clicked() {
         new_property(ui, base, compact);
         dirty = true;
     }
@@ -745,9 +787,9 @@ fn new_property(ui: &Ui, base: &mut KnowledgeBase, compact: bool) {
     let name = (1..)
         .map(|n| {
             if n == 1 {
-                "Property".to_owned()
+                crate::i18n::say("Property").to_owned()
             } else {
-                format!("Property {n}")
+                crate::i18n::fill("Property {n}", &[&n])
             }
         })
         .find(|n| !base.columns.contains(n))
@@ -805,7 +847,7 @@ fn edit_panel(
         .data(|d| d.get_temp(draft_id))
         .unwrap_or_else(|| col.to_owned());
     ui.horizontal(|ui| {
-        caption(ui, "Name", 64.0);
+        caption(ui, crate::i18n::say("Name"), 64.0);
         let resp = ui.add(line_edit(&mut draft).desired_width(196.0));
         if resp.lost_focus() && draft.trim() != col {
             if base.rename_property(col, &draft) {
@@ -816,10 +858,10 @@ fn edit_panel(
             }
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if soft_button(ui, "Done").clicked() {
+            if soft_button(ui, crate::i18n::say("Done")).clicked() {
                 set_panel(ui, base.id, compact, Panel::None);
             }
-            if soft_button(ui, "Delete property").clicked() {
+            if soft_button(ui, crate::i18n::say("Delete property")).clicked() {
                 dirty |= base.delete_property(col);
             }
         });
@@ -829,8 +871,9 @@ fn edit_panel(
         return dirty;
     }
     ui.horizontal(|ui| {
-        caption(ui, "Type", 64.0);
-        let kinds = DbPropKind::ALL.map(|k| (k, format!("{}  {}", k.badge(), k.label())));
+        caption(ui, crate::i18n::say("Type"), 64.0);
+        let kinds =
+            DbPropKind::ALL.map(|k| (k, format!("{}  {}", k.badge(), crate::i18n::say(k.label()))));
         if let Some(k) = choose(ui, ("kdb_kind", base.id, col), 196.0, &kind, kinds) {
             set_kind(base, reader, col, k);
             dirty = true;
@@ -839,12 +882,14 @@ fn edit_panel(
     match base.effective_prop_kind(col) {
         DbPropKind::Formula => {
             ui.horizontal(|ui| {
-                caption(ui, "Formula", 64.0);
+                caption(ui, crate::i18n::say("Formula"), 64.0);
                 let expr = base.col_formulas.entry(col.to_owned()).or_default();
                 dirty |= ui
                     .add(
                         line_edit(expr)
-                            .hint_text("{Hours} * 10  or  if({Status}==Done, 1, 0)")
+                            .hint_text(crate::i18n::say(
+                                "{Hours} * 10  or  if({Status}==Done, 1, 0)",
+                            ))
                             .desired_width(320.0),
                     )
                     .changed();
@@ -854,7 +899,7 @@ fn edit_panel(
         DbPropKind::Rollup => dirty |= edit_rollup(ui, base, reader, col),
         DbPropKind::Status => {
             ui.horizontal(|ui| {
-                caption(ui, "Options", 64.0);
+                caption(ui, crate::i18n::say("Options"), 64.0);
                 let mut text = base.status_options.join(", ");
                 if ui.add(line_edit(&mut text).desired_width(320.0)).changed() {
                     base.status_options =
@@ -870,7 +915,7 @@ fn edit_panel(
         }
         DbPropKind::UniqueId => {
             ui.horizontal(|ui| {
-                caption(ui, "Prefix", 64.0);
+                caption(ui, crate::i18n::say("Prefix"), 64.0);
                 dirty |= ui
                     .add(line_edit(&mut base.unique_id_prefix).desired_width(96.0))
                     .changed();
@@ -885,11 +930,12 @@ fn edit_relation(ui: &mut Ui, base: &mut KnowledgeBase, reader: &DbReader, col: 
     let mut dirty = false;
     let rel = base.relations.get(col).cloned().unwrap_or_default();
     let mut next = rel.clone();
-    let targets: Vec<(Uuid, String)> = std::iter::once((base.id, "This database".to_owned()))
-        .chain(reader.others().map(|b| (b.id, b.name.clone())))
-        .collect();
+    let targets: Vec<(Uuid, String)> =
+        std::iter::once((base.id, crate::i18n::say("This database").to_owned()))
+            .chain(reader.others().map(|b| (b.id, b.name.clone())))
+            .collect();
     ui.horizontal(|ui| {
-        caption(ui, "Database", 64.0);
+        caption(ui, crate::i18n::say("Database"), 64.0);
         if let Some(t) = choose(ui, ("kdb_rel_t", base.id, col), 196.0, &rel.target, targets) {
             next = DbRelation {
                 target: t,
@@ -909,12 +955,14 @@ fn edit_relation(ui: &mut Ui, base: &mut KnowledgeBase, reader: &DbReader, col: 
         .collect();
     if !incoming.is_empty() {
         ui.horizontal(|ui| {
-            caption(ui, "Rows", 64.0);
-            let options = std::iter::once((None, "Choose rows here".to_owned())).chain(
-                incoming
-                    .into_iter()
-                    .map(|n| (Some(n.clone()), format!("Rows whose “{n}” links here"))),
-            );
+            caption(ui, crate::i18n::say("Rows"), 64.0);
+            let options = std::iter::once((None, crate::i18n::say("Choose rows here").to_owned()))
+                .chain(incoming.into_iter().map(|n| {
+                    (
+                        Some(n.clone()),
+                        crate::i18n::fill("Rows whose “{n}” links here", &[&n]),
+                    )
+                }));
             if let Some(via) = choose(ui, ("kdb_rel_v", base.id, col), 260.0, &rel.via, options) {
                 next.via = via;
             }
@@ -940,16 +988,18 @@ fn edit_rollup(ui: &mut Ui, base: &mut KnowledgeBase, reader: &DbReader, col: &s
         .collect();
     if relations.is_empty() {
         ui.label(
-            RichText::new("Add a Relation property first. A rollup reads the rows it links to.")
-                .size(12.0)
-                .color(text_muted()),
+            RichText::new(crate::i18n::say(
+                "Add a Relation property first. A rollup reads the rows it links to.",
+            ))
+            .size(12.0)
+            .color(text_muted()),
         );
         return false;
     }
     let roll = base.rollups.get(col).cloned().unwrap_or_default();
     let mut next = roll.clone();
     ui.horizontal(|ui| {
-        caption(ui, "Relation", 64.0);
+        caption(ui, crate::i18n::say("Relation"), 64.0);
         if let Some(r) = choose(
             ui,
             ("kdb_ro_r", base.id, col),
@@ -966,17 +1016,19 @@ fn edit_rollup(ui: &mut Ui, base: &mut KnowledgeBase, reader: &DbReader, col: &s
         .and_then(|r| reader.find(base, r.target));
     if let Some(target) = target {
         ui.horizontal(|ui| {
-            caption(ui, "Property", 64.0);
+            caption(ui, crate::i18n::say("Property"), 64.0);
             let cols = column_options(target);
             if let Some(p) = choose(ui, ("kdb_ro_p", base.id, col), 196.0, &roll.property, cols) {
                 next.property = p;
             }
-            let calcs = std::iter::once((DbCalcKind::None, "Show values".to_owned())).chain(
-                DbCalcKind::ALL
-                    .into_iter()
-                    .filter(|k| *k != DbCalcKind::Auto)
-                    .map(|k| (k, k.label().to_owned())),
-            );
+            let calcs =
+                std::iter::once((DbCalcKind::None, crate::i18n::say("Show values").to_owned()))
+                    .chain(
+                        DbCalcKind::ALL
+                            .into_iter()
+                            .filter(|k| *k != DbCalcKind::Auto)
+                            .map(|k| (k, crate::i18n::say(k.label()).to_owned())),
+                    );
             if let Some(k) = choose(ui, ("kdb_ro_c", base.id, col), 148.0, &roll.calc, calcs) {
                 next.calc = k;
             }
@@ -1088,7 +1140,7 @@ pub fn row_summary(
 /// "Dec 25, 2026"; text that is not a date stays as typed.
 fn friendly_date(text: &str) -> String {
     NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d")
-        .map_or_else(|_| text.to_owned(), |d| d.format("%b %-d, %Y").to_string())
+        .map_or_else(|_| text.to_owned(), |d| d.said("%b %-d, %Y"))
 }
 
 /// Quiet text that keeps to one line, so that a date never breaks in the middle.
@@ -1108,7 +1160,7 @@ fn quiet(ui: &mut Ui, text: &str) {
         text_muted(),
     );
     if !whole {
-        resp.on_hover_text(text);
+        resp.tip(text);
     }
 }
 
@@ -1166,7 +1218,7 @@ pub fn table(
             }
             let plus = Rect::from_min_size(pos2(x, head.top()), vec2(ROW_H, head.height()));
             if glyph_button(ui, plus, "+", ("kdb_add_prop", base.id, compact))
-                .on_hover_text("Add a property")
+                .tip("Add a property")
                 .clicked()
             {
                 new_property(ui, base, compact);
@@ -1198,7 +1250,12 @@ pub fn table(
                         );
                         cell.max.x = b.left();
                         if ui
-                            .put(b, egui::Button::new(RichText::new("Open").size(11.5)))
+                            .put(
+                                b,
+                                egui::Button::new(
+                                    RichText::new(crate::i18n::say("Open")).size(11.5),
+                                ),
+                            )
                             .clicked()
                         {
                             out.open_row = Some(ri);
@@ -1224,13 +1281,22 @@ pub fn table(
                 let resp = glyph_button(ui, more, "⋯", ("kdb_row", salt, compact));
                 Popup::menu(&resp).show(|ui| {
                     ui.set_min_width(132.0);
-                    if ui.selectable_label(false, "Open").clicked() {
+                    if ui
+                        .selectable_label(false, crate::i18n::say("Open"))
+                        .clicked()
+                    {
                         out.open_row = Some(ri);
                     }
-                    if ui.selectable_label(false, "Duplicate").clicked() {
+                    if ui
+                        .selectable_label(false, crate::i18n::say("Duplicate"))
+                        .clicked()
+                    {
                         duplicate = Some(ri);
                     }
-                    if ui.selectable_label(false, "Delete").clicked() {
+                    if ui
+                        .selectable_label(false, crate::i18n::say("Delete"))
+                        .clicked()
+                    {
                         remove = Some(ri);
                     }
                 });
@@ -1245,7 +1311,7 @@ pub fn table(
             ui.painter().text(
                 pos2(add.left() + CELL_PAD, add.center().y),
                 Align2::LEFT_CENTER,
-                "+ New",
+                crate::i18n::say("+ New"),
                 FontId::proportional(12.5),
                 text_muted(),
             );
@@ -1350,10 +1416,17 @@ fn column_header(
     );
     Popup::menu(&resp).show(|ui| {
         ui.set_width(172.0);
-        if col != "Name" && ui.selectable_label(false, "Edit property").clicked() {
+        if col != "Name"
+            && ui
+                .selectable_label(false, crate::i18n::say("Edit property"))
+                .clicked()
+        {
             set_panel(ui, base.id, compact, Panel::Edit(col.to_owned()));
         }
-        for (label, descending) in [("Sort ascending", false), ("Sort descending", true)] {
+        for (label, descending) in [
+            (crate::i18n::say("Sort ascending"), false),
+            (crate::i18n::say("Sort descending"), true),
+        ] {
             if ui.selectable_label(false, label).clicked() {
                 base.views[at].sorts = vec![DbSort {
                     col: col.to_owned(),
@@ -1362,11 +1435,18 @@ fn column_header(
                 dirty = true;
             }
         }
-        if !arrow.is_empty() && ui.selectable_label(false, "Remove sort").clicked() {
+        if !arrow.is_empty()
+            && ui
+                .selectable_label(false, crate::i18n::say("Remove sort"))
+                .clicked()
+        {
             base.views[at].sorts.retain(|s| s.col != col);
             dirty = true;
         }
-        if ui.selectable_label(false, "Filter by this").clicked() {
+        if ui
+            .selectable_label(false, crate::i18n::say("Filter by this"))
+            .clicked()
+        {
             let op = if groups(kind) {
                 DbFilterOp::Is
             } else {
@@ -1384,13 +1464,22 @@ fn column_header(
             return;
         }
         nsm::divider(ui, None);
-        if ui.selectable_label(false, "Move left").clicked() {
+        if ui
+            .selectable_label(false, crate::i18n::say("Move left"))
+            .clicked()
+        {
             dirty |= base.move_property(col, false);
         }
-        if ui.selectable_label(false, "Move right").clicked() {
+        if ui
+            .selectable_label(false, crate::i18n::say("Move right"))
+            .clicked()
+        {
             dirty |= base.move_property(col, true);
         }
-        if ui.selectable_label(false, "Hide in this view").clicked() {
+        if ui
+            .selectable_label(false, crate::i18n::say("Hide in this view"))
+            .clicked()
+        {
             base.views[at].hidden.push(col.to_owned());
             dirty = true;
         }
@@ -1417,7 +1506,7 @@ fn calculation(
     let shown = if !text.is_empty() {
         text.as_str()
     } else if resp.hovered() {
-        "Calculate"
+        crate::i18n::say("Calculate")
     } else {
         ""
     };
@@ -1434,7 +1523,10 @@ fn calculation(
     Popup::menu(&resp).show(|ui| {
         ui.set_min_width(148.0);
         for k in DbCalcKind::ALL.into_iter().chain([DbCalcKind::None]) {
-            if ui.selectable_label(k == current, k.label()).clicked() {
+            if ui
+                .selectable_label(k == current, crate::i18n::say(k.label()))
+                .clicked()
+            {
                 base.col_calcs.insert(col.to_owned(), k);
                 dirty = true;
             }
@@ -1503,7 +1595,7 @@ pub fn cell_editor(
                 x += paint_pill(ui.painter(), pos2(x, left.y), item) + 4.0;
             }
             if backlink {
-                resp.on_hover_text("Filled in from the other database");
+                resp.tip("Filled in from the other database");
                 return false;
             }
             let next = if kind == DbPropKind::Relation {
@@ -1616,7 +1708,7 @@ pub fn cell_editor(
             let hint = match kind {
                 DbPropKind::Url => "https://…",
                 DbPropKind::Email => "name@example.com",
-                _ if col == "Name" => "Untitled",
+                _ if col == "Name" => crate::i18n::say("Untitled"),
                 _ => "",
             };
             let family = if col == "Name" {
@@ -1638,10 +1730,10 @@ pub fn cell_editor(
                 let r =
                     Rect::from_min_size(pos2(rect.right() - 32.0, rect.top()), vec2(28.0, ROW_H));
                 if glyph_button(ui, r, "↗", id.with("go"))
-                    .on_hover_text("Open")
+                    .tip("Open")
                     .clicked()
                 {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+                    crate::ui::cloud_page::open_note_link(ui.ctx(), &url);
                 }
             }
             if changed {
@@ -1698,7 +1790,7 @@ fn option_picker(
                     options.push(used);
                 }
             }
-            let (q, enter) = picker_field(ui, field, "Find or add…");
+            let (q, enter) = picker_field(ui, field, crate::i18n::say("Find or add…"));
             let typed = q.trim();
             let mut chosen: Option<String> = None;
             ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
@@ -1721,7 +1813,7 @@ fn option_picker(
             if new
                 && (enter
                     || ui
-                        .selectable_label(false, format!("Add “{typed}”"))
+                        .selectable_label(false, crate::i18n::fill("Add “{typed}”", &[&typed]))
                         .clicked())
             {
                 // A comma would split one entry into two.
@@ -1742,7 +1834,11 @@ fn option_picker(
                     next = Some(option);
                     ui.close();
                 }
-            } else if !current.trim().is_empty() && ui.selectable_label(false, "Clear").clicked() {
+            } else if !current.trim().is_empty()
+                && ui
+                    .selectable_label(false, crate::i18n::say("Clear"))
+                    .clicked()
+            {
                 next = Some(String::new());
                 ui.close();
             }
@@ -1771,11 +1867,13 @@ fn relation_picker(
                 .get(col)
                 .and_then(|r| reader.find(base, r.target));
             let Some(target) = target else {
-                ui.label("This database was deleted. Pick another under Edit property.");
+                ui.label(crate::i18n::say(
+                    "This database was deleted. Pick another under Edit property.",
+                ));
                 return;
             };
             let current = base.rows[ri].get(col).map_or("", String::as_str);
-            let (q, _) = picker_field(ui, field, "Find a row…");
+            let (q, _) = picker_field(ui, field, crate::i18n::say("Find a row…"));
             ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
                 let mut any = false;
                 let matching = (0..target.rows.len())
@@ -1792,7 +1890,7 @@ fn relation_picker(
                     }
                 }
                 if !any {
-                    quiet(ui, "No rows found");
+                    quiet(ui, crate::i18n::say("No rows found"));
                 }
             });
         });
@@ -1851,7 +1949,7 @@ fn date_picker(resp: &egui::Response, text: &mut String) -> bool {
                     month = first.checked_sub_months(Months::new(1)).unwrap_or(first);
                 }
                 ui.label(
-                    RichText::new(first.format("%B %Y").to_string())
+                    RichText::new(first.said("%B %Y"))
                         .size(13.0)
                         .family(semibold_family()),
                 );
@@ -1859,7 +1957,7 @@ fn date_picker(resp: &egui::Response, text: &mut String) -> bool {
                     if bare_button(ui, "›").clicked() {
                         month = first.checked_add_months(Months::new(1)).unwrap_or(first);
                     }
-                    if bare_button(ui, "Today").clicked() {
+                    if bare_button(ui, crate::i18n::say("Today")).clicked() {
                         *text = today.format("%Y-%m-%d").to_string();
                         changed = true;
                         ui.close();
@@ -1905,7 +2003,11 @@ fn date_picker(resp: &egui::Response, text: &mut String) -> bool {
                     }
                 });
             }
-            if !text.is_empty() && ui.selectable_label(false, "Clear").clicked() {
+            if !text.is_empty()
+                && ui
+                    .selectable_label(false, crate::i18n::say("Clear"))
+                    .clicked()
+            {
                 text.clear();
                 changed = true;
                 ui.close();
@@ -1987,9 +2089,13 @@ pub fn board(
                                 ui.set_min_height(200.0);
                                 ui.spacing_mut().item_spacing.y = 8.0;
                                 let title = match (kind, lane.as_str()) {
-                                    (_, "") => format!("No {}", col.to_lowercase()),
-                                    (DbPropKind::Checkbox, "true") => "Checked".into(),
-                                    (DbPropKind::Checkbox, _) => "Unchecked".into(),
+                                    (_, "") => crate::i18n::fill("No {}", &[&col.to_lowercase()]),
+                                    (DbPropKind::Checkbox, "true") => {
+                                        crate::i18n::say("Checked").into()
+                                    }
+                                    (DbPropKind::Checkbox, _) => {
+                                        crate::i18n::say("Unchecked").into()
+                                    }
                                     _ => lane.clone(),
                                 };
                                 ui.horizontal(|ui| {
@@ -2001,7 +2107,7 @@ pub fn board(
                                         out.open_row = Some(ri);
                                     }
                                 }
-                                if soft_button(ui, "+ New").clicked() {
+                                if soft_button(ui, crate::i18n::say("+ New")).clicked() {
                                     new_in = Some(lane.clone());
                                 }
                             });

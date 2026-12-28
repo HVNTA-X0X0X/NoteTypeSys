@@ -386,6 +386,7 @@ pub(super) const LAST: Art = &[
 pub(super) const HEADER: Art = &[Page, F(A, 6.8, 10.0, 17.2, 13.0)];
 pub(super) const FOOTER: Art = &[Page, F(A, 6.8, 16.5, 17.2, 19.5)];
 pub(super) const PAGE_NUM: Art = &[Page, T(A, 12.0, 15.0, 11.0, "#")];
+pub(super) const SHAPES: Art = &[R(N, 3.0, 3.0, 13.0, 13.0), C(A, 15.5, 15.5, 6.0)];
 pub(super) const TEXT_BOX: Art = &[R(A, 3.0, 4.5, 21.0, 19.5), T(N, 12.0, 12.0, 14.0, "A")];
 pub(super) const QUICK_PARTS: Art = &[
     R(N, 4.0, 2.5, 20.0, 21.5),

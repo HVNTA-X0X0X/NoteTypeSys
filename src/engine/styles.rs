@@ -124,6 +124,7 @@ impl ParaStyle {
             color,
             bg,
             spacing: 0,
+            fx: 0,
         }
     }
 
@@ -338,6 +339,52 @@ pub struct Counts {
     pub reading_minutes: f32,
 }
 
+/// How easy a text is to read after Flesch, 0 to 100. Its language is told by its commonest words,
+/// since every language has its own formula. `None` for short texts and languages without one.
+pub fn reading_ease(text: &str) -> Option<i32> {
+    // Common words, then the formula: a start, what a word in a sentence and what a syllable costs.
+    const TONGUES: [(&str, f64, f64, f64); 7] = [
+        ("the and of to is that in for with", 206.835, 1.015, 84.6),
+        ("der die das und ist nicht ein mit zu", 180.0, 1.0, 58.5),
+        ("le la les et est des une dans que", 207.0, 1.015, 73.6),
+        ("el los las y es una por que del", 206.84, 1.02, 60.0),
+        ("il di che e un per non della sono", 217.0, 1.3, 60.0),
+        ("o a os e de um uma não para", 248.835, 1.015, 84.6),
+        ("de het een en van is niet dat op", 206.84, 0.93, 77.0),
+    ];
+    let words: Vec<String> = text
+        .split(|c: char| !c.is_alphabetic())
+        .filter(|w| !w.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    if words.len() < 30 {
+        return None;
+    }
+    let hits = |common: &str| {
+        let of = |w: &&String| common.split(' ').any(|c| c == w.as_str());
+        words.iter().filter(of).count()
+    };
+    let best = TONGUES.iter().max_by_key(|t| hits(t.0))?;
+    if hits(best.0) * 25 < words.len() {
+        return None;
+    }
+    let vowel = |c: char| "aeiouyäöüàâáãéèêëíìîïóòôõúùûœæ".contains(c);
+    let syllables = |w: &String| {
+        let mut before = false;
+        let groups = w.chars().filter(|c| {
+            let now = vowel(*c);
+            let was = std::mem::replace(&mut before, now);
+            now && !was
+        });
+        groups.count().max(1)
+    };
+    let all: usize = words.iter().map(syllables).sum();
+    let n = words.len() as f64;
+    let sentences = counts(text).sentences.max(1) as f64;
+    let ease = best.1 - best.2 * n / sentences - best.3 * all as f64 / n;
+    Some(ease.clamp(0.0, 100.0).round() as i32)
+}
+
 pub fn counts(text: &str) -> Counts {
     let words = text.split_whitespace().count();
     // A sentence ends at . ! or ? followed by whitespace or the end; runs of terminators count once.
@@ -385,6 +432,20 @@ pub fn reading_time_label(minutes: f32) -> String {
     } else {
         format!("{} min read", minutes.round().max(1.0) as u32)
     }
+}
+
+/// Whether `c` is a CJK ideograph or kana character where lines may break between adjacent glyphs (UAX #14 ID).
+#[inline]
+pub fn is_cjk_ideograph(c: char) -> bool {
+    matches!(
+        c,
+        '\u{2E80}'..='\u{2FDF}'
+            | '\u{3040}'..='\u{30FF}'
+            | '\u{3400}'..='\u{4DBF}'
+            | '\u{4E00}'..='\u{9FFF}'
+            | '\u{F900}'..='\u{FAFF}'
+            | '\u{FF00}'..='\u{FFEF}'
+    )
 }
 
 #[cfg(test)]
@@ -585,16 +646,21 @@ mod tests {
     }
 }
 
-/// Whether `c` is a CJK ideograph or kana character where lines may break between adjacent glyphs (UAX #14 ID).
-#[inline]
-pub fn is_cjk_ideograph(c: char) -> bool {
-    matches!(
-        c,
-        '\u{2E80}'..='\u{2FDF}'
-            | '\u{3040}'..='\u{30FF}'
-            | '\u{3400}'..='\u{4DBF}'
-            | '\u{4E00}'..='\u{9FFF}'
-            | '\u{F900}'..='\u{FAFF}'
-            | '\u{FF00}'..='\u{FFEF}'
-    )
+#[cfg(test)]
+mod ease_tests {
+    use super::reading_ease;
+
+    #[test]
+    fn short_words_read_easier_than_long_ones_in_every_language() {
+        let en = "The cat sat on the mat and the dog ran to the door. ".repeat(4);
+        let hard = "The internationalisation of organisational responsibilities is \
+                    characterised by considerable administrative complications and the \
+                    prioritisation of interdisciplinary investigations in that context. "
+            .repeat(3);
+        assert!(reading_ease(&en).unwrap() > 90);
+        assert!(reading_ease(&hard).unwrap() < 20);
+        let de = "Der Hund ist im Haus und die Katze ist nicht mit ihm da. ".repeat(4);
+        assert!(reading_ease(&de).unwrap() > 70);
+        assert_eq!(reading_ease("Too short to tell."), None);
+    }
 }

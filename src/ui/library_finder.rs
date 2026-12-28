@@ -1,6 +1,7 @@
 //! Extracted Apple macOS Finder UI (Miller Columns, Preview Inspector, Path Bar)
 //! & Folder Management (Edit Name/Color, Move with Cycle Prevention, Off-Thread ZIP Export).
 
+use crate::ui::spoken::Tip as _;
 use std::sync::{Arc, Mutex, mpsc};
 
 use egui::{
@@ -207,7 +208,7 @@ pub(super) fn show_edit_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) 
                 ui.add_space(8.0);
                 let te = ui.add(
                     crate::ui::theme::line_edit(&mut st.name)
-                        .hint_text("Folder name")
+                        .hint_text(crate::i18n::say("Folder name"))
                         .desired_width(260.0)
                         .align(egui::Align2::CENTER_CENTER),
                 );
@@ -240,7 +241,7 @@ pub(super) fn show_edit_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) 
             });
             ui.add_space(12.0);
             ui.label(
-                RichText::new("Quick Presets")
+                RichText::new(crate::i18n::say("Quick Presets"))
                     .size(11.5)
                     .color(text_muted()),
             );
@@ -304,7 +305,11 @@ pub(super) fn show_move_folder_modal(ctx: &egui::Context, app: &mut NoteSysApp) 
             ScrollArea::vertical()
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
-                    ui.selectable_value(&mut st.dest_parent, None, "Documents (Root)");
+                    ui.selectable_value(
+                        &mut st.dest_parent,
+                        None,
+                        crate::i18n::say("Documents (Root)"),
+                    );
                     for (fid, label) in &destinations {
                         ui.selectable_value(&mut st.dest_parent, Some(*fid), label);
                     }
@@ -343,7 +348,7 @@ fn sanitize_zip_segment(name: &str) -> String {
         })
         .collect();
     if cleaned.is_empty() {
-        "Untitled".to_owned()
+        crate::i18n::say("Untitled").to_owned()
     } else {
         cleaned
     }
@@ -407,7 +412,7 @@ pub(super) fn export_folder_to_zip(
     crate::engine::job_pool::JobPool::global().spawn_background(move || {
         let msg = (|| -> Result<String, String> {
             let file = std::fs::File::create(&save_path)
-                .map_err(|e| format!("Could not create ZIP: {e}"))?;
+                .map_err(|e| crate::i18n::fill("Could not create ZIP: {e}", &[&e]))?;
             let mut zip_w = zip::ZipWriter::new(std::io::BufWriter::with_capacity(64 * 1024, file));
             let opts = zip::write::SimpleFileOptions::default()
                 .compression_method(zip::CompressionMethod::Deflated);
@@ -490,17 +495,19 @@ pub(super) fn export_folder_to_zip(
             }
             let mut buf_w = zip_w
                 .finish()
-                .map_err(|e| format!("ZIP export failed: {e}"))?;
+                .map_err(|e| crate::i18n::fill("ZIP export failed: {e}", &[&e]))?;
             buf_w
                 .flush()
-                .map_err(|e| format!("ZIP flush failed: {e}"))?;
+                .map_err(|e| crate::i18n::fill("ZIP flush failed: {e}", &[&e]))?;
             if skipped > 0 {
-                Ok(format!(
-                    "Exported {exported} {ext_tag} file(s) to ZIP ({skipped} skipped)"
+                Ok(crate::i18n::fill(
+                    "Exported {exported} {ext_tag} file(s) to ZIP ({skipped} skipped)",
+                    &[&exported, &ext_tag, &skipped],
                 ))
             } else {
-                Ok(format!(
-                    "Exported {exported} {ext_tag} file(s) from \"{root_name_worker}\" to ZIP"
+                Ok(crate::i18n::fill(
+                    "Exported {exported} {ext_tag} file(s) from \"{root_name_worker}\" to ZIP",
+                    &[&exported, &ext_tag, &root_name_worker],
                 ))
             }
         })()
@@ -509,8 +516,9 @@ pub(super) fn export_folder_to_zip(
         ctx_wake.request_repaint();
     });
     ctx.data_mut(|d| d.insert_temp(zip_export_rx_id(), Arc::new(Mutex::new(rx))));
-    app.notify(format!(
-        "Exporting \"{root_name}\" to {ext_tag} ZIP in background…"
+    app.notify(crate::i18n::fill(
+        "Exporting \"{root_name}\" to {ext_tag} ZIP in background…",
+        &[&root_name, &ext_tag],
     ));
 }
 
@@ -597,14 +605,14 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                             egui::Layout::top_down(egui::Align::LEFT),
                                             |ui| {
                                                 let col_hdr = match parent_opt {
-                                                    None => "Documents".to_owned(),
+                                                    None => crate::i18n::say("Documents").to_owned(),
                                                     Some(fid) => app
                                                         .library
                                                         .folders
                                                         .iter()
                                                         .find(|f| f.id == *fid)
                                                         .map(|f| f.name.clone())
-                                                        .unwrap_or_else(|| "Folder".to_owned()),
+                                                        .unwrap_or_else(|| crate::i18n::say("Folder").to_owned()),
                                                 };
                                                 Frame::new()
                                                     .inner_margin(Margin::symmetric(12, 8))
@@ -629,7 +637,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                         pick::target(app, ui.clip_rect(), Target::Folder(*parent_opt));
                                                         if col_folders.is_empty() && col_nbs.is_empty() {
                                                             Frame::new().inner_margin(Margin::same(12)).show(ui, |ui| {
-                                                                ui.label(RichText::new("Empty folder").size(12.0).color(text_muted()));
+                                                                ui.label(RichText::new(crate::i18n::say("Empty folder")).size(12.0).color(text_muted()));
                                                             });
                                                         }
                                                         for f in &col_folders {
@@ -739,31 +747,31 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                             super::folder_3d_peek::paint_static_folder(ui.painter(), art_r, f.color, 0.35);
                                             ui.add_space(10.0);
                                             ui.label(RichText::new(&f.name).size(15.0).family(super::theme::semibold_family()).color(text_primary()));
-                                            ui.label(RichText::new(format!("Folder · {}, {}", crate::ui::count_of(child_folders, "folder"), crate::ui::count_of(child_nbs, "note"))).size(11.5).color(text_muted()));
+                                            ui.label(RichText::new(crate::i18n::fill("Folder · {}, {}", &[&(crate::ui::count_of(child_folders, "folder")), &(crate::ui::count_of(child_nbs, "note"))])).size(11.5).color(text_muted()));
                                             ui.add_space(10.0);
                                             ui.separator();
                                             ui.add_space(8.0);
-                                            ui.label(RichText::new(format!("Modified: {}", friendly_date_on(f.modified_at, today))).size(11.5).color(text_secondary()));
+                                            ui.label(RichText::new(crate::i18n::fill("Modified: {}", &[&(friendly_date_on(f.modified_at, today))])).size(11.5).color(text_secondary()));
                                             ui.add_space(12.0);
-                                            if super::nsm::button(ui, "finder_edit_f", Some(IconKind::Pen), "Edit Name & Color", super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_edit_f", Some(IconKind::Pen), crate::i18n::say("Edit Name & Color"), super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                                                 open_edit_folder_modal(ui.ctx(), &f);
                                             }
                                             ui.add_space(4.0);
-                                            if super::nsm::button(ui, "finder_move_f", Some(IconKind::Swap), "Move Folder…", super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_move_f", Some(IconKind::Swap), crate::i18n::say("Move Folder…"), super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                                                 open_move_folder_modal(ui.ctx(), &f);
                                             }
                                             if f.parent_id.is_some() {
                                                 ui.add_space(4.0);
-                                                if super::nsm::button(ui, "finder_up_f", Some(IconKind::Folder), "Move Out to Parent", super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
+                                                if super::nsm::button(ui, "finder_up_f", Some(IconKind::Folder), crate::i18n::say("Move Out to Parent"), super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
                                                     move_out_folder = Some(f.id);
                                                 }
                                             }
                                             ui.add_space(8.0);
-                                            if super::nsm::button(ui, "finder_zip_ns", Some(IconKind::Export), "Export ZIP (.notesysnote)", super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_zip_ns", Some(IconKind::Export), crate::i18n::say("Export ZIP (.notesysnote)"), super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                                                 export_req = Some((f.id, false));
                                             }
                                             ui.add_space(4.0);
-                                            if super::nsm::button(ui, "finder_zip_pdf", Some(IconKind::Export), "Export ZIP (PDF)", super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_zip_pdf", Some(IconKind::Export), crate::i18n::say("Export ZIP (PDF)"), super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
                                                 export_req = Some((f.id, true));
                                             }
                                         }
@@ -771,33 +779,33 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                     Some(Item::Note(nid)) => {
                                         if let Some(nb) = app.library.notebooks.iter().find(|x| x.id == nid && !x.trashed).cloned() {
                                             let (cov_r, cov_resp) = ui.allocate_exact_size(Vec2::new(124.0, 164.0), Sense::click());
-                                            if cov_resp.on_hover_text("Double-click to open · Press Space for Quick Look").double_clicked() {
+                                            if cov_resp.tip("Double-click to open · Press Space for Quick Look").double_clicked() {
                                                 open_nb = Some(nb.id);
                                             }
                                             paint_finder_doc_thumbnail(ui, app, &nb, cov_r);
                                             ui.add_space(10.0);
                                             ui.label(RichText::new(&nb.title).size(15.0).family(super::theme::semibold_family()).color(text_primary()));
-                                            let kind = if nb.is_pdf_document { "PDF Document" } else { nb.kind.label() };
-                                            ui.label(RichText::new(format!("{kind} · {} page(s)", nb.page_count.max(1))).size(11.5).color(text_muted()));
+                                            let kind = if nb.is_pdf_document { crate::i18n::say("PDF Document") } else { crate::i18n::say(nb.kind.label()) };
+                                            ui.label(RichText::new(crate::i18n::fill("{kind} · {} page(s)", &[&kind, &(nb.page_count.max(1))])).size(11.5).color(text_muted()));
                                             ui.add_space(8.0);
                                             ui.separator();
                                             ui.add_space(8.0);
-                                            ui.label(RichText::new(format!("Modified: {}", friendly_date_on(nb.modified_at, today))).size(11.5).color(text_secondary()));
+                                            ui.label(RichText::new(crate::i18n::fill("Modified: {}", &[&(friendly_date_on(nb.modified_at, today))])).size(11.5).color(text_secondary()));
                                             ui.add_space(12.0);
-                                            if super::nsm::button(ui, "finder_open_nb", Some(IconKind::Page), "Open Document", super::nsm::ButtonVariant::Primary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_open_nb", Some(IconKind::Page), crate::i18n::say("Open Document"), super::nsm::ButtonVariant::Primary, 28.0).clicked() {
                                                 open_nb = Some(nb.id);
                                             }
                                             ui.add_space(4.0);
-                                            if super::nsm::button(ui, "finder_peek_nb", Some(IconKind::Search), "Quick Look (Space)", super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_peek_nb", Some(IconKind::Search), crate::i18n::say("Quick Look (Space)"), super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                                                 toggle_quick_look(ui.ctx(), app, nb.id);
                                             }
                                             ui.add_space(4.0);
-                                            if super::nsm::button(ui, "finder_move_nb", Some(IconKind::Swap), "Move to Folder…", super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
+                                            if super::nsm::button(ui, "finder_move_nb", Some(IconKind::Swap), crate::i18n::say("Move to Folder…"), super::nsm::ButtonVariant::Secondary, 28.0).clicked() {
                                                 app.library_ui.move_target = Some((nb.id, nb.folder_id));
                                             }
                                             if nb.folder_id.is_some() {
                                                 ui.add_space(4.0);
-                                                if super::nsm::button(ui, "finder_out_nb", Some(IconKind::Folder), "Move Out of Folder", super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
+                                                if super::nsm::button(ui, "finder_out_nb", Some(IconKind::Folder), crate::i18n::say("Move Out of Folder"), super::nsm::ButtonVariant::Ghost, 28.0).clicked() {
                                                     move_out_nb = Some(nb.id);
                                                 }
                                             }
@@ -805,7 +813,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                     }
                                     None => {
                                         ui.add_space(32.0);
-                                        ui.label(RichText::new("Select a folder or document\nto inspect details and quick actions.").size(12.0).color(text_muted()));
+                                        ui.label(RichText::new(crate::i18n::say("Select a folder or document\nto inspect details and quick actions.")).size(12.0).color(text_muted()));
                                     }
                                 }
                             });
@@ -851,13 +859,15 @@ pub(super) fn show_finder_path_bar(
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 let home = ui.add(
-                    egui::Button::new(RichText::new("Documents").size(11.5).color(
-                        if chain.is_empty() {
-                            text_primary()
-                        } else {
-                            text_secondary()
-                        },
-                    ))
+                    egui::Button::new(
+                        RichText::new(crate::i18n::say("Documents"))
+                            .size(11.5)
+                            .color(if chain.is_empty() {
+                                text_primary()
+                            } else {
+                                text_secondary()
+                            }),
+                    )
                     .frame(false),
                 );
                 pick::target(app, home.rect.expand(4.0), Target::Folder(None));
@@ -872,7 +882,7 @@ pub(super) fn show_finder_path_bar(
                         .iter()
                         .find(|f| f.id == *fid)
                         .map(|f| f.name.as_str())
-                        .unwrap_or("Folder");
+                        .unwrap_or(crate::i18n::say("Folder"));
                     let is_last = idx + 1 == chain.len();
                     let step = ui.add(
                         egui::Button::new(RichText::new(fname).size(11.5).color(if is_last {

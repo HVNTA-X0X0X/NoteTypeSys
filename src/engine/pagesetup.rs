@@ -8,6 +8,9 @@ use serde::{Deserialize, Serialize};
 pub struct PageSetup {
     /// 0 A4, 1 US Letter, 2 A5, 3 US Legal.
     pub size: u8,
+    /// Width and height in millimetres of a paper that is none of the usual ones.
+    #[serde(default = "a4")]
+    pub own_mm: (f32, f32),
     pub landscape: bool,
     /// Top, right, bottom, left in millimetres.
     pub margins_mm: [f32; 4],
@@ -60,6 +63,10 @@ fn default_para_after_pt() -> f32 {
     8.0
 }
 
+fn a4() -> (f32, f32) {
+    (210.0, 297.0)
+}
+
 fn default_true() -> bool {
     true
 }
@@ -68,6 +75,7 @@ impl Default for PageSetup {
     fn default() -> Self {
         Self {
             size: 0,
+            own_mm: a4(),
             landscape: false,
             margins_mm: [25.4; 4],
             header: String::new(),
@@ -92,7 +100,19 @@ impl Default for PageSetup {
     }
 }
 
-pub const SIZE_NAMES: [&str; 4] = ["A4", "Letter", "A5", "Legal"];
+pub const SIZE_NAMES: [&str; 9] = [
+    "A4",
+    "Letter",
+    "A5",
+    "Legal",
+    "A3",
+    "B5",
+    "A6",
+    "Executive",
+    "Tabloid",
+];
+/// The paper is `own_mm` large.
+pub const OWN_SIZE: u8 = 255;
 
 impl PageSetup {
     /// Paper width and height in millimetres, orientation applied.
@@ -101,6 +121,21 @@ impl PageSetup {
             1 => (215.9, 279.4),
             2 => (148.0, 210.0),
             3 => (215.9, 355.6),
+            4 => (297.0, 420.0),
+            5 => (176.0, 250.0),
+            6 => (105.0, 148.0),
+            7 => (184.2, 266.7),
+            8 => (279.4, 431.8),
+            OWN_SIZE => {
+                let ok = |v: f32| {
+                    if v.is_finite() {
+                        v.clamp(50.0, 600.0)
+                    } else {
+                        210.0
+                    }
+                };
+                (ok(self.own_mm.0), ok(self.own_mm.1))
+            }
             _ => (210.0, 297.0),
         };
         if self.landscape { (h, w) } else { (w, h) }

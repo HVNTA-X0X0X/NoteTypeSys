@@ -4,11 +4,23 @@
 
 use uuid::Uuid;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A place inside a notebook.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Spot {
+    /// Millimetres from the top of the page.
+    Height(f32),
+    Sound {
+        clip: Uuid,
+        ms: u64,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub enum NoteSysUriTarget {
     OpenNotebook {
         notebook_id: Uuid,
         page_1based: Option<usize>,
+        spot: Option<Spot>,
     },
     QuickNote,
     Scratchpad,
@@ -35,6 +47,18 @@ pub fn parse_notesys_uri(raw: &str) -> Option<NoteSysUriTarget> {
     }
     let rest = &url[url::Position::BeforeHost..url::Position::AfterPath];
     let id = |s: &str| Uuid::parse_str(s).ok();
+    let asked = |key: &str| {
+        let found = url.query_pairs().find(|(k, _)| k == key);
+        found.map(|(_, v)| v.into_owned())
+    };
+    let height = || asked("y")?.parse::<f32>().ok().filter(|y| y.is_finite());
+    let spot = match asked("clip").as_deref().and_then(id) {
+        Some(clip) => Some(Spot::Sound {
+            clip,
+            ms: asked("t").and_then(|t| t.parse().ok()).unwrap_or(0),
+        }),
+        None => height().map(Spot::Height),
+    };
     let parts: Vec<&str> = rest.split('/').filter(|s| !s.is_empty()).collect();
     match parts.as_slice() {
         ["quicknote"] => Some(NoteSysUriTarget::QuickNote),
@@ -67,6 +91,7 @@ pub fn parse_notesys_uri(raw: &str) -> Option<NoteSysUriTarget> {
                 .map(|notebook_id| NoteSysUriTarget::OpenNotebook {
                     notebook_id,
                     page_1based: None,
+                    spot,
                 })
         }
         ["open", id_str, "page", page_str] => {
@@ -75,6 +100,7 @@ pub fn parse_notesys_uri(raw: &str) -> Option<NoteSysUriTarget> {
             Some(NoteSysUriTarget::OpenNotebook {
                 notebook_id,
                 page_1based,
+                spot,
             })
         }
         _ => None,
@@ -96,9 +122,13 @@ pub fn knowledge_uri(page: Uuid, block: Option<Uuid>) -> String {
 
 /// Set the unnamed value (or `name`) of a key under the user's own classes.
 fn set_class(key: &str, name: Option<&str>, value: &str) -> Result<(), String> {
+    set_user(&format!("Software\\Classes\\{key}"), name, value)
+}
+
+fn set_user(path: &str, name: Option<&str>, value: &str) -> Result<(), String> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let path = wide(&format!("Software\\Classes\\{key}"));
+    let path = wide(path);
     let name = name.map(wide);
     let data = wide(value);
     // SAFETY: all strings end with a zero and live until the call returns; the size is in bytes.
@@ -137,6 +167,88 @@ pub fn register_windows_uri_and_file_assoc() -> Result<(), String> {
     set_class("NoteTypeSys.Notebook", None, "NoteTypeSys notebook")?;
     let command = "NoteTypeSys.Notebook\\shell\\open\\command";
     set_class(command, None, &start_command()?)
+}
+
+/// What shows notebooks in the File Explorer, next to the app.
+#[cfg_attr(test, allow(dead_code))]
+pub const PREVIEWER: &str = "NoteTypeSysPreview.dll";
+/// The same as in `crates/notesys-shell/src/lib.rs`.
+#[cfg_attr(test, allow(dead_code))]
+const PICTURE: &str = "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A701}";
+#[cfg_attr(test, allow(dead_code))]
+const PANE: &str = "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A702}";
+
+#[cfg_attr(test, allow(dead_code))]
+fn class_value(key: &str) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let path = wide(&format!("Software\\Classes\\{key}"));
+    let (mut text, mut size) = ([0u16; 1024], 2048);
+    // SAFETY: The path ends in zero, and `size` is the room in `text` in bytes.
+    let code = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            path.as_ptr(),
+            std::ptr::null(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let end = text.iter().position(|c| *c == 0)?;
+    (code == 0).then(|| String::from_utf16_lossy(&text[..end]))
+}
+
+/// Lets the File Explorer show notebooks: small pictures, and pages in the preview pane. For the
+/// current user, so it needs no administrator, and it works for the standalone app too. Does
+/// nothing if everything is in place already.
+#[cfg_attr(test, allow(dead_code))]
+pub fn register_previews() -> Result<(), String> {
+    use windows_sys::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dll = exe.with_file_name(PREVIEWER);
+    let server = |class: &str| format!("CLSID\\{class}\\InprocServer32");
+    let here = dll.display().to_string();
+    if !dll.is_file() || class_value(&server(PANE)).as_ref() == Some(&here) {
+        return Ok(());
+    }
+    for (class, name) in [(PICTURE, "pictures"), (PANE, "preview")] {
+        let about = format!("NoteTypeSys {name}");
+        set_class(&format!("CLSID\\{class}"), None, &about)?;
+        set_class(&server(class), None, &here)?;
+        set_class(&server(class), Some("ThreadingModel"), "Apartment")?;
+    }
+    // The process of Windows in which previews run.
+    let host = "{6d2b5079-2f0b-48dd-ab7f-97cec514d30b}";
+    set_class(&format!("CLSID\\{PANE}"), Some("AppID"), host)?;
+    for key in [".notesysnote", "NoteTypeSys.Notebook"] {
+        let shown = |what: &str| format!("{key}\\shellex\\{what}");
+        set_class(
+            &shown("{e357fccd-a995-4576-b01f-234630154e96}"),
+            None,
+            PICTURE,
+        )?;
+        set_class(&shown("{8895b1c6-b41f-4c1c-a562-0d564250836f}"), None, PANE)?;
+    }
+    if class_value(".notesysnote").is_none() {
+        register_windows_uri_and_file_assoc()?;
+    }
+    set_user(
+        "Software\\Microsoft\\Windows\\CurrentVersion\\PreviewHandlers",
+        Some(PANE),
+        "NoteTypeSys preview",
+    )?;
+    // SAFETY: This event takes no items.
+    unsafe {
+        SHChangeNotify(
+            SHCNE_ASSOCCHANGED as i32,
+            SHCNF_IDLIST,
+            std::ptr::null(),
+            std::ptr::null(),
+        );
+    }
+    Ok(())
 }
 
 /// Generate a Windows Taskbar Jump-List / Quick-Action shortcut helper script.
@@ -190,9 +302,19 @@ mod tests {
             parse_notesys_uri(&uri),
             Some(NoteSysUriTarget::OpenNotebook {
                 notebook_id: id,
-                page_1based: Some(7)
+                page_1based: Some(7),
+                spot: None
             })
         );
+        let spot = |more: &str| match parse_notesys_uri(&format!("{uri}{more}")) {
+            Some(NoteSysUriTarget::OpenNotebook { spot, .. }) => spot,
+            _ => None,
+        };
+        assert_eq!(spot("?y=120.5"), Some(Spot::Height(120.5)));
+        assert_eq!(spot("?y=nan"), None);
+        let clip = Uuid::new_v4();
+        let wanted = Spot::Sound { clip, ms: 61_000 };
+        assert_eq!(spot(&format!("?clip={clip}&t=61000")), Some(wanted));
         assert_eq!(
             parse_notesys_uri("notesys://snip"),
             Some(NoteSysUriTarget::GlobalSnip)

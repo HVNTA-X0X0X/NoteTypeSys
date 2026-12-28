@@ -53,6 +53,11 @@ pub fn export_epub(
     if !word_data.blocks.is_empty() {
         for blk in &word_data.blocks {
             match blk {
+                DocBlock::Float(f) => {
+                    if !f.text.is_empty() {
+                        let _ = writeln!(body, "<p>{}</p>", esc_xml(&f.text));
+                    }
+                }
                 DocBlock::Paragraph {
                     text: pt, props, ..
                 } => {
@@ -285,7 +290,7 @@ pub fn import_epub(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
                         }
                     }
                     if !rows.is_empty() {
-                        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 12);
+                        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 63);
                         for r in &mut rows {
                             r.resize(cols, String::new());
                         }
@@ -458,7 +463,7 @@ pub fn import_wordml2003(xml: &str) -> Result<(String, WordDocumentData), String
                         }
                     }
                     if !rows.is_empty() {
-                        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 12);
+                        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 63);
                         for r in &mut rows {
                             r.resize(cols, String::new());
                         }
@@ -702,7 +707,7 @@ pub fn import_doc_binary(bytes: &[u8]) -> Result<(String, WordDocumentData), Str
         if rows.is_empty() {
             return;
         }
-        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 12);
+        let cols = rows.iter().map(Vec::len).max().unwrap_or(1).clamp(1, 63);
         for r in rows.iter_mut() {
             r.resize(cols, String::new());
         }

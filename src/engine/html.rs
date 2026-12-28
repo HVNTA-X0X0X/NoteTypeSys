@@ -343,9 +343,9 @@ impl Dom {
             } else if matches!(next, b'!' | b'?') {
                 rest = rest.find('>').map_or("", |e| &rest[e + 1..]);
             } else if next == b'/' {
-                let end = rest.find('>').unwrap_or(rest.len() - 1);
-                let name = rest[2..end.max(2)].trim().to_ascii_lowercase();
-                rest = &rest[end + 1..];
+                let (name, r) = rest[2..].split_once('>').unwrap_or((&rest[2..], ""));
+                let name = name.trim().to_ascii_lowercase();
+                rest = r;
                 dom.close(&mut open, &name);
             } else if next.is_ascii_alphabetic() {
                 let Some((node, r)) = read_tag(&rest[1..]) else {

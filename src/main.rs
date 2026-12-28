@@ -11,6 +11,7 @@ mod cli;
 #[macro_use]
 mod logging;
 mod appearance;
+mod background;
 mod cloud;
 mod demo;
 mod engine;
@@ -21,6 +22,7 @@ mod ocr;
 mod perf;
 mod prefs;
 mod single_instance;
+mod starting;
 mod tooling;
 mod ui;
 
@@ -28,7 +30,6 @@ use std::time::Instant;
 
 use eframe::egui;
 
-use engine::lasso::paste_clipboard;
 use ui::canvas::show_workspace_canvas;
 use ui::library_view::show_library_screen;
 use ui::sidebar_view::show_workspace_sidebar;
@@ -604,8 +605,7 @@ fn install_crash_log_hook() {
         let thread = std::thread::current();
         let tname = thread.name().unwrap_or("unnamed");
         let entry = format!("PANIC [{ts}] on thread `{tname}`: {info}\n\n{bt}\n\n");
-        let data_dir = model::archive::app_data_dir();
-        let _ = std::fs::create_dir_all(&data_dir);
+        let data_dir = model::storage::cache_dir();
         for name in ["notesys_crash.log", "crash.log"] {
             let log_path = data_dir.join(name);
             if let Ok(mut file) = std::fs::OpenOptions::new()
@@ -631,6 +631,11 @@ fn main() -> eframe::Result<()> {
         if code != 0 {
             std::process::exit(code);
         }
+        return Ok(());
+    }
+    starting::speak_as_before();
+    if raw_cli.first().is_some_and(|arg| arg == background::ARG) {
+        background::run();
         return Ok(());
     }
     engine::text_outline::set_named_fonts(ui::sysfonts::font_file);
@@ -682,7 +687,21 @@ fn main() -> eframe::Result<()> {
     let _instance = if new_window {
         None
     } else {
-        match single_instance::acquire() {
+        // The copy that started this one needs a moment to save everything and close.
+        let patience = if starting::has(starting::AGAIN) {
+            300
+        } else {
+            1
+        };
+        let mut lock = single_instance::acquire();
+        for _ in 1..patience {
+            if lock.is_some() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            lock = single_instance::acquire();
+        }
+        match lock {
             Some(g) => Some(g),
             None => {
                 // NoteTypeSys is already running: pass the files to it and quit.
@@ -703,6 +722,16 @@ fn main() -> eframe::Result<()> {
                 return Ok(());
             }
         }
+    };
+    let library_said = if new_window {
+        None
+    } else {
+        let (go_on, said) = starting::library();
+        if !go_on {
+            return Ok(());
+        }
+        starting::count();
+        said
     };
     // The morph splash sets the window size itself: forget the size an older version remembered.
     if ui::splash::enabled()
@@ -728,21 +757,27 @@ fn main() -> eframe::Result<()> {
                     engine::zoom::install(rs);
                 }
                 ui::sysfonts::watch_letters(&cc.egui_ctx);
+                cc.egui_ctx.add_plugin(ui::spoken::Names);
                 // Recommended by egui 0.31: prevents phantom endless repaint loops on layout shifts.
                 cc.egui_ctx.options_mut(|o| {
                     o.repaint_on_widget_change = false;
                 });
                 if !new_window {
+                    background::wake();
                     single_instance::watch(cc.egui_ctx.clone());
                     engine::global_hotkey::start(cc.egui_ctx.clone());
                 }
                 let mut look = std::env::var_os("NOTESYS_LOOK")
                     .and_then(|p| std::fs::read_to_string(p).ok())
                     .and_then(|t| appearance::Appearance::from_json(&t).ok())
-                    .unwrap_or_else(|| appearance::load_from(&appearance::dir()));
+                    .unwrap_or_else(|| match starting::is_safe() {
+                        true => appearance::Appearance::default(),
+                        false => appearance::load_from(&appearance::dir()),
+                    });
                 // Before the app starts: its fonts and colours come from here.
                 appearance::set(look.clone());
                 let mut app = NoteSysApp::new(cc);
+                ui::files::start(&mut app);
                 open_start(&mut app, &cc.egui_ctx);
                 let look_path = appearance::dir().join("appearance.json");
                 let resolved_scale = if look_path.exists() || (look.ui_scale - 1.0).abs() > 0.001 {
@@ -784,6 +819,12 @@ fn main() -> eframe::Result<()> {
                         (look.schedule, look.dark_from_hour, look.dark_to_hour),
                     );
                 });
+                if let Some(said) = library_said.clone() {
+                    app.notify(said);
+                }
+                if starting::is_safe() {
+                    app.notify("Safe mode: plugins and your look are off");
+                }
                 app.receives_launch_requests = !new_window;
                 let new_here = app.library.notebooks.is_empty() && app.account_ui.account.is_none();
                 if new_here && !app.tools.welcomed && raw_args.is_empty() {
@@ -825,9 +866,12 @@ fn main() -> eframe::Result<()> {
     if let Err(err) = &result {
         rfd::MessageDialog::new()
             .set_level(rfd::MessageLevel::Error)
-            .set_title("NoteTypeSys could not start")
+            .set_title(i18n::say("NoteTypeSys could not start"))
             .set_description(format!(
-                "The graphics driver did not respond. Update it, then start NoteTypeSys again.\n\n{err}"
+                "{}\n\n{err}",
+                i18n::say(
+                    "The graphics driver did not respond. Update it, then start NoteTypeSys again."
+                )
             ))
             .show();
     }
@@ -987,6 +1031,9 @@ impl eframe::App for NoteSysApp {
     /// and global hotkeys even while the window is hidden or minimized (zero UI pass overhead).
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.poll_instance_requests(ctx);
+        if self.shown_window && self.started.elapsed().as_secs() > 15 {
+            starting::went_well();
+        }
         self.poll_saves();
         if self.knowledge_space.dirty || !self.knowledge_space.rows_state.started {
             self.knowledge_space.sync_rows();
@@ -1003,6 +1050,9 @@ impl eframe::App for NoteSysApp {
             self.knowledge_folder.pages_changed();
             ctx.request_repaint_after(ui::study_view::QUIET);
         }
+        ui::school::tick(self, ctx);
+        ui::resume::tick(self);
+        ui::tips::tick(ctx, self);
         ui::study_view::poll(self);
         ui::cloud_page::follow_folder(self);
         if self.autosave_tick(Instant::now()) {
@@ -1013,7 +1063,7 @@ impl eframe::App for NoteSysApp {
         if let Some((id, title)) = self.knowledge_space.trashed_now.take() {
             let title = if title.is_empty() { "Untitled" } else { &title };
             self.notify_undoable(
-                format!("\u{201c}{title}\u{201d} moved to Trash"),
+                i18n::fill("“{title}” moved to Trash", &[&title]),
                 ui::state::Undo::Page(id),
             );
         }
@@ -1021,19 +1071,32 @@ impl eframe::App for NoteSysApp {
             && let Some((_, base)) = &self.knowledge_space.removed_base
         {
             let undo = ui::state::Undo::Database(base.id);
-            self.notify_undoable(format!("\u{201c}{name}\u{201d} deleted"), undo);
+            self.notify_undoable(i18n::fill("“{name}” deleted", &[&name]), undo);
         }
-        for text in ui::calendar::due_reminders(ctx, &self.knowledge_space) {
+        let habits = ui::habits::due_reminders(ctx, &self.knowledge_space);
+        for text in ui::calendar::due_reminders(ctx, &self.knowledge_space)
+            .into_iter()
+            .chain(habits)
+        {
             self.notify(text);
             ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
                 egui::UserAttentionType::Informational,
             ));
+        }
+        if self
+            .reminders_left
+            .is_none_or(|t| t.elapsed().as_secs() > 120)
+        {
+            self.reminders_left = Some(Instant::now());
+            background::leave_reminders(self);
         }
         self.poll_notebook_open(ctx);
         self.poll_ocr();
         self.poll_translate();
         self.poll_dictation();
         self.poll_exports();
+        ui::files::tick(self, ctx);
+        ui::copies::tick(self, ctx);
         ui::cloud_page::tick(self, ctx);
         ui::live::tick(self, ctx);
         self.tick_backup(ctx);
@@ -1058,6 +1121,7 @@ impl eframe::App for NoteSysApp {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        self.vim.show_mode(ui.ctx());
         let ctx_owned = ui.ctx().clone();
         let ctx = &ctx_owned;
         // What is held down for real, which counts again once this frame is drawn.
@@ -1222,7 +1286,8 @@ impl eframe::App for NoteSysApp {
             // Motion context: reduced-motion preference and touch/pen vs mouse (gates hover effects,
             // grows hit targets). Theme already synced at the top of `update`.
             perf::set_low_power(self.tools.low_power);
-            i18n::set_preference(self.tools.app_language.as_deref());
+            let _ = model::templates::OWN_WORDS.set(i18n::say);
+            starting::speak(self.tools.app_language.as_deref());
             ui::motion::set_reduced(
                 ctx,
                 self.tools.reduce_motion
@@ -1407,6 +1472,16 @@ impl eframe::App for NoteSysApp {
                     continue;
                 }
 
+                if self.screen == AppScreen::Workspace
+                    && !on_canvas
+                    && ui::text_editor::PICTURES.contains(&ext.as_str())
+                    && self.active_doc().is_some()
+                    && let Ok(bytes) = std::fs::read(&path)
+                {
+                    ui::text_editor::bring_picture(ctx, &path, bytes);
+                    continue;
+                }
+
                 // Case B: Plain text / Markdown dropped onto open canvas page -> insert editable TextBox
                 if on_canvas
                     && matches!(ext.as_str(), "txt" | "md" | "markdown")
@@ -1415,9 +1490,9 @@ impl eframe::App for NoteSysApp {
                     && let Ok(text) = std::fs::read_to_string(&path)
                     && self.insert_text_box_into_active_page(text, drop_mm)
                 {
-                    self.notify(format!(
-                        "Dropped '{}' as Text Box on page",
-                        path.file_name().unwrap_or_default().to_string_lossy()
+                    self.notify(i18n::fill(
+                        "“{}” is now a text box on the page",
+                        &[&path.file_name().unwrap_or_default().to_string_lossy()],
                     ));
                     continue;
                 }
@@ -1469,9 +1544,9 @@ impl eframe::App for NoteSysApp {
                 ui::file_drop::started(ctx, drop_name.clone(), drop_bytes);
             }
             if canvas_img_count > 0 {
-                self.notify(format!(
-                    "Dropped {} image(s) onto page — drag handles to scale, rotate, maximize, or minimize",
-                    canvas_img_count
+                self.notify(i18n::fill(
+                    "Pictures on the page: {}. Drag the handles to scale or turn them.",
+                    &[&canvas_img_count],
                 ));
             }
             if !convert_paths.is_empty() {
@@ -1588,6 +1663,12 @@ impl eframe::App for NoteSysApp {
         ui::web_clip::show(ctx, self);
         ui::study_tools::show(ctx, self);
         ui::picture_cards::show(ctx, self);
+        ui::school::sheets(ctx, self);
+        ui::word_lock::show(ctx, self);
+        ui::organize::show(ctx, self);
+        ui::drawing::show(ctx, self);
+        ui::knowledge_style::tick(ctx, &mut self.style_watch);
+        self.sort_tabs();
         ui::study_import::show(ctx, self);
         ui::recording_edit::show(ctx, self);
         self.filee.show(ctx);
@@ -1617,6 +1698,7 @@ impl eframe::App for NoteSysApp {
         }
         ui::drafts_capture::show(ctx, self);
         ui::notation_sheet::show(ctx, self);
+        ui::molecule::show(ctx, self);
         ui::time_machine::show(ctx, self);
         ui::calculator::show(ctx, self);
         ui::live::show(ctx, self);
@@ -1626,6 +1708,7 @@ impl eframe::App for NoteSysApp {
         ui::pdf_files::show(ctx, self);
         ui::radial::show(ctx, self);
         ui::settings::show_settings_sheet(ctx, self);
+        ui::storage_page::show(ctx, self);
         ui::sheets::show_import_sheet(ctx, self);
         ui::sheets::show_export_sheet(ctx, self);
         ui::sheets::show_toolbar_customize(ctx, self);
@@ -1678,6 +1761,10 @@ impl eframe::App for NoteSysApp {
             self.keys.translate(raw_input, writing);
         }
         self.type_dictated(ctx, &mut raw_input.events);
+        let field = ctx.memory(|m| m.focused()).filter(|_| writing);
+        self.vim.on = self.tools.vim_keys;
+        self.vim.translate(ctx, &mut raw_input.events, field);
+        self.typing.keep(ctx, &mut raw_input.events, writing);
     }
 
     fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
@@ -1694,12 +1781,16 @@ impl eframe::App for NoteSysApp {
     }
 
     fn on_exit(&mut self) {
+        starting::went_well();
         self.stt.cancel();
         self.audio.stop_playback();
         self.finish_recording();
         self.save_all_dirty_and_push_cloud(true);
         self.finish_background_saves(std::time::Duration::from_secs(5));
         self.knowledge_space.flush_if_dirty_sync();
+        background::leave_reminders(self);
+        let _ = self.school.save_now();
+        ui::files::finish(self);
         self.persist_library();
     }
 }
@@ -1718,6 +1809,7 @@ fn shortcut_modifiers(i: &egui::InputState) -> egui::Modifiers {
 }
 
 fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
+    ui::canvas::clipboard::settle();
     let toggle_fs = ctx.input_mut(|input| {
         input.consume_key(egui::Modifiers::NONE, egui::Key::F11)
             || input.consume_key(egui::Modifiers::ALT, egui::Key::Enter)
@@ -1770,9 +1862,9 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
                     app.tools.rainbow_ink = !app.tools.rainbow_ink;
                     let on = app.tools.rainbow_ink;
                     app.notify(if on {
-                        "Rainbow ink unlocked - every stroke gets a new hue"
+                        i18n::say("Rainbow ink: every stroke gets a new colour")
                     } else {
-                        "Rainbow ink off"
+                        i18n::say("Rainbow ink off")
                     });
                 }
             } else {
@@ -1805,8 +1897,8 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    let (ctrl, shift, key_z, key_y, key_s, key_f, key_g, key_d, key_v, key_left, key_right) = ctx
-        .input(|i| {
+    let (ctrl, shift, key_z, key_y, key_s, key_f, key_g, key_d, key_left, key_right) =
+        ctx.input(|i| {
             (
                 i.modifiers.ctrl || i.modifiers.command,
                 i.modifiers.shift,
@@ -1816,7 +1908,6 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
                 i.key_pressed(egui::Key::F),
                 i.key_pressed(egui::Key::G),
                 i.key_pressed(egui::Key::D),
-                i.key_pressed(egui::Key::V),
                 i.key_pressed(egui::Key::ArrowLeft),
                 i.key_pressed(egui::Key::ArrowRight),
             )
@@ -1829,6 +1920,11 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
 
     if ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::T)) {
         app.open_translate(None);
+        return;
+    }
+
+    if ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::R)) {
+        app.reopen_tab();
         return;
     }
 
@@ -1905,32 +2001,7 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         perform_redo(app);
         return;
     }
-    if ctrl && key_v {
-        let has_internal = !app.clipboard.tape.is_empty()
-            || !app.clipboard.strokes.is_empty()
-            || !app.clipboard.shapes.is_empty()
-            || !app.clipboard.text_boxes.is_empty()
-            || !app.clipboard.sticky_notes.is_empty()
-            || !app.clipboard.images.is_empty();
-        // Ctrl+Shift+V always pastes from OS system clipboard; Ctrl+V checks OS clipboard image first when no internal lasso selection exists (or if OS clipboard holds a fresh image).
-        let pasted_os = if shift || !has_internal {
-            app.paste_system_clipboard_into_active_page()
-        } else {
-            false
-        };
-        if !pasted_os && has_internal {
-            let clip = app.clipboard.clone();
-            if let Some(doc) = app.active_doc_mut()
-                && doc.active_page < doc.notebook.pages.len()
-            {
-                let p = doc.active_page;
-                doc.push_undo_snapshot(p);
-                doc.lasso =
-                    paste_clipboard(&clip, p, &mut doc.notebook.pages[p], 6.0, &mut doc.assets);
-                doc.invalidate_quadtree(p);
-            }
-            app.tools.active_tool = ActiveTool::Lasso;
-        }
+    if ui::canvas::clipboard::keys(ctx, app) {
         return;
     }
 
@@ -2028,6 +2099,13 @@ fn show_toast_banner(ctx: &egui::Context, app: &mut NoteSysApp) {
         Undo::Database(_) => app.knowledge_space.restore_database(),
         Undo::Items => ui::library_pick::take_back(ctx, app),
         Undo::Event => ui::calendar::take_back(ctx, &mut app.knowledge_space),
+        Undo::Habit => {
+            let ks = &mut app.knowledge_space;
+            if let Some((at, habit)) = ks.removed_habit.take() {
+                ks.habits.insert(at.min(ks.habits.len()), habit);
+                ks.dirty = true;
+            }
+        }
         Undo::Deck => {
             if let Some(deck) = app.study.deleted.take() {
                 app.library.flashcard_decks.push(deck);

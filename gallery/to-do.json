@@ -1,0 +1,2 @@
+{ "name": "Lines to tasks", "description": "Puts a box before every line of the selected text.",
+  "actions": [ { "wrap_lines": { "prefix": "☐ ", "suffix": "" } } ] }

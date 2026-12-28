@@ -571,26 +571,6 @@ impl Drop for AudioEngine {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn audio_ring_partial_drain_preserves_unread_samples() {
-        let ring = AudioRing::new();
-        for s in 1..=10i16 {
-            ring.push_sample(s);
-        }
-        let mut first = Vec::new();
-        ring.drain_into(&mut first, 4);
-        assert_eq!(first, vec![1, 2, 3, 4]);
-
-        let mut rest = Vec::new();
-        ring.drain_into(&mut rest, 16);
-        assert_eq!(rest, vec![5, 6, 7, 8, 9, 10]);
-    }
-}
-
 // ============================================================================
 // WAV Editing, Voice Clarity DSP, Diarization & Podcast (v0.6.5)
 use std::path::Path;
@@ -745,3 +725,23 @@ pub fn synthesize_podcast_wav(
 }
 
 // ============================================================================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn audio_ring_partial_drain_preserves_unread_samples() {
+        let ring = AudioRing::new();
+        for s in 1..=10i16 {
+            ring.push_sample(s);
+        }
+        let mut first = Vec::new();
+        ring.drain_into(&mut first, 4);
+        assert_eq!(first, vec![1, 2, 3, 4]);
+
+        let mut rest = Vec::new();
+        ring.drain_into(&mut rest, 16);
+        assert_eq!(rest, vec![5, 6, 7, 8, 9, 10]);
+    }
+}

@@ -394,7 +394,7 @@ fn capsule_button(
         rect,
         if active { accent_ink() } else { text_primary() },
     );
-    resp.on_hover_text(tip)
+    resp.tip(tip)
 }
 
 fn glyph(
@@ -518,7 +518,7 @@ fn show_capsule(
                     ui.spacing_mut().item_spacing = Vec2::new(2.0, 4.0);
                     ui.horizontal(|ui| {
                         // size
-                        if capsule_button(ui, CTL, false, "Smaller", |p, r, c| {
+                        if capsule_button(ui, CTL, false, crate::i18n::say("Smaller"), |p, r, c| {
                             p.line_segment(
                                 [
                                     Pos2::new(r.center().x - 5.0, r.center().y),
@@ -541,7 +541,7 @@ fn show_capsule(
                             FontId::proportional(13.0),
                             text_primary(),
                         );
-                        if capsule_button(ui, CTL, false, "Larger", |p, r, c| {
+                        if capsule_button(ui, CTL, false, crate::i18n::say("Larger"), |p, r, c| {
                             let st = EguiStroke::new(1.6_f32, c);
                             p.line_segment(
                                 [
@@ -566,37 +566,58 @@ fn show_capsule(
                         }
                         divider(ui);
                         // style
-                        if capsule_button(ui, CTL, tb.bold, "Bold", |p, r, c| {
+                        if capsule_button(ui, CTL, tb.bold, crate::i18n::say("Bold"), |p, r, c| {
                             glyph(p, r, c, "B", crate::ui::theme::semibold_family(), false)
                         })
                         .clicked()
                         {
                             tb.bold = !tb.bold;
                         }
-                        if capsule_button(ui, CTL, tb.italic, "Italic", |p, r, c| {
-                            glyph(p, r, c, "I", egui::FontFamily::Proportional, true)
-                        })
+                        if capsule_button(
+                            ui,
+                            CTL,
+                            tb.italic,
+                            crate::i18n::say("Italic"),
+                            |p, r, c| glyph(p, r, c, "I", egui::FontFamily::Proportional, true),
+                        )
                         .clicked()
                         {
                             tb.italic = !tb.italic;
                         }
-                        if capsule_button(ui, CTL, tb.underline, "Underline", |p, r, c| {
-                            glyph(p, r, c, "U", egui::FontFamily::Proportional, false);
-                            p.line_segment(
-                                [
-                                    Pos2::new(r.center().x - 4.5, r.center().y + 8.0),
-                                    Pos2::new(r.center().x + 4.5, r.center().y + 8.0),
-                                ],
-                                EguiStroke::new(1.3_f32, c),
-                            );
-                        })
+                        if capsule_button(
+                            ui,
+                            CTL,
+                            tb.underline,
+                            crate::i18n::say("Underline"),
+                            |p, r, c| {
+                                glyph(p, r, c, "U", egui::FontFamily::Proportional, false);
+                                p.line_segment(
+                                    [
+                                        Pos2::new(r.center().x - 4.5, r.center().y + 8.0),
+                                        Pos2::new(r.center().x + 4.5, r.center().y + 8.0),
+                                    ],
+                                    EguiStroke::new(1.3_f32, c),
+                                );
+                            },
+                        )
                         .clicked()
                         {
                             tb.underline = !tb.underline;
                         }
-                        if capsule_button(ui, CTL, false, "Alignment", |p, r, c| {
-                            crate::ui::icons::paint_icon(p, r.shrink(5.0), align_icon(tb.align), c)
-                        })
+                        if capsule_button(
+                            ui,
+                            CTL,
+                            false,
+                            crate::i18n::say("Alignment"),
+                            |p, r, c| {
+                                crate::ui::icons::paint_icon(
+                                    p,
+                                    r.shrink(5.0),
+                                    align_icon(tb.align),
+                                    c,
+                                )
+                            },
+                        )
                         .clicked()
                         {
                             tb.align = match tb.align {
@@ -612,7 +633,7 @@ fn show_capsule(
                             ui,
                             CTL,
                             list_kind.is_some(),
-                            "List: bullets, numbers, dashes",
+                            crate::i18n::say("List: bullets, numbers, dashes"),
                             paint_list_icon,
                         )
                         .clicked()
@@ -626,9 +647,13 @@ fn show_capsule(
                         // font and spacing panels
                         let pid = egui::Id::unique(("tb_panel", tb_id));
                         let mut panel: u8 = ctx.data(|d| d.get_temp(pid)).unwrap_or(0);
-                        if capsule_button(ui, 40.0, panel == 1, "Font", |p, r, c| {
-                            glyph(p, r, c, "Aa", egui::FontFamily::Proportional, false)
-                        })
+                        if capsule_button(
+                            ui,
+                            40.0,
+                            panel == 1,
+                            crate::i18n::say("Font"),
+                            |p, r, c| glyph(p, r, c, "Aa", egui::FontFamily::Proportional, false),
+                        )
                         .clicked()
                         {
                             panel = if panel == 1 { 0 } else { 1 };
@@ -637,7 +662,7 @@ fn show_capsule(
                             ui,
                             CTL,
                             panel == 2,
-                            "Line and letter spacing",
+                            crate::i18n::say("Line and letter spacing"),
                             |p, r, c| {
                                 let st = EguiStroke::new(1.4_f32, c);
                                 for dy in [-5.0, 0.0, 5.0] {
@@ -666,14 +691,20 @@ fn show_capsule(
                         divider(ui);
                         // colour
                         let col = tb.color.to_egui();
-                        if capsule_button(ui, CTL, *color_open, "Text colour", |p, r, _| {
-                            p.circle_filled(r.center(), 7.0, col);
-                            p.circle_stroke(
-                                r.center(),
-                                7.0,
-                                EguiStroke::new(1.0_f32, border_subtle()),
-                            );
-                        })
+                        if capsule_button(
+                            ui,
+                            CTL,
+                            *color_open,
+                            crate::i18n::say("Text colour"),
+                            |p, r, _| {
+                                p.circle_filled(r.center(), 7.0, col);
+                                p.circle_stroke(
+                                    r.center(),
+                                    7.0,
+                                    EguiStroke::new(1.0_f32, border_subtle()),
+                                );
+                            },
+                        )
                         .clicked()
                         {
                             *color_open = !*color_open;
@@ -683,7 +714,7 @@ fn show_capsule(
                             CTL,
                             dictating,
                             if dictating {
-                                "Stop dictation"
+                                crate::i18n::say("Stop dictation")
                             } else {
                                 "Dictate"
                             },
@@ -705,19 +736,25 @@ fn show_capsule(
                             out.dictate = true;
                         }
                         divider(ui);
-                        if capsule_button(ui, CTL, false, "Delete text box", |p, r, _| {
-                            crate::ui::icons::paint_icon(
-                                p,
-                                r.shrink(5.0),
-                                IconKind::Trash,
-                                ACCENT_DANGER,
-                            )
-                        })
+                        if capsule_button(
+                            ui,
+                            CTL,
+                            false,
+                            crate::i18n::say("Delete text box"),
+                            |p, r, _| {
+                                crate::ui::icons::paint_icon(
+                                    p,
+                                    r.shrink(5.0),
+                                    IconKind::Trash,
+                                    ACCENT_DANGER,
+                                )
+                            },
+                        )
                         .clicked()
                         {
                             out.delete = true;
                         }
-                        if capsule_button(ui, CTL, false, "Done", |p, r, _| {
+                        if capsule_button(ui, CTL, false, crate::i18n::say("Done"), |p, r, _| {
                             crate::ui::icons::paint_icon(
                                 p,
                                 r.shrink(5.0),
@@ -735,66 +772,18 @@ fn show_capsule(
                         .unwrap_or(0);
                     if panel == 1 {
                         ui.add_space(4.0);
-                        ui.horizontal(|ui| {
-                            ui.add_space(4.0);
-                            let mut filter: String = ctx
-                                .data(|d| d.get_temp(egui::Id::unique("tb_font_filter")))
-                                .unwrap_or_default();
-                            ui.add(
-                                crate::ui::theme::line_edit(&mut filter)
-                                    .hint_text("Search fonts")
-                                    .desired_width(260.0),
-                            );
-                            ctx.data_mut(|d| {
-                                d.insert_temp(egui::Id::unique("tb_font_filter"), filter)
-                            });
-                        });
-                        let filter: String = ctx
-                            .data(|d| d.get_temp::<String>(egui::Id::unique("tb_font_filter")))
-                            .unwrap_or_default()
-                            .to_lowercase();
-                        egui::ScrollArea::vertical()
-                            .max_height(200.0)
-                            .show(ui, |ui| {
-                                ui.set_min_width(280.0);
-                                if ui
-                                    .selectable_label(
-                                        tb.font.is_none(),
-                                        "NoteTypeSys Sans (default)",
-                                    )
-                                    .clicked()
-                                {
-                                    tb.font = None;
-                                }
-                                let fonts = crate::ui::sysfonts::list();
-                                if fonts.is_empty() {
-                                    ui.label(
-                                        RichText::new("Looking for installed fonts...")
-                                            .color(text_muted()),
-                                    );
-                                }
-                                for f in fonts.iter().filter(|f| {
-                                    crate::ui::nsm::contains_ascii_ci(&f.family, &filter)
-                                }) {
-                                    if ui
-                                        .selectable_label(
-                                            tb.font.as_deref() == Some(f.family.as_str()),
-                                            &f.family,
-                                        )
-                                        .clicked()
-                                    {
-                                        tb.font = Some(f.family.clone());
-                                        crate::ui::theme::request_user_font(&f.family);
-                                    }
-                                }
-                            });
+                        let now = tb.font.clone().unwrap_or_else(|| "Allo".into());
+                        if let Some(name) = crate::ui::font_menu::show(ui, &now) {
+                            crate::ui::theme::request_user_font(&name);
+                            tb.font = (name != "Allo").then_some(name);
+                        }
                     }
                     if panel == 2 {
                         ui.add_space(4.0);
                         ui.horizontal(|ui| {
                             ui.add_space(4.0);
                             ui.label(
-                                RichText::new("Line spacing")
+                                RichText::new(crate::i18n::say("Line spacing"))
                                     .size(13.0)
                                     .color(text_secondary()),
                             );
@@ -810,7 +799,7 @@ fn show_capsule(
                         ui.horizontal(|ui| {
                             ui.add_space(4.0);
                             ui.label(
-                                RichText::new("Letter spacing")
+                                RichText::new(crate::i18n::say("Letter spacing"))
                                     .size(13.0)
                                     .color(text_secondary()),
                             );
@@ -823,7 +812,7 @@ fn show_capsule(
                                 .fixed_decimals(1),
                             );
                         });
-                        if ui.small_button("Reset spacing").clicked() {
+                        if ui.small_button(crate::i18n::say("Reset spacing")).clicked() {
                             tb.line_spacing = 1.0;
                             tb.letter_spacing = 0.0;
                         }
@@ -859,7 +848,11 @@ fn show_capsule(
                         ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 6.0;
                             ui.add_space(4.0);
-                            ui.label(RichText::new("Fill").size(13.0).color(text_secondary()));
+                            ui.label(
+                                RichText::new(crate::i18n::say("Fill"))
+                                    .size(13.0)
+                                    .color(text_secondary()),
+                            );
                             // No fill: an empty ring with a slash.
                             let (r, resp) =
                                 ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
@@ -882,7 +875,7 @@ fn show_capsule(
                                     EguiStroke::new(2.0_f32, accent_color()),
                                 );
                             }
-                            if resp.on_hover_text("No fill").clicked() {
+                            if resp.tip("No fill").clicked() {
                                 tb.background = None;
                             }
                             for c in FILLS {
@@ -1090,7 +1083,7 @@ pub(super) fn show_textbox_editor(
                 .desired_rows(1)
                 .align(egui::Align2::LEFT_CENTER)
                 .lock_focus(true)
-                .hint_text(RichText::new("Type here").color(text_muted()))
+                .hint_text(RichText::new(crate::i18n::say("Type here")).color(text_muted()))
                 .margin(Margin::same(pad_i8))
                 .show(ui);
             if let Some(new_c) = accepted_inline {

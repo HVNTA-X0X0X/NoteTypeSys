@@ -1,6 +1,8 @@
 //! The other layouts of a database: calendar, timeline, gallery, list, chart, form and feed. The
 //! table and the board are in `knowledge_db`.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use std::collections::BTreeMap;
 
 use chrono::{Datelike, Duration, NaiveDate, Weekday};
@@ -78,9 +80,11 @@ fn no_date(ui: &mut Ui, base: &mut KnowledgeBase) -> Outcome {
     if super::empty::show(
         ui,
         IconKind::Calendar,
-        "No date to go by",
-        "This layout places rows by a date, and the database has no date property.",
-        Some("Add “Due”"),
+        crate::i18n::say("No date to go by"),
+        crate::i18n::say(
+            "This layout places rows by a date, and the database has no date property.",
+        ),
+        Some(crate::i18n::say("Add “Due”")),
     ) {
         base.columns.push("Due".into());
         base.prop_types.insert("Due".into(), DbPropKind::Date);
@@ -113,7 +117,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
     ui.horizontal(|ui| {
         ui.set_min_height(32.0);
         ui.label(
-            RichText::new(month.format("%B %Y").to_string())
+            RichText::new(month.said("%B %Y"))
                 .size(17.0)
                 .family(semibold_family())
                 .color(text_primary()),
@@ -130,16 +134,28 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
                     ButtonVariant::Ghost,
                     28.0,
                 )
-                .on_hover_text(tip)
+                .tip(tip)
                 .clicked()
             };
-            if button(Some(IconKind::ChevronRight), "Next", "Next month") {
+            if button(
+                Some(IconKind::ChevronRight),
+                crate::i18n::say("Next"),
+                crate::i18n::say("Next month"),
+            ) {
                 month = shift_months(month, 1);
             }
-            if button(None, "Today", "This month") {
+            if button(
+                None,
+                crate::i18n::say("Today"),
+                crate::i18n::say("This month"),
+            ) {
                 month = month_start(today);
             }
-            if button(Some(IconKind::ChevronLeft), "Previous", "Previous month") {
+            if button(
+                Some(IconKind::ChevronLeft),
+                crate::i18n::say("Previous"),
+                crate::i18n::say("Previous month"),
+            ) {
                 month = shift_months(month, -1);
             }
         });
@@ -167,7 +183,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
                 area.top() + head_h / 2.0,
             ),
             Align2::RIGHT_CENTER,
-            (first + Duration::days(d)).format("%a").to_string(),
+            (first + Duration::days(d)).said("%a"),
             FontId::proportional(12.0),
             text_muted(),
         );
@@ -248,7 +264,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
                 ButtonVariant::Ghost,
                 24.0,
             );
-            if b.on_hover_text("New on this day").clicked() {
+            if b.tip("New on this day").clicked() {
                 add = Some(day);
             }
         }
@@ -303,7 +319,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
             } else {
                 text_muted()
             };
-            let label = format!("{} more", all - shown);
+            let label = crate::i18n::fill("{} more", &[&(all - shown)]);
             let at = pos2(r.left() + 6.0, r.center().y);
             ui.painter().text(
                 at,
@@ -315,7 +331,7 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
             Popup::menu(&more).show(|ui| {
                 ui.set_width(220.0);
                 ui.label(
-                    RichText::new(day.format("%A, %-d %B").to_string())
+                    RichText::new(day.said("%A, %-d %B"))
                         .size(13.0)
                         .family(semibold_family()),
                 );
@@ -356,11 +372,18 @@ pub fn calendar(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
     let undated = scene.rows.len() - on_day.values().map(Vec::len).sum::<usize>();
     if undated > 0 {
         ui.add_space(8.0);
-        let rows = if undated == 1 { "row has" } else { "rows have" };
+        let rows = if undated == 1 {
+            crate::i18n::say("row has")
+        } else {
+            crate::i18n::say("rows have")
+        };
         ui.label(
-            RichText::new(format!("{undated} {rows} no date in “{col}”."))
-                .size(12.0)
-                .color(text_muted()),
+            RichText::new(crate::i18n::fill(
+                "{undated} {rows} no date in “{col}”.",
+                &[&undated, &rows, &col],
+            ))
+            .size(12.0)
+            .color(text_muted()),
         );
     }
     out
@@ -449,7 +472,11 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
     let jump_id = zoom_id.with("today");
     let mut jump = ui.data(|d| d.get_temp::<bool>(jump_id)).unwrap_or(true);
     ui.horizontal(|ui| {
-        let steps = [(96.0, "Week"), (40.0, "Month"), (12.0, "Quarter")];
+        let steps = [
+            (96.0, crate::i18n::say("Week")),
+            (40.0, crate::i18n::say("Month")),
+            (12.0, crate::i18n::say("Quarter")),
+        ];
         let mut at = steps.iter().position(|s| s.0 == day_w).unwrap_or(1);
         let names: Vec<(usize, &str)> = steps.iter().enumerate().map(|(i, s)| (i, s.1)).collect();
         if super::widgets::segmented(ui, &mut at, &names) {
@@ -458,7 +485,16 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let id = ("kdb_tl_today", base.id, scene.compact);
-            if nsm::button(ui, id, None, "Today", ButtonVariant::Ghost, 28.0).clicked() {
+            if nsm::button(
+                ui,
+                id,
+                None,
+                crate::i18n::say("Today"),
+                ButtonVariant::Ghost,
+                28.0,
+            )
+            .clicked()
+            {
                 jump = true;
             }
         });
@@ -575,7 +611,7 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
                     p.circle_filled(mid, 10.0, accent_color());
                 }
                 let text = if day_w > 60.0 {
-                    d.format("%a %-d").to_string()
+                    d.said("%a %-d")
                 } else {
                     d.day().to_string()
                 };
@@ -598,7 +634,7 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
         while x_of(m) < left + view.right() {
             let next = shift_months(m, 1);
             let font = FontId::new(12.0, semibold_family());
-            let text = p.layout_no_wrap(m.format("%B %Y").to_string(), font, text_primary());
+            let text = p.layout_no_wrap(m.said("%B %Y"), font, text_primary());
             let last = x_of(next) - text.size().x - 12.0;
             let x = (left + view.left() + 8.0).max(x_of(m) + 8.0).min(last);
             if x >= x_of(m) {
@@ -638,7 +674,7 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
                         Stroke::new(1.0_f32, accent_color()),
                         StrokeKind::Inside,
                     );
-                    if resp.on_hover_text("Set the date").clicked() {
+                    if resp.tip("Set the date").clicked() {
                         set = Some((*ri, d, d));
                     }
                 }
@@ -741,15 +777,14 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
             if live.is_none() {
                 let days = (e - s).num_days() + 1;
                 let when = if days == 1 {
-                    e.format("%a, %-d %b").to_string()
+                    e.said("%a, %-d %b")
                 } else {
-                    format!(
+                    crate::i18n::fill(
                         "{} to {}, {days} days",
-                        s.format("%-d %b"),
-                        e.format("%-d %b")
+                        &[&(s.said("%-d %b")), &(e.said("%-d %b")), &days],
                     )
                 };
-                resp.on_hover_text(format!("{}\n{when}", base.row_title(*ri)));
+                resp.tip(format!("{}\n{when}", base.row_title(*ri)));
             }
         }
     });
@@ -771,8 +806,13 @@ pub fn timeline(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome
     if spans.is_empty() {
         let at = pos2(area.left() + 12.0, lane_y(0) + LANE_H / 2.0);
         let font = FontId::proportional(12.5);
-        ui.painter()
-            .text(at, Align2::LEFT_CENTER, "No rows yet", font, text_muted());
+        ui.painter().text(
+            at,
+            Align2::LEFT_CENTER,
+            crate::i18n::say("No rows yet"),
+            font,
+            text_muted(),
+        );
     }
     out
 }
@@ -880,7 +920,7 @@ pub fn gallery(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome 
             ui.painter().text(
                 r.center(),
                 Align2::CENTER_CENTER,
-                "+ New",
+                crate::i18n::say("+ New"),
                 font,
                 text_secondary(),
             );
@@ -977,7 +1017,7 @@ pub fn list(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome {
         }
     }
     ui.add_space(8.0);
-    if bare_button(ui, "+ New").clicked() {
+    if bare_button(ui, crate::i18n::say("+ New")).clicked() {
         add_row(base, scene.today, None);
         out.dirty = true;
     }
@@ -1061,9 +1101,9 @@ fn groups(base: &KnowledgeBase, scene: &Scene, col: &str, sum: &str) -> Vec<(Str
         };
         match kind {
             DbPropKind::Checkbox => add(if is_checked(&cell) {
-                "Checked"
+                crate::i18n::say("Checked")
             } else {
-                "Unchecked"
+                crate::i18n::say("Unchecked")
             }),
             DbPropKind::MultiSelect | DbPropKind::Person if !cell.trim().is_empty() => {
                 list_items(&cell).for_each(add);
@@ -1076,7 +1116,7 @@ fn groups(base: &KnowledgeBase, scene: &Scene, col: &str, sum: &str) -> Vec<(Str
         found.sort_by(|a, b| b.1.total_cmp(&a.1));
     }
     if none > 0.0 {
-        found.push((format!("No {}", col.to_lowercase()), none));
+        found.push((crate::i18n::fill("No {}", &[&col.to_lowercase()]), none));
     }
     found.retain(|f| f.1 > 0.0);
     found
@@ -1092,13 +1132,13 @@ pub fn chart(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome {
     let found = groups(base, scene, &col, &sum);
     let items: Vec<(&str, f32)> = found.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     let title = if sum.is_empty() {
-        format!("Rows by {}", col.to_lowercase())
+        crate::i18n::fill("Rows by {}", &[&col.to_lowercase()])
     } else {
-        format!("{sum} by {}", col.to_lowercase())
+        crate::i18n::fill("{sum} by {}", &[&sum, &col.to_lowercase()])
     };
     let n = scene.rows.len();
     let sub = if n == 1 {
-        "1 row".to_owned()
+        crate::i18n::say("1 row").to_owned()
     } else {
         crate::ui::count_of(n, "row")
     };
@@ -1113,7 +1153,7 @@ pub fn chart(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome {
             });
             ui.vertical(|ui| {
                 ui.set_width(half);
-                nsm::donut_chart_card(ui, "Share", Some(&col), &items);
+                nsm::donut_chart_card(ui, crate::i18n::say("Share"), Some(&col), &items);
             });
         });
     } else {
@@ -1171,7 +1211,7 @@ pub fn form(ui: &mut Ui, base: &mut KnowledgeBase, scene: &Scene) -> Outcome {
                 ui,
                 button,
                 None,
-                "Add to database",
+                crate::i18n::say("Add to database"),
                 ButtonVariant::Primary,
                 32.0,
             )

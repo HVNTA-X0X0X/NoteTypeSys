@@ -22,7 +22,9 @@ pub(super) fn view_board(
                 .cloned()
         });
     let Some(gp) = group_prop else {
-        ui.label("Add a Select property to group Kanban columns.");
+        ui.label(crate::i18n::say(
+            "Add a Select property to group Kanban columns.",
+        ));
         return false;
     };
     let columns = gp
@@ -43,7 +45,7 @@ pub(super) fn view_board(
                     .inner_margin(Margin::same(8)),
                 |ui| {
                     ui.set_width(210.0);
-                    ui.strong(column.unwrap_or("Uncategorized"));
+                    ui.strong(column.unwrap_or(crate::i18n::say("Uncategorized")));
                     ui.separator();
                     for &ri in row_indices {
                         let cur = db.rows[ri]
@@ -60,7 +62,7 @@ pub(super) fn view_board(
                             .and_then(|tid| db.rows[ri].cells.get(&tid))
                             .map(|c| c.text.clone())
                             .filter(|s| !s.is_empty())
-                            .unwrap_or_else(|| "Untitled".into());
+                            .unwrap_or_else(|| crate::i18n::say("Untitled").into());
                         let card_resp = Frame::new()
                             .fill(card_fill())
                             .corner_radius(CornerRadius::same(8))
@@ -74,7 +76,7 @@ pub(super) fn view_board(
                                             )
                                             .sense(egui::Sense::drag()),
                                         )
-                                        .on_hover_text("Drag card to another column");
+                                        .tip("Drag card to another column");
                                     grip.dnd_set_drag_payload(ri);
                                     open_row(ui, db, ri, &card_title);
                                 });
@@ -104,7 +106,7 @@ pub(super) fn view_board(
                         card_resp.response.dnd_set_drag_payload(ri);
                         ui.add_space(4.0);
                     }
-                    if ui.small_button("+ Add card").clicked() {
+                    if ui.small_button(crate::i18n::say("+ Add card")).clicked() {
                         let mut cells = BTreeMap::new();
                         if let Some(option) = column {
                             cells.insert(
@@ -119,7 +121,7 @@ pub(super) fn view_board(
                             cells.insert(
                                 tid,
                                 PropValue {
-                                    text: "New item".into(),
+                                    text: crate::i18n::say("New item").into(),
                                     ..Default::default()
                                 },
                             );
@@ -168,7 +170,7 @@ pub(super) fn view_gallery(
                 .and_then(|id| db.rows[ri].cells.get(&id))
                 .map(|c| c.text.clone())
                 .filter(|s| !s.is_empty())
-                .unwrap_or_else(|| "Card".into());
+                .unwrap_or_else(|| crate::i18n::say("Card").into());
             Frame::new()
                 .fill(fill_soft())
                 .corner_radius(CornerRadius::same(8))
@@ -242,7 +244,9 @@ pub(super) fn view_calendar(
             .map(|p| p.id)
     });
     let Some(dp_id) = date_prop_id else {
-        ui.label("Add a Date property (YYYY-MM-DD) to use Calendar view.");
+        ui.label(crate::i18n::say(
+            "Add a Date property (YYYY-MM-DD) to use Calendar view.",
+        ));
         return false;
     };
     let title_id = db.properties.first().map(|p| p.id);
@@ -286,7 +290,15 @@ pub(super) fn view_calendar(
     egui::Grid::new(("db_cal", db.id))
         .spacing(Vec2::new(4.0, 4.0))
         .show(ui, |ui| {
-            for name in ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] {
+            for name in [
+                crate::i18n::say("Mon"),
+                crate::i18n::say("Tue"),
+                crate::i18n::say("Wed"),
+                crate::i18n::say("Thu"),
+                crate::i18n::say("Fri"),
+                crate::i18n::say("Sat"),
+                crate::i18n::say("Sun"),
+            ] {
                 ui.strong(name);
             }
             ui.end_row();
@@ -303,11 +315,7 @@ pub(super) fn view_calendar(
                         ui.set_min_size(Vec2::new(92.0, 56.0));
                         ui.horizontal(|ui| {
                             ui.weak(format!("{day}"));
-                            if ui
-                                .small_button("+")
-                                .on_hover_text("Add item on this date")
-                                .clicked()
-                            {
+                            if ui.small_button("+").tip("Add item on this date").clicked() {
                                 add_date = Some(date_str.clone());
                             }
                         });
@@ -321,7 +329,7 @@ pub(super) fn view_calendar(
                                 let t = title_id
                                     .and_then(|id| db.rows[ri].cells.get(&id))
                                     .map(|c| c.text.as_str())
-                                    .unwrap_or("Item");
+                                    .unwrap_or(crate::i18n::say("Item"));
                                 open_row(ui, db, ri, t);
                             }
                         }
@@ -344,7 +352,7 @@ pub(super) fn view_calendar(
             cells.insert(
                 tid,
                 PropValue {
-                    text: "Scheduled item".into(),
+                    text: crate::i18n::say("Scheduled item").into(),
                     ..Default::default()
                 },
             );
@@ -421,7 +429,7 @@ pub(super) fn view_timeline(
             .and_then(|id| db.rows[ri].cells.get(&id))
             .map(|c| c.text.clone())
             .filter(|s| !s.is_empty())
-            .unwrap_or_else(|| "Item".into());
+            .unwrap_or_else(|| crate::i18n::say("Item").into());
         let date_str = date_prop
             .and_then(|id| db.rows[ri].cells.get(&id))
             .map(|c| c.text.trim())
@@ -470,7 +478,7 @@ pub(super) fn view_timeline(
     }
     if !unscheduled.is_empty() {
         ui.add_space(6.0);
-        ui.weak("Unscheduled");
+        ui.weak(crate::i18n::say("Unscheduled"));
         ui.horizontal_wrapped(|ui| {
             for (ri, title) in &unscheduled {
                 open_row(ui, db, *ri, title);

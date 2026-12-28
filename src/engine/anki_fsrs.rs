@@ -1,11 +1,10 @@
 //! FSRS v5 Spaced-Repetition Scheduler & Anki-Compatible Deck Export/Import.
 //!
 //! Implements the 19-parameter Free Spaced Repetition Scheduler (FSRS v5) directly on
-//! [`crate::model::library::Flashcard`] plus Anki TSV/ZIP package export & import (carrying
+//! [`crate::model::library::Flashcard`] plus Anki text export & import (carrying
 //! LaTeX and question/answer text cleanly with zero external SQLite bloat).
 
 use std::fmt::Write as _;
-use std::io::Write as _;
 
 use chrono::{Duration, Utc};
 
@@ -165,27 +164,6 @@ pub fn export_deck_anki_tsv(deck: &FlashcardDeck) -> String {
         );
     }
     out
-}
-
-/// Export a [`FlashcardDeck`] as a zipped Anki exchange package (`.notesys-anki.zip` containing TSV + JSON metadata).
-pub fn export_deck_anki_zip(deck: &FlashcardDeck) -> Result<Vec<u8>, String> {
-    let mut buf = std::io::Cursor::new(Vec::new());
-    {
-        let mut zip = zip::ZipWriter::new(&mut buf);
-        let opts = zip::write::SimpleFileOptions::default()
-            .compression_method(zip::CompressionMethod::Deflated);
-        zip.start_file("cards_anki.tsv", opts)
-            .map_err(|e| format!("Start Anki TSV entry: {e}"))?;
-        zip.write_all(export_deck_anki_tsv(deck).as_bytes())
-            .map_err(|e| format!("Write Anki TSV: {e}"))?;
-        zip.start_file("deck_fsrs.json", opts)
-            .map_err(|e| format!("Start FSRS JSON entry: {e}"))?;
-        let json = serde_json::to_vec_pretty(deck).map_err(|e| e.to_string())?;
-        zip.write_all(&json)
-            .map_err(|e| format!("Write FSRS JSON: {e}"))?;
-        zip.finish().map_err(|e| format!("Finish Anki zip: {e}"))?;
-    }
-    Ok(buf.into_inner())
 }
 
 /// Import an Anki-exported TSV/CSV text file (`Front<TAB>Back[<TAB>Tags]`) into a [`FlashcardDeck`].

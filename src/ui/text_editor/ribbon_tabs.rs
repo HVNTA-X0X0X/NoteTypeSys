@@ -8,13 +8,13 @@ use crate::engine::wordcraft::{
     ListScheme, MarkupMode, ParaProps, QUICK_SYMBOLS, WordDocumentData, WordDrawer,
     format_bibliography,
 };
+use crate::i18n::Said as _;
 use egui::Response;
 
 /// What the tabs read and change.
 pub(super) struct Cx<'a> {
     pub doc_id: uuid::Uuid,
     pub s: &'a mut EditorSession,
-    pub fb: &'a FontBook,
     pub meta: &'a FlowMeta,
     pub setup: &'a mut crate::engine::pagesetup::PageSetup,
     pub wd: &'a mut WordDocumentData,
@@ -102,11 +102,8 @@ impl Cx<'_> {
         }
     }
 
-    fn set_view(&mut self, ui: &Ui, mode: DocViewMode) {
+    fn set_view(&mut self, mode: DocViewMode) {
         self.s.wc.view_mode = mode;
-        let id = egui::Id::unique(("text_editor_read_mode", self.doc_id));
-        ui.ctx()
-            .data_mut(|d| d.insert_temp(id, mode == DocViewMode::ReadMode));
     }
 }
 
@@ -577,7 +574,11 @@ pub(super) fn header_btn(
 }
 
 pub(super) fn share_menu(ui: &mut Ui, compact: bool, acts: &mut Vec<Act>) {
-    let label = if compact { "" } else { "Share" };
+    let label = if compact {
+        ""
+    } else {
+        crate::i18n::say("Share")
+    };
     drop(
         ui,
         "share",
@@ -591,11 +592,12 @@ pub(super) fn share_menu(ui: &mut Ui, compact: bool, acts: &mut Vec<Act>) {
                 true,
                 open,
                 true,
-                "Save a copy to share",
+                crate::i18n::say("Save a copy to share"),
             )
         },
         |ui| {
             for (kind, label) in EXPORTS {
+                let label = crate::i18n::say(label);
                 if item(ui, label, false) {
                     acts.push(Act::Export(kind));
                 }
@@ -612,7 +614,11 @@ pub(super) fn mode_menu(
     wd: &mut WordDocumentData,
 ) -> bool {
     let now = s.wc.editing_mode;
-    let label = if compact { "" } else { now.label() };
+    let label = if compact {
+        ""
+    } else {
+        crate::i18n::say(now.label())
+    };
     let mut changed = false;
     drop(
         ui,
@@ -627,12 +633,12 @@ pub(super) fn mode_menu(
                 true,
                 open,
                 false,
-                "How edits are made",
+                crate::i18n::say("How edits are made"),
             )
         },
         |ui| {
             for m in EditingMode::ALL {
-                if item(ui, m.label(), now == m) && now != m {
+                if item(ui, crate::i18n::say(m.label()), now == m) && now != m {
                     s.wc.editing_mode = m;
                     wd.read_only = m == EditingMode::Viewing;
                     wd.track_changes = m == EditingMode::Reviewing;
@@ -673,8 +679,16 @@ pub(super) fn search_box(ui: &mut Ui, r: egui::Rect) -> bool {
         text_secondary(),
     );
     for (x, align, text) in [
-        (r.left() + 30.0, egui::Align2::LEFT_CENTER, "Search"),
-        (r.right() - 10.0, egui::Align2::RIGHT_CENTER, "Ctrl+K"),
+        (
+            r.left() + 30.0,
+            egui::Align2::LEFT_CENTER,
+            crate::i18n::say("Search"),
+        ),
+        (
+            r.right() - 10.0,
+            egui::Align2::RIGHT_CENTER,
+            crate::i18n::say("Ctrl+K"),
+        ),
     ] {
         ui.painter().text(
             egui::pos2(x, r.center().y),
@@ -684,7 +698,7 @@ pub(super) fn search_box(ui: &mut Ui, r: egui::Rect) -> bool {
             text_secondary(),
         );
     }
-    describe(resp, "Search commands", false, "").clicked()
+    describe(resp, crate::i18n::say("Search commands"), false, "").clicked()
 }
 
 // ---- tabs ----------------------------------------------------------------------------------
@@ -703,8 +717,9 @@ pub(super) fn show(ui: &mut Ui, tab: usize, cx: &mut Cx<'_>) {
     }
 }
 
-pub(super) const EXPORTS: [(&str, &str); 9] = [
+pub(super) const EXPORTS: [(&str, &str); 10] = [
     ("docx", "Word document (.docx)"),
+    ("docx_locked", "Word with a password (.docx)"),
     ("pdf", "PDF (.pdf)"),
     ("odt", "OpenDocument (.odt)"),
     ("epub", "EPUB book (.epub)"),
@@ -716,48 +731,73 @@ pub(super) const EXPORTS: [(&str, &str); 9] = [
 ];
 
 fn file(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Document", |ui| {
-        if big(ui, art::SAVE, "Save", false, "Save (Ctrl+S)") {
+    word_ribbon_group(ui, crate::i18n::say("Document"), |ui| {
+        if big(
+            ui,
+            art::SAVE,
+            crate::i18n::say("Save"),
+            false,
+            crate::i18n::say("Save (Ctrl+S)"),
+        ) {
             cx.act(Act::Save);
         }
-        if big(ui, art::PRINT, "Print", false, "Print (Ctrl+P)") {
+        if big(
+            ui,
+            art::PRINT,
+            crate::i18n::say("Print"),
+            false,
+            crate::i18n::say("Print (Ctrl+P)"),
+        ) {
             cx.act(Act::PrintDoc);
         }
         if big(
             ui,
             art::PAGE_SETUP,
-            "Page\nSetup",
+            crate::i18n::say("Page\nSetup"),
             false,
-            "Page size, margins, headers and footers",
+            crate::i18n::say("Page size, margins, headers and footers"),
         ) {
             cx.command("pagesetup");
         }
         protect(ui, cx);
     });
-    word_ribbon_group(ui, "Save a Copy As", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Save a Copy As"), |ui| {
         for col in EXPORTS.chunks(3) {
             column(ui, |ui| {
                 for &(kind, label) in col {
-                    if small(ui, art::BLANK, label, false, "Save a copy in this format") {
+                    let label = crate::i18n::say(label);
+                    if small(
+                        ui,
+                        art::BLANK,
+                        label,
+                        false,
+                        crate::i18n::say("Save a copy in this format"),
+                    ) {
                         cx.act(Act::Export(kind));
                     }
                 }
             });
         }
     });
-    word_ribbon_group(ui, "Window", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Window"), |ui| {
         if big(
             ui,
             art::NEW_WINDOW,
-            "New\nWindow",
+            crate::i18n::say("New\nWindow"),
             false,
-            "Open this document in a second window",
+            crate::i18n::say("Open this document in a second window"),
         ) {
             cx.act(Act::NewWindow);
         }
     });
-    word_ribbon_group(ui, "Help", |ui| {
-        if big(ui, art::HELP, "Help", false, "Help and frequent questions") {
+    word_ribbon_group(ui, crate::i18n::say("Help"), |ui| {
+        if big(
+            ui,
+            art::HELP,
+            crate::i18n::say("Help"),
+            false,
+            crate::i18n::say("Help and frequent questions"),
+        ) {
             crate::ui::help_faqs::open();
         }
     });
@@ -765,16 +805,16 @@ fn file(ui: &mut Ui, cx: &mut Cx<'_>) {
 
 fn protect(ui: &mut Ui, cx: &mut Cx<'_>) {
     let label = if cx.wd.read_only {
-        "Stop\nProtection"
+        crate::i18n::say("Stop\nProtection")
     } else {
-        "Protect"
+        crate::i18n::say("Protect")
     };
     if big(
         ui,
         art::PROTECT,
         label,
         cx.wd.read_only,
-        "Make the document read-only",
+        crate::i18n::say("Make the document read-only"),
     ) {
         cx.wd.read_only = !cx.wd.read_only;
         cx.s.wc.editing_mode = if cx.wd.read_only {
@@ -787,25 +827,25 @@ fn protect(ui: &mut Ui, cx: &mut Cx<'_>) {
 }
 
 fn home(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Clipboard", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Clipboard"), |ui| {
         if big(
             ui,
             art::PASTE,
-            "Paste",
+            crate::i18n::say("Paste"),
             false,
-            "Paste as plain text (Ctrl+Shift+V)",
+            crate::i18n::say("Paste as plain text (Ctrl+Shift+V)"),
         ) {
             cx.act(Act::PastePlain);
         }
         column(ui, |ui| {
-            if icon(ui, art::CUT, false, "Cut (Ctrl+X)") {
+            if icon(ui, art::CUT, false, crate::i18n::say("Cut (Ctrl+X)")) {
                 cx.act(Act::Cut);
             }
-            if icon(ui, art::COPY, false, "Copy (Ctrl+C)") {
+            if icon(ui, art::COPY, false, crate::i18n::say("Copy (Ctrl+C)")) {
                 cx.act(Act::Copy);
             }
             let armed = cx.s.wc.format_painter.is_some();
-            if icon(ui, art::BRUSH, armed, "Format Painter") {
+            if icon(ui, art::BRUSH, armed, crate::i18n::say("Format Painter")) {
                 cx.act(Act::FormatPainter);
             }
         });
@@ -813,39 +853,53 @@ fn home(ui: &mut Ui, cx: &mut Cx<'_>) {
     font_group(ui, cx);
     paragraph_group(ui, cx);
     styles_group(ui, cx);
-    word_ribbon_group(ui, "Editing", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Editing"), |ui| {
         column(ui, |ui| {
             let (find, replace) = (cx.s.find_open, cx.s.replace_open);
-            if small(ui, art::FIND, "Find", find && !replace, "Find (Ctrl+F)") {
+            if small(
+                ui,
+                art::FIND,
+                crate::i18n::say("Find"),
+                find && !replace,
+                crate::i18n::say("Find (Ctrl+F)"),
+            ) {
                 cx.act(Act::Find);
             }
-            if small(ui, art::REPLACE, "Replace", replace, "Replace (Ctrl+H)") {
+            if small(
+                ui,
+                art::REPLACE,
+                crate::i18n::say("Replace"),
+                replace,
+                crate::i18n::say("Replace (Ctrl+H)"),
+            ) {
                 cx.act(Act::Replace);
             }
             let nav = cx.s.wc.show_nav_pane;
             if small(
                 ui,
                 art::REVIEW_PANE,
-                "Navigate",
+                crate::i18n::say("Navigate"),
                 nav,
-                "Show the Navigation pane",
+                crate::i18n::say("Show the Navigation pane"),
             ) {
                 cx.s.wc.show_nav_pane = !nav;
             }
         });
     });
-    word_ribbon_group(ui, "Voice", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Voice"), |ui| {
         let on = cx.dictating;
         let (a, label) = if on {
             (art::STOP, "Stop")
         } else {
             (art::MIC, "Dictate")
         };
-        if big(ui, a, label, on, "Dictate (Ctrl+Shift+M)") {
+        if big(ui, a, label, on, crate::i18n::say("Dictate (Ctrl+Shift+M)")) {
             cx.act(Act::Dictate);
         }
     });
-    word_ribbon_group(ui, "Editor", |ui| autocorrect(ui, "Editor"));
+    word_ribbon_group(ui, crate::i18n::say("Editor"), |ui| {
+        autocorrect(ui, "Editor")
+    });
 }
 
 fn autocorrect(ui: &mut Ui, label: &str) {
@@ -855,7 +909,7 @@ fn autocorrect(ui: &mut Ui, label: &str) {
         art::EDITOR,
         label,
         opts.enabled,
-        "Correct spelling and grammar as you type",
+        crate::i18n::say("Correct spelling and grammar as you type"),
     ) {
         opts.enabled = !opts.enabled;
         crate::engine::autocorrect::set_global_options(opts);
@@ -863,119 +917,145 @@ fn autocorrect(ui: &mut Ui, label: &str) {
 }
 
 fn font_group(ui: &mut Ui, cx: &mut Cx<'_>) {
-    const SIZES: [(u8, &str); 14] = [
-        (8, "8"),
-        (9, "9"),
-        (10, "10"),
-        (11, "11"),
-        (12, "12"),
-        (14, "14"),
-        (16, "16"),
-        (18, "18"),
-        (20, "20"),
-        (24, "24"),
-        (28, "28"),
-        (36, "36"),
-        (48, "48"),
-        (72, "72"),
-    ];
     let cur = cx.cur;
-    let launched = word_ribbon_group_with(ui, "Font", Some("Font & Style panel"), |ui| {
-        column(ui, |ui| {
-            row(ui, |ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
-                let mut font = if cur.font == 0 {
-                    cx.meta.default_font
-                } else {
-                    cur.font
-                };
-                let name = FontBook::name_of(font);
-                if word_ribbon_dropdown(
-                    ui,
-                    ("rb_font", cx.doc_id),
-                    name,
-                    &mut font,
-                    &fonts(cx.fb),
-                    134.0,
-                    "Font",
-                ) {
-                    cx.act(Act::Font(font));
-                }
-                let mut size = if cur.size_pt == 0 {
-                    cx.meta.default_size_pt
-                } else {
-                    cur.size_pt
-                };
-                let label = size.to_string();
-                if word_ribbon_dropdown(
-                    ui,
-                    ("rb_size", cx.doc_id),
-                    &label,
-                    &mut size,
-                    &SIZES,
-                    54.0,
-                    "Font size",
-                ) {
-                    cx.act(Act::Size(size));
-                }
-            });
-            row(ui, |ui| {
-                for (kind, flag, tip) in [
-                    (0, BOLD, "Bold (Ctrl+B)"),
-                    (1, ITALIC, "Italic (Ctrl+I)"),
-                    (2, UNDERLINE, "Underline (Ctrl+U)"),
-                    (3, STRIKE, "Strikethrough"),
-                    (4, SUB, "Subscript"),
-                    (5, SUPER, "Superscript"),
-                ] {
-                    if glyph_btn(ui, kind, cur.has(flag), tip).clicked() {
-                        cx.act(Act::Toggle(flag));
+    let launched = word_ribbon_group_with(
+        ui,
+        crate::i18n::say("Font"),
+        Some(crate::i18n::say("Font & Style panel")),
+        |ui| {
+            column(ui, |ui| {
+                row(ui, |ui| {
+                    ui.spacing_mut().item_spacing.x = 4.0;
+                    let font = if cur.font == 0 {
+                        cx.meta.default_font
+                    } else {
+                        cur.font
+                    };
+                    if let Some(font) = font_dropdown(ui, ("rb_font", cx.doc_id), font, 134.0) {
+                        cx.act(Act::Font(font));
                     }
-                }
-                if icon(ui, art::CLEAR_FMT, false, "Clear all formatting") {
-                    cx.act(Act::ClearFormat);
-                }
-            });
-            row(ui, |ui| {
-                let (bar, now) = if cur.bg == 0 {
-                    (Color32::YELLOW, [255, 235, 59])
-                } else {
-                    (rgb_c32(u32_rgb(cur.bg)), u32_rgb(cur.bg))
-                };
-                if let Some(c) = color_menu(ui, "ab", bar, now, "No color", "Text highlight color")
-                {
-                    cx.act(Act::Highlight(c));
-                }
-                let (bar, now) = if cur.color == 0 {
-                    (text_primary(), [24, 24, 28])
-                } else {
-                    (rgb_c32(u32_rgb(cur.color)), u32_rgb(cur.color))
-                };
-                if let Some(c) = color_menu(ui, "A", bar, now, "Automatic", "Font color") {
-                    cx.act(Act::Color(c));
-                }
-                icon_menu(ui, art::CASE, "Change case", |ui| {
-                    for (m, label) in [
-                        (3u8, "Sentence case"),
-                        (1, "lowercase"),
-                        (0, "UPPERCASE"),
-                        (2, "Capitalize Each Word"),
-                        (4, "tOGGLE cASE"),
-                    ] {
-                        if item(ui, label, false) {
-                            cx.act(Act::ChangeCase(m));
-                        }
+                    let mut size = cur.half_points(cx.meta.default_size_pt);
+                    let label = (f32::from(size) / 2.0).to_string();
+                    if word_ribbon_dropdown(
+                        ui,
+                        ("rb_size", cx.doc_id),
+                        &label,
+                        &mut size,
+                        &SIZES,
+                        54.0,
+                        crate::i18n::say("Font size"),
+                    ) {
+                        cx.act(Act::Size(size));
                     }
                 });
-                if icon(ui, art::GROW, false, "Grow font") {
-                    cx.act(Act::SizeDelta(1));
-                }
-                if icon(ui, art::SHRINK, false, "Shrink font") {
-                    cx.act(Act::SizeDelta(-1));
-                }
+                row(ui, |ui| {
+                    for (kind, flag, tip) in [
+                        (0, BOLD, crate::i18n::say("Bold (Ctrl+B)")),
+                        (1, ITALIC, crate::i18n::say("Italic (Ctrl+I)")),
+                        (2, UNDERLINE, crate::i18n::say("Underline (Ctrl+U)")),
+                        (3, STRIKE, crate::i18n::say("Strikethrough")),
+                        (4, SUB, crate::i18n::say("Subscript")),
+                        (5, SUPER, crate::i18n::say("Superscript")),
+                    ] {
+                        if glyph_btn(ui, kind, cur.has(flag), tip).clicked() {
+                            cx.act(Act::Toggle(flag));
+                        }
+                    }
+                    if icon(
+                        ui,
+                        art::CLEAR_FMT,
+                        false,
+                        crate::i18n::say("Clear all formatting"),
+                    ) {
+                        cx.act(Act::ClearFormat);
+                    }
+                });
+                row(ui, |ui| {
+                    let (bar, now) = if cur.bg == 0 {
+                        (Color32::YELLOW, [255, 235, 59])
+                    } else {
+                        (rgb_c32(u32_rgb(cur.bg)), u32_rgb(cur.bg))
+                    };
+                    if let Some(c) = color_menu(
+                        ui,
+                        "ab",
+                        bar,
+                        now,
+                        crate::i18n::say("No color"),
+                        crate::i18n::say("Text highlight color"),
+                    ) {
+                        cx.act(Act::Highlight(c));
+                    }
+                    let (bar, now) = if cur.color == 0 {
+                        (text_primary(), [24, 24, 28])
+                    } else {
+                        (rgb_c32(u32_rgb(cur.color)), u32_rgb(cur.color))
+                    };
+                    if let Some(c) = color_menu(
+                        ui,
+                        "A",
+                        bar,
+                        now,
+                        crate::i18n::say("Automatic"),
+                        crate::i18n::say("Font color"),
+                    ) {
+                        cx.act(Act::Color(c));
+                    }
+                    icon_menu(ui, art::CASE, crate::i18n::say("Change case"), |ui| {
+                        for (m, label) in [
+                            (3u8, crate::i18n::say("Sentence case")),
+                            (1, "lowercase"),
+                            (0, "UPPERCASE"),
+                            (2, crate::i18n::say("Capitalize Each Word")),
+                            (4, "tOGGLE cASE"),
+                        ] {
+                            if item(ui, label, false) {
+                                cx.act(Act::ChangeCase(m));
+                            }
+                        }
+                        if item(ui, crate::i18n::say("Small capitals"), cur.has(SMALL_CAPS)) {
+                            cx.act(Act::Toggle(SMALL_CAPS));
+                        }
+                    });
+                    icon_menu(ui, art::DROP_CAP, crate::i18n::say("More effects"), |ui| {
+                        use crate::engine::richtext::{CAPS, DOUBLE_STRIKE, HIDDEN, LINE};
+                        for (bit, label) in [
+                            (CAPS, "All capitals"),
+                            (DOUBLE_STRIKE, "Double strikethrough"),
+                            (HIDDEN, "Hidden text"),
+                        ] {
+                            let on = cur.fx & bit != 0;
+                            if item(ui, crate::i18n::say(label), on) {
+                                cx.act(Act::Effect(bit, if on { 0 } else { bit }));
+                            }
+                        }
+                        ui.separator();
+                        for (n, label) in [
+                            "Plain underline",
+                            "Double underline",
+                            "Dotted underline",
+                            "Dashed underline",
+                            "Wavy underline",
+                            "Thick underline",
+                        ]
+                        .into_iter()
+                        .enumerate()
+                        {
+                            if item(ui, crate::i18n::say(label), cur.line_below() == Some(n)) {
+                                cx.act(Act::Effect(LINE, (n as u16) << 4));
+                            }
+                        }
+                    });
+                    if icon(ui, art::GROW, false, crate::i18n::say("Grow font")) {
+                        cx.act(Act::SizeDelta(1));
+                    }
+                    if icon(ui, art::SHRINK, false, crate::i18n::say("Shrink font")) {
+                        cx.act(Act::SizeDelta(-1));
+                    }
+                });
             });
-        });
-    });
+        },
+    );
     if let Some(r) = launched {
         if r.clicked() {
             cx.s.panel_open = !cx.s.panel_open;
@@ -984,40 +1064,35 @@ fn font_group(ui: &mut Ui, cx: &mut Cx<'_>) {
     }
 }
 
-fn fonts(fb: &FontBook) -> Vec<(u8, &'static str)> {
-    CATALOG
-        .iter()
-        .filter(|(id, _, _)| fb.available(*id) || *id == 1)
-        .map(|&(id, name, _)| (id, name))
-        .collect()
-}
-
 fn paragraph_group(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let launched =
-        word_ribbon_group_with(ui, "Paragraph", Some("Paragraph and tab settings"), |ui| {
+    let launched = word_ribbon_group_with(
+        ui,
+        crate::i18n::say("Paragraph"),
+        Some(crate::i18n::say("Paragraph and tab settings")),
+        |ui| {
             column(ui, |ui| {
                 row(ui, |ui| {
-                    if icon(ui, art::BULLETS, false, "Bullets") {
+                    if icon(ui, art::BULLETS, false, crate::i18n::say("Bullets")) {
                         cx.act(Act::Bullet);
                     }
-                    if icon(ui, art::NUMBERS, false, "Numbering") {
+                    if icon(ui, art::NUMBERS, false, crate::i18n::say("Numbering")) {
                         cx.act(Act::Number);
                     }
-                    icon_menu(ui, art::OUTLINE, "Number format", |ui| {
+                    icon_menu(ui, art::OUTLINE, crate::i18n::say("Number format"), |ui| {
                         for sc in ListScheme::ALL {
-                            if item(ui, sc.label(), cx.s.wc.list_scheme == sc) {
+                            if item(ui, crate::i18n::say(sc.label()), cx.s.wc.list_scheme == sc) {
                                 cx.s.wc.list_scheme = sc;
                                 cx.act(Act::Number);
                             }
                         }
                     });
-                    if icon(ui, art::CHECKS, false, "Checklist") {
+                    if icon(ui, art::CHECKS, false, crate::i18n::say("Checklist")) {
                         cx.act(Act::Check);
                     }
-                    if icon(ui, art::OUTDENT, false, "Decrease indent") {
+                    if icon(ui, art::OUTDENT, false, crate::i18n::say("Decrease indent")) {
                         cx.act(Act::Outdent);
                     }
-                    if icon(ui, art::INDENT, false, "Increase indent") {
+                    if icon(ui, art::INDENT, false, crate::i18n::say("Increase indent")) {
                         cx.act(Act::Indent);
                     }
                 });
@@ -1025,18 +1100,21 @@ fn paragraph_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                     use crate::ui::icons::IconKind as I;
                     let now = cx.props().and_then(|p| p.align).unwrap_or(cx.meta.align);
                     for (v, ic, tip) in [
-                        (0u8, I::AlignLeft, "Align left (Ctrl+L)"),
-                        (1, I::AlignCenter, "Center (Ctrl+E)"),
-                        (2, I::AlignRight, "Align right (Ctrl+R)"),
-                        (3, I::AlignJustify, "Justify"),
+                        (0u8, I::AlignLeft, crate::i18n::say("Align left (Ctrl+L)")),
+                        (1, I::AlignCenter, crate::i18n::say("Center (Ctrl+E)")),
+                        (2, I::AlignRight, crate::i18n::say("Align right (Ctrl+R)")),
+                        (3, I::AlignJustify, crate::i18n::say("Justify")),
                     ] {
                         if ribbon_icon(ui, ic, now == v, tip).clicked() {
                             cx.act(Act::Align(v));
                         }
                     }
-                    icon_menu(ui, art::LINE_SPACING, "Line and paragraph spacing", |ui| {
-                        line_spacing(ui, cx)
-                    });
+                    icon_menu(
+                        ui,
+                        art::LINE_SPACING,
+                        crate::i18n::say("Line and paragraph spacing"),
+                        |ui| line_spacing(ui, cx),
+                    );
                 });
                 row(ui, |ui| {
                     let shade = cx.props().map_or(0, |p| p.shade);
@@ -1045,43 +1123,56 @@ fn paragraph_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                     } else {
                         (rgb_c32(u32_rgb(shade)), u32_rgb(shade))
                     };
-                    if let Some(c) = color_menu(ui, "¶", bar, now, "No color", "Shading") {
+                    if let Some(c) = color_menu(
+                        ui,
+                        "¶",
+                        bar,
+                        now,
+                        crate::i18n::say("No color"),
+                        crate::i18n::say("Shading"),
+                    ) {
                         cx.edit_props(|p| p.shade = c);
                     }
                     let borders = cx.props().map_or(0, |p| p.borders);
-                    icon_menu(ui, art::BORDERS, "Borders", |ui| {
+                    icon_menu(ui, art::BORDERS, crate::i18n::say("Borders"), |ui| {
                         for (bits, label) in [
-                            (2u8, "Bottom border"),
-                            (1, "Top border"),
-                            (4, "Left border"),
-                            (8, "Right border"),
+                            (2u8, crate::i18n::say("Bottom border")),
+                            (1, crate::i18n::say("Top border")),
+                            (4, crate::i18n::say("Left border")),
+                            (8, crate::i18n::say("Right border")),
                         ] {
                             if item(ui, label, borders & bits != 0) {
                                 cx.edit_props(|p| p.borders ^= bits);
                             }
                         }
-                        if item(ui, "Outside borders", borders == 15) {
+                        if item(ui, crate::i18n::say("Outside borders"), borders == 15) {
                             cx.edit_props(|p| p.borders = 15);
                         }
-                        if item(ui, "No border", borders == 0) {
+                        if item(ui, crate::i18n::say("No border"), borders == 0) {
                             cx.edit_props(|p| p.borders = 0);
                         }
                     });
-                    icon_menu(ui, art::SORT, "Sort lines", |ui| {
-                        if item(ui, "A to Z", false) {
+                    icon_menu(ui, art::SORT, crate::i18n::say("Sort lines"), |ui| {
+                        if item(ui, crate::i18n::say("A to Z"), false) {
                             cx.act(Act::SortAlpha(true));
                         }
-                        if item(ui, "Z to A", false) {
+                        if item(ui, crate::i18n::say("Z to A"), false) {
                             cx.act(Act::SortAlpha(false));
                         }
                     });
                     let marks = cx.s.wc.show_invisibles;
-                    if icon(ui, art::MARKS, marks, "Show formatting marks") {
+                    if icon(
+                        ui,
+                        art::MARKS,
+                        marks,
+                        crate::i18n::say("Show formatting marks"),
+                    ) {
                         cx.s.wc.show_invisibles = !marks;
                     }
                 });
             });
-        });
+        },
+    );
     if launched.is_some_and(|r| r.clicked()) {
         cx.toggle_drawer(WordDrawer::Paragraph);
     }
@@ -1106,17 +1197,17 @@ fn line_spacing(ui: &mut Ui, cx: &mut Cx<'_>) {
         .and_then(|p| p.space_after_pt)
         .unwrap_or(cx.setup.para_after_pt);
     let label = if before > 0.0 {
-        "Remove space before paragraph"
+        crate::i18n::say("Remove space before paragraph")
     } else {
-        "Add space before paragraph"
+        crate::i18n::say("Add space before paragraph")
     };
     if item(ui, label, false) {
         cx.edit_props(|p| p.space_before_pt = if before > 0.0 { 0.0 } else { 12.0 });
     }
     let label = if after > 0.0 {
-        "Remove space after paragraph"
+        crate::i18n::say("Remove space after paragraph")
     } else {
-        "Add space after paragraph"
+        crate::i18n::say("Add space after paragraph")
     };
     if item(ui, label, false) {
         cx.edit_props(|p| p.space_after_pt = Some(if after > 0.0 { 0.0 } else { 8.0 }));
@@ -1151,10 +1242,11 @@ fn styles_group(ui: &mut Ui, cx: &mut Cx<'_>) {
         ParaStyle::Title => level == 4,
         _ => false,
     };
-    word_ribbon_group(ui, "Styles", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Styles"), |ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
         if fit >= 2 {
             for (label, style, size) in &STYLES[..fit] {
+                let label = crate::i18n::say(label);
                 if style_card(
                     ui,
                     Vec2::new(CARD_W, 62.0),
@@ -1180,15 +1272,20 @@ fn styles_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                             ui.allocate_exact_size(Vec2::new(18.0, 62.0), Sense::click());
                         let fg = paint_chrome(ui, r, &resp, open);
                         caret(ui.painter(), r.center(), fg);
-                        describe(resp, "More styles", open, "More styles")
+                        describe(
+                            resp,
+                            crate::i18n::say("More styles"),
+                            open,
+                            crate::i18n::say("More styles"),
+                        )
                     } else {
                         big_btn(
                             ui,
                             art::QUICK_PARTS,
-                            "Styles",
+                            crate::i18n::say("Styles"),
                             true,
                             open,
-                            "Paragraph styles",
+                            crate::i18n::say("Paragraph styles"),
                         )
                     }
                 },
@@ -1196,6 +1293,7 @@ fn styles_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                     ui.horizontal_wrapped(|ui| {
                         ui.spacing_mut().item_spacing = Vec2::splat(6.0);
                         for (label, style, size) in &STYLES {
+                            let label = crate::i18n::say(label);
                             if style_card(
                                 ui,
                                 Vec2::new(76.0, 62.0),
@@ -1212,7 +1310,75 @@ fn styles_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                 },
             );
         }
+        drop(
+            ui,
+            "own_styles",
+            244.0,
+            true,
+            |ui, open| {
+                let tip = crate::i18n::say("Styles you made yourself, kept in this document");
+                big_btn(
+                    ui,
+                    art::PENCIL,
+                    crate::i18n::say("My\nStyles"),
+                    true,
+                    open,
+                    tip,
+                )
+            },
+            |ui| {
+                let mut gone = None;
+                for (n, style) in cx.wd.own_styles.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        let wide = ui.available_width() - 30.0;
+                        ui.scope(|ui| {
+                            ui.set_max_width(wide);
+                            if item(ui, &style.name, false) {
+                                cx.acts.push(Act::OwnStyle(n));
+                            }
+                        });
+                        if remove_btn(ui) {
+                            gone = Some(n);
+                        }
+                    });
+                }
+                if let Some(n) = gone {
+                    cx.wd.own_styles.remove(n);
+                    cx.dirty = true;
+                }
+                let hint = crate::i18n::say("Name for how this paragraph looks");
+                if let Some(name) = name_field(ui, "own_style_name", hint) {
+                    cx.act(Act::KeepStyle(name));
+                }
+            },
+        );
     });
+}
+
+fn remove_btn(ui: &mut Ui) -> bool {
+    let tip = crate::i18n::say("Remove");
+    let kind = crate::ui::icons::IconKind::Trash;
+    crate::ui::icons::dark_icon_button(ui, kind, false, tip, 24.0).clicked()
+}
+
+/// A field for a name with a button to keep it. Enter does the same.
+fn name_field(ui: &mut Ui, id: &str, hint: &str) -> Option<String> {
+    let id = ui.make_persistent_id(id);
+    let mut name: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    ui.add_space(4.0);
+    let mut done = false;
+    ui.horizontal(|ui| {
+        let field = crate::ui::theme::line_edit(&mut name).hint_text(hint);
+        let r = ui.add(field.desired_width(ui.available_width() - 72.0));
+        done = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+        done |= word_chip(ui, crate::i18n::say("Keep"), false).clicked();
+    });
+    let kept = (done && !name.trim().is_empty()).then(|| name.trim().to_owned());
+    if kept.is_some() {
+        name.clear();
+    }
+    ui.data_mut(|d| d.insert_temp(id, name));
+    kept
 }
 
 /// Theme heading colour, dark enough to read on the white cards.
@@ -1269,15 +1435,25 @@ fn page_break(cx: &mut Cx<'_>) {
 }
 
 fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Pages", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Pages"), |ui| {
         column(ui, |ui| {
-            if small(ui, art::COVER, "Cover Page", false, "Insert a cover page") {
-                let date = chrono::Local::now().format("%B %-d, %Y");
-                cx.act(Act::Insert(format!(
-                    "# Document Title\nSubtitle\n\nAuthor · {date}\n\n────────────────────────────────────────\n\n"
-                )));
+            if small(
+                ui,
+                art::COVER,
+                crate::i18n::say("Cover Page"),
+                false,
+                crate::i18n::say("Insert a cover page"),
+            ) {
+                let date = chrono::Local::now().said("%B %-d, %Y");
+                cx.act(Act::Insert(crate::i18n::fill("# Document Title\nSubtitle\n\nAuthor · {date}\n\n────────────────────────────────────────\n\n", &[&date])));
             }
-            if small(ui, art::BLANK, "Blank Page", false, "Insert an empty page") {
+            if small(
+                ui,
+                art::BLANK,
+                crate::i18n::say("Blank Page"),
+                false,
+                crate::i18n::say("Insert an empty page"),
+            ) {
                 page_break(cx);
                 cx.insert_block(|id| DocBlock::Paragraph {
                     id,
@@ -1290,30 +1466,48 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::PAGE_BREAK,
-                "Page Break",
+                crate::i18n::say("Page Break"),
                 false,
-                "Start a new page (Ctrl+Enter)",
+                crate::i18n::say("Start a new page (Ctrl+Enter)"),
             ) {
                 page_break(cx);
             }
         });
     });
-    word_ribbon_group(ui, "Tables", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Tables"), |ui| {
         if let Some((rows, cols)) =
             word_table_grid_picker(ui, ("rb_tbl_grid", cx.doc_id), |ui, open| {
-                big_btn(ui, art::TABLE, "Table", true, open, "Insert a table")
+                big_btn(
+                    ui,
+                    art::TABLE,
+                    crate::i18n::say("Table"),
+                    true,
+                    open,
+                    crate::i18n::say("Insert a table"),
+                )
             })
         {
             cx.act(Act::InsertGridTable(rows, cols));
         }
+        if small(
+            ui,
+            art::TABLE,
+            crate::i18n::say("Text to table"),
+            false,
+            crate::i18n::say(
+                "Makes a table of the chosen lines, with a column at every tab, semicolon or comma",
+            ),
+        ) {
+            cx.act(Act::TextToTable);
+        }
     });
-    word_ribbon_group(ui, "Illustrations", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Illustrations"), |ui| {
         if big(
             ui,
             art::PICTURE,
-            "Pictures",
+            crate::i18n::say("Pictures"),
             false,
-            "Insert a picture from this computer",
+            crate::i18n::say("Insert a picture from this computer"),
         ) {
             cx.act(Act::InsertImage);
         }
@@ -1323,92 +1517,156 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                 art::SMARTART,
                 "SmartArt",
                 false,
-                "Process, cycle, hierarchy or matrix diagram",
+                crate::i18n::say("Process, cycle, hierarchy or matrix diagram"),
             ) {
                 cx.act(Act::InsertSmartArt);
             }
-            if small(ui, art::CHART, "Chart", false, "Bar, line or pie chart") {
+            if small(
+                ui,
+                art::CHART,
+                crate::i18n::say("Chart"),
+                false,
+                crate::i18n::say("Bar, line or pie chart"),
+            ) {
                 cx.act(Act::InsertChart);
             }
-            small_menu(ui, art::CHECKS, "Form", "Fillable form controls", |ui| {
-                for (k, label) in [
-                    (0u8, "Checkbox"),
-                    (1, "Drop-down list"),
-                    (2, "Date picker"),
-                    (3, "Text field"),
-                ] {
-                    if item(ui, label, false) {
-                        cx.act(Act::InsertFormControl(k));
+            small_menu(
+                ui,
+                art::CHECKS,
+                crate::i18n::say("Form"),
+                crate::i18n::say("Fillable form controls"),
+                |ui| {
+                    for (k, label) in [
+                        (0u8, crate::i18n::say("Checkbox")),
+                        (1, crate::i18n::say("Drop-down list")),
+                        (2, crate::i18n::say("Date picker")),
+                        (3, crate::i18n::say("Text field")),
+                    ] {
+                        if item(ui, label, false) {
+                            cx.act(Act::InsertFormControl(k));
+                        }
                     }
-                }
-            });
+                },
+            );
         });
     });
-    word_ribbon_group(ui, "Links", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Links"), |ui| {
         column(ui, |ui| {
-            if small(ui, art::LINK, "Link", false, "Insert a link") {
+            if small(
+                ui,
+                art::LINK,
+                crate::i18n::say("Link"),
+                false,
+                crate::i18n::say("Insert a link"),
+            ) {
                 cx.act(Act::Insert("[Link text](https://)".into()));
             }
-            if small(ui, art::BOOKMARK, "Bookmark", false, "Insert a bookmark") {
+            if small(
+                ui,
+                art::BOOKMARK,
+                crate::i18n::say("Bookmark"),
+                false,
+                crate::i18n::say("Insert a bookmark"),
+            ) {
                 cx.act(Act::Insert("[#section-anchor]".into()));
             }
             cross_reference(ui, cx);
         });
     });
-    word_ribbon_group(ui, "Comments", |ui| new_comment(ui, cx, "Comment"));
-    word_ribbon_group(ui, "Header & Footer", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Comments"), |ui| {
+        new_comment(ui, cx, crate::i18n::say("Comment"))
+    });
+    word_ribbon_group(ui, crate::i18n::say("Header & Footer"), |ui| {
         column(ui, |ui| {
             let open = cx.s.wc.hf_editor_open;
-            if small(ui, art::HEADER, "Header", open, "Edit the header") {
+            if small(
+                ui,
+                art::HEADER,
+                crate::i18n::say("Header"),
+                open,
+                crate::i18n::say("Edit the header"),
+            ) {
                 cx.s.wc.hf_editor_open = !open;
             }
-            if small(ui, art::FOOTER, "Footer", open, "Edit the footer") {
+            if small(
+                ui,
+                art::FOOTER,
+                crate::i18n::say("Footer"),
+                open,
+                crate::i18n::say("Edit the footer"),
+            ) {
                 cx.s.wc.hf_editor_open = !open;
             }
-            small_menu(ui, art::PAGE_NUM, "Page Number", "Number the pages", |ui| {
-                let field = "Page {page} of {pages}";
-                let add = |slot: &mut String| {
-                    if !slot.contains("{page}") {
-                        if !slot.is_empty() {
-                            slot.push_str("  ·  ");
+            small_menu(
+                ui,
+                art::PAGE_NUM,
+                crate::i18n::say("Page Number"),
+                crate::i18n::say("Number the pages"),
+                |ui| {
+                    let field = "Page {page} of {pages}";
+                    let add = |slot: &mut String| {
+                        if !slot.contains("{page}") {
+                            if !slot.is_empty() {
+                                slot.push_str("  ·  ");
+                            }
+                            slot.push_str(field);
                         }
-                        slot.push_str(field);
+                    };
+                    if item(
+                        ui,
+                        crate::i18n::say("Top of page"),
+                        cx.setup.header.contains("{page}"),
+                    ) {
+                        add(&mut cx.setup.header);
+                        cx.dirty = true;
                     }
-                };
-                if item(ui, "Top of page", cx.setup.header.contains("{page}")) {
-                    add(&mut cx.setup.header);
-                    cx.dirty = true;
-                }
-                if item(ui, "Bottom of page", cx.setup.footer.contains("{page}")) {
-                    add(&mut cx.setup.footer);
-                    cx.dirty = true;
-                }
-                if item(ui, "Remove page numbers", false) {
-                    for slot in [&mut cx.setup.header, &mut cx.setup.footer] {
-                        *slot = slot
-                            .replace(field, "")
-                            .trim_end_matches([' ', '·'])
-                            .to_owned();
+                    if item(
+                        ui,
+                        crate::i18n::say("Bottom of page"),
+                        cx.setup.footer.contains("{page}"),
+                    ) {
+                        add(&mut cx.setup.footer);
+                        cx.dirty = true;
                     }
-                    cx.dirty = true;
-                }
-            });
+                    if item(ui, crate::i18n::say("Remove page numbers"), false) {
+                        for slot in [&mut cx.setup.header, &mut cx.setup.footer] {
+                            *slot = slot
+                                .replace(field, "")
+                                .trim_end_matches([' ', '·'])
+                                .to_owned();
+                        }
+                        cx.dirty = true;
+                    }
+                },
+            );
         });
     });
-    word_ribbon_group(ui, "Text", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Text"), |ui| {
         column(ui, |ui| {
-            if small(ui, art::TEXT_BOX, "Callout", false, "Insert a callout") {
+            if small(
+                ui,
+                art::TEXT_BOX,
+                crate::i18n::say("Callout"),
+                false,
+                crate::i18n::say("Insert a callout"),
+            ) {
                 cx.act(Act::Insert("\n> Note: ".into()));
             }
-            if small(ui, art::WORDART, "WordArt", false, "Insert decorative text") {
+            if small(
+                ui,
+                art::WORDART,
+                "WordArt",
+                false,
+                crate::i18n::say("Insert decorative text"),
+            ) {
                 cx.act(Act::InsertWordArt);
             }
             if small(
                 ui,
                 art::DROP_CAP,
-                "Drop Cap",
+                crate::i18n::say("Drop Cap"),
                 false,
-                "Enlarge the paragraph's first letter",
+                crate::i18n::say("Enlarge the paragraph's first letter"),
             ) {
                 cx.act(Act::DropCap);
             }
@@ -1418,20 +1676,20 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::SIGNATURE,
-                "Signature Line",
+                crate::i18n::say("Signature Line"),
                 false,
-                "Insert a signature line",
+                crate::i18n::say("Insert a signature line"),
             ) {
-                cx.act(Act::Insert(format!(
+                cx.act(Act::Insert(crate::i18n::fill(
                     "\n\n____________________________\nSignature · {}\n",
-                    now.format("%Y-%m-%d")
+                    &[&(now.format("%Y-%m-%d"))],
                 )));
             }
             small_menu(
                 ui,
                 art::DATE,
-                "Date & Time",
-                "Insert the current date or time",
+                crate::i18n::say("Date & Time"),
+                crate::i18n::say("Insert the current date or time"),
                 |ui| {
                     for f in [
                         "%B %-d, %Y",
@@ -1448,21 +1706,87 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                     }
                 },
             );
+            small_menu(
+                ui,
+                art::SHAPES,
+                crate::i18n::say("Shapes"),
+                crate::i18n::say("Text boxes and shapes that lie anywhere on the page"),
+                |ui| {
+                    for shape in crate::engine::wordcraft::FloatShape::ALL {
+                        if item(ui, crate::i18n::say(shape.label()), false) {
+                            cx.act(Act::InsertFloat(shape));
+                        }
+                    }
+                },
+            );
         });
     });
-    word_ribbon_group(ui, "Symbols", |ui| {
-        if big(ui, art::EQUATION, "Equation", false, "Insert an equation") {
+    word_ribbon_group(ui, crate::i18n::say("Building Blocks"), |ui| {
+        drop(
+            ui,
+            "text_parts",
+            260.0,
+            true,
+            |ui, open| {
+                let tip = crate::i18n::say(
+                    "Text you keep for every document, like a letterhead or a greeting",
+                );
+                big_btn(
+                    ui,
+                    art::QUICK_PARTS,
+                    crate::i18n::say("My\nTexts"),
+                    true,
+                    open,
+                    tip,
+                )
+            },
+            |ui| {
+                for (n, piece) in crate::ui::text_editor::parts::all().iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        let wide = ui.available_width() - 30.0;
+                        ui.scope(|ui| {
+                            ui.set_max_width(wide);
+                            if item(ui, &piece.name, false) {
+                                cx.act(Act::PutPart(n));
+                            }
+                        });
+                        if remove_btn(ui) {
+                            let _ = crate::ui::text_editor::parts::drop(&piece.name);
+                        }
+                    });
+                }
+                let hint = crate::i18n::say("Name for the chosen paragraphs");
+                if let Some(name) = name_field(ui, "text_part_name", hint) {
+                    cx.act(Act::KeepPart(name));
+                }
+            },
+        );
+    });
+    word_ribbon_group(ui, crate::i18n::say("Symbols"), |ui| {
+        if big(
+            ui,
+            art::EQUATION,
+            crate::i18n::say("Equation"),
+            false,
+            crate::i18n::say("Insert an equation"),
+        ) {
             cx.act(Act::InsertEquation);
         }
-        big_menu(ui, art::SYMBOL, "Symbol", "Insert a symbol", |ui| {
-            ui.horizontal_wrapped(|ui| {
-                for &(sym, tip) in QUICK_SYMBOLS {
-                    if word_chip(ui, sym, false).on_hover_text(tip).clicked() {
-                        cx.act(Act::Insert(sym.to_owned()));
+        big_menu(
+            ui,
+            art::SYMBOL,
+            crate::i18n::say("Symbol"),
+            crate::i18n::say("Insert a symbol"),
+            |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    for &(sym, tip) in QUICK_SYMBOLS {
+                        if word_chip(ui, sym, false).tip(tip).clicked() {
+                            cx.act(Act::Insert(sym.to_owned()));
+                        }
                     }
-                }
-            });
-        });
+                });
+            },
+        );
     });
 }
 
@@ -1471,43 +1795,62 @@ fn cross_reference(ui: &mut Ui, cx: &mut Cx<'_>) {
     if small(
         ui,
         art::CROSSREF,
-        "Cross-reference",
+        crate::i18n::say("Cross-reference"),
         on,
-        "Refer to a heading, bookmark, table or figure",
+        crate::i18n::say("Refer to a heading, bookmark, table or figure"),
     ) {
         cx.toggle_drawer(WordDrawer::CrossRef);
     }
 }
 
 fn new_comment(ui: &mut Ui, cx: &mut Cx<'_>, label: &str) {
-    if big(ui, art::COMMENT, label, false, "Comment on the selection") {
+    if big(
+        ui,
+        art::COMMENT,
+        label,
+        false,
+        crate::i18n::say("Comment on the selection"),
+    ) {
         cx.s.wc.drawer = WordDrawer::Comments;
     }
 }
 
 fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Document Formatting", |ui| {
-        big_menu(ui, art::THEMES, "Themes", "Document colors", |ui| {
-            for th in DocTheme::ALL {
-                let y = ui.cursor().top() + 14.0;
-                let right = ui.max_rect().right();
-                if item(ui, th.label(), cx.wd.theme == th) {
-                    cx.wd.theme = th;
-                    cx.dirty = true;
+    word_ribbon_group(ui, crate::i18n::say("Document Formatting"), |ui| {
+        big_menu(
+            ui,
+            art::THEMES,
+            crate::i18n::say("Themes"),
+            crate::i18n::say("Document colors"),
+            |ui| {
+                for th in DocTheme::ALL {
+                    let y = ui.cursor().top() + 14.0;
+                    let right = ui.max_rect().right();
+                    if item(ui, crate::i18n::say(th.label()), cx.wd.theme == th) {
+                        cx.wd.theme = th;
+                        cx.dirty = true;
+                    }
+                    let (a, b) = th.colors();
+                    for (i, c) in [a, b].into_iter().enumerate() {
+                        let at = egui::pos2(right - 34.0 + i as f32 * 17.0, y);
+                        ui.painter()
+                            .circle_filled(at, 6.0, rgb_c32([c[0], c[1], c[2]]));
+                    }
                 }
-                let (a, b) = th.colors();
-                for (i, c) in [a, b].into_iter().enumerate() {
-                    let at = egui::pos2(right - 34.0 + i as f32 * 17.0, y);
-                    ui.painter()
-                        .circle_filled(at, 6.0, rgb_c32([c[0], c[1], c[2]]));
-                }
-            }
-        });
+            },
+        );
         let ink = theme_ink(cx.wd.theme);
         ui.spacing_mut().item_spacing.x = 7.0;
         for set in DocStyleSet::ALL {
             let (size, line, after, margins) = set.defaults();
-            if style_set_card(ui, set.label(), line, after, cx.wd.style_set == set, ink) {
+            if style_set_card(
+                ui,
+                crate::i18n::say(set.label()),
+                line,
+                after,
+                cx.wd.style_set == set,
+                ink,
+            ) {
                 cx.wd.style_set = set;
                 cx.act(Act::Spacing(line));
                 cx.act(Act::DefaultSize(size));
@@ -1518,33 +1861,31 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
         }
         ui.spacing_mut().item_spacing.x = 4.0;
         column(ui, |ui| {
-            let list = fonts(cx.fb);
             small_menu(
                 ui,
                 art::CASE,
-                "Fonts",
-                "Font for all text without its own",
+                crate::i18n::say("Fonts"),
+                crate::i18n::say("Font for all text without its own"),
                 |ui| {
-                    for &(id, name) in &list {
-                        if item(ui, name, cx.meta.default_font == id) {
-                            cx.act(Act::DefaultFont(id));
-                        }
+                    let now = crate::engine::richtext::font_name(cx.meta.default_font);
+                    if let Some(name) = crate::ui::font_menu::show(ui, now) {
+                        cx.act(Act::DefaultFont(crate::engine::richtext::font_id(&name)));
                     }
                 },
             );
             small_menu(
                 ui,
                 art::LINE_SPACING,
-                "Paragraph Spacing",
-                "Spacing for the whole document",
+                crate::i18n::say("Paragraph Spacing"),
+                crate::i18n::say("Spacing for the whole document"),
                 |ui| {
                     for (label, line, after) in [
-                        ("No paragraph space", 1.0f32, 0.0f32),
-                        ("Compact", 1.0, 4.0),
-                        ("Tight", 1.15, 6.0),
+                        (crate::i18n::say("No paragraph space"), 1.0f32, 0.0f32),
+                        (crate::i18n::say("Compact"), 1.0, 4.0),
+                        (crate::i18n::say("Tight"), 1.15, 6.0),
                         ("Open", 1.15, 10.0),
-                        ("Relaxed", 1.5, 6.0),
-                        ("Double", 2.0, 8.0),
+                        (crate::i18n::say("Relaxed"), 1.5, 6.0),
+                        (crate::i18n::say("Double"), 2.0, 8.0),
                     ] {
                         let on = (cx.meta.line_spacing - line).abs() < 0.04
                             && (cx.setup.para_after_pt - after).abs() < 0.1;
@@ -1558,7 +1899,7 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
             );
         });
     });
-    word_ribbon_group(ui, "Page Background", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Page Background"), |ui| {
         let mark = !cx.setup.watermark.is_empty();
         drop(
             ui,
@@ -1569,18 +1910,18 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
                 big_btn(
                     ui,
                     art::WATERMARK,
-                    "Watermark",
+                    crate::i18n::say("Watermark"),
                     true,
                     open || mark,
-                    "Text behind every page",
+                    crate::i18n::say("Text behind every page"),
                 )
             },
             |ui| {
                 for (label, val) in [
-                    ("No watermark", ""),
-                    ("Draft", "DRAFT"),
-                    ("Confidential", "CONFIDENTIAL"),
-                    ("Sample", "SAMPLE"),
+                    (crate::i18n::say("No watermark"), ""),
+                    (crate::i18n::say("Draft"), "DRAFT"),
+                    (crate::i18n::say("Confidential"), "CONFIDENTIAL"),
+                    (crate::i18n::say("Sample"), "SAMPLE"),
                 ] {
                     if item(ui, label, cx.setup.watermark == val) {
                         val.clone_into(&mut cx.setup.watermark);
@@ -1591,30 +1932,40 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
                 cx.dirty |= ui
                     .add(
                         crate::ui::theme::line_edit(&mut cx.setup.watermark)
-                            .hint_text("Custom text")
+                            .hint_text(crate::i18n::say("Custom text"))
                             .desired_width(f32::INFINITY),
                     )
                     .changed();
             },
         );
-        big_menu(ui, art::PAGE_COLOR, "Page\nColor", "Paper color", |ui| {
-            for (v, label) in [(0u8, "White"), (1, "Warm cream"), (2, "Dark slate")] {
-                if item(ui, label, cx.meta.paper == v) {
-                    cx.act(Act::Paper(v));
+        big_menu(
+            ui,
+            art::PAGE_COLOR,
+            crate::i18n::say("Page\nColor"),
+            crate::i18n::say("Paper color"),
+            |ui| {
+                for (v, label) in [
+                    (0u8, crate::i18n::say("White")),
+                    (1, crate::i18n::say("Warm cream")),
+                    (2, crate::i18n::say("Dark slate")),
+                ] {
+                    if item(ui, label, cx.meta.paper == v) {
+                        cx.act(Act::Paper(v));
+                    }
                 }
-            }
-        });
+            },
+        );
         big_menu(
             ui,
             art::PAGE_BORDER,
-            "Page\nBorders",
-            "Line around every page",
+            crate::i18n::say("Page\nBorders"),
+            crate::i18n::say("Line around every page"),
             |ui| {
                 for (v, label) in [
-                    (0u8, "No border"),
-                    (1, "Hairline"),
-                    (2, "Box"),
-                    (3, "Double"),
+                    (0u8, crate::i18n::say("No border")),
+                    (1, crate::i18n::say("Hairline")),
+                    (2, crate::i18n::say("Box")),
+                    (3, crate::i18n::say("Double")),
                 ] {
                     if item(ui, label, cx.setup.page_border == v) {
                         cx.setup.page_border = v;
@@ -1646,7 +1997,7 @@ fn style_set_card(ui: &mut Ui, label: &str, line: f32, after: f32, on: bool, ink
     p.text(
         egui::pos2(x, page.top() + 25.0),
         egui::Align2::LEFT_CENTER,
-        "Heading 1",
+        crate::i18n::say("Heading 1"),
         FontId::new(9.0, semibold_family()),
         ink,
     );
@@ -1661,119 +2012,193 @@ fn style_set_card(ui: &mut Ui, label: &str, line: f32, after: f32, on: bool, ink
         p.hline(x..=right, y, grey);
         y += 4.0 * line + if short { after * 0.35 } else { 0.0 };
     }
-    describe(resp, label, on, "Apply this style set to the document").clicked()
+    describe(
+        resp,
+        label,
+        on,
+        crate::i18n::say("Apply this style set to the document"),
+    )
+    .clicked()
 }
 
 fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
-    let launched = word_ribbon_group_with(ui, "Page Setup", Some("All page settings"), |ui| {
-        big_menu(ui, art::MARGINS, "Margins", "Page margins", |ui| {
-            for (label, m) in [
-                ("Normal", [25.4f32; 4]),
-                ("Narrow", [12.7; 4]),
-                ("Moderate", [25.4, 19.1, 25.4, 19.1]),
-                ("Wide", [25.4, 50.8, 25.4, 50.8]),
-            ] {
-                let on = cx
-                    .setup
-                    .margins_mm
-                    .iter()
-                    .zip(m)
-                    .all(|(a, b)| (a - b).abs() < 0.5);
-                if item(ui, label, on) {
-                    cx.setup.margins_mm = m;
-                    cx.dirty = true;
-                }
-            }
-        });
-        big_menu(
-            ui,
-            art::ORIENTATION,
-            "Orientation",
-            "Portrait or landscape",
-            |ui| {
-                for (v, label) in [(false, "Portrait"), (true, "Landscape")] {
-                    if item(ui, label, cx.setup.landscape == v) {
-                        cx.setup.landscape = v;
-                        cx.dirty = true;
-                    }
-                }
-            },
-        );
-        big_menu(ui, art::SIZE, "Size", "Paper size", |ui| {
-            for (i, name) in crate::engine::pagesetup::SIZE_NAMES.iter().enumerate() {
-                if item(ui, name, usize::from(cx.setup.size) == i) {
-                    cx.setup.size = i as u8;
-                    cx.dirty = true;
-                }
-            }
-        });
-        big_menu(ui, art::COLUMNS, "Columns", "Text columns", |ui| {
-            for (n, label) in [(1u8, "One"), (2, "Two"), (3, "Three")] {
-                if item(ui, label, cx.setup.columns() == n) {
-                    cx.setup.columns = n;
-                    cx.dirty = true;
-                }
-            }
-        });
-        column(ui, |ui| {
-            small_menu(
+    let launched = word_ribbon_group_with(
+        ui,
+        crate::i18n::say("Page Setup"),
+        Some(crate::i18n::say("All page settings")),
+        |ui| {
+            big_menu(
                 ui,
-                art::PAGE_BREAK,
-                "Breaks",
-                "Page and section breaks",
+                art::MARGINS,
+                crate::i18n::say("Margins"),
+                crate::i18n::say("Page margins"),
                 |ui| {
-                    if item(ui, "Page break", false) {
-                        page_break(cx);
-                    }
-                    for (label, next_page, landscape, columns) in [
-                        ("Section: next page", true, None, None),
-                        ("Section: landscape page", true, Some(true), None),
-                        ("Section: two columns", false, None, Some(2)),
+                    for (label, m) in [
+                        ("Normal", [25.4f32; 4]),
+                        (crate::i18n::say("Narrow"), [12.7; 4]),
+                        (crate::i18n::say("Moderate"), [25.4, 19.1, 25.4, 19.1]),
+                        (crate::i18n::say("Wide"), [25.4, 50.8, 25.4, 50.8]),
                     ] {
-                        if item(ui, label, false) {
-                            cx.insert_block(|id| DocBlock::SectionBreak {
-                                id,
-                                next_page,
-                                landscape,
-                                columns,
-                            });
+                        let on = cx
+                            .setup
+                            .margins_mm
+                            .iter()
+                            .zip(m)
+                            .all(|(a, b)| (a - b).abs() < 0.5);
+                        if item(ui, label, on) {
+                            cx.setup.margins_mm = m;
+                            cx.dirty = true;
                         }
                     }
                 },
             );
-            if small(
+            big_menu(
                 ui,
-                art::NUMBERS,
-                "Line Numbers",
-                cx.setup.line_numbers,
-                "Number the lines",
-            ) {
-                cx.setup.line_numbers = !cx.setup.line_numbers;
-                cx.dirty = true;
-            }
-            let tip = "Applies in Word and web exports; the editor itself does not split words";
-            if small(ui, art::HYPHEN, "Hyphenation", cx.setup.hyphenation, tip) {
-                cx.setup.hyphenation = !cx.setup.hyphenation;
-                cx.dirty = true;
-            }
-        });
-    });
+                art::ORIENTATION,
+                crate::i18n::say("Orientation"),
+                crate::i18n::say("Portrait or landscape"),
+                |ui| {
+                    for (v, label) in [
+                        (false, crate::i18n::say("Portrait")),
+                        (true, crate::i18n::say("Landscape")),
+                    ] {
+                        if item(ui, label, cx.setup.landscape == v) {
+                            cx.setup.landscape = v;
+                            cx.dirty = true;
+                        }
+                    }
+                },
+            );
+            big_menu(
+                ui,
+                art::SIZE,
+                crate::i18n::say("Size"),
+                crate::i18n::say("Paper size"),
+                |ui| {
+                    for (i, name) in crate::engine::pagesetup::SIZE_NAMES.iter().enumerate() {
+                        if item(ui, name, usize::from(cx.setup.size) == i) {
+                            cx.setup.size = i as u8;
+                            cx.dirty = true;
+                        }
+                    }
+                    use crate::engine::pagesetup::OWN_SIZE;
+                    ui.separator();
+                    let (mut w, mut h) = cx.setup.own_mm;
+                    let mut changed = false;
+                    ui.horizontal(|ui| {
+                        for v in [&mut w, &mut h] {
+                            let field = egui::DragValue::new(v).range(50.0..=600.0).suffix(" mm");
+                            changed |= ui.add(field.max_decimals(1)).changed();
+                        }
+                        let on = cx.setup.size == OWN_SIZE;
+                        changed |= word_chip(ui, crate::i18n::say("Own size"), on).clicked();
+                    });
+                    if changed {
+                        cx.setup.own_mm = (w, h);
+                        cx.setup.size = OWN_SIZE;
+                        cx.dirty = true;
+                    }
+                },
+            );
+            big_menu(
+                ui,
+                art::COLUMNS,
+                crate::i18n::say("Columns"),
+                crate::i18n::say("Text columns"),
+                |ui| {
+                    for (n, label) in [
+                        (1u8, crate::i18n::say("One")),
+                        (2, crate::i18n::say("Two")),
+                        (3, crate::i18n::say("Three")),
+                    ] {
+                        if item(ui, label, cx.setup.columns() == n) {
+                            cx.setup.columns = n;
+                            cx.dirty = true;
+                        }
+                    }
+                },
+            );
+            column(ui, |ui| {
+                small_menu(
+                    ui,
+                    art::PAGE_BREAK,
+                    crate::i18n::say("Breaks"),
+                    crate::i18n::say("Page and section breaks"),
+                    |ui| {
+                        if item(ui, crate::i18n::say("Page break"), false) {
+                            page_break(cx);
+                        }
+                        for (label, next_page, landscape, columns) in [
+                            (crate::i18n::say("Section: next page"), true, None, None),
+                            (
+                                crate::i18n::say("Section: landscape page"),
+                                true,
+                                Some(true),
+                                None,
+                            ),
+                            (
+                                crate::i18n::say("Section: two columns"),
+                                false,
+                                None,
+                                Some(2),
+                            ),
+                        ] {
+                            if item(ui, label, false) {
+                                cx.insert_block(|id| DocBlock::SectionBreak {
+                                    id,
+                                    next_page,
+                                    landscape,
+                                    columns,
+                                });
+                            }
+                        }
+                    },
+                );
+                if small(
+                    ui,
+                    art::NUMBERS,
+                    crate::i18n::say("Line Numbers"),
+                    cx.setup.line_numbers,
+                    crate::i18n::say("Number the lines"),
+                ) {
+                    cx.setup.line_numbers = !cx.setup.line_numbers;
+                    cx.dirty = true;
+                }
+                let tip = crate::i18n::say(
+                    "Applies in Word and web exports; the editor itself does not split words",
+                );
+                if small(
+                    ui,
+                    art::HYPHEN,
+                    crate::i18n::say("Hyphenation"),
+                    cx.setup.hyphenation,
+                    tip,
+                ) {
+                    cx.setup.hyphenation = !cx.setup.hyphenation;
+                    cx.dirty = true;
+                }
+            });
+        },
+    );
     if launched.is_some_and(|r| r.clicked()) {
         cx.command("pagesetup");
     }
-    let launched =
-        word_ribbon_group_with(ui, "Paragraph", Some("Paragraph and tab settings"), |ui| {
+    let launched = word_ribbon_group_with(
+        ui,
+        crate::i18n::say("Paragraph"),
+        Some(crate::i18n::say("Paragraph and tab settings")),
+        |ui| {
             let p = cx.props().cloned();
             ui.add_enabled_ui(p.is_some(), |ui| {
                 let p = p.unwrap_or_default();
                 let after = p.space_after_pt.unwrap_or(cx.setup.para_after_pt);
                 ui.spacing_mut().item_spacing.x = 10.0;
                 column(ui, |ui| {
-                    heading(ui, "Indent");
+                    heading(ui, crate::i18n::say("Indent"));
                     if let Some(v) = spinner(
                         ui,
                         art::INDENT,
-                        "Left",
+                        crate::i18n::say("Left"),
                         p.indent_left_mm / 10.0,
                         0.0..=10.0,
                         0.5,
@@ -1784,7 +2209,7 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                     if let Some(v) = spinner(
                         ui,
                         art::OUTDENT,
-                        "Right",
+                        crate::i18n::say("Right"),
                         p.indent_right_mm / 10.0,
                         0.0..=10.0,
                         0.5,
@@ -1794,11 +2219,11 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                     }
                 });
                 column(ui, |ui| {
-                    heading(ui, "Spacing");
+                    heading(ui, crate::i18n::say("Spacing"));
                     if let Some(v) = spinner(
                         ui,
                         art::SPACE_BEFORE,
-                        "Before",
+                        crate::i18n::say("Before"),
                         p.space_before_pt,
                         0.0..=48.0,
                         6.0,
@@ -1806,25 +2231,32 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                     ) {
                         cx.edit_props(|p| p.space_before_pt = v);
                     }
-                    if let Some(v) =
-                        spinner(ui, art::SPACE_AFTER, "After", after, 0.0..=48.0, 6.0, " pt")
-                    {
+                    if let Some(v) = spinner(
+                        ui,
+                        art::SPACE_AFTER,
+                        crate::i18n::say("After"),
+                        after,
+                        0.0..=48.0,
+                        6.0,
+                        " pt",
+                    ) {
                         cx.edit_props(|p| p.space_after_pt = Some(v));
                     }
                 });
             });
-        });
+        },
+    );
     if launched.is_some_and(|r| r.clicked()) {
         cx.toggle_drawer(WordDrawer::Paragraph);
     }
-    word_ribbon_group(ui, "Pagination", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Pagination"), |ui| {
         column(ui, |ui| {
             if small(
                 ui,
                 art::KEEP_LINES,
-                "Widow Control",
+                crate::i18n::say("Widow Control"),
                 cx.setup.widow_orphan,
-                "Never leave a single line on a page",
+                crate::i18n::say("Never leave a single line on a page"),
             ) {
                 cx.setup.widow_orphan = !cx.setup.widow_orphan;
                 cx.dirty = true;
@@ -1836,18 +2268,18 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                     if small(
                         ui,
                         art::LINK,
-                        "Keep with Next",
+                        crate::i18n::say("Keep with Next"),
                         p.keep_with_next,
-                        "Stay on the next paragraph's page",
+                        crate::i18n::say("Stay on the next paragraph's page"),
                     ) {
                         cx.edit_props(|p| p.keep_with_next = !p.keep_with_next);
                     }
                     if small(
                         ui,
                         art::PAGE_BREAK,
-                        "Page Break Before",
+                        crate::i18n::say("Page Break Before"),
                         p.page_break_before,
-                        "Start this paragraph on a new page",
+                        crate::i18n::say("Start this paragraph on a new page"),
                     ) {
                         cx.edit_props(|p| p.page_break_before = !p.page_break_before);
                     }
@@ -1882,18 +2314,24 @@ fn arrange(ui: &mut Ui, cx: &mut Cx<'_>) {
         _ => None,
     };
     let (mut wrap, mut align, mut width) = picture.unwrap_or_default();
-    word_ribbon_group(ui, "Arrange", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Arrange"), |ui| {
         ui.add_enabled_ui(picture.is_some(), |ui| {
             big_menu(
                 ui,
                 art::WRAP,
-                "Wrap\nText",
-                "Select a picture, then choose how text flows round it",
+                crate::i18n::say("Wrap\nText"),
+                crate::i18n::say("Select a picture, then choose how text flows round it"),
                 |ui| {
                     for (v, label) in [
-                        (ImageWrap::Inline, "In line with text"),
-                        (ImageWrap::FloatLeft, "Picture left, text right"),
-                        (ImageWrap::FloatRight, "Picture right, text left"),
+                        (ImageWrap::Inline, crate::i18n::say("In line with text")),
+                        (
+                            ImageWrap::FloatLeft,
+                            crate::i18n::say("Picture left, text right"),
+                        ),
+                        (
+                            ImageWrap::FloatRight,
+                            crate::i18n::say("Picture right, text left"),
+                        ),
                     ] {
                         if item(ui, label, wrap == v) {
                             wrap = v;
@@ -1902,24 +2340,43 @@ fn arrange(ui: &mut Ui, cx: &mut Cx<'_>) {
                 },
             );
             column(ui, |ui| {
-                small_menu(ui, art::OBJ_ALIGN, "Align", "Picture alignment", |ui| {
-                    for (v, label) in [(0u8, "Left"), (1, "Center"), (2, "Right")] {
-                        if item(ui, label, align == v) {
-                            align = v;
+                small_menu(
+                    ui,
+                    art::OBJ_ALIGN,
+                    crate::i18n::say("Align"),
+                    crate::i18n::say("Picture alignment"),
+                    |ui| {
+                        for (v, label) in [
+                            (0u8, crate::i18n::say("Left")),
+                            (1, crate::i18n::say("Center")),
+                            (2, crate::i18n::say("Right")),
+                        ] {
+                            if item(ui, label, align == v) {
+                                align = v;
+                            }
                         }
-                    }
-                });
-                small_menu(ui, art::SIZE, "Size", "Picture width", |ui| {
-                    for v in [0.25f32, 0.5, 0.72, 1.0] {
-                        if item(
-                            ui,
-                            &format!("{:.0}% of text width", v * 100.0),
-                            (width - v).abs() < 0.01,
-                        ) {
-                            width = v;
+                    },
+                );
+                small_menu(
+                    ui,
+                    art::SIZE,
+                    crate::i18n::say("Size"),
+                    crate::i18n::say("Picture width"),
+                    |ui| {
+                        for v in [0.25f32, 0.5, 0.72, 1.0] {
+                            if item(
+                                ui,
+                                &crate::i18n::fill(
+                                    "{}% of text width",
+                                    &[&format_args!("{:.0}", v * 100.0)],
+                                ),
+                                (width - v).abs() < 0.01,
+                            ) {
+                                width = v;
+                            }
                         }
-                    }
-                });
+                    },
+                );
             });
         });
     });
@@ -1939,13 +2396,13 @@ fn arrange(ui: &mut Ui, cx: &mut Cx<'_>) {
 }
 
 fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Table of Contents", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Table of Contents"), |ui| {
         if big(
             ui,
             art::TOC,
-            "Table of\nContents",
+            crate::i18n::say("Table of\nContents"),
             false,
-            "Insert a table of contents from the headings",
+            crate::i18n::say("Insert a table of contents from the headings"),
         ) {
             cx.command("toc");
         }
@@ -1953,14 +2410,17 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             small_menu(
                 ui,
                 art::ADD_TEXT,
-                "Add Text",
-                "Level of this paragraph in the contents",
+                crate::i18n::say("Add Text"),
+                crate::i18n::say("Level of this paragraph in the contents"),
                 |ui| {
                     for (label, st) in [
-                        ("Do not show in contents", ParaStyle::Normal),
-                        ("Level 1", ParaStyle::Heading(1)),
-                        ("Level 2", ParaStyle::Heading(2)),
-                        ("Level 3", ParaStyle::Heading(3)),
+                        (
+                            crate::i18n::say("Do not show in contents"),
+                            ParaStyle::Normal,
+                        ),
+                        (crate::i18n::say("Level 1"), ParaStyle::Heading(1)),
+                        (crate::i18n::say("Level 2"), ParaStyle::Heading(2)),
+                        (crate::i18n::say("Level 3"), ParaStyle::Heading(3)),
                     ] {
                         if item(ui, label, false) {
                             cx.act(Act::Preset(st));
@@ -1971,21 +2431,21 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::UPDATE,
-                "Update Table",
+                crate::i18n::say("Update Table"),
                 false,
-                "Rebuild the table of contents",
+                crate::i18n::say("Rebuild the table of contents"),
             ) {
                 cx.command("toc");
             }
         });
     });
-    word_ribbon_group(ui, "Footnotes", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Footnotes"), |ui| {
         if big(
             ui,
             art::FOOTNOTE,
-            "Insert\nFootnote",
+            crate::i18n::say("Insert\nFootnote"),
             false,
-            "Insert a footnote",
+            crate::i18n::say("Insert a footnote"),
         ) {
             cx.command("footnote");
         }
@@ -1993,9 +2453,9 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::ENDNOTE,
-                "Insert Endnote",
+                crate::i18n::say("Insert Endnote"),
                 false,
-                "Insert an endnote",
+                crate::i18n::say("Insert an endnote"),
             ) {
                 cx.command("endnote");
             }
@@ -2003,30 +2463,30 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::NEXT,
-                "Next Footnote",
+                crate::i18n::say("Next Footnote"),
                 false,
-                "Go to the next note mark",
+                crate::i18n::say("Go to the next note mark"),
             ) {
                 cx.go_to_next(|t| t.contains("[^") && !is_note(t));
             }
             if small(
                 ui,
                 art::LIST_DOC,
-                "Show Notes",
+                crate::i18n::say("Show Notes"),
                 false,
-                "Go to the note text",
+                crate::i18n::say("Go to the note text"),
             ) {
                 cx.go_to_next(is_note);
             }
         });
     });
-    word_ribbon_group(ui, "Citations & Bibliography", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Citations & Bibliography"), |ui| {
         let style = cx.wd.citation_style;
         big_menu(
             ui,
             art::CITATION,
-            "Insert\nCitation",
-            "Cite a source",
+            crate::i18n::say("Insert\nCitation"),
+            crate::i18n::say("Cite a source"),
             |ui| {
                 for (i, src) in cx.wd.sources.iter().enumerate() {
                     let name = format!("{} ({})", src.author, src.year);
@@ -2035,7 +2495,7 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
                             .push(Act::Insert(format!(" {}", src.format_inline(style, i + 1))));
                     }
                 }
-                if item(ui, "Add new source…", false) {
+                if item(ui, crate::i18n::say("Add new source…"), false) {
                     cx.s.wc.drawer = WordDrawer::Sources;
                 }
             },
@@ -2045,30 +2505,30 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::SOURCES,
-                "Manage Sources",
+                crate::i18n::say("Manage Sources"),
                 on,
-                "Edit the source list",
+                crate::i18n::say("Edit the source list"),
             ) {
                 cx.toggle_drawer(WordDrawer::Sources);
             }
-            let styles = CitationStyle::ALL.map(|st| (st, st.label()));
+            let styles = CitationStyle::ALL.map(|st| (st, crate::i18n::say(st.label())));
             if word_ribbon_dropdown(
                 ui,
                 ("rb_cite", cx.doc_id),
-                style.label(),
+                crate::i18n::say(style.label()),
                 &mut cx.wd.citation_style,
                 &styles,
                 116.0,
-                "Citation style",
+                crate::i18n::say("Citation style"),
             ) {
                 cx.dirty = true;
             }
             if small(
                 ui,
                 art::BIBLIO,
-                "Bibliography",
+                crate::i18n::say("Bibliography"),
                 false,
-                "Insert the list of sources",
+                crate::i18n::say("Insert the list of sources"),
             ) {
                 let text = format_bibliography(&cx.wd.sources, style);
                 if text.is_empty() {
@@ -2079,14 +2539,18 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             }
         });
     });
-    word_ribbon_group(ui, "Captions", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Captions"), |ui| {
         big_menu(
             ui,
             art::CAPTION,
-            "Insert\nCaption",
-            "Number a figure, table or equation",
+            crate::i18n::say("Insert\nCaption"),
+            crate::i18n::say("Number a figure, table or equation"),
             |ui| {
-                for kind in ["Figure", "Table", "Equation"] {
+                for kind in [
+                    crate::i18n::say("Figure"),
+                    crate::i18n::say("Table"),
+                    crate::i18n::say("Equation"),
+                ] {
                     if item(ui, kind, false) {
                         let n = 1 + cx.wd.blocks.iter().filter(|b| has_caption(b, kind)).count();
                         cx.act(Act::Insert(format!("\n{kind} {n}: ")));
@@ -2098,41 +2562,53 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::LIST_DOC,
-                "Table of Figures",
+                crate::i18n::say("Table of Figures"),
                 false,
-                "Insert or update the table of figures",
+                crate::i18n::say("Insert or update the table of figures"),
             ) {
                 cx.command("tof");
             }
             cross_reference(ui, cx);
         });
     });
-    word_ribbon_group(ui, "Index", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Index"), |ui| {
         if big(
             ui,
             art::MARK,
-            "Mark\nEntry",
+            crate::i18n::say("Mark\nEntry"),
             false,
-            "Mark a term for the index",
+            crate::i18n::say("Mark a term for the index"),
         ) {
             cx.act(Act::Insert(" [index:Term]".into()));
         }
         column(ui, |ui| {
-            if small(ui, art::LIST_DOC, "Insert Index", false, "Insert the index") {
+            if small(
+                ui,
+                art::LIST_DOC,
+                crate::i18n::say("Insert Index"),
+                false,
+                crate::i18n::say("Insert the index"),
+            ) {
                 cx.command("index");
             }
-            if small(ui, art::UPDATE, "Update Index", false, "Rebuild the index") {
+            if small(
+                ui,
+                art::UPDATE,
+                crate::i18n::say("Update Index"),
+                false,
+                crate::i18n::say("Rebuild the index"),
+            ) {
                 cx.command("index");
             }
         });
     });
-    word_ribbon_group(ui, "Table of Authorities", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Table of Authorities"), |ui| {
         if big(
             ui,
             art::MARK,
-            "Mark\nCitation",
+            crate::i18n::say("Mark\nCitation"),
             false,
-            "Mark a legal citation",
+            crate::i18n::say("Mark a legal citation"),
         ) {
             cx.act(Act::Insert(" [toa:Authority]".into()));
         }
@@ -2140,18 +2616,18 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::LIST_DOC,
-                "Insert Table",
+                crate::i18n::say("Insert Table"),
                 false,
-                "Insert the table of authorities",
+                crate::i18n::say("Insert the table of authorities"),
             ) {
                 cx.command("toa");
             }
             if small(
                 ui,
                 art::UPDATE,
-                "Update Table",
+                crate::i18n::say("Update Table"),
                 false,
-                "Rebuild the table of authorities",
+                crate::i18n::say("Rebuild the table of authorities"),
             ) {
                 cx.command("toa");
             }
@@ -2173,29 +2649,41 @@ fn has_caption(b: &DocBlock, kind: &str) -> bool {
 }
 
 fn mailings(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Create", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Create"), |ui| {
         let on = cx.s.wc.drawer == WordDrawer::Envelopes;
-        if big(ui, art::ENVELOPE, "Envelopes", on, "Create an envelope") {
+        if big(
+            ui,
+            art::ENVELOPE,
+            crate::i18n::say("Envelopes"),
+            on,
+            crate::i18n::say("Create an envelope"),
+        ) {
             cx.toggle_drawer(WordDrawer::Envelopes);
         }
-        if big(ui, art::LABELS, "Labels", on, "Create a sheet of labels") {
+        if big(
+            ui,
+            art::LABELS,
+            crate::i18n::say("Labels"),
+            on,
+            crate::i18n::say("Create a sheet of labels"),
+        ) {
             cx.toggle_drawer(WordDrawer::Envelopes);
         }
     });
-    word_ribbon_group(ui, "Start Mail Merge", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Start Mail Merge"), |ui| {
         big_menu(
             ui,
             art::MERGE,
-            "Start Mail\nMerge",
-            "Choose what to merge",
+            crate::i18n::say("Start Mail\nMerge"),
+            crate::i18n::say("Choose what to merge"),
             |ui| {
-                if item(ui, "Letter", false) {
+                if item(ui, crate::i18n::say("Letter"), false) {
                     cx.act(Act::Insert(
                     "Dear «FirstName» «LastName»,\n\nThank you for connecting with «Company».\n\nBest regards,\n".into(),
                 ));
                     cx.s.wc.drawer = WordDrawer::MailMerge;
                 }
-                if item(ui, "Envelopes or labels", false) {
+                if item(ui, crate::i18n::say("Envelopes or labels"), false) {
                     cx.s.wc.drawer = WordDrawer::Envelopes;
                 }
             },
@@ -2204,58 +2692,59 @@ fn mailings(ui: &mut Ui, cx: &mut Cx<'_>) {
         if big(
             ui,
             art::PEOPLE,
-            "Edit\nRecipients",
+            crate::i18n::say("Edit\nRecipients"),
             on,
-            "Recipient list (CSV)",
+            crate::i18n::say("Recipient list (CSV)"),
         ) {
             cx.toggle_drawer(WordDrawer::MailMerge);
         }
     });
-    word_ribbon_group(ui, "Write & Insert Fields", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Write & Insert Fields"), |ui| {
         if big(
             ui,
             art::ADDRESS,
-            "Address\nBlock",
+            crate::i18n::say("Address\nBlock"),
             false,
-            "Insert name and company fields",
+            crate::i18n::say("Insert name and company fields"),
         ) {
             cx.act(Act::Insert("«FirstName» «LastName»\n«Company»\n".into()));
         }
         if big(
             ui,
             art::GREETING,
-            "Greeting\nLine",
+            crate::i18n::say("Greeting\nLine"),
             false,
-            "Insert a greeting with the recipient's name",
+            crate::i18n::say("Insert a greeting with the recipient's name"),
         ) {
             cx.act(Act::Insert("Dear «FirstName» «LastName»,\n".into()));
         }
         big_menu(
             ui,
             art::FIELD,
-            "Insert\nMerge Field",
-            "Insert a column of the recipient list",
+            crate::i18n::say("Insert\nMerge Field"),
+            crate::i18n::say("Insert a column of the recipient list"),
             |ui| {
                 for h in &cx.s.wc.mail_table.headers {
                     if item(ui, h, false) {
                         cx.acts.push(Act::Insert(format!("«{h}»")));
                     }
                 }
-                if cx.s.wc.mail_table.headers.is_empty() && item(ui, "Add recipients first…", false)
+                if cx.s.wc.mail_table.headers.is_empty()
+                    && item(ui, crate::i18n::say("Add recipients first…"), false)
                 {
                     cx.s.wc.drawer = WordDrawer::MailMerge;
                 }
             },
         );
     });
-    word_ribbon_group(ui, "Preview Results", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Preview Results"), |ui| {
         let on = cx.s.wc.mail_preview;
         if big(
             ui,
             art::PREVIEW,
-            "Preview\nResults",
+            crate::i18n::say("Preview\nResults"),
             on,
-            "Show the letter for one recipient",
+            crate::i18n::say("Show the letter for one recipient"),
         ) {
             cx.s.wc.mail_preview = !on;
             if !on {
@@ -2268,40 +2757,40 @@ fn mailings(ui: &mut Ui, cx: &mut Cx<'_>) {
                 row(ui, |ui| {
                     let last = n.saturating_sub(1);
                     let rec = &mut cx.s.wc.mail_record;
-                    if icon(ui, art::FIRST, false, "First recipient") {
+                    if icon(ui, art::FIRST, false, crate::i18n::say("First recipient")) {
                         *rec = 0;
                     }
-                    if icon(ui, art::PREV, false, "Previous recipient") {
+                    if icon(ui, art::PREV, false, crate::i18n::say("Previous recipient")) {
                         *rec = rec.saturating_sub(1);
                     }
                     let label = format!("{} / {n}", (*rec + 1).min(n));
                     ui.label(RichText::new(label).size(LABEL).color(text_primary()));
-                    if icon(ui, art::NEXT, false, "Next recipient") {
+                    if icon(ui, art::NEXT, false, crate::i18n::say("Next recipient")) {
                         *rec = (*rec + 1).min(last);
                     }
-                    if icon(ui, art::LAST, false, "Last recipient") {
+                    if icon(ui, art::LAST, false, crate::i18n::say("Last recipient")) {
                         *rec = last;
                     }
                 });
                 if small(
                     ui,
                     art::FIND,
-                    "Find Recipient",
+                    crate::i18n::say("Find Recipient"),
                     false,
-                    "Filter the recipient list",
+                    crate::i18n::say("Filter the recipient list"),
                 ) {
                     cx.s.wc.drawer = WordDrawer::MailMerge;
                 }
             });
         });
     });
-    word_ribbon_group(ui, "Finish", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Finish"), |ui| {
         if big(
             ui,
             art::FINISH,
-            "Finish &\nMerge",
+            crate::i18n::say("Finish &\nMerge"),
             false,
-            "Check the list and create the merged document",
+            crate::i18n::say("Check the list and create the merged document"),
         ) {
             cx.s.wc.drawer = WordDrawer::MailMerge;
         }
@@ -2309,27 +2798,35 @@ fn mailings(ui: &mut Ui, cx: &mut Cx<'_>) {
 }
 
 fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Proofing", |ui| {
-        autocorrect(ui, "Spelling &\nGrammar");
+    word_ribbon_group(ui, crate::i18n::say("Proofing"), |ui| {
+        autocorrect(ui, crate::i18n::say("Spelling &\nGrammar"));
         column(ui, |ui| {
             let on = cx.s.wc.drawer == WordDrawer::Thesaurus;
-            if small(ui, art::BIBLIO, "Thesaurus", on, "Look up synonyms") {
+            if small(
+                ui,
+                art::BIBLIO,
+                crate::i18n::say("Thesaurus"),
+                on,
+                crate::i18n::say("Look up synonyms"),
+            ) {
                 cx.toggle_drawer(WordDrawer::Thesaurus);
             }
             small_menu(
                 ui,
                 art::WORD_COUNT,
-                "Word Count",
-                "Words, characters and reading time",
+                crate::i18n::say("Word Count"),
+                crate::i18n::say("Words, characters and reading time"),
                 |ui| {
                     let (text, _) = cx.wd.flatten_blocks_with_attrs();
-                    let c = crate::engine::styles::counts(&text);
+                    let mut c = crate::engine::styles::counts(&text);
+                    c.words += cx.wd.table_words();
+                    let ease = crate::engine::styles::reading_ease(&text);
                     for (label, n) in [
-                        ("Words", c.words),
-                        ("Characters", c.chars),
-                        ("Characters, no spaces", c.chars_no_spaces),
-                        ("Sentences", c.sentences),
-                        ("Paragraphs", c.paragraphs),
+                        (crate::i18n::say("Words"), c.words),
+                        (crate::i18n::say("Characters"), c.chars),
+                        (crate::i18n::say("Characters, no spaces"), c.chars_no_spaces),
+                        (crate::i18n::say("Sentences"), c.sentences),
+                        (crate::i18n::say("Paragraphs"), c.paragraphs),
                     ] {
                         ui.horizontal(|ui| {
                             ui.set_height(24.0);
@@ -2343,15 +2840,61 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
                             });
                         });
                     }
+                    if let Some(ease) = ease {
+                        ui.separator();
+                        let word = match ease {
+                            70.. => "Easy to read",
+                            50..70 => "Plain",
+                            30..50 => "Demanding",
+                            _ => "Hard to read",
+                        };
+                        let text = format!("{} · {ease}", crate::i18n::say(word));
+                        ui.label(RichText::new(text).size(12.0).color(text_primary()))
+                            .tip("Reading ease after Flesch: 100 is very easy, 0 very hard");
+                    }
+                },
+            );
+            drop(
+                ui,
+                "about_document",
+                280.0,
+                true,
+                |ui, open| {
+                    let tip = crate::i18n::say(
+                        "Author, subject and keywords, saved in Word and PDF files",
+                    );
+                    row_btn(
+                        ui,
+                        Some(art::BLANK),
+                        crate::i18n::say("Properties"),
+                        true,
+                        open,
+                        tip,
+                    )
+                },
+                |ui| {
+                    let about = &mut cx.wd.about;
+                    for (label, value) in [
+                        ("Author", &mut about.author),
+                        ("Subject", &mut about.subject),
+                        ("Keywords", &mut about.keywords),
+                        ("Remarks", &mut about.remarks),
+                    ] {
+                        let label = crate::i18n::say(label);
+                        ui.label(RichText::new(label).size(12.0).color(text_secondary()));
+                        let field = crate::ui::theme::line_edit(value);
+                        cx.dirty |= ui.add(field.desired_width(f32::INFINITY)).changed();
+                        ui.add_space(4.0);
+                    }
                 },
             );
             let on = cx.s.wc.smart_autoformat;
             if small(
                 ui,
                 art::QUOTES,
-                "Smart Quotes",
+                crate::i18n::say("Smart Quotes"),
                 on,
-                "Curly quotes, dashes and symbols as you type",
+                crate::i18n::say("Curly quotes, dashes and symbols as you type"),
             ) {
                 cx.s.wc.smart_autoformat = !on;
                 if !on {
@@ -2360,7 +2903,7 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
             }
         });
     });
-    word_ribbon_group(ui, "Speech", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Speech"), |ui| {
         let on = crate::engine::audio::is_reading_aloud();
         if on {
             // Speech ends in another process; look again so the button follows it.
@@ -2368,78 +2911,102 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
                 .request_repaint_after(std::time::Duration::from_millis(500));
         }
         let (a, label) = if on {
-            (art::STOP, "Stop\nReading")
+            (art::STOP, crate::i18n::say("Stop\nReading"))
         } else {
-            (art::READ_ALOUD, "Read\nAloud")
+            (art::READ_ALOUD, crate::i18n::say("Read\nAloud"))
         };
-        if big(ui, a, label, on, "Read the document aloud") {
+        if big(
+            ui,
+            a,
+            label,
+            on,
+            crate::i18n::say("Read the document aloud"),
+        ) {
             cx.act(Act::ReadAloud);
         }
     });
-    word_ribbon_group(ui, "Accessibility", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Accessibility"), |ui| {
         let on = cx.s.wc.drawer == WordDrawer::Accessibility;
         if big(
             ui,
             art::ACCESS,
-            "Check\nAccessibility",
+            crate::i18n::say("Check\nAccessibility"),
             on,
-            "Find problems for readers with disabilities",
+            crate::i18n::say("Find problems for readers with disabilities"),
         ) {
             cx.toggle_drawer(WordDrawer::Accessibility);
         }
     });
-    word_ribbon_group(ui, "Language", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Language"), |ui| {
         if big(
             ui,
             art::LANGUAGE,
-            "Translate",
+            crate::i18n::say("Translate"),
             false,
-            "Translate on this device",
+            crate::i18n::say("Translate on this device"),
         ) {
             cx.act(Act::TranslateDoc);
         }
     });
-    word_ribbon_group(ui, "Comments", |ui| {
-        new_comment(ui, cx, "New\nComment");
+    word_ribbon_group(ui, crate::i18n::say("Comments"), |ui| {
+        new_comment(ui, cx, crate::i18n::say("New\nComment"));
         let any = !cx.wd.comments.is_empty();
         ui.add_enabled_ui(any, |ui| {
             column(ui, |ui| {
-                small_menu(ui, art::COMMENT_DEL, "Delete", "Delete comments", |ui| {
-                    if item(ui, "Delete this comment", false) {
-                        let at =
-                            cx.s.wc
-                                .active_comment_nav
-                                .min(cx.wd.comments.len().saturating_sub(1));
-                        if at < cx.wd.comments.len() {
-                            cx.wd.comments.remove(at);
+                small_menu(
+                    ui,
+                    art::COMMENT_DEL,
+                    crate::i18n::say("Delete"),
+                    crate::i18n::say("Delete comments"),
+                    |ui| {
+                        if item(ui, crate::i18n::say("Delete this comment"), false) {
+                            let at =
+                                cx.s.wc
+                                    .active_comment_nav
+                                    .min(cx.wd.comments.len().saturating_sub(1));
+                            if at < cx.wd.comments.len() {
+                                cx.wd.comments.remove(at);
+                            }
+                            cx.dirty = true;
                         }
-                        cx.dirty = true;
-                    }
-                    if item(ui, "Delete resolved comments", false) {
-                        cx.wd.comments.retain(|c| !c.resolved);
-                        cx.dirty = true;
-                    }
-                    if item(ui, "Delete all comments", false) {
-                        cx.wd.comments.clear();
-                        cx.dirty = true;
-                    }
-                });
-                if small(ui, art::PREV, "Previous", false, "Previous comment") {
+                        if item(ui, crate::i18n::say("Delete resolved comments"), false) {
+                            cx.wd.comments.retain(|c| !c.resolved);
+                            cx.dirty = true;
+                        }
+                        if item(ui, crate::i18n::say("Delete all comments"), false) {
+                            cx.wd.comments.clear();
+                            cx.dirty = true;
+                        }
+                    },
+                );
+                if small(
+                    ui,
+                    art::PREV,
+                    crate::i18n::say("Previous"),
+                    false,
+                    crate::i18n::say("Previous comment"),
+                ) {
                     cx.step_comment(false);
                 }
-                if small(ui, art::NEXT, "Next", false, "Next comment") {
+                if small(
+                    ui,
+                    art::NEXT,
+                    crate::i18n::say("Next"),
+                    false,
+                    crate::i18n::say("Next comment"),
+                ) {
                     cx.step_comment(true);
                 }
             });
         });
     });
-    word_ribbon_group(ui, "Tracking", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Tracking"), |ui| {
         if big(
             ui,
             art::TRACK,
-            "Track\nChanges",
+            crate::i18n::say("Track\nChanges"),
             cx.wd.track_changes,
-            "Record every edit",
+            crate::i18n::say("Record every edit"),
         ) {
             cx.wd.track_changes = !cx.wd.track_changes;
             if cx.wd.track_changes {
@@ -2448,8 +3015,8 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
             cx.dirty = true;
         }
         column(ui, |ui| {
-            let modes = MarkupMode::ALL.map(|m| (m, m.label()));
-            let label = cx.wd.markup_mode.label();
+            let modes = MarkupMode::ALL.map(|m| (m, crate::i18n::say(m.label())));
+            let label = crate::i18n::say(cx.wd.markup_mode.label());
             if word_ribbon_dropdown(
                 ui,
                 ("rb_markup", cx.doc_id),
@@ -2457,7 +3024,7 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
                 &mut cx.wd.markup_mode,
                 &modes,
                 124.0,
-                "Markup shown",
+                crate::i18n::say("Markup shown"),
             ) {
                 cx.dirty = true;
             }
@@ -2465,53 +3032,53 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::REVIEW_PANE,
-                "Reviewing Pane",
+                crate::i18n::say("Reviewing Pane"),
                 on,
-                "Accept or reject changes",
+                crate::i18n::say("Accept or reject changes"),
             ) {
                 cx.toggle_drawer(WordDrawer::Reviewing);
             }
         });
     });
-    word_ribbon_group(ui, "Compare", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Compare"), |ui| {
         let on = cx.s.wc.drawer == WordDrawer::Compare;
         if big(
             ui,
             art::COMPARE,
-            "Compare",
+            crate::i18n::say("Compare"),
             on,
-            "Compare with another version",
+            crate::i18n::say("Compare with another version"),
         ) {
             cx.toggle_drawer(WordDrawer::Compare);
         }
     });
-    word_ribbon_group(ui, "Protect", |ui| protect(ui, cx));
-    word_ribbon_group(ui, "Study", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Protect"), |ui| protect(ui, cx));
+    word_ribbon_group(ui, crate::i18n::say("Study"), |ui| {
         column(ui, |ui| {
             if small(
                 ui,
                 art::SUMMARY,
-                "Summarize",
+                crate::i18n::say("Summarize"),
                 false,
-                "Summarize on this device",
+                crate::i18n::say("Summarize on this device"),
             ) {
                 cx.act(Act::Summarize(4));
             }
             if small(
                 ui,
                 art::CARDS,
-                "Flashcards",
+                crate::i18n::say("Flashcards"),
                 false,
-                "Make cards from \"Term: Definition\" lines",
+                crate::i18n::say("Make cards from \"Term: Definition\" lines"),
             ) {
                 cx.act(Act::Cards);
             }
             if small(
                 ui,
                 art::MIC,
-                "Podcast",
+                crate::i18n::say("Podcast"),
                 false,
-                "Save a spoken study podcast of this document",
+                crate::i18n::say("Save a spoken study podcast of this document"),
             ) {
                 cx.act(Act::Podcast);
             }
@@ -2520,124 +3087,141 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
 }
 
 fn view(ui: &mut Ui, cx: &mut Cx<'_>) {
-    word_ribbon_group(ui, "Views", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Views"), |ui| {
         let now = cx.s.wc.view_mode;
         for (mode, a, label, tip) in [
             (
                 DocViewMode::ReadMode,
                 art::READ_MODE,
-                "Read\nMode",
-                "Read without editing tools",
+                crate::i18n::say("Read\nMode"),
+                crate::i18n::say("Read without editing tools"),
             ),
             (
                 DocViewMode::PrintLayout,
                 art::PRINT_LAYOUT,
-                "Print\nLayout",
-                "Pages as they print",
+                crate::i18n::say("Print\nLayout"),
+                crate::i18n::say("Pages as they print"),
             ),
             (
                 DocViewMode::WebLayout,
                 art::WEB_LAYOUT,
-                "Web\nLayout",
-                "One page as wide as the window",
+                crate::i18n::say("Web\nLayout"),
+                crate::i18n::say("One page as wide as the window"),
             ),
         ] {
             if big(ui, a, label, now == mode, tip) {
-                cx.set_view(ui, mode);
+                cx.set_view(mode);
             }
         }
         column(ui, |ui| {
             if small(
                 ui,
                 art::OUTLINE,
-                "Outline",
+                crate::i18n::say("Outline"),
                 now == DocViewMode::Outline,
-                "Headings as an outline",
+                crate::i18n::say("Headings as an outline"),
             ) {
-                cx.set_view(ui, DocViewMode::Outline);
+                cx.set_view(DocViewMode::Outline);
             }
             if small(
                 ui,
                 art::DRAFT,
-                "Draft",
+                crate::i18n::say("Draft"),
                 now == DocViewMode::Draft,
-                "Text only",
+                crate::i18n::say("Text only"),
             ) {
-                cx.set_view(ui, DocViewMode::Draft);
+                cx.set_view(DocViewMode::Draft);
             }
         });
     });
-    word_ribbon_group(ui, "Immersive", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Immersive"), |ui| {
         if big(
             ui,
             art::FOCUS,
-            "Focus",
+            crate::i18n::say("Focus"),
             cx.s.wc.focus_mode,
-            "Hide everything but the page",
+            crate::i18n::say("Hide everything but the page"),
         ) {
             cx.s.wc.focus_mode = !cx.s.wc.focus_mode;
         }
     });
-    word_ribbon_group(ui, "Dark Mode", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Dark Mode"), |ui| {
         let dark = cx.meta.paper == 2;
-        if big(ui, art::MOON, "Switch\nModes", dark, "Dark or white page") {
+        if big(
+            ui,
+            art::MOON,
+            crate::i18n::say("Switch\nModes"),
+            dark,
+            crate::i18n::say("Dark or white page"),
+        ) {
             cx.act(Act::Paper(if dark { 0 } else { 2 }));
         }
     });
-    word_ribbon_group(ui, "Page Movement", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Page Movement"), |ui| {
         let side = cx.s.wc.side_by_side;
         if big(
             ui,
             art::VERTICAL,
-            "Vertical",
+            crate::i18n::say("Vertical"),
             !side,
-            "Pages one below the other",
+            crate::i18n::say("Pages one below the other"),
         ) {
             cx.s.wc.side_by_side = false;
         }
         if big(
             ui,
             art::SIDE,
-            "Side\nto Side",
+            crate::i18n::say("Side\nto Side"),
             side,
-            "Pages next to each other",
+            crate::i18n::say("Pages next to each other"),
         ) {
             cx.s.wc.side_by_side = true;
         }
     });
-    word_ribbon_group(ui, "Show", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Show"), |ui| {
         let wc = &mut cx.s.wc;
         column(ui, |ui| {
-            checkbox(ui, "Ruler", &mut wc.show_ruler, "Show the ruler");
             checkbox(
                 ui,
-                "Gridlines",
-                &mut wc.show_gridlines,
-                "Show gridlines on the page",
+                crate::i18n::say("Ruler"),
+                &mut wc.show_ruler,
+                crate::i18n::say("Show the ruler"),
             );
             checkbox(
                 ui,
-                "Navigation Pane",
+                crate::i18n::say("Gridlines"),
+                &mut wc.show_gridlines,
+                crate::i18n::say("Show gridlines on the page"),
+            );
+            checkbox(
+                ui,
+                crate::i18n::say("Navigation Pane"),
                 &mut wc.show_nav_pane,
-                "Show headings and bookmarks",
+                crate::i18n::say("Show headings and bookmarks"),
             );
         });
     });
-    word_ribbon_group(ui, "Zoom", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Zoom"), |ui| {
         let percent = (cx.s.zoom * 100.0).round();
-        big_menu(ui, art::FIND, "Zoom", &format!("{percent}%"), |ui| {
-            for v in [50.0f32, 75.0, 100.0, 125.0, 150.0, 200.0] {
-                if item(ui, &format!("{v}%"), (percent - v).abs() < 0.5) {
-                    cx.s.zoom = v / 100.0;
+        big_menu(
+            ui,
+            art::FIND,
+            crate::i18n::say("Zoom"),
+            &format!("{percent}%"),
+            |ui| {
+                for v in [50.0f32, 75.0, 100.0, 125.0, 150.0, 200.0] {
+                    if item(ui, &format!("{v}%"), (percent - v).abs() < 0.5) {
+                        cx.s.zoom = v / 100.0;
+                    }
                 }
-            }
-        });
+            },
+        );
         if big(
             ui,
             art::ZOOM_100,
             "100%",
             (cx.s.zoom - 1.0).abs() < 0.005,
-            "Actual size",
+            crate::i18n::say("Actual size"),
         ) {
             cx.s.zoom = 1.0;
         }
@@ -2647,9 +3231,9 @@ fn view(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::ONE_PAGE,
-                "One Page",
+                crate::i18n::say("One Page"),
                 false,
-                "Fit a whole page in the window",
+                crate::i18n::say("Fit a whole page in the window"),
             ) {
                 cx.s.wc.side_by_side = false;
                 // Window minus title bar, ribbon and status bar.
@@ -2659,9 +3243,9 @@ fn view(ui: &mut Ui, cx: &mut Cx<'_>) {
             if small(
                 ui,
                 art::PAGE_WIDTH,
-                "Page Width",
+                crate::i18n::say("Page Width"),
                 false,
-                "Fit the page's width in the window",
+                crate::i18n::say("Fit the page's width in the window"),
             ) {
                 let pane = |open: bool| if open { 300.0 } else { 0.0 };
                 let taken = pane(cx.s.wc.show_nav_pane) + pane(cx.s.wc.drawer != WordDrawer::None);
@@ -2669,22 +3253,22 @@ fn view(ui: &mut Ui, cx: &mut Cx<'_>) {
             }
         });
     });
-    word_ribbon_group(ui, "Window", |ui| {
+    word_ribbon_group(ui, crate::i18n::say("Window"), |ui| {
         if big(
             ui,
             art::NEW_WINDOW,
-            "New\nWindow",
+            crate::i18n::say("New\nWindow"),
             false,
-            "Open this document in a second window",
+            crate::i18n::say("Open this document in a second window"),
         ) {
             cx.act(Act::NewWindow);
         }
         if big(
             ui,
             art::SPLIT,
-            "Split",
+            crate::i18n::say("Split"),
             cx.s.wc.split_pane,
-            "Keep the top of the document in view",
+            crate::i18n::say("Keep the top of the document in view"),
         ) {
             cx.s.wc.split_pane = !cx.s.wc.split_pane;
         }

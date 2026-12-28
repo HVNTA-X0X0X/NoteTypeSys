@@ -12,6 +12,7 @@ mod panels;
 mod sidebar;
 mod topbar;
 
+use crate::i18n::Said as _;
 pub(super) use databases::*;
 pub(crate) use dialogs::*;
 use graph::*;
@@ -251,13 +252,13 @@ pub(super) fn status_pill_color(status: &str) -> Color32 {
 fn friendly_edited_ago(dt: chrono::DateTime<Utc>) -> String {
     let secs = (Utc::now() - dt).num_seconds().max(0);
     if secs < 60 {
-        "Edited just now".into()
+        crate::i18n::say("Edited just now").into()
     } else if secs < 3600 {
-        format!("Edited {}m ago", secs / 60)
+        crate::i18n::fill("Edited {}m ago", &[&(secs / 60)])
     } else if secs < 86_400 {
-        format!("Edited {}h ago", secs / 3600)
+        crate::i18n::fill("Edited {}h ago", &[&(secs / 3600)])
     } else {
-        format!("Edited {}", dt.format("%b %d"))
+        crate::i18n::fill("Edited {}", &[&(dt.said("%b %d"))])
     }
 }
 
@@ -699,6 +700,15 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
         show_notion_center_peek_modal(ui.ctx(), ks, peek_id, today, dark);
     }
     super::knowledge_search::show(ui.ctx(), ks);
+    let deeper = ks.trash_open || ks.active_section != KnowledgeSection::Today;
+    if deeper && !want_center_peek && super::gestures::back(ui.ctx()) {
+        if want_side_peek {
+            ks.side_peek_note_id = None;
+        } else {
+            ks.trash_open = false;
+            ks.active_section = KnowledgeSection::Today;
+        }
+    }
     match nav {
         Some(KnowledgeNav::Library) => {
             app.library_ui.section = super::state::LibrarySection::Documents;
@@ -741,11 +751,11 @@ pub(super) fn one_line(p: &egui::Painter, rect: Rect, text: &str, font: FontId, 
 fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, width: f32) {
     let hour = Local::now().hour();
     let greeting = if hour < 12 {
-        "Good morning"
+        crate::i18n::say("Good morning")
     } else if hour < 18 {
-        "Good afternoon"
+        crate::i18n::say("Good afternoon")
     } else {
-        "Good evening"
+        crate::i18n::say("Good evening")
     };
     let col_w = (width - 48.0).clamp(300.0, 1100.0);
     let mut asked = super::home::Asked::default();
@@ -760,6 +770,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                 ui.set_width(col_w);
                 let mut made = None;
                 let mut fresh = false;
+                let mut back = None;
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 2.0;
@@ -770,7 +781,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                                 .color(text_primary()),
                         );
                         ui.label(
-                            RichText::new(today.format("%A, %-d %B").to_string())
+                            RichText::new(today.said("%A, %-d %B"))
                                 .size(13.0)
                                 .color(text_muted()),
                         );
@@ -782,7 +793,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                             ui,
                             "nh_new",
                             plus,
-                            "New page",
+                            crate::i18n::say("New page"),
                             ButtonVariant::Primary,
                             30.0,
                         )
@@ -793,7 +804,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                                 ui,
                                 "nh_db",
                                 grid,
-                                "Database",
+                                crate::i18n::say("Database"),
                                 ButtonVariant::Secondary,
                                 30.0,
                             );
@@ -803,7 +814,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                                 ui,
                                 "nh_tpl",
                                 icon,
-                                "Templates",
+                                crate::i18n::say("Templates"),
                                 ButtonVariant::Secondary,
                                 30.0,
                             )
@@ -812,7 +823,21 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                     });
                 });
                 ui.add_space(18.0);
+                if let Some(left) = ks.home_feed.left.clone() {
+                    use super::resume::{What, card};
+                    if card(ui, &left, false).is_some() {
+                        match left.1.what {
+                            What::Notebook(id) => {
+                                ks.wants =
+                                    Some(crate::engine::knowledge_standalone::Wants::Notebook(id));
+                            }
+                            What::Page(id) => back = Some(id),
+                        }
+                    }
+                    ui.add_space(14.0);
+                }
                 asked = super::home::tiles(ui, ks, today);
+                asked.page = asked.page.or(back);
                 if fresh {
                     asked.page = Some(create_notion_page(ks, None));
                 }
@@ -853,6 +878,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
 #[derive(Clone, Copy, PartialEq)]
 enum Slash {
     Kind(NotionBlockKind),
+    Drawing,
     Card,
     Hidden,
     Today,
@@ -862,33 +888,40 @@ enum Slash {
 impl Slash {
     fn all() -> impl Iterator<Item = Self> {
         let texts = [Self::Card, Self::Hidden, Self::Today, Self::Now];
-        let kinds = NotionBlockKind::SLASH_ITEMS.into_iter().map(Self::Kind);
-        kinds.chain(texts)
+        // The categories stay together.
+        let mut all: Vec<Self> = NotionBlockKind::SLASH_ITEMS.map(Self::Kind).to_vec();
+        let image = Self::Kind(NotionBlockKind::Image);
+        let at = all.iter().position(|k| *k == image).map_or(0, |i| i + 1);
+        all.insert(at, Self::Drawing);
+        all.into_iter().chain(texts)
     }
 
     fn label(self) -> &'static str {
         match self {
-            Self::Kind(k) => k.label(),
-            Self::Card => "Card",
-            Self::Hidden => "Hidden word",
-            Self::Today => "Date",
-            Self::Now => "Time",
+            Self::Kind(k) => crate::i18n::say(k.label()),
+            Self::Drawing => crate::i18n::say("Handwriting"),
+            Self::Card => crate::i18n::say("Card"),
+            Self::Hidden => crate::i18n::say("Hidden word"),
+            Self::Today => crate::i18n::say("Date"),
+            Self::Now => crate::i18n::say("Time"),
         }
     }
 
     fn description(self) -> &'static str {
         match self {
-            Self::Kind(k) => k.description(),
-            Self::Card => "Question :: Answer, for your reviews",
-            Self::Hidden => "A sentence with a gap to fill in",
-            Self::Today => "Today's date",
-            Self::Now => "The time, as a stamp",
+            Self::Kind(k) => crate::i18n::say(k.description()),
+            Self::Drawing => crate::i18n::say("Write or draw with the pen"),
+            Self::Card => crate::i18n::say("Question :: Answer, for your reviews"),
+            Self::Hidden => crate::i18n::say("A sentence with a gap to fill in"),
+            Self::Today => crate::i18n::say("Today's date"),
+            Self::Now => crate::i18n::say("The time, as a stamp"),
         }
     }
 
     fn badge(self) -> &'static str {
         match self {
             Self::Kind(k) => k.badge(),
+            Self::Drawing => "✎",
             Self::Card => "::",
             Self::Hidden => "{ }",
             Self::Today => "31",
@@ -899,18 +932,19 @@ impl Slash {
     fn category(self) -> &'static str {
         match self {
             Self::Kind(k) => k.category(),
-            Self::Card | Self::Hidden => "Study",
-            Self::Today | Self::Now => "Date and time",
+            Self::Drawing => NotionBlockKind::Image.category(),
+            Self::Card | Self::Hidden => crate::i18n::say("Study"),
+            Self::Today | Self::Now => crate::i18n::say("Date and time"),
         }
     }
 
     fn text(self) -> String {
         let now = Local::now();
         match self {
-            Self::Kind(_) => String::new(),
+            Self::Kind(_) | Self::Drawing => String::new(),
             Self::Card => "Question :: Answer".into(),
             Self::Hidden => "The word is {{hidden}}.".into(),
-            Self::Today => now.format("%-d %B %Y ").to_string(),
+            Self::Today => now.said("%-d %B %Y "),
             Self::Now => now.format("%H:%M ").to_string(),
         }
     }

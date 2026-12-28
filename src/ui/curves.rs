@@ -38,13 +38,13 @@ fn segments(curve: Curve, width: f32, height: f32, center: (f32, f32)) -> Vec<Ve
 }
 
 pub fn menu(ui: &mut egui::Ui, app: &mut NoteSysApp) {
-    ui.menu_button("Math curve", |ui| {
+    ui.menu_button(crate::i18n::say("Math curve"), |ui| {
         let id = ui.scope_id().with("curve-size");
         let (mut width, mut height) = ui
             .data(|d| d.get_temp::<(f32, f32)>(id))
             .unwrap_or((75., 30.));
         ui.horizontal(|ui| {
-            ui.label("Width");
+            ui.label(crate::i18n::say("Width"));
             ui.add(
                 egui::DragValue::new(&mut width)
                     .range(5.0..=300.)
@@ -52,7 +52,7 @@ pub fn menu(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             );
         });
         ui.horizontal(|ui| {
-            ui.label("Height");
+            ui.label(crate::i18n::say("Height"));
             ui.add(
                 egui::DragValue::new(&mut height)
                     .range(5.0..=200.)
@@ -69,11 +69,11 @@ pub fn menu(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     .any(|l| Some(l.id) == doc.notebook.active_layer_id && (l.locked || !l.visible))
             });
         for (curve, label) in [
-            (Curve::Sine, "Sine"),
-            (Curve::Cosine, "Cosine"),
-            (Curve::Tangent, "Tangent"),
-            (Curve::Polynomial, "Quadratic"),
-            (Curve::Exponential, "Exponential"),
+            (Curve::Sine, crate::i18n::say("Sine")),
+            (Curve::Cosine, crate::i18n::say("Cosine")),
+            (Curve::Tangent, crate::i18n::say("Tangent")),
+            (Curve::Polynomial, crate::i18n::say("Quadratic")),
+            (Curve::Exponential, crate::i18n::say("Exponential")),
         ] {
             if ui.add_enabled(editable, egui::Button::new(label)).clicked()
                 && let Some(doc) = app.active_doc_mut()

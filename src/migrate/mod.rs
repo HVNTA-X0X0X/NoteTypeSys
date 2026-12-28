@@ -12,6 +12,7 @@
 //! 4. [`Report`]: what was converted, which folders were kept, how many assets, every warning.
 
 pub mod goodnotes;
+pub mod notability;
 pub mod onenote;
 pub mod proto;
 
@@ -29,6 +30,7 @@ use crate::model::document::Notebook;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SourceKind {
     GoodNotes,
+    Notability,
     Pdf,
     NoteTypeSys,
     Markdown,
@@ -144,6 +146,12 @@ fn add_item(p: &Path, folders: Vec<String>, out: &mut Scan, depth: usize) {
             src: p.to_path_buf(),
             folders,
             kind: SourceKind::GoodNotes,
+            display,
+        }),
+        "note" | "ntb" => out.jobs.push(Job {
+            src: p.to_path_buf(),
+            folders,
+            kind: SourceKind::Notability,
             display,
         }),
         "pdf" => out.jobs.push(Job {
@@ -299,6 +307,10 @@ pub fn convert(job: &Job) -> Result<Converted, String> {
     let (mut nb, assets, warnings) = match job.kind {
         SourceKind::GoodNotes => {
             let c = goodnotes::convert(&job.src, &job.title())?;
+            (c.notebook, c.assets, c.warnings)
+        }
+        SourceKind::Notability => {
+            let c = notability::convert(&job.src, &job.title())?;
             (c.notebook, c.assets, c.warnings)
         }
         SourceKind::OneNote => {

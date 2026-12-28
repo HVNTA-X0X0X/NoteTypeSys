@@ -1,6 +1,7 @@
 //! Dictation: the bar that shows what is being understood, the settings page with the speech
 //! models, and writing down recordings.
 
+use crate::ui::spoken::Tip as _;
 use std::sync::Arc;
 
 use egui::{Align, Align2, Layout, Margin, Pos2, Rect, RichText, Sense, Ui, Vec2};
@@ -83,7 +84,7 @@ impl NoteSysApp {
                 self.overlays_ui.settings_page = super::settings::SettingsPage::Dictation;
                 self.notify("Choose a speech model first");
             }
-            Err(e) => self.notify(format!("Dictation did not start: {e}")),
+            Err(e) => self.notify(crate::i18n::fill("Dictation did not start: {e}", &[&e])),
         }
     }
 
@@ -100,7 +101,7 @@ impl NoteSysApp {
                         self.dictation.typed = Some(text);
                     }
                 }
-                SttEvent::Error(e) => self.notify(format!("Dictation: {e}")),
+                SttEvent::Error(e) => self.notify(crate::i18n::fill("Dictation: {e}", &[&e])),
                 SttEvent::Stopped => self.dictation.heard.clear(),
             }
         }
@@ -112,7 +113,10 @@ impl NoteSysApp {
             match result {
                 Ok(()) => {
                     self.save_prefs(|p| p.model = Some(model));
-                    self.notify(format!("{} is ready", model.label()));
+                    self.notify(crate::i18n::fill(
+                        "{} is ready",
+                        &[&crate::i18n::say(model.label())],
+                    ));
                 }
                 Err(e) => self.notify(e),
             }
@@ -128,7 +132,10 @@ impl NoteSysApp {
             match result {
                 Ok(cues) if cues.is_empty() => self.notify("No speech in this recording"),
                 Ok(cues) => self.attach_transcript(doc, clip, &cues),
-                Err(e) => self.notify(format!("The recording was not written down: {e}")),
+                Err(e) => self.notify(crate::i18n::fill(
+                    "The recording was not written down: {e}",
+                    &[&e],
+                )),
             }
         }
     }
@@ -198,7 +205,10 @@ impl NoteSysApp {
 
     fn save_prefs(&mut self, edit: impl FnOnce(&mut Prefs)) {
         if let Err(e) = prefs::change(edit) {
-            self.notify(format!("Dictation settings were not saved: {e}"));
+            self.notify(crate::i18n::fill(
+                "Dictation settings were not saved: {e}",
+                &[&e],
+            ));
         }
     }
 
@@ -260,17 +270,19 @@ pub fn show_bar(ctx: &egui::Context, app: &mut NoteSysApp) {
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if st.phase == SttPhase::Listening {
-                                stop = action_button(ui, None, "Done", true)
-                                    .on_hover_text("Ctrl+Shift+M")
+                                stop = action_button(ui, None, crate::i18n::say("Done"), true)
+                                    .tip("Ctrl+Shift+M")
                                     .clicked();
                             }
-                            cancel |= action_button(ui, None, "Cancel", false)
-                                .on_hover_text("Esc")
+                            cancel |= action_button(ui, None, crate::i18n::say("Cancel"), false)
+                                .tip("Esc")
                                 .clicked();
                             ui.label(
                                 RichText::new(match (st.phase, st.loading) {
-                                    (SttPhase::Transcribing, _) => "Finishing\u{2026}",
-                                    (_, true) => "Getting ready, you can speak",
+                                    (SttPhase::Transcribing, _) => {
+                                        crate::i18n::say("Finishing\u{2026}")
+                                    }
+                                    (_, true) => crate::i18n::say("Getting ready, you can speak"),
                                     _ => "",
                                 })
                                 .size(12.0)
@@ -322,7 +334,7 @@ fn meter(ui: &mut Ui, levels: &[f32], speaking: bool) {
 }
 
 fn megabytes(bytes: u64) -> String {
-    format!("{} MB", bytes.div_ceil(1_000_000))
+    crate::i18n::fill("{} MB", &[&(bytes.div_ceil(1_000_000))])
 }
 
 pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
@@ -340,19 +352,23 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
         },
     );
     group(ui, "Listening", "", |ui| {
-        row(ui, true, "Dictate (Ctrl+Shift+M)", |ui| {
+        row(ui, true, crate::i18n::say("Dictate (Ctrl+Shift+M)"), |ui| {
             let on = app.stt.is_active();
-            let label = if on { "Stop" } else { "Start" };
+            let label = if on {
+                crate::i18n::say("Stop")
+            } else {
+                crate::i18n::say("Start")
+            };
             if action_button(ui, Some(IconKind::Mic), label, !on && ready.is_some()).clicked() {
                 app.toggle_dictation();
             }
         });
-        row(ui, false, "Microphone", |ui| {
+        row(ui, false, crate::i18n::say("Microphone"), |ui| {
             let all = app
                 .dictation
                 .microphones
                 .get_or_insert_with(stt::capture::microphones);
-            let mut items: Vec<(usize, &str)> = vec![(0, "Chosen in Windows")];
+            let mut items: Vec<(usize, &str)> = vec![(0, crate::i18n::say("Chosen in Windows"))];
             items.extend(all.iter().enumerate().map(|(i, n)| (i + 1, n.as_str())));
             let mut at = next
                 .microphone
@@ -364,14 +380,14 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
                 next.microphone = at.checked_sub(1).map(|i| all[i].clone());
             }
         });
-        row(ui, false, "Language", |ui| {
+        row(ui, false, crate::i18n::say("Language"), |ui| {
             // Parakeet hears the language by itself and takes no hint.
             if ready == Some(SpeechModel::Parakeet) {
-                ui.label(RichText::new("Automatic").color(text_secondary()));
+                ui.label(RichText::new(crate::i18n::say("Automatic")).color(text_secondary()));
                 return;
             }
-            let mut items = vec![("", "Automatic")];
-            items.extend(LANGUAGES);
+            let mut items = vec![("", crate::i18n::say("Automatic"))];
+            items.extend(LANGUAGES.map(|(code, name)| (code, crate::i18n::say(name))));
             let mut at = items.iter().position(|l| l.0 == next.language).unwrap_or(0);
             let names: Vec<(usize, &str)> =
                 items.iter().enumerate().map(|(i, l)| (i, l.1)).collect();
@@ -385,10 +401,10 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
         "Text",
         "Names and special terms are spelled the way you write them here. Separate them with commas.",
         |ui| {
-            row(ui, true, "Leave out filler words", |ui| {
+            row(ui, true, crate::i18n::say("Leave out filler words"), |ui| {
                 switch(ui, &mut next.remove_fillers);
             });
-            row(ui, false, "Names and terms", |ui| {
+            row(ui, false, crate::i18n::say("Names and terms"), |ui| {
                 let words = app
                     .dictation
                     .words
@@ -417,7 +433,7 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
                         i == 0,
                         &said.at.format("%d.%m. %H:%M").to_string(),
                         |ui| {
-                            if action_button(ui, None, "Copy", false).clicked() {
+                            if action_button(ui, None, crate::i18n::say("Copy"), false).clicked() {
                                 ui.ctx().copy_text(said.text.clone());
                                 app.notify("Copied");
                             }
@@ -427,13 +443,13 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
                                 )
                                 .truncate(),
                             )
-                            .on_hover_text(&said.text);
+                            .tip(&said.text);
                         },
                     );
                 });
             }
             row(ui, false, "", |ui| {
-                if action_button(ui, None, "Clear", false).clicked() {
+                if action_button(ui, None, crate::i18n::say("Clear"), false).clicked() {
                     next.recent.clear();
                 }
             });
@@ -461,7 +477,7 @@ fn model_row(
         .cloned();
     let mut notes = Vec::new();
     if model == SpeechModel::Parakeet {
-        notes.push("Best".to_owned());
+        notes.push(crate::i18n::say("Best").to_owned());
     }
     if model.size() > 0 {
         notes.push(megabytes(model.size()));
@@ -469,12 +485,12 @@ fn model_row(
     super::widgets::detail_row(
         ui,
         first,
-        model.label(),
+        crate::i18n::say(model.label()),
         &notes.join(" \u{b7} "),
-        model.details(),
+        crate::i18n::say(model.details()),
         |ui| {
             if let Some(d) = loading {
-                if action_button(ui, None, "Stop", false).clicked() {
+                if action_button(ui, None, crate::i18n::say("Stop"), false).clicked() {
                     d.cancel();
                 }
                 ui.label(
@@ -482,10 +498,9 @@ fn model_row(
                         .size(12.5)
                         .color(text_secondary()),
                 )
-                .on_hover_text(format!(
+                .tip(crate::i18n::fill(
                     "{} of {}",
-                    megabytes(d.received()),
-                    megabytes(d.total)
+                    &[&(megabytes(d.received())), &(megabytes(d.total))],
                 ));
                 super::widgets::progress_ring(ui, d.share(), 22.0, accent_color());
                 return;
@@ -493,7 +508,12 @@ fn model_row(
             if !there {
                 let free = app.dictation.download.is_none();
                 let get = ui.add_enabled_ui(free, |ui| {
-                    action_button(ui, None, "Download", model == SpeechModel::Parakeet)
+                    action_button(
+                        ui,
+                        None,
+                        crate::i18n::say("Download"),
+                        model == SpeechModel::Parakeet,
+                    )
                 });
                 if get.inner.clicked() {
                     let ctx = ui.ctx().clone();
@@ -505,8 +525,12 @@ fn model_row(
             if chosen {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
                 super::icons::paint_icon(ui.painter(), r, IconKind::Check, accent_ink());
-                ui.label(RichText::new("In use").size(13.0).color(text_secondary()));
-            } else if action_button(ui, None, "Use", false).clicked() {
+                ui.label(
+                    RichText::new(crate::i18n::say("In use"))
+                        .size(13.0)
+                        .color(text_secondary()),
+                );
+            } else if action_button(ui, None, crate::i18n::say("Use"), false).clicked() {
                 next.model = Some(model);
             }
             if model.size() > 0 && !app.stt.is_active() {
@@ -520,14 +544,20 @@ fn model_row(
 fn delete_button(ui: &mut Ui, app: &mut NoteSysApp, model: SpeechModel) {
     let id = ui.scope_id().with("delete_asked");
     if !ui.data(|d| d.get_temp(id).unwrap_or(false)) {
-        if super::icons::dark_icon_button(ui, IconKind::Trash, false, "Delete the download", 28.0)
-            .clicked()
+        if super::icons::dark_icon_button(
+            ui,
+            IconKind::Trash,
+            false,
+            crate::i18n::say("Delete the download"),
+            28.0,
+        )
+        .clicked()
         {
             ui.data_mut(|d| d.insert_temp(id, true));
         }
         return;
     }
-    let sure = action_button_colored(ui, None, "Delete", false, true);
+    let sure = action_button_colored(ui, None, crate::i18n::say("Delete"), false, true);
     if sure.clicked() {
         stt::unload();
         if let Err(e) = model.remove() {

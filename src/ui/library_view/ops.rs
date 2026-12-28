@@ -16,8 +16,10 @@ pub(crate) fn patch_notebook_archive_async(
     id: Uuid,
     patch: impl FnOnce(&mut crate::model::archive::ArchiveManifest) + Send + 'static,
 ) {
+    let held = crate::model::places::hold();
     let path = notebook_archive_path(id);
     crate::engine::job_pool::JobPool::global().spawn_background(move || {
+        let _held = held;
         if let Err(e) = crate::model::archive::patch_notes_archive_manifest(&path, patch) {
             log_warn!("library", "Background manifest patch failed for {id}: {e}");
         }
@@ -26,7 +28,7 @@ pub(crate) fn patch_notebook_archive_async(
 
 /// Copy a notebook off the UI thread via fast file copy + manifest-only ID/title patch
 /// (refused for a locked notebook so encrypted content is never written unencrypted).
-pub(super) fn duplicate_notebook(app: &mut NoteSysApp, nb: &NotebookMeta) {
+pub(in crate::ui) fn duplicate_notebook(app: &mut NoteSysApp, nb: &NotebookMeta) {
     if nb.locked {
         app.notify("Remove the password before duplicating a locked notebook.");
         return;
@@ -37,9 +39,10 @@ pub(super) fn duplicate_notebook(app: &mut NoteSysApp, nb: &NotebookMeta) {
         return;
     }
     let new_id = Uuid::new_v4();
-    let new_title = format!("Copy of {}", nb.title);
+    let new_title = crate::i18n::fill("Copy of {}", &[&nb.title]);
     let mut meta = nb.clone();
     meta.id = new_id;
+    meta.file = None;
     meta.title = new_title.clone();
     meta.created_at = chrono::Utc::now();
     meta.modified_at = meta.created_at;
@@ -48,8 +51,11 @@ pub(super) fn duplicate_notebook(app: &mut NoteSysApp, nb: &NotebookMeta) {
     app.library.notebooks.push(meta);
     app.persist_library();
 
-    let dst = notebook_archive_path(new_id);
+    crate::model::places::name_new(&crate::model::places::root(), &mut app.library, new_id);
+    let (src, dst) = (notebook_archive_path(nb.id), notebook_archive_path(new_id));
+    let held = crate::model::places::hold();
     crate::engine::job_pool::JobPool::global().spawn_background(move || {
+        let _held = held;
         if let Some(parent) = dst.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
@@ -73,7 +79,7 @@ pub(super) fn duplicate_notebook(app: &mut NoteSysApp, nb: &NotebookMeta) {
             );
         }
     });
-    app.notify(format!("Duplicated \"{}\"", nb.title));
+    app.notify(crate::i18n::fill("Duplicated \"{}\"", &[&nb.title]));
 }
 
 /// Switch a notebook between Notebook and Whiteboard, in the library, on disk and in open tabs.
@@ -140,6 +146,8 @@ pub(super) fn remove_all_local_notebook_files(id: Uuid) {
     let archive = notebook_archive_path(id);
     let _ = crate::model::recovery::clear(&archive);
     let _ = std::fs::remove_file(&archive);
+    crate::model::places::forget(&dir, id);
+    crate::model::places::clear_empty(&dir, &archive);
 }
 
 pub(super) fn delete_notebook_forever(app: &mut NoteSysApp, id: Uuid) {
@@ -198,7 +206,7 @@ pub(super) fn stress_fixture() -> (Vec<Folder>, Vec<NotebookMeta>) {
         let title = if i < names.len() {
             names[i].to_string()
         } else {
-            format!("Lecture {} \u{2014} week {}", i, i % 13)
+            crate::i18n::fill("Lecture {} — week {}", &[&i, &(i % 13)])
         };
         notebooks.push(NotebookMeta {
             id: uuid::Uuid::new_v4(),
@@ -208,7 +216,7 @@ pub(super) fn stress_fixture() -> (Vec<Folder>, Vec<NotebookMeta>) {
                 DocumentKind::TextDocument,
                 DocumentKind::Whiteboard,
             ][i % 3],
-            workspace: "Personal".into(),
+            workspace: crate::i18n::say("Personal").into(),
             folder_id: None,
             cover: CoverStyle::ALL[i % CoverStyle::ALL.len()],
             default_size: PaperSize::A4,
@@ -226,6 +234,7 @@ pub(super) fn stress_fixture() -> (Vec<Folder>, Vec<NotebookMeta>) {
             search_corpus: String::new(),
             pos: None,
             locked: i % 17 == 3,
+            file: None,
         });
     }
     (folders, notebooks)
@@ -261,7 +270,8 @@ pub(crate) fn empty_trash(app: &mut NoteSysApp) {
         "library",
         "Emptied Recycling Bin permanently ({count} document(s))"
     );
-    app.notify(format!(
-        "Emptied Recycling Bin ({count} document(s) permanently deleted)"
+    app.notify(crate::i18n::fill(
+        "Emptied Recycling Bin ({count} document(s) permanently deleted)",
+        &[&count],
     ));
 }

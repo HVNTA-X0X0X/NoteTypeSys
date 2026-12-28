@@ -22,7 +22,8 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::pagesetup::PageSetup;
 use super::richtext::{
-    BOLD, CharStyle, FlowMeta, ITALIC, STRIKE, SUB, SUPER, UNDERLINE, font_name, rgb_u32, u32_rgb,
+    BOLD, CAPS, CharStyle, DOUBLE_STRIKE, FlowMeta, HIDDEN, ITALIC, LINES, SMALL_CAPS, STRIKE, SUB,
+    SUPER, UNDERLINE, font_id, font_name, rgb_u32, u32_rgb,
 };
 use super::styles::{
     FootnoteDef, ParaStyle, footnote_defs, is_separator_row, paragraphs, parse_table_row,
@@ -58,13 +59,6 @@ fn parse_hex(s: &str) -> Option<u32> {
     }
     let v = u32::from_str_radix(s, 16).ok()?;
     Some(rgb_u32([(v >> 16) as u8, (v >> 8) as u8, v as u8]))
-}
-
-/// Catalog id for a font name written by Word (0 = the document default).
-fn font_id(name: &str) -> u8 {
-    (1..=7u8)
-        .find(|id| font_name(*id).eq_ignore_ascii_case(name))
-        .unwrap_or(0)
 }
 
 /// The document as Markdown. Headings, emphasis, strikethrough, lists, quotes and code blocks map

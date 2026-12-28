@@ -399,6 +399,7 @@ pub fn liquid_switch(ui: &mut Ui, on: &mut bool) -> Response {
     if animate {
         crate::perf::request_repaint_tier(crate::perf::RepaintTier::Continuous);
     }
+    super::spoken::switched(&resp, *on);
     resp
 }
 

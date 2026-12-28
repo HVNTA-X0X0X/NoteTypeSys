@@ -309,12 +309,23 @@ pub struct NotebookAssets {
 
 type AppDataDirCache = OnceLock<Mutex<Option<(Option<std::ffi::OsString>, PathBuf)>>>;
 
-/// Where NoteTypeSys keeps everything of the user's: `Documents\NoteTypeSys` (notebooks, the library,
-/// brushes, the profile). `NOTESYS_DATA_DIR` overrides it (portable installs, tests).
+static APP_DATA_DIR: AppDataDirCache = OnceLock::new();
+
+/// The folder was changed: look again.
+pub fn forget_app_data_dir() {
+    if let Some(cache) = APP_DATA_DIR.get()
+        && let Ok(mut g) = cache.lock()
+    {
+        *g = None;
+    }
+}
+
+/// Where NoteTypeSys keeps everything of the user's (notebooks, the library, brushes, the profile):
+/// the folder chosen in Settings, otherwise `Documents\NoteTypeSys`. `NOTESYS_DATA_DIR` overrides
+/// both (portable installs, tests).
 pub fn app_data_dir() -> PathBuf {
-    static CACHE: AppDataDirCache = OnceLock::new();
     let env_val = std::env::var_os("NOTESYS_DATA_DIR");
-    let mutex = CACHE.get_or_init(|| Mutex::new(None));
+    let mutex = APP_DATA_DIR.get_or_init(|| Mutex::new(None));
     if let Ok(g) = mutex.lock()
         && let Some((cached_env, cached_dir)) = g.as_ref()
         && *cached_env == env_val
@@ -322,6 +333,27 @@ pub fn app_data_dir() -> PathBuf {
         return cached_dir.clone();
     }
 
+    let chosen = match env_val {
+        Some(_) => None,
+        None => super::storage::record().map(|r| r.path),
+    };
+    let dir = match (&env_val, &chosen) {
+        (Some(p), _) => PathBuf::from(p),
+        (None, Some(p)) => p.clone(),
+        (None, None) => usual_dir(),
+    };
+    // A chosen folder that is not there now must not come back as an empty one.
+    if chosen.is_none() || dir.is_dir() {
+        let _ = fs::create_dir_all(dir.join("notebooks"));
+    }
+    if let Ok(mut g) = mutex.lock() {
+        *g = Some((env_val, dir.clone()));
+    }
+    dir
+}
+
+/// `Documents\NoteTypeSys`, with what older versions kept elsewhere.
+fn usual_dir() -> PathBuf {
     let local_base = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
     let local = local_base.join("NoteTypeSys");
     // One-time migration: the app was previously named FolioNotes and kept its data there.
@@ -329,12 +361,7 @@ pub fn app_data_dir() -> PathBuf {
     if !local.exists() && legacy.is_dir() {
         let _ = fs::rename(&legacy, &local);
     }
-    let dir = match env_val.as_ref() {
-        Some(p) => PathBuf::from(p),
-        None => dirs::document_dir()
-            .map(|d| d.join("NoteTypeSys"))
-            .unwrap_or_else(|| local.clone()),
-    };
+    let dir = dirs::document_dir().map_or_else(|| local.clone(), |d| d.join("NoteTypeSys"));
     // Older versions kept the library in the local app-data folder: copy it over once, leaving the
     // original untouched as a backup.
     if dir != local
@@ -342,10 +369,6 @@ pub fn app_data_dir() -> PathBuf {
         && local.join("library_index.json").exists()
     {
         let _ = copy_dir_all(&local, &dir);
-    }
-    let _ = fs::create_dir_all(dir.join("notebooks"));
-    if let Ok(mut g) = mutex.lock() {
-        *g = Some((env_val, dir.clone()));
     }
     dir
 }
@@ -377,16 +400,24 @@ pub fn is_nsn_path(path: &Path) -> bool {
         .is_some_and(|e| e.eq_ignore_ascii_case(NATIVE_EXT))
 }
 
-/// Where a notebook lives: `<id>.notesysnote`, or the older `<id>.notes` ZIP while it has not been
-/// converted yet (password-protected notebooks stay in the old form until unlocked).
+/// Where a notebook lives: under its own name, see [`super::places`]. Before it has one, that is
+/// `<id>.notesysnote`, or the older `<id>.notes` ZIP while it has not been converted yet
+/// (password-protected notebooks stay in the old form until unlocked).
 pub fn notebook_archive_path(id: Uuid) -> PathBuf {
     let dir = app_data_dir().join("notebooks");
+    let named = super::places::of(&dir, id);
+    if let Some(p) = named.as_ref().filter(|p| p.exists()) {
+        return p.clone();
+    }
     let native = dir.join(format!("{id}.{NATIVE_EXT}"));
     if native.exists() {
         return native;
     }
     let legacy = dir.join(format!("{id}.notes"));
-    if legacy.exists() { legacy } else { native }
+    if legacy.exists() {
+        return legacy;
+    }
+    named.unwrap_or(native)
 }
 
 /// Encode a notebook as a complete `.notesysnote` file in memory.
@@ -564,6 +595,7 @@ pub fn build_notebook_meta(nb: &Notebook, file_size_bytes: u64) -> NotebookMeta 
     if !nb.flow_text.is_empty() {
         corpus.push_str(&nb.flow_text);
         corpus.push('\n');
+        corpus.push_str(&nb.word_data.table_text());
     }
     let property_tags = nb
         .frontmatter
@@ -617,6 +649,7 @@ pub fn build_notebook_meta(nb: &Notebook, file_size_bytes: u64) -> NotebookMeta 
         search_corpus: if locked { String::new() } else { corpus },
         locked,
         pos: None,
+        file: None,
     }
 }
 
@@ -657,90 +690,31 @@ fn is_already_compressed(name: &str) -> bool {
 }
 
 fn page_structurally_equal(a: &Page, b: &Page) -> bool {
-    if a.id != b.id
-        || a.width_mm != b.width_mm
-        || a.height_mm != b.height_mm
-        || a.rotation_deg != b.rotation_deg
-        || a.template != b.template
-        || a.theme != b.theme
-        || a.bookmarked != b.bookmarked
-        || a.pdf_page_index != b.pdf_page_index
-        || a.pdf_asset != b.pdf_asset
-        || a.background_asset != b.background_asset
-        || a.margin_fill != b.margin_fill
-        || a.scale.real_units_per_mm.to_bits() != b.scale.real_units_per_mm.to_bits()
-        || a.dirty_gen != b.dirty_gen
-        || a.ink_rev != b.ink_rev
-        || a.shape_rev != b.shape_rev
-        || a.strokes.len() != b.strokes.len()
-        || a.shapes.len() != b.shapes.len()
-        || a.text_boxes.len() != b.text_boxes.len()
-        || a.images.len() != b.images.len()
-        || a.tape_strips.len() != b.tape_strips.len()
-        || a.connector_links.len() != b.connector_links.len()
-        || a.math_results.len() != b.math_results.len()
-        || a.sticky_notes.len() != b.sticky_notes.len()
-        || a.recognized_ink.len() != b.recognized_ink.len()
-        || a.ocr_spans.len() != b.ocr_spans.len()
-        || a.text_markups.len() != b.text_markups.len()
-        || a.pdf_text_overrides.len() != b.pdf_text_overrides.len()
-        || a.hyperlinks.len() != b.hyperlinks.len()
-        || a.scale_viewports.len() != b.scale_viewports.len()
-        || a.measurements.len() != b.measurements.len()
-        || a.watermarks.len() != b.watermarks.len()
-        || a.redactions.len() != b.redactions.len()
-    {
-        return false;
+    use super::ink::Stroke;
+    use std::sync::Arc;
+    // Every field is named, so that a new one cannot be forgotten: a page taken for unchanged is
+    // not written.
+    macro_rules! same {
+        ($($field:ident)*; $($other:ident)*) => {{
+            let Page { $($field: _,)* $($other: _,)* } = a;
+            true $(&& a.$field == b.$field)*
+        }};
     }
-    if !std::sync::Arc::ptr_eq(&a.pdf_text_spans, &b.pdf_text_spans) {
-        return false;
-    }
-    if !std::sync::Arc::ptr_eq(&a.pdf_links, &b.pdf_links) {
-        return false;
-    }
-    for (sa, sb) in a.strokes.iter().zip(&b.strokes) {
-        if sa.id != sb.id
-            || sa.tool != sb.tool
-            || sa.color != sb.color
-            || sa.base_width_mm != sb.base_width_mm
-            || sa.z_layer != sb.z_layer
-            || sa.pencil_grade != sb.pencil_grade
-            || sa.brush != sb.brush
-            || sa.audio_clip_id != sb.audio_clip_id
-            || sa.audio_offset_ms != sb.audio_offset_ms
-            || sa.group_id != sb.group_id
-            || sa.layer_id != sb.layer_id
-            || sa.dash != sb.dash
-            || sa.fill != sb.fill
-            || !std::sync::Arc::ptr_eq(&sa.samples, &sb.samples)
-        {
-            return false;
+    let strokes = |a: &Stroke, b: &Stroke| {
+        macro_rules! same_stroke {
+            ($($field:ident)*; $($other:ident)*) => {{
+                let Stroke { $($field: _,)* $($other: _,)* } = a;
+                true $(&& a.$field == b.$field)*
+            }};
         }
-    }
-    a.blocks.is_empty()
-        && b.blocks.is_empty()
-        && a.shapes.is_empty()
-        && a.text_boxes.is_empty()
-        && a.images.is_empty()
-        && a.tape_strips.is_empty()
-        && a.connector_links.is_empty()
-        && a.math_results.is_empty()
-        && a.sticky_notes.is_empty()
-        && a.recognized_ink.is_empty()
-        && a.ocr_spans.is_empty()
-        && a.text_markups.is_empty()
-        && a.pdf_text_overrides.is_empty()
-        && a.hyperlinks.is_empty()
-        && a.scale_viewports.is_empty()
-        && a.measurements.is_empty()
-        && a.watermarks.is_empty()
-        && a.redactions.is_empty()
-        && a.smart_fields.is_empty()
-        && b.smart_fields.is_empty()
-        && a.canvas_notations.is_empty()
-        && b.canvas_notations.is_empty()
-        && a.parent_page_id == b.parent_page_id
-        && a.collapsed == b.collapsed
+        same_stroke!(id tool color base_width_mm z_layer pencil_grade brush audio_clip_id audio_offset_ms group_id layer_id dash fill; samples aabb)
+            && Arc::ptr_eq(&a.samples, &b.samples)
+    };
+    a.strokes.len() == b.strokes.len()
+        && Arc::ptr_eq(&a.pdf_text_spans, &b.pdf_text_spans)
+        && Arc::ptr_eq(&a.pdf_links, &b.pdf_links)
+        && same!(blocks parent_page_id collapsed id width_mm height_mm rotation_deg template paper_look theme bookmarked pdf_page_index pdf_asset background_asset shapes text_boxes images tape_strips connector_links math_results sticky_notes recognized_ink ocr_spans text_markups pdf_text_overrides hyperlinks scale scale_viewports measurements margin_fill crop_margins_mm watermarks redactions canvas_notations smart_fields dirty_gen ink_rev shape_rev; strokes pdf_text_spans pdf_links)
+        && a.strokes.iter().zip(&b.strokes).all(|(a, b)| strokes(a, b))
 }
 
 /// The entries of the archive already on disk, for copying them across unchanged.
@@ -1278,3 +1252,34 @@ mod brush_embed_tests;
 
 #[cfg(test)]
 mod notesysnote_tests;
+
+#[cfg(test)]
+mod unchanged_tests {
+    use super::*;
+
+    #[test]
+    fn a_page_is_only_taken_for_unchanged_when_it_is() {
+        let nb = Notebook::new(
+            "x",
+            None,
+            crate::model::document::CoverStyle::Bright,
+            crate::model::document::PaperSize::A4,
+            crate::model::document::PaperTemplate::Blank,
+            crate::model::document::PaperTheme::White,
+        );
+        let mut old = nb.pages[0].clone();
+        old.text_boxes.push(crate::model::ink::TextBox::default());
+        assert!(page_structurally_equal(&old, &old.clone()));
+        let changes: [fn(&mut Page); 4] = [
+            |p| p.paper_look = p.paper_look.wrapping_add(1),
+            |p| p.crop_margins_mm = Some([5.0; 4]),
+            |p| p.text_boxes[0].text.push('a'),
+            |p| p.pdf_text_spans = std::sync::Arc::new(Vec::new()),
+        ];
+        for (i, change) in changes.iter().enumerate() {
+            let mut new = old.clone();
+            change(&mut new);
+            assert!(!page_structurally_equal(&old, &new), "{i}");
+        }
+    }
+}

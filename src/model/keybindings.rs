@@ -251,8 +251,36 @@ pub fn search_hint() -> String {
     SEARCH.read().map(|s| s.clone()).unwrap_or_default()
 }
 
+/// The keys of each action, for the menus.
+static HINTS: std::sync::RwLock<Vec<(&'static str, String)>> = std::sync::RwLock::new(Vec::new());
+
+/// The keys that do what a menu row says, or nothing if there are none.
+pub fn menu_hint(row: &str) -> String {
+    let row = row.trim_end_matches('\u{2026}');
+    let label = match row {
+        "Go to Page" => "Go to page",
+        "Snip: copy text or picture" => "Snip text or picture",
+        "Word Dictionary" => "Look up a word",
+        "New quick note" | "QuickNote" => "Quick capture",
+        "Command palette" => "Search and commands",
+        "Save now" => "Save",
+        "Reopen closed tab" => return "Ctrl+Shift+R".to_owned(),
+        other => other,
+    };
+    let hints = HINTS.read();
+    let hint = hints
+        .as_ref()
+        .ok()
+        .and_then(|h| h.iter().find(|h| h.0 == label));
+    hint.map(|h| h.1.clone()).unwrap_or_default()
+}
+
 impl KeybindingMap {
     fn note_search(&self) {
+        if let Ok(mut hints) = HINTS.write() {
+            let keys = |(a, c): (&KeyAction, &KeyCombo)| (a.label(), c.caps().join("+"));
+            *hints = self.bindings.iter().map(keys).collect();
+        }
         if let Ok(mut hint) = SEARCH.write() {
             *hint = self.bindings[&A::CommandPalette].caps().join("+");
         }

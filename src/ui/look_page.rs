@@ -64,41 +64,41 @@ fn slider_row(
 fn surface_options(ui: &mut Ui, title: &str, look: &mut ap::SurfaceLook, default_color: [u8; 3]) {
     ui.push_id(title, |ui| {
         group(ui, title, "", |ui| {
-            row(ui, true, "Background", |ui| {
+            row(ui, true, crate::i18n::say("Background"), |ui| {
                 optional_colour(ui, &mut look.background, default_color);
             });
-            row(ui, false, "Accent", |ui| {
+            row(ui, false, crate::i18n::say("Accent"), |ui| {
                 let accent = accent_color();
                 optional_colour(ui, &mut look.accent, [accent.r(), accent.g(), accent.b()]);
             });
-            row(ui, false, "Corners", |ui| {
+            row(ui, false, crate::i18n::say("Corners"), |ui| {
                 segmented(
                     ui,
                     &mut look.corners,
                     &[
                         (None, "App"),
-                        (Some(ap::Corners::Sharp), "Sharp"),
-                        (Some(ap::Corners::Soft), "Soft"),
-                        (Some(ap::Corners::Pill), "Round"),
+                        (Some(ap::Corners::Sharp), crate::i18n::say("Sharp")),
+                        (Some(ap::Corners::Soft), crate::i18n::say("Soft")),
+                        (Some(ap::Corners::Pill), crate::i18n::say("Round")),
                     ],
                 );
             });
-            row(ui, false, "Spacing", |ui| {
+            row(ui, false, crate::i18n::say("Spacing"), |ui| {
                 segmented(
                     ui,
                     &mut look.density,
                     &[
                         (None, "App"),
-                        (Some(ap::Density::Compact), "Compact"),
+                        (Some(ap::Density::Compact), crate::i18n::say("Compact")),
                         (Some(ap::Density::Comfortable), "Standard"),
-                        (Some(ap::Density::Spacious), "Spacious"),
+                        (Some(ap::Density::Spacious), crate::i18n::say("Spacious")),
                     ],
                 );
             });
-            row(ui, false, "Use app appearance", |ui| {
+            row(ui, false, crate::i18n::say("Use app appearance"), |ui| {
                 let changed = *look != ap::SurfaceLook::default();
                 let reset = ui.add_enabled_ui(changed, |ui| {
-                    super::widgets::action_button(ui, None, "Reset", false)
+                    super::widgets::action_button(ui, None, crate::i18n::say("Reset"), false)
                 });
                 if reset.inner.clicked() {
                     *look = ap::SurfaceLook::default();
@@ -119,19 +119,27 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Liquid Glass bends and blurs what is behind bars, menus and sheets, live. Low power mode \
          keeps them solid.",
         |ui| {
-            row(ui, true, "Bars, menus and sheets", |ui| {
+            row(ui, true, crate::i18n::say("Bars, menus and sheets"), |ui| {
                 segmented(
                     ui,
                     &mut a.material,
                     &[
                         (ap::Material::Standard, "Standard"),
-                        (ap::Material::Glass, "Liquid Glass"),
-                        (ap::Material::Clear, "Clear Glass"),
+                        (ap::Material::Glass, crate::i18n::say("Liquid Glass")),
+                        (ap::Material::Clear, crate::i18n::say("Clear Glass")),
                     ],
                 )
             });
             if a.material != ap::Material::Standard {
-                slider_row(ui, false, "Tint", &mut a.glass_tint, 0.0..=1.0, "%", 100.0);
+                slider_row(
+                    ui,
+                    false,
+                    crate::i18n::say("Tint"),
+                    &mut a.glass_tint,
+                    0.0..=1.0,
+                    "%",
+                    100.0,
+                );
             }
         },
     );
@@ -141,50 +149,53 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Colour",
         "The accent colour and light / dark are under Appearance. These change the bars and surfaces.",
         |ui| {
-            row(ui, true, "Toolbar", |ui| {
+            row(ui, true, crate::i18n::say("Toolbar"), |ui| {
                 segmented(
                     ui,
                     &mut a.toolbar,
                     &[
-                        (ap::BarStyle::Navy, "Navy"),
-                        (ap::BarStyle::Accent, "Accent"),
-                        (ap::BarStyle::White, "White"),
-                        (ap::BarStyle::Black, "Black"),
+                        (ap::BarStyle::Navy, crate::i18n::say("Navy")),
+                        (ap::BarStyle::Accent, crate::i18n::say("Accent")),
+                        (ap::BarStyle::White, crate::i18n::say("White")),
+                        (ap::BarStyle::Black, crate::i18n::say("Black")),
                     ],
                 )
             });
-            row(ui, false, "Tab bar", |ui| {
+            row(ui, false, crate::i18n::say("Tab bar"), |ui| {
                 segmented(
                     ui,
                     &mut a.tab_bar,
                     &[
-                        (ap::BarStyle::Navy, "Navy"),
-                        (ap::BarStyle::Accent, "Accent"),
-                        (ap::BarStyle::White, "White"),
-                        (ap::BarStyle::Black, "Black"),
+                        (ap::BarStyle::Navy, crate::i18n::say("Navy")),
+                        (ap::BarStyle::Accent, crate::i18n::say("Accent")),
+                        (ap::BarStyle::White, crate::i18n::say("White")),
+                        (ap::BarStyle::Black, crate::i18n::say("Black")),
                     ],
                 )
             });
-            row(ui, false, "Dark mode", |ui| {
+            row(ui, false, crate::i18n::say("Dark mode"), |ui| {
                 segmented(
                     ui,
                     &mut a.dark_flavour,
                     &[
                         (ap::DarkFlavour::Amoled, "AMOLED"),
-                        (ap::DarkFlavour::Soft, "Graphite"),
+                        (ap::DarkFlavour::Soft, crate::i18n::say("Graphite")),
                         (ap::DarkFlavour::Midnight, "Midnight"),
-                        (ap::DarkFlavour::HighContrast, "High contrast"),
+                        (
+                            ap::DarkFlavour::HighContrast,
+                            crate::i18n::say("High contrast"),
+                        ),
                     ],
                 )
             });
-            row(ui, false, "Behind the page", |ui| {
+            row(ui, false, crate::i18n::say("Behind the page"), |ui| {
                 optional_colour(ui, &mut a.canvas_backdrop, [236, 236, 240]);
             });
-            row(ui, false, "Dark at night", |ui| {
+            row(ui, false, crate::i18n::say("Dark at night"), |ui| {
                 switch(ui, &mut a.schedule);
             });
             if a.schedule {
-                row(ui, false, "From / until", |ui| {
+                row(ui, false, crate::i18n::say("From / until"), |ui| {
                     ui.add(
                         egui::DragValue::new(&mut a.dark_to_hour)
                             .range(0..=23)
@@ -196,7 +207,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                             .range(0..=23)
                             .suffix(":00"),
                     );
-                    ui.label("dark from");
+                    ui.label(crate::i18n::say("dark from"));
                 });
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_secs(60));
@@ -206,26 +217,31 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
 
     let menu = super::surfaces::default_surface_fill(super::theme::app_is_dark());
     let default_surface = [menu.r(), menu.g(), menu.b()];
-    surface_options(ui, "Menus", &mut a.menus, default_surface);
-    surface_options(ui, "Sheets", &mut a.settings, default_surface);
+    surface_options(ui, crate::i18n::say("Menus"), &mut a.menus, default_surface);
+    surface_options(
+        ui,
+        crate::i18n::say("Sheets"),
+        &mut a.settings,
+        default_surface,
+    );
 
     group(
         ui,
         "Layout",
         "Density changes spacing and control height together.",
         |ui| {
-            row(ui, true, "Density", |ui| {
+            row(ui, true, crate::i18n::say("Density"), |ui| {
                 segmented(
                     ui,
                     &mut a.density,
                     &[
-                        (ap::Density::Compact, "Compact"),
-                        (ap::Density::Comfortable, "Comfortable"),
-                        (ap::Density::Spacious, "Spacious"),
+                        (ap::Density::Compact, crate::i18n::say("Compact")),
+                        (ap::Density::Comfortable, crate::i18n::say("Comfortable")),
+                        (ap::Density::Spacious, crate::i18n::say("Spacious")),
                     ],
                 )
             });
-            row(ui, false, "Left-handed", |ui| {
+            row(ui, false, crate::i18n::say("Left-handed"), |ui| {
                 switch(ui, &mut a.left_handed);
             });
         },
@@ -236,7 +252,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Library",
         "Notebro is the small companion in the corner.",
         |ui| {
-            row(ui, true, "Library background", |ui| {
+            row(ui, true, crate::i18n::say("Library background"), |ui| {
                 optional_colour(
                     ui,
                     &mut a.home_bg,
@@ -247,7 +263,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     },
                 );
             });
-            row(ui, false, "Sidebar background", |ui| {
+            row(ui, false, crate::i18n::say("Sidebar background"), |ui| {
                 optional_colour(
                     ui,
                     &mut a.sidebar_bg,
@@ -258,7 +274,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     },
                 );
             });
-            row(ui, false, "Cards", |ui| {
+            row(ui, false, crate::i18n::say("Cards"), |ui| {
                 optional_colour(
                     ui,
                     &mut a.card_bg,
@@ -269,50 +285,60 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     },
                 );
             });
-            row(ui, false, "Card size", |ui| {
+            row(ui, false, crate::i18n::say("Card size"), |ui| {
                 segmented(
                     ui,
                     &mut a.home_grid,
                     &[
-                        (ap::HomeGridDensity::Compact, "Compact"),
+                        (ap::HomeGridDensity::Compact, crate::i18n::say("Compact")),
                         (ap::HomeGridDensity::Standard, "Standard"),
-                        (ap::HomeGridDensity::Large, "Large"),
+                        (ap::HomeGridDensity::Large, crate::i18n::say("Large")),
                     ],
                 )
             });
-            row(ui, false, "Grid columns", |ui| {
+            row(ui, false, crate::i18n::say("Grid columns"), |ui| {
                 segmented(
                     ui,
                     &mut a.home_columns,
                     &[(0, "Auto"), (3, "3"), (4, "4"), (5, "5"), (6, "6")],
                 )
             });
-            row(ui, false, "Show Notebro", |ui| {
+            row(ui, false, crate::i18n::say("Show Notebro"), |ui| {
                 switch(ui, &mut a.show_notesy_mascot);
             });
             if a.show_notesy_mascot {
-                row(ui, false, "Notebro as a small icon", |ui| {
-                    switch(ui, &mut a.notesy_small);
-                });
-                row(ui, false, "Notebro stays silent", |ui| {
+                row(
+                    ui,
+                    false,
+                    crate::i18n::say("Notebro as a small icon"),
+                    |ui| {
+                        switch(ui, &mut a.notesy_small);
+                    },
+                );
+                row(ui, false, crate::i18n::say("Notebro stays silent"), |ui| {
                     switch(ui, &mut a.notesy_quiet);
                 });
             }
-            row(ui, false, "Falling letters behind the library", |ui| {
-                switch(ui, &mut a.show_matrix_bg);
-            });
+            row(
+                ui,
+                false,
+                crate::i18n::say("Matrix trail in documents"),
+                |ui| {
+                    switch(ui, &mut a.show_matrix_bg);
+                },
+            );
         },
     );
 
     group(ui, "Shape", "", |ui| {
-        row(ui, true, "Corners", |ui| {
+        row(ui, true, crate::i18n::say("Corners"), |ui| {
             segmented(
                 ui,
                 &mut a.corners,
                 &[
-                    (ap::Corners::Sharp, "Sharp"),
-                    (ap::Corners::Soft, "Soft"),
-                    (ap::Corners::Pill, "Round"),
+                    (ap::Corners::Sharp, crate::i18n::say("Sharp")),
+                    (ap::Corners::Soft, crate::i18n::say("Soft")),
+                    (ap::Corners::Pill, crate::i18n::say("Round")),
                 ],
             )
         });
@@ -323,7 +349,7 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Motion and feedback",
         "Reduced: no slides or bounces, only short fades. Off: everything snaps. The Windows animation setting is always respected.",
         |ui| {
-            row(ui, true, "Animations", |ui| {
+            row(ui, true, crate::i18n::say("Animations"), |ui| {
                 // Windows, or an older version, may have asked for less.
                 let mut shown = a.motion;
                 if app.tools.reduce_motion && shown == ap::MotionLevel::Full {
@@ -333,9 +359,9 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                     ui,
                     &mut shown,
                     &[
-                        (ap::MotionLevel::Full, "Full"),
-                        (ap::MotionLevel::Reduced, "Reduced"),
-                        (ap::MotionLevel::Off, "Off"),
+                        (ap::MotionLevel::Full, crate::i18n::say("Full")),
+                        (ap::MotionLevel::Reduced, crate::i18n::say("Reduced")),
+                        (ap::MotionLevel::Off, crate::i18n::say("Off")),
                     ],
                 );
                 if chosen {
@@ -346,31 +372,46 @@ pub fn page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
             slider_row(
                 ui,
                 false,
-                "Speed",
+                crate::i18n::say("Speed"),
                 &mut a.motion_time_scale,
                 0.5..=1.5,
                 "\u{d7}",
                 1.0,
             );
-            row(ui, false, "Deleted letters turn to dust", |ui| {
-                super::widgets::switch(ui, &mut app.tools.typing_dust);
-            });
-            row(ui, false, "Switching light and dark", |ui| {
-                let shapes = &ap::ThemeReveal::ALL;
-                let name = shapes
-                    .iter()
-                    .find(|s| s.0 == a.theme_reveal)
-                    .map_or("", |s| s.1);
-                super::widgets::dropdown(ui, "look_reveal", name, &mut a.theme_reveal, shapes);
-            });
-            row(ui, false, "Save indicator on tabs", |ui| {
-                switch(ui, &mut a.save_orb);
-            });
+            row(
+                ui,
+                false,
+                crate::i18n::say("Deleted letters turn to dust"),
+                |ui| {
+                    super::widgets::switch(ui, &mut app.tools.typing_dust);
+                },
+            );
+            row(
+                ui,
+                false,
+                crate::i18n::say("Switching light and dark"),
+                |ui| {
+                    let shapes = &ap::ThemeReveal::ALL;
+                    let name = shapes
+                        .iter()
+                        .find(|s| s.0 == a.theme_reveal)
+                        .map_or("", |s| s.1);
+                    super::widgets::dropdown(ui, "look_reveal", name, &mut a.theme_reveal, shapes);
+                },
+            );
+            row(
+                ui,
+                false,
+                crate::i18n::say("Save indicator on tabs"),
+                |ui| {
+                    switch(ui, &mut a.save_orb);
+                },
+            );
             if a.save_orb {
                 slider_row(
                     ui,
                     false,
-                    "Keep the green check for",
+                    crate::i18n::say("Keep the green check for"),
                     &mut a.check_seconds,
                     0.5..=6.0,
                     " s",
@@ -401,10 +442,10 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
         "Saved looks",
         "Keep a look for studying, meetings or drawing, and switch with one click. A look is everything on this page and the splash screen.",
         |ui| {
-            row(ui, true, "Save this look as", |ui| {
+            row(ui, true, crate::i18n::say("Save this look as"), |ui| {
                 let ready = !name.trim().is_empty();
                 let save = ui.add_enabled_ui(ready, |ui| {
-                    super::widgets::action_button(ui, None, "Save", false)
+                    super::widgets::action_button(ui, None, crate::i18n::say("Save"), false)
                 });
                 if save.inner.clicked() {
                     looks.put(&name, a.clone());
@@ -414,28 +455,32 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                 ui.add(
                     crate::ui::theme::line_edit(&mut name)
                         .desired_width(204.0)
-                        .hint_text("Study, Meeting, Drawing\u{2026}"),
+                        .hint_text(crate::i18n::say("Study, Meeting, Drawing\u{2026}")),
                 );
             });
             let items: Vec<String> = looks.items.iter().map(|(n, _)| n.clone()).collect();
             for n in items {
                 row(ui, false, &n, |ui| {
-                    if super::widgets::action_button(ui, None, "Delete", false).clicked() {
+                    if super::widgets::action_button(ui, None, crate::i18n::say("Delete"), false)
+                        .clicked()
+                    {
                         looks.remove(&n);
                         dirty = true;
                     }
-                    if super::widgets::action_button(ui, None, "Apply", false).clicked()
+                    if super::widgets::action_button(ui, None, crate::i18n::say("Apply"), false)
+                        .clicked()
                         && let Some(l) = looks.get(&n)
                     {
                         *a = l;
-                        app.notify(format!("Look \u{201c}{n}\u{201d} applied \u{2713}"));
+                        app.notify(crate::i18n::fill("Look “{n}” applied ✓", &[&n]));
                     }
                 });
             }
-            row(ui, false, "Share", |ui| {
-                if super::widgets::action_button(ui, None, "Import", false).clicked()
+            row(ui, false, crate::i18n::say("Share"), |ui| {
+                if super::widgets::action_button(ui, None, crate::i18n::say("Import"), false)
+                    .clicked()
                     && let Some(p) = rfd::FileDialog::new()
-                        .add_filter("NoteTypeSys look", &["json"])
+                        .add_filter(crate::i18n::say("NoteTypeSys look"), &["json"])
                         .pick_file()
                 {
                     match std::fs::read_to_string(&p)
@@ -446,10 +491,11 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                             *a = l;
                             app.notify("Look imported \u{2713}");
                         }
-                        Err(e) => app.notify(format!("Could not import: {e}")),
+                        Err(e) => app.notify(crate::i18n::fill("Could not import: {e}", &[&e])),
                     }
                 }
-                if super::widgets::action_button(ui, None, "Export", false).clicked()
+                if super::widgets::action_button(ui, None, crate::i18n::say("Export"), false)
+                    .clicked()
                     && let Some(p) = rfd::FileDialog::new()
                         .set_file_name("my-look.json")
                         .save_file()
@@ -465,11 +511,11 @@ fn saved_looks(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp, a: &mut Appe
                     app.notify("Exporting look\u{2026}");
                 }
             });
-            row(ui, false, "Original look", |ui| {
+            row(ui, false, crate::i18n::say("Original look"), |ui| {
                 if super::nsm::hold_button(
                     ui,
                     egui::Id::unique("look_hold_reset"),
-                    "Hold to reset look",
+                    crate::i18n::say("Hold to reset look"),
                     super::theme::token_color(super::theme::design_palette().danger),
                 ) {
                     *a = Appearance::default();
@@ -581,11 +627,11 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     splash_mini_preview(ui, s);
 
     group(ui, "", "", |ui| {
-        row(ui, true, "Preview", |ui| {
+        row(ui, true, crate::i18n::say("Preview"), |ui| {
             if super::widgets::action_button(
                 ui,
                 Some(super::icons::IconKind::Present),
-                "Play",
+                crate::i18n::say("Play"),
                 true,
             )
             .clicked()
@@ -594,25 +640,25 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
                 app.started = std::time::Instant::now();
             }
         });
-        row(ui, false, "Style", |ui| {
+        row(ui, false, crate::i18n::say("Style"), |ui| {
             segmented(
                 ui,
                 &mut s.style,
                 &[
-                    (ap::SplashStyle::Morph, "Grow"),
-                    (ap::SplashStyle::Fade, "Fade"),
+                    (ap::SplashStyle::Morph, crate::i18n::say("Grow")),
+                    (ap::SplashStyle::Fade, crate::i18n::say("Fade")),
                     (ap::SplashStyle::None, "None"),
                 ],
             )
         });
-        row(ui, false, "Speed", |ui| {
+        row(ui, false, crate::i18n::say("Speed"), |ui| {
             segmented(
                 ui,
                 &mut s.timing,
                 &[
-                    (ap::SplashTiming::Snappy, "Snappy"),
-                    (ap::SplashTiming::Default, "Default"),
-                    (ap::SplashTiming::Slow, "Slow"),
+                    (ap::SplashTiming::Snappy, crate::i18n::say("Snappy")),
+                    (ap::SplashTiming::Default, crate::i18n::say("Default")),
+                    (ap::SplashTiming::Slow, crate::i18n::say("Slow")),
                 ],
             )
         });
@@ -640,23 +686,28 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     );
 
     group(ui, "Colours", "", |ui| {
-        row(ui, true, "Background", |ui| {
+        row(ui, true, crate::i18n::say("Background"), |ui| {
             colour_edit(ui, &mut s.background);
         });
-        row(ui, false, "Gradient to", |ui| {
+        row(ui, false, crate::i18n::say("Gradient to"), |ui| {
             optional_colour(ui, &mut s.background_foot, [20, 24, 48]);
         });
-        row(ui, false, "Accent (glow, edge, bar)", |ui| {
-            optional_colour(ui, &mut s.accent, [10, 132, 255]);
-            if s.accent.is_none() {
-                ui.label(
-                    RichText::new("follows the app accent")
-                        .size(12.0)
-                        .color(text_muted()),
-                );
-            }
-        });
-        row(ui, false, "Text", |ui| {
+        row(
+            ui,
+            false,
+            crate::i18n::say("Accent (glow, edge, bar)"),
+            |ui| {
+                optional_colour(ui, &mut s.accent, [10, 132, 255]);
+                if s.accent.is_none() {
+                    ui.label(
+                        RichText::new(crate::i18n::say("follows the app accent"))
+                            .size(12.0)
+                            .color(text_muted()),
+                    );
+                }
+            },
+        );
+        row(ui, false, crate::i18n::say("Text"), |ui| {
             colour_edit(ui, &mut s.title_color);
         });
     });
@@ -666,36 +717,41 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
         "Text and icon",
         "A long line is shortened to fit the card.",
         |ui| {
-            row(ui, true, "Title", |ui| {
+            row(ui, true, crate::i18n::say("Title"), |ui| {
                 ui.add(
                     crate::ui::theme::line_edit(&mut s.title)
                         .desired_width(220.0)
                         .char_limit(40),
                 );
             });
-            row(ui, false, "Tagline", |ui| {
+            row(ui, false, crate::i18n::say("Tagline"), |ui| {
                 ui.add(
                     crate::ui::theme::line_edit(&mut s.tagline)
                         .desired_width(220.0)
                         .char_limit(80),
                 );
             });
-            row(ui, false, "Show the version", |ui| {
+            row(ui, false, crate::i18n::say("Show the version"), |ui| {
                 switch(ui, &mut s.show_version);
             });
-            row(ui, false, "Show the progress bar", |ui| {
+            row(ui, false, crate::i18n::say("Show the progress bar"), |ui| {
                 switch(ui, &mut s.show_progress);
             });
-            row(ui, false, "Glow behind the icon", |ui| {
+            row(ui, false, crate::i18n::say("Glow behind the icon"), |ui| {
                 switch(ui, &mut s.show_glow);
             });
-            row(ui, false, "Icon lands in the title bar", |ui| {
-                switch(ui, &mut s.icon_to_title_bar);
-            });
+            row(
+                ui,
+                false,
+                crate::i18n::say("Icon lands in the title bar"),
+                |ui| {
+                    switch(ui, &mut s.icon_to_title_bar);
+                },
+            );
             slider_row(
                 ui,
                 false,
-                "Card corners",
+                crate::i18n::say("Card corners"),
                 &mut s.corner,
                 0.0..=90.0,
                 " pt",
@@ -705,8 +761,8 @@ pub fn splash_page(ui: &mut Ui, app: &mut crate::ui::state::NoteSysApp) {
     );
 
     group(ui, "", "", |ui| {
-        row(ui, true, "Original splash screen", |ui| {
-            if super::widgets::action_button(ui, None, "Reset", false).clicked() {
+        row(ui, true, crate::i18n::say("Original splash screen"), |ui| {
+            if super::widgets::action_button(ui, None, crate::i18n::say("Reset"), false).clicked() {
                 *s = ap::SplashLook::default();
             }
         });

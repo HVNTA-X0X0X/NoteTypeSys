@@ -1,5 +1,6 @@
 //! Settings > Profile & about, and the account.
 
+use crate::i18n::Said as _;
 use egui::{Align2, Color32, Pos2, Rect, RichText, Sense, Stroke, Ui, Vec2};
 
 use super::SettingsPage;
@@ -28,7 +29,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     if let Some(acct) = app.account_ui.account.clone() {
         // Flick Card — port of Kokonut UI "Flick Card" by @dorianbaffier (MIT, kokonutui.com).
         let handle = format!("@{}", acct.username);
-        let joined = acct.joined.format("%d %b %Y").to_string();
+        let joined = acct.joined.said("%d %b %Y");
         let notebooks = app.library.notebooks.len().to_string();
         let decks = app.library.flashcard_decks.len().to_string();
         let flights = app.study.flight.log.len().to_string();
@@ -42,28 +43,33 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
         let card_w = (avail.x - 64.0).clamp(320.0, 560.0);
         let card_h = (avail.y - 128.0).clamp(340.0, 480.0);
         let content = kokonut_suite::FlickPassContent {
-            label: "Profile pass",
-            eyebrow: "NoteTypeSys profile",
+            label: crate::i18n::say("Profile pass"),
+            eyebrow: crate::i18n::say("NoteTypeSys profile"),
             badge: "LOCAL",
             kicker: &handle,
             title: &acct.name,
             avatar_tex: app.account_ui.avatar_tex.as_ref(),
             avatar_initial: acct.initial(),
             fields: [
-                ("Joined", &joined),
-                ("Notebooks", &notebooks),
-                ("Workspace", &app.library.active_workspace),
+                (crate::i18n::say("Joined"), &joined),
+                (crate::i18n::say("Notebooks"), &notebooks),
+                (crate::i18n::say("Workspace"), &app.library.active_workspace),
             ],
-            holder: ("Storage", "On this device"),
+            holder: (
+                crate::i18n::say("Storage"),
+                crate::i18n::say("On this device"),
+            ),
             number: kokonut_suite::flick_pass_number(&acct.username),
-            back_eyebrow: "Profile code",
+            back_eyebrow: crate::i18n::say("Profile code"),
             stats: [
-                ("Notes", &notebooks),
-                ("Decks", &decks),
-                ("Flights", &flights),
-                ("Streak", &streak),
+                (crate::i18n::say("Notes"), &notebooks),
+                (crate::i18n::say("Decks"), &decks),
+                (crate::i18n::say("Flights"), &flights),
+                (crate::i18n::say("Streak"), &streak),
             ],
-            footer: "Stored only on this device. Drag, click or press Enter to turn the card over.",
+            footer: crate::i18n::say(
+                "Stored only on this device. Drag, click or press Enter to turn the card over.",
+            ),
         };
         let card_id = egui::Id::unique("settings_overview_profile_card");
         let sig_edit_id = egui::Id::unique(EDITING);
@@ -204,9 +210,9 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
 
                     if strokes_live.is_empty() {
                         let hint = if sig_editing {
-                            "Draw your signature here…"
+                            crate::i18n::say("Draw your signature here…")
                         } else {
-                            "Your signature"
+                            crate::i18n::say("Your signature")
                         };
                         painter.text(
                             Pos2::new(sig_rect.center().x, base_y - 12.0),
@@ -313,11 +319,11 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 ui.add_space(left);
                 let from = ui.cursor().left();
                 let sign_lbl = if sig_editing {
-                    "Done signing"
+                    crate::i18n::say("Done signing")
                 } else if acct.signature_strokes.is_empty() {
-                    "Sign card"
+                    crate::i18n::say("Sign card")
                 } else {
-                    "Edit signature"
+                    crate::i18n::say("Edit signature")
                 };
                 let sign_var = if sig_editing {
                     nsm::ButtonVariant::Primary
@@ -347,7 +353,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                         ui,
                         "overview_clear_sig",
                         Some(IconKind::Trash),
-                        "Clear",
+                        crate::i18n::say("Clear"),
                         nsm::ButtonVariant::Ghost,
                         30.0,
                     )
@@ -359,7 +365,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                     ui,
                     "overview_edit_profile",
                     None,
-                    "Edit profile",
+                    crate::i18n::say("Edit profile"),
                     nsm::ButtonVariant::Secondary,
                     30.0,
                 )
@@ -394,23 +400,25 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     } else {
         ui.vertical_centered(|ui| {
             ui.label(
-                RichText::new("Your name and picture")
+                RichText::new(crate::i18n::say("Your name and picture"))
                     .size(16.0)
                     .family(semibold_family())
                     .color(text_primary()),
             );
             ui.add_space(4.0);
             ui.label(
-                RichText::new("A profile puts them on your notes. It stays on this computer.")
-                    .size(13.0)
-                    .color(text_secondary()),
+                RichText::new(crate::i18n::say(
+                    "A profile puts them on your notes. It stays on this computer.",
+                ))
+                .size(13.0)
+                .color(text_secondary()),
             );
             ui.add_space(16.0);
             let create = nsm::button(
                 ui,
                 "overview_create_acct",
                 None,
-                "Create profile",
+                crate::i18n::say("Create profile"),
                 nsm::ButtonVariant::Primary,
                 36.0,
             );
@@ -422,10 +430,10 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
     }
     ui.add_space(24.0);
     group(ui, "About", "", |ui| {
-        row(ui, true, "Version", |ui| {
+        row(ui, true, crate::i18n::say("Version"), |ui| {
             value(ui, crate::brand::APP_VERSION);
         });
-        if nav_row(ui, false, "Questions and answers", "") {
+        if nav_row(ui, false, crate::i18n::say("Questions and answers"), "") {
             help_faqs::open();
             app.overlays_ui.settings_open = false;
         }
@@ -438,9 +446,11 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
         if super::super::empty::show(
             ui,
             IconKind::Pen,
-            "No profile yet",
-            "A profile puts your name and picture on your notes. It stays on this computer.",
-            Some("Make one"),
+            crate::i18n::say("No profile yet"),
+            crate::i18n::say(
+                "A profile puts your name and picture on your notes. It stays on this computer.",
+            ),
+            Some(crate::i18n::say("Make one")),
         ) {
             app.overlays_ui.settings_open = false;
             app.account_ui.welcome = Some(Default::default());
@@ -463,13 +473,13 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
             let has = app.account_ui.avatar_tex.is_some();
             ui.add_space((ui.available_width() / 2.0 - if has { 100.0 } else { 52.0 }).max(0.0));
             let label = if has {
-                "Change picture\u{2026}"
+                crate::i18n::say("Change picture\u{2026}")
             } else {
-                "Add picture\u{2026}"
+                crate::i18n::say("Add picture\u{2026}")
             };
             if action_button(ui, None, label, false).clicked()
                 && let Some(path) = rfd::FileDialog::new()
-                    .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                    .add_filter(crate::i18n::say("Pictures"), &["png", "jpg", "jpeg"])
                     .pick_file()
             {
                 let result = std::fs::read(path)
@@ -490,7 +500,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
                 }
             }
             if app.account_ui.avatar_tex.is_some()
-                && action_button(ui, None, "Remove", false).clicked()
+                && action_button(ui, None, crate::i18n::say("Remove"), false).clicked()
             {
                 let _ = std::fs::remove_file(account::avatar_path(&account::profile_dir()));
                 app.account_ui.avatar_tex = None;
@@ -503,7 +513,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
         "Profile",
         "Your username and join date were fixed when the account was created and cannot be changed.",
         |ui| {
-            row(ui, true, "Name", |ui| {
+            row(ui, true, crate::i18n::say("Name"), |ui| {
                 if app.account_ui.sheet_name.is_empty() {
                     app.account_ui.sheet_name = acct.name.clone();
                 }
@@ -532,7 +542,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
                     }
                 }
             });
-            row(ui, false, "Username", |ui| {
+            row(ui, false, crate::i18n::say("Username"), |ui| {
                 let (lr, _) = ui.allocate_exact_size(Vec2::splat(18.0), egui::Sense::hover());
                 svg_icons::paint(ui.painter(), lr, "lock", text_muted());
                 ui.label(
@@ -541,18 +551,13 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
                         .color(text_muted()),
                 );
             });
-            row(ui, false, "Member since", |ui| {
+            row(ui, false, crate::i18n::say("Member since"), |ui| {
                 let (lr, _) = ui.allocate_exact_size(Vec2::splat(18.0), egui::Sense::hover());
                 svg_icons::paint(ui.painter(), lr, "lock", text_muted());
                 ui.label(
-                    RichText::new(
-                        acct.joined
-                            .with_timezone(&chrono::Local)
-                            .format("%-d %B %Y")
-                            .to_string(),
-                    )
-                    .size(FONT_ROW)
-                    .color(text_muted()),
+                    RichText::new(acct.joined.with_timezone(&chrono::Local).said("%-d %B %Y"))
+                        .size(FONT_ROW)
+                        .color(text_muted()),
                 );
             });
         },
@@ -562,44 +567,30 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
         ui.label(RichText::new(e).size(13.5).color(ACCENT_DANGER));
     }
     let intact = acct.is_intact();
-    group(
-        ui,
-        "On this computer",
-        "Notebooks, your profile and backups live in this folder. Nothing is sent anywhere.",
-        |ui| {
-            row(ui, true, "Data folder", |ui| {
-                if action_button(ui, None, "Show", false).clicked() {
-                    super::open_folder(&crate::model::archive::app_data_dir());
-                }
-                value(
-                    ui,
-                    &crate::model::archive::app_data_dir().display().to_string(),
-                );
-            });
-            row(ui, false, "Account file", |ui| {
-                ui.label(
-                    RichText::new(if intact {
-                        "Verified"
-                    } else {
-                        "Changed outside NoteTypeSys"
-                    })
-                    .size(FONT_ROW)
-                    .color(if intact {
-                        ACCENT_SUCCESS
-                    } else {
-                        ACCENT_DANGER
-                    }),
-                );
-            });
-        },
-    );
+    group(ui, "On this computer", "Nothing is sent anywhere.", |ui| {
+        row(ui, true, crate::i18n::say("Account file"), |ui| {
+            ui.label(
+                RichText::new(if intact {
+                    crate::i18n::say("Verified")
+                } else {
+                    crate::i18n::say("Changed outside NoteTypeSys")
+                })
+                .size(FONT_ROW)
+                .color(if intact {
+                    ACCENT_SUCCESS
+                } else {
+                    ACCENT_DANGER
+                }),
+            );
+        });
+    });
     if !intact {
         ui.add_space(4.0);
-        ui.label(RichText::new("The username or join date in account.json does not match its seal, so they cannot be trusted.").size(13.0).color(ACCENT_DANGER));
+        ui.label(RichText::new(crate::i18n::say("The username or join date in account.json does not match its seal, so they cannot be trusted.")).size(13.0).color(ACCENT_DANGER));
     }
     group(ui, "Introduction", "", |ui| {
-        row(ui, true, "Take the tour again", |ui| {
-            if action_button(ui, None, "Start", false).clicked() {
+        row(ui, true, crate::i18n::say("Take the tour again"), |ui| {
+            if action_button(ui, None, crate::i18n::say("Start"), false).clicked() {
                 app.overlays_ui.settings_open = false;
                 app.overlays_ui.settings_page = SettingsPage::Main;
                 onboarding::start_tour(ui.ctx(), app);

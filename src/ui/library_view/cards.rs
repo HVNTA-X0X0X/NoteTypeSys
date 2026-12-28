@@ -8,6 +8,7 @@ use super::ops::duplicate_notebook;
 use super::ops::restore_notebook;
 #[cfg(debug_assertions)]
 use super::ops::stress_fixture_cached;
+use crate::i18n::Said as _;
 use crate::model::archive::notebook_archive_path;
 use crate::model::document::CoverStyle;
 use crate::model::document::DocumentKind;
@@ -19,6 +20,7 @@ use crate::ui::icons::paint_icon;
 use crate::ui::library_pick::{self as pick, Item};
 use crate::ui::live_icons;
 use crate::ui::motion;
+use crate::ui::spoken::Tip as _;
 use crate::ui::state::AppScreen;
 use crate::ui::state::LibrarySection;
 use crate::ui::state::LockMode;
@@ -302,7 +304,7 @@ pub(super) fn card_title(
     let rect = rect.translate(Vec2::new(shift, 0.0));
     let row_w = galley.rows.first().map(|r| r.rect().width()).unwrap_or(0.0);
     if galley.elided {
-        resp.on_hover_text(text);
+        resp.tip(text);
     }
     (rect, row_w)
 }
@@ -335,9 +337,9 @@ pub(crate) fn friendly_date_on(
     let local = t.with_timezone(&chrono::Local);
     let days = (today - local.date_naive()).num_days();
     match days {
-        0 => format!("Today at {}", local.format("%H:%M")),
-        1 => format!("Yesterday at {}", local.format("%H:%M")),
-        _ => local.format("%-d %b %Y").to_string(),
+        0 => crate::i18n::fill("Today at {}", &[&(local.format("%H:%M"))]),
+        1 => crate::i18n::fill("Yesterday at {}", &[&(local.format("%H:%M"))]),
+        _ => local.said("%-d %b %Y"),
     }
 }
 
@@ -597,7 +599,7 @@ pub(super) fn draw_notebook_card(
             painter.text(
                 badge.center(),
                 egui::Align2::CENTER_CENTER,
-                "PDF",
+                crate::i18n::say("PDF"),
                 egui::FontId::proportional(10.0),
                 Color32::WHITE,
             );
@@ -724,7 +726,9 @@ pub(super) fn draw_notebook_card(
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("Restore").size(14.0).color(accent_ink()),
+                                RichText::new(crate::i18n::say("Restore"))
+                                    .size(14.0)
+                                    .color(accent_ink()),
                             )
                             .frame(false),
                         )
@@ -736,7 +740,9 @@ pub(super) fn draw_notebook_card(
                     if ui
                         .add(
                             egui::Button::new(
-                                RichText::new("Delete").size(14.0).color(ACCENT_DANGER),
+                                RichText::new(crate::i18n::say("Delete"))
+                                    .size(14.0)
+                                    .color(ACCENT_DANGER),
                             )
                             .frame(false),
                         )
@@ -1036,7 +1042,7 @@ pub(super) fn draw_library_notebook_row(
     let kind = if nb.is_pdf_document {
         "PDF"
     } else {
-        nb.kind.label()
+        crate::i18n::say(nb.kind.label())
     };
     ui.painter()
         .with_clip_rect(Rect::from_min_max(
@@ -1153,6 +1159,8 @@ fn hide_while_gathering(ui: &mut Ui, undo: crate::ui::state::Undo) {
 }
 
 /// The menu of a folder, or of everything that is selected with it.
+use crate::ui::gestures::Do;
+
 pub(crate) fn folder_menu(ui: &mut Ui, app: &mut NoteSysApp, folder: &Folder) {
     use crate::ui::library_finder as finder;
     let item = Item::Folder(folder.id);
@@ -1161,7 +1169,19 @@ pub(crate) fn folder_menu(ui: &mut Ui, app: &mut NoteSysApp, folder: &Folder) {
     }
     let row = |ui: &mut Ui, icon: &'static str, label: &str| {
         let danger = icon == "trash";
-        let hit = widgets::cmd_row_svg(ui, icon, label, danger).clicked();
+        // The keys that do it in Documents.
+        let key = match icon {
+            "folder" => Some(Do::Open),
+            "eye" => Some(Do::Look),
+            "text-box" => Some(Do::Rename),
+            "trash" if !folder.trashed => Some(Do::Trash),
+            _ => None,
+        };
+        let hit = match key {
+            Some(what) => widgets::cmd_row_do(ui, icon, what, label),
+            None => widgets::cmd_row_svg(ui, icon, label, danger),
+        }
+        .clicked();
         if hit {
             ui.close();
         }
@@ -1169,32 +1189,33 @@ pub(crate) fn folder_menu(ui: &mut Ui, app: &mut NoteSysApp, folder: &Folder) {
     };
     widgets::menu_title(ui, &folder.name);
     if folder.trashed {
-        if row(ui, "undo", "Restore") {
+        if row(ui, "undo", crate::i18n::say("Restore")) {
             if let Some(f) = app.library.folders.iter_mut().find(|f| f.id == folder.id) {
                 f.trashed = false;
             }
             app.persist_library();
         }
-        if row(ui, "trash", "Delete Permanently") {
+        if row(ui, "trash", crate::i18n::say("Delete Permanently")) {
             let (id, title) = (folder.id, folder.name.clone());
             request_trash_delete(ui.ctx(), TrashDeleteTarget::Folder { id, title });
         }
         return;
     }
-    if row(ui, "folder", "Open") {
+    if row(ui, "folder", crate::i18n::say("Open")) {
         app.library_ui.current_folder_id = Some(folder.id);
     }
     let any_note = |n: &NotebookMeta| !n.trashed && n.folder_id == Some(folder.id);
-    if app.library.notebooks.iter().any(any_note) && row(ui, "eye", "Quick Look") {
+    if app.library.notebooks.iter().any(any_note) && row(ui, "eye", crate::i18n::say("Quick Look"))
+    {
         pick::look(ui.ctx(), app, &[item]);
     }
-    if row(ui, "text-box", "Name & Color\u{2026}") {
+    if row(ui, "text-box", crate::i18n::say("Name & Color\u{2026}")) {
         finder::open_edit_folder_modal(ui.ctx(), folder);
     }
-    if row(ui, "move", "Move to\u{2026}") {
+    if row(ui, "move", crate::i18n::say("Move to\u{2026}")) {
         finder::open_move_folder_modal(ui.ctx(), folder);
     }
-    if folder.parent_id.is_some() && row(ui, "export", "Move Out of Folder") {
+    if folder.parent_id.is_some() && row(ui, "export", crate::i18n::say("Move Out of Folder")) {
         pick::move_out(app, item);
     }
     let star = if folder.favorite {
@@ -1209,14 +1230,22 @@ pub(crate) fn folder_menu(ui: &mut Ui, app: &mut NoteSysApp, folder: &Folder) {
         app.persist_library();
     }
     widgets::menu_divider(ui);
-    if row(ui, "share", "Export as Notes (ZIP)\u{2026}") {
+    if row(
+        ui,
+        "share",
+        crate::i18n::say("Export as Notes (ZIP)\u{2026}"),
+    ) {
         finder::export_folder_to_zip(ui.ctx(), app, folder.id, false);
     }
-    if row(ui, "print", "Export as PDFs (ZIP)\u{2026}") {
+    if row(
+        ui,
+        "print",
+        crate::i18n::say("Export as PDFs (ZIP)\u{2026}"),
+    ) {
         finder::export_folder_to_zip(ui.ctx(), app, folder.id, true);
     }
     widgets::menu_divider(ui);
-    if row(ui, "trash", "Move to Trash") {
+    if row(ui, "trash", crate::i18n::say("Move to Trash")) {
         pick::trash(ui.ctx(), app, &[item]);
     }
 }
@@ -1250,19 +1279,19 @@ pub(crate) fn gpui_item_menu(
         }
         return;
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "notebook", "Open", false).clicked() {
+    if crate::ui::widgets::cmd_row_do(ui, "notebook", Do::Open, "Open").clicked() {
         app.open_notebook_by_id(nb.id, None);
         ui.close();
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "eye", "Quick Look", false).clicked() {
+    if crate::ui::widgets::cmd_row_do(ui, "eye", Do::Look, "Quick Look").clicked() {
         pick::look(ui.ctx(), app, &[Item::Note(nb.id)]);
         ui.close();
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "text-box", "Rename", false).clicked() {
+    if crate::ui::widgets::cmd_row_do(ui, "text-box", Do::Rename, "Rename").clicked() {
         app.library_ui.rename_target = Some((nb.id, false, nb.title.clone()));
         ui.close();
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "copy", "Duplicate", false).clicked() {
+    if crate::ui::widgets::cmd_row_do(ui, "copy", Do::Duplicate, "Duplicate").clicked() {
         duplicate_notebook(app, nb);
         ui.close();
     }
@@ -1309,9 +1338,9 @@ pub(crate) fn gpui_item_menu(
             DocumentKind::Whiteboard
         };
         let label = if target == DocumentKind::Whiteboard {
-            "Convert to Whiteboard"
+            crate::i18n::say("Convert to Whiteboard")
         } else {
-            "Convert to Notebook"
+            crate::i18n::say("Convert to Notebook")
         };
         if crate::ui::widgets::cmd_row_svg(ui, "whiteboard", label, false).clicked() {
             convert_notebook(app, nb.id, target);
@@ -1352,7 +1381,7 @@ pub(crate) fn gpui_item_menu(
             ui.close();
         }
     }
-    if crate::ui::widgets::cmd_row_svg(ui, "trash", "Move to Trash", true).clicked() {
+    if crate::ui::widgets::cmd_row_do(ui, "trash", Do::Trash, "Move to Trash").clicked() {
         if let Some(rect) = card_rect {
             crate::ui::dust::scatter(
                 ui.ctx(),
@@ -1365,7 +1394,7 @@ pub(crate) fn gpui_item_menu(
         }
         app.persist_library();
         app.notify_undoable(
-            format!("\u{201c}{}\u{201d} moved to Trash", nb.title),
+            crate::i18n::fill("“{}” moved to Trash", &[&nb.title]),
             crate::ui::state::Undo::Notebook(nb.id),
         );
         ui.close();
@@ -1376,8 +1405,17 @@ pub(crate) fn gpui_item_menu(
 pub(super) fn cloud_menu_rows(ui: &mut Ui, app: &mut NoteSysApp, nb: &NotebookMeta) {
     use crate::cloud::manager::{Item, Kind};
     let pinned = app.cloud.local.is_pinned(nb.id);
-    if crate::ui::widgets::cmd_row_svg(ui, "star", if pinned { "Unpin" } else { "Pin" }, false)
-        .clicked()
+    if crate::ui::widgets::cmd_row_svg(
+        ui,
+        "star",
+        if pinned {
+            crate::i18n::say("Unpin")
+        } else {
+            crate::i18n::say("Pin")
+        },
+        false,
+    )
+    .clicked()
     {
         app.cloud.local.toggle_pin(nb.id);
         app.cloud.save_local();

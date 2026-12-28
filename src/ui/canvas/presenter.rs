@@ -5,7 +5,7 @@ pub(super) fn audience_window(ctx: &egui::Context, app: &mut NoteSysApp) {
     ctx.show_viewport_immediate(
         egui::ViewportId::from_hash_of("notesys-audience"),
         egui::ViewportBuilder::default()
-            .with_title("NoteTypeSys • Presentation")
+            .with_title(crate::i18n::say("NoteTypeSys • Presentation"))
             .with_fullscreen(true)
             .with_decorations(false),
         |ui, _class| {
@@ -158,7 +158,10 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
         app.split_ui.popout_tab = None;
         return;
     }
-    let title = format!("{} — NoteTypeSys", app.open_docs[tab_idx].notebook.title);
+    let title = crate::i18n::fill(
+        "{} — NoteTypeSys",
+        &[&(app.open_docs[tab_idx].notebook.title)],
+    );
     ctx.show_viewport_immediate(
         egui::ViewportId::from_hash_of("notetypesys-popout-window"),
         egui::ViewportBuilder::default()
@@ -212,7 +215,7 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui,
                                     IconKind::ChevronLeft,
                                     false,
-                                    "Previous page",
+                                    crate::i18n::say("Previous page"),
                                     28.0,
                                 )
                             })
@@ -222,10 +225,9 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                             app.split_ui.popout_page = app.split_ui.popout_page.saturating_sub(1);
                         }
                         ui.label(
-                            RichText::new(format!(
+                            RichText::new(crate::i18n::fill(
                                 "Page {} / {}",
-                                app.split_ui.popout_page + 1,
-                                page_count
+                                &[&(app.split_ui.popout_page + 1), &page_count],
                             ))
                             .size(12.5)
                             .color(text_secondary()),
@@ -236,7 +238,7 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     ui,
                                     IconKind::ChevronRight,
                                     false,
-                                    "Next page",
+                                    crate::i18n::say("Next page"),
                                     28.0,
                                 )
                             })
@@ -246,7 +248,14 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                             app.split_ui.popout_page += 1;
                         }
                         ui.separator();
-                        if dark_icon_button(ui, IconKind::Minus, false, "Zoom out", 28.0).clicked()
+                        if dark_icon_button(
+                            ui,
+                            IconKind::Minus,
+                            false,
+                            crate::i18n::say("Zoom out"),
+                            28.0,
+                        )
+                        .clicked()
                         {
                             app.split_ui.popout_zoom = (app.split_ui.popout_zoom - 0.15).max(0.4);
                         }
@@ -258,11 +267,19 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ))
                                 .size(12.0),
                             )
-                            .on_hover_text("Reset zoom to Fit");
+                            .tip("Reset zoom to Fit");
                         if zoom_btn.clicked() {
                             app.split_ui.popout_zoom = 1.0;
                         }
-                        if dark_icon_button(ui, IconKind::Plus, false, "Zoom in", 28.0).clicked() {
+                        if dark_icon_button(
+                            ui,
+                            IconKind::Plus,
+                            false,
+                            crate::i18n::say("Zoom in"),
+                            28.0,
+                        )
+                        .clicked()
+                        {
                             app.split_ui.popout_zoom = (app.split_ui.popout_zoom + 0.15).min(3.0);
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -270,7 +287,7 @@ pub(super) fn popout_window(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 ui,
                                 IconKind::Close,
                                 false,
-                                "Dock back to main window (Esc)",
+                                crate::i18n::say("Dock back to main window (Esc)"),
                                 28.0,
                             )
                             .clicked()

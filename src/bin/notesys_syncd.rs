@@ -113,6 +113,16 @@ fn sync_once(local_dir: &Path, remote_dir: &Path, account: &str) -> Result<(usiz
     Ok((pushed, pulled))
 }
 
+/// The folder the user has moved the library to.
+fn chosen_folder() -> Option<PathBuf> {
+    let file = dirs::data_local_dir()?
+        .join("NoteTypeSys")
+        .join("storage.json");
+    let record: serde_json::Value = serde_json::from_slice(&std::fs::read(file).ok()?).ok()?;
+    let path = record.get("path")?.as_str()?;
+    (!path.is_empty()).then(|| PathBuf::from(path))
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mut account = "personal".to_owned();
@@ -146,7 +156,7 @@ fn main() {
             }
             "--help" | "-h" => {
                 println!(
-                    "notesys-syncd v0.7.0 — Headless multi-account sync daemon for NoteTypeSys\n\
+                    "notesys-syncd v0.7.1 — Headless multi-account sync daemon for NoteTypeSys\n\
                      Usage: notesys-syncd [--account NAME] [--local DIR] [--remote DIR] [--interval SECS] [--once]"
                 );
                 return;
@@ -155,9 +165,13 @@ fn main() {
         }
     }
 
-    let base_docs = dirs::document_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join("NoteTypeSys");
+    // A folder chosen in the settings of the app comes before the usual one.
+    let chosen = std::env::var_os("NOTESYS_DATA_DIR").map(PathBuf::from);
+    let base_docs = chosen.or_else(chosen_folder).unwrap_or_else(|| {
+        dirs::document_dir()
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("NoteTypeSys")
+    });
     let local = local_dir.unwrap_or_else(|| base_docs.join("accounts").join(&account));
     let remote = remote_dir.unwrap_or_else(|| base_docs.join("sync_mirror").join(&account));
 

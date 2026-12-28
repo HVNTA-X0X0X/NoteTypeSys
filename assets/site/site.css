@@ -1,0 +1,28 @@
+:root{--ink:#1d1d1f;--soft:#6e6e73;--page:#fff;--side:#f5f5f7;--line:#d2d2d7;--link:#06c;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--ink:#f5f5f7;--soft:#a1a1a6;--page:#000;--side:#161617;--line:#333336;--link:#2997ff}}
+*{box-sizing:border-box}
+body{margin:0;display:flex;min-height:100vh;background:var(--page);color:var(--ink);font:17px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+nav{flex:0 0 260px;height:100vh;position:sticky;top:0;overflow:auto;padding:28px 20px;background:var(--side);font-size:14px}
+nav a{display:block;padding:4px 8px;border-radius:8px;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+nav a:hover,nav a[aria-current]{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+nav .home{font-size:18px;font-weight:650;margin-bottom:12px}
+nav h6{margin:16px 8px 4px;font-size:12px;color:var(--soft)}
+#find{width:100%;padding:8px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:var(--page);color:inherit;font:inherit}
+main{flex:1;min-width:0;max-width:760px;margin:0 auto;padding:64px 32px 120px;overflow-wrap:break-word}
+h1{font-size:40px;line-height:1.15;letter-spacing:-.02em;margin:0 0 24px}
+h2,h3,h4{line-height:1.25;letter-spacing:-.01em;margin:1.8em 0 .4em}
+a{color:var(--link);text-underline-offset:.2em}
+.away,time,figcaption{color:var(--soft)}
+.tag{text-decoration:none}
+li.todo{list-style:none;margin-left:-1.2em}
+aside{display:flex;gap:12px;padding:16px;border-radius:14px;background:var(--side);margin:1em 0}
+blockquote{margin:1em 0;padding-left:16px;border-left:3px solid var(--line);color:var(--soft)}
+pre{padding:16px;border-radius:14px;background:var(--side);overflow:auto;font-size:14px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em}
+mark{background:#ffe58a;color:#1d1d1f;border-radius:3px}
+figure{margin:1.5em 0}img{max-width:100%;border-radius:12px}
+.wide{overflow:auto}table{border-collapse:collapse;min-width:60%}th,td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.embed{padding-left:16px;border-left:3px solid var(--link)}
+hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+@media(max-width:760px){body{display:block}nav{position:static;height:auto;max-height:45vh}main{padding:32px 20px 80px}h1{font-size:32px}.two{grid-template-columns:1fr}}

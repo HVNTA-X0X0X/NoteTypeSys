@@ -1,5 +1,7 @@
 //! A month of days to pick from: one day or a range, by mouse or keyboard.
 
+use crate::i18n::Said as _;
+use crate::ui::spoken::Tip as _;
 use chrono::{Datelike, Duration, Local, NaiveDate, Weekday};
 use egui::{Align2, Color32, FontId, Id, Key, Rect, Sense, Ui, pos2, vec2};
 
@@ -78,7 +80,7 @@ impl<'a> DayPicker<'a> {
         ui.painter().text(
             pos2(head.left() + 8.0, head.center().y),
             Align2::LEFT_CENTER,
-            month.format("%B %Y").to_string(),
+            month.said("%B %Y"),
             FontId::new(13.0, semibold_family()),
             text_primary(),
         );
@@ -89,8 +91,12 @@ impl<'a> DayPicker<'a> {
         );
         head_ui.spacing_mut().item_spacing.x = 2.0;
         for (by, icon, tip) in [
-            (1, IconKind::ChevronRight, "Next month"),
-            (-1, IconKind::ChevronLeft, "Previous month"),
+            (1, IconKind::ChevronRight, crate::i18n::say("Next month")),
+            (
+                -1,
+                IconKind::ChevronLeft,
+                crate::i18n::say("Previous month"),
+            ),
         ] {
             let key = (self.id, by);
             if nsm::button(
@@ -101,7 +107,7 @@ impl<'a> DayPicker<'a> {
                 ButtonVariant::Ghost,
                 28.0,
             )
-            .on_hover_text(tip)
+            .tip(tip)
             .clicked()
             {
                 month = shift_months(month, by);
@@ -116,11 +122,11 @@ impl<'a> DayPicker<'a> {
         let (names, _) = ui.allocate_exact_size(vec2(width, NAMES_H), Sense::hover());
         let grid_start = week_start(month, first);
         for i in 0..7 {
-            let name = (grid_start + Duration::days(i)).format("%a").to_string();
+            let name = crate::i18n::day_letter(grid_start + Duration::days(i));
             ui.painter().text(
                 pos2(names.left() + (i as f32 + 0.5) * cell, names.center().y),
                 Align2::CENTER_CENTER,
-                &name[..1],
+                name,
                 FontId::new(10.5, semibold_family()),
                 text_muted(),
             );
@@ -128,7 +134,11 @@ impl<'a> DayPicker<'a> {
 
         let (grid, resp) = ui.allocate_exact_size(vec2(width, cell * 6.0), Sense::click());
         resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), "Days of the month")
+            egui::WidgetInfo::labeled(
+                egui::Role::Button,
+                ui.is_enabled(),
+                crate::i18n::say("Days of the month"),
+            )
         });
         let at = |d: NaiveDate| {
             let n = (d - grid_start).num_days();

@@ -246,39 +246,6 @@ pub fn occurrences(ev: &KnowledgeEvent, from: NaiveDate, to: NaiveDate) -> Vec<N
     out
 }
 
-/// "Every 2 weeks on Mon, Wed until 3 Mar 2027".
-pub fn repeat_summary(ev: &KnowledgeEvent) -> String {
-    let n = ev.repeat_every.max(1);
-    let unit = match ev.recurrence {
-        EventRecurrence::None => return "Never".to_owned(),
-        EventRecurrence::Daily => "day",
-        EventRecurrence::Weekly => "week",
-        EventRecurrence::Monthly => "month",
-        EventRecurrence::Yearly => "year",
-    };
-    let mut s = if n == 1 {
-        format!("Every {unit}")
-    } else {
-        format!("Every {n} {unit}s")
-    };
-    if ev.recurrence == EventRecurrence::Weekly && ev.repeat_days & 0x7f != 0 {
-        let days: Vec<&str> = WEEKDAYS
-            .iter()
-            .enumerate()
-            .filter(|(i, _)| ev.repeat_days & (1 << i) != 0)
-            .map(|(_, d)| d.0)
-            .collect();
-        s.push_str(" on ");
-        s.push_str(&days.join(", "));
-    }
-    if let Some(u) = ev.repeat_until.as_deref().and_then(parse_day) {
-        s.push_str(&u.format(" until %-d %b %Y").to_string());
-    } else if let Some(c) = ev.repeat_count {
-        s.push_str(&format!(", {c} {}", if c == 1 { "time" } else { "times" }));
-    }
-    s
-}
-
 const WEEKDAYS: [(&str, &str, Weekday); 7] = [
     ("Mon", "MO", Weekday::Mon),
     ("Tue", "TU", Weekday::Tue),

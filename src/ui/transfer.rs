@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use super::state::NoteSysApp;
 use super::theme::*;
-use crate::model::library::{Folder, LibraryIndex, NotebookMeta};
+use crate::model::library::NotebookMeta;
 
 /// Files that go through the converter (the rest use the ordinary importers).
 pub fn is_conversion_input(p: &std::path::Path) -> bool {
@@ -21,6 +21,8 @@ pub fn is_conversion_input(p: &std::path::Path) -> bool {
         || matches!(
             ext.as_str(),
             "goodnotes"
+                | "note"
+                | "ntb"
                 | "zip"
                 | "notesysnote"
                 | "inkside"
@@ -37,54 +39,7 @@ pub fn is_conversion_input(p: &std::path::Path) -> bool {
         )
 }
 
-/// The folder names from the root down to `id`.
-pub fn folder_path_names(lib: &LibraryIndex, id: Option<Uuid>) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut cur = id;
-    let mut guard = 0;
-    while let Some(i) = cur {
-        guard += 1;
-        let Some(f) = lib.folders.iter().find(|f| f.id == i) else {
-            break;
-        };
-        out.push(f.name.clone());
-        cur = f.parent_id;
-        if guard > 64 {
-            break;
-        }
-    }
-    out.reverse();
-    out
-}
-
-/// Find or create the folder at `names` (from the root) and return its id.
-pub fn ensure_folder_path(
-    lib: &mut LibraryIndex,
-    names: &[String],
-    workspace: &str,
-) -> Option<Uuid> {
-    let mut parent: Option<Uuid> = None;
-    for n in names {
-        let found = lib
-            .folders
-            .iter()
-            .find(|f| {
-                f.workspace == workspace && f.parent_id == parent && f.name == *n && !f.trashed
-            })
-            .map(|f| f.id);
-        parent = Some(match found {
-            Some(id) => id,
-            None => {
-                let mut f = Folder::new(n.clone(), parent);
-                f.workspace = workspace.to_string();
-                let id = f.id;
-                lib.folders.push(f);
-                id
-            }
-        });
-    }
-    parent
-}
+pub use crate::model::places::{ensure_folder_path, folder_path_names};
 
 pub enum PdfImportUpdate {
     Pages(usize, usize),
@@ -143,7 +98,9 @@ impl NoteSysApp {
                     )
                 }
             }))
-            .unwrap_or_else(|_| Err("Import encountered a malformed file.".to_owned()));
+            .unwrap_or_else(|_| {
+                Err(crate::i18n::say("Import encountered a malformed file.").to_owned())
+            });
             let _ = tx.send(PdfImportUpdate::Finished(result));
             wake.request_repaint();
         });
@@ -174,15 +131,17 @@ impl NoteSysApp {
                             let is_pdf = notebook.is_pdf_document;
                             self.create_and_open_notebook(notebook, assets);
                             if is_pdf {
-                                self.notify(format!(
+                                self.notify(crate::i18n::fill(
                                     "Imported PDF ({}, {})",
-                                    crate::ui::count_of(pcount, "page"),
-                                    crate::ui::count_of(lcount, "link")
+                                    &[
+                                        &(crate::ui::count_of(pcount, "page")),
+                                        &(crate::ui::count_of(lcount, "link")),
+                                    ],
                                 ));
                             } else {
-                                self.notify(format!(
+                                self.notify(crate::i18n::fill(
                                     "Imported notebook ({})",
-                                    crate::ui::count_of(pcount, "page")
+                                    &[&(crate::ui::count_of(pcount, "page"))],
                                 ));
                             }
                         }
@@ -244,7 +203,9 @@ impl NoteSysApp {
         self.import_ui.migration_rx = Some(rx);
         let (progress, counts) = std::sync::mpsc::channel();
         self.import_ui.migration_progress = Some(counts);
+        let held = crate::model::places::hold();
         crate::engine::job_pool::JobPool::global().spawn_background(move || {
+            let _held = held;
             let scan = prepare();
             // What was dropped stays where it is, so it needs no copy in `imports/originals`.
             let report = crate::migrate::run(
@@ -284,7 +245,15 @@ impl NoteSysApp {
                 .as_ref()
                 .and_then(|p| p.try_iter().max())
         {
-            super::file_drop::progress(done, total, if total == 1 { "file" } else { "files" });
+            super::file_drop::progress(
+                done,
+                total,
+                if total == 1 {
+                    crate::i18n::say("file")
+                } else {
+                    crate::i18n::say("files")
+                },
+            );
         }
         let (report, metas) = match rx.try_recv() {
             Ok(result) => result,
@@ -382,23 +351,23 @@ fn drop_hint(names: &[String], on_page: bool, shift: bool) -> &'static str {
     let image = any(&["png", "jpg", "jpeg", "tif", "tiff", "bmp", "gif"])
         || names.iter().any(|n| n.starts_with("image/"));
     if any(&["brush", "brushset"]) {
-        "Adds the brushes to your pens"
+        crate::i18n::say("Adds the brushes to your pens")
     } else if on_page && image {
-        "Goes on the page where you let go"
+        crate::i18n::say("Goes on the page where you let go")
     } else if on_page && any(&["txt", "md", "markdown"]) {
-        "Becomes a text box on the page"
+        crate::i18n::say("Becomes a text box on the page")
     } else if on_page && any(&["pdf"]) {
         if shift {
-            "Adds its pages to this notebook"
+            crate::i18n::say("Adds its pages to this notebook")
         } else {
-            "Opens as a notebook. Hold Shift to add its pages here"
+            crate::i18n::say("Opens as a notebook. Hold Shift to add its pages here")
         }
-    } else if any(&["goodnotes", "zip"]) {
-        "Converts to notebooks, folders included"
+    } else if any(&["goodnotes", "note", "ntb", "zip"]) {
+        crate::i18n::say("Converts to notebooks, folders included")
     } else if names.iter().any(|n| !n.is_empty() && !n.contains('.')) {
-        "Opens the folder in Knowledge"
+        crate::i18n::say("Opens the folder in Knowledge")
     } else {
-        "Notes, PDF, Office files, images or a folder"
+        crate::i18n::say("Notes, PDF, Office files, images or a folder")
     }
 }
 
@@ -423,12 +392,7 @@ pub fn show_report(ctx: &egui::Context, app: &mut NoteSysApp) {
                     .color(text_primary()),
             );
             ui.add_space(6.0);
-            ui.label(RichText::new(format!(
-            "{} note(s) converted \u{b7} {} folder(s) kept \u{b7} {} file(s) carried inside the notes",
-            report.converted.len(),
-            report.folders().len(),
-            report.assets()
-        )).size(FONT_SUBTITLE).color(text_secondary()));
+            ui.label(RichText::new(crate::i18n::fill("{} note(s) converted · {} folder(s) kept · {} file(s) carried inside the notes", &[&report.converted.len(), &(report.folders().len()), &report.assets()])).size(FONT_SUBTITLE).color(text_secondary()));
             ui.add_space(10.0);
             super::widgets::group(ui, "Converted Notes", "", |ui| {
                 for (i, w) in report.converted.iter().enumerate() {
@@ -451,7 +415,7 @@ pub fn show_report(ctx: &egui::Context, app: &mut NoteSysApp) {
             if !warnings.is_empty() {
                 ui.add_space(10.0);
                 ui.label(
-                    RichText::new("Warnings")
+                    RichText::new(crate::i18n::say("Warnings"))
                         .size(FONT_SECTION)
                         .strong()
                         .color(ACCENT_DANGER),
@@ -464,7 +428,7 @@ pub fn show_report(ctx: &egui::Context, app: &mut NoteSysApp) {
                     retry = ui
                         .add_enabled(
                             app.import_ui.migration_rx.is_none(),
-                            egui::Button::new("Retry failed imports"),
+                            egui::Button::new(crate::i18n::say("Retry failed imports")),
                         )
                         .clicked();
                 }
@@ -473,7 +437,7 @@ pub fn show_report(ctx: &egui::Context, app: &mut NoteSysApp) {
     );
     if retry {
         app.import_ui.migration_report = None;
-        super::file_drop::started(ctx, "the files that failed".into(), None);
+        super::file_drop::started(ctx, crate::i18n::say("the files that failed").into(), None);
         app.run_migration(ctx, move || {
             let mut scan = crate::migrate::Scan::default();
             scan.jobs = report.retry_jobs;

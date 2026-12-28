@@ -352,7 +352,7 @@ mod tests {
         assert!(show(&ctx, "play", 0.06) > 0);
         let rested = (1..90)
             .map(|i| show(&ctx, "play", 0.06 + f64::from(i) / 60.0))
-            .last();
+            .fold(None, |_, drawn| Some(drawn));
         assert_eq!(rested, Some(0), "it never came to rest");
         assert_eq!(show(&ctx, "folder", 2.0), 0);
     }

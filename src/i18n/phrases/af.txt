@@ -1,0 +1,6508 @@
+Pas bladformaat aan en kyk wat oorloop
+Teikenformaat:
+US Letter (216×279 mm)
+Metode:
+Behou posisie
+Skaal om te pas
+Herskik handskrif
+Huidig: {}×{} mm → teiken: {}×{} mm (voorgestelde skaal {}%)
+Loop oor sonder skaal: {} strepe, {} tekste, {} prente, {} vorms.
+Niks loop oor nie
+Pas toe op hierdie bladsy
+Maak ’n notabladsy oop om die nuwe formaat te sien.
+Vergelyk dokumente langs mekaar
+Filter gedeeltes:
+Filter gedeeltes in oop PDF’s en notas…
+Vou bladsye weg wat nie pas nie
+Bron A
+Vergelyk B
+Maak een of meer PDF’s of notaboeke oop om gedeeltes ver van mekaar langs mekaar te vergelyk.
+   ⋯ {hidden} bladsye wat nie pas nie weggevou (net vertoning, PDF onveranderd) ⋯
+   ⋯ {hidden} bladsye wat nie pas nie weggevou ⋯
+Bladblokke
+{doc_title} · Bladsy {}
+Maak Kennis oop…
+  ▸ Weggevoude blokke: {float_hidden}
+gesinkroniseer
+Skuif op
+Skuif af
+Kopieer as gesinkroniseerde blok
+Ontkoppel hierdie blok
+Verwyder blok
+Skakels:
+Skakel sonder teiken [[{target}]]
+/  Vind ’n blok
+Skryf
+Media
+Bladstruktuur
+Teks
+Kolpuntlys
+Genommerde lys
+Taak
+Geen blok pas nie
+Databasisbron
+Bronnotaboek is gesluit, verwyder of in ’n ander werkruimte.
+Laai bronnotaboek
+Brondatabasis nie gevind nie.
+Bladdatabasis
+Kies ’n databasisbron.
+Kies ’n lêer…
+Vervang lêer…
+Prente
+Video
+Aanhegsels mag hoogstens 32 MB wees.
+Ongeldige PDF: {error}
+Aanhegsel
+Maak eers ’n notaboek oop.
+Vertoonnaam
+Stoor ’n kopie…
+Video-aanhegsel ({} KB)
+Stop
+Speel klank
+Notaprent
+Die aanhegsel se data is nie in hierdie notaboek nie.
+Bladsy {}
+Verander bladsy…
+Kies ’n bladsy…
+Boekmerktitel
+TeX
+Tik LaTeX (bv. \\frac{1}{2} a t^2)
+Voeg opskrifte op hierdie bladsy by.
+Maak ’n notaboek oop om bladblokke te wysig.
+Blokke
+Gaan ingebedde blokke na
+{} ingebedde blokke nagegaan: alles reg
+Ingebedde blokke: {} ontbreek, {} in ’n kringloop
+Klaar uitlegte…
+Linkerkolom
+Regterkolom
+Kriterium
+Opsie A
+Opsie B
+Trefwoorde en vrae
+Volledige notas
+Opsomming
+{} uitlegblokke ingevoeg
+Nog geen blokke nie. Kies een hieronder of voeg ’n klaar uitleg in om te begin skryf.
+  ▸ Weggevoude blokke: {collapsed_hidden_count}
+Vet
+Skuins
+Onderstreep
+Deurgehaal
+Inlynkode
+Merk
+Kopieer as gesinkroniseerde blok
+Ontkoppel
+Gesinkroniseerde blok
+Besonderhede
+Kopieer
+Vou afdeling oop
+Vou afdeling toe
+Uitvouopskrif
+Uitgeligte nota…
+Lysitem…
+Tik ‘/’ vir opdragte…
+Lewende inbedding
+Die ingebedde inhoud ontbreek: {missing_id}
+Hierdie blok is in homself ingebed
+Verander in:
+Kolom 1
+Kolom 2
++ Kol
+- Kol
+Item
+Waarde
+Voorbeeld
+Totaal
++ Ry
++ Kol
+Minigrafiek
+Ry {}
+Oop
+Kon nie die Europese Sentrale Bank bereik nie
+Die aflaai het gestop
+Die wisselkoerse kon nie gelees word nie
+Sakrekenaar
+Maak toe
+Geskiedenis
+Basies
+Wetenskaplik
+Notas
+Eenhede
+Grade
+Radiale
+Rad
+Deg
+Maak geheue skoon
+Tel by geheue
+Trek van geheue af
+Geheue
+Meer funksies
+Krag
+Vierkantswortel
+Derdemagswortel
+Enige wortel
+Fakulteit
+Maal tien tot die mag
+Ewekansig
+Ewekansige getal
+Hoeke
+Plaas op bladsy
+Jou berekeninge verskyn hier
+Maak geskiedenis skoon
+Geldeenhede het die daaglikse koerse van die Europese Sentrale Bank nodig. Net daardie een lys word afgelaai, en net as jy vra.
+Laai koerse af
+({}) {} is {}
+Ruil om
+Europese Sentrale Bank, {}
+Haal vandag se koerse
+Laai af…
+Gebeurtenis geskrap
+Nuwe gebeurtenis
+Nuwe gebeurtenis (N)
+Dag
+Week
+Maand
+Jaar
+Vorentoe (regs)
+Vandag (T)
+Terug (links)
+Vandag
+Begin weke op Sondag
+12-uur-horlosie
+Weeknommers
+Deursoek gebeurtenisse
+  Geen gebeurtenis pas nie
+Kalenders
+Nuwe kalender
+Take
+Voeg 'n taak by vir {}
+Skrap herhalende gebeurtenis
+Verander herhalende gebeurtenis
+Vir watter datums?
+Net hierdie een
+Hierdie en alles daarna
+Almal
+Kanselleer
+Kalender
+Ingevoer
+Daardie lêer het geen gebeurtenisse nie
+1 gebeurtenis by {name} gevoeg
+{n} gebeurtenisse by {name} gevoeg
+Kon nie die lêer lees nie: {e}
+dis nie ’n kalender nie
+Kon nie “{name}” verfris nie: {why}
+Teken in op kalender
+Plak ’n https- of webcal-skakel. Dit word elke uur verfris terwyl die kalender oop is.
+Teken in
+Ingeteken
+Die skakel moet met https:// of webcal:// begin
+Skrap “{}”?
+Dit bly in jou rekening en verdwyn net hier.
+Daar is geen gebeurtenisse in nie.
+Die een gebeurtenis daarin word ook geskrap.
+Die {n} gebeurtenisse daarin word ook geskrap.
+Skrap
+{title} begin nou
+{title} begin oor 1 minuut
+{title} begin oor {min} minute
+{title} begin oor {} uur
+{title} begin oor {} dae
+Die naam of wagwoord is verkeerd.
+Koppel ’n kalenderrekening
+Naam of e-pos
+Wagwoord
+Vra tans…
+Meld aan
+Voeg by
+Die adres, naam en wagwoord is nodig.
+Kon nie die wagwoord veilig stoor nie: {e}
+Kon nie “{}” op datum hou nie: {e}
+Heeldag
+Uit ’n kalender waarop jy ingeteken is
+Voeg gebeurtenis by
+Klaar
+{when}   Tab
+heeldag
+Begin
+Einde
+Herhaal
+Nooit
+Herinnering
+{m} min vooraf
+Geen
+Plek
+Skakel
+Elke
+Op
+Dag {}
+{word} {day}
+Laaste {day}
+Tot
+Altyd
+Op datum
+Aantal keer
+nog {hidden}
+1 inskrywing
+{}
+Nog geen pendata nie. Raak met ’n pen aan die skerm.
+1024 vlakke (deur Windows herskaal; die toestel se eie resolusie is nie bekend nie)
+{} vlakke (Wacom AES 2.0-klas)
+{} vlakke
+in bereik
+raak
+sykantknoppie
+uitveërknoppie
+regskliek
+middelkliek
+uitveërkant
+Hoogste vlak bereik: {} van {}
+Helling  X {}°   Y {}°
+Draai  {}°
+Seine  {} Hz   ({} per raam)
+Skryf hier om druk, helling en knoppies te toets
+Maak skoon
+Kurwe
+Sag
+Lineêr
+Ferm
+Eie
+Herstel kurwe
+Helling gee skakering
+Onderste knoppie
+Boonste knoppie
+Hou werk terwyl jy raak of sweef.
+’n Kliek maak die ronde palet oop. Hou in om ’n lasso te trek.
+Herken as
+Druk ’n knoppie…
+Bespeur
+Hou
+Klik
+Dubbelklik
+Klik net terwyl die pen sweef
+Houtyd
+Gaping vir dubbelklik
+Aanraking terwyl jy skryf
+Toegelaat
+Streng
+Inkvoorspelling
+Maksimeer
+Minimeer
+Verander
+Snoei
+Verwyder prent
+Maak onleesbaar
+Bladsy {} vir goed onleesbaar gemaak
+Kies alles
+Net huidige
+{} van {} bladsye gekies
+Bladsy {}\n{}×{} mm · {}°\n{} elemente · {} watermerke
+Dokument ▾
+{added} bladsye uit {} saamgevoeg
+Kon nie saamvoeg nie: {e}
+{} (uittreksel)
+Gekose bladsye ▾
+{removed} bladsye verwyder
+Pas kantlyne toe
+Wit
+Roomkleur
+Leiklip
+Donker
+Bo
+Voeg watermerk by
+Karmosyn
+Grys
+Vlootblou
+Swart
+Lê lêer bo-oor…
+Lê bo-oor
+Bladsy 1 op laag “{lname}” gelê
+Kon nie bo-oor lê nie: {e}
+Kon nie die lêer daarvoor invoer nie: {e}
+Gereedskap aktief
+Skakel onleesbaarmaking aan
+Maak alles onleesbaar
+{hits} tekste onleesbaar gemaak
+Term, ID-nommer of frase…
+Plat samevoeging
+Kon nie plat saamvoeg nie: {e}
+Gebalanseerd
+Klein
+Voer uit…
+Uitgevoerde lêer
+Oorspronklik {} KB -> saamgepers {} KB ({}% kleiner)
+Kon nie saampers nie: {e}
+Kies .notes / .pdf…
+Dokumente
+Kon nie vergelyk nie: {e}
+Kon nie laai nie: {e}
+Vergelyk met: {} ({} bladsye)
+Geen teksverskille op hierdie bladsy nie.
+Wysig sjabloon
+Nuwe eie sjabloon
+Blou
+Eie…
+Ligblou
+Blougroen
+Lig
+Werk sjabloon by
+Stoor sjabloon
+Nog geen eie sjablone nie. Stel een hierbo op en stoor dit.
+Voeg bladsy in
+Wysig
+Eie bladsy “{}” ingevoeg
+{} × {} mm  ·  {}  ·  spasiëring {} mm
+Skryf op die plaknota
+Vee ink van die plaknota
+Skrap plaknota
+Titel (opsioneel)...
+Skryf ’n nota...
+Antwoord...
+Jy
+Kleur soos die pen
+Vergroot 15%
+Verklein 15%
+Draai 15°
+Spieël horisontaal
+Spieël vertikaal
+Sluit / ontsluit voorwerpe
+Herskik en rig handskrif
+Bring na voor
+Stuur na agter
+Dupliseer
+Kopieer skakel na hierdie plek
+Sny uit
+Plak
+Vertaal keuse
+Skiet uit as PNG
+Stoor as element
+Skakel om ▾
+Kaart
+{title}, bladsy {}
+Kon nie die PNG uitvoer nie: {e}
+{} — keuse op bladsy {}
+{moved} handgeskrewe strepe netjies gerangskik
+{cnt} voorwerpe gesluit
+{cnt} voorwerpe ontsluit
+r = {} mm
+Leer my skrif
+Verwyder antwoord
+Hoek: {}° (sleep die middel of rand)
+Gemeet: {cap}
+Huidig: {} ({})
+Kies 2 punte
+Pas toe ({d} mm)
+Verwyder
+Aansig {}
+Naam…
+Aantekeninge is versteek
+Wys
+Dokument
+Verander na langs mekaar
+Verander na onder mekaar
+Ruil die panele
+Aangehaal uit {} (bladsy {})
+{text}\n— Bron: {src_title}, bladsy {}
+Uittreksel met bronskakel uit {src_title} gestuur
+Maak verdeelde aansig toe
+Aktief
+Stop opname
+Trek ’n blok om wat jy wil vertaal: gedruk, geskandeer of met die hand geskryf
+Vorige bladsy
+Bladsy {cur} van {total}, maak ‘Gaan na bladsy’ oop
+Volgende bladsy
+Indekseer PDF…
+Zoem uit
+Zoem {zoom_pct}%, stel terug na 100%
+Wys hele bladsy
+Stel terug na 100%
+Zoem in
+Verlaat aanbieding
+Bladsy {} van {}
+Soek in dokument…
+0 resultate
+{} van {}
+Maak soektog toe
+Gaan na bladsy (1-{total}):
+Gaan
+Tik ’n bladsynommer 1..={total}
+Woordeboek
+Tik ’n woord (bv. calibrated)…
+Geen presiese inskrywing in die woordeboek op hierdie rekenaar nie.
+Soek betekenisse sonder internet (meer as 500 akademiese en tegniese terme, in Engels).
+{}° (druk R om te draai)
+NoteTypeSys • Aanbieding
+{} — NoteTypeSys
+Bladsy {} / {}
+Terug na die hoofvenster (Esc)
+⇅ Sleep vir meer of minder spasie
+{} opgeneem
+Groepeer
+Ontgroepeer
+Vereenvoudig
+Maak glad
+Buitelyn
+{n} strepe in buitelyne verander
+Deurgehaal
+Golflyn
+Vee skoon
+Vertaal
+Betekenis
+Pas vervanging toe
+Bladsynommer
+Webadres
+Bladsy (1..N)
+Skep skakel
+Maak in blaaier oop
+Breuk
+Wortel
+Som
+Bou formule en voeg in
+Hele bladsy na notes2latex (gaan na en voer .tex uit)…
+Geteken
+Getik
+Voer prent in
+×  TEKEN HIER
+Ontdoen
+Stoor handtekening
+Stoor getikte handtekening
+Kies PNG/JPG…
+Prent
+Gestoorde handtekeninge ({})
+Stempel
+Handtekening ‘{}’ geplaas
+Geen kamera gevind nie. Die foto word nogtans probeer.
+Neem foto en voeg in
+Verfris
+Foto met {} geneem
+Verwyder agtergrond
+Verbeter
+Stop verbetering ({n} %)
+Snoei permanent
+Stel terug
+Verfyn met die herkenning op hierdie rekenaar…
+Op hierdie rekenaar herken. Maak hieronder reg indien nodig.
+Tik of verander die teks of LaTeX hieronder.
+Gereed. Gaan dit na voordat jy die ink vervang.
+Skakel handskrif om na wiskunde
+Skakel handskrif om na teks
+Wiskunde (LaTeX)
+Hou inkkleur
+Herkende teks…
+Herstel LaTeX outomaties
+Vervang ink
+LaTeX herstel, geen foute nie.
+LaTeX-kontrole: {e}
+Kan nie die LaTeX wys nie: {e}
+Tik teks voordat jy die ink vervang.
+{} — bladsy {}
+notes2latex is gereed: verander die aanhef of wysig die .tex direk.
+Aanhef en bladsyoorsig
+Dokumenttitel
+Sluit \\usepackage{physics} in
+Sluit \\usepackage{tikz} in
+{} teksblokke · {} formules gevind
+Kopieer .tex na knipbord
+Stoor .tex-lêer…
+LATEX-UITVOER (.TEX)
+.tex-dokument gekopieer.
+LaTeX-dokument
+In {} gestoor
+Kon nie stoor nie: {e}
+Geen teks in hierdie blok nie
+Wiskunde
+Lees en vertaal dan…
+Lees…
+Kopieer teks
+Kopieer prent
+Na teksblok
+Flitskaart
+Taak
+Na Kennis
+Taak bygevoeg
+Taak vir {} bygevoeg
+Uitsnit
+Kon nie die prent stoor nie: {e}
+Notaboek
+Kleiner
+Groter
+Belyn
+Lys: kolpunte, nommers, strepies
+Lettertipe
+Lyn- en letterspasiëring
+Tekskleur
+Stop diktee
+Skrap teksblok
+Reëlspasiëring
+Letterspasiëring
+Herstel spasiëring
+Vul
+Tik hier
+Speel klank vanaf {}:{}
+‘{}’ gestempel
+Fokusmodus aan (tik met 4 vingers of druk Esc om te verlaat)
+Fokusmodus af
+Bladsy {} van {}. {}
+Laai bladsy…
+Na bladsy {p_num} gespring (Alt+← gaan terug)
+Klank na {} s gespring
+Speel klank van daardie oomblik, {} s
+Vergrootvenster (vir fyn skrif)
+Zoem:
+<- Links
+Verder ->
+Volgende reël v
+TIK VIR\nVERDER ->
+Verlaat volskerm (F11 / Alt+Enter)
+Volskerm sonder raam (F11 / Alt+Enter)
+Gekoppel en in {} gestoor ✓
+{} is ontsluit
+Kon {} nie sinkroniseer nie: {e}
+sinkronisering het misluk
+{}: {ok} gesinkroniseer, {failed} het misluk (sien Instellings > Wolk en sinkronisering)
+Deelskakel vir {title} gekopieer
+Geen deelskakel vir {title} nie: {e}
+{name} uit die wolk gehaal
+Kon {name} nie haal nie: {e}
+Stoor na {where_}
+Skakel af
+Skakel aan
+Nie geïnstalleer of aangemeld nie
+Installeer
+Wag
+Tydens opstelling gekies: {}. Maak die toepassing oop en meld aan, dan begin NoteTypeSys daar stoor.
+Installeer {} met winget. Meld aan wanneer dit oopmaak. NoteTypeSys skakel dit vanself aan.
+Kon nie winget begin nie: {e}
+Stoor nou ook na {} ✓
+Gekoppel
+Ontkoppel
+Wag dat jy aanmeld…
+Status
+Kan nie by die wolk aanmeld nie, want sy kluis maak nie oop nie: {e}
+Meld aan
+Nie beskikbaar nie
+Daagliks
+Af
+Geskrapte notaboeke
+30 dae in Asblik, dan weg
+Alle wolkdienste
+Meld oral af
+Google Drive
+Skep in die Google Cloud-konsole onder “Credentials” ’n OAuth-kliënt van die tipe “Desktop app”, skakel die Drive API aan en plak die kliënt-ID hier. NoteTypeSys sien net die lêers wat dit self in die lêergids “NoteTypeSys” geskep het.
+OneDrive
+Registreer ’n toepassing in Microsoft Entra as openbare kliënt met die herleiding http://localhost, voeg Files.ReadWrite by en plak die toepassings-ID hier.
+Wag…
+Nie gekoppel nie
+Kliënt-ID
+Plak kliënt-ID
+Kliëntgeheim
+Koppel…
+Houer
+iCloud.com.yourname.notesys
+API-teken
+Omgewing
+Ontwikkeling
+Produksie
+Bladsyadres
+Lêergids
+Kies lêergids…
+Gebruik iCloud Drive
+Bedieneradres
+E-pos
+Koppel hierbo ’n diens om te begin sinkroniseer
+Sinkroniseer alles
+Haal uit die wolk…
+Nog geen notaboeke in {} nie
+Haal
+{} MB
+{n} bladsy
+{n} bladsye
+“{}” het hier én in die lêergids verander. Albei weergawes is behou
+“{}” uit die lêergids bygevoeg
+“{}” na Asblik geskuif omdat die lêer geskrap is
+Hierdie kode maak jou notaboeke oop as jy die wagwoord vergeet. Dit word net een keer gewys. Sonder die wagwoord en hierdie kode kan niemand jou kopieë in die wolk lees nie, ook nie jy nie.
+Jou notaboeke word weer leesbaar opgelaai. Skakel enkripsie eers op jou ander rekenaars af, anders enkripteer hulle die lêers weer.
+Notaboeke en hulle name word op hierdie rekenaar geënkripteer voordat hulle opgelaai word, sodat die diens dit nie kan lees nie. Dit sien nog hoeveel lêers daar is, hoe groot hulle is en wanneer hulle verander. Vroeër leesbare kopieë bly in die diens se asblik en weergawegeskiedenis totdat jy dit leegmaak.
+Herstelkode
+Ek het dit bewaar
+Stoor na ’n lêer…
+NoteTypeSys-herstelkode\\r\n\\r\n{code}\\r\n
+Kon nie die kode stoor nie: {e}
+Gekopieer
+{} is geënkripteer
+Maak oop…
+Wagwoord of herstelkode
+Kopieë in die wolk is geënkripteer
+Enkripteer kopieë in die wolk
+Los dit aan
+Skakel af…
+Verander wagwoord…
+Skakel aan…
+Nuwe wagwoord
+Minstens {MIN_PASSWORD} karakters
+Weer
+Werk…
+Verander wagwoord
+Enkripteer
+Die twee wagwoorde is nie dieselfde nie
+Verander…
+Vasgespelde en onlangse notaboeke verskyn hier
+Maak oop
+Maak los
+Outomatiese invoer
+Voeg lêergids by…
+Kyk nou
+Nuut
+Voer alles in
+Nog geen etikette nie
+Gee ’n notaboek ’n etiket
+Kies ’n notaboek
+{n} nuwe lêer(s) uit gemonitorde lêergidse ingevoer
+Studie
+Verlaat eksamenmodus (wys antwoorde)
+Begin eksamenmodus (versteek antwoorde en kleefband)
+Skakel spaarmodus af
+Skakel spaarmodus aan
+Inproppe
+Makro’s
+Vak
+Herstel vakwerkruimte: {}
+Bladsye
+Gebeurtenisse
+Soek notaboeke, kennis, bladsye, instellings…
+Soek in die opdragpalet
+Ctrl+K
+Navigasie
+Kennis
+Fokus
+Stelsel
+Alles
+Omskakeling
+Geen opdrag pas nie
+Probeer ’n ander woord, of maak die filters skoon om alles te sien.
+Maak filters skoon
+Met wagwoord beskerm
+Maak notaboek oop
+Fokusvlug begin ({mins} min)
+Teksdokument sonder naam
+Notaboek sonder naam
+Witbord sonder naam
+Nota {}
+Spaarmodus aan
+Gewone werkverrigting terug
+Studiewerkruimte
+Puntwysiging aan: kies 1 streep met die lasso en sleep sy punte
+Puntwysiging af
+Hersien begrippe
+Studietydhouer
+Matrix-agtergrond aan
+Matrix-agtergrond af
+Donker modus aan
+Ligte modus aan
+Fokusmodus aan
+Wiskundige kurwes
+Breedte
+Hoogte
+Sinus
+Kosinus
+Tangens
+Kwadraties
+Eksponensieel
+Gebruik ’n prent tussen 3 × 3 pixels en 24 megapixels.
+Die prent se rand is reeds deursigtig.
+Kon nie die onderwerp van hierdie agtergrond onderskei nie.
+Die prentverwerking het gestop.
+Agtergrond verwyder. Ontdoen in die notaboek bring dit terug.
+Die prent is nou groter en skerper. Ontdoen bring die ou een terug.
+Maak ’n notaboek oop om databasisse te skep en te wysig.
+Nuwe databasis
+Databasis {count}
+Voer CSV in
+Kon nie die CSV invoer nie: {error}
+Voer aansig as CSV uit
+Skep ’n databasis of voer ’n CSV in om te begin.
+Kon nie die CSV uitvoer nie: {error}
+Databasis
+Gewone tabel
++ Aansig
+Aansignaam…
+Aansigopsies
+Datumeienskap
+Groepeer volgens
+Sigbare eienskappe
+Dupliseer aansig
+Filter en sorteer
+Eienskappe
+Rysjabloon
+Ry sonder naam
+Stoor as rysjabloon
+Hoofitem
+Hang af van
+Bladsy-inhoud
+Skryf ’n nota vir hierdie ry…
+Meet
+Aantal rye
+Elke ry
+Niks om te teken nie
+Die rye in hierdie aansig het geen getalle vir ’n grafiek nie.
+40 van {} groepe
+Filter
+Alles pas
+Een pas
+Veld
++ Filter
+waarde…
+Filtergroep
++ Groep
+Verwyder groep
+Sorteer:
++ Sorteer
+Eienskap
++ Reël
++ Geneste groep
+Verwyder geneste groep
+Kies eienskap
+Verstek
+Voeg eienskap by:
+Kolomnaam…
+Veld {}
+Opsie C
+Ryknoppies
+Wanneer jy klik
+Wissel {}
+Skep {}
+Verwyder knoppie
+bv. round(prop("Punte") * 1.15)
+Kies ’n databasis
+Verwantskap
+{} skakels
+Rye
+Stel teiken
+Voeg ’n eienskap by om die tabel se kolomme te wys.
+Kies sel
+Filter rye…
+1ste kolom vasgesit
+Sit 1ste kolom vas
+{sel_n} gekies
+Wissel klaar
+Skrap keuse
+Sel gekopieer
+{} geplak · {} oorgeslaan
+Rol sywaarts
+Sorteer volgens {} ({})
+Verander breedte van kolom {}
+Aksies
+Aantal {}
+Geen getalle nie
+Som {}
+Gem. {}
+Min. {}
+Maks. {}
+Bereken
+Gemiddeld
+Voeg ’n keuse-eienskap by om die bordkolomme te groepeer.
+Nie ingedeel nie
+Sonder titel
++ Kaart
+Nuwe item
+Voeg ’n datumeienskap (JJJJ-MM-DD) by vir die kalenderaansig.
+Ma
+Di
+Wo
+Do
+Vr
+Sa
+So
+Beplande items
+Sonder datum
+Jy kan hoogstens 10 000 selle op ’n slag kopieer.
+Die teks op die knipbord is groter as 4 MiB.
+Jy kan hoogstens 10 000 selle op ’n slag plak.
+Versteek navraag
+Wysig navraag
+Nog niks pas hierby nie.
+Volgende maand
+Vorige maand
+Datums van die maand
+Diktee kon nie begin nie: {e}
+Diktee: {e}
+{} is gereed
+Die opname kon nie in teks verander word nie: {e}
+Die diktee-instelling is nie gestoor nie: {e}
+Maak klaar…
+Maak gereed, jy kan al praat
+Dikteer (Ctrl+Shift+M)
+Begin
+Mikrofoon
+Volg Windows se keuse
+Taal
+Outomaties
+Laat vulwoorde uit
+Name en terme
+Beste
+Laai af
+In gebruik
+Gebruik
+Skrap aflaai
+Vinnige nota
+Skryf dit neer. Kies later waar dit hoort
+Vang ’n gedagte, aanhaling, taak of [[skakel]] vas…
+Nuwe teksdokument
+Handgeskrewe nota
+Vinnige ink
+Stuur na Inboks
+Inboks {}
+Tekening het geen grootte nie
+Dun
+Medium
+Dik
+Pen
+Uitveër
+Herdoen
+Kon nie die tekening stoor nie: {e}
+{bytes} grepe
+{} KB
+{} GB
+Los die lêer hier
+Los die lêers hier
+{} van {} {}
+Voer {} in
+Invoer klaar
+Kon nie hierdie lêer invoer nie
+{} lêers
+Pers NoteTypeSys-argief saam
+Prent na PNG
+Prent na JPEG
+Prent na TIFF
+Markdown / teks na HTML
+Skakel CSV om na JSON
+Haal teks uit PDF
+Skakel om na Markdown
+{} gestoor
+Kon nie omskakel nie: {e}
+Die omskakeling het onverwags gestop.
+Lêeromskakelaar
+Skakel om…
+Kies ’n lêer…
+Op hierdie rekenaar
+Hierdie soort lêer kan nie hier omgeskakel word nie.
+Leesfout: {e}
+Hierdie prentformaat word nie ondersteun nie.
+Skryffout: {e}
+Fout met oopmaak van PDF: {e}
+Fout met PDF-teks: {e}
+{} notaboeke uit jou vouer is bygevoeg
+Venster
+Paadjie
+Kajuit
+Diep werk
+Skeppend
+Eksamenvoorbereiding
+Kalm vlug: jy het nooit weggegaan nie
+1 stampery, 1 min
+1 stampery, {m} min
+{n} stamperye, {} min
+Skryf die opsomming van hoofstuk 3 klaar
+Maak hoofstuk 3 klaar
+Oefeninge 7
+Konsepopstel
+{km_done}/{km_total} km
+Wag
+Gaan voort
+Kaart
+Van
+Na
+Eksamen
+Wat gaan jy op hierdie vlug klaarmaak?
+Kajuitklank
+Klein paneel
+Sitplekkeuse
+{} km
+KIES JOU SITPLEK
+Sitplek {}  ·  {}
+Tik op ’n sitplek om dit te verander
+Verder na instapkaart
+GEREED VIR OPSTYG
+{}  ·  Sitplek {}  ·  {} min
+Terug
+Vlugboek
+Fokusvlug (studeer in die lug)
+Instapkaart · {}
+In vlug · {}
+Wagpatroon
+Tussenstop: neem ’n ruskans
+Veilig geland
+{} · {} km · {} · {}
+Maak Fokusvlug groot oop
+Paspoort: {} vlugte · {} min fokus
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Drywende paneel
+Nuwe vlug
+Land vroeër
+Doel
+Wat gaan jy klaarmaak?
+Maak instapkaart
+Skeur instapkaart af en styg op
+SITPLEK · {}
+INSTAPKAART
+NoteTypeSys  {}
+HEK
+Stap in
+SITPLEK
+DUUR
+{}  ·  {} km  ·  tik op die kaart om dit om te draai
+PASSASIER
+FOKUSVLIEËR
+VLUGINLIGTING
+Afstand: {} km in ’n reguit lyn
+Vlugte in paspoort: {}
+Klik op die kaart om terug te draai
+Terug na kaart
+Skuif om in te stap
+PAUSE · {}
+Bevestig
+Gooi weg
+Vertrek
+Op hoogte
+Nader
+Geland
+{km_done} / {km_total} km · {pct}%
+STAP NOU IN
+In {} aangekom
+{km} km gevlieg  ·  {mins} min fokus  ·  sitplek {}
+vlug
+vlugte
+Paspoort  ·  {flights} {noun}  ·  {hours} h {rest} m in totaal
+Klaar gemaak
+Merk hierdie taak af
+Bespreek volgende
+{m} min
+Nog een vlug tot jou eerste stempel
+Elke klaar sessie word hier bewaar.
+in fokus
+km gevlieg
+dae in ’n ry
+{} plekke, {} lande
+1 landing
+{times} keer geland
+Kode, stad of land
+Geen lughawe pas nie
+Lettertipe {}
+Soek lettertipe
+Geen lettertipe met daardie naam nie
+Kon nie die galery bereik nie: {e}
+Kon dit nie byvoeg nie: {e}
+Kennisbladsye
+Maak as ’n nuwe bladsy oop wat jy kan verander.
+Papier vir notaboeke
+Staan onder jou eie papiere.
+Inproppe
+’n Nuwe inprop bly af totdat jy dit onder Inproppe aanskakel.
+Style vir Kennis
+Jou eie stylblad word as style-before.css bewaar.
+ Deur {}.
+Deur ander
+Deel joune
+Soek…
+Op datum
+Kyk vir nuwes
+“{name}” is ’n nuwe bladsy in Kennis
+Hierdie papier kan nie gelees word nie
+“{name}” is onder jou eie papiere
+“{name}” is onder Inproppe. Skakel dit daar aan.
+Kennis lyk nou soos “{name}”
+Soek in die antwoorde…
+Soek in die vrae
+Geen antwoord pas nie
+Probeer ’n ander woord of gaan terug na Alle onderwerpe.
+Maak soektog skoon
+Kaarte vir vandag
+Taaklys
+Onlangse notas
+Begin met ’n sjabloon
+Gewoontes
+Voeg teël by
+{name}: grootte
+Breed
+Hoog
+Groot
+Verander grootte van {name}
+Niks vandag nie
+nog {}
+Môre
+Niks om te hersien nie
+Alles klaar · {streak} dae in ’n ry
+reg vir hersiening
+reg · {streak} dae in ’n ry
+Hersien
+Voeg ’n taak by…
+Niks meer om te doen nie
+Bladsye en notaboeke wat jy verander, verskyn hier
+{min} min
+Leeswerk, projekte, uitgawes: enigiets waarvan jy baie het
+Kon nie die lêer byvoeg nie: {e}
+Kies ’n prent
+Kies ’n lêer
+Hierdie prent ontbreek of kan nie gelees word nie.
+Wysig tekening
+Vervang prent
+Pas by bladsy
+Voeg ’n byskrif by…
+Stoor ’n kopie
+Kon nie die kopie stoor nie: {e}
+Lêernaam
+Bladsy om hier te wys
+’n Bladsy kan homself nie wys nie.
+Nog geen bladsy met hierdie naam nie.
+tag:biology task:open sort:title
+Woorde, tag:, in:, status: of enige eienskap, task:open, sort:, limit:. ’n Minus vooraan laat iets uit.
+Titel
+Skryf iets
+Maak bladsy oop
+Wysig (Enter)
+Dupliseer (Ctrl+D)
+Skrap (Del)
+Nuwe kaart (of dubbelklik op die doek)
+Voeg ’n bladsy by
+Ontdoen (Ctrl+Z)
+Herdoen (Ctrl+Shift+Z)
+Dubbelklik enige plek om ’n kaart te skryf
+Sleep van die kant van ’n kaart af om dit te koppel
+Outomatiseer
+Sorteer
+Soek…
+Naam van die aansig
+Uitleg
+{} kopie
+Skrap aansig
+Aantal rye
+Datum
+Einde
+Geen begin nie
+Rye wat jy invul
+Bladsye binne hierdie bladsy, as rye
+Bladsye in “{title}”
+Bladsye met ’n etiket
+Soek of tik ’n etiket…
+Gebruik die nuwe etiket #{clean}
+Elke bladsy met die etiket
+Elke bladsy in
+’n bladsy wat weg is
+Kies…
+Wys net rye wat pas. Datums verstaan vandag, môre en gister.
+Waar
+Of
+En
+Gemerk
+Nie gemerk nie
+vandag of 2026-12-31
++ Voeg filter by
+Die eerste sortering bepaal die volgorde. Die ander beslis wanneer iets gelyk is.
+Sorteer volgens
+Dan volgens
+Oplopend
+Aflopend
++ Voeg sortering by
++ Nuwe eienskap
+Eienskap {n}
+Naam
+Skrap eienskap
+Tipe
+Formule
+{Ure} * 10  of  if({Status}==Klaar, 1, 0)
+Opsies
+Voorvoegsel
+Hierdie databasis
+Databasis
+Rye
+Kies rye hier
+Rye wie se “{n}” hierheen skakel
+Voeg eers ’n verwantskap by. ’n Oprol lees die rye waarheen dit skakel.
+Wys waardes
++ Nuut
+Wysig eienskap
+Sorteer oplopend
+Sorteer aflopend
+Verwyder sortering
+Filter hiervolgens
+Skuif links
+Skuif regs
+Versteek in hierdie aansig
+Vind of voeg by…
+Voeg “{typed}” by
+Hierdie databasis is geskrap. Kies ’n ander een onder Wysig eienskap.
+Vind ’n ry…
+Geen rye gevind nie
+Geen {}
+Geen datum om te gebruik nie
+Hierdie aansig rangskik rye volgens datum, maar die databasis het geen datumeienskap nie.
+Voeg “Sperdatum” by
+Volgende
+Hierdie maand
+Vorige
+ry het geen datum nie
+rye het geen datum nie
+{undated} {rows} in “{col}”.
+Kwartaal
+{} tot {}, {days} dae
+Nog geen rye nie
+Rye volgens {}
+{sum} volgens {}
+1 ry
+Deel
+Voeg by databasis
+Sjabloon
+’n Jaar gelede
+{n} jaar gelede
+Werkruimte
+Plan
+Skakels op {count} {} bygewerk
+plek
+plekke
+Terug (Alt+Links)
+Vorentoe (Alt+Regs)
+Maak ’n bladsy in ’n nuwe oortjie oop
+Hierdie bladsy bestaan nog nie. Klik om dit te skep.
+Leë bladsy
+Skakel na bladsy
+Skakel na nuwe bladsy “{t}”
+Grafiek
+Etikette
+Maak paneel toe
+Op hierdie bladsy
+Opskrifte wat jy op die bladsy byvoeg, verskyn hier.
+Word genoem in ({})
+Nog geen ander bladsy skakel hierheen nie.
+Skakel na ({})
+Tik [[ in ’n blok om ’n bladsy te skakel.
+Nog nie geskep nie
+Genoem sonder skakel ({})
+Tik #etiket in ’n blok, of gebruik die eienskap Etikette.
+Alle etikette ({})
+Bladsye met #{t}
+Maak as databasis oop
+Bladsye wat met hierdie een verbind is, verskyn daaromheen.
+Nog {more} verbinde bladsye in die oortjie Skakels.
+Maak hele grafiek oop
+Stoor…
+Gestoor
+ook “{a}”
+Gaan na
+Opdrag
+Nuwe bladsy “{text}”
+Spring na ’n bladsy, deursoek elke woord, of doen iets
+Niks gevind nie
+Probeer minder of ander woorde.
+Pas gewysig
+{} min gelede gewysig
+{} h gelede gewysig
+Gewysig {}
+Goeiemôre
+Goeiemiddag
+Goeienaand
+Nuwe bladsy
+Sjablone
+Handskrif
+Versteekte woord
+Tyd
+Skryf of teken met die pen
+Vraag :: Antwoord, om te hersien
+’n Sin met ’n gaping om in te vul
+Vandag se datum
+Tyd as stempel
+Datum en tyd
+Nog geen databasisse nie
+Dupliseer databasis
+Voer as CSV uit…
+Skrap databasis
+Databasis uitgevoer
+Kon nie die lêer skryf nie: {e}
+⚡ Outomatisering vir databasisse
++ Vul datum in wanneer klaar
+Wanneer Status na Klaar verander, vul vandag se datum in
++ Hoë prioriteit wanneer bygevoeg
+Wanneer ’n ry bygevoeg word, stel prioriteit op hoog
+Prioriteit
+Hoog
+Nog niks hier nie
+Elke ry is sy eie bladsy.
+Nuwe ry
+Geen rye pas by die filters nie
+Verwyder filters
+Geen rye pas by die soektog nie
+Asblik
+Maak Asblik leeg
+Asblik is leeg
+Geskrapte bladsye wag hier totdat jy hulle terugsit of vir goed skrap.
+Herstel
+Bladsye, geskakelde notas, databasisse, kalender, opmerkings en geskiedenis op een plek.
+Maak bladsye oop
+Maak tuisblad oop
+Maak databasisse oop
+Maak kalender oop
+Maak borde oop
+Maak doek oop
+Maak grafiek oop
+Versteek kontroles
+Kontroles
+Pas
+Herrangskik
+Globaal
+Plaaslik
+Tik [[ op ’n bladsy om ’n ander een te skakel. Elke skakel word hier ’n lyn.
+Jou grafiek groei saam met jou skakels
+Filters en kragte van die grafiek
+Filter notas…
+Wys bladsye sonder skakels
+Wys #etiket-punte
+Rigtingpyle
+Wys name
+Afstootkrag
+Skakelafstand
+Geen bladsy is oop nie
+Kies een aan die linkerkant of begin met ’n leë bladsy.
+Skep bladsy
+Verander omslag
+{}  Verander ikoon
++ Voeg omslag by
++ Subbladsy
+↻ Plak gesinkroniseerde blok
+{} terugskakels
+Verander in
+Kleur
+↻ Kopieer en sinkroniseer blok
+Kopieer skakel na hierdie paragraaf
+Wys in die oorspronklike
+Keep dieper in
+Keep minder in
+Inhoudsopgawe
+Voeg opskrifte 1–3 by om die inhoudsopgawe te vul.
+∑  BLOKVERGELYKING
+Boekmerktitel…
+Maak oop ↗
+Kolom 1…
+Kolom 2…
+Dieselfde op {copies} plekke
+Kopieer en sinkroniseer
+Wysig gesinkroniseerde inhoud: dit verander dadelik op elke bladsy…
+Filter aansig…
+Maak as bladsy oop ↗
+Nuwe subbladsy
+Voeg daaglikse inskrywing in
+Voeg vandag se datum in
+Voeg ry by databasis
+Teks op die knoppie…
+Skep ’n subbladsy
+Voeg inskrywing in
+Voeg datum in
+Voeg ry by
+Prioriteit
+Vinnige item {}
+Beplan
+Kolom {}
+taal (of mermaid)
+Verdeel
+Voorskou
+Skryf ’n uitgeligte nota…
+Uitvouopskrif 2…
+Uitvou…
+Hierbinne…
+Leë aanhaling…
+Lys
+Opskrif 1
+Opskrif 2
+Opskrif 3
+Regterkolom…
+Voeg etiket by…
+Leeg
++ Voeg ’n eienskap by
+Waarde…
+Kyk langsaan
+Maak syaansig toe
+Vergroot ↗
+Middel ▢
+Kyk in die middel
+Maak toe (Esc)
+Langsaan ◫
+Opmerkings
+Weergawegeskiedenis
+Voeg ’n opmerking by…
+Plaas
+Nog geen opmerkings nie
+Skryf een hierbo: ’n vraag, ’n herinnering of iets wat nog gedoen moet word.
+Maak weer oop
+Afgehandel ✓
+Stoor nou ’n weergawe
+Nog geen weergawes nie
+’n Weergawe hou die bladsy soos dit nou is, sodat jy daarna kan terugkeer.
+{} (kopie)
+Tuis
+Joernaal
+Gunstelinge
+Bladsye
+Aansigte
+Borde
+Doek
+Voer in
+Lêergids met notas of dokumente…
+Notion-uitvoer (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB of e-pos…
+Markdown-, CSV- of doeklêer…
+Nuwe databasis {n}
+Voer in…
+Kon nie invoer nie: {e}
+Nagegaan
+Maak kantbalk oop (Ctrl+\\)
+Kennisgrafiek
+Bladsyopsies
+Styl
+Met skreef
+Mono
+Klein teks
+Volle breedte
+Sluit bladsy
+Merk as nagegaan
+Stoor weergawe
+Studeer hierdie bladsy…
+Nuwe bladsy uit ’n video…
+Nuwe bladsy van die web…
+Wys sy bladsye as databasis
+Kopieer skakel na hierdie bladsy
+Voer Markdown (.md) uit
+Markdown
+Voer alle bladsye uit as Markdown-lêergids…
+Dupliseer bladsy
+Skuif na Asblik
+Bladsypaneel: oorsig, skakels, grafiek en etikette
+Verwyder uit gunstelinge
+Voeg by gunstelinge
+Gesluit
+{} bladsye na {} uitgevoer
+Kon nie die lêergids uitvoer nie: {e}
+Kon nie die stylblad skep nie: {e}
+Kon nie die stylblad oopmaak nie: {e}
+Kontrolelys
+Te doen
+Voeg ’n item by
+Bladsynaam of webadres
+Vou toe
+Nuwe bord
+Leë bord
+Naam van die bord
+Voeg ’n teël by
+1 kolom
+Skrap bord
+Skrap dit met al sy teëls
+Notas, lyste en skakels langs mekaar. Sleep hulle waar hulle pas.
+’n Bord vir los gedagtes
+Voeg ’n nota by
+Bevestig
+Afdeling van die oorsig
+Nr. {}
+{}, kaart met twee kante. Wys: {side}. Druk Enter of spasie, of sleep, om dit om te draai.
+Naam van die lêergids
+Vinnige kleure
+Dokumente (boonste vlak)
+Kon nie die ZIP skep nie: {e}
+Kon nie na ZIP uitvoer nie: {e}
+Kon nie die ZIP klaarmaak nie: {e}
+{exported} {ext_tag}-lêers na ZIP uitgevoer ({skipped} oorgeslaan)
+{exported} {ext_tag}-lêers uit “{root_name_worker}” na ZIP uitgevoer
+Voer “{root_name}” in die agtergrond uit as ZIP met {ext_tag}-lêers…
+Leë lêergids
+Lêergids · {}, {}
+Verander: {}
+Wysig naam en kleur
+Skuif lêergids…
+Skuif een vlak op
+Voer ZIP uit (.notesysnote)
+Voer ZIP uit (PDF)
+PDF-dokument
+{kind} · {} bladsye
+Maak dokument oop
+Vinnige kykie (spasie)
+Skuif na lêergids…
+Haal uit lêergids
+Kies ’n lêergids of dokument\nvir besonderhede en vinnige aksies.
+{} items
+{what} by gunstelinge gevoeg
+{what} na “{to}” geskuif
+{what} na Asblik geskuif
+Skuif na {to}
+{n} dokumente
+{n} lêergidse
+Maak {notes} oop
+Kitskyk
+Nuwe lêergids met keuse
+Nuwe lêergids
+Hernoem…
+Skuif na…
+Gunstelinge
+Skuif {}
+Nog geen ander lêergids nie.
+Vandag om {}
+Gister om {}
+PDF
+Skrap permanent
+Naam en kleur…
+Voer as notas uit (ZIP)…
+Voer as PDF’s uit (ZIP)…
+Skakel om na witbord
+Skakel om na notaboek
+“{}” na Asblik geskuif
+Speld vas
+Wys kantbalk
+Soek in biblioteek (Ctrl+F of /)
+Sjablone vir notaboeke
+Ikone
+Wag dat jy by {} aanmeld
+Notas word ook in jou wolk gestoor
+Notas word op hierdie rekenaar gestoor. Voeg ’n wolk by onder Instellings > Wolk en sinkronisering
+Sit alles terug
+Maak Asblik leeg?
+Alles in Asblik word vir goed van hierdie toestel verwyder. Klik buite om te kanselleer.
+Skuif om Asblik leeg te maak
+Teks
+Vinnige nota {}
+Prente
+Voer .inkside in as handskrif wat jy kan wysig
+Plak teks in die formaat `.inkside`. Dit word strepe, merke, tabelle en tekeninge wat jy kan wysig.
+Maak ’n .inkside-lêer oop…
+Inkside
+Skep handgeskrewe notaboek
+Inkside-nota
+↑ Een lêergids op
+Geen resultate nie
+Probeer ’n ander titel, etiket of ander woorde.
+Hierdie lêergids is leeg
+Maak hier ’n notaboek, of laat val lêers en notaboeke hier.
+Nuwe notaboek
+Nog niks gedeel nie
+Notaboeke wat jy deel, of wat iemand met jou deel, staan hier.
+Gaan na Dokumente
+Wat jy skrap, wag hier sodat jy dit kan terugsit.
+Nog geen gunstelinge nie
+Klik op die ster van ’n notaboek of lêergids en dit is dadelik hier.
+Jou biblioteek begin hier
+Maak ’n notaboek, of laat val ’n PDF, ’n prent of ’n hele lêergids in hierdie venster.
+Bladsye met boekmerk
+NoteTypeSys
+Versteek kantbalk
+Vrae
+Sleutels
+Agtergrond
+Rug
+{kind_label} “{title_text}” word vir goed geskrap en kan nie teruggehaal word nie.
+Hou in om vir goed te skrap
+“{title}” vir goed geskrap
+Ontsluit notaboek
+Wagwoordbeskerming
+Gaan voort
+Voeg slot by
+Verwyder slot
+Verander wagwoord
+Versteek wagwoord
+Wys wagwoord
+Sluit jou dokumente
+Hierdie wagwoord beskerm elke dokument wat jy sluit. As jy dit vergeet, kan geslote dokumente nie teruggehaal word nie.
+Huidige wagwoord
+Herhaal wagwoord
+Wenk (opsioneel)
+Wenk (ná 3 verkeerde pogings, opsioneel)
+Tik wagwoord
+Gebruik Windows Hello
+Wenk: {h}
+{} notaboek(e) kon nie weer geënkripteer word nie
+Wagwoord geskep
+Notaboek gesluit
+Nuwe notaboek
+Omslag
+Grootte
+Oriëntasie
+Breedte × hoogte (mm)
+Omslagkleur
+Aksent
+My papiere
+Kon nie die omslag skep nie: {err}
+Kopie van {}
+“{}” gedupliseer
+Lesing {} — week {}
+Persoonlik
+Asblik leeggemaak ({count} dokumente vir goed geskrap)
+Skakels en grafiek
+Grafiek van die werkruimte
+Plaaslike grafiek
+Indekseer Obsidian-lêergids…
+Voer JSON Canvas uit (.canvas)
+Lêergids geïndekseer: {} Markdown-notas, {} aanhegselname
+Aanhegsel gevind: {}
+Skakels tussen jou notaboeke word hier geteken.
+Nog geen notaboeke om te skakel nie
+Vind notaboek…
+Zoem
+Terugskakels
+Genoem sonder skakel
+Sonder teiken · {title}
+YAML Frontmatter (aktiewe notaboek)
+waarde of etiket1, etiket2
+Stel eienskap
+Voer JSON Canvas uit: {display}…
+Gas
+Hierdie notaboek laai nog. Probeer oor ’n oomblik weer.
+Kon nie die notaboek stuur nie: {e}
+{name} het aangesluit
+Die saamwerk is verby. Die notaboek bly in jou biblioteek.
+Die verbinding is verbreek.
+{name} het verlaat
+Kon nie die notaboek lees nie: {e}
+Werk saam
+Klaar
+Kies op die ander rekenaar Nuut, dan Sluit aan by gedeelde notaboek, en tik hierdie kode:
+Adres: {}
+Nog niemand anders nie.
+Hou op deel
+Vir rekenaars op dieselfde netwerk. Alles word met die kode geënkripteer en niks gaan oor die internet nie.
+Jou naam
+Deel “{}”
+Deel
+Kode
+Adres (opsioneel)
+Koppel…
+Sluit aan
+Sluit aan
+Hoeke
+Skerp
+Rond
+Spasiëring
+Kompak
+Ruim
+Gebruik voorkoms van die toepassing
+Balke, kieslyste en velle
+Liquid Glass
+Deursigtige glas
+Tint
+Nutsbalk
+Oortjiebalk
+Donker modus
+Grafiet
+Hoë kontras
+Agter die bladsy
+Donker snags
+Van / Tot
+donker vanaf
+Kieslyste
+Velle
+Digtheid
+Gemaklik
+Linkshandig
+Agtergrond van biblioteek
+Agtergrond van kantbalk
+Kaarte
+Kaartgrootte
+Kolomme in rooster
+Wys NoteBro
+NoteBro as klein ikoon
+NoteBro bly stil
+Matrix-spoor in dokumente
+Animasies
+Volledig
+Verminder
+Spoed
+Geskrapte letters word stof
+Wissel tussen lig en donker
+Stoorteken op oortjies
+Wys groen regmerkie vir
+Stoor hierdie voorkoms as
+Stoor
+Studeer, vergader, teken…
+Pas toe
+Voorkoms “{n}” toegepas ✓
+NoteTypeSys-voorkoms
+Voer uit
+Oorspronklike voorkoms
+Hou in om voorkoms te herstel
+Speel
+Groei
+Vervaag
+Vinnig
+Stadig
+Kleurverloop na
+Aksent (gloed, rand, balk)
+soos toepassing se aksent
+Slagspreuk
+Wys weergawe
+Wys vorderingsbalk
+Gloed agter die ikoon
+Ikoon land in die titelbalk
+Hoeke van die kaart
+Oorspronklike beginskerm
+“{}” is klaar
+“{}”: niks om te doen vir “{}” nie
+Wysig makro
+Makro’s
+Kon nie die makro’s stoor nie: {e}
+’n Makro doen verskeie dinge tegelyk op die oop bladsy.
+Nog geen stappe nie
+Voer uit
+Nuwe makro
+Vroeër
+Skrap makro
+Wissel tema
+Skakel oor na lig
+Skakel oor na donker
+Neem op · lesing gekoppel aan ink
+Stop en stoor
+Laat wag lesing
+Speel lesing
++ Merker
+Maak speler toe
+Betyds
+Studietema
+Wetenskaplike notasie (presies · sonder internet)
+Chemie
+Notebalk / MusicXML
+Wiskundige uitdrukking:
+Aanbiedings-MathML:
+Kopieer MathML
+Voeg uitdrukking op bladsy in
+Verstaan dit nie: {err}
+Chemiese reaksie (ook ione, bv. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Gebalanseer (netto lading {})
+Nie gebalanseer nie
+Kopieer reaksie
+Voeg teks op bladsy in
+Teken ’n molekule
+Sleutel
+Sopraan
+Alt
++ Noot
+Verwyder laaste
+ ({} halftone)
+(leë notebalk)
+Voeg notebalk op bladsy in
+Kopieer MusicXML 3.1
+Voer .musicxml uit…
+MusicXML
+Kon nie uitvoer nie: {e}
+Iets het verkeerd geloop met die oopmaak van die notaboek.
+Kon nie in die agtergrond begin laai nie: {e}
+Die laai van die notaboek het onverwags gestop.
+Maak {title} oop…
+In die tou
+Lees argief
+Gaan inhoud na
+Berei notaboek voor
+Maak oop
+{stage_lbl} · {h} · nog {n}
+{stage_lbl} · nog {n} in die tou
+Kon {title} nie oopmaak nie
+Maak toe
+Loer
+Lees ’n boek
+Studeer en maak notas
+Hersien flitskaarte
+Koffiepouse
+Moedig jou aan!
+Slapie
+Jippie!
+Luister na diktee
+Haai! Sleep my waar jy wil!
+Volle fokus! Skuif my as ek in die pad is.
+Lê jy verbande in Kennis?
+Flitskaarte of Fokusvlug? Jy kan dit doen.
+Maak NoteBro se boodskap toe
+Jippie! Waarheen gaan ons?
+Pasop vir my boekmerke!
+Vat jy my vir ’n rit?
+Los my waar jy wil!
+Fokusvlug of nog een bladsy?
+Wenk: Ctrl+K maak die opdragpalet oop!
+Ek bly uit die pad van jou teks en knoppies.
+NoteBro · {}
+Lees ’n boek
+Ooo, goeie hoofstuk.
+Studeer saam met my
+Pen gereed. Kom ons fokus!
+Hersien flitskaarte
+Tyd om te onthou!
+Vars koffie. Haal asem.
+Doen ’n slapie (0% CPU)
+NoteBro se bui (20)…
+Outomaties (pas by wat jy doen)
+Bui: {}!
+Klou aan skermrande
+Terug na links onder
+Wys op volle grootte
+Maak ’n klein ikoon
+Praat weer
+Bly stil
+NoteBro · {}\nSleep om te skuif, dubbelklik vir grootte, regskliek vir vinnige gereedskap
+Nog geen data nie
+Voeg minstens 3 vakke by vir die radargrafiek
+JJJJ-MM-DD
+Bladsy {current} van {total}
+Verander verdeling
+Aksie
+1 verandering nie gestoor nie
+Stoor veranderinge
+Gooi veranderinge weg
+Navigeer
+{} resultaat
+{} resultate
+Welkom by NoteTypeSys
+Welkom, {name}!\nHierdie bladsy is joune om mee te speel. Volg die wenke hieronder.
+Beëindig toer
+Voltooi
+Slaan stap oor
+My notas
+Skandering {}.jpg
+Windows het nie ’n skandeerder gevind nie. Is dit aan en gekoppel?
+Kon nie met die skandeerder praat nie: {e}
+Pos
+{} is nou in Kennis
+Hernoem {} items
+Vind
+Skandeer
+Vervang met
+Biologie
+{name} is die ou naam, {n}, {nn} en {nnn} tel, {date} is die laaste verandering.
+{date} Lesing {nn}
+Tel vanaf
+en nog {}
+{} hernoem
+Deursoek etikette
+’n Nuwe naam wat reeds ’n etiket is, voeg die twee saam.
+Hernoem
+Slim lêergids
+Geen etikette nie. Skryf #etiket op ’n bladsy of gee dit vir ’n dokument.
+#{old} is nou #{new} in {what}
+#{old} verwyder uit {what}
+Nuwe slim lêergids
+Dit vul homself met elke dokument wat pas, waar dit ook al is.
+Eksamens
+Woorde
+in die naam of teks
+biologie, chemie
+Soort
+Verander
+Net gunstelinge
+Tans {}
+Skrap slim lêergids
+Vergelyk dokumente…
+Niks is dubbel nie.
+Hierdie het dieselfde inhoud. Die eerste in elke groep is die nuutste.
+Hou die nuutste, skuif die res na Asblik
+Gee ’n bladsy die etiket #template of sit dit in ’n lêergids genaamd Templates. Dan verskyn dit hier.
+Net bladsye in hierdie lêergidse kom op die webwerf. Skakels na ander bladsye word gewone teks.
+Nie in ’n lêergids nie
+Jy kry ’n lêergids met klaar bladsye en ’n soektog. Sit dit op GitHub Pages, Netlify of enige webruimte. NoteTypeSys laai niks op nie.
+Webwerf met {pages} en {} in {} gestoor
+Te maklik om te raai
+Swak. Nog ’n paar woorde help die meeste
+Goed
+Sterk
+Kan “{name}” nie lees nie: {e}
+Hierdie PDF kon nie verwerk word nie
+PDF-lêers
+Voeg saam
+Pers saam
+Skakel om
+Teken
+Wys in lêergids
+Voeg lêers saam, laat bladsye uit of draai hulle. Los lêers hier of voeg hulle by. Die oorspronklikes bly onveranderd.
+Die lêer het bladsye 1 tot {count}
+{count} bladsye
+{taken} van {count} bladsye
+Draai regs (nou {}°)
+Alle bladsye
+Boekmerk vir elke lêer
+Voor- en agterkante van ’n skandering
+Agterkante loop van laaste na eerste
+{} voorkante en {} agterkante. Kyk of daar ’n bladsy ontbreek.
+Voeg lêers by…
+Stoor as een PDF…
+{} gestoor.
+Los ’n PDF hier of kies een. Die oorspronklike bly onveranderd.
+Kies ’n PDF…
+Elke
+In hierdie dele
+Bladsye per lêer
+Stoor dele…
+Stoor 1 lêer…
+Stoor {n} lêers…
+{n} lêers gestoor.
+Onbekende ondertekenaar
+Stoor sonder versteekte data…
+Outeur, programme, datums, name op notas en kameradata in foto’s
+Daar was geen versteekte data nie.
+Verwyder: {}.
+Alles lyk presies dieselfde. Net data wat dubbel of swak gepak is, val weg.
+Vir drukwerk. Prente hou alles wat jy op papier kan sien.
+Om te lees en te stuur. Prente lyk dieselfde op gewone grootte.
+Vir die kleinste e-pos. Prente word sag as jy inzoem.
+Prente hou soveel detail as wat pas. Teks bly altyd skerp.
+Soos dit is
+Pas by ’n grootte
+Hoogstens
+Huidige grootte
+Nuwe grootte
+{size}, {less}% kleiner
+Die lêer is reeds so klein as wat hierdie manier dit kan maak.
+Hierdie lêer kan nie kleiner word nie. Om dit te verdeel, help.
+Stoor as…
+{size} gestoor.
+Jou private sleutel bly in Windows.
+Om te teken het jy ’n sertifikaat nodig. Windows kan een maak.
+Sertifikaat
+{} (tot {})
+Nuwe sertifikaat
+Skep
+Uit ’n .pfx- of .p12-lêer
+Sy wagwoord
+Wys op die laaste bladsy
+Rede
+Opsioneel
+Teken en stoor…
+Die handtekening het nie die kontrole geslaag nie, so niks is gestoor nie
+As {} geteken.
+Nommers en teks
+Plek vir notas
+Bladsye per vel
+{page}, {pages}, {date} en {file} word vanself ingevul.
+Bo
+Onder
+Links
+Middel
+Regs
+Eerste nommer
+Syfers
+Teksgrootte
+Slaan eerste bladsy oor
+Die bladsye word groter en niks daarop krimp nie.
+Onder
+Rondom
+Hoeveel
+Papier
+Leeg
+Lyne
+Kolle
+Ruitjies
+vel
+velle
+{count} bladsye op {sheets} {paper} papier. Druk weerskante, draai oor die kort rand, en vou.
+{count} bladsye word {sides}. Skakels en vormvelde word net gedruk.
+Op elke kant
+Boekie
+Raam om elke bladsy
+Word-dokument
+PDF met soekbare teks
+Word-dokument gestoor.
+Elke bladsy van hierdie PDF kan reeds deursoek word
+Geen teks op die bladsye gevind nie
+1 bladsy gelees.
+{n} bladsye gelees.
+Bladsy {} van {total}
+Voeg 1 kaart by
+Voeg {n} kaarte by
+Wat is hier versteek?
+{} by {title} gevoeg
+Kies ’n prent…
+Die prent kon nie gelees word nie: {e}
+Notaboekbladsy
+Die bladsy kon nie geteken word nie: {e}
+Kies ’n diagram, kaart of bladsy. Sleep dan oor die dele wat jy wil leer.
+Prent om te bedek
+Sleep oor die dele wat jy wil leer.
+Klik op ’n deel om dit weer te sien.
+Deel {}
+Voeg by
+In veilige modus bly inproppe af
+Hierdie inprop is nie meer hier nie
+Inprop: {e}
+Lêers
+Uitgevoer
+{} uitgevoer
+Kon nie uitvoer nie: {e}
+Iets het verkeerd geloop
+daar is reeds ’n inprop met dieselfde naam
+Voeg ’n voorbeeld hieronder by, of sit ’n inprop se lêergids in die inproplêergids.
+Nog geen inproppe nie
+Weergawe en skrywer
+Kon nie begin nie
+Kan nie gelees word nie
+Lêergids met jou inproppe
+Herlaai
+Voorbeelde
+Kon nie stoor nie: {e}
+geen voorskou
+{} mm
+Lyntjies
+Regop
+Dwars
+Soek onder {} papiere
+Geen papier met daardie naam nie
+Stop…
+{text}. Stop
+bladsy
+bladsye
+{width} × {height} px
+{n} bladsye · laai…
+{n} bladsye
+NoteTypeSys-dokument
+{} bladsye · regstreeks
+Maak toe (spasie / Esc)
+Herstel grootte
+Herlaai voorskou
+Maak in NoteTypeSys oop
+Wys of versteek miniatuurbladsye
+Hou voorskou oop
+Verkort
+Filter rye…
+{} inskrywings · {} oorspronklik ({} saamgepers)
+Inskrywing
+Laai voorskou…
+Geen voorskou vir hierdie item nie.
+Gereedskap
+Wiel: {}
+Wiel ({})
+Die opname is nie in hierdie notaboek nie
+Opname
+Sleep die punte om ’n deel te kies
+Hou net hierdie deel
+Verwyder hierdie deel
+Verdeel by die lyn
+Las alles saam
+Maak stemme duideliker
+Die opname moet eers in teks verander word.
+Mense
+Vind die sprekers
+Bepaal outomaties
+Verander in teks, {} %
+Verander in teks
+Wys ink soos dit geskryf is terwyl jy luister
+Maak stemme duideliker
+Luister wie praat
+Die opname het intussen verander
+Geen stemme gehoor nie
+Een persoon praat
+{n} mense praat. Gee hulle name bo die teks.
+Die rooster kon nie gestoor word nie: {e}
+Kies ’n notaboek vir {}
+Nou, tot {}
+Oor {away} min
+Môre om {}
+{} om {}
+Maak notaboek oop
+Les
+Twee verskillende weke
+Dit is ’n {}-week
+Ruil A en B
+Nog geen lesse nie
+Vul jou week een keer hier in. Dan is die regte notaboek een klik weg wanneer die les begin.
+Voeg ’n les by
+Nog geen notaboek nie
+Nog geen eksamens nie
+Sê wanneer die eksamen is en waaroor dit gaan. Jy kry ’n plan vir elke dag tot dan, en dit pas aan as ’n dag anders verloop.
+Niks vir vandag beplan nie
+Vandag: {}
+Hersien alles
+{} kort vir {}. Gee jou dae hieronder meer tyd, of doen minder.
+was op {}
+vandag. Sterkte!
+oor {n} dae, {}
+Hoe lank jy op elke dag van die week wil studeer. Die plan gebruik nooit meer nie.
+Maandag
+Dinsdag
+Woensdag
+Donderdag
+Vrydag
+Saterdag
+Sondag
+{}, hersien alles
+Nog geen punte nie
+Voeg vakke en punte by. Dan sien jy jou gemiddeld en wat jy in die volgende toets nodig het.
+Gemiddeld van alle vakke
+Punt
+{name}. Klik om te verwyder.
+Jy haal dit, wat die volgende punt ook al is
+Die volgende punt moet {} wees
+Een punt is nie genoeg nie; twee keer {} wel
+Buite bereik met die volgende twee punte
+7 dae
+30 dae
+Jaar
+Nog niks getel nie
+Tyd wat jy in ’n notaboek skryf, tel vanself. Dit bly op hierdie rekenaar.
+Gemiddeld {} per dag
+Dit tel terwyl jy in ’n notaboek skryf, teken of tik, en stop ná twee en ’n half minute sonder werk. ’n Notaboek tel vir sy vak, of vir die lêergids waarin dit is.
+Ander notaboeke
+Ander
+Soek elemente en formules
+Periodieke tabel
+Formuleboekie
+Slaan na
+Nuwe vak
+{} (lêergids)
+Fisika
+Onderwyser
+Tel vir gemiddeld
+Kleur
+Die eerste een maak uit die rooster oop. Tyd in al die notaboeke tel vir hierdie vak.
+Soek
+Skrap vak met sy lesse, eksamens en punte
+Nuwe les
+Lokaal
+Weke
+Skryf tye soos 8:15, met die einde ná die begin.
+Skrap hierdie les
+Nuwe eksamen
+Hoofstukke 4 tot 6
+Datum van die eksamen
+Tyd nodig
+Reeds klaar
+Die plan volg hierdie volgorde. Die laaste dag is om alles te hersien.
+Onderwerp, dan Enter
+Sit in kalender
+Skrap hierdie eksamen
+{title} is in die kalender
+Gewig
+Vir
+Toets oor hitte
+’n Getal van {} tot {}.
+Profiel en oor
+Voorkoms en gevoel
+Beginskerm
+Penknoppies en druk
+Diktee
+Eie sleutels, lêergidse en etikette
+Galery
+Geen instelling heet “{}” nie.
+Koppelvlak
+Grootte van koppelvlak
+Liquid Glass, kleure, beweging
+Aksentkleur
+Soos Windows
+Lewendigheid
+Teksdikte
+Rondheid van letters
+Lae krag
+Terug na oorspronklike
+Makliker om te lees (disleksie)
+Net die pen skryf
+Drukgevoeligheid
+Drukkurwe
+Pen gevind
+Gevoel
+Gemiddeld
+Veer
+Middelpunt
+Direk
+Sensitiwiteit
+Laag
+Skryfhand
+Regs, omgebuig
+Links, omgebuig
+Ignoreer aanraking ná skryf vir
+Rol met een vinger
+Tik met twee vingers om te ontdoen, met drie om te herdoen
+Begin met
+Maak dokumente in nuwe oortjies oop
+Maak oop wat pas ingevoer is
+Rol
+Op en af
+Sywaarts
+Trek aan die einde om ’n bladsy by te voeg
+Bladsynommers
+Skuif vergrootvenster terwyl jy skryf
+Vim-sleutels
+Tyd voor nuwe reëls in die joernaal
+Inkgladstryking
+Hou stil om ’n vorm reguit te maak
+Hou in vir
+Omkring om te kies
+Wys punt voordat die pen raak
+Bereken somme ná ’n is-gelyk-aan-teken
+Ontdoen en herdoen
+Kantbalk
+Sleutelbordkortpaaie
+Worst-biblioteek
+Korrigeer terwyl jy tik
+Engels
+Amerikaans
+Brits
+Maak reg
+Min
+Baie
+Los reëls wat met ’n kleinletter begin
+Rugsteun nou
+Stoor…
+Herstel uit ’n rugsteun
+Een keer per dag, as iets verander het. In ’n gesinkroniseerde lêergids is die rugsteun ook op jou ander toestelle.
+Lêergids vir rugsteun
+Nuwe werkruimte
+Sluit ná
+Dadelik
+Los hulle uit die soektog
+Verdof hulle omslae
+Maak hulle met Windows Hello oop
+Wagwoord vir notaboeke
+Nog nie
+Dit haal die slot van alle notaboeke af.
+Niemand kan ’n vergete wagwoord terughaal nie.
+Skrap…
+Wenk
+Verwyder wagwoord
+Wagwoord verander
+{n} notaboeke het nog die ou wagwoord.
+{} notaboek(e) kon nie ontsluit word nie, so die wagwoord bly.
+Wagwoord verwyder
+Notaboeke op hierdie rekenaar
+notaboek
+notaboeke
+{} MB, {count} {word}
+Maak kleiner
+Voorskoue en prente van bladsye
+Vinnige ink op vol bladsye
+Stoor duur
+Nog niks gestoor sedert begin nie
+Gemiddeld {} ms
+{} notaboek(e) is {saved} KB kleiner
+Profielkaart
+NoteTypeSys-profiel
+Sedert
+Notaboeke
+Berging
+Op hierdie toestel
+Profielkode
+Pakke
+Vlugte
+Reeks
+Word net op hierdie toestel bewaar. Sleep, klik of druk Enter om die kaart om te draai.
+Skryf jou handtekening hier…
+Jou handtekening
+Handtekening klaar
+Teken kaart
+Wysig handtekening
+Wysig profiel
+Jou naam en foto
+Die profiel sit dit op jou notas. Dit bly op hierdie rekenaar.
+Skep profiel
+Weergawe
+Vrae en antwoorde
+Nog geen profiel nie
+’n Profiel sit jou naam en foto op jou notas. Dit bly op hierdie rekenaar.
+Skep een
+Verander foto…
+Voeg foto by…
+Gebruikersnaam
+Lid sedert
+Rekeninglêer
+Buite NoteTypeSys verander
+Die naam of datum in account.json pas nie by die seël nie, so dit kan nie vertrou word nie.
+Neem weer die toer
+Die taal waarin jy met die hand skryf. Dit word gebruik om jou notas te deursoek en te verstaan.
+Teks word op hierdie rekenaar gelees, net wanneer jy vra. Die internet word net gebruik om die herkenning af te laai.
+Taal van handskrif
+Lees met
+Windows. Laai “Druk” af om FusionCore te gebruik
+Elkeen word een keer afgelaai en gebruik net geheue terwyl dit lees.
+Geïnstalleer
+Wag…
+{name} is gereed
+Nuwe dokument
+Huidige dokument
+Kies lêer…
+PDF (GoodNotes vir Windows: voer uit as wysigbaar), .goodnotes, .notes, .xopp, Word of ’n prent
+Ná huidige bladsy
+Voor huidige bladsy
+Aan einde van dokument
+Die lêer word ’n nuwe dokument in die huidige lêergids.
+Voer hierdie bladsy uit
+Voer alle bladsye uit
+Voer gekose bladsye uit
+Vektor
+Wysigbaar
+Saamgepers
+Argief
+Resensies
+.xopp (wysigbare ink en bladsye)
+Gewone lêers
+Markdown, ’n tekening van elke bladsy (SVG) en alle aanhegsels
+Alle bladsye ({pages})
+Huidige bladsy
+Eie reeks
+Sluit bladsyagtergrond in
+Sluit aantekeninge in
+Samepersing
+Kleinste
+Een bladsy per laag
+Soekbare handskrif
+Die hele notaboek in een argief, met klank en prente.
+Inkside-dokument
+Kon nie na Inkside uitvoer nie: {e}
+Sleep ’n handvatsel om gereedskap te rangskik. Wat versteek is, werk nog met sy kortpad.
+Terug na verstek
+Kolomme
+Kolomme geld vir die uitgevoerde Word-lêer; die redigeerder wys een deurlopende kolom.
+Op
+Af
+Kopteks, bv. {title}
+Voetteks, bv. Bladsy {page} van {pages}
+Velde: {page}  {pages}  {title}  {date}
+Terug na verstek
+“{}” het nou geen kortpad nie
+Kon nie die kortpaaie stoor nie: {e}
+Herstel alle kortpaaie
+Druk die nuwe sleutels…
+Boekmerke
+Klank
+Aantekeninge
+Lae
+Maak aan die kant vas
+Dryf oor die bladsy
+Bladsynavigator
+Met aantekeninge
+Alle bladsye
+Voer bladsye in…
+Bladsye waarheen jy dikwels terugkeer. Die boekmerkteken op ’n miniatuur doen dieselfde.
+Nog geen boekmerke nie
+Boekmerk hierdie bladsy
+Kennis…
+Voeg bladsy by oorsig…
+Die hoofstukke van hierdie notaboek. Voeg die huidige bladsy hierbo by, of gebruik elke bladsy se eerste reël.
+Nog geen oorsig nie
+Skep oorsig
+Voeg hier ’n onderboekmerk by
+Skuif op
+Skuif af
+Sit onder die vorige
+Een vlak op
+Sorteer volgens bladsynommer
+Onderafdeling b.{}
+Soek aantekeninge…
+Antwoorde
+Afl.
+Opl.
+Plat
+Kolomme en uitvoer
+Eie kolom
+{n} aantekeninge uit CSV ingevoer
+{n} aantekeninge uit XFDF ingevoer
+Merke, plaknotas en antwoorde van hierdie notaboek staan hier.
+Nog geen aantekeninge nie
+Geen aantekening pas nie
+Wys almal
+{} antwoorde
+Antwoord…
+{} aantekeninge  ·  {} antwoorde  ·  {} altesaam
+Gebruiker
+Aantekening op {added} bladsye toegepas
+Naam van nuwe laag…
++ Laag
+Wys almal
+Net aktiewe
+Ken toe ({})
+Vrae en antwoorde
+Versteek antwoorde
+Wys antwoorde
+Beëindig eksamen
+Eksamenmodus
+Nog geen lae nie. Tik ’n naam en klik op ‘+ Laag’ om aantekeninge in PDF-lae te sorteer.
+Versteek
+Op
+Af
+Dupl.
+Dekking
+Kon nie die notaboek skep nie: {e}
+, {} oorgeslaan
+{} kwas(te) ingevoer{}
+Kon nie die kwaste invoer nie: {e}
+Kon {} nie oopmaak nie: {e}
+Geen bladsy met die naam “{title}” nie
+Kon nie uit Office invoer nie: {e}
+.{ext}-dokument ingevoer
+Kon nie invoer nie: {e}
+PDF ingevoer ({}, {})
+{title} ingevoer
+{title} ingevoer, maar {} kon nie gevind word nie
+{count} {page_word} in notaboek ingevoer
+Kon nie die bladsye invoer nie: {e}
+Bladsy gekopieer
+Kon nie die bladsy kopieer nie: {e}
+PNG-prent
+PNG-prente in ’n ZIP
+Vektor-PDF
+Voer {label} uit…
+Ongeldige lêergids
+{n} {page_word} as {label} uitgevoer
+Kon nie die SVG uitvoer nie: {e}
+{ok} {page_word} as SVG uitgevoer
+{} om {} gestoor
+Kon nie die lêers stoor nie: {e}
+Xournal++-dokument
+{} uitgevoer sonder {}
+Kon nie na Xournal++ uitvoer nie: {e}
+Berei bladsye voor om te druk…
+Kon nie druk nie: {e}
+PDF na drukker gestuur
+Kon nie uitvoer nie: {error}
+Kon nie uitvoer nie: die proses het gestop
+Die rugsteun is onderbreek
+Outomatiese rugsteun het misluk: {message}
+NoteTypeSys-rugsteun
+{} lêers gerugsteun ({} MB)
+Rugsteun het misluk: {e}
+{} notaboek(e) nagegaan en uit rugsteun herstel ({} lêers, {} MB)
+Herstel het misluk: {e}
+Rugsteun is ongeldig: {e}
+Voer {} uit…
+{} {}-lêers uitgevoer
+Teksresensies
+NoteTypeSys-nota
+Stoor kopie om te deel…
+Kopie om te deel gestoor
+Eksamenmodus aan: antwoorde en kleefband versteek
+Eksamenmodus af: antwoorde sigbaar
+Vakwerkruimte “{name}” gestoor
+Vakwerkruimte “{}” herstel
+Fout met stoor: {e}
+Kon nie die biblioteek stoor nie: {e}
+Die stoor het te lank geneem
+Opname {num}
+Kon nie die notaboek oopmaak nie: {e}
+Kon {title} nie oopmaak nie ([{}]): {error}
+My plakker
+Die teksherkenning het gestop
+Geen leesbare handskrif op hierdie bladsy nie
+Handskrif gelees: 1 reël
+Handskrif gelees: {n} reëls
+Kon nie die teksherkenning begin nie: {e}
+Herken teks in {}…
+Kon nie die herkenningsmodel aflaai nie: {e}
+Geen gedrukte teks op hierdie bladsy gevind nie
+1 reël teks gevind; die bladsy kan nou deursoek word
+{n} reëls teks gevind; die bladsy kan nou deursoek word
+Teksherkenning het misluk: {e}
+item
+items
+{gone} {item_word} ná 30 dae uit Asblik geskrap
+My handtekening
+NoteTypeSys-gebruiker
+My eie papier
+Bespeur outomaties
+Lêergidse
+Met ster
+Datum geskep
+Laas gewysig
+Kies die lêergids vir alles in NoteTypeSys
+Die veranderlike NOTESYS_DATA_DIR op hierdie rekenaar bepaal hierdie lêergids, so dit kan nie hier verander word nie.
+Een lêergids vir alles: notaboeke, tekeninge, PDF’s, teksdokumente, Kennis, jou profiel. Dit kan in ’n Obsidian-kluis of in ’n wolktoepassing se lêergids wees.
+Lêergids vir alles
+’n PDF- of Word-kopie langs elke notaboek
+Die ou lêergids is nog daar
+Na Asblik
+’n Klein ikoon langs die klok herinner jou aan gebeurtenisse en take terwyl NoteTypeSys toe is, en maak dit met een klik oop. Dit begin saam met Windows en gebruik amper geen geheue nie.
+Herinner my as die toep toe is
+Maak oop wanneer Windows begin
+Windows laat dit nie toe nie: {e}
+Gebruik
+Skuif
+Gebruik hierdie biblioteek
+Skuif alles
+Nuwe lêergids
+Kennis as Markdown-lêers
+Kennisbladsye word gewone .md-lêers in {}, en die bladsye wat reeds daar is, verskyn in Kennis. Obsidian en NoteTypeSys kan albei daaraan werk. Al die ander kom in ’n lêergids NoteTypeSys daarbinne.
+Kennis verlaat {}. Die lêers daar bly.
+Hierdie lêergids het reeds ’n NoteTypeSys-biblioteek. Dit word oopgemaak soos dit is. Jou huidige biblioteek word nie daarmee saamgevoeg nie en bly waar dit is.
+Alles word gekopieer en elke kopie nagegaan. Daarna begin NoteTypeSys weer en gebruik die nuwe lêergids. Die ou een bly totdat jy dit verwyder. As iets verkeerd loop, verander niks nie.
+In ’n wolklêergids: maak dit sonder internet beskikbaar, en gebruik NoteTypeSys net op een rekenaar op ’n slag.
+Vra GitHub net wanneer jy die knoppie druk. Die installeerder word nagegaan voordat dit begin.
+Maak aflaaibladsy oop
+Kyk vir opdaterings
+Dit is die nuutste weergawe
+Weergawe {} is uit
+As ’n inprop of voorkoms moeilikheid gee: begin sonder hulle. Jou notas verander nie. Word vanself aangebied nadat dit twee keer nie wou begin nie.
+Veilige modus is aan
+Begin weer in veilige modus
+Verlaat
+Begin weer
+Terug op bladsy {pg} (Alt+←)
+Vorentoe na bladsy {pg} (Alt+→)
+Kladblok
+Eindeloos · N
+Versteek (Esc / N)
+{inserted} strepe van die kladblok op die bladsy ingevoeg
+Uitsnit: sleep oor ’n gebied · Esc kanselleer
+Sluit tint in
+Gebied van {}×{} px vasgelê (tint: {})
+bv. a*sin(x) + b, x^2 - 4
+∫ Oppervlakte
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Fout: {e}
+Huidige bladsy
+Reeks
+Linkerkantlyn (mm)
+Regterkantlyn (mm)
+Bokantlyn (mm)
+Onderkantlyn (mm)
+{n} bladsye gesnoei, oorspronklike bly behoue
+Snoei op {n} bladsye ongedaan gemaak
+{} weergawes gestoor · dieselfde inhoud neem net een keer plek
+Elkeen hou die hele notaboek soos dit toe was.
+Nog geen weergawes nie
+Weergawe {} · {} bladsye · {} KB ({})
+Kon nie die weergawe stoor nie: {e}
+Hierdie PDF het geen velde om in te vul nie.
+Wagwoord om oop te maak:
+Eienaar se wagwoord:
+Lesers mag:
+Druk
+Verander
+Die hele notaboek met sy notas, met AES-256 geënkripteer. ’n Vergete wagwoord kan nie teruggehaal word nie.
+NoteTypeSys weergawe {}
+Veranderinge by die PDF gevoeg ({} grepe, SHA {short}…)
+Kon nie die veranderinge byvoeg nie: {e}
+Vormwaardes in die PDF gestoor
+PDF met wagwoord na {} uitgevoer
+Kon nie skryf nie: {e}
+Kon nie enkripteer nie: {e}
+Titel:
+Posisie:
+Grootte:
+Ronde agtergrond agter die byskrif
+Simbool:
+Nutsbalk `{}` aan
+Naam van nuwe profiel…
+Aktiewe profiel as JSON uitgevoer
+Nutsbalk `{}` ingevoer
+Kortpad op lessenaar bygewerk: {}
+Die program notesys-syncd hou ’n tweede kopie van jou biblioteek, byvoorbeeld op ’n netwerkskyf, terwyl die toepassing toe is.
+Minikaart
+Middel
+Maak hoofstuk se oefeninge klaar
+Studieblok klaar, tyd vir ’n ruskans!
+Pouse verby, terug na jou doel!
+Pouse
+Studiesessie
+Maak tydhouer toe
+Doel van die sessie…
+Aanbiedersnotas (onsigbaar vir die gehoor)
+Hele bladsy
+Aanbiedersaansig
+Hele skerm
+Steekwoorde en praatpunte…
+Soek volgens betekenis (bv. behoud van energie, eiewaardes)…
+Niks hieroor gevind nie.
+Soek in alle notaboeke en bladsye, volgens onderwerp én volgens woord.
+Jupyter Notebook
+.ipynb na {} uitgevoer
+{} selle uit .ipynb ingevoer
+BPM
+Maatslag:
+Speel bladmusiek teen {} BPM
+Metronoom {}/4, {} BPM
+{} — {} ({} hoofstukke)
+Maak ’n .epub-boek sonder DRM oop om dit te lees, of maak ’n weergawe met breë kantlyne om in te skryf.
+`{}` gelaai ({} hoofstukke)
+Ctrl+Alt+N: skryf ’n vinnige nota
+Ctrl+Alt+S: lees teks of formules van die skerm af
+{} = {m} g/mol
+Radius / sy:
+Hoogte:
+Volume = {vol} u³ · Buiteoppervlakte = {sa} u²
+3D-vorm {} op bladsy ingevoeg
+BibTeX-biblioteek (.bib):
+Teks met [@sleutel]-verwysings:
+Boekmerktitel vir bladsy {}…
+Nog geen hoofstukke in die oorsig nie.
+Dokument in {cnt} hoofstuknotaboeke verdeel
+Titel van begrip…
+Belangrike uittreksel van hierdie bladsy…
+Begrip van bladsy {}
+Na uittreksel op bladsy {} gespring
+Dit is ’n formule
+Herkende teks of LaTeX verskyn hier…
+Op hierdie rekenaar vasgelê en herken
+Lêer
+Geen teks in hierdie lêer nie. ’n Skandering moet eers herken word.
+Kursusprogram
+Gebruik die oop notaboek
+Vind datums
+Geen datums of lestye in hierdie teks gevind nie
+Kursus
+Alles is reeds in {name}
+Voeg 1 gebeurtenis by
+Voeg {n} gebeurtenisse by
+Terug na teks
+YouTube het nie ’n videonaam gegee nie
+Van YouTube
+Naam van die bladsy
+0:00\nWelkom terug\n0:05\nVandag kyk ons na osmose
+’n Oomblik…
+Skep bladsy
+Onderskrifte uit ’n lêer…
+Byskrifte
+Nie in my notas nie
+Vra
+Nog geen leesbare teks hier nie
+Getikte teks, PDF-teks, herkende handskrif en uitgeskrewe opnames tel.
+Hulle is reeds onder jou take
+1 taak bygevoeg
+{n} take bygevoeg
+Studiestel vir {}
+Te min om op te som
+’n Paar volsinne is genoeg.
+{}: opsomming
+Stoor as bladsy
+Voeg by hierdie bladsy
+Belangrikste punte
+Skryf opname uit
+Dit loop in die agtergrond.
+Een opname is nog nie uitgeskryf nie
+{n} opnames is nog nie uitgeskryf nie
+Skryf uit
+Dit vergelyk ’n opname met jou notas
+Neem die les in hierdie notaboek op, en wat jy nie neergeskryf het nie, verskyn hier.
+Niks ontbreek nie
+Jou notas dek wat gesê is.
+Gesê, maar nie in jou notas nie
+Niks om hier te doen nie
+Huiswerk, sperdatums en reëls wat met “todo” begin, word gevind.
+Voeg by my take
+Geen kaarte kon gemaak word nie
+Reëls soos “Osmose: water beweeg deur ’n membraan” word kaarte.
+Skep ’n stel van {}
+Moeilikheid
+Maklik
+Tik die antwoord
+Vrae
+Te min vir ’n vasvra
+Dit het ’n paar begrippe met hulle betekenis nodig, of ’n paar volsinne.
+Vraag {} van {total}
+{right} reg
+Jou antwoord
+Kyk
+Amper
+Dit is {}
+{right} van {total} reg
+Herhaal die verkeerdes
+Nuwe vasvra
+Wat is osmose?
+Wat is {term}?
+Vra jou notas
+Jy kry die reëls wat dit beantwoord, nie opgemaakte teks nie.
+Niks hieroor nie
+Probeer ’n ander woord.
+In jou notas
+Van Anki…
+Nuwe stel
+Nog geen kaarte nie
+Skep ’n stel
+Statistiek
+Klaar vir vandag
+Nog niks om te hersien nie
+1 kaart vir vandag
+{n} kaarte vir vandag
+Omtrent {mins} min
+{streak} dae in ’n ry
+Nog {next} in die volgende dae
+{} vir vandag
+{known}% al drie weke of langer geken
+Vasvra
+Hersien {waiting}
+Niks vir vandag nie
+Hierdie kaarte is op die bladsy geskryf. Verander hulle daar.
+Kaarte uit ’n prent…
+Vraag
+Antwoord
+Voeg in albei rigtings by
+“{}” geskrap
+Laat wag
+Oor {days} dae
+Oor {} maande
+{} jaar
+Deel van ’n prent
+Nog geen antwoord nie
+Maak bladsy {} oop
+Anki
+{} bygevoeg
+. {} daarin is nie saamgebring nie
+Anki-pakket
+{d} d
+{} md.
+{} jr.
+Wys bron
+Wys antwoord
+Sleutel {}
+Niks was reg vir hersiening nie
+{n} kaarte hersien
+nog {more}
+Terug na Studie
+Nog geen hersienings nie
+{} hersienings, {right}% geken
+Hersienings (8 weke)
+Hersienings per dag
+Hoe goed jy die kaarte ken
+Bemeester
+Leer nog
+Nog nie gesien nie
+Geheuetregter
+Alle kaarte
+Hersien
+FSRS-geheuekurwe
+Moeilikheid en stabiliteit
+Stabiliteit
+Beheersing per pak
+{score} van {total} reg
+Terug na stel
+minuut
+minute
+Figuur {id}: {name}
+Potgooi in {} gestoor
+{} — studiepak
+flitskaart
+flitskaarte
+{count} {noun} in Studie geskep!
+Tabel {n}
+Tabel van {r}×{c} ingevoeg
+Goedgekeur
+Konsep
+Word nagesien
+Finaal
+Nasiener
+Tik ’n naam…
+Voer {display} uit…
+OpenDocument
+Kon nie vervang nie: {e}
+Geen resultate vir “{}” nie
+paragraaf
+paragrawe
+{total_rep} plek(ke) in {touched_paras} {p_lbl} vervang (Ctrl+Z ontdoen)
+Inhoudsopgawe\n{toc}
+Teks van voetnota
+Teks van eindnota
+Skrywer
+Outokorreksie ({})
+woord
+woorde
+  ·  Wysigings word nagespoor
+Bladsy {cur_page} van {est_total_pages}    {} {words_lbl}{tc_tag}
+Bladsy {cur_page} van {est_total_pages}    {} {words_lbl}  ·  {} karakters  ·  {}  ·  {dir_tag}{tc_tag}
+Sinkroniseer...
+Indekseer...
+Lees
+Daar is geen teks om te hou nie.
+Voeg tabel van {hr} × {hc} in
+Lêer
+Voeg in
+Verwysings
+Posstukke
+Aansig
+Dokument sonder titel
+Stoor (Ctrl+S)
+Herdoen (Ctrl+Y)
+Wys lint (Ctrl+F1)
+Versteek lint (Ctrl+F1)
+Opmerkings ({n})
+Wys opmerkings
+Lettergrootte
+Groter letters
+Kleiner letters
+Dit is ’n voorbeeld 0123
+Onderskrif
+Kleinkapitale
+Boskrif
+Maak alle opmaak skoon
+TEKSKLEUR
+Outo
+MERK
+Verander hoof- en kleinletters van keuse
+Letters
+Nou
+Ekstra
+Klaar letterspasiëring
+Reëls  
+Belyn links (Ctrl+L)
+Sentreer (Ctrl+E)
+Belyn regs (Ctrl+R)
+Belyn weerskante
+Keep minder in (Shift+Tab)
+Keep dieper in (Tab)
+Bladsykleur
+Vorige
+Formatering
+Vervang
+Vervang alles
+Soek net
+Stoor ’n kopie om te deel
+Hoe wysigings gemaak word
+Soek opdragte
+Druk (Ctrl+P)
+Bladsy-\nopstelling
+Papiergrootte, kantlyne, kop- en voettekste
+Stoor kopie as
+Stoor ’n kopie in hierdie formaat
+Nuwe\nvenster
+Maak hierdie dokument in ’n tweede venster oop
+Hulp
+Hulp en vrae
+Hef be-\nskerming op
+Beskerm
+Maak die dokument leesalleen
+Knipbord
+Plak as gewone teks (Ctrl+Shift+V)
+Knip (Ctrl+X)
+Kopieer (Ctrl+C)
+Opmaakkwas
+Wysig
+Vind (Ctrl+F)
+Vervang (Ctrl+H)
+Wys navigasiepaneel
+Stem
+Redigeerder
+Maak spelling en grammatika reg terwyl jy tik
+Paneel vir lettertipes en style
+Vet (Ctrl+B)
+Skuins (Ctrl+I)
+Onderstreep (Ctrl+U)
+Geen kleur nie
+Merkkleur
+Letterkleur
+Verander hoof- en kleinletters
+Soos ’n sin
+Elke Woord Met ’n Hoofletter
+Meer effekte
+Paragraaf
+Paragraaf- en tabinstellings
+Kolpunte
+Nommers
+Nommerformaat
+Verminder inkeping
+Vermeerder inkeping
+Belyn regs (Ctrl+R)
+Reël- en paragraafspasiëring
+Skakering
+Rande
+Onderrand
+Borand
+Linkerrand
+Regterrand
+Buiterande
+Geen rand
+Sorteer reëls
+A tot Z
+Z tot A
+Wys opmaaktekens
+Verwyder spasie voor paragraaf
+Voeg spasie voor paragraaf by
+Verwyder spasie ná paragraaf
+Voeg spasie ná paragraaf by
+Style
+Meer style
+Paragraafstyle
+Jou eie style, in hierdie dokument gebêre
+My\nstyle
+Naam vir hoe hierdie paragraaf lyk
+Hou
+Voorblad
+Voeg ’n voorblad in
+# Dokumenttitel\nSubtitel\n\nOuteur · {date}\n\n────────────────────────────────────────\n\n
+Leë bladsy
+Voeg ’n leë bladsy in
+Bladsybreuk
+Begin ’n nuwe bladsy (Ctrl+Enter)
+Tabelle
+Tabel
+Voeg tabel in
+Teks na tabel
+Maak ’n tabel van die gekose reëls, met ’n kolom by elke tab, kommapunt of komma
+Illustrasies
+Voeg ’n prent van hierdie rekenaar in
+’n Proses-, siklus-, hiërargie- of matriksdiagram
+Grafiek
+’n Staaf-, lyn- of sirkelgrafiek
+Vorm
+Vormvelde om in te vul
+Merkblokkie
+Keuselys
+Datumkieser
+Teksveld
+Skakels
+Voeg skakel in
+Boekmerk
+Voeg boekmerk in
+Opmerking
+Kop- en voetteks
+Kopteks
+Wysig kopteks
+Voetteks
+Wysig voetteks
+Nommer die bladsye
+Bo-aan bladsy
+Onderaan bladsy
+Verwyder bladsynommers
+Uitgeligte nota
+Voeg uitgeligte nota in
+Voeg versierde teks in
+Beginletter
+Maak die paragraaf se eerste letter groot
+Handtekeninglyn
+Voeg ’n handtekeninglyn in
+\n\n____________________________\nHandtekening · {}\n
+Datum en tyd
+Voeg huidige datum of tyd in
+Vorms
+Teksblokke en vorms enige plek op die bladsy
+Teksblokke
+Teks wat jy vir elke dokument hou, soos ’n briefhoof of ’n groet
+My\ntekste
+Naam vir die gekose paragrawe
+Simbole
+Vergelyking
+Voeg vergelyking in
+Simbool
+Voeg simbool in
+Kruisverwysing
+Verwys na ’n opskrif, boekmerk, tabel of figuur
+Lewer opmerking oor keuse
+Dokumentopmaak
+Temas
+Kleure van die dokument
+Lettertipes
+Lettertipe van alle teks sonder ’n eie een
+Paragraafspasiëring
+Spasiëring van die hele dokument
+Geen paragraafspasie
+Los
+Dubbel
+Bladsyagtergrond
+Watermerk
+Teks agter elke bladsy
+Geen watermerk
+Vertroulik
+Eie teks
+Bladsy-\nkleur
+Papierkleur
+Warm room
+Donker leiklip
+Bladsy-\nrande
+’n Lyn om elke bladsy
+Haarlyn
+Raam
+Pas hierdie stylstel op die dokument toe
+Bladsyopstelling
+Alle instellings vir die bladsy
+Kantlyne
+Bladsykantlyne
+Smal
+Matig
+Regop of dwars
+Papiergrootte
+Eie grootte
+Tekskolomme
+Een
+Twee
+Drie
+Breuke
+Bladsy- en afdelingsbreuke
+Bladsybreuk
+Afdeling: volgende bladsy
+Afdeling: dwars bladsy
+Afdeling: twee kolomme
+Reëlnommers
+Nommer die reëls
+Werk in uitvoer na Word en web; die redigeerder self breek nie woorde nie
+Woordafbreking
+Voor
+Ná
+Paginering
+Weesreëlbeheer
+Laat nooit een reël alleen op ’n bladsy nie
+Hou by volgende
+Bly op dieselfde bladsy as die volgende paragraaf
+Bladsybreuk voor
+Begin hierdie paragraaf op ’n nuwe bladsy
+Rangskik
+Vou\nteks om
+Kies ’n prent en dan hoe die teks daaromheen loop
+In die reël
+Prent links, teks regs
+Prent regs, teks links
+Belyn
+Belyning van die prent
+Breedte van die prent
+{}% van teksbreedte
+Inhoudsopgawe
+Inhouds-\nopgawe
+Voeg ’n inhoudsopgawe uit die opskrifte in
+Voeg teks by
+Vlak van hierdie paragraaf in die inhoudsopgawe
+Wys nie in inhoudsopgawe nie
+Vlak 1
+Vlak 2
+Vlak 3
+Werk tabel by
+Bou die inhoudsopgawe oor
+Voetnotas
+Voeg\nvoetnota in
+Voeg ’n voetnota in
+Voeg eindnota in
+Voeg ’n nota aan die einde in
+Volgende voetnota
+Gaan na die volgende notateken
+Wys notas
+Gaan na die nota se teks
+Aanhalings en bibliografie
+Voeg\naanhaling in
+Haal ’n bron aan
+Voeg nuwe bron by…
+Bestuur bronne
+Wysig die bronnelys
+Aanhalingstyl
+Bibliografie
+Voeg die bronnelys in
+Voeg\nbyskrif in
+Nommer ’n figuur, tabel of vergelyking
+Figuur
+Lys van figure
+Voeg die lys van figure in of werk dit by
+Indeks
+Merk\ninskrywing
+Merk ’n term vir die indeks
+Voeg indeks in
+Voeg die indeks van terme in
+Werk indeks by
+Bou die indeks oor
+Lys van regsbronne
+Merk\naanhaling
+Merk ’n regsaanhaling
+Voeg tabel in
+Voeg die lys van regsbronne in
+Bou die lys van regsbronne oor
+Koeverte
+Skep ’n koevert
+Etikette
+Skep ’n vel etikette
+Begin possamevoeging
+Begin pos-\nsamevoeging
+Kies wat saamgevoeg word
+Brief
+Koeverte of etikette
+Wysig\nontvangers
+Die lys ontvangers (CSV)
+Skryf en voeg velde in
+Adres-\nblok
+Voeg velde vir naam en maatskappy in
+Aanhef-\nreël
+Voeg ’n groet met die ontvanger se naam in
+Voeg\nveld in
+Voeg ’n kolom uit die ontvangerslys in
+Voeg eers ontvangers by…
+Voorskou van resultate
+Voorskou\nresultate
+Wys die brief vir een ontvanger
+Eerste ontvanger
+Vorige ontvanger
+Volgende ontvanger
+Laaste ontvanger
+Vind ’n ontvanger
+Filter die ontvangerslys
+Voltooi en\nvoeg saam
+Gaan die lys na en skep die saamgevoegde dokument
+Proeflees
+Spelling en\ngrammatika
+Tesourus
+Soek sinonieme
+Woordtelling
+Woorde, karakters en leestyd
+Karakters
+Karakters sonder spasies
+Sinne
+Paragrawe
+Outeur, onderwerp en sleutelwoorde, in Word- en PDF-lêers gestoor
+Slim aanhalingstekens
+Krul-aanhalingstekens, strepe en simbole terwyl jy tik
+Spraak
+Hou op\nlees
+Lees\nhardop
+Lees die dokument hardop
+Toeganklikheid
+Gaan toe-\nganklikheid na
+Vind probleme vir lesers met gestremdhede
+Vertaal op hierdie toestel
+Nuwe\nopmerking
+Skrap opmerkings
+Skrap hierdie opmerking
+Skrap afgehandelde opmerkings
+Skrap alle opmerkings
+Vorige opmerking
+Volgende opmerking
+Naspeuring
+Spoor\nwysigings na
+Teken elke wysiging aan
+Wys wysigings
+Hersieningspaneel
+Aanvaar of verwerp wysigings
+Vergelyk
+Vergelyk met ’n ander weergawe
+Som op
+Som op hierdie toestel op
+Flitskaarte
+Maak kaarte uit reëls ‘Term: betekenis’
+Potgooi
+Stoor ’n studiepotgooi van hierdie dokument
+Lees-\nmodus
+Lees sonder gereedskap
+Druk-\nuitleg
+Bladsye soos hulle gedruk word
+Web-\nuitleg
+Een bladsy so breed soos die venster
+Opskrifte as ’n oorsig
+Net teks
+Geheel en al verdiep
+Versteek alles behalwe die bladsy
+Donker modus
+Wissel\nmodus
+Donker of wit bladsy
+Bladsybeweging
+Vertikaal
+Bladsye onder mekaar
+Langs\nmekaar
+Bladsye langs mekaar
+Liniaal
+Wys liniaal
+Ruitlyne
+Wys ruitlyne op die bladsy
+Navigasiepaneel
+Wys opskrifte en boekmerke
+Ware grootte
+Een bladsy
+Wys die hele bladsy in die venster
+Bladsybreedte
+Pas die bladsybreedte by die venster
+Hou die begin van die dokument in sig
+Geskiedenis van bladsy {page_num}
+Bring een streep, teksblok, vorm of prent uit ’n vroeër weergawe terug en hou jou nuwer wysigings.
+Hulle word vanself gemaak terwyl jy hierdie bladsy verander.
+Weergawe {} van {}
+Ouer
+Nuwer
+Huidig
+Gekose weergawe
+Nuutste
+Geen verskille nie
+Hierdie weergawe is dieselfde as die huidige bladsy.
+Uit Time Machine herstel: {}
+Merker {idx} ({} s)
+Lesingboekmerk by {} s gestoor
+Bykomstighede
+Stop diktee
+Dikteer
+Spraak na teks · Ctrl+Shift+M
+Ctrl+Shift+T
+{due} om te hersien
+Grafieke en algebra
+Chemie, eenhede en 3D-vorms
+Diagram uit teks
+Soek volgens betekenis
+Berekeningselle
+Notasie en metronoom
+Aanhalings
+Lees van die skerm af
+Ctrl+Alt+S
+Voeg PDF’s saam, pers hulle saam of teken hulle
+PDF-vorms en wagwoorde
+PDF-oorsig
+EPUB-boek
+Wysig opname
+Skakels en snelsleutels
+Skryf terwyl dit opneem. Tik later op ’n streep en jy hoor wat op daardie oomblik gesê is.
+Nog geen opnames nie
+Begin opneem
+Regskliek op ’n opname om dit te wysig of te skrap.
+Onderskriflêers
+Kon nie die onderskrifte aanheg nie: {error}
+Uitgeskrewe teks
+Heg onderskrifte aan
+Die gestoorde onderskriflêer is te groot vir ’n voorskou.
+Die gestoorde onderskriflêer kon nie gelees word nie.
+Volg die klank
+Vorige resultaat (Shift+Enter)
+Volgende resultaat (Enter)
+Handskrif, getikte notas, PDF-teks en titels uit die oorsig.
+Vind enigiets hier
+Geen titel in die oorsig pas nie
+1 bladsy gevind
+{} gevind
+Meer
+Deel en voer uit
+Wiskunde en slim gereedskap
+Elemente
+Laaste bladsy
+Huidige sjabloon
+{} bladsy bygevoeg
+Draai bladsy
+90° regs
+90° links
+Bladsy 90° regs gedraai ✓
+Bladsy 90° links gedraai ✓
+Bladsy 180° gedraai ✓
+Skrap net sekere dinge
+Potlood
+Merkpen
+Kleefband
+Plaknotas
+Skrap items op bladsy ({count})
+Verander sjabloon
+Papier
+Kon nie die papier invoer nie: {e}
+Gaan na bladsy
+Bladsy (1-{total})
+Bladsy {page_num} van {total}
+Een bladsy
+Twee bladsye
+Boek
+Deurlopend
+Bladsy vir bladsy
+Geskrapte bladsye ({})
+Sit bladsy {} terug
+Ctrl+Shift+D
+Donker papier
+Sepia
+Hoë kontras
+Eie tint
+Regstreeks, op dieselfde netwerk
+Wag vir ander
+Stuur ’n kopie as .notes-lêer
+Wysigbare vektor, maak in Figma of Inkscape oop
+Een lêer met alles daarin
+Merke, opmerkings, antwoorde en metings
+Bladsyreeks
+Druk hierdie bladsy
+Druk alle bladsye
+Spieël hele skerm
+Die gehoor sien wat jy sien
+Spieël aangebiede bladsy
+Die gehoor sien nie die knoppies en kieslyste nie
+Spieël volle bladsy
+Die gehoor sien geen knoppies, kieslyste of zoem nie
+Wiskundehulp
+Wiskundehulp (alles op hierdie rekenaar)
+Probeer: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Tik ’n uitdrukking, vergelyking, 18% of 250 of 5 km to mi
+Ook: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Antwoord: {}
+Kontrole:
+OCR en handskrif
+Teksherkenning
+Kanselleer herkenning
+Herken teks op hierdie bladsy
+Herken teks op alle bladsye
+Herken handskrif op hierdie rekenaar
+{fixed} handgeskrewe reëls reguit gemaak
+{} reëls gevind; hulle is reeds reguit
+{touched} handgeskrewe strepe verfraai
+{moved} voorwerpe 15 mm afgeskuif
+{moved} voorwerpe 15 mm opgeskuif
+{moved} strepe by die paragraaf se breedte aangepas
+{} gekose strepe gespieël
+{} gekose strepe 90° gedraai
+Maak Vertaal oop… (Ctrl+Shift+T)
+Studiegereedskap
+Maak studiemateriaal
+{} — kaarte
+{n} {noun} in Studie geskep!
+Take en datums
+Take en datums op hierdie rekenaar
+Geen nuwe take of datums nie (gebruik [ ] of TODO:)
+{added} take uit die notaboek bygevoeg
+Verwyder taak
+Elemente en plakkers
+Kies ’n element hieronder en klik op die bladsy om dit te plaas.
+Etiket:
+{} · {}×{} mm
+Skrap element
+Gereed om te plaas
+Dokumentkieslys
+Maak oortjie toe
+Terug na biblioteek
+Plek
+Laas gewysig
+Rol
+Maak oortjie los
+Speld oortjie vas
+Kon nie stoor nie · Probeer weer
+Nie gestoor nie
+Die periodieke tabel en die formuleboekie
+Nuwe oortjie met vinnige notaboek
+Notas word op hierdie rekenaar gestoor. Klik om ’n wolk by te voeg
+Veranderinge gaan na jou wolk. Klik om vanlyn te werk
+Jy werk vanlyn. Klik om aanlyn te gaan en jou veranderinge te stuur
+Opdragpalet (Ctrl+K)
+Maak notaboek in ’n tweede venster oop
+Verdeel skerm (langs mekaar / onder mekaar)
+Maak nog ’n dokument oop om die skerm te verdeel
+Wys of versteek kantbalk (miniature / boekmerke / oorsig)
+Soek in dokument (Ctrl+F)
+Vertaal (Ctrl+Shift+T)
+· Teksdokument
+Pen (vulpen / balpunt / kwas / potlood) [P]
+Uitveër (presies / hele streep / net merkpen) [E]
+Merkpen (agter teks + reguit lyn) [H]
+Meetkundige vorms [S]
+Kies met blok of vryhand [L], skiet teks uit [X]
+Lasso
+Elemente (plakkers en stempels om weer te gebruik)
+Voeg prent in
+Teksblok [T]
+Teksblok
+Plaknota en opmerkings
+Studiekleefband (tik om te wys)
+Studiekleefband
+Laserwyser (kol / spoor wat in 1,5 s vervaag)
+Stop opname
+Bykomstighede: klank, liniaal, zoemvenster
+Bladsyopsies (boekmerk, draai, dupliseer, sjabloon, maak leeg)
+Deel en voer uit (vektor-PDF / .notes-argief)
+Voeg bladsy by (voor / ná / einde)
+Kennis (blokke, skakels en grafiek, databasisse)
+Neem klank op
+Fokusvlug
+Leesalleen: klik om te wysig
+Voeg ’n tabel op hierdie bladsy in
+Tik enige plek op die bladsy om ’n teksblok by te voeg
+Opsies vir onleesbaarmaking…
+Reghoekige lasso (klik vir vryhand)
+Vryhandlasso (klik vir reghoek)
+Lasso-opsies
+Kies regs ’n plakker en klik op die bladsy
+Hand: sleep om te skuif, Ctrl+wiel om te zoem
+Leesalleen: sleep om te rol
+Sleep ’n blok om onleesbaar te maak
+Opsies…
+Vryhand
+Uitsnit
+Sleep oor teks, handskrif of ’n prent
+Elemente: kies regs ’n plakker en klik op die bladsy
+Lasso
+Reghoekig
+Belyn basislyne
+Gelyke spasiëring
+Pyle
+Vergelykings
+Teksblokke
+Eie kleur
+Hex:
+Laaste wysiging net op hierdie bladsy ontdoen
+Niks om op hierdie bladsy te ontdoen nie
+Wysiging op hierdie bladsy herdoen
+Niks om op hierdie bladsy te herdoen nie
+Ingevoerde kwas
+MODUS
+Sit uitveër neer ná die uitvee
+Teken in ’n reguit lyn
+Waskryt
+Waterverf
+Skakel aan
+Teken en hou (vorm klik vas)
+Omkring om te kies
+Swewende wyser
+Sirkel
+Kol
+Kruis
+Nog geen Procreate-kwaste nie. Voer ’n .brush- of .brushset-lêer in en dit verskyn hier.
+Voer in…
+Procreate-kwaste
+Maak lêergids oop
+In {} gestoor
+{active_label}: klik vir style en instellings
+{mm} mm
+Kleurwiel en hex-kode
+Reguit lyn: AAN
+Reguit lyn: AF
+Eie kleur vir merkpen
+Instellings en voorskou
+Uitveër ({}): klik vir modus en outomaties neersit
+{eraser_mm} mm
+Reguit kleefband
+Versteek / wys alle kleefband
+Verwyder alle kleefband van die bladsy
+Gevul
+Net buitelyn
+Voeg assestelsel in
+Modus: spoor (klik vir kol)
+Modus: kol (klik vir spoor)
+Liniaal
+Passer
+Rooster om aan te klou
+Kalibreer skaal…
+Lynpatroon (solied / strepies / kolletjies)
+Peninstellings
+Reguit lyn
+Uitveërmodus
+Sit self neer
+Vee {lbl}-strepe uit of nie
+Maak bladsy skoon
+Patroon van studiekleefband
+Versteek alles
+Wys alles
+Kleefband na kaarte
+{} by “{title}” gevoeg
+Verwyder alles
+Lynpatroon
+Vulling van vorm
+Pylpunt
+Dekking {}%
+Geknik
+Reguit
+Gebuig
+Gewoon
+Pyl
+Albei
+Voeg ’n assestelsel in (x- en y-as met merkies)
+Vul wat die pen omkring
+Vul wat die pen omkring
+Speld teks vas
+ rye
+ kolomme
+Voeg ’n tabel met wysigbare selle op hierdie bladsy in
+Spoor
+Duur s
+Vlak:
+Aan notas
+Aan PDF
+Gradeboog
+Passer
+Tekendriehoek
+Die invoer het ’n beskadigde lêer teëgekom.
+Ingevoerde notaboek ({})
+lêer
+lêers
+Voeg die kwaste by jou penne
+Kom op die bladsy waar jy laat los
+Word ’n teksblok op die bladsy
+Voeg sy bladsye by hierdie notaboek
+Maak as notaboek oop. Hou Shift in om die bladsye hier by te voeg
+Word notaboeke, met die lêergidse
+Maak die lêergids in Kennis oop
+Notas, PDF, Office-lêers, prente of ’n lêergids
+{} notas omgeskakel · {} lêergidse behou · {} lêers binne-in die notas
+Waarskuwings
+Probeer misluktes weer
+die lêers wat misluk het
+Ruil tale om
+Gebruik keuse
+Gebruik bladsyteks
+Wys op PDF of bladsy
+Tik, plak of kies teks uit ’n nota of PDF om te vertaal…
+Vertaal…
+Die teks word na die aanlyn diens MyMemory gestuur om dit te vertaal.
+Die bron- en teikentaal is albei {}. Kies ’n ander teikentaal.
+{} bespeur (reeds die teikentaal).
+Bespeur: {}
+Voeg as nota in
+Adres
+Hou die prente
+Stoor bladsy
+Uit ’n gestoorde lêer…
+Webblad
+Maak ’n nuwe boekmerk in jou blaaier en plak dit as adres. ’n Klik daarop stuur die bladsy waarop jy is na NoteTypeSys. Woorde wat jy gekies het, word saam met hulle adres gekopieer.
+Stoor in NoteTypeSys
+Kopieer knoppie
+Stoor daar
+Vind kopieë
+Wayback Machine
+Die lêer kan nie gelees word nie: {e}
+Bladsy gestoor
+Bladsy gestoor. Een prent kon nie gehaal word nie en is ’n skakel
+Bladsy gestoor. {n} prente kon nie gehaal word nie en is skakels
+Maak die oorspronklike oop
+Argief
+Vind kopieë op archive.is
+Stoor op archive.is
+Stoor op die Wayback Machine
+Aangename kennis, {name}!
+Ek het dit self gelees. Verkeerd? Skryf weer, of maak dit hieronder reg.
+Hallo, {name}!
+Dis ’n goeie naam.
+Pragtige handskrif
+Nou ken ek jou pen.
+Hallo! Wat is jou naam?
+Skryf dit hier, met ’n pen, ’n vinger of die muis.
+Kies jou kleur
+Ek gaan dit ook dra.
+Hoe moet dit lyk?
+Probeer hulle almal. Jy kan niks breek nie.
+Gryp ’n nota en los dit in die lêergids
+Lêers, lêergidse en bladsye skuif almal so.
+Vlekkeloos!
+Sleep verskeie tegelyk deur ’n raam om hulle te trek.
+Net so
+Hou aan…
+Wat kom eerste?
+Alles bly op hierdie rekenaar. Geen rekening en geen wolk nie, tensy jy een wil hê.
+of tik dit
+Hallo!
+’n Leë bladsy
+Begin skryf
+Maak ’n lêer oop
+PDF, prent, Word
+Wys my rond
+Twee minute, probeer self
+Net kyk
+Ek vind my eie pad
+Hou alles in ’n ander lêergids, soos ’n Obsidian-kluis…
+Slaan oor
+Jou naam kon nie gestoor word nie: {e}
+My eerste notaboek
+{title} · {date}
+Bladsy {page} van {pages}
+Maak balk vir kop- en voetteks toe
+1ste kopteks
+Los leeg om op bladsy 1 te versteek
+1ste voetteks
+Voetteks van die eerste bladsy…
+Ewe kopteks
+Kopteks van ewe bladsye…
+Ewe voetteks
+Voetteks van ewe bladsye…
+Maak navigasiepaneel toe
+Opskrifte
+Gebruik die style Opskrif 1–3 om hier tussen afdelings te spring.
+[Tabel: {} ({}×{})]
+[Prent: {caption}]
+[Vergelyking: {latex}]
+[Grafiek: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Veld: {}]
+─── Bladsybreuk ───
+═══ Afdelingsbreuk (volgende bladsy) ═══
+═══ Afdelingsbreuk (deurlopend) ═══
+Oor: “{}”
+Voeg ’n opmerking by…
+Plaas
+Skrap opmerking
+Handel af
+Naspeuring: aan
+Naspeuring: af
+Aanvaar alles
+Verwerp alles
+Geen wysigings wat wag nie.
+WCAG AA geslaag · 0 probleme
+probleem
+probleme
+Outeur (van, naam)
+Uitgewer
+Voeg bron by
+Haal {} aan
+Verwyder bron
+CSV-ontvangers (saam met dokument gestoor)
+Filter ontvangers…
+Sorteer A→Z
+Sorteer Z→A
+Maatskappy
+Voorskou: aan
+Voorskou: af
+Voltooi en voeg gefilterdes saam
+Maak .docx / .odt / .txt oop…
+Of plak die gewysigde teks om te vergelyk:
+Plak die tweede weergawe…
+{} verskille
+Soek sinonieme…
+Tik ’n woord om sinonieme te sien.
+Geen sinonieme vir “{word}” gevind nie.
+Aktiewe blok nr. {}
+Belyn:
+Styl:
+Teks
+Hou by volgende paragraaf
+Bladsybreuk voor
+Linkerrand van uitgeligte nota
+Kies ’n paragraaf om belyning, spasiëring, inkepings en tabs te wysig.
+Voeg opskrifte, boekmerke, tabelle, figure of vergelykings by om kruisverwysings in te voeg.
+Afsender
+Ontvanger
+Voeg koevert by
+Gekose blokke {}–{}
+↳ die hele paragraaf word op die vorige bladsy gewysig…
+↳ vervolg van vorige bladsy
+Begin skryf…
+Nuwe opmerking
+Dupliseer paragraaf
+Plakopsies:
+Net teks (Ctrl+Shift+V)
+Hou oorspronklike opmaak (Ctrl+V)
+Teks langs die figuur…
+Byskrif van die figuur…
+Verwyder prent
+Byskrif…
+Skrap vergelyking
+Afdeling
+Volgende bladsy
+ · Dwars
+ · Regop
+ · {c} kol.
+Item {n}
+Skrap grafiek
+Kies…
+Verwyder kontrole
+Stap {}
+Skrap SmartArt
+WordArt-teks…
+Skrap WordArt
+Beskrywing vir skermlesers
+{} (vervolg · rye {}–{})
++ Boekmerk
++ Sel
++ Kurwe
++ AS-reël
++ Skakel huidige bladsy
++ Punt in diagram
++ Bladsynr.
++ Punt
+2D-grafiek (y = f(x))
+Etiketvel 3×2
+6 gee 000123, soos vir genommerde bewysstukke
+’n PDF word reeds ingevoer
+’n Databasis hou dinge van een soort bymekaar: leeswerk, projekte, uitgawes. Die + langs Databasisse maak ook een uit die bladsye met ’n sekere etiket.
+’n Lêergids word reeds in die agtergrond as ZIP uitgevoer…
+’n Lêergids wat Obsidian en ander Markdown-programme kan oopmaak
+’n Lang reël word verkort om op die kaart te pas.
+’n Notaboek wat op twee rekenaars verander het, word bladsy vir bladsy saamgevoeg; as dieselfde bladsy op albei verander het, word albei weergawes behou. Voordat iets vervang word, kom ’n kopie van jou lêer in die wolklêergids se rugsteun.
+’n Notaboek word nou gestoor. Probeer oor ’n oomblik weer.
+’n Pakket (.apkg) of tekslêer wat uit Anki uitgevoer is
+’n Hand wat rus, word van ’n vinger onderskei deur sy grootte, sy plek langs die pen en die oomblik waarop dit raak.
+Oor
+Aanvaar
+Aksies…
+Huidige bladsy plat in een laag gesit
+Voeg reëls ‘Term: definisie’ by om flitskaarte te maak.
+Voeg notas ‘Term: definisie’ by om kaarte te maak.
+Voeg bladsy by
+Voeg subbladsy by
+Voeg ’n kalender by
+Voeg ’n kursusoorsig by…
+Voeg ’n bladsy hierbinne by
+Voeg ’n eienskap by
+Voeg ’n stap by
+Voeg ’n aansig by
+Voeg blok onder by (/)
+Voeg eers opskrifte (1–3) by, en dan die inhoudsopgawe
+Voeg iets op hierdie datum by
+Voeg bladsy by
+Voeg bladsy by oorsig
+Onderaan die bladsy bygevoeg
+By Uitsnitte in Kennis gevoeg
+By die bladsy gevoeg
+Belyn voorwerpe
+Al die notaboeke is reeds so klein as wat hulle kan wees
+’n SRT- of WebVTT-lêer
+Nog ’n uitvoer is aan die gang
+Voorkoms gestoor
+Apple gee ander programme nie toegang tot sy wolk nie, so NoteTypeSys gebruik die iCloud Drive-lêergids wat iCloud vir Windows (of ’n Mac) sinkroniseer. Notaboeke word na sy lêergids “NoteTypeSys” gekopieer en Apple se program laai hulle op. Deelskakels word in Lêerverkenner gemaak.
+Studielae toegepas
+Gekopieerde opmaak toegepas
+Pas op alle bladsye toe
+Pas snoei toe
+Maak gebied onleesbaar
+Rangskik die notas weer
+Pyltjies skuif · Shift+pyltjie kies · Enter of F2 wysig · Ctrl+C kopieer · Ctrl+V plak
+Soos wanneer die hele stapel omgedraai word
+Atlas-tema
+Heg SRT of WebVTT aan
+Outomatiese flitskaarte
+Outomatiese rugsteun
+Outomaties volg Windows. Jou bladsye hou in elke modus hulle eie papierkleur.
+Terug na bo
+Sinkronisering in die agtergrond
+Sit diagram op die bladsy
+Sit grafiek op die bladsy
+Grafiek as vektorvorms op die bladsy gesit
+Mermaid-diagram op die bladsy gesit
+Balanseer
+Biologie 101\nMa, Wo 10:00-11:15 Lokaal 204\nSemestertoets: 12 Maart, 10:00\nOpstel teen 3 April
+Onveilige skakel geblokkeer (net http/https/mailto/tel word toegelaat)
+Instapkaart
+Almal aan boord! Fokusvlug van 25 min het begin.
+Maak vet
+Bou breinkaart
+Knoppie vir jou blaaier
+Knoppies, skakelaars en wat gekies is. Die kleure van jou ink verander nooit nie.
+Volgens vak
+Kajuitklank
+Kalenders en take
+Kalibreer op bladsy
+Kamera
+Neem as PNG
+Stoor nou ’n weergawe
+Weergawe van notaboek gestoor
+Kaart by Uitsnitte gevoeg
+Kaart bygevoeg. Skryf die antwoord in Studie.
+Kaarte uit ’n prent
+Kaarte wat in die volgende sewe dae kom
+Maak streep glad
+Verander kleur
+Verander wagwoord…
+Veranderinge gaan albei kante toe: wat jy hier byvoeg, is op jou foon, en andersom.
+Kyk of ((block-uuid))-inbeddings stukkend of sirkelvormig is
+Op hierdie rekenaar nagegaan, in Engels.
+Balanseer reaksies en molêre massa
+Kies ‘Sluit’ in ’n notaboek se kieslys om een te maak.
+Kies eers ’n spraakmodel
+Kies enige kleur
+Kies penpunt
+Kies ’n kursusprogram of plak dit. Lesse, eksamens en sperdatums word daaruit gelees, en jy gaan hulle na voordat iets bygevoeg word.
+Kies watter bladsye gewys word
+Gekies deur te omkring
+Opruiming
+Vee alle strepe en voorwerpe van die bladsy af, maar hou die bladsy
+Maak bladsy leeg of gooi dit weg
+Skoongemaak. Hulle word weer gemaak wanneer jy hulle nodig het.
+Klik op 2 verwysingspunte op die bladsy
+Klik op die tweede punt
+Klik vir punte, Enter om klaar te maak
+Klik om te kopieer
+Klik om as LaTeX te kopieer
+Klik om toe te maak
+Klik om LaTeX te wysig
+Klik: maak notaboek oop. Regskliek: verander die les.
+Kloon huidige
+Maak verdeling toe
+Maak oortjie toe (Ctrl+W)
+Wolk en rugsteun
+Samewerking
+Vou toe na klein paneel
+Versameling
+Kleur en pas toe
+Kleure
+Lekker plekkie!
+Opdragpalet (Ctrl+K)
+Verkleining pak notaboeke so klein moontlik en gaan elkeen na voordat dit die ou lêer vervang.
+Vergelyk met lêer
+Samepersingsvlak
+Versteek antwoorde en bedek kleefband weer om op jou eie te oefen
+Koppel ’n rekening…
+Skakel ’n lêer om
+Skakel gekose handskrif om na teks of LaTeX-formules in dieselfde kleur
+Skakel streep om na gevulde buitelyn
+Skakel om na notaboek om in te skryf
+Skakel om na formule (LaTeX)
+Skakel om na teks
+Omgeskakelde notas
+MusicXML 3.1 gekopieer
+MathML gekopieer
+Kortpaaie vir Windows se taakbalk gekopieer
+Opdrag vir `notesys-syncd` gekopieer
+Opname gekopieer
+Chemiese reaksie gekopieer
+Skoongemaakte teks gekopieer
+LaTeX-dokument (.tex) gekopieer
+Dokumentteks gekopieer
+Aanhalings en bibliografie met opmaak gekopieer
+Styl van merk gekopieer: klik op die teiken om te plak
+Styl van vorm gekopieer: klik op die teiken om te plak
+Styl van streep gekopieer: klik op die teiken om te plak
+Teks gekopieer
+Wat jy gesê het, is gekopieer: daar was geen wyser om by te tik nie
+Gekopieer. Plak dit op ’n bladsy of in ’n teksdokument.
+Kopieer skrip vir kortpaaie
+Kopieer LaTeX
+Kopieer bladsy
+Kopieer reeks
+Kopieer herkende Markdown
+Kopieer verwysings
+Kopieer deelskakel
+Kopieer ’n skakel na hierdie gedeelte
+Kopieer ’n uittreksel met bronskakel van hierdie bladsy na die ander paneel
+Kopieer dokumentteks
+Kopieer skakel
+Kopieer skakel na hierdie oomblik
+Kopieer die opdrag
+Kon nie die lêer vind om te dupliseer nie.
+Kon nie ’n nuwe venster oopmaak nie
+Kursus na kalender
+Bedek eers iets met studiekleefband
+Teks en simbool op omslag
+Skep / verfris kortpad op lessenaar
+Skep lae vir vrae, antwoorde, verduideliking en eie notas
+Skep flitskaart met bronskakel uit keuse
+Skep hierdie bladsy
+Vinnige kladblok geskep
+Snoei prent
+Snoei prent
+Snoei bladsye
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Eie papiere
+Eie papiere…
+Eie handtekeninge
+Eie papier gestoor
+Pas nutsbalk aan
+Wissel bladsyfilter: alles / boekmerke / met aantekeninge
+Wissel speelspoed
+Databasisopsies
+Kleiner letters
+Del
+Skrap en voeg saam
+Skrap bladsy
+Skrap paragraaf
+Skrap reeks
+Skrap keuse
+Skrap kaart
+Skrap laag
+Skrap opname
+Skrap ry
+Skrap stel
+Skrap tabel
+Een vlak af
+Digtheid verander die spasiëring en die hoogte van knoppies saam.
+Lessenaarprogramme
+Bestemming
+Vensters met ’n ander skaal
+Ontwikkelaar
+1ste bladsy anders
+Rigting
+Dokumentbouer
+Dokumentbouer…
+Die dokument het tydens die herkenning verander. Voer dit weer uit.
+Dubbelklik om oop te maak · Spasie vir ’n vinnige kykie
+Sleep die kaart na ’n ander kolom
+Sleep linkerkantlyn
+Sleep paragraaf se linkerinkeping
+Sleep regterkantlyn
+Sleep na enige rand (bo / onder / links / regs) · Klik om te wissel
+Sleep om die blok te skuif
+Tekening
+Teken met jou drukkurwe. Hou ’n syknoppie in om dit te toets.
+Plaas ’n lesingboekmerk
+Bring kladstrepe na die huidige bladsy
+Dupliseer bladsy
+Dupliseer laag
+Duplikate
+GROOTTE VAN UITVEËR
+Rande
+Wysig lêergids
+Wysig PDF-teks
+Wysig saam…
+Wysig opname…
+Wysig…
+Besonderhede van element
+Leë databasis
+Leë dokument
+End-tot-end-enkripsie
+Die prent word verbeter. Jy kan intussen aangaan.
+Tik ’n datum soos 2026-03-14.
+Tik die wagwoord nog een keer wanneer jy weer ’n geslote notaboek oopmaak
+Uitveërkant en tyd
+Bereken
+Elke bladsy is ’n gewone .md-lêer in ’n lêergids wat jy kies. Veranderinge gaan albei kante toe, so jy kan ook in ’n ander program skryf. As ’n bladsy op albei plekke verander, word albei weergawes behou. Geskrapte lêers gaan na ’n lêergids .trash.
+Elke vraag kom uit jou eie reëls, so niks is uitgedink nie.
+Elke stuk kleefband op hierdie bladsy word ’n kaart met wat daaronder is
+Alles wat jy sê, word op hierdie rekenaar verstaan. Die internet word net een keer gebruik, om ’n model af te laai.
+Verlaat fokus
+Vou alles oop
+Vergroot die Fokusvlug-kaart
+Voer .ics uit
+Voer .ipynb uit…
+Voer alles uit…
+Voer CSV uit
+Voer saamgeperste PDF uit
+Voer JSON uit
+Voer NoteTypeSys-nota uit
+Voer teksresensies uit (.md)
+Voer XFDF uit
+Voer alles as .ics uit…
+Voer as .ics uit…
+Voer as SVG uit
+Voer uit vir Anki…
+Voer reeks uit
+Voer met wagwoord uit
+MusicXML 3.1 uitgevoer
+SVG uitgevoer
+Databasisaansig uitgevoer
+Voer XFDF-aantekeninge uit…
+Voer voorkoms uit…
+Voer merke as CSV uit…
+Voer take en datums na .ics uit…
+Voer teksresensies uit…
+Uitdrukking
+Brei uit (bo / regs / onder / links, mm)
+Eksterne skakel
+Haal keuse na ’n nuwe dokument uit
+Kleurkieser
+Kon nie die prent lees nie
+Vallende letters agter die biblioteek
+Haal aanhalings van Zotero op hierdie rekenaar (poort 23119)
+Uit die ander databasis ingevul
+Vind en maak onleesbaar
+Vind ’n bladsy…
+Vingers
+Meld klaar aan in jou blaaier en kom dan terug
+Eers ’n vak, dan sy eksamens
+Eers ’n vak, dan sy lesse
+Maak alles reg
+Maak PDF plat en kleiner
+Maak huidige bladsy plat
+Die uitvoer van die lêergids as ZIP het onverwags gestop
+Lêergids geskuif
+Volg vliegtuig
+Volg die huidige onderskrif
+Vir Nextcloud, ownCloud, ’n maatskappy se dokumentstelsel of enige bediener met WebDAV. Meld aan met jou e-pos en wagwoord (of ’n toepassingswagwoord). Die wagwoord word geënkripteer gestoor, nooit in ’n instellingslêer nie. Deelskakels werk met Nextcloud en ownCloud.
+Byvoorbeeld 1-3, 7
+Vir bladsye waar jy moet aanmeld: stoor hulle in die blaaier met Ctrl+S
+Om aan te bied: elke bladsy word herhaal en wys elke keer nog ’n laag.
+Gevind
+Vier keer so groot, skerper en met minder geruis. Werk sonder internet.
+Van webkamera…
+FusionCore
+Gaan hiermee aan
+Gaan deur alle kaarte
+Gaan na bladsy (Ctrl+G)
+Gaan na die lêergids hierbo. Los dinge hier om hulle uit te haal.
+Grieks
+Groepeer gekose strepe
+Strepe gegroepeer
+Handskrif pas reeds in die paragraaf se breedte
+Kop- en voetteks
+Hihi! Pasop, jy kielie my boekmerke.
+Haai! Sleep my of regskliek vir vinnige gereedskap!
+Snelsleutels wat in elke program werk
+Hoe ’n bewende hand gestabiliseer word terwyl jy skryf. Grys is die hand, en die kleur is wat op die bladsy kom.
+Prent ingevoeg: sleep die handvatsels om te skaal, draai, maksimeer of minimeer
+Voer .bib / .json in…
+Voer .ics-lêer in…
+Voer .ipynb in…
+Voer BibTeX of Zotero CSL-JSON in
+Voer JSON in
+Verslag van invoer
+Voer XFDF in
+Die invoer het misluk. Die omskakelaar het onverwags gestop.
+Plek van invoer
+Voer papierprent in…
+Voer in NoteTypeSys in
+.notes-argief ingevoer
+EPUB-handboek ingevoer as notaboek met breë kantlyne
+Wysigbare Office-dokument ingevoer
+Prent ingevoer
+Voer PDF in die agtergrond in…
+Voer notaboek in die agtergrond in…
+In ’n sjabloon vul {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} en {{author}} hulself in. {{date:DD.MM.YYYY}} en {{date+7}} werk ook.
+In dokumente en bladsye
+In hierdie lêer
+In hierdie notaboek
+By keuse ingesluit
+Sluit teks wat reeds herken is in die PDF se tekslaag in (WinAnsi / Latin-1).
+Groter letters
+Ink
+Voeg 3D-vorm op bladsy in
+Voeg bibliografie in
+Voeg hiperskakel in
+Voeg Markdown as teks in
+Voeg bladsy agterna in
+Voeg bladsy vooraf in
+Voeg paragraaf bo in
+Voeg paragraaf onder in
+Voeg herkende ink as teksblok in
+Voeg watermolekule (H₂O) in
+Voeg blok onder in
+Voeg reël AS...DAN...ANDERS in
+Voeg van webkamera in
+Voeg op huidige bladsy in
+SmartArt-diagram ingevoeg
+WordArt-opskrif ingevoeg
+Uitsnit op bladsy ingevoeg
+Vormveld ingevoeg
+Notebalk op bladsy ingevoeg
+Molekule op bladsy ingevoeg
+Slim veld op bladsy ingevoeg
+Interaktiewe grafiek ingevoeg
+Notasie op bladsy ingevoeg
+LaTeX-vergelyking ingevoeg
+Vertaling op bladsy ingevoeg
+Meetkundige vorms in 3D
+Interaktiewe vormvelde
+Inleiding
+Items geskrap
+Sluit aan by gedeelde notaboek…
+Hou teksgereedskap aan om verskeie teksblokke ná mekaar te plaas
+Hou ’n voorkoms vir studeer, vergader of teken, en wissel met een klik. Dit sluit alles op hierdie bladsy en die beginskerm in.
+Sleutelbordkortpaaie (Ctrl+/)
+Kennis as webwerf
+Bekende ware lengte
+LaTeX-vergelyking
+LaTeX gekopieer
+LaTeX-vergelyking…
+Byskrif
+Tale
+Soort lasso
+Naam van laag
+Minder agtergrondgeraas en gedreun, duideliker konsonante, en stil stemme kom nader.
+Biblioteek
+Hef die beperkings hieronder op. Los dit leeg en niemand kan nie.
+Reëlspasie (mm)
+Skakelteiken
+Skakel gekopieer
+Skakel gekopieer. Plak dit op ’n bladsy in Kennis
+Skakel na hierdie bladsy
+Skakels en notaboeke maak nou met hierdie program oop
+Liquid Glass buig en vervaag regstreeks wat agter balke, kieslyste en velle is. Spaarmodus hou hulle solied.
+Luister
+Voorskou van papier
+Laai vergelykte teks as nagespoorde wysiging
+Sluit nou
+Slot verwyder
+Geslote notaboeke
+Kyk weer hierna
+Voorkoms ingevoer ✓
+Soek ’n skandeerder…
+MEDIUM
+Maak ’n skakel…
+Bestuur
+Bestuur notaboeksjablone
+Vulling van kantlyn
+Kantlyne (mm)
+Kantlyne vergroot
+Lys van merke
+Hooflettergevoelig
+Materiaal
+MathML gekopieer
+Voeg PDF / .notes saam…
+Voeg regs saam
+Voeg ondertoe saam
+Voeg saam →
+Voeg saam ↓
+Breinkaart van uittreksels
+Molêre massa
+Meer onder Sjablone…
+Meer opsies
+Meer gereedskap
+Beweging en terugvoer
+Skuif vorentoe
+Skuif lêergids na
+Skuif hierheen
+Skuif agtertoe
+Skuif bladsy na Asblik
+Skuif paragraaf af
+Skuif paragraaf op
+Skuif na ’n ander lêergids
+Keuse na aktiewe laag geskuif
+Name en vakterme word gespel soos jy hulle hier skryf. Skei hulle met kommas.
+Smal kolom
+Nuwe .notes- en PDF-lêers in hierdie lêergidse word vir invoer aangebied (of vanself ingevoer).
+Nuwe venster
+Nuwe kaart
+Nuwe punt
+Nuut op hierdie dag
+Nuwes kom van die projek op GitHub, net wanneer jy vra. Elke lêer word nagegaan voordat dit bygevoeg word.
+Nuwe vinnige nota
+Volgende wysiging
+Volgende week
+Mooi so! Klein oorwinningsdans!
+Geen kwaste in daardie lêer nie
+Geen vulling nie
+Geen glas, geen vervaging en net kort oorgange. Die battery hou langer.
+Geen handgeskrewe reëls op hierdie bladsy nie
+Geen handgeskrewe strepe op hierdie bladsy nie
+Geen teks op die bladsy nie. Voeg hierbo ’n inskrywing by die oorsig.
+Geen spraak in hierdie opname nie
+Geen strepe moes verfraai word nie
+Geen oortjie is toegemaak nie
+Geen oop voorwerpe in die onderste helfte van die bladsy nie
+Geen geldige bladsye in die reeks nie
+NoteTypeSys het geen bediener nie. Dit praat direk met die diens wat jy kies, en Windows hou die aanmelding geënkripteer op hierdie rekenaar.
+NoteTypeSys stoor in jou eie iCloud-databasis deur CloudKit JS. Apple laat dit net vir webbladsye toe, so NoteTypeSys maak ’n klein bladsy in jou blaaier oop, en iCloud sinkroniseer solank daardie oortjie oop is. Dit het ’n gratis CloudKit-houer, ’n API-teken en die bladsy se adres in Apple se CloudKit Dashboard nodig (sien docs/CLOUD_SETUP.md). Los leeg om die iCloud Drive-lêergids hieronder te gebruik.
+Kleur van notaboek
+Niks verander sedert die laaste weergawe nie
+Notaboeke en lêergidse
+NoteBro is die klein maatjie in die hoek.
+Notas word ook na ’n lêergids “NoteTypeSys” gekopieer in die lêergids wat hierdie programme sinkroniseer, sodat hulle eie program dit oplaai. Die installeerder kan hulle vir jou installeer; hier skakel jy elkeen aan.
+Notas uit ’n video
+Notas → LaTeX (notes2latex)
+Niks word enige plek heen gestuur nie.
+Notion-uitvoer, Obsidian-kluis, dokumente, e-posse of tabelle
+Herkenning gekanselleer
+Belyning van voorwerpe
+Onewe/ewe
+Maak op YouTube die beskrywing oop en kies “Wys transkripsie”. Kopieer dit en plak dit hier. Jy kry ’n bladsy met die hoofpunte, en elke tyd lei na sy oomblik.
+Een ZIP-lêer met al jou notaboeke en lêergidse.
+Weer aanlyn. Jou veranderinge word gestuur
+Net in ontwikkelweergawes: vul die biblioteek met uiterste data.
+Maak net skakels oop wat jy vertrou.
+Maak .epub oop…
+Maak Instellings oop
+Maak eers ’n dokument oop
+Maak eers ’n notaboek oop
+Maak eers ’n notaboek oop om ’n bladsy na LaTeX om te skakel
+Maak eers ’n notaboek of bladsy oop
+Maak ’n notaboek oop om ’n makro uit te voer
+Maak ’n notaboek oop om inproppe te gebruik
+Maak nog ’n dokument oop om die skerm te verdeel.
+Maak as volle bladsy oop
+Maak in nuwe venster oop
+Maak in blaaier oop
+Maak skakels en notas met hierdie program oop
+Maak ry as bladsy oop
+Maak die skakel oop
+Maak hierdie dag oop
+Maak hierdie bladsy oop
+Maak uitgeskrewe teks oop
+Notaboek oopgemaak
+Maak die webblad by hierdie woorde oop
+Opsies, invoer en uitvoer
+Of ’n nuwe naam
+Lê bo-oor en vul
+Lê oor laag
+PDF-gereedskap
+Die PDF-invoer het gestop
+PDF-gereedskap
+PDF-gereedskap…
+PENSTYL
+PROCREATE-KWAS
+EIENSKAPPE
+Aksies vir bladsy en dokument
+Bladsykleur
+Skaal van bladsy en vensters
+Aantekeninge op bladsy uitgevee
+Bladsy gekopieer. Gebruik Voeg bladsy by om dit te plak.
+Bladsy uit ’n sjabloon
+Bladsy na Asblik geskuif
+Bladsy na LaTeX (notes2latex)…
+Bladsye en kantlyne
+Bladsye met honderde strepe word as prente bewaar, sodat skryf en rol glad bly.
+Handpalm
+Handpalm en ink
+Papierkleur
+Papiergrootte
+Papiersjablone…
+Wagwoord verander. Die herstelkode bly dieselfde
+Plak .inkside…
+Plak gekopieerde bladsy
+Teksblok op bladsy geplak
+Patroon
+Maak gebiede en teks permanent onleesbaar
+Eenheidomskakelaar vir fisika en ingenieurswese
+2 kalibreerpunte gekies: tik die bekende afstand in
+Prent bygevoeg. Klik daarop om grootte en plek te verander
+Prent gekopieer
+Prent geplak. Sleep die handvatsels om dit te skaal of te draai.
+Vasgespelde items, onlangse lêers, gevolgde lêergidse en etikette bly op hierdie rekenaar; hulle word nooit opgelaai nie.
+Plek
+Speel metronoom (4 mate)
+Speel notasie
+Speel ’n sagte kajuitgedreun terwyl jy fokus
+Inproppe word in Lua geskryf, en baie wat vir Xournal++ gemaak is, werk ook. Eenvoudiges wat net teks verander, is ’n JSON-lêer. Hulle kan die oop notaboek verander, maar nie by jou lêers of die internet uitkom nie. Vind hulle opdragte met Ctrl+K.
+Wys na ’n inskrywing om die reël te sien waaruit dit gelees is.
+Meerstemmige klavier vir notasie
+Maak in tweede venster oop
+Aanbiedingsmodus
+Aanbiedingsmodus (volskerm). Esc beëindig dit.
+Voorinstelling
+Naam van voorinstelling
+Voorinstellings
+Drukreaksie
+Vorige wysiging
+Vorige week
+Profiel
+Een vlak op
+Bladsy een vlak op
+Openbare argiewe
+Simboliese algebra (afgeleides · integrale · los op)
+Vrae en antwoorde
+Vinnige soektog…
+Vinnige nota
+Vereenvoudig punte van streep
+Lees die skerm
+Leesalleenmodus
+Lees
+Lees die teks op hierdie bladsy…
+Onlangs
+Onlangse sjablone
+Sentreer witbord
+Herken teks (OCR)
+Herkende Markdown gekopieer
+Neem klank op
+Neem klank in hierdie notaboek op
+Opname gestoor. Tik op jou ink om sy oomblik te hoor.
+Neem die potgooi op…
+Windows se asblik
+Maak gebied onleesbaar
+Minder: geen gly of bons nie, net kort oorgange. Af: alles wissel dadelik. Windows se animasie-instelling word altyd gevolg.
+Bladsy oorgerangskik (ontdoen met Ctrl+Z)
+Verfris nou
+Gewone uitdrukking (regex)
+Verwerp
+Verwyder breuk
+Verwyder op hierdie rekenaar ’n egalige agtergrond tot aan die rand
+Verwyder filter
+Verwyder skakel
+Verwyder eienskap
+Verwyder sjabloon
+Verwyder die wagwoord voordat jy ’n geslote notaboek dupliseer.
+Verwyder die teël
+Verwyder hierdie kwas uit die biblioteek
+Maak geslote oortjie weer oop (Ctrl+Shift+R)
+Handskrif met LaTeX in dieselfde kleur vervang (dubbelklik om te wysig)
+Handskrif met wysigbare teksblok vervang
+Vervangende teks
+Herstel snoei
+Herstel draai
+Herstel NoteTypeSys se standaardvoorkoms
+Herstel zoem (Ctrl+0)
+Zoem om te pas
+Los op en formateer
+Weergawe van notaboek herstel
+Resultaat
+Terug na vorige pen sodra jy die pen of muis lig
+Wysigings aan voorkoms ongedaan gemaak
+Hersien kaarte
+Vergelyk weergawes
+Draai 90°
+Draai 90° links
+Draai 90° regs
+Draai 90° regs
+Draai 90° links
+Roete en fokus
+Lynkleur
+INSTELLINGS
+Veilige modus
+Stoor ’n kopie van die PDF…
+Stoor ’n webblad
+Stoor ’n webblad…
+Stoor as element
+Stoor nou
+Die stoor het te lank geduur. Jou wysigings bly oop; klik Probeer weer voordat jy toemaak.
+Stoor in die wolk
+Stoor webwerf…
+.notesysnote-argief gestoor
+.tex-dokument gestoor
+Gestoorde sjablone
+As bladsy in Kennis gestoor
+Saamgeperste PDF gestoor
+Gestoorde voorkomste
+Gekose voorwerpe as PNG gestoor
+By Elemente gestoor!
+In Kennis se inmandjie gestoor
+Gestoorde weergawes
+Algemene skale
+Verklein (20%)
+Verklein tot miniatuur
+Vergroot (20%)
+Vergroot totdat dit die bladsy vul
+Skandeer notaboek
+Rol albei helftes saam
+Rol tabelkolomme
+Soek afsprake (/)
+Hulp en algemene vrae
+Kies ’n plek
+Kies ’n vorm, prent, teksblok of plaknota om te sluit
+Kies ’n kortpad en druk die nuwe sleutels. Die knoppies van ’n tekentablet werk ook, as sy eie instellings sleutels stuur.
+Kies alle sigbare rye
+Kies eers handgeskrewe strepe met die lasso
+Kies ry
+Kies eers strepe met die lasso
+Kies teks
+Keuse geskrap
+Stuur uittreksel
+Stuur dokument na drukker…
+Maak laag aktief
+Stel verhouding van verdeling
+Stel die datum
+Versamelings
+Instellings
+Vorm
+Deel…
+Kortpad en sinkronisering in die agtergrond
+Wys aantekeninge
+Wys opnames
+Wys ’n klein aftelling terwyl die groot aansig toe is
+Wys elke nota
+Wys alles
+Wys in die kalender
+Wys op die bladsy
+Wys skakels na hierdie bladsy
+Wys die stappe
+Teken as
+Meld een keer aan op die webblad wat oopmaak. Van dan af word notas ’n paar sekondes ná elke verandering daar gestoor, en altyd ook op hierdie rekenaar.
+Handtekening
+Handtekeninge…
+By alle wolkdienste afgemeld
+Grootte (B × H, mm)
+Slim ink: verfraai handskrif
+Slim ink: voeg vertikale spasie in (+15 mm)
+Slim ink: spieël gekose strepe
+Slim ink: herrangskik gekose handskrif
+Slim ink: verwyder vertikale spasie (−15 mm)
+Slim ink: draai gekose strepe 90°
+Slim ink: maak handgeskrewe reëls reguit
+Rooster om aan te klou
+Meetkundige vorm vasgeklik
+Verbindingslyn vasgeklik
+Uitsnit: kopieer teks of prent
+Sag reageer op ’n ligte aanraking, Ferm het meer krag nodig. By Eie sleep jy self die kurwe.
+Bronteks
+Spasie
+Spraakmodel
+Spelling
+Verdeel by keuse
+Verdeel volgens hoofstukke
+Stempel op bladsy
+Begin ’n Fokusvlug van 25 min
+Begin by een en verander wat jy wil.
+Nuwe telgroep begin
+Stappe, van bo na onder
+Naam van plakker
+Wat jy vroeër laat val het, word nog omgeskakel
+Streng ignoreer ’n enkele vinger langs ’n swewende pen, maar laat steeds knyp met twee vingers toe.
+Studiestel
+Studeer hierdie notaboek
+Pen en handpalm
+Vakke
+Teken in op ’n skakel…
+Voorgestel vir hierdie roete
+Opsomming, vasvra, kaarte en vrae
+Ruil lughawens om
+Wissel dokument in hierdie helfte
+Wissel na aansig in die middel
+Wissel na sypaneel
+Sinkroniseer
+Sinkroniseer nou
+Rol saam
+Sinkroniseer Zotero
+Sinkroniseer…
+Neem om die beurt ’n bladsy uit elke lêer
+Tik die tempo
+Taak klaar
+Taak klaar.
+Take met ’n datum wys ook in die kalender.
+Terme
+Toetsblok
+Teks en styl
+Teks en ikoon
+Teks gekopieer
+Die aksentkleur en lig / donker is onder Voorkoms. Hierdie verander die balke en vlakke.
+Die lêers bly waar hulle is
+Die installeerder maak oop. NoteTypeSys maak nou toe
+Die notaboek maak nog oop. Probeer oor ’n oomblik weer
+Die notaboek is toegemaak voordat sy opname uitgeskryf was
+Die notaboeke stem nie meer ooreen nie. Die saamwysiging het geëindig.
+Die ou lêergids is in Windows se asblik
+Die bladsye bly waar hulle is
+Die paragraaf is weg. Hier is sy bladsy
+Die pen op hierdie oomblik
+Die opname is uitgeskryf
+Die gedeelde notaboek is toegemaak. Die saamwysiging het geëindig.
+Die stemme is nou duideliker
+Tema
+Daar is geen kaarte in hierdie lêer nie
+Daar is nog geen les op die rooster nie
+Daar is geen prent om te plak nie
+Daar is nog geen opname in hierdie notaboek nie
+Daar was geen teks op hierdie bladsy om te verander nie
+Hulle maak in jou blaaier oop, waar die argief dalk vra dat jy bewys jy is nie ’n robot nie. Almal kan lees wat daar gestoor is, en die argief besluit hoe lank dit bewaar word. Jou eie kopie hang nie daarvan af nie.
+Hulle maak toe en vra weer die wagwoord as jy hulle so lank nie gebruik het nie.
+Dikker vektorstreep (behou druk)
+Dunner vektorstreep (behou druk)
+Hierdie notaboek het in die wolk verander terwyl jy besig was; jou wysigings bly en word bo-oor gestoor
+Hierdie bladsy bestaan nie meer nie
+Hierdie bladsy is in die Asblik
+Hierdie prent kan nie gelees word nie
+Tyd om te studeer
+Wissel tussen pen 1 en pen 2
+Wys of versteek kantbalk
+Wissel stygende / dalende volgorde
+Vou afdeling oop of toe
+Wys of versteek
+Gereedskap
+Pas nutsbalk aan
+Nutsbalkprofiele
+Onderwerpe
+Toer klaar. Speel dit enige tyd weer by Instellings > Rekening.
+Met die vanlyn woordelys vertaal
+Vertaal…
+Vertaling
+Vertaling gekopieer
+Kalibreer met twee punte
+Strepe ontgroepeer
+Prentlêer is beskadig of word nie ondersteun nie
+Gevolgde lêergidse
+WebDAV
+Waarmee elke nuwe dag begin
+Wat daar is
+As net die pen skryf, rol en zoem vingers en laat hulle nooit ’n merk nie.
+Waar alles bewaar word
+Watter wil jy hier sien?
+Wie praat
+Hele woorde
+Maak kolom breër
+Windows Hello ken ’n ou wagwoord. Tik die nuwe een in.
+Met Windows
+Woordeboek
+Jy werk vanlyn. Veranderinge bly op hierdie rekenaar totdat jy aanlyn gaan
+Werkruimtes
+Skryf vormwaardes na PDF
+Skryf dit weer
+Skryf of kies met die lasso minstens 2 strepe om te herrangskik
+Skryf eers iets, en maak dan ’n potgooi daarvan
+Skryf “Vraag :: Antwoord” op enige bladsy en dit word hier ’n kaart. “Studeer hierdie notaboek” maak kaarte uit ’n notaboek.
+Skryfgevoel
+Jy kan hierdie leeg los.
+Jy kry die artikel as ’n bladsy in Kennis, sonder kieslyste en advertensies. Dit bly op hierdie rekenaar en kan vanlyn gelees word.
+Jy is gereed. Geniet NoteTypeSys!
+Jou ink, die teks en die boekmerke bly by die klank waarby hulle hoort.
+Jou gebruikersnaam en aansluitdatum is vasgelê toe die rekening geskep is en kan nie verander word nie.
+Zoemvenster
+Zoem in (Ctrl++)
+Zoem uit (Ctrl+-)
+Pas by witbord
+iCloud Drive
+iCloud met jou eie houer
+↳ saamgevoeg
+− Kol.
+− Punt
+− Ry
+Die nuwe lêer het geen geldige handtekening nie, want dit is nie die lêer wat onderteken is nie.
+Op hierdie rekenaar gemaak: dit bewys dat die lêer sedertdien nie verander het nie, maar niemand anders bevestig die naam nie. Jou private sleutel bly by Windows.
+Elke reël van die teks kry sy spreker. Stemme wat eenders klink, kan verwar word, so gee die aantal mense as jy dit weet.
+Webuitsnitte
+Teks, opskrifte, lyste, tabelle en prente kan in Word gewysig word. Reëls kan op ander plekke breek as in die PDF.
+Vir skanderings. Die bladsye lyk dieselfde, maar hulle teks kan gesoek en gekopieer word. Alles word op hierdie rekenaar gelees.
+Slim papier
+{} karakter
+{} karakters
+{} woord
+{} woorde
+{} terugskakel
+{} terugskakels
+Weer
+Moeilik
+Grammatika
+Leestekens
+APA 7de
+IEEE
+MLA 9de
+Chicago
+Foon
+Dikte
+Niemetaal
+Edelgas
+Alkalimetaal
+Aardalkalimetaal
+Metalloïed
+Ander metaal
+Oorgangsmetaal
+Lantanied
+Aktinied
+Eienskappe onbekend
+Presies
+Streep
+Net merkpen
+Net teksresensie
+JPEG-prent
+TIFF-prent
+HB-grafiet
+6B sag
+Kleurpotlood
+Waskryt
+Waterverf
+Fyn, skerp grafiet met ligte skakering as jy kantel
+Sagte, fluweelagtige donker grafiet vir lewendige sketse
+Wasagtige kleurpotlood met natuurlike papiergrein
+Breë waskryt met growwe tekstuur
+Deurskynende lae met natuurlike nat rande
+bevat
+bevat nie
+is
+is nie
+is ná
+is meer as
+is voor
+is minder as
+is leeg
+is nie leeg nie
+Hemel
+Roos
+Kruisement
+Amber
+Laventel
+Koraal
+Geen omslag nie
+Sonsondergang
+Oseaan
+Woud
+Middernag
+Taaklys
+Voulys
+Vou-opskrif
+Aanhaling
+Kode / Mermaid
+Skeidingslyn
+Vergelyking as blok
+Webboekmerk
+2 kolomme
+Aksieknoppie
+Subbladsy
+Gekoppelde databasis
+Ingebedde bladsy
+Regstreekse soektog
+Blok met gewone teks
+Groot opskrif
+Medium opskrif
+Klein opskrif
+Eenvoudige kolpunt
+Lys met outomatiese nommers
+Hou take by met ’n merkblokkie
+Afdeling wat kan toevou
+Opskrif wat kan toevou
+Laat belangrike teks uitstaan
+Bewaar ’n aanhaling of uittreksel
+Stukkie kode of vanlyn Mermaid-diagram
+Skei blokke sigbaar
+Outomatiese oorsig van die bladsy se opskrifte
+Wiskundige formule / TeX op sy eie
+Bewaar ’n kaart met ’n skakel
+Twee kolomme langs mekaar
+Wysig een keer, orals bygewerk
+Outomatisering met 1 klik (voeg ry / bladsy / inskrywing by)
+Wysigbare rye en kolomme
+Bed ’n subbladsy in
+Bed ’n gekoppelde databasis met 9 aansigte in
+Prent met ’n byskrif
+Heg enige lêer aan die bladsy
+Wys ’n ander bladsy net hier
+’n Lys bladsye of take wat homself bywerk
+Klasnotas
+Projeksentrum
+Weekbeplanner
+Vergaderingnotas
+Lees- en studielys
+Bord
+Tydlyn
+Voer
+Getal
+Keuse
+Veelkeuse
+URL
+Unieke ID
+Opsomming van verband
+Persoon
+Gradering
+Vordering
+Geskep op
+Gewysig op
+Tel alles
+Tel waardes
+Tel leë
+% ingevul
+% klaar
+Mediaan
+Min
+Maks
+Dagbeplanner
+Projek
+Weeklikse terugblik
+Snoei die bladsy met 10 mm
+Wys weer die hele bladsy
+Stoor ’n weergawe
+Ontbloot alle kleefband
+Bedek alle kleefband
+Maak kaarte uit die kleefband
+Maak die handskrif reguit
+Maak ’n lys van die teks
+Maak ’n merklys van die teks
+Skakel fokusmodus aan of af
+Maak die uitvoervenster oop
+Knoppie op die pen
+Tydelike uitveër vir hele strepe
+Tydelike presiese uitveër
+Slim lasso
+Hand
+Vorige gereedskap
+Wissel deur gunstelingkleure
+Ronde kieslys vir gereedskap
+Laserwyser
+Af
+Eindpunt
+Hoek
+Inhoud
+Kubus / prisma
+Silinder
+Keël
+Bol
+Vierkantige piramide
+Parakeet
+Whisper Small
+Whisper Base
+Windows
+Die vinnigste en akkuraatste. Duits, Engels en nog 23 Europese tale.
+99 tale. Stadiger, vir tale wat Parakeet nie ken nie.
+99 tale. Klein aflaai, meer foute.
+Geen aflaai nie. Verstaan net eenvoudige diktee.
+Normaal
+Subtitel
+Blokaanhaling
+Uitgeligte blok
+Kodeblok
+Klas
+Opdrag
+Duits
+Frans
+Spaans
+Italiaans
+Portugees
+Nederlands
+Pools
+Russies
+Japannees
+Koreaans
+Chinees
+Arabies
+Turks
+Lengte
+Gewig
+Temperatuur
+Oppervlakte
+Volume
+Data
+Energie
+Druk
+Krag
+Hoek
+Geldeenheid
+Kolletjies (…)
+Strepies (—)
+Lyn (_)
+Modern
+Minimaal
+Harvard
+Ingevoeg
+Geskrap
+Alle merke
+Eenvoudig
+Geen merke nie
+Oorspronklik
+Office
+Switsers
+Redaksioneel
+Botanies
+Monochroom
+Akademies
+Hersien
+Lees
+Reghoek
+Afgeronde reghoek
+Ellips
+Lyn
+i. ii. iii.
+Fout
+Waarskuwing
+Wenk
+In die reël
+Links, teks daarom
+Regs, teks daarom
+Staaf
+Sirkel
+Proses
+Siklus
+Hiërargie
+Matriks
+Skadu
+Banier
+Witbord
+Teksdokument
+Standaard
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Letter (8,5 x 11 in)
+Tabloid (11 x 17 in)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8,5 x 14 in)
+Halwe Letter (5,5 x 8,5 in)
+Junior Legal (5 x 8 in)
+Executive (7,25 x 10,5 in)
+Indekskaart (3 x 5 in)
+Skyfie 16:9
+Skyfie 4:3
+Vierkant (210 x 210 mm)
+Foon / regop 9:16
+Helder
+Kraftpapier
+Diep vlootblou
+Woudgroen
+Boergondies
+Houtskool
+Warm room
+Leiblou
+Veelkeuse
+Aantal
+% gemerk
+gemerk
+Opskrif
+Toevou
+Databasis op die bladsy
+Kolpunt
+Aangehegte lêer
+Klank (WAV)
+Krummelpad
+Vulpen
+Balpunt
+Kwaspen
+Tegniese fynpen
+Kalligrafiepen
+Driehoek
+Veelhoek
+Dubbele pyl
+Vyfhoek
+Seshoek
+Besluit
+Begin / Einde
+Boog
+Praatborrel
+Verbindingslyn
+Tweerigtingverbinding
+Verbinding sonder pyl
+Wolk
+Gebroke lyn
+Solied
+Strepies
+Kolletjies
+Streep-kol
+Geen arsering nie
+Skuins 45°
+Skuins 135°
+Horisontaal
+Gevul
+Ruit
+Skuinsstreep
+Deurhaal
+Golwe
+Skaakbord
+Sterre
+Harte
+Soek en opdragte
+Vinnige nota neem
+Begin of stop diktee
+Ontdoen net op hierdie bladsy
+Vind in dokument
+Gaan na bladsy
+Slaan ’n woord na
+Volgende oortjie
+Skiet teks of prent uit
+Eksamenmodus
+Millimeter (mm)
+Sentimeter (cm)
+Meter (m)
+Kilometer (km)
+Duim (in)
+Voet (ft)
+Jaart (yd)
+Lengte van gebroke lyn
+Omtrek
+Oppervlakte van veelhoek
+Oppervlakte van reghoek
+Gewone spoor
+Wit gloed
+Noodsaaklikes
+Beplanners
+Huis en geld
+Joernale en rekords
+Werk
+Wiskunde en grafieke
+Musiek
+Enter
+Ctrl+D
+Rustig
+Waai
+Dink
+Juig
+Dans
+Opgewonde
+Lag
+Verlief
+Trots
+Selfvoldaan
+Knipoog
+Slukkie koffie
+Kragslapie
+Hartseer
+Bekommerd
+Nors
+Geskrik
+Duiselig
+Haai!!
+PDF’s
+Niks behalwe papier nie
+Kolletjies elke 6 mm
+Kolletjies 5 mm
+Kolletjies elke 5 mm
+Kolletjies 7 mm
+Kolletjies elke 7 mm
+Kolletjies 1 cm
+Kolletjies elke 10 mm
+Blokkies
+Blokkies van 5 mm
+Smal gelinieer
+Lyne elke 7 mm en ’n kantlyn
+Breed gelinieer
+Lyne elke 9 mm en ’n kantlyn
+Gewone lyne
+Lyne elke 7 mm van rand tot rand, sonder kantlyn
+Skryfboek 7 mm
+Lyne elke 7 mm met opskriflyn en kantlyn
+Skryfboek 5 mm
+Nou lyne elke 5 mm en ’n kantlyn
+Isometries
+Driehoeke van 6 mm om in 3D te teken
+Isometriese kolletjies
+Kolletjies in driehoeke van 6 mm
+Seshoeke 7 mm
+Seshoeke vir organiese chemie
+Seshoeke 1/8 in
+Klein seshoeke
+Seshoeke 1/4 in
+Medium seshoeke
+Seshoeke 1/2 in
+Groot seshoeke vir kaarte en speletjies
+Seshoeke 1 in
+Baie groot seshoeke vir kaarte en speletjies
+Gelinieer met titel
+Titel en datum bo lyne elke 8 mm
+Cornell
+Sleutelwoorde, gelinieerde notas en ’n opsomming
+Cornell met blokkies
+Sleutelwoorde, notas op blokkies en ’n opsomming
+Cornell met kolletjies
+Sleutelwoorde, notas op kolletjies en ’n opsomming
+Kantnotas
+Lyne met ’n breë kolom vir opmerkings
+Lyne met drie vlakke om in te keep
+Lyne en blokkies
+Woorde links, somme en sketse regs
+Skyfies en notas
+Drie skyfies met lyne langsaan
+Twee kolomme
+Terme links, notas regs
+Drie kolomme
+Drie gelinieerde kolomme
+Een kolom
+Lyne elke 8 mm tussen twee kantlyne
+Skets en lyne
+Plek om bo te teken, lyne onder
+Skryfblok
+Breë lyne met ’n dubbele kantlyn
+Snelskrif, 2 kolomme
+Gelinieer vir Gregg-snelskrif
+Snelskrif, 3 kolomme
+Gelinieer vir Pitman-snelskrif
+Studiebeplanner
+Vakke, take, sperdatums en wat om weer te kyk
+Gradeer elke onderwerp en beplan die dae voor die eksamen
+Klasrooster
+Maandag tot Vrydag, periode vir periode
+Opdragte
+Wat wanneer ingegee word, en hoe dit gegaan het
+Punte
+Punte met gewigte en ’n grafiek
+Kwartaal met een oogopslag
+Agtien weke van onderwerpe, inhandigings en eksamens
+10-minute-beplanner
+Take langs ’n dag in blokkies van tien minute
+Fokusrondes
+Take met rondes van 25 minute om af te merk
+Kaarte met vraag en antwoord
+Woordeskat
+Woord, betekenis en ’n voorbeeld
+Foutelogboek
+Wat verkeerd was langs die regte antwoord
+Probleemstel
+Werkruimte met blokkies en ’n raam vir elke antwoord
+Formuleblad
+Tien formules met plek om hulle te verduidelik
+Weet, wonder, geleer
+Voor en ná ’n nuwe onderwerp
+Woordkaart
+Definisie, kenmerke, voorbeelde en teenoorgesteldes
+Laboratoriumverslag
+Van die vraag tot die gevolgtrekking
+Opstelbeplanner
+Stelling, drie argumente met bewyse, slot
+Boeknotas
+Opsomming, notas met bladsynommers en aanhalings
+Mylpale van die tesis
+Hoofstukke met datums en ’n grafiek van woorde
+Dagbeplanner
+Rooster, top drie, taaklys en notas
+Tydblokke
+’n Wye rooster met prioriteite langsaan
+Drie dinge wat saak maak, take, oproepe en waarvoor jy wag
+Fokusdag
+Een blok op ’n slag, met pouses en oorwinnings
+Taaklys
+Merkblokkies oor die hele bladsy
+Take volgens prioriteit
+Moet, behoort en kan
+Maak jou kop leeg
+Kry dit uit, en sorteer dan
+Week, vanaf Maandag
+’n Kaart vir elke dag en een vir doelwitte
+Week, vanaf Sondag
+Week in rye
+’n Ry vir elke dag met lyne en merkblokkies
+Week in kolomme
+Sewe kolomme met notas en merkblokkies
+Weekrooster
+Sewe dae uur vir uur, van 6 tot 22
+Terugblik op die week
+Wat goed gegaan het, wat moeilik was, wat volgende kom
+Maand, vanaf Maandag
+’n Maand oor die hele bladsy
+Maand, vanaf Sondag
+’n Maand met plek vir notas
+Maandlogboek
+’n Lyn vir elke dag langs die maand se take
+Alles in een
+Maand, week, taaklys en notas
+Drie maande met doelwitte en ’n terugblik
+Jaar met een oogopslag
+Twaalf klein maande
+Toekomslogboek
+Lyne vir elke maand van die jaar
+’n Maand se sirkels vir elke gewoonte
+Gemoed
+Kleur elke dag in soos dit was
+Jaar in piksels
+Een klein blokkie vir elke dag van die jaar
+Slaap
+Wanneer jy geslaap het en hoe uitgerus jy wakker geword het
+Water en energie
+Agt glase en jou energie, dag vir dag
+Eetdagboek
+Maaltye, honger en water
+Selfsorg
+Gemoed, water, liggaam, gedagtes en mense
+Medisyne
+Dosisse en tye deur die week
+Twaalf maande op een bladsy
+Oefensessie
+Oefeninge met vier stelle elk
+Hardlooplogboek
+Roetes, tye en pas
+Vorderingsgrafiek
+Teken ’n kurwe na ’n doelwit
+Vyf-minute-joernaal
+’n Paar reëls soggens en saans
+Dankbaarheid
+Drie goeie dinge vir elke dag van die week
+Droomjoernaal
+Die droom, wie daarin was en ’n skets
+Reisjoernaal
+’n Foto, die dag en ’n oomblik om te onthou
+Leeslogboek
+Boeke, skrywers en ’n gradering
+Flieks en reekse
+Wat jy gekyk het en hoe jy daarvan gehou het
+Doelwitte
+Drie doelwitte met redes, stappe en vordering
+Maaltydbeplanner
+Sewe dae se maaltye en wat om te koop
+Inkopielys
+Merkblokkies volgens rak gesorteer
+Resep
+Bestanddele, stappe en notas vir volgende keer
+Baklogboek
+Gewigte, persentasies, tye en die resultaat
+Maandbegroting
+Beplande en werklike inkomste, spaargeld en uitgawes
+Uitgawes
+Wat jy betaal het, wanneer en hoe
+Rekeninge
+Merk elke rekening maand vir maand af
+Intekeninge
+Pryse, hernuwings en of jy dit wil hou
+Spaardoelwit
+Kleur ’n sirkel in elke keer as jy spaar
+Skuld afbetaal
+Vier skulde met ’n balk om in te kleur
+Kasboek
+Datum, beskrywing, debiet, krediet en saldo
+Paklys
+Alles vir ’n reis, gesorteer
+Reisplan
+Vervoer, ’n week se dae en wat om te sien
+Skoonmaakplan
+Daaglikse, weeklikse, maandelikse en jaarlikse take
+Geleentheidsbeplanner
+Gaste, program, take en koste
+Notas langs besluite, take en oop vrae
+Agenda van vergadering
+Items met mense, minute en uitkomste
+Projekopdrag
+Probleem, omvang, mylpale en risiko’s
+Bekendstellingsplan
+Vier fases en hulle mylpale
+Te doen, besig en klaar, met kaarte
+Gantt-grafiek
+Take oor twaalf weke
+Padkaart
+’n Jaar se planne vir vyf spanne
+Doelwitte en resultate
+Drie doelwitte met hulle sleutelresultate
+SMART-doelwit
+Maak ’n doelwit spesifiek en meetbaar
+Besluitmatriks
+Weeg tot vier opsies op
+Voor- en nadele
+Voor, teen en die besluit
+Tydstaat
+Ure per projek vir ’n week
+Kontakte
+Name, nommers, adresse en verjaardae
+Storiebord
+Ses wye rame met lyne onder
+Strokiesprent
+’n Bladsy vol rame
+Foonskerms
+Leë fone om toepassings te skets
+Webblad
+’n Leë blaaiervenster om werwe te skets
+Breinkaart
+’n Hoofgedagte met ses takke
+Vloeidiagram
+Die gewone vorms bo ’n bord met kolletjies
+SWOT
+Sterk punte, swak punte, geleenthede en bedreigings
+Prioriteitsmatriks
+Dringend en belangrik, in vier dele
+Sakemodel
+Nege boustene van ’n besigheid
+Lean Canvas
+’n Nuwe idee op een bladsy
+Empatiekaart
+Wat iemand sê, dink, doen en voel
+Gebruikersreis
+Vyf stadiums, van uitvind tot vertel
+Terugblik
+Hou, verander en probeer
+Vyf keer hoekom
+Van ’n probleem na sy oorsaak
+Oorsaak en gevolg
+Ses soorte oorsake vir een probleem
+Venn-diagram
+Drie versamelings en wat hulle deel
+SIPOC
+Verskaffers, insette, proses, uitsette en kliënte
+Tregter
+Vyf stappe, van sien tot terugkom
+Assestelsel
+Genommerde asse op blokkies van 5 mm
+Klein grafieke
+Verskeie assestelsels op een bladsy
+Eenheidsirkel
+Die algemene hoeke in grade
+Poolgrafiek
+Sirkels met ’n straal elke 30 grade
+Getallelyne
+Rye genommerde lyne
+Grafiekpapier 1 mm
+Blokkies van 1 mm met ’n dikker lyn elke 10 mm
+Grafiekpapier 5 mm
+Blokkies van 5 mm met ’n dikker lyn elke 25 mm
+Grafiekpapier 1 cm
+Blokkies van 1 cm
+Grafiekpapier 1/8 in
+Blokkies van 1/8 in met ’n dikker lyn elke duim
+Grafiekpapier 1/4 in
+Blokkies van 1/4 in met ’n dikker lyn elke duim
+Semi-logaritmies
+Logaritmies opwaarts, eweredig dwars
+Dubbel-logaritmies
+Logaritmies in albei rigtings
+Ingenieursblok
+Omraamde blokkies van 5 mm met ’n opskrif
+Drie lyne wat letters lei
+Kalligrafie
+Skuins hulplyne vir skerp penpunte
+Chinese karakters
+Blokke van 14 mm met hulplyne
+Japannese manuskrip
+Genkoyoshi-blokke
+Koreaanse lettergrepe
+Blokke van 13 mm met hulplyne
+Notebalke
+Notebalke met vyf lyne
+Klavier
+Diskant- en basbalke in pare
+Lirieke en akkoorde
+’n Strook vir akkoorde bo elke reël
+Kitaarakkoorde
+Leë akkoordkaarte
+Kitaartabulatuur
+Tabulatuur met ses lyne
+Kitaarpartituur
+’n Notebalk bo sy tabulatuur
+Dromme
+Ses stemme oor sestien stappe
+Jan
+Feb
+Mrt
+Apr
+Mei
+Jun
+Jul
+Aug
+Sep
+Okt
+Nov
+Des
+Onderwerp
+Sleutelwoorde
+Opmerkings
+Skyfies en notas
+Lesing
+Klasrooster
+Kwartaal
+Sperdatum
+Toets of werkstuk
+Punte
+Hoe dit gaan
+Kwartaal met een oogopslag
+Gee in
+Eenheid
+Woord
+Betekenis
+Voorbeeld
+Laboratoriumverslag
+Eksperiment
+Hipotese
+Materiaal
+Metode
+Metings en skets
+Gevolgtrekking
+Opstelbeplanner
+Inleiding en stelling
+Punt
+Bewys en bron
+Probleemstel
+Foute om uit te leer
+Vraag en my antwoord
+Regte antwoord en hoekom
+Weet, wonder, geleer
+Wat ek weet
+Wat ek wil weet
+Wat ek geleer het
+Woordkaart
+Definisie
+Kenmerke
+Nie voorbeelde nie
+Formules
+Boeknotas
+In drie sinne
+Mense en plekke
+Notas, met bladsynommer
+Reëls om te bewaar
+10-minute-beplanner
+Doelwit van die dag
+Totale tyd
+Nota aan myself
+Fokusrondes
+Rondes van 25 minute
+Wat my aandag afgetrek het
+Volgende keer
+Studiebeplanner
+Week van
+Onderwerp of taak
+Moeilik, kyk weer
+Vrae om te vra
+Eksamenvoorbereiding
+Bring saam
+Swak plekke
+Hersien
+Oefen
+Mylpale van die tesis
+Hoofstuk of taak
+Woorde per week
+Dagbeplanner
+Tydblokke
+Rooster
+Top drie
+Drie dinge wat saak maak
+Oproepe en boodskappe
+Wag vir
+Fokusdag
+Alles wat ek in my kop het
+Net hierdie drie
+Een blok op ’n slag
+Water
+Pouses en beweging
+Wat goed gegaan het
+Weekbeplanner
+Doelwitte en notas
+Week in kolomme
+Weekrooster
+Alles op een bladsy
+Hierdie week
+Jaar met een oogopslag
+Kwartaalbeplanner
+Waarvoor hierdie kwartaal is
+Terugblik
+Toekomslogboek
+Maandlogboek
+Dae
+Skuif na volgende maand
+Het goed gegaan
+Was moeilik
+Nog oop
+Iets om na uit te sien
+Maak jou kop leeg
+Kry dit uit jou kop
+Doen nou
+Doen later
+Laat gaan
+Take volgens prioriteit
+Moet
+Behoort
+Kan
+Maaltydbeplanner
+Ontbyt
+Middagete
+Aandete
+Peuselhappies
+Om te koop
+Inkopielys
+Vrugte en groente
+Suiwel en eiers
+Brood
+Vleis en vis
+Spens
+Bevrore
+Drinkgoed
+Huishouding
+Porsies
+Voorbereiding
+Kooktyd
+Oond
+Bestanddele
+Stappe
+Notas vir volgende keer
+Baklogboek
+Bestanddeel
+Stap
+Kamertemperatuur
+Gebak vir
+Gewig daarna
+Hoe dit uitgekom het
+Prent
+Maandbegroting
+Inkomste
+Werklik
+Spaargeld
+Uitgawes
+In
+Uit
+Oor
+Wat
+Kategorie
+Betaal met
+Bedrag
+Rekening
+Prys
+Hoe gereeld
+Hernu op
+Hou dit?
+Spaardoelwit
+Spaar vir
+Kleur elke keer een sirkel in
+Totaal tot dusver
+Skuld afbetaal
+Skuldvry teen
+Skuld aan
+Rente
+Elke maand
+Afbetaal op
+Paklys
+Reis
+Dokumente en geld
+Klere
+Toiletsakkie
+Elektronika
+Gesondheid
+Vir die pad
+Voor ek vertrek
+Op die nippertjie
+Skoonmaakplan
+Elke week
+Elke maand
+Elke seisoen
+Een keer per jaar
+Geleentheidsbeplanner
+Kom
+Kos
+Program
+Kos en drinkgoed
+Versiering
+Koste
+Betaal
+Reisplan
+Van, na
+Heenreis
+Verblyf
+Terugreis
+Dag 1
+Dag 2
+Dag 3
+Dag 4
+Dag 5
+Dag 6
+Dag 7
+Oggend
+Middag
+Aand
+Bespreek
+Moet sien
+Nommers en adresse
+Rekening
+Beskrywing
+Debiet
+Krediet
+Jaar in piksels
+Wat die kleure beteken
+Wonderlik
+Oukei
+Sleg
+Sleutel
+Wat ’n verskil gemaak het
+Hoe uitgerus
+Water en energie
+’n Dag vir my
+Gedagtes
+Dankbaar vir
+Ek laat gaan
+Medisyne en dosis
+Hoe ek gevoel het, newe-effekte, vrae
+Opwarming
+Begin en einde
+Liggaamsgewig
+Oefening
+Stel 1
+Stel 2
+Stel 3
+Stel 4
+Rus
+Kardio
+Hoe dit gevoel het
+Hardlooplogboek
+Roete
+Afstand
+Pas
+Polsslag
+Gevoel
+Totale afstand
+Langste draf
+Beste pas
+Vorderingsgrafiek
+Nota
+Eetdagboek
+Honger voor, versadig ná
+Droomjoernaal
+Wat gebeur het
+Skets
+Vyf-minute-joernaal
+Oggend: ek is dankbaar vir
+Dit sal vandag wonderlik maak
+Aand: goeie dinge vandag
+Môre doen ek beter
+Reisjoernaal
+Foto of skets
+Gesien en gedoen
+Geëet
+Die dag
+Oomblik om te onthou
+Hoe goed was dit
+Leeslogboek
+Flieks en reekse
+Klaar
+Hoekom dit saak maak
+Volgende stappe
+Agenda van vergadering
+Wie
+Minute
+Vergaderingnotas
+Besluit
+Oop vrae
+Projekopdrag
+Die probleem en wie dit het
+Klaar beteken
+Nie deel daarvan nie
+Mylpaal
+Wanneer
+Risiko’s
+Geld en mense
+Bekendstellingsplan
+Produk
+Bekendstelling
+Bou
+Besig
+Besluitmatriks
+Wat saak maak
+Opsie D
+Wat ons gekies het en hoekom
+Spesifiek: wat presies?
+Meetbaar: hoe sal ek weet?
+Haalbaar: wat het ek nodig?
+Relevant: hoekom maak dit saak?
+Tydgebonde: teen wanneer?
+Voor- en nadele
+Teen
+Vyf keer hoekom
+Die probleem
+Wat ons verander
+Tydstaat
+Verjaardag
+Toneel
+Foonskerms
+Toep
+Wat gebeur
+Sterk punte
+Swak punte
+Geleenthede
+Bedreigings
+Prioriteitsmatriks
+Doen nou: dringend en belangrik
+Beplan dit: belangrik, nie dringend nie
+Gee dit aan: dringend, nie belangrik nie
+Los dit: nie een nie
+Lean canvas
+Sakemodel
+Probleem
+Oplossing
+Sleutelgetalle
+Wat dit spesiaal maak
+Voorsprong
+Kanale
+Kliënte
+Kostes
+Vennote
+Aktiwiteite
+Hulpbronne
+Waarde wat ons bied
+Kliënteverhoudings
+Empatiekaart
+Sê
+Dink
+Doen
+Voel
+Pynpunte
+Voordele
+Span
+Probeer
+Wie doen wat tot volgende keer
+Ontwerp
+Tegnologie
+Bemarking
+Januarie tot Maart
+April tot Junie
+Julie tot September
+Oktober tot Desember
+Doelwitte en sleutelresultate
+Gantt-grafiek
+Gebruikersreis
+Vind uit
+Dink daaroor
+Koop
+Gebruik
+Vertel ander
+Moeite
+Idees
+Verskaffers
+Insette
+Uitsette
+Veldtog
+Sien dit
+Raak geïnteresseerd
+Wil dit hê
+Koop dit
+Kom terug
+Oorsaak en gevolg
+Masjiene
+Meting
+Venn-diagram
+Hoofgedagte
+Begin of einde
+Eenheidsirkel
+Grafieke
+Liedjie
+Tempo
+Akkoorde
+Crash
+Hi-hat
+Snare
+Tom
+Vloertom
+Bas
+DATUM ________   WATER  o o o o o o o o
+Waterstof
+Helium
+Litium
+Berillium
+Boor
+Koolstof
+Stikstof
+Suurstof
+Fluoor
+Neon
+Natrium
+Magnesium
+Aluminium
+Silikon
+Fosfor
+Swael
+Chloor
+Argon
+Kalium
+Kalsium
+Skandium
+Titaan
+Vanadium
+Chroom
+Mangaan
+Yster
+Kobalt
+Nikkel
+Koper
+Sink
+Gallium
+Germanium
+Arseen
+Selenium
+Broom
+Kripton
+Rubidium
+Stronsium
+Yttrium
+Sirkonium
+Niobium
+Molibdeen
+Tegnesium
+Rutenium
+Rodium
+Palladium
+Silwer
+Kadmium
+Indium
+Tin
+Antimoon
+Telluur
+Jodium
+Xenon
+Sesium
+Barium
+Lantaan
+Serium
+Praseodimium
+Neodimium
+Prometium
+Samarium
+Europium
+Gadolinium
+Terbium
+Disprosium
+Holmium
+Erbium
+Tulium
+Ytterbium
+Lutesium
+Hafnium
+Tantaal
+Wolfram
+Renium
+Osmium
+Iridium
+Platinum
+Goud
+Kwik
+Tallium
+Lood
+Bismut
+Polonium
+Astaat
+Radon
+Fransium
+Radium
+Aktinium
+Torium
+Protaktinium
+Uraan
+Neptunium
+Plutonium
+Amerikium
+Curium
+Berkelium
+Kalifornium
+Einsteinium
+Fermium
+Mendelevium
+Nobelium
+Lawrencium
+Rutherfordium
+Dubnium
+Seaborgium
+Bohrium
+Hassium
+Meitnerium
+Darmstadtium
+Roentgenium
+Kopernikium
+Nihonium
+Flerovium
+Moscovium
+Livermorium
+Tennessien
+Oganesson
+Wiskunde
+Algebra
+Kwadratiese formule
+Binome
+Verskil van vierkante
+Magte
+Wortels as magte
+Logaritme van ’n produk
+Verandering van grondtal
+Derdemag van ’n som
+Vieta se formules
+Rye
+Rekenkundige som
+Meetkundige som
+q is nie 1 nie
+Oneindige meetkundige reeks
+vir |q| < 1
+Meetkunde
+Pythagoras
+c is teenoor die regte hoek
+Trigonometrie
+Sinusreël
+Kosinusreël
+Identiteit
+Dubbelhoek
+Som van hoeke
+Calculus
+Afgeleide
+Magsreël
+Produkreël
+Kwosiëntreël
+Kettingreël
+Hoofstelling
+Deelsgewyse integrasie
+Taylor-reeks
+Afgeleides
+Integrale
+n is nie −1 nie
+Vektore
+Skalaarproduk
+Vektorproduk
+Steekproefvariansie
+Korrelasie
+Waarskynlikheid
+Kombinasies
+Bayes
+Binomiaalverdeling
+Normaalverdeling
+Koördinate
+Afstand tussen twee punte
+Helling
+Reguitlyn
+Sirkelvergelyking
+Meganika
+Konstante versnelling
+s in m, v in m/s, a in m/s²
+Sonder tyd
+Newton se tweede wet
+F in N, m in kg
+W in J
+Kinetiese energie
+E in J
+Potensiële energie
+P in W
+Momentum
+Sirkelbeweging
+Gravitasie
+Eenparige beweging
+p in Pa
+Druk in ’n vloeistof
+Dryfkrag
+Wrywing
+Hitte
+Ideale gas
+Eerste wet
+Beste rendement
+temperature in K
+Elektrisiteit
+Ohm se wet
+U in V, R in Ω, I in A
+In serie
+In parallel
+Coulomb se wet
+Kapasitor
+C in F
+Krag op ’n lading
+B in T
+Induksie
+Lading
+Transformator
+Golwe en lig
+Spoed van ’n golf
+Slinger
+Breking
+Lens
+Doppler-effek
+Moderne fisika
+Energie van lig
+Massa en energie
+Materiegolwe
+Verval
+Halfleeftyd
+Foto-elektriese effek
+Konstantes
+Ligspoed
+Gravitasiekonstante
+Planck se konstante
+Elementêre lading
+Boltzmann se konstante
+Avogadro se konstante
+Gaskonstante
+Elektriese konstante
+Magnetiese konstante
+Elektronmassa
+Protonmassa
+Standaardswaartekrag
+Hoeveelhede
+n in mol, M in g/mol
+Konsentrasie
+c in mol/L
+Deeltjies
+Verdunning
+Sure en ewewig
+by 25 °C
+Buffer
+Ewewig
+vir aA + bB ⇌ cC + dD
+Energie en spoed
+Gibbs-energie
+Arrhenius
+Nernst
+Hoe stel ek my pen op?
+Instellings › Penknoppies en druk wys wat die pen stuur en laat jou druk en syknoppies instel. Watter vingers mag skryf en hoe jou handpalm geïgnoreer word, is by Instellings › Pen.
+Waar word my werk gestoor, en hoe kry ek dit daar uit?
+Alles word vanself in Dokumente\\NoteTypeSys gestoor, of in die lêergids wat jy by Instellings › Profiel kies. Uitvoer maak PDF, Word, prente en meer. “Gewone lêers” skryf Markdown, ’n tekening van elke bladsy en alle aanhegsels, wat enige program kan oopmaak.
+Hoe maak ek van ’n PDF ’n Word-dokument, of ’n skandering deursoekbaar?
+Druk Ctrl+K en tik “PDF”. Daar kan jy ook PDF-lêers saamvoeg, verdeel, saampers, nommer, skoonmaak en onderteken. Die oorspronklikes verander nooit.
+Hoe kom ek by die netwerk, databasisse en take?
+Kies Kennis aan die linkerkant. Of druk Ctrl+K en tik wat jy soek, soos “netwerk”.
+Hoe maak ek studiekaarte?
+Skryf “Vraag :: Antwoord” op ’n reël van ’n Kennis-bladsy, of laat Studie kaarte uit ’n notaboek maak. Studie wys dié wat aan die beurt is.
+Wat werk sonder internet?
+Skryf, soek, teksherkenning, diktee, studiehulp en alle PDF-gereedskap. Modelle vir herkenning en diktee word een keer in Instellings afgelaai. Vertaal, wolksinkronisering, webblaaie stoor en kalenderskakels het die internet nodig, en Vertaal stuur die teks na die diens MyMemory.
+Watter kortpaaie moet ek ken?
+Ctrl+K vind alles. Ctrl+F: soek · Ctrl+Z en Ctrl+Y: ontdoen en herdoen · Ctrl+Tab: volgende oortjie · Ctrl+W: maak oortjie toe · Ctrl+Shift+N: vinnige nota · P, H, E, L: pen, merkpen, uitveër, lasso. Jy kan hulle by Sleutels verander.
+Millimeter
+Sentimeter
+Meter
+Kilometer
+Duim
+Voet
+Jaart
+Myl
+Seemyl
+Mikrometer
+Nanometer
+Ligjaar
+Milligram
+Gram
+Kilogram
+Ton
+Ons
+Pond
+Stone
+Kelvin
+Vierkante sentimeter
+Vierkante meter
+Hektaar
+Vierkante kilometer
+Vierkante voet
+Akker
+Vierkante myl
+Milliliter
+Liter
+Kubieke meter
+Kubieke sentimeter
+Teelepel (VSA)
+Eetlepel (VSA)
+Koppie (VSA)
+Pint (VSA)
+Gelling (VSA)
+Millisekonde
+Sekonde
+Uur
+Jaar
+Kilometer per uur
+Meter per sekonde
+Myl per uur
+Knoop
+Bis
+Greep
+Kilogreep
+Megagreep
+Gigagreep
+Teragreep
+Kibigreep
+Mebigreep
+Gibigreep
+Joule
+Kilojoule
+Kalorie
+Kilokalorie
+Watt-uur
+Kilowatt-uur
+Elektronvolt
+Watt
+Kilowatt
+Perdekrag
+Pascal
+Kilopascal
+Bar
+Atmosfeer
+Pond per vierkante duim
+Millimeter kwik
+Newton
+Kilonewton
+Pondkrag
+Celsius
+Fahrenheit
+Taak vir vandag
+Nou
+{} herinneringe
+Maak NoteTypeSys oop
+Vinnige nota
+Vandag se bladsy
+Verlaat totdat Windows weer begin
+5 minute vooraf
+15 minute vooraf
+30 minute vooraf
+1 uur vooraf
+1 dag vooraf
+1 week vooraf
+Fynpen
+“{title}” na Asblik geskuif
+“{name}” geskrap
+Reënboogink: elke streep kry ’n nuwe kleur
+Reënboogink af
+Veilige modus: inproppe en jou voorkoms is af
+{n} kaart
+{n} kaarte
+{n} nota
+{n} notas
+{n} skakel
+{n} skakels
+{n} lêer
+{n} lêers
+{n} ry
+{n} rye
+{n} item
+{n} items
+{n} lêergids
+{n} dokument
+{n} kolom
+{n} kolomme
+{n} klank
+{n} klanke
+“{}” is nou ’n teksblok op die bladsy
+Prente op die bladsy: {}. Sleep die handvatsels om hulle te skaal of te draai.
+NoteTypeSys het die laaste paar keer nie reg begin nie.
+Begin in veilige modus? Dan bly inproppe en jou eie voorkoms weg. Jou notas verander nie.
+Jou biblioteek kan nie gevind word nie:
+Is die skyf gekoppel, en is jou wolk-app klaar begin? NoteTypeSys het niks uitgevee nie.
+Probeer weer: kyk nog een keer
+Gaan voort: wys waar die biblioteek nou is
+Kanselleer: maak toe
+Die biblioteek bly waar dit was. {}
+Jou biblioteek is nou in {}
+NoteTypeSys kon nie begin nie
+Die grafiese drywer het nie gereageer nie. Dateer dit op en begin NoteTypeSys weer.
+Op hierdie rekenaar gestoor
+Wanneer dit oopmaak
+Tesis
+Bron
+Naglyne
+Bloudruk
+Kraftpapier met kolletjies
+Asse
+Lynnommers
+Netjiese leestekens
+Reëls na take
+Koerant
+Groot druk
+Van die vraag tot die resultaat, met 'n lys van waarna onderwysers kyk.
+Mylpale, uitleg, vergaderings en 'n tabel van jou bronne wat homself invul.
+Een bladsy vir elke teks wat jy lees. Die tesisbladsy versamel hulle.
+Wat jy uit 'n boek onthou, en jou biblioteek volgens gradering gesorteer.
+Onderwerpe, kaarte, ou foute en die aand vooraf.
+Dae, inpak, besprekings en wie vir wat betaal het.
+Keuses langs mekaar, en 'n terugblik ná drie maande.
+Vir vier mense, met 'n lys om af te merk.
+Donker papier met stil lyne.
+Blou papier met 'n rooster van 5 mm, dwars.
+Bruin papier met kolletjies, A5.
+Teken 'n koördinaatstelsel in die grootte wat jy kies.
+Skryf die nommer onderaan elke bladsy.
+Nommer elke vyfde reël, soos in skoolboeke.
+Regte strepies, ellipse en enkelspasies.
+Plaas 'n blokkie voor elke reël.
+Donkerrooi opskrifte.
+Blou opskrifte wat ligter word.
+Alles 'n goeie stap groter.
+Begin met 'n leë bladsy
+Inhoud, vergelykings, oopvouvrae en 'n hersieningslys
+Opsomming, doelwitte in 2 kolomme, mylpale en aksies
+Prioriteite, oopvoubare dagfokus en nabetragting
+Agenda, besluite en toegewese take
+Bronnetabel met boekmerke en kernpunte
+Klasnotas
+Som die kernbeginsel direk ná die klas in een sin op.
+Herroepvraag 1
+Skryf jou antwoord uit jou kop voordat jy oopvou.
+Kernbegrippe en vergelykings
+Definisie en eenhede
+Toets jouself
+Hersieningslys
+Som die belangrikste formules op
+Los 3 oefenprobleme op
+Missie: Bepaal die omvang, mylpale en resultate duidelik.
+Lewer 'n netjiese eerste weergawe
+Niks breek nie
+Omvang
+Vinnig, want alles is plaaslik
+Duidelike bladsye
+Teikendatum
+Struktuur en ontwerp
+Uitvoering van die kern
+Afronding en lewering
+Week 1
+Week 2
+Week 3
+Aan die gang
+Mylpale
+Volgende stappe
+Gaan oop punte na
+Gaan spesiale gevalle na
+Maandag: fokus en voorbereiding
+Tyd vir die belangrikste
+Gaan sperdatums na
+Midweekse oorsig
+Maak die inkassie leeg en pas die skedule aan
+Die 3 hoofdoelwitte vir die week
+Voltooi die hoofmylpaal
+Studeer elke dag
+Weeklikse oorsig op Sondag
+Sleutelbesluit: stem saam oor die volgende stappe voordat julle afsluit.
+Agenda
+Stand van sake
+Oop vrae
+Besluite
+Aksiepunte
+Stuur opsomming en volg op
+Opsomming van hoofstuk 4
+Artikel
+Naslaanboek
+Versamel boeke, artikels, lesings en kernpunte op een plek.
+Skryf hier neer wat jy wil onthou.
+Die drie belangrikstes
+Vandag gedoen
+Stem saam oor wat dit moet doen
+Eerste weergawe
+Voor die eksamen
+Som elke hoofstuk op
+Gaan deur die kaarte
+Oefen die swak plekke
+Geheuehulpies
+Studiegewoontes
+Drie rondtes van 25 minute
+'n Breek met water en 'n stappie
+My bord
+Welkom
+[!tip] ✦ Hierdie bladsy is joune om te verander of te skrap. Niks anders is ingevul nie.
+Probeer dit hier
+Tik `/` op 'n leë reël om 'n opskrif, tabel, taak of enigiets anders by te voeg
+Tik `[[` om na 'n ander bladsy te skakel. As dit nog nie bestaan nie, skep die skakel dit wanneer jy dit volg
+Druk **Ctrl K** en tik 'n paar letters om enige plek te kom
+Maak die **Kalender** oop en tik “Middagete met Sam môre om 13:00”
+Maak die **Joernaal** oop en skryf een reël oor vandag
+Skryf 'n vraag, ` :: ` en die antwoord op een reël. Dit word 'n kaart, en **Hersien** vra jou op die regte tyd
+Kom jy van 'n ander toep af?
+Kies **Voer in** onderaan die kantbalk. 'n Notion-uitvoer, 'n Obsidian-kluis en los Markdown- of CSV-lêers werk almal. Skakels, prente, tabelle en databasisse kom saam.
+Alles wat nog gedoen moet word
+Take van jou ander bladsye verskyn vanself hier. Merk een af en dit word daar ook afgemerk.
+[!note]- Kortpaaie terwyl jy skryf
+`#`, `##` of `###` en 'n spasie maak opskrifte
+`[]` en 'n spasie maak 'n taak
+`-` en 'n spasie maak 'n lys, `>` en 'n spasie 'n aanhaling
+`---` trek 'n lyn, `$$` begin 'n vergelyking
+**Tab** en **Shift Tab** skuif 'n reël in en uit
+Die adres moet met https:// begin
+Die bediener antwoord nie soos 'n kalender nie
+Die bediener wys na 'n ander werf
+Geen kalender is daar gevind nie
+Met {} gesinkroniseer ✓
+Probleem met sinkronisering: {e}
+Enkripsie is af
+Enkripsie is aan
+Ontkoppel van {}
+Gekoppel aan {}
+Skakel vir {title} gekopieer
+Drive het geen skakel gegee nie
+Die pakket is beskadig: {e}
+Die pakket is te groot
+Dit is nie 'n Anki-pakket nie
+Daar is geen kaarte in hierdie pakket nie
+Die pakket kon nie gemaak word nie: {e}
+Voer jou naam in.
+Die naam is te lank (hoogstens {NAME_MAX} karakters).
+Gebruik net letters, syfers, punte, koppeltekens en onderstrepe.
+Die rekening kon nie gestoor word nie: {e}
+Die opname is leeg.
+Geen klankuitvoertoestel gevind nie.
+Geen mikrofoon gevind nie.
+Die opname kon nie begin nie: {e}
+Die klank kon nie speel nie: {e}
+Die rugsteun bevat geen NoteTypeSys-lêers om te herstel nie
+Die rugsteun is groter as die perk van 2 GiB
+Dit is nie 'n rugsteun van 'n NoteTypeSys-biblioteek nie
+Geen koers hiervoor nie
+Naamlose gebeurtenis
+Naamlose dokument
+Naamlose nota
+Naamlose item
+Iets ontbreek aan die einde
+Die einde word nie verstaan nie
+Die filters is te diep genes
+Dit is te diep genes
+Hierdie basis kan nie gelees word nie: {e}
+Dit is 'n JavaScript-program. NoteTypeSys laat nie programme in bladsye loop nie.
+Niks kon in die keuse gelees word nie
+Hierdie prent is reeds groot genoeg om skerp te wees.
+Hierdie prent is te klein.
+Formaat word nie ondersteun nie: .{ext}
+Kan nie {} lees nie: {e}
+Die lêer is nie teks nie
+Die lêer is nie die een in die lys nie en is dus nie bygevoeg nie
+Die lêer is te groot
+Die galery kon nie gelees word nie
+Die PDF kon nie gelees word nie: {e}
+Die PDF kon nie uitgevoer word nie: {e}
+Laag {}
+Ingevoerde dokument
+Ingevoerde tabel
+Die werkboek het net leë blaaie.
+Die vouer kan nie gelees word nie: {e}
+Die lêer was beskadig. Gister se kopie is oopgemaak.
+Geen gedeelde notaboek in hierdie netwerk gevind nie. Probeer die adres wat die ander rekenaar wys.
+Die adres lyk so: 192.168.1.20:50123.
+Die kode is nie reg nie.
+Die ander rekenaar antwoord nie. Sy brandmuur staan dalk in die pad.
+Dit is nie 'n kode nie
+Hierdie notaboek is reeds gesluit.
+Hierdie notaboek is gesluit.
+Verkeerde wagwoord.
+Voer 'n wagwoord in.
+Die twee wagwoorde stem nie ooreen nie.
+Geen dokument is oop nie
+Dit is nie 'n e-pos nie
+Daar is geen notas in hierdie lêer nie
+Deling deur nul
+Modulo deur nul
+Die uitdrukking is leeg
+Hierdie wortel van 'n negatiewe getal is nie reëel nie
+Die sluithakie ')' ontbreek
+Die sluithakie `)` ontbreek
+Onverwagte karakter '{c}'
+Onbekende naam '{name}'
+Geen elementêre anti-afgeleide gevind nie
+Geen oplossing nie
+Geen oplossing nie (ewewydige lyne)
+Oneindig baie oplossings (samevallende lyne)
+Oneindig baie oplossings (identiteit)
+Geen reële wortel gevind nie.
+Voer 'n uitdrukking of vergelyking in.
+Die vergelyking kon nie bereken word nie.
+Kon nie verstaan nie: {e}
+Nog nie genoeg teks om op te som nie.
+Hakies klaar
+Verhef tot die mag
+Begin met {}
+Niks is verstaan nie
+Niks om om te skakel nie
+Die opname kon nie gelees word nie: {e}
+Aflaai gestop
+Geen plek vir die model nie: {e}
+Die model kon nie afgelaai word nie: {last}
+Die spraakmodel is onvolledig
+Voer dit uit Notability uit as “Note”: NTB-lêers kan nog nie gelees word nie
+Opnames word nie oorgeneem nie
+Die nota is beskadig
+Die nota is leeg
+Die nota is te groot
+Dit is nie 'n nota van Notability nie
+Die nota is beskadig of is nie volledig gestoor nie.
+Dit is nie 'n NoteTypeSys-nota nie.
+Die aanbieding het geen skyfies nie
+Daar is geen teks om by te voeg nie
+Ná ondertekening verander, of beskadig. Moenie daarop staatmaak nie.
+Daardie sertifikaat is nie meer op hierdie rekenaar nie
+Daardie naam kan nie gebruik word nie
+Die lêer het geen sertifikaat wat vandag kan teken nie
+Die wagwoord is verkeerd, of dit is nie 'n sertifikaatlêer nie
+Windows kon nie die lêer teken nie
+Windows kon nie die sertifikaat maak nie
+Daar is niks in hierdie PDF wat Word kan wys nie
+Die laaste bladsy in Kennis
+Vandag se joernaalbladsy
+Geen kwaste is in daardie lêer gevind nie.
+Daardie lêer is nie 'n Procreate-kwas nie.
+Die handskrif kon nie gelees word nie: {e}
+Kies eers 'n deel van die opname
+Skuif die lyn na waar die opname verdeel moet word
+Daar is net een opname
+Niks van die opname sou oorbly nie
+Dit is nie 'n PowerPoint-lêer nie
+Dit is nie 'n Excel-lêer nie
+Die lêer is beskadig
+Die kopiëring het gestop
+Daar is reeds 'n ander lêer {}
+Daar is geen NoteTypeSys-biblioteek in hierdie vouer nie.
+Windows kon nie die ou vouer na die asblik skuif nie
+Jou biblioteek is reeds in hierdie vouer
+Onderskrifte mag hoogstens 2 MiB groot wees.
+Daar is geen onderskrifte in hierdie teks nie
+Voer teks in om te vertaal.
+Netwerkfout: {e}
+Die verbinding het te vroeg geëindig. Probeer weer
+Die lêer is nie die een wat gepubliseer is nie. Dit is geskrap
+Geen kamera gevind nie
+Die kamera het geen beeld gegee nie: {msg}
+Die lêer het 'n naam nodig
+So 'n bladsy bestaan nie
+Die CSV het geen kolomme nie
+Vanlyn
+Elke {n} dae
+Elke {n} weke
+Elke {n} maande
+Elke {n} jaar
+tot {}
+{n} keer
+Ammoniak
+Koolstofdioksied
+Salpetersuur
+Swaelsuur
+Fosforsuur
+Metaan
+Etaan
+Propaan
+Butaan
+Isobutaan
+Oktaan
+Eteen
+Etyn
+Methanol
+Ethanol
+Gliserol
+Formaldehied
+Asetaldehied
+Asetoon
+Mieresuur
+Asynsuur
+Melksuur
+Sitroensuur
+Etielasetaat
+Dietieleter
+Chloroform
+Ureum
+Benseen
+Tolueen
+Fenol
+Anilien
+Naftaleen
+Sikloheksaan
+Piridien
+Glisien
+Alanien
+Glukose
+Aspirien
+Parasetamol
+Ibuprofeen
+Kafeïen
+Dopamien
+Adrenalien
+Sleutelwoorde
+Hierdie rugsteun is binne-in baie groter as wat dit behoort te wees
+Die lys notaboeke in hierdie rugsteun is beskadig
+’n Ander toep het ’n PDF verander. Dit is gebêre as “{}”
+Kon nie ’n kopie maak nie: {}
+{} (uit Word)
+“{}” is hier en in Word verander. Die Word-weergawe is nou ’n eie dokument
+Voor die veranderinge uit Word
+“{}” het die veranderinge uit Word
+Een notaboek uit jou vouer is bygevoeg
+{n} dag ná mekaar¦{n} dae ná mekaar
+{n} week ná mekaar¦{n} weke ná mekaar
+{n} keer per week¦{n} keer per week
+{n} keer per dag
+Gewoonte
+Verlede week
+{n} weke gelede
+{streak}! Ek is trots op jou.
+Klein dingetjies, elke dag
+Merk ’n gewoonte af wanneer dit klaar is en kyk hoe die reeks groei. Vry dae breek dit nie.
+Voeg ’n gewoonte by
+Lees 20 bladsye
+Drink ’n glas water
+Leer woordeskat
+Niks te doen vandag nie
+{a} van {b} vandag gedoen
+Langste reeks tans: {name}, {streak}
+Wys die hele jaar
+Tog nie ’n vry dag nie
+Neem vandag af
+Huidige reeks
+Langste reeks
+Dae gedoen
+Nuwe gewoonte
+Sekere dae
+Per week
+Keer per week
+Keer per dag
+Herinner my
+Om
+Net op dae wanneer dit nog oop is. Om herinner te word terwyl NoteTypeSys toe is, skakel “Herinner my as die toep toe is” in Instellings aan.
+Skryf die tyd soos 19:30.
+Skrap hierdie gewoonte en sy dae
+Tyd vir: {name}
+Tyd vir: {name}. Tot dusver {streak}
+Voeg gewoontes by onder Studie › Gewoontes.
+Versteek die Matrix-spoor
+Wys die Matrix-spoor
+Enkelbinding
+Dubbelbinding
+Drievoudige binding
+Binding na jou toe
+Binding van jou af weg
+Benseenring
+Ring van {n}
+Meer positief
+Meer negatief
+Vry elektronpare
+Skryf C uit
+Naam of SMILES
+Dit is nie ’n bekende naam of SMILES nie.
+Klik of sleep om die eerste binding te teken, of kies ’n molekule hier bo.
+{n} g/mol
+’n Atoom het te veel bindings.
+Teken elke H
+Versteek H
+Kopieer as prent
+Stel alle hoeke weer
+Maak molfile oop…
+Hierdie lêer het geen leesbare struktuur nie.
+Stoor as molfile…
+Molekule
+Gaan voort met “{name}”
+Bladsy {a} van {b}
+Notaboeke en witborde as PDF, teksdokumente as Word-lêers, altyd bygewerk, vir elke ander toep en vir Windows se soektog. As jy ’n Word-kopie verander, kom die veranderinge in jou dokument. Geslote notaboeke het geen kopie nie.
+Alles hoofletters
+Dubbel deurgehaal
+Versteekte teks
+Enkel onderstreep
+Dubbel onderstreep
+Met kolletjies onderstreep
+Met strepies onderstreep
+Golwend onderstreep
+Dik onderstreep
+Maklik om te lees
+Veeleisend
+Moeilik om te lees
+Leesgemak volgens Flesch: 100 is baie maklik, 0 baie moeilik
+Wil jy daardie lyn reguit hê? Hou die pen aan die einde stil.
+Die merkpen kan reguit lyne trek. Die skakelaar is onder sy kleure.
+Vinniger: {key} neem die laaste stap terug.
+Vinniger: {a} is die uitveër en {b} die pen.
+Het jy dit dikwels nodig? Stoor dit onder Elemente, dan is dit een tik ver.
+Molekule…
+Die prent ontbreek
+Wysig prent
+Draai regs
+Draai links
+Spieël
+Keer onderstebo
+Ligter
+Donkerder
+Meer kontras
+Swart en wit
+Tabelstyl
+Strepe
+Voeg ry bo in
+Voeg ry onder in
+Voeg kolom links in
+Voeg kolom regs in
+Voeg selle saam
+Verdeel sel
+Sorteer van A tot Z
+Sorteer van Z tot A
+Kopieer tabel
+Verander in teks
+Skrap rye
+Skrap kolomme
+Selkleur
+Hou styl
+Molfile
+Executive
+Tabloid
+Vloeistof
+Gas
+Radioaktief
+Kunsmatig
+Latynse naam
+Atoomgetal
+Atoommassa
+Toestand by 20 °C
+Smeltpunt
+Kookpunt
+Eerste ionisasie-energie
+Natuurlike nukliede
+Langlewendste radioaktiewe nuklied
+Elektronkonfigurasie
+Oksidasiegetalle
+Elektronegatiwiteit (Pauling)
+Elektronegatiwiteit (Allred-Rochow)
+Atoomradius
+Kovalente radius
+Ioonradius
+Van der Waals-radius
+Standaardpotensiaal
+Aandeel in die aardkors
+{} g per ton
+Noodsaaklik vir alle lewende wesens
+Noodsaaklik vir minstens een spesie
+Biologiese funksie vermoed
+In lewende wesens
+Noodsaaklik
+Waarskynlik noodsaaklik
+Vir die mens
+Oorsig
+Alle besonderhede
+Metaal
+Radiusse in volgorde: atoom, kovalent, Van der Waals.
+vir ax² + bx + c = 0
+vir x² + px + q = 0
+water: c = 4182 J/(kg K)
+6,022 · 10²³ per mol
+Voeg hierdie element in
+Voeg die hele tabel in
+Klik om dit in die dokument te sit
+Geel
+Agter die teks
+Hierdie lêer het ’n wagwoord
+Sonder die wagwoord kan niemand die lêer oopmaak nie, jy ook nie.
+Stoor met ’n wagwoord
+Daardie wagwoord is nie reg nie.
+Hierdie lêer is op ’n ouer manier gesluit wat nie hier oopgemaak kan word nie.
+Word met ’n wagwoord (.docx)
+Alle geïnstalleerde skrifte (veeltalig)
+Enige bediener wat CalDAV verstaan.
+Enige tyd
+Taal van die toep
+Aan die begin
+Outomatisering
+Balpuntpen
+Blaai deur jou bladsye
+Kwaspen
+Bulgaars
+Berekeningselle en Jupyter-lêers
+Sakrekenaar, eenhede en geldeenhede
+Tegniese penpunt met vaste breedte
+Kalligrafiepen
+Neem vas
+Verander die ink
+Kontroleer, maak skoon of onderteken ’n PDF-lêer
+Kies Vorms en sleep op die bladsy. Probeer die vloeidiagramvorms aan die einde van die strook.
+Kies die uitveër en vee ’n deel van jou skrif uit.
+Kies die merkpen, die ikoon langs die pen.
+Kies die T-gereedskap, tik op die bladsy, tik ’n sin in en tik dan buite die blok.
+Aanhalings (BibTeX, APA, IEEE, MLA, Chicago)
+Voeg PDF-lêers saam of verdeel hulle
+Pers ’n PDF-lêer saam
+Skakel huidige bladsy om na LaTeX (notes2latex)
+Kopieer deel van die bladsy as ’n prent
+Kursusoorsig na kalender
+Digte oliepastel met egalige breedte
+Kroaties
+Tsjeggies
+Deens
+Kortpad op werkskerm en sinkronisering in die agtergrond
+Diagramme
+Teken ’n diagram uit teks (Mermaid)
+Teken ’n vorm
+Wysig ’n opname
+Wysig my stylblad
+Wysig die teks en simbool op die omslag
+Wysig die PDF-oorsig of verdeel volgens hoofstukke
+Wysig die punte van ’n streep
+Wysig saam in hierdie netwerk
+Veerkragtige hare en gepunte eindes
+Engels (VK)
+Engels (VSA)
+Engelse handskrif wat moeilik leesbaar is. Ander tale word minder goed gelees.
+EPUB-boek (.epub)
+Vee uit
+Elke jaar
+Alles
+Eksamens en studieplan
+Voer kalender uit (.ics)…
+Vul ’n vorm in of voer met ’n wagwoord uit
+Filter
+Vind duplikate
+Vind in dokument (Ctrl+F)
+Vind die reëls op ’n bladsy en lees gedrukte teks in 50 tale. Die ander bou daarop voort.
+Fins
+Maak geboë en gekreukelde bladsye plat voordat hulle gelees word.
+Fokusmodus (tik met vier vingers)
+Vulpen
+Gaan na borde
+Gaan na kalender
+Gaan na doek
+Gaan na databasisse
+Gaan na netwerk
+Gaan na tuisblad van Kennis
+Gaan na tuisblad van biblioteek
+Gaan na bladsye
+Gaan na Gestoor vir later (Gunstelinge)
+Gaan na take
+Gaan na die joernaal
+Punte en gemiddeldes
+Teken ’n funksie of los algebra op
+Groen
+HB, 6B, kleur, waskryt en waterverf
+Hulp en algemene vrae
+Versteek swewende balk (vlug gaan voort)
+Hongaars
+Voer kalender in (.ics)…
+Ingevoerde kwas
+Ingevoerde dokument
+Voeg wiskunde, chemie of musieknotasie in
+Voeg merkblokkie op slim papier in
+Voeg studietydteller op slim papier in
+Sleutelbordkortpaaie
+Koreaans, Cyrillies, Grieks, Arabies, Hindi, Thai, Tamil en Teloegoe.
+Laserwyser
+Laaste 30 dae
+Laaste 7 dae
+Verlede jaar
+Skakels na notas en lêersoorte in Windows
+Sluit
+Maak ’n geskandeerde PDF deursoekbaar
+Maak dit joune
+Maak of verwyder spasie op die bladsy
+Bestuur etikette
+Gelukbringer
+Meer skrifte
+Het ’n toepwagwoord uit sy eie instellings nodig.
+Het ’n toepspesifieke wagwoord van account.apple.com nodig.
+Nuwe kalenderafspraak
+Nuwe nota in Kennis
+Nuwe vinnige kladnota
+Nuwe teksdokument
+Nuwe witbord
+Noors
+Notasie
+Maak groot aansig van Fokusvlug oop
+Maak die notaboek vir hierdie les oop
+Maak vandag se beplanner oop
+Maak skakels, terugskakels en JSON Canvas oop
+Oorsigte
+Bladsy uit ’n video se transkripsie (YouTube)
+Bladsy uit my eie sjabloon
+Bladsygeskiedenis
+Bladsynommers, plek vir notas, boekie
+Skuif aansig
+Plak .inkside as wysigbare handskrif
+Potlood en kryt
+Periodieke tabel en formules
+Foto’s
+Kies die pen (boonste balk) en skryf ’n woord met jou pen, vinger of muis.
+Pienk
+Gewone teks (.txt)
+Speel notasie en metronoom
+Gedrukte en handgeskrewe formules, as LaTeX.
+Pers
+Vinnige nota (Ctrl+Shift+N)
+Lees ’n EPUB-boek
+Lees teks of formules van die skerm (Ctrl+Alt+S)
+Rooi
+Herdoen net op huidige bladsy
+Verander bladsygrootte (A4 / A5 / Letter)
+Maak geslote oortjie weer oop
+Navorsing
+Sit NoteBro terug in sy hoek
+Hersien die kaarte wat aan die beurt is
+Geformateerde teks (.rtf)
+Roemeens
+Stoor as webwerf
+Stoor huidige oortjies en kaarte as vakwerkruimte
+Gestoorde weergawes van hierdie notaboek
+Skandeer met ’n skandeerder
+Soek volgens betekenis in oop notas
+Kies en skuif
+Wys of versteek die kladblok (N)
+Wys of versteek die studietydteller
+Slowaaks
+Sloweens
+Gesplete penpunt met inkvloei en skakering
+Maak opnamepaneel oop / toe
+Begin ’n Fokusvlug van 25 min (ZRH → NRT)
+Begin ’n vlug van 50 min diep werk
+Plaknota
+Studietyd
+Studietyd per vak
+Opsomming, vasvra, kaarte en vrae vir hierdie notaboek of bladsy
+Sweeds
+Tik op ’n ander kleur of dikte in die penstrook onder die boonste balk.
+Tik regs bo op die maan vir donker modus. Aksentkleure is in Instellings.
+Tik op die bladsy+-knoppie regs in die boonste balk.
+Tik heel links op die kantbalkknoppie om miniature en die oorsig te wys.
+Teksdokumente
+Die adres van jou wolk en /remote.php/dav
+Volskerm sonder rand aan / af (F11 / Alt+Enter)
+Wissel donker / lig
+Matrix-agtergrond aan / af
+Diktee aan / af (Ctrl+Shift+M)
+Skuins gesnyde breë penpunt
+Maak van ’n PDF ’n Word-dokument
+Tik teks
+Oekraïens
+Ontdoen net op huidige bladsy
+Verwyder uit gunstelinge
+Gebruik die lasso, of trek net met die pen ’n sirkel om jou skrif. Sleep dit dan om dit te skuif.
+Gebruik ’n kwas uit jou Procreate-biblioteek
+Webblad (.html)
+Word-dokument (.docx)
+Skryf op vandag se bladsy
+Ja
+Voorkoms
+Geskep
+Privaatheid
+Rooster
+Ontsluit

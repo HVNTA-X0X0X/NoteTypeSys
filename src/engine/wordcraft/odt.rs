@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[path = "odt/tables.rs"]
+mod tables;
+
 pub fn export_odt(
     title: &str,
     text: &str,
@@ -18,9 +21,15 @@ pub fn export_odt(
         .map_err(|e| e.to_string())?;
 
     let mut body = String::with_capacity(4096);
+    let mut styles = tables::Styles::default();
     if !word_data.blocks.is_empty() {
         for blk in &word_data.blocks {
             match blk {
+                DocBlock::Float(f) => {
+                    if !f.text.is_empty() {
+                        let _ = write!(body, "<text:p>{}</text:p>", xml_esc_math(&f.text));
+                    }
+                }
                 DocBlock::Paragraph {
                     text: pt, props, ..
                 } => {
@@ -41,30 +50,7 @@ pub fn export_odt(
                         let _ = write!(body, "<text:p{st}>{}</text:p>", xml_esc_math(pt));
                     }
                 }
-                DocBlock::Table(tbl) => {
-                    let cols = tbl.col_count().max(1);
-                    body.push_str("<table:table>");
-                    let _ = write!(
-                        body,
-                        "<table:table-column table:number-columns-repeated=\"{cols}\"/>"
-                    );
-                    for (ri, row) in tbl.rows.iter().enumerate() {
-                        body.push_str("<table:table-row>");
-                        for ci in 0..row.len() {
-                            if tbl.span_at(ri, ci) == 0 || tbl.row_span_at(ri, ci) == 0 {
-                                continue;
-                            }
-                            let val = tbl.display_cell(ri, ci);
-                            let _ = write!(
-                                body,
-                                "<table:table-cell office:value-type=\"string\"><text:p>{}</text:p></table:table-cell>",
-                                xml_esc_math(&val)
-                            );
-                        }
-                        body.push_str("</table:table-row>");
-                    }
-                    body.push_str("</table:table>");
-                }
+                DocBlock::Table(tbl) => tables::write(tbl, &mut styles, &mut body),
                 DocBlock::Equation { latex, .. } => {
                     let _ = write!(body, "<text:p>Equation: {}</text:p>", xml_esc_math(latex));
                 }
@@ -124,8 +110,9 @@ pub fn export_odt(
          xmlns:table=\"urn:oasis:names:tc:opendocument:xmlns:table:1.0\" \
          xmlns:style=\"urn:oasis:names:tc:opendocument:xmlns:style:1.0\" \
          xmlns:fo=\"urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0\" office:version=\"1.2\">\
-         <office:automatic-styles><style:style style:name=\"PageBreak\" style:family=\"paragraph\"><style:paragraph-properties fo:break-before=\"page\"/></style:style></office:automatic-styles>\
-         <office:body><office:text>{body}</office:text></office:body></office:document-content>"
+         <office:automatic-styles><style:style style:name=\"PageBreak\" style:family=\"paragraph\"><style:paragraph-properties fo:break-before=\"page\"/></style:style>{}</office:automatic-styles>\
+         <office:body><office:text>{body}</office:text></office:body></office:document-content>",
+        styles.xml
     );
     let meta_xml = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\
@@ -166,6 +153,7 @@ pub fn import_odt(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
     let doc =
         roxmltree::Document::parse(&content_xml).map_err(|e| format!("ODT XML error: {e}"))?;
     let mut wd = WordDocumentData::default();
+    let looks = tables::read_styles(&doc);
     if let Some(body_text) = doc
         .descendants()
         .find(|n| n.is_element() && n.tag_name().name() == "text")
@@ -218,41 +206,8 @@ pub fn import_odt(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
                     }
                 }
                 "table" => {
-                    let mut rows_out: Vec<Vec<String>> = Vec::new();
-                    for tr in child
-                        .children()
-                        .filter(|n| n.is_element() && n.tag_name().name() == "table-row")
-                    {
-                        let mut r = Vec::new();
-                        for tc in tr
-                            .children()
-                            .filter(|n| n.is_element() && n.tag_name().name() == "table-cell")
-                        {
-                            let cell_txt: String = tc
-                                .descendants()
-                                .filter(|d| d.is_text())
-                                .filter_map(|d| d.text())
-                                .collect();
-                            r.push(cell_txt);
-                        }
-                        if !r.is_empty() {
-                            rows_out.push(r);
-                        }
-                    }
-                    if !rows_out.is_empty() {
-                        let cols = rows_out
-                            .iter()
-                            .map(Vec::len)
-                            .max()
-                            .unwrap_or(1)
-                            .clamp(1, 12);
-                        for r in &mut rows_out {
-                            r.resize(cols, String::new());
-                        }
-                        let tid = wd.alloc_id();
-                        let mut tbl = DocTable::new(tid, rows_out.len(), cols);
-                        tbl.rows = rows_out;
-                        tbl.ensure_grid_invariants();
+                    let id = wd.alloc_id();
+                    if let Some(tbl) = tables::read(child, &looks, id) {
                         wd.blocks.push(DocBlock::Table(tbl));
                     }
                 }

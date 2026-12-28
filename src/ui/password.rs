@@ -120,10 +120,14 @@ pub fn meter(ui: &mut Ui, text: &str, width: f32) {
     let strength = strength(text);
     let pal = design_palette();
     let (steps, color, hint) = match strength {
-        Strength::TooEasy => (1.0, pal.danger, "Too easy to guess"),
-        Strength::Weak => (2.0, pal.warning, "Weak. A few more words help most"),
-        Strength::Good => (3.0, pal.success, "Good"),
-        Strength::Strong => (4.0, pal.success, "Strong"),
+        Strength::TooEasy => (1.0, pal.danger, crate::i18n::say("Too easy to guess")),
+        Strength::Weak => (
+            2.0,
+            pal.warning,
+            crate::i18n::say("Weak. A few more words help most"),
+        ),
+        Strength::Good => (3.0, pal.success, crate::i18n::say("Good")),
+        Strength::Strong => (4.0, pal.success, crate::i18n::say("Strong")),
     };
     ui.vertical(|ui| {
         ui.add_space(4.0);

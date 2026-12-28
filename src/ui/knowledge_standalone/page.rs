@@ -1,6 +1,9 @@
 //! A page: title, blocks and properties.
 
 use super::*;
+use crate::i18n::Said as _;
+use crate::ui::carets;
+use crate::ui::spoken::Tip as _;
 
 pub(in crate::ui) fn show_notion_page_canvas(
     ui: &mut Ui,
@@ -21,9 +24,9 @@ pub(in crate::ui) fn show_notion_page_canvas(
         if super::super::empty::show(
             ui,
             IconKind::Page,
-            "No page is open",
-            "Pick one on the left, or start with a blank one.",
-            Some("Create a page"),
+            crate::i18n::say("No page is open"),
+            crate::i18n::say("Pick one on the left, or start with a blank one."),
+            Some(crate::i18n::say("Create a page")),
         ) {
             let id = create_notion_page(ks, None);
             ks.active_note_id = Some(id);
@@ -222,16 +225,19 @@ pub(in crate::ui) fn show_notion_page_canvas(
                         .max_rect(pill_r.shrink2(vec2(6.0, 0.0)))
                         .layout(Layout::right_to_left(Align::Center)),
                 );
-                if bar_ui.small_button("Remove").clicked() {
+                if bar_ui.small_button(crate::i18n::say("Remove")).clicked() {
                     ks.notes[note_idx].cover = NotionCover::None;
                     dirty = true;
                 }
-                bar_ui.menu_button("Change cover", |ui| {
+                bar_ui.menu_button(crate::i18n::say("Change cover"), |ui| {
                     ui.horizontal_wrapped(|ui| {
                         ui.set_max_width(220.0);
                         for c in NotionCover::ALL {
                             if ui
-                                .selectable_label(ks.notes[note_idx].cover == c, c.label())
+                                .selectable_label(
+                                    ks.notes[note_idx].cover == c,
+                                    crate::i18n::say(c.label()),
+                                )
                                 .clicked()
                             {
                                 ks.notes[note_idx].cover = c;
@@ -271,7 +277,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                             ui.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
                             ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::NONE;
                             ui.menu_button(
-                                RichText::new(format!("{}  Change icon", if ks.notes[note_idx].icon.is_empty() { "◇" } else { ks.notes[note_idx].icon.as_str() }))
+                                RichText::new(crate::i18n::fill("{}  Change icon", &[&(if ks.notes[note_idx].icon.is_empty() { "◇" } else { ks.notes[note_idx].icon.as_str() })]))
                                     .size(11.5)
                                     .color(text_muted()),
                                 |ui| {
@@ -288,9 +294,9 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                 },
                             );
                             if ks.notes[note_idx].cover == NotionCover::None {
-                                ui.menu_button(RichText::new("+ Add cover").size(11.5).color(text_muted()), |ui| {
+                                ui.menu_button(RichText::new(crate::i18n::say("+ Add cover")).size(11.5).color(text_muted()), |ui| {
                                     for c in NotionCover::ALL {
-                                        if c != NotionCover::None && ui.selectable_label(false, c.label()).clicked() {
+                                        if c != NotionCover::None && ui.selectable_label(false, crate::i18n::say(c.label())).clicked() {
                                             ks.notes[note_idx].cover = c;
                                             dirty = true;
                                             ui.close();
@@ -299,12 +305,12 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                 });
                             }
                             if !is_side_peek
-                                && ui.add(egui::Button::new(RichText::new("+ Sub-page").size(11.5).color(text_muted())).frame(false)).clicked()
+                                && ui.add(egui::Button::new(RichText::new(crate::i18n::say("+ Sub-page")).size(11.5).color(text_muted())).frame(false)).clicked()
                             {
                                 create_subpage_here = true;
                             }
                             if has_synced_clip
-                                && ui.add(egui::Button::new(RichText::new("↻ Paste Synced Block").size(11.5).color(status_danger())).frame(false)).clicked()
+                                && ui.add(egui::Button::new(RichText::new(crate::i18n::say("↻ Paste Synced Block")).size(11.5).color(status_danger())).frame(false)).clicked()
                             {
                                 paste_sync_after = Some(ks.notes[note_idx].blocks.len().saturating_sub(1));
                             }
@@ -344,7 +350,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                         .font(FontId::new(t_sz, page_font_family(page_font, true)))
                                         .frame(egui::Frame::NONE)
                                         .desired_rows(1).align(egui::Align2::LEFT_CENTER)
-                                        .hint_text("Untitled")
+                                        .hint_text(crate::i18n::say("Untitled"))
                                         .desired_width((col_w - if has_cover { 8.0 } else { 44.0 }).max(160.0)),
                                 )
                                 .changed()
@@ -361,7 +367,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                     ui.add_space(6.0);
 
                     if is_side_peek && !backlinks.is_empty() {
-                        egui::CollapsingHeader::new(RichText::new(format!("{} backlink(s)", backlinks.len())).size(11.5).color(text_muted()))
+                        egui::CollapsingHeader::new(RichText::new(crate::i18n::fill("{} backlink(s)", &[&backlinks.len()])).size(11.5).color(text_muted()))
                             .id_salt(("notion_bl", aid, is_side_peek))
                             .show(ui, |ui| {
                                 ui.horizontal_wrapped(|ui| {
@@ -455,7 +461,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                     g_ui.visuals_mut().widgets.inactive.bg_stroke = Stroke::NONE;
                                     if g_ui
                                         .add(egui::Button::new(RichText::new("+").size(13.0).color(text_muted())).frame(false))
-                                        .on_hover_text("Add block below (/)")
+                                        .tip("Add block below (/)")
                                         .clicked()
                                     {
                                         let new_b = NotionBlock::new(NotionBlockKind::Paragraph, "");
@@ -464,10 +470,10 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                     }
                                     let handle = g_ui.menu_button(RichText::new("⋮⋮").size(12.0).color(text_muted()), |ui| {
                                         ui.set_min_width(184.0);
-                                        ui.menu_button("Turn into", |ui| {
+                                        ui.menu_button(crate::i18n::say("Turn into"), |ui| {
                                             ScrollArea::vertical().id_salt(("turn_into", bid)).max_height(260.0).show(ui, |ui| {
                                                 for k in NotionBlockKind::SLASH_ITEMS {
-                                                    if ui.selectable_label(bkind == k, format!("{}  {}", k.badge(), k.label())).clicked() {
+                                                    if ui.selectable_label(bkind == k, format!("{}  {}", k.badge(), crate::i18n::say(k.label()))).clicked() {
                                                         let blk = &mut ks.notes[note_idx].blocks[bi];
                                                         blk.kind = k;
                                                         if k == NotionBlockKind::SimpleTable && blk.table_rows.is_empty() {
@@ -490,21 +496,21 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                 }
                                             });
                                         });
-                                        ui.menu_button("Color", |ui| {
-                                            if ui.selectable_label(ks.notes[note_idx].blocks[bi].tint.is_none(), "Default").clicked() {
+                                        ui.menu_button(crate::i18n::say("Color"), |ui| {
+                                            if ui.selectable_label(ks.notes[note_idx].blocks[bi].tint.is_none(), crate::i18n::say("Default")).clicked() {
                                                 ks.notes[note_idx].blocks[bi].tint = None;
                                                 dirty = true;
                                                 ui.close();
                                             }
                                             for t in CategoryTint::ALL {
-                                                if ui.selectable_label(ks.notes[note_idx].blocks[bi].tint == Some(t), t.label()).clicked() {
+                                                if ui.selectable_label(ks.notes[note_idx].blocks[bi].tint == Some(t), crate::i18n::say(t.label())).clicked() {
                                                     ks.notes[note_idx].blocks[bi].tint = Some(t);
                                                     dirty = true;
                                                     ui.close();
                                                 }
                                             }
                                         });
-                                        if ui.button("↻ Copy & Sync block").clicked() {
+                                        if ui.button(crate::i18n::say("↻ Copy & Sync block")).clicked() {
                                             let blk = &mut ks.notes[note_idx].blocks[bi];
                                             blk.kind = NotionBlockKind::SyncedBlock;
                                             let gid = *blk.target_id.get_or_insert_with(Uuid::new_v4);
@@ -512,37 +518,37 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                             dirty = true;
                                             ui.close();
                                         }
-                                        if ui.button("Copy link to this paragraph").clicked() {
+                                        if ui.button(crate::i18n::say("Copy link to this paragraph")).clicked() {
                                             crate::ui::web_clip::copy_link(ui.ctx(), ks.notes[note_idx].id, Some(bid));
                                             ui.close();
                                         }
                                         if let Some(url) = ks.notes[note_idx].properties.get(crate::engine::knowledge_vault::SOURCE).filter(|u| u.starts_with("http"))
                                             && !ks.notes[note_idx].blocks[bi].text.trim().is_empty()
-                                            && ui.button("Show in the original").on_hover_text("Opens the web page at these words").clicked()
+                                            && ui.button(crate::i18n::say("Show in the original")).tip("Opens the web page at these words").clicked()
                                         {
                                             let words: String = crate::engine::knowledge_inline::parse(&ks.notes[note_idx].blocks[bi].text).into_iter().map(|s| s.text).collect();
                                             crate::ui::cloud_page::open_url(&crate::engine::web_clipper::to_words(url, &words));
                                             ui.close();
                                         }
                                         ui.separator();
-                                        for (label, down) in [("Move up", false), ("Move down", true)] {
+                                        for (label, down) in [(crate::i18n::say("Move up"), false), (crate::i18n::say("Move down"), true)] {
                                             if ui.button(label).clicked() {
                                                 move_step = Some((bi, down));
                                                 ui.close();
                                             }
                                         }
-                                        for (label, deeper) in [("Indent", true), ("Outdent", false)] {
+                                        for (label, deeper) in [(crate::i18n::say("Indent"), true), (crate::i18n::say("Outdent"), false)] {
                                             if ui.button(label).clicked() {
                                                 indent_step = Some((bi, deeper));
                                                 ui.close();
                                             }
                                         }
-                                        if ui.button("Duplicate").clicked() {
+                                        if ui.button(crate::i18n::say("Duplicate")).clicked() {
                                             duplicate_idx = Some(bi);
                                             ui.close();
                                         }
                                         ui.separator();
-                                        if ui.button(RichText::new("Delete").color(status_danger())).clicked() {
+                                        if ui.button(RichText::new(crate::i18n::say("Delete")).color(status_danger())).clicked() {
                                             remove_idx = Some(bi);
                                             ui.close();
                                         }
@@ -591,10 +597,10 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                 .inner_margin(Margin::symmetric(12, 8))
                                                 .show(ui, |ui| {
                                                     ui.set_width((content_w - 24.0).max(140.0));
-                                                    ui.label(RichText::new("Table of contents").size(11.0).family(semibold_family()).color(text_muted()));
+                                                    ui.label(RichText::new(crate::i18n::say("Table of contents")).size(11.0).family(semibold_family()).color(text_muted()));
                                                     ui.add_space(4.0);
                                                     if toc_headings.is_empty() {
-                                                        ui.label(RichText::new("Add Heading 1–3 blocks to populate Table of Contents.").size(11.5).color(text_muted()));
+                                                        ui.label(RichText::new(crate::i18n::say("Add Heading 1–3 blocks to populate Table of Contents.")).size(11.5).color(text_muted()));
                                                     } else {
                                                         for (hid, lvl, htxt) in &toc_headings {
                                                             ui.horizontal(|ui| {
@@ -620,7 +626,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                 .show(ui, |ui| {
                                                     ui.set_width((content_w - 32.0).max(140.0));
                                                     ui.vertical_centered(|ui| {
-                                                        ui.label(RichText::new("∑  BLOCK EQUATION").size(9.5).family(semibold_family()).color(text_muted()));
+                                                        ui.label(RichText::new(crate::i18n::say("∑  BLOCK EQUATION")).size(9.5).family(semibold_family()).color(text_muted()));
                                                         ui.add_space(4.0);
                                                         ui.add_enabled_ui(!locked, |ui| {
                                                             let resp = ui.add(
@@ -658,7 +664,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                         ui.vertical(|ui| {
                                                             ui.set_width(text_bm_w);
                                                             ui.add_enabled_ui(!locked, |ui| {
-                                                                if ui.add(crate::ui::theme::line_edit(&mut blk.text).font(FontId::new(13.5 * scale, semibold_family())).frame(egui::Frame::NONE).hint_text("Bookmark title…").desired_width(text_bm_w)).changed() {
+                                                                if ui.add(crate::ui::theme::line_edit(&mut blk.text).font(FontId::new(13.5 * scale, semibold_family())).frame(egui::Frame::NONE).hint_text(crate::i18n::say("Bookmark title…")).desired_width(text_bm_w)).changed() {
                                                                     dirty = true;
                                                                 }
                                                                 if ui.add(crate::ui::theme::line_edit(&mut blk.details).font(FontId::new(11.5, mono_family())).text_color(accent_color()).frame(egui::Frame::NONE).hint_text("https://…").desired_width(text_bm_w)).changed() {
@@ -668,8 +674,8 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                         });
                                                         if has_open {
                                                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                                                if nsm::button(ui, ("nbm_open", bid), None, "Open ↗", ButtonVariant::Secondary, 24.0).clicked() {
-                                                                    ui.ctx().open_url(egui::OpenUrl::new_tab(blk.details.clone()));
+                                                                if nsm::button(ui, ("nbm_open", bid), None, crate::i18n::say("Open ↗"), ButtonVariant::Secondary, 24.0).clicked() {
+                                                                    crate::ui::cloud_page::open_note_link(ui.ctx(), &blk.details);
                                                                 }
                                                             });
                                                         }
@@ -692,7 +698,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                                 ui.set_width((col_half - 16.0).max(80.0));
                                                                 let buf = if side == 0 { &mut blk.text } else { &mut blk.details };
                                                                 ui.add_enabled_ui(!locked, |ui| {
-                                                                    if ui.add(egui::TextEdit::multiline(buf).font(FontId::new(13.0 * scale, page_font_family(page_font, false))).frame(egui::Frame::NONE).desired_rows(2).desired_width(f32::INFINITY).hint_text(if side == 0 { "Column 1…" } else { "Column 2…" })).changed() {
+                                                                    if ui.add(egui::TextEdit::multiline(buf).font(FontId::new(13.0 * scale, page_font_family(page_font, false))).frame(egui::Frame::NONE).desired_rows(2).desired_width(f32::INFINITY).hint_text(if side == 0 { crate::i18n::say("Column 1…") } else { crate::i18n::say("Column 2…") })).changed() {
                                                                         dirty = true;
                                                                     }
                                                                 });
@@ -714,13 +720,13 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                     ui.set_width((content_w - 24.0).max(140.0));
                                                     ui.horizontal(|ui| {
                                                         ui.label(
-                                                            RichText::new(format!("↻ Synced across {copies} instance(s)"))
+                                                            RichText::new(crate::i18n::fill("Kept the same in {copies} places", &[&copies]))
                                                                 .size(10.5)
                                                                 .family(semibold_family())
                                                                 .color(status_danger()),
                                                         );
                                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                                            if soft_button(ui, "Copy & sync").clicked() {
+                                                            if soft_button(ui, crate::i18n::say("Copy & sync")).clicked() {
                                                                 copy_sync_block = Some((gid, blk.text.clone(), blk.details.clone()));
                                                             }
                                                         });
@@ -733,7 +739,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                                                 .frame(egui::Frame::NONE)
                                                                 .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                                                 .desired_width(f32::INFINITY)
-                                                                .hint_text("Edit synced content — updates live on every page…"),
+                                                                .hint_text(crate::i18n::say("Edit synced content — updates live on every page…")),
                                                         );
                                                         if want_focus {
                                                             resp.request_focus();
@@ -750,7 +756,7 @@ pub(in crate::ui) fn show_notion_page_canvas(
                                             let (picon, ptitle) = tid
                                                 .and_then(|t| page_lookup.get(&t).cloned())
                                                 .unwrap_or_else(|| ("◇".into(), ks.notes[note_idx].blocks[bi].text.clone()));
-                                            let lbl = if ptitle.trim().is_empty() { "Untitled" } else { ptitle.as_str() };
+                                            let lbl = if ptitle.trim().is_empty() { crate::i18n::say("Untitled") } else { ptitle.as_str() };
                                             let (r, resp) = ui.allocate_exact_size(vec2(content_w, 32.0), Sense::click());
                                             if resp.hovered() {
                                                 ui.painter().rect_filled(r, CornerRadius::same(8), fill_soft());
@@ -786,7 +792,7 @@ let old_mode = ks.notes[note_idx].blocks[bi].view_override.take();
                                                 if let Some(mode) = old_mode {
                                                     let id = db.views.iter().find(|v| v.mode == mode).map(|v| v.id);
                                                     let id = id.unwrap_or_else(|| {
-                                                        db.views.push(DbView::new(mode.label(), mode));
+                                                        db.views.push(DbView::new(crate::i18n::say(mode.label()), mode));
                                                         db.views[db.views.len() - 1].id
                                                     });
                                                     linked_view = Some(id);
@@ -815,9 +821,9 @@ let old_mode = ks.notes[note_idx].blocks[bi].view_override.take();
                                                                         }
                                                                     }
                                                                 });
-                                                            let _ = nsm::input_group(ui, ("linked_db_flt", bid), IconKind::Search, &mut linked_filter, "View filter…", 132.0);
+                                                            let _ = nsm::input_group(ui, ("linked_db_flt", bid), IconKind::Search, &mut linked_filter, crate::i18n::say("View filter…"), 132.0);
                                                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                                                if soft_button(ui, "Open full page ↗").clicked() {
+                                                                if soft_button(ui, crate::i18n::say("Open full page ↗")).clicked() {
                                                                     open_full_db = Some(db_id);
                                                                 }
                                                             });
@@ -867,10 +873,10 @@ today,
                                             let action_kind = if blk.details.is_empty() { "add_row" } else { blk.details.as_str() }.to_string();
                                             let btn_lbl = if blk.text.trim().is_empty() {
                                                 match action_kind.as_str() {
-                                                    "new_subpage" => "New Sub-page",
-                                                    "checkin" => "Insert Daily Check-in",
-                                                    "stamp_date" => "Stamp Today's Date",
-                                                    _ => "Add Row to Database",
+                                                    "new_subpage" => crate::i18n::say("New Sub-page"),
+                                                    "checkin" => crate::i18n::say("Insert Daily Check-in"),
+                                                    "stamp_date" => crate::i18n::say("Stamp Today's Date"),
+                                                    _ => crate::i18n::say("Add Row to Database"),
                                                 }
                                             } else {
                                                 blk.text.as_str()
@@ -889,23 +895,23 @@ today,
                                                         }
                                                         if !locked {
                                                             ui.add_space(6.0);
-                                                            if ui.add(crate::ui::theme::line_edit(&mut blk.text).frame(egui::Frame::NONE).hint_text("Button label…").desired_width(120.0)).changed() {
+                                                            if ui.add(crate::ui::theme::line_edit(&mut blk.text).frame(egui::Frame::NONE).hint_text(crate::i18n::say("Button label…")).desired_width(120.0)).changed() {
                                                                 dirty = true;
                                                             }
                                                             egui::ComboBox::from_id_salt(("nblk_btn_act", bid))
                                                                 .width(128.0)
                                                                 .selected_text(match blk.details.as_str() {
-                                                                    "new_subpage" => "Create Sub-page",
-                                                                    "checkin" => "Insert Check-in",
-                                                                    "stamp_date" => "Stamp Today",
-                                                                    _ => "Add DB Row",
+                                                                    "new_subpage" => crate::i18n::say("Create Sub-page"),
+                                                                    "checkin" => crate::i18n::say("Insert Check-in"),
+                                                                    "stamp_date" => crate::i18n::say("Stamp Today"),
+                                                                    _ => crate::i18n::say("Add DB Row"),
                                                                 })
                                                                 .show_ui(ui, |ui| {
                                                                     for (k, lbl) in [
-                                                                        ("add_row", "Add DB Row"),
-                                                                        ("new_subpage", "Create Sub-page"),
-                                                                        ("checkin", "Insert Check-in"),
-                                                                        ("stamp_date", "Stamp Today"),
+                                                                        ("add_row", crate::i18n::say("Add DB Row")),
+                                                                        ("new_subpage", crate::i18n::say("Create Sub-page")),
+                                                                        ("checkin", crate::i18n::say("Insert Check-in")),
+                                                                        ("stamp_date", crate::i18n::say("Stamp Today")),
                                                                     ] {
                                                                         if ui.selectable_label(blk.details == k, lbl).clicked() {
                                                                             blk.details = k.to_owned();
@@ -922,7 +928,7 @@ today,
                                                     "checkin" => {
                                                         let mut todo = NotionBlock::new(
                                                             NotionBlockKind::Todo,
-                                                            format!("◷ {} — Focus priority", today.format("%Y-%m-%d")),
+                                                            format!("◷ {} — {}", today.format("%Y-%m-%d"), crate::i18n::say("Focus priority")),
                                                         );
                                                         todo.checked = false;
                                                         ks.notes[note_idx].blocks.insert(bi + 1, todo);
@@ -931,7 +937,7 @@ today,
                                                     "stamp_date" => {
                                                         let nb = NotionBlock::new(
                                                             NotionBlockKind::Paragraph,
-                                                            format!("◷ {}", today.format("%A, %B %d, %Y")),
+                                                            format!("◷ {}", today.said("%A, %B %d, %Y")),
                                                         );
                                                         ks.notes[note_idx].blocks.insert(bi + 1, nb);
                                                         dirty = true;
@@ -941,8 +947,8 @@ today,
                                                             && let Some(db) = ks.bases.iter_mut().find(|b| b.id == did)
                                                         {
                                                             let mut row = BTreeMap::new();
-                                                            row.insert("Name".into(), format!("Quick item {}", db.rows.len() + 1));
-                                                            row.insert("Status".into(), db.status_options.first().cloned().unwrap_or_else(|| "Planned".into()));
+                                                            row.insert("Name".into(), crate::i18n::fill("Quick item {}", &[&(db.rows.len() + 1)]));
+                                                            row.insert("Status".into(), db.status_options.first().cloned().unwrap_or_else(|| crate::i18n::say("Planned").into()));
                                                             row.insert("Priority".into(), "Normal".into());
                                                             row.insert("Due".into(), today.format("%Y-%m-%d").to_string());
                                                             db.rows.push(row);
@@ -989,13 +995,13 @@ today,
                                                     if !locked {
                                                         ui.add_space(4.0);
                                                         ui.horizontal(|ui| {
-                                                            if soft_button(ui, "+ Row").clicked() {
+                                                            if soft_button(ui, crate::i18n::say("+ Row")).clicked() {
                                                                 tbl_rows.push(vec![String::new(); cols]);
                                                                 dirty = true;
                                                             }
-                                                            if cols < 6 && soft_button(ui, "+ Column").clicked() {
+                                                            if cols < 6 && soft_button(ui, crate::i18n::say("+ Column")).clicked() {
                                                                 for (ri, row) in tbl_rows.iter_mut().enumerate() {
-                                                                    row.push(if ri == 0 { format!("Col {}", cols + 1) } else { String::new() });
+                                                                    row.push(if ri == 0 { crate::i18n::fill("Column {}", &[&(cols + 1)]) } else { String::new() });
                                                                 }
                                                                 dirty = true;
                                                             }
@@ -1004,8 +1010,15 @@ today,
                                                 });
                                         }
                                         NotionBlockKind::Code => {
+                                            let query = crate::engine::dataview::is_query(&ks.notes[note_idx].blocks[bi].details);
+                                            let mut text = true;
+                                            if query {
+                                                let (t, a) = crate::ui::dataview_block::show(ui, ks, (note_idx, bi), content_w);
+                                                text = t;
+                                                live_act = live_act.take().or(a);
+                                            }
                                             let blk = &mut ks.notes[note_idx].blocks[bi];
-                                            Frame::new()
+                                            if text { Frame::new()
                                                 .fill(card_fill())
                                                 .stroke(Stroke::new(1.0_f32, cal_hairline(is_dark())))
                                                 .corner_radius(CornerRadius::same(12))
@@ -1028,16 +1041,16 @@ today,
                                                         );
                                                         ui.add_space(18.0);
                                                         ui.add_enabled_ui(!locked, |ui| {
-                                                            if ui.add(crate::ui::theme::line_edit(&mut blk.details).font(FontId::new(11.5, mono_family())).text_color(text_secondary()).frame(egui::Frame::NONE).hint_text("language (or mermaid)").desired_width(116.0)).changed() {
+                                                            if ui.add(crate::ui::theme::line_edit(&mut blk.details).font(FontId::new(11.5, mono_family())).text_color(text_secondary()).frame(egui::Frame::NONE).hint_text(crate::i18n::say("language (or mermaid)")).desired_width(116.0)).changed() {
                                                                 dirty = true;
                                                             }
                                                         });
                                                         if is_mermaid {
-                                                            let _ = nsm::button_group(ui, ("mmd_grp", bid), &mut mmd_mode, &[(0u8, "Code"), (1, "Split"), (2, "Preview")]);
+                                                            let _ = nsm::button_group(ui, ("mmd_grp", bid), &mut mmd_mode, &[(0u8, "Code"), (1, crate::i18n::say("Split")), (2, crate::i18n::say("Preview"))]);
                                                             ui.ctx().data_mut(|d| d.insert_temp(mmd_mode_id, mmd_mode));
                                                         }
                                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                                            let _ = nsm::copy_button(ui, Id::unique(("ncode_cp", bid)), &blk.text, "Copy");
+                                                            let _ = nsm::copy_button(ui, Id::unique(("ncode_cp", bid)), &blk.text, crate::i18n::say("Copy"));
                                                         });
                                                     });
                                                     ui.add_space(6.0);
@@ -1045,7 +1058,9 @@ today,
                                                     ui.add_space(6.0);
                                                     if !is_mermaid || mmd_mode != 2 {
                                                         ui.add_enabled_ui(!locked, |ui| {
-                                                            if ui.add(egui::TextEdit::multiline(&mut blk.text).font(FontId::new(12.5 * scale, mono_family())).frame(egui::Frame::NONE).desired_rows(3).desired_width(f32::INFINITY).hint_text(if is_mermaid { "graph TD\nA[Start] --> B{Check}\nB -->|Yes| C(Done)" } else { "// Write code…" })).changed() {
+                                                            let te_id = Id::unique(("ncode_te", bid));
+                                                            let resp = { carets::before(ui, te_id, &blk.text); let out = egui::TextEdit::multiline(&mut blk.text).id(te_id).font(FontId::new(12.5 * scale, mono_family())).frame(egui::Frame::NONE).desired_rows(3).desired_width(f32::INFINITY).hint_text(if is_mermaid { "graph TD\nA[Start] --> B{Check}\nB -->|Yes| C(Done)" } else { "// Write code…" }).show(ui); carets::finish(ui, te_id, &mut blk.text, out) };
+                                                            if resp.changed() {
                                                                 dirty = true;
                                                             }
                                                         });
@@ -1056,7 +1071,7 @@ today,
                                                         }
                                                         paint_mermaid_preview(ui, &blk.text, (content_w - 32.0).max(200.0));
                                                     }
-                                                });
+                                                }); }
                                         }
                                         NotionBlockKind::Callout => {
                                             let blk = &mut ks.notes[note_idx].blocks[bi];
@@ -1075,7 +1090,7 @@ today,
                                                         ui.painter().text(ib_r.center(), Align2::CENTER_CENTER, g, FontId::proportional(14.0), bar);
                                                         ui.add_space(6.0);
                                                         ui.add_enabled_ui(!locked, |ui| {
-                                                            let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).font(FontId::new(13.5 * scale, page_font_family(page_font, false))).text_color(txt).frame(egui::Frame::NONE).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY).hint_text("Type a callout…"));
+                                                            let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).font(FontId::new(13.5 * scale, page_font_family(page_font, false))).text_color(txt).frame(egui::Frame::NONE).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width(f32::INFINITY).hint_text(crate::i18n::say("Type a callout…")));
                                                             if want_focus {
                                                                 resp.request_focus();
                                                             }
@@ -1101,7 +1116,7 @@ today,
                                                 }
                                                 ui.add_enabled_ui(!locked, |ui| {
                                                     let t_sz = if is_hdr { 20.5 * scale } else { 14.0 * scale };
-                                                    let resp = ui.add(crate::ui::theme::line_edit(&mut blk.text).font(FontId::new(t_sz, page_font_family(page_font, true))).frame(egui::Frame::NONE).hint_text(if is_hdr { "Toggle Heading 2…" } else { "Toggle…" }).desired_width((content_w - 28.0).max(120.0)));
+                                                    let resp = ui.add(crate::ui::theme::line_edit(&mut blk.text).font(FontId::new(t_sz, page_font_family(page_font, true))).frame(egui::Frame::NONE).hint_text(if is_hdr { crate::i18n::say("Toggle Heading 2…") } else { crate::i18n::say("Toggle…") }).desired_width((content_w - 28.0).max(120.0)));
                                                     if want_focus {
                                                         resp.request_focus();
                                                     }
@@ -1114,7 +1129,7 @@ today,
                                                 ui.horizontal(|ui| {
                                                     ui.add_space(22.0);
                                                     ui.add_enabled_ui(!locked, |ui| {
-                                                        if ui.add(egui::TextEdit::multiline(&mut blk.details).font(FontId::new(13.5 * scale, page_font_family(page_font, false))).frame(egui::Frame::NONE).desired_rows(2).desired_width((content_w - 26.0).max(120.0)).hint_text("Inside toggle…")).changed() {
+                                                        if ui.add(egui::TextEdit::multiline(&mut blk.details).font(FontId::new(13.5 * scale, page_font_family(page_font, false))).frame(egui::Frame::NONE).desired_rows(2).desired_width((content_w - 26.0).max(120.0)).hint_text(crate::i18n::say("Inside toggle…"))).changed() {
                                                             dirty = true;
                                                         }
                                                     });
@@ -1147,7 +1162,7 @@ ui.ctx().request_repaint();
 return;
 }
 let mut styled = |ui: &Ui, t: &dyn egui::TextBuffer, _: f32| ui.fonts_mut(|f| f.layout_job(panes::edit_job(t.as_str(), &look)));
-let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled).lock_focus(true).font(FontId::new(14.0 * scale, page_font_family(page_font, false))).text_color(text_secondary()).frame(egui::Frame::NONE).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width((content_w - 18.0).max(120.0)).hint_text("Empty quote…"));
+let resp = { carets::before(ui, te_id, &blk.text); let out = egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled).lock_focus(true).font(FontId::new(14.0 * scale, page_font_family(page_font, false))).text_color(text_secondary()).frame(egui::Frame::NONE).desired_rows(1).align(egui::Align2::LEFT_CENTER).desired_width((content_w - 18.0).max(120.0)).hint_text(crate::i18n::say("Empty quote…")).show(ui); carets::finish(ui, te_id, &mut blk.text, out) };
                                                     if want_focus {
                                                         block_keys::arrive(ui, te_id, &blk.text, &look);
 resp.request_focus();
@@ -1189,15 +1204,14 @@ ui.ctx().request_repaint();
 return;
 }
 let mut styled = |ui: &Ui, t: &dyn egui::TextBuffer, _: f32| ui.fonts_mut(|f| f.layout_job(panes::edit_job(t.as_str(), &look)));
-let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
+let resp = { carets::before(ui, te_id, &blk.text); let out = egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
 .lock_focus(true)
                                                             .font(FontId::new(14.5 * scale, page_font_family(page_font, false)))
                                                             .text_color(if blk.checked { text_muted() } else { text_primary() })
                                                             .frame(egui::Frame::NONE)
                                                             .desired_rows(1).align(egui::Align2::LEFT_CENTER)
-                                                            .hint_text("To-do")
-                                                            .desired_width((content_w - 28.0).max(120.0)),
-                                                    );
+                                                            .hint_text(crate::i18n::say("To-do"))
+                                                            .desired_width((content_w - 28.0).max(120.0)).show(ui); carets::finish(ui, te_id, &mut blk.text, out) };
                                                     if want_focus {
                                                         block_keys::arrive(ui, te_id, &blk.text, &look);
  resp.request_focus();
@@ -1236,14 +1250,13 @@ ui.ctx().request_repaint();
 return;
 }
 let mut styled = |ui: &Ui, t: &dyn egui::TextBuffer, _: f32| ui.fonts_mut(|f| f.layout_job(panes::edit_job(t.as_str(), &look)));
-let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
+let resp = { carets::before(ui, te_id, &blk.text); let out = egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
 .lock_focus(true)
                                                             .font(FontId::new(14.5 * scale, page_font_family(page_font, false)))
                                                             .frame(egui::Frame::NONE)
                                                             .desired_rows(1).align(egui::Align2::LEFT_CENTER)
-                                                            .hint_text("List")
-                                                            .desired_width((content_w - 24.0).max(120.0)),
-                                                    );
+                                                            .hint_text(crate::i18n::say("List"))
+                                                            .desired_width((content_w - 24.0).max(120.0)).show(ui); carets::finish(ui, te_id, &mut blk.text, out) };
                                                     if want_focus {
                                                         block_keys::arrive(ui, te_id, &blk.text, &look);
  resp.request_focus();
@@ -1266,11 +1279,18 @@ ui.painter().galley(pos2(mark.left(), top), marker, text_secondary());
                                             let blk = &mut ks.notes[note_idx].blocks[bi];
                                             let te_id = Id::unique(("nb_te", bid, is_side_peek));
                                             let (sz, bold, hint) = match bkind {
-                                                NotionBlockKind::Heading1 => (26.0 * scale, true, "Heading 1"),
-                                                NotionBlockKind::Heading2 => (21.0 * scale, true, "Heading 2"),
-                                                NotionBlockKind::Heading3 => (17.0 * scale, true, "Heading 3"),
-                                                _ => (14.5 * scale, false, "Type '/' for commands…"),
+                                                NotionBlockKind::Heading1 => (26.0 * scale, true, crate::i18n::say("Heading 1")),
+                                                NotionBlockKind::Heading2 => (21.0 * scale, true, crate::i18n::say("Heading 2")),
+                                                NotionBlockKind::Heading3 => (17.0 * scale, true, crate::i18n::say("Heading 3")),
+                                                _ => (14.5 * scale, false, crate::i18n::say("Type '/' for commands…")),
                                             };
+let own = crate::engine::knowledge_style::look(match bkind {
+                                                NotionBlockKind::Heading1 => 1,
+                                                NotionBlockKind::Heading2 => 2,
+                                                NotionBlockKind::Heading3 => 3,
+                                                _ => 0,
+                                            });
+                                            let sz = sz * own.size.unwrap_or(1.0);
 let slash_active = ui.ctx().data(|d| d.get_temp::<SlashState>(slash_state_id())).is_some_and(|st| st.block_id == bid);
                                             let is_focused = !locked && ui.ctx().memory(|m| m.has_focus(te_id));
                                             if is_focused && !slash_active {
@@ -1281,7 +1301,8 @@ block_ask = block_keys::take(ui, te_id, &mut blk.text, &look);
                                             if matches!(bkind, NotionBlockKind::Heading1 | NotionBlockKind::Heading2) && bi > 0 {
                                                 ui.add_space(6.0);
                                             }
-                                            let txt_col = blk.tint.map(|t| tint_colors(t, dark).2).unwrap_or_else(text_primary);
+                                            let own_col = own.color.map(|[r, g, b]| egui::Color32::from_rgb(r, g, b));
+                                            let txt_col = blk.tint.map(|t| tint_colors(t, dark).2).or(own_col).unwrap_or_else(text_primary);
                                             ui.add_enabled_ui(!locked, |ui| {
                                                 let look = panes::InlineLook { size: sz, family: page_font_family(page_font, bold), color: txt_col, width: content_w };
 // One line is as high with markup as without.
@@ -1296,15 +1317,14 @@ ui.ctx().request_repaint();
 return;
 }
 let mut styled = |ui: &Ui, t: &dyn egui::TextBuffer, _: f32| ui.fonts_mut(|f| f.layout_job(panes::edit_job(t.as_str(), &look)));
-let resp = ui.add(egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
+let resp = { carets::before(ui, te_id, &blk.text); let out = egui::TextEdit::multiline(&mut blk.text).id(te_id).layouter(&mut styled)
 .lock_focus(true)
                                                         .font(FontId::new(sz, page_font_family(page_font, bold)))
                                                         .text_color(txt_col)
                                                         .frame(egui::Frame::NONE)
                                                         .desired_rows(1).align(egui::Align2::LEFT_CENTER)
                                                         .hint_text(hint)
-                                                        .desired_width(content_w),
-                                                );
+                                                        .desired_width(content_w).show(ui); carets::finish(ui, te_id, &mut blk.text, out) };
                                                 if want_focus {
                                                     block_keys::arrive(ui, te_id, &blk.text, &look);
  resp.request_focus();
@@ -1374,8 +1394,8 @@ if resp.changed() || picked {
                                             let filtered: Vec<Slash> = Slash::all()
                                                 .filter(|k| {
                                                     q_low.is_empty()
-                                                        || nsm::contains_ascii_ci(k.label(), &q_low)
-                                                        || nsm::contains_ascii_ci(k.description(), &q_low)
+                                                        || nsm::contains_ascii_ci(crate::i18n::say(k.label()), &q_low)
+                                                        || nsm::contains_ascii_ci(crate::i18n::say(k.description()), &q_low)
                                                         || nsm::contains_ascii_ci(k.badge(), &q_low)
                                                 })
                                                 .collect();
@@ -1394,10 +1414,12 @@ if resp.changed() || picked {
                                                 }
                                             }
 
+                                            let moved = ui.input(|i| i.key_pressed(Key::ArrowDown) || i.key_pressed(Key::ArrowUp));
                                             ui.add_space(4.0);
+                                            let menu_top = ui.cursor().min;
                                             surfaces::frame(ui, 12, Elevation::Popover, Margin::same(8), |ui| {
                                                 ui.set_max_width(320.0);
-                                                ScrollArea::vertical().id_salt(("slash_pop", bid)).max_height(264.0).show(ui, |ui| {
+                                                ScrollArea::vertical().id_salt(("slash_pop", bid)).max_height(264.0).min_scrolled_height(264.0).show(ui, |ui| {
                                                     let mut last_cat = "";
                                                     for (idx, k) in filtered.iter().enumerate() {
                                                         if k.category() != last_cat {
@@ -1413,6 +1435,9 @@ if resp.changed() || picked {
                                                         if resp.hovered() {
                                                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
                                                         }
+                                                        if is_sel && moved {
+                                                            resp.scroll_to_me(None);
+                                                        }
                                                         if is_sel || resp.hovered() {
                                                             ui.painter().rect(
                                                                 r,
@@ -1425,8 +1450,8 @@ if resp.changed() || picked {
                                                         let badge_r = Rect::from_center_size(pos2(r.left() + 20.0, r.center().y), vec2(26.0, 26.0));
                                                         ui.painter().rect(badge_r, CornerRadius::same(8), bg_library_main(), Stroke::new(1.0_f32, border_subtle()), StrokeKind::Inside);
                                                         ui.painter().text(badge_r.center(), Align2::CENTER_CENTER, k.badge(), FontId::new(11.0, semibold_family()), accent_ink());
-                                                        ui.painter().text(pos2(r.left() + 42.0, r.top() + 12.0), Align2::LEFT_CENTER, k.label(), FontId::new(12.5, semibold_family()), text_primary());
-                                                        ui.painter().text(pos2(r.left() + 42.0, r.bottom() - 10.0), Align2::LEFT_CENTER, k.description(), FontId::proportional(10.5), text_muted());
+                                                        ui.painter().text(pos2(r.left() + 42.0, r.top() + 12.0), Align2::LEFT_CENTER, crate::i18n::say(k.label()), FontId::new(12.5, semibold_family()), text_primary());
+                                                        ui.painter().text(pos2(r.left() + 42.0, r.bottom() - 10.0), Align2::LEFT_CENTER, crate::i18n::say(k.description()), FontId::proportional(10.5), text_muted());
                                                         if resp.clicked() {
                                                             chosen = Some(*k);
                                                         }
@@ -1434,6 +1459,14 @@ if resp.changed() || picked {
                                                 });
                                                 nsm::command_palette_footer(ui, filtered.len());
                                             });
+                                            // At the end of a page the menu would open below the window.
+                                            let shown = (bid, filtered.len());
+                                            let seen = Id::unique("slash_shown");
+                                            if ui.data(|d| d.get_temp(seen)) != Some(shown) {
+                                                let menu = Rect::from_min_max(menu_top, pos2(menu_top.x + 320.0, ui.min_rect().bottom()));
+                                                ui.scroll_to_rect(menu, None);
+                                                ui.data_mut(|d| d.insert_temp(seen, shown));
+                                            }
 
                                             if let Some(item) = chosen {
                                                 let blk = &mut ks.notes[note_idx].blocks[bi];
@@ -1443,6 +1476,9 @@ if resp.changed() || picked {
                                                 };
                                                 blk.kind = k;
                                                 blk.text = item.text();
+                                                if item == Slash::Drawing {
+                                                    crate::ui::drawing::open(ui.ctx(), blk.id, "");
+                                                }
                                                 if !matches!(item, Slash::Kind(_)) {
                                                     // Only the text changes.
                                                 } else if k == NotionBlockKind::Callout {
@@ -1453,7 +1489,7 @@ if resp.changed() || picked {
                                                 } else if k == NotionBlockKind::Bookmark {
                                                     blk.details = "https://".into();
                                                 } else if k == NotionBlockKind::Columns2 {
-                                                    blk.details = "Right column…".into();
+                                                    blk.details = crate::i18n::say("Right column…").into();
                                                 } else if k == NotionBlockKind::SyncedBlock {
                                                     blk.target_id = Some(Uuid::new_v4());
                                                 } else if k == NotionBlockKind::SimpleTable {
@@ -1558,7 +1594,7 @@ if resp.changed() || picked {
                         {
                             blk.kind = NotionBlockKind::PageLink;
                             blk.target_id = Some(sub_id);
-                            blk.text = "Untitled".into();
+                            blk.text = crate::i18n::say("Untitled").into();
                         }
                         jump_to_page = Some(sub_id);
                         dirty = true;
@@ -1720,7 +1756,7 @@ pub(super) fn show_notion_page_properties(
 ) {
     let value_w = (ui.available_width() - PROP_NAME_W - 44.0).clamp(96.0, 360.0);
     ui.spacing_mut().item_spacing.y = 2.0;
-    property_row(ui, "Tags", |ui| {
+    property_row(ui, crate::i18n::say("Tags"), |ui| {
         ui.add_enabled_ui(!locked, |ui| {
             ui.set_max_width(value_w + 28.0);
             if nsm::token_input(
@@ -1728,7 +1764,7 @@ pub(super) fn show_notion_page_properties(
                 ("notion_pg_tags", note.id),
                 &mut note.tags,
                 tag_draft,
-                "Add a tag…",
+                crate::i18n::say("Add a tag…"),
                 false,
             ) {
                 *dirty = true;
@@ -1746,7 +1782,7 @@ pub(super) fn show_notion_page_properties(
             let field = crate::ui::theme::line_edit(v)
                 .frame(egui::Frame::NONE)
                 .font(FontId::proportional(13.0))
-                .hint_text("Empty")
+                .hint_text(crate::i18n::say("Empty"))
                 .desired_width(value_w);
             if ui.add(field).changed() {
                 *dirty = true;
@@ -1756,13 +1792,13 @@ pub(super) fn show_notion_page_properties(
             {
                 let open = egui::Button::new(RichText::new("↗").size(13.0).color(accent_ink()))
                     .frame(false);
-                if ui.add(open).on_hover_text("Open in the browser").clicked() {
+                if ui.add(open).tip("Open in the browser").clicked() {
                     crate::ui::cloud_page::open_url(&url);
                 }
             }
             let remove =
                 egui::Button::new(RichText::new("×").size(13.0).color(text_muted())).frame(false);
-            if ui.add(remove).on_hover_text("Remove property").clicked() {
+            if ui.add(remove).tip("Remove property").clicked() {
                 rm_prop = Some(k.clone());
             }
         });
@@ -1781,7 +1817,7 @@ pub(super) fn show_notion_page_properties(
             crate::ui::theme::line_edit(prop_k)
                 .frame(egui::Frame::NONE)
                 .font(FontId::proportional(13.0))
-                .hint_text("+ Add property")
+                .hint_text(crate::i18n::say("+ Add property"))
                 .desired_width(PROP_NAME_W),
         );
         if prop_k.trim().is_empty() {
@@ -1791,11 +1827,11 @@ pub(super) fn show_notion_page_properties(
             crate::ui::theme::line_edit(prop_v)
                 .frame(egui::Frame::NONE)
                 .font(FontId::proportional(13.0))
-                .hint_text("Value…")
+                .hint_text(crate::i18n::say("Value…"))
                 .desired_width(150.0),
         );
         if (te_v.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)))
-            || soft_button(ui, "Add").clicked()
+            || soft_button(ui, crate::i18n::say("Add")).clicked()
         {
             let k = std::mem::take(prop_k).trim().to_owned();
             let v = std::mem::take(prop_v).trim().to_owned();

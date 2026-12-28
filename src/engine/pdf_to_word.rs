@@ -5,15 +5,19 @@
 //! page looks alike, but not the same to the millimetre.
 
 mod page;
+mod tables;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use hayro::hayro_syntax::Pdf;
+use hayro::hayro_syntax::page::Page;
 use image::ImageEncoder as _;
+use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use self::page::{Area, Letter, Parts, Piece, Table, read};
+use self::page::{Area, Letter, Parts, Piece, Shared, Table, read};
+use self::tables::{Sheet, open_table, over_the_page};
 use super::docx::to_docx_full;
 use super::pagesetup::PageSetup;
 use super::pdf_files::{Source, list, save, sub};
@@ -226,68 +230,6 @@ fn is_text(rows: &[Vec<Piece>], stripe: (f32, f32)) -> bool {
     sides[0] && sides[1]
 }
 
-/// A table without lines. Rows without a first cell go on from the one above.
-fn open_table(rows: Vec<Vec<Piece>>) -> Table {
-    let size = middle(rows.iter().flatten().map(|p| p.size).collect()) * 0.353;
-    let mut taken = Vec::new();
-    for p in rows.iter().flatten() {
-        cover(&mut taken, p.area[0], p.area[2]);
-    }
-    // Narrower than between columns of text: this is known to be a table.
-    let stripes = stripes(&taken, size * 0.8);
-    let ends = rows.iter().flatten();
-    let left = ends.clone().map(|p| p.area[0]).fold(f32::MAX, f32::min);
-    let right = ends.clone().map(|p| p.area[2]).fold(0.0, f32::max);
-    let top = ends.clone().map(|p| p.area[1]).fold(f32::MAX, f32::min);
-    let low = ends.map(|p| p.area[3]).fold(0.0, f32::max);
-    let mut xs = vec![left];
-    xs.extend(stripes.iter().map(|s| (s.0 + s.1) / 2.0));
-    xs.push(right);
-    let columns = xs.len() - 1;
-    let steps: Vec<f32> = rows
-        .windows(2)
-        .map(|w| w[1][0].base - w[0][0].base)
-        .collect();
-    let usual = middle(steps);
-    let mut out: Vec<Vec<String>> = Vec::new();
-    let mut last = f32::MIN;
-    for row in rows {
-        let base = row[0].base;
-        let mut cells = vec![String::new(); columns];
-        for p in row {
-            let x = (p.area[0] + p.area[2]) / 2.0;
-            let c = xs.partition_point(|v| *v < x).clamp(1, columns) - 1;
-            let text = p.text();
-            let cell = &mut cells[c];
-            if !cell.is_empty() {
-                cell.push(' ');
-            }
-            cell.push_str(text.trim());
-        }
-        let goes_on = cells[0].is_empty() && base - last < usual * 0.9;
-        last = base;
-        match out.last_mut() {
-            Some(above) if goes_on => {
-                for (a, b) in above.iter_mut().zip(cells).filter(|c| !c.1.is_empty()) {
-                    if !a.is_empty() {
-                        a.push(' ');
-                    }
-                    a.push_str(&b);
-                }
-            }
-            _ => out.push(cells),
-        }
-    }
-    let ones = vec![vec![1; columns]; out.len()];
-    Table {
-        area: [left, top, right, low],
-        widths: xs.windows(2).map(|w| w[1] - w[0]).collect(),
-        rows: out,
-        across: ones.clone(),
-        down: ones,
-    }
-}
-
 /// Pieces that share a height in running text, such as a name and a date at the other side.
 fn in_one_line(row: Vec<Piece>) -> Option<Piece> {
     let mut row = row.into_iter();
@@ -344,7 +286,16 @@ fn order(mut rows: Vec<Vec<Piece>>, width: (f32, f32), depth: u8, out: &mut Vec<
         }
     } else if part.iter().filter(|r| r.len() > 1).count() * 2 > part.len() {
         // Single lines under a table are the text after it.
-        let end = part.iter().rposition(|r| r.len() > 1).map_or(0, |i| i + 1);
+        let mut end = part.iter().rposition(|r| r.len() > 1).map_or(0, |i| i + 1);
+        // Unless they are more lines of a cell.
+        let first = s.stripes.first().map_or(f32::MAX, |x| x.1);
+        while end > 0
+            && let Some(next) = part.get(end).and_then(|r| r.first())
+            && next.area[0] >= first - 0.1
+            && next.base - part[end - 1][0].base < next.size * 0.353 * 1.45
+        {
+            end += 1;
+        }
         after.splice(0..0, part.split_off(end));
         out.push(Item::Table(open_table(part)));
     } else {
@@ -738,17 +689,26 @@ fn setup_of(pages: &[Parts]) -> PageSetup {
     setup
 }
 
+fn read_all<'a>(
+    all: &'a [Page<'a>],
+    links: &[Vec<(Area, u16)>],
+    progress: &Progress,
+) -> Result<Vec<Parts>, String> {
+    let one = |shared: &mut Shared<'a>, i: usize| {
+        progress.go_on()?;
+        let parts = read(&all[i], links.get(i).map_or(&[], Vec::as_slice), shared);
+        progress.done.fetch_add(1, Ordering::Relaxed);
+        Ok(parts)
+    };
+    let pages = (0..all.len()).into_par_iter();
+    pages.map_init(Shared::default, one).collect()
+}
+
 fn content(file: &Source, pdf: &Pdf, progress: &Progress) -> Result<Content, String> {
     let (places, links) = links(file);
     let count = pdf.pages().len();
     progress.total.store(count, Ordering::Relaxed);
-    let mut pages = Vec::with_capacity(count);
-    for (i, page) in pdf.pages().iter().enumerate() {
-        progress.done.store(i, Ordering::Relaxed);
-        progress.go_on()?;
-        let none = Vec::new();
-        pages.push(read(page, places.get(i).unwrap_or(&none)));
-    }
+    let mut pages = read_all(pdf.pages(), &places, progress)?;
     let mut setup = setup_of(&pages);
     furniture(&mut pages, &mut setup);
     if !setup.header.is_empty() {
@@ -776,21 +736,34 @@ fn content(file: &Source, pdf: &Pdf, progress: &Progress) -> Result<Content, Str
         .iter()
         .fold((0, 0), |n, p| (n.0 + p.serifs.0, n.1 + p.serifs.1));
 
+    struct Look {
+        size: (f32, f32),
+        low: f32,
+        left: f32,
+    }
+    let mut looks = Vec::with_capacity(count);
+    let mut sheets = Vec::with_capacity(count);
+    for parts in pages {
+        let text = || parts.pieces.iter().map(|p| p.area);
+        let low = text().chain(parts.tables.iter().map(|t| t.area));
+        let low = low.chain(parts.pictures.iter().copied());
+        looks.push(Look {
+            size: parts.size,
+            low: low.map(|a| a[3]).fold(0.0, f32::max),
+            left: text().map(|a| a[0]).fold(f32::MAX, f32::min),
+        });
+        sheets.push(Sheet {
+            high: parts.size.1,
+            items: items(parts),
+        });
+    }
+    over_the_page(&mut sheets);
+
     let mut blocks: Vec<Block> = Vec::new();
-    for (n, parts) in pages.into_iter().enumerate() {
-        let size = parts.size;
-        let low = parts.pieces.iter().map(|p| p.area[3]);
-        let low = low.chain(parts.tables.iter().map(|t| t.area[3]));
-        let low = low
-            .chain(parts.pictures.iter().map(|a| a[3]))
-            .fold(0.0, f32::max);
-        let left = parts
-            .pieces
-            .iter()
-            .map(|p| p.area[0])
-            .fold(f32::MAX, f32::min);
+    for (n, (sheet, look)) in sheets.into_iter().zip(looks).enumerate() {
+        let Look { size, low, left } = look;
         let mut first = true;
-        for item in items(parts) {
+        for item in sheet.items {
             match item {
                 Item::Text(column) => {
                     for mut p in paragraphs(&column, size, &words) {
@@ -817,25 +790,7 @@ fn content(file: &Source, pdf: &Pdf, progress: &Progress) -> Result<Content, Str
                     }
                 }
                 Item::Table(t) => {
-                    // The same columns again right at the top: the table went on over the page.
-                    match blocks.last_mut() {
-                        Some(Block::Table(above))
-                            if first
-                                && n > 0
-                                && above.widths.len() == t.widths.len()
-                                && above
-                                    .widths
-                                    .iter()
-                                    .zip(&t.widths)
-                                    .all(|(a, b)| (a - b).abs() < 2.0) =>
-                        {
-                            let again = usize::from(above.rows.first() == t.rows.first());
-                            above.rows.extend(t.rows.into_iter().skip(again));
-                            above.across.extend(t.across.into_iter().skip(again));
-                            above.down.extend(t.down.into_iter().skip(again));
-                        }
-                        _ => blocks.push(Block::Table(t)),
-                    }
+                    blocks.push(Block::Table(t));
                     first = false;
                 }
                 Item::Picture(area) => {
@@ -955,6 +910,7 @@ pub fn to_word(file: &Source, progress: &Progress) -> Result<Vec<u8>, String> {
                     col_spans: t.across.clone(),
                     row_spans: t.down.clone(),
                     col_weights: t.widths.iter().map(|w| w / widest).collect(),
+                    looks: Vec::new(),
                 })
             }
             Block::Picture(n, area) => {
@@ -1017,9 +973,11 @@ fn word_paragraph(id: u32, p: &Paragraph, level: u8, content: &Content) -> DocBl
             *l = CharStyle { color, ..own };
         }
     } else {
-        let size = p.size.round().clamp(4.0, 200.0);
-        if (size - content.body.round()).abs() >= 1.0 {
-            looks.iter_mut().for_each(|l| l.size_pt = size as u8);
+        let halves = (p.size * 2.0).round().clamp(8.0, 400.0);
+        if (halves / 2.0 - content.body.round()).abs() >= 0.5 {
+            looks
+                .iter_mut()
+                .for_each(|l| l.set_half_points(halves as u16));
         }
         if p.indent > 4.0 {
             props.indent_left_mm = p.indent.min(60.0);

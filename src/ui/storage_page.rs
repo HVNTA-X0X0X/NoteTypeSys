@@ -73,6 +73,9 @@ pub fn rows(ui: &mut Ui, app: &mut NoteSysApp) {
     let dir = archive::app_data_dir();
     let fixed = storage::fixed().is_some();
     let about = match fixed {
+        true if storage::portable().is_some() => crate::i18n::say(
+            "This is a portable copy: everything is kept in the Data folder beside the program.",
+        ),
         true => crate::i18n::say(
             "The variable NOTESYS_DATA_DIR of this computer sets this folder, so it cannot be changed here.",
         ),
@@ -172,7 +175,9 @@ pub fn with_windows(ui: &mut Ui, app: &mut NoteSysApp) {
 }
 
 pub fn show_folder(path: &Path) {
-    let _ = std::process::Command::new("explorer").arg(path).spawn();
+    let _ = std::process::Command::new(crate::guard::explorer())
+        .arg(path)
+        .spawn();
 }
 
 /// The sheet about a move. Call this every frame.
@@ -311,10 +316,17 @@ fn moving(ctx: &Context, app: &mut NoteSysApp, s: &mut State) {
 /// The version of the app, and whether there is a newer one.
 pub fn updates(ui: &mut Ui, app: &mut NoteSysApp) {
     let about = crate::i18n::say(
-        "Asks GitHub only when you press the button. The installer is checked before it starts.",
+        "Asks GitHub once a day, or when you press the button. What it downloads is checked before it is used. A new version is installed when you close NoteTypeSys.",
     );
     group(ui, "Version", about, |ui| {
         STATE.with_borrow_mut(|s| update_rows(ui, app, &mut s.update));
+        let on = &mut app.tools.update_by_itself;
+        let changed = row(ui, false, "Automatic updates", |ui| {
+            switch(ui, on).changed()
+        });
+        if changed && !*on {
+            updater::forget();
+        }
     });
 }
 
@@ -331,16 +343,27 @@ fn update_rows(ui: &mut Ui, app: &mut NoteSysApp, update: &mut Update) {
         }
         Update::Fetching(newer, _, answer) => {
             if let Ok(a) = answer.try_recv() {
+                let portable = updater::this_copy() == updater::Copy::Portable;
                 let started = a.and_then(|setup| {
-                    std::process::Command::new("explorer")
+                    if portable {
+                        updater::at_close(newer, setup, true);
+                        return Ok(());
+                    }
+                    updater::forget();
+                    std::process::Command::new(crate::guard::explorer())
                         .arg(&setup)
                         .spawn()
+                        .map(drop)
                         .map_err(|e| e.to_string())
                 });
                 match started {
-                    Ok(_) => {
+                    Ok(()) => {
                         // The installer cannot replace a program that runs.
-                        app.notify("The installer opens. NoteTypeSys closes now");
+                        app.notify(if portable {
+                            "NoteTypeSys starts again with the new version"
+                        } else {
+                            "The installer opens. NoteTypeSys closes now"
+                        });
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                         *update = Update::There(newer.clone());
                     }
@@ -362,7 +385,7 @@ fn update_rows(ui: &mut Ui, app: &mut NoteSysApp, update: &mut Update) {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
-        Update::There(n) if n.setup.is_some() && updater::is_installed() => {
+        Update::There(n) if n.setup.is_some() => {
             if action_button(ui, None, crate::i18n::say("Install"), true).clicked()
                 && let Some(setup) = n.setup.clone()
             {
@@ -408,7 +431,11 @@ fn update_rows(ui: &mut Ui, app: &mut NoteSysApp, update: &mut Update) {
             }
         }
         Update::Trouble(e) => {
-            ui.label(RichText::new(e.as_str()).size(13.5).color(ACCENT_DANGER));
+            ui.label(
+                RichText::new(crate::i18n::heard(e))
+                    .size(13.5)
+                    .color(ACCENT_DANGER),
+            );
         }
         _ => {}
     }

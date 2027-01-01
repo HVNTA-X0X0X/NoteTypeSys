@@ -20,6 +20,8 @@ pub(crate) fn patch_notebook_archive_async(
     let path = notebook_archive_path(id);
     crate::engine::job_pool::JobPool::global().spawn_background(move || {
         let _held = held;
+        let lock = crate::model::replaced::lock(id);
+        let _alone = lock.lock().unwrap_or_else(|e| e.into_inner());
         if let Err(e) = crate::model::archive::patch_notes_archive_manifest(&path, patch) {
             log_warn!("library", "Background manifest patch failed for {id}: {e}");
         }

@@ -1,12 +1,18 @@
+#[path = "pdf_io/annotations.rs"]
+mod annotations;
 #[path = "pdf_io/draw.rs"]
 mod draw;
+#[path = "pdf_io/edits.rs"]
+mod edits;
 pub(super) use draw::{UNICODE_FONT, add_unicode_font};
 #[path = "pdf_io/import.rs"]
 mod import;
 #[path = "pdf_io/ink.rs"]
 mod ink;
 
-pub(crate) use draw::*;
+#[cfg(test)]
+pub(crate) use draw::save_linked_pdf_incremental_checked;
+use draw::*;
 pub(crate) use import::*;
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
@@ -26,6 +32,16 @@ use crate::model::ink::{Aabb, PenTool, RgbaColor, Stroke, TextBox, VectorShape};
 
 pub(super) const PT_PER_MM: f32 = 72.0 / 25.4;
 const MM_PER_PT: f32 = 25.4 / 72.0;
+
+fn sheet_turn(page: &Page) -> Option<[f32; 6]> {
+    let (w0, h0) = (page.width_mm * PT_PER_MM, page.height_mm * PT_PER_MM);
+    match page.rotation_deg % 360 {
+        90 => Some([0.0, -1.0, 1.0, 0.0, 0.0, w0]),
+        180 => Some([-1.0, 0.0, 0.0, -1.0, w0, h0]),
+        270 => Some([0.0, 1.0, -1.0, 0.0, h0, 0.0]),
+        _ => None,
+    }
+}
 
 /// Import a PDF document from disk, preserving native page dimensions, text layers,
 /// nested PDF bookmarks (Outline), and interactive page-to-page `/Link` annotations.
@@ -223,6 +239,15 @@ pub fn export_pdf_layers_to_bytes(
     page_indices: &[usize],
     layers: ExportLayers,
 ) -> Result<Vec<u8>, String> {
+    // Boxes only cover what is below them, so that goes first.
+    let clean = super::pdf_redact::safe(nb, &assets.files)?;
+    let (nb, assets) = clean.as_ref().map_or((nb, assets), |c| (&c.0, &c.1));
+    let edited = if layers.background && layers.annotations {
+        edits::prepare(nb, assets, page_indices)?
+    } else {
+        None
+    };
+    let (nb, assets) = edited.as_ref().map_or((nb, assets), |c| (&c.0, &c.1));
     let mut doc = Document::with_version(if nb.layers.is_empty() { "1.4" } else { "1.5" });
     let pages_id = doc.new_object_id();
     let mut xobj_dedup: HashMap<(u64, usize, u8), lopdf::ObjectId> = HashMap::default();
@@ -354,13 +379,7 @@ pub fn export_pdf_layers_to_bytes(
         if let Some(form) = sources.get(&mut doc, page, assets, &needed)? {
             objects.set("Background", form);
             // A turned page: the source page is drawn through the matching quarter-turn matrix.
-            let (w0, h0) = (page.width_mm * PT_PER_MM, page.height_mm * PT_PER_MM);
-            let turn: Option<[f32; 6]> = match page.rotation_deg % 360 {
-                90 => Some([0.0, -1.0, 1.0, 0.0, 0.0, w0]),
-                180 => Some([-1.0, 0.0, 0.0, -1.0, w0, h0]),
-                270 => Some([0.0, 1.0, -1.0, 0.0, h0, 0.0]),
-                _ => None,
-            };
+            let turn = sheet_turn(page);
             if let Some(m) = turn {
                 ops.push(Operation::new("q", vec![]));
                 ops.push(Operation::new(
@@ -492,6 +511,22 @@ pub fn export_pdf_layers_to_bytes(
             end_ocg(&mut ops, opened_tb);
         }
 
+        // Editable source glyphs were removed before embedding. Draw the new text here.
+        for ov in &page.pdf_text_overrides {
+            if page.pdf_page_index.is_some() && !edits::visible(nb, ov.layer_id) {
+                continue;
+            }
+            let is_pdf = page.pdf_page_index.is_some();
+            // A committed text edit cannot be toggled independently of the rewritten background.
+            let opened = begin_ocg(&mut ops, if is_pdf { None } else { ov.layer_id }, &ocg_tags);
+            if is_pdf {
+                draw::emit_pdf_replacement(&mut ops, ov, page)?;
+            } else {
+                emit_replacement(&mut ops, ov, h_pt, true)?;
+            }
+            end_ocg(&mut ops, opened);
+        }
+
         // 8. Sticky Notes
         for sn in &page.sticky_notes {
             let opened_sn = begin_ocg(&mut ops, sn.layer_id, &ocg_tags);
@@ -593,16 +628,9 @@ pub fn export_pdf_layers_to_bytes(
                 vec![x.into(), y.into(), rw.into(), rh.into()],
             ));
             ops.push(Operation::new("f", vec![]));
-            if !red.overlay_text.is_empty() {
+            if let Some(label) = red.label() {
                 ops.push(Operation::new("rg", rgb_operands(255, 255, 255)));
-                emit_pdf_text(
-                    &mut ops,
-                    "F1",
-                    8.5,
-                    x + 2.0,
-                    y + rh * 0.35,
-                    &red.overlay_text,
-                );
+                emit_pdf_text(&mut ops, "F1", 8.5, x + 2.0, y + rh * 0.35, label);
             }
         }
 
@@ -687,6 +715,11 @@ pub fn export_pdf_layers_to_bytes(
                 continue;
             }
             links.push(Object::Reference(doc.add_object(annot)));
+        }
+        if layers.annotations {
+            annotations::append(
+                &mut doc, page, page_id, h_pt, &ocg_tags, &ocg_props, &mut links,
+            );
         }
         page_dict.set("Annots", links);
         doc.objects.insert(page_id, Object::Dictionary(page_dict));

@@ -1,0 +1,44 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double کا کی کے میں سے کو ہے ہیں اور پر نے کہ یہ وہ ایک تھا تھے تھی
+explain double یہ لفظ دو بار لکھا ہے۔
+explain space_before اس علامت سے پہلے خالی جگہ نہیں ہوتی۔
+explain space_after اس علامت کے بعد خالی جگہ چاہیے۔
+explain spaces یہاں دو خالی جگہیں ہیں۔
+explain mark_twice یہ علامت دو بار لکھی ہے۔
+explain bracket دوسرا قوسین نہیں ہے۔
+explain script_mark اردو میں اس کی اپنی علامت ہے۔
+explain script_letter اردو میں یہ حرف الگ ہے: ی اور ک۔
+explain spelling اس لفظ کے ہجے چیک کریں۔
+explain ur.agreement فاعل اور فعل کی مطابقت چیک کریں۔
+group phrases
+rule ur.spelling
+say درست املا یہ ہے۔
+match <انشاءاللہ> => ان شاء اللہ
+match <ذیادہ> => زیادہ
+match <ذیادتی> => زیادتی
+match <ذندگی> => زندگی
+match <ذمین> => زمین
+match <ذبان> => زبان
+match <زریعہ> => ذریعہ
+match <زریعے> => ذریعے
+match <زمہ> => ذمہ
+match <زمہ داری> => ذمہ داری
+match <زکر> => ذکر
+match <زہن> => ذہن
+match <نظدیک> => نزدیک
+match <معزرت> => معذرت
+match <پزیر> => پذیر
+match <زات> => ذات
+match <ضروت> => ضرورت
+group agreement
+rule ur.agreement
+say فاعل اور فعل میں مطابقت نہیں ہے۔
+match تم <ہے|ہیں> [punct] => ہو
+match ہم <ہے|ہوں> [punct] => ہیں
+match آپ <ہے|ہو> [punct] => ہیں
+
+group phrases
+rule ur.compound_spelling
+say درست املا یہ ہے۔
+match <ذمیداری> => ذمہ داری
+

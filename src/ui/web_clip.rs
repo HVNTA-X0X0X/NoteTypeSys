@@ -199,7 +199,7 @@ fn sheet(ctx: &egui::Context, app: &mut NoteSysApp, me: &mut WebClip) -> bool {
             let from = from
                 .or_else(|| web_clipper::saved_from(&html))
                 .unwrap_or_default();
-            web_clipper::make(&from, &html, pictures)
+            web_clipper::make(&from, &html, pictures, false)
         }))
     } else if save
         && !waiting

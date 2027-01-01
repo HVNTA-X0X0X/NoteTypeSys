@@ -1,6 +1,6 @@
 # Privacy Policy
 
-NoteTypeSys v0.7.1 · Effective December 27, 2026
+NoteTypeSys v0.7.2 · Effective December 27, 2026
 
 **Your notes stay on your computer. There is no account, no tracking and no advertising, and we receive nothing about you or your notes.**
 
@@ -20,8 +20,9 @@ NoteTypeSys goes online only for the things below. The other side sees your inte
 
 | When you | It talks to | What is sent |
 | :--- | :--- | :--- |
-| Press **Check for updates** | github.com | The request for the newest version, and for the installer if you want it |
+| Look for updates: once a day, or when you press **Check for updates** | github.com | The request for the newest version, and for the file with it |
 | Download a model for recognition or dictation | huggingface.co | Only the request for the file |
+| Download TinyASR for dictation | raw.githubusercontent.com | Only the request for the file |
 | **Translate** | api.mymemory.translated.net | **The text you translate** |
 | Connect a cloud | Google, Microsoft, Apple or your WebDAV server | Your notebooks. Encrypted first, if you turn that on |
 | Use the folder of a cloud's desktop app | That app | It uploads the files NoteTypeSys puts there |
@@ -39,7 +40,7 @@ NoteTypeSys goes online only for the things below. The other side sees your inte
 
 Text recognition, dictation, summaries, quizzes, picture enhancement and all PDF tools work on your computer. There is one exception, for experts: text recognition looks for a PaddleOCR-VL server on this computer (`127.0.0.1:8088`) and uses it if there is one. If you set `NOTESYS_VLM_ENDPOINT`, pictures of the text are sent to that address.
 
-NoteTypeSys does not look for updates by itself.
+Under **Settings › Storage & speed** you can turn **Automatic updates** off. Then NoteTypeSys asks only when you press the button.
 
 ## Services of others
 

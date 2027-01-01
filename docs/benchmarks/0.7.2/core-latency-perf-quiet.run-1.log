@@ -1,0 +1,24 @@
+
+running 1 test
+test perf_bench::perf_baseline ... workload: 12 A4 pages, 1200 strokes, 57600 samples, 12 text boxes
+archive_bytes: 139824
+engine	runs	p50_ms	p95_ms	max_ms
+NTS_METRIC	archive_encode.p50	ms	13.043863
+NTS_METRIC	archive_encode.p95	ms	18.817085
+archive_encode	20	13.044	18.817	18.817
+NTS_METRIC	archive_decode.p50	ms	2.072566
+NTS_METRIC	archive_decode.p95	ms	2.258734
+archive_decode	20	2.073	2.259	2.259
+NTS_METRIC	pdf_export_3_pages.p50	ms	11.011797
+NTS_METRIC	pdf_export_3_pages.p95	ms	13.283241
+pdf_export_3_pages	20	11.012	13.283	13.283
+NTS_METRIC	pdf_render_1024px.p50	ms	13.264202
+NTS_METRIC	pdf_render_1024px.p95	ms	22.447667
+pdf_render_1024px	20	13.264	22.448	22.448
+NTS_METRIC	text_diff_2000_lines.p50	ms	0.055102
+NTS_METRIC	text_diff_2000_lines.p95	ms	0.082573
+text_diff_2000_lines	100	0.055	0.083	0.178
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 560 filtered out; finished in 0.90s
+

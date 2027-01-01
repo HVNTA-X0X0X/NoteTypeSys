@@ -626,7 +626,7 @@ Os cadernos e os nomes deles são criptografados neste computador antes do envio
 Código de recuperação
 Já salvei
 Salvar em um arquivo…
-Código de recuperação do NoteTypeSys\\r\n\\r\n{code}\\r\n
+Código de recuperação do NoteTypeSys\n\n{code}\n
 Não foi possível salvar o código: {e}
 Copiado
 {} está criptografado
@@ -2395,6 +2395,7 @@ Com estrela
 Data de criação
 Última alteração
 Escolha a pasta para tudo do NoteTypeSys
+Esta é uma cópia portátil: tudo fica na pasta Data ao lado do programa.
 A variável NOTESYS_DATA_DIR deste computador define esta pasta, então não dá para mudar aqui.
 Uma pasta para tudo: cadernos, desenhos, PDFs, documentos, Conhecimento, seu perfil. Pode ficar em um cofre do Obsidian ou na pasta de um app de nuvem.
 Pasta para tudo
@@ -2416,7 +2417,7 @@ O Conhecimento sai de {}. Os arquivos ficam lá.
 Já existe uma biblioteca do NoteTypeSys nesta pasta. Ela é aberta como está. A biblioteca que você tem agora não é somada a ela e fica onde está.
 Tudo é copiado e cada cópia é conferida. Depois o NoteTypeSys reinicia e usa a nova pasta. A antiga fica até você remover. Se algo der errado, nada muda.
 Na pasta de uma nuvem: deixe-a disponível offline e use o NoteTypeSys em um computador por vez.
-Só pergunta ao GitHub quando você aperta o botão. O instalador é verificado antes de começar.
+Pergunta ao GitHub uma vez por dia, ou quando você aperta o botão. O que é baixado é verificado antes do uso. Uma nova versão é instalada quando você fecha o NoteTypeSys.
 Abrir a página de download
 Buscar atualizações
 Esta é a versão mais nova
@@ -3609,6 +3610,7 @@ Tarjar uma área
 Organizar as notas de novo
 Setas movem · Shift+seta seleciona · Enter ou F2 edita · Ctrl+C copia · Ctrl+V cola
 Como quando se vira a pilha toda
+Só pergunta ao GitHub quando você aperta o botão. O instalador é verificado antes de começar.
 Tema Atlas
 Anexar SRT ou WebVTT
 Cartões automáticos
@@ -4534,10 +4536,12 @@ Pirâmide quadrada
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 O mais rápido e preciso. Alemão, inglês e mais 23 idiomas europeus.
 99 idiomas. Mais lento, para idiomas que o Parakeet não conhece.
 99 idiomas. Download pequeno, mais erros.
+Muito pequeno e rápido, 75 idiomas. Um download para cada grupo de idiomas.
 Sem download. Só entende ditados simples.
 Normal
 Subtítulo
@@ -6321,6 +6325,10 @@ Guardar com palavra-passe
 A palavra-passe não está certa.
 Este ficheiro está bloqueado de uma forma antiga que não se abre aqui.
 Word com palavra-passe (.docx)
+Atualizações automáticas
+O NoteTypeSys reinicia com a nova versão
+A versão {} está pronta. Ela é instalada quando você fecha o NoteTypeSys
+A versão {} chegou. Você a encontra em Ajustes, Solução de problemas
 Todas as escritas instaladas (vários idiomas)
 Qualquer servidor que use CalDAV.
 A qualquer hora
@@ -6506,3 +6514,167 @@ Criado
 Privacidade
 Horário
 Desbloquear
+O outro computador tem uma versão diferente do NoteTypeSys. Atualize os dois e tente de novo.
+A nova versão não está assinada pelo NoteTypeSys. Ela não foi instalada
+alterado
+Texto a exibir
+Comparando…
+Alterações de texto: {}
+Responder
+Formato de data
+Formato de hora
+PDF como\ntexto
+Editar um PDF como texto…
+Editar um PDF como texto
+Um documento de texto
+O texto original do PDF permanece no arquivo. Use a supressão permanente para remover conteúdo confidencial.
+Supressão pendente
+Conclua as supressões pendentes antes de exportar
+Tentar novamente as supressões pendentes
+Falta um arquivo sob uma área de supressão
+A exportação para PDF substitui o texto editável. O caderno mantém o original para desfazer; use a supressão permanente para conteúdo confidencial.
+Selecione um único trecho de texto no PDF para editar.
+O texto substituto não cabe na seleção.
+Aberto como documento de texto. As quebras de linha e página podem diferir do PDF, que não foi alterado.
+As quebras de linha e página podem diferir do PDF. O PDF não foi alterado.
+Este PDF é uma digitalização sem texto. Crie primeiro um PDF pesquisável e abra-o como texto.
+Abrir as imagens mesmo assim
+Não foi possível remover o conteúdo sob as áreas ocultadas. Ele permanece neste caderno. A exportação para PDF está bloqueada: {e}
+Verificado: não resta nada sob a área
+Verificado: não resta nada sob {n} áreas
+A página {n} agora é uma imagem, pois não pôde ser decomposta
+Versões anteriores deste caderno e cópias de segurança ainda contêm o conteúdo
+{}\nCtrl+clique para abrir
+Última página aberta
+Uma página deste arquivo é maior do que qualquer papel
+PDF pesquisável
+Algo ainda pode ser lido sob um retângulo
+O PDF está danificado
+Não há páginas para salvar
+Este arquivo é muito maior por dentro do que deveria
+Este arquivo está aninhado muito mais fundo do que deveria
+Não é possível ler uma imagem sob um retângulo
+Adicionar campo
+Preencher e assinar
+Senhas
+Detectar campos
+Procurando campos…
+Adicionar campos detectados
+1 campo encontrado
+{n} campos encontrados
+Salvar valores
+Este PDF ainda não tem campos de formulário.
+Nenhum PDF de origem está anexado a este caderno.
+Nome do campo
+Tipo de campo
+Escolha
+Opções (separadas por vírgula)
+Multilinha
+Esquerda (mm)
+Topo (mm)
+Largura (mm)
+Altura (mm)
+1 campo adicionado a source.pdf
+{n} campos adicionados a source.pdf
+Campo {name} adicionado a source.pdf
+Nenhum campo foi detectado neste PDF
+Tipo de carimbo
+Marca de seleção
+Assinatura salva
+Nome digitado
+Posicionar na página
+Posicionado na página {p}
+Campo de assinatura (use Preencher e assinar para assinar)
+Valores salvos em source.pdf
+Falha na detecção: {e}
+Adicione um nome de campo primeiro
+Digite um texto ou nome primeiro
+Use uma assinatura salva ou digite um nome abaixo.
+“{name}” é grande demais para combinar
+PDF, imagens, texto e Word
+Junte arquivos PDF, imagens, texto ou Word, omita páginas ou gire-as. Solte arquivos aqui ou adicione-os. Os originais ficam como estão.
+Rótulos de página
+Anexos
+Apenas prefixo
+Prefixo Bates
+Aplicar modelo Bates
+Adiciona uma marca de texto leve atrás ou sobre as páginas escolhidas. O original fica como está.
+Atrás do conteúdo da página
+Defina como os números de página aparecem em leitores de PDF, como i, ii, A-1 ou 1.
+Página inicial
+Adicionar intervalo
+Rótulos de página salvos.
+Anexe arquivos a uma cópia deste PDF. Os arquivos podem ter até 64 MB.
+Nenhum arquivo anexado
+Extrair…
+{name} salvo.
+{name} removido.
+Anexar arquivo…
+“{name}” tem mais de 64 MB
+{name} anexado.
+PDF/A para arquivamento (.pdf)
+Todos os tipos
+Todos os autores
+Importação interrompida
+Exportação do resumo interrompida
+Importando marcações CSV…
+Importando anotações XFDF…
+PDF de resumo…
+PDF de resumo de comentários salvo
+Falha ao exportar o resumo: {e}
+Exportando PDF de resumo de comentários…
+Sem status
+Aceito
+Rejeitado
+Concluído
+Cancelado
+Editar nota…
+Falha ao salvar a cópia: {e}
+Salvando cópia PDF…
+Cópia PDF salva ({} bytes, SHA {short}…)
+Digite a senha para abrir este PDF.
+Senha do PDF
+Opções de impressão…
+Opções de impressão
+Padrão do sistema
+Impressora
+Subconjunto
+Ímpares
+Pares
+Ordem inversa
+Cópias
+Agrupar
+{} página(s) enviada(s) à impressora
+Imprimirá {} página(s)
+Carimbo
+Texto do carimbo
+Subtítulo ou data opcional
+Imagens PDF incorporadas
+Nenhuma imagem incorporada neste PDF.
+Operação de imagem interrompida
+Endireitar digitalizações
+Detecta páginas digitalizadas inclinadas e as endireita. Páginas retas não mudam.
+Ângulo máximo
+Todas as páginas já pareciam retas.
+1 página endireitada.
+{n} páginas endireitadas.
+Revisão da digitalização ({})
+Destacar linhas incertas
+Selecione texto no PDF para editar.
+Remover edição
+Imagem salva.
+Imagem substituída.
+Imagem removida.
+O caderno importado não será protegido por palavra-passe.
+Aceitar todas as alterações controladas
+Aceitar a alteração atual
+Alterações
+Primeira linha
+Deslocamento
+Próxima alteração
+Alteração anterior
+Lista de destinatários
+Rejeitar todas as alterações controladas
+Rejeitar a alteração atual
+“{name}” é grande demais para abrir
+O arquivo de certificado é grande demais

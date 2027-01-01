@@ -9,4 +9,8 @@ fn main() {
     {
         let _ = embed_resource::compile("setup.rc", embed_resource::NONE).manifest_optional();
     }
+    // Setup lies among downloads. Windows takes the libraries it starts with from System32 only.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/DEPENDENTLOADFLAG:0x800");
+    }
 }

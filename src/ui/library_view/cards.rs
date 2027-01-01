@@ -162,7 +162,6 @@ pub(super) fn show_library_grid(
     } else {
         0.0
     };
-    let start_x = ui.max_rect().left() + start_x;
     let scroll_out = crate::ui::floating::scroll_rows(
         ui,
         sa,
@@ -178,7 +177,7 @@ pub(super) fn show_library_grid(
                     egui::Layout::left_to_right(egui::Align::TOP),
                     |ui| {
                         ui.spacing_mut().item_spacing.x = gap;
-                        ui.add_space(start_x - ui.cursor().left());
+                        ui.add_space(start_x);
                         for pos in start..end {
                             if pos < nb_idxs.len() {
                                 if let Some(nb) =
@@ -337,8 +336,8 @@ pub(crate) fn friendly_date_on(
     let local = t.with_timezone(&chrono::Local);
     let days = (today - local.date_naive()).num_days();
     match days {
-        0 => crate::i18n::fill("Today at {}", &[&(local.format("%H:%M"))]),
-        1 => crate::i18n::fill("Yesterday at {}", &[&(local.format("%H:%M"))]),
+        0 => crate::i18n::fill("Today at {}", &[&(local.said("%H:%M"))]),
+        1 => crate::i18n::fill("Yesterday at {}", &[&(local.said("%H:%M"))]),
         _ => local.said("%-d %b %Y"),
     }
 }
@@ -912,6 +911,7 @@ pub(super) fn draw_library_folder_row(
     let h = 56.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), pick::sense(ui));
     let opens = pick::item(ui, app, &resp, Item::Folder(f.id), rect);
+    let row = crate::ui::dir::row(rect);
     let hov = motion::hover_fade(ui.ctx(), resp.id.with("row_hov"), resp.hovered());
     if hov > 0.01 {
         ui.painter()
@@ -922,20 +922,19 @@ pub(super) fn draw_library_folder_row(
         Pos2::new(rect.left() + 28.0, rect.center().y),
         Vec2::new(34.0, 30.0),
     );
+    let art = row.rect(art);
     paint_folder_art(ui.painter(), art, f.color);
-    ui.painter()
-        .with_clip_rect(Rect::from_min_max(
-            rect.min,
-            Pos2::new(rect.right() - 68.0, rect.bottom()),
-        ))
-        .text(
-            Pos2::new(rect.left() + 60.0, rect.center().y - 8.0),
-            egui::Align2::LEFT_CENTER,
-            &f.name,
-            egui::FontId::new(13.5, crate::ui::theme::semibold_family()),
-            text_primary(),
-        );
-    ui.painter().text(
+    let words = Rect::from_min_max(rect.min, Pos2::new(rect.right() - 68.0, rect.bottom()));
+    row.text(
+        &ui.painter().with_clip_rect(row.rect(words)),
+        Pos2::new(rect.left() + 60.0, rect.center().y - 8.0),
+        egui::Align2::LEFT_CENTER,
+        &f.name,
+        egui::FontId::new(13.5, crate::ui::theme::semibold_family()),
+        text_primary(),
+    );
+    row.text(
+        ui.painter(),
         Pos2::new(rect.left() + 60.0, rect.center().y + 9.0),
         egui::Align2::LEFT_CENTER,
         friendly_date_on(f.modified_at, today),
@@ -946,11 +945,17 @@ pub(super) fn draw_library_folder_row(
         Pos2::new(rect.right() - 51.0, rect.center().y),
         Vec2::splat(14.0),
     );
-    paint_icon(ui.painter(), chev, IconKind::ChevronRight, text_muted());
+    paint_icon(
+        ui.painter(),
+        row.rect(chev),
+        crate::ui::dir::onward_icon(),
+        text_muted(),
+    );
     let star = Rect::from_center_size(
         Pos2::new(rect.right() - 17.0, rect.center().y),
         Vec2::splat(18.0),
     );
+    let star = row.rect(star);
     let sr = ui.interact(
         star,
         ui.scope_id().with(("lst_star_f", f.id)),
@@ -980,7 +985,7 @@ pub(super) fn draw_library_folder_row(
         folder_menu(ui, app, f);
     });
     ui.painter().hline(
-        rect.left() + 60.0..=rect.right(),
+        row.rect(rect.with_min_x(rect.left() + 60.0)).x_range(),
         rect.bottom(),
         Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6)),
     );
@@ -994,6 +999,7 @@ pub(super) fn draw_library_notebook_row(
 ) {
     let h = 56.0;
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), pick::sense(ui));
+    let row = crate::ui::dir::row(rect);
     let hov = motion::hover_fade(ui.ctx(), resp.id.with("row_hov"), resp.hovered());
     if hov > 0.01 {
         ui.painter()
@@ -1005,6 +1011,7 @@ pub(super) fn draw_library_notebook_row(
         Pos2::new(rect.left() + 28.0, rect.center().y),
         Vec2::new(28.0, 38.0),
     );
+    let art = row.rect(art);
     let has_cover =
         nb.cover != CoverStyle::NoCover && nb.kind == DocumentKind::Notebook && !nb.is_pdf_document;
     let (primary, edge) = nb.cover.colors();
@@ -1044,19 +1051,17 @@ pub(super) fn draw_library_notebook_row(
     } else {
         crate::i18n::say(nb.kind.label())
     };
-    ui.painter()
-        .with_clip_rect(Rect::from_min_max(
-            rect.min,
-            Pos2::new(rect.right() - 68.0, rect.bottom()),
-        ))
-        .text(
-            Pos2::new(rect.left() + 60.0, rect.center().y - 8.0),
-            egui::Align2::LEFT_CENTER,
-            &nb.title,
-            egui::FontId::new(13.5, crate::ui::theme::semibold_family()),
-            text_primary(),
-        );
-    ui.painter().text(
+    let words = Rect::from_min_max(rect.min, Pos2::new(rect.right() - 68.0, rect.bottom()));
+    row.text(
+        &ui.painter().with_clip_rect(row.rect(words)),
+        Pos2::new(rect.left() + 60.0, rect.center().y - 8.0),
+        egui::Align2::LEFT_CENTER,
+        &nb.title,
+        egui::FontId::new(13.5, crate::ui::theme::semibold_family()),
+        text_primary(),
+    );
+    row.text(
+        ui.painter(),
         Pos2::new(rect.left() + 60.0, rect.center().y + 9.0),
         egui::Align2::LEFT_CENTER,
         format!(
@@ -1071,6 +1076,7 @@ pub(super) fn draw_library_notebook_row(
         Pos2::new(rect.right() - 17.0, rect.center().y),
         Vec2::splat(18.0),
     );
+    let star = row.rect(star);
     let sr = ui.interact(
         star,
         ui.scope_id().with(("lst_star", nb.id)),
@@ -1091,6 +1097,7 @@ pub(super) fn draw_library_notebook_row(
         Pos2::new(rect.right() - 51.0, rect.center().y),
         Vec2::splat(18.0),
     );
+    let chev = row.rect(chev);
     let cr = ui.interact(
         chev,
         ui.scope_id().with(("lst_menu", nb.id)),
@@ -1145,7 +1152,7 @@ pub(super) fn draw_library_notebook_row(
         app.open_notebook_from(ui.ctx(), nb.id, rect);
     }
     ui.painter().hline(
-        rect.left() + 60.0..=rect.right(),
+        row.rect(rect.with_min_x(rect.left() + 60.0)).x_range(),
         rect.bottom(),
         Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6)),
     );
@@ -1375,9 +1382,12 @@ pub(crate) fn gpui_item_menu(
         }
         if crate::ui::widgets::cmd_row_svg(ui, "lock", "Lock Now", false).clicked() {
             let path = notebook_archive_path(nb.id);
-            app.open_docs.retain(|d| d.notebook.id != nb.id);
-            app.active_tab = app.active_tab.min(app.open_docs.len().saturating_sub(1));
-            crate::model::lock::forget_key(&path);
+            // If it cannot be saved, it stays open and says so.
+            if app.saved_before_lock(&path) {
+                app.open_docs.retain(|d| d.notebook.id != nb.id);
+                app.active_tab = app.active_tab.min(app.open_docs.len().saturating_sub(1));
+                app.auto_lock.lock(&path);
+            }
             ui.close();
         }
     }

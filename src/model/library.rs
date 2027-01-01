@@ -135,7 +135,7 @@ pub struct ElementItem {
     pub height_mm: f32,
 }
 
-/// Spaced-Repetition Flashcard (backward-compatible SM-2 + FSRS v4 scheduling and source anchors).
+/// Spaced-Repetition Flashcard (backward-compatible SM-2 + FSRS 6 scheduling and source anchors).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Flashcard {
     pub id: Uuid,

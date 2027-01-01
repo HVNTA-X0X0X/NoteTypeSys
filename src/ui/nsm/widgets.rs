@@ -141,7 +141,12 @@ pub fn breadcrumb(ui: &mut Ui, segments: &[&str]) -> Option<usize> {
             }
             if !is_last {
                 let (cr, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
-                paint_icon(ui.painter(), cr, IconKind::ChevronRight, text_muted());
+                paint_icon(
+                    ui.painter(),
+                    cr,
+                    crate::ui::dir::onward_icon(),
+                    text_muted(),
+                );
             }
         }
     });

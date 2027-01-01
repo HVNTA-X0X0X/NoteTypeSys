@@ -626,7 +626,7 @@ Notitieboeken en hun namen worden op deze computer versleuteld voordat ze worden
 Herstelcode
 Ik heb hem bewaard
 Opslaan in een bestand…
-Herstelcode van NoteTypeSys\\r\n\\r\n{code}\\r\n
+Herstelcode van NoteTypeSys\n\n{code}\n
 De code kon niet worden opgeslagen: {e}
 Gekopieerd
 {} is versleuteld
@@ -2395,6 +2395,7 @@ Met ster
 Aanmaakdatum
 Laatst gewijzigd
 Kies de map voor alles in NoteTypeSys
+Dit is een draagbare kopie: alles staat in de map Data naast het programma.
 De variabele NOTESYS_DATA_DIR op deze computer bepaalt deze map, dus hier kun je hem niet wijzigen.
 Eén map voor alles: notitieboeken, tekeningen, pdf's, documenten, Kennisbank, je profiel. Hij mag in een Obsidian-vault of in de map van een cloud-app staan.
 Map voor alles
@@ -2416,7 +2417,7 @@ Kennisbank verlaat {}. De bestanden blijven daar staan.
 In deze map staat al een NoteTypeSys-bibliotheek. Die wordt geopend zoals hij is. De bibliotheek die je nu hebt, komt er niet bij en blijft staan waar hij staat.
 Alles wordt gekopieerd en elke kopie wordt gecontroleerd. Daarna start NoteTypeSys opnieuw en gebruikt het de nieuwe map. De oude blijft tot je hem weghaalt. Gaat er iets mis, dan verandert er niets.
 In de map van een cloud: maak hem offline beschikbaar en gebruik NoteTypeSys op één computer tegelijk.
-Vraagt GitHub alleen als je op de knop drukt. Het installatieprogramma wordt gecontroleerd voordat het start.
+Vraagt één keer per dag aan GitHub, of als je op de knop drukt. Wat wordt gedownload, wordt eerst gecontroleerd. Een nieuwe versie wordt geïnstalleerd als je NoteTypeSys sluit.
 Downloadpagina openen
 Naar updates zoeken
 Dit is de nieuwste versie
@@ -3609,6 +3610,7 @@ Gebied zwartmaken
 Notities opnieuw ordenen
 Pijltjes verplaatsen · Shift+pijl selecteert · Enter of F2 bewerkt · Ctrl+C kopieert · Ctrl+V plakt
 Zoals wanneer je de hele stapel omdraait
+Vraagt GitHub alleen als je op de knop drukt. Het installatieprogramma wordt gecontroleerd voordat het start.
 Atlas-thema
 SRT of WebVTT toevoegen
 Automatische flashcards
@@ -4534,10 +4536,12 @@ Vierkante piramide
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Het snelst en nauwkeurigst. Duits, Engels en nog 23 Europese talen.
 99 talen. Langzamer, voor talen die Parakeet niet kent.
 99 talen. Kleine download, meer fouten.
+Heel klein en snel, 75 talen. Eén download per groep talen.
 Geen download. Begrijpt alleen eenvoudig dicteren.
 Normaal
 Ondertitel
@@ -6321,6 +6325,10 @@ Opslaan met wachtwoord
 Dat wachtwoord klopt niet.
 Dit bestand is op een oudere manier beveiligd die hier niet te openen is.
 Word met wachtwoord (.docx)
+Automatische updates
+NoteTypeSys start opnieuw met de nieuwe versie
+Versie {} is klaar. Die wordt geïnstalleerd als je NoteTypeSys sluit
+Versie {} is er. Je vindt die bij Instellingen, Probleemoplossing
 Alle geïnstalleerde schriften (meertalig)
 Elke server die CalDAV begrijpt.
 Altijd
@@ -6506,3 +6514,167 @@ Gemaakt
 Privacy
 Rooster
 Ontgrendelen
+De andere computer heeft een andere versie van NoteTypeSys. Werk beide bij en probeer het opnieuw.
+De nieuwe versie is niet ondertekend door NoteTypeSys. Ze is niet geïnstalleerd
+gewijzigd
+Weer te geven tekst
+Bezig met vergelijken…
+Tekstwijzigingen: {}
+Beantwoorden
+Datumnotatie
+Tijdnotatie
+PDF als\ntekst
+Een PDF als tekst bewerken…
+Een PDF als tekst bewerken
+Een tekstdocument
+De oorspronkelijke PDF-tekst blijft in het bestand. Gebruik definitief zwartmaken om gevoelige inhoud te verwijderen.
+Zwartmaking in behandeling
+Voltooi openstaande zwartmakingen voordat je exporteert
+Openstaande zwartmakingen opnieuw proberen
+Een bestand onder een zwartmaakvak ontbreekt
+PDF-export vervangt bewerkbare tekst. Het notitieboek bewaart het origineel om wijzigingen ongedaan te maken; gebruik definitief zwartmaken voor gevoelige inhoud.
+Selecteer één tekstfragment in de PDF om te bewerken.
+De vervangende tekst past niet in de selectie.
+Geopend als tekstdocument. Regel- en pagina-einden kunnen afwijken van de ongewijzigde PDF.
+Regel- en pagina-einden kunnen afwijken van de PDF. De PDF blijft ongewijzigd.
+Dit is een gescande PDF zonder tekst. Maak eerst een doorzoekbare PDF en open die als tekst.
+Afbeeldingen toch openen
+De inhoud onder de redactievakken kon niet worden verwijderd. Die staat nog in dit notitieboek. PDF-export is geblokkeerd: {e}
+Gecontroleerd: er staat niets meer onder het vak
+Gecontroleerd: er staat niets meer onder {n} vakken
+Pagina {n} is nu een afbeelding omdat deze niet kon worden ontleed
+Eerdere versies van dit notitieboek en back-ups bevatten de inhoud nog
+{}\nCtrl+klik om te openen
+Laatst geopende pagina
+Een pagina van dit bestand is groter dan elk papierformaat
+Doorzoekbare pdf
+Er is nog iets leesbaar onder een vak
+De pdf is beschadigd
+Er zijn geen pagina’s om op te slaan
+Dit bestand is vanbinnen veel groter dan zou moeten
+Dit bestand is veel dieper genest dan zou moeten
+Een afbeelding onder een vak kan niet worden gelezen
+Veld toevoegen
+Invullen en ondertekenen
+Wachtwoorden
+Velden detecteren
+Zoeken naar velden…
+Gedetecteerde velden toevoegen
+1 veld gevonden
+{n} velden gevonden
+Formulierwaarden opslaan
+Deze pdf heeft nog geen formuliervelden.
+Er is geen bron-pdf aan dit notitieboek gekoppeld.
+Veldnaam
+Veldtype
+Keuze
+Opties (gescheiden door komma's)
+Meerdere regels
+Links (mm)
+Boven (mm)
+Breedte (mm)
+Hoogte (mm)
+1 veld toegevoegd aan source.pdf
+{n} velden toegevoegd aan source.pdf
+Veld {name} toegevoegd aan source.pdf
+Er zijn geen velden in deze pdf gevonden
+Stempeltype
+Vinkje
+Opgeslagen handtekening
+Getypte naam
+Op pagina plaatsen
+Geplaatst op pagina {p}
+Handtekeningveld (gebruik Invullen en ondertekenen)
+Formulierwaarden opgeslagen in source.pdf
+Detectie mislukt: {e}
+Vul eerst een veldnaam in
+Typ eerst tekst of een naam
+Kies een opgeslagen handtekening of typ hieronder een naam.
+“{name}” is te groot om samen te voegen
+PDF, afbeeldingen, tekst en Word
+Voeg PDF’s, afbeeldingen, tekst- of Word-bestanden samen, laat pagina’s weg of draai ze. Sleep bestanden hierheen of voeg ze toe. De originelen blijven ongewijzigd.
+Paginalabels
+Bijlagen
+Alleen voorvoegsel
+Bates-voorvoegsel
+Bates-instelling toepassen
+Zet een licht tekstmerk achter of over de gekozen pagina’s. Het origineel blijft ongewijzigd.
+Achter de pagina-inhoud
+Stel in hoe paginanummers in PDF-lezers worden getoond, zoals i, ii, A-1 of 1.
+Beginpagina
+Bereik toevoegen
+Paginalabels opgeslagen.
+Voeg bestanden toe als bijlage bij een kopie van deze PDF. Bestanden mogen tot 64 MB groot zijn.
+Geen bijgevoegde bestanden
+Uitpakken…
+{name} opgeslagen.
+{name} verwijderd.
+Bestand bijvoegen…
+“{name}” is groter dan 64 MB
+{name} bijgevoegd.
+PDF/A voor archivering (.pdf)
+Alle typen
+Alle auteurs
+Importeren gestopt
+Samenvattingsexport gestopt
+CSV-markeringen importeren…
+XFDF-annotaties importeren…
+Samenvattings-PDF…
+Opmerkingensamenvatting opgeslagen als PDF
+Export van samenvatting mislukt: {e}
+Opmerkingensamenvatting exporteren als PDF…
+Geen status
+Geaccepteerd
+Geweigerd
+Voltooid
+Geannuleerd
+Notitie bewerken…
+Kopie opslaan mislukt: {e}
+PDF-kopie opslaan…
+PDF-kopie opgeslagen ({} bytes, SHA {short}…)
+Voer het wachtwoord in om deze PDF te openen.
+PDF-wachtwoord
+Afdrukopties…
+Afdrukopties
+Systeemstandaard
+Printer
+Selectie
+Oneven
+Even
+Omgekeerde volgorde
+Exemplaren
+Sorteren
+{} pagina(’s) naar de printer gestuurd
+Drukt {} pagina(’s) af
+Stempel
+Stempeltekst
+Optionele ondertitel of datum
+Ingesloten PDF-afbeeldingen
+Geen ingesloten afbeeldingen in deze PDF.
+Afbeeldingsbewerking gestopt
+Scans rechtzetten
+Herstelt scheef gescande pagina’s. Rechte pagina’s blijven ongewijzigd.
+Maximale hoek
+Alle pagina’s stonden al recht.
+1 pagina rechtgezet.
+{n} pagina’s rechtgezet.
+Scancontrole ({})
+Onzekere regels markeren
+Selecteer tekst in de PDF om te bewerken.
+Bewerking verwijderen
+Afbeelding opgeslagen.
+Afbeelding vervangen.
+Afbeelding verwijderd.
+Het geïmporteerde notitieboek wordt niet met een wachtwoord beveiligd.
+Alle bijgehouden wijzigingen accepteren
+Huidige wijziging accepteren
+Wijzigingen
+Eerste regel
+Verkeerd-om
+Volgende wijziging
+Vorige wijziging
+Ontvangerslijst
+Alle bijgehouden wijzigingen weigeren
+Huidige wijziging weigeren
+“{name}” is te groot om te openen
+Het certificaatbestand is te groot

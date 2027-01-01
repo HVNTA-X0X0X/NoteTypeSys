@@ -804,6 +804,7 @@ fn push_gn_stroke(
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: idx as u64 * 4,
+                twist: 0.0,
             });
         }
     }

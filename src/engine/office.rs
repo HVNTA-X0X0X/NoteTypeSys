@@ -1,9 +1,10 @@
 //! Editable text import from OOXML. Presentation order comes from relationships.
+use crate::model::import_safety::{FAR_LARGER, is_over_limit, parse_xml};
 use crate::model::{
     document::{CoverStyle, Notebook, Page, PaperSize, PaperTemplate, PaperTheme},
     ink::{RgbaColor, TextBox},
 };
-use roxmltree::{Document, Node};
+use roxmltree::Node;
 use std::{
     collections::HashMap,
     fs::File,
@@ -106,15 +107,19 @@ pub fn import_with_assets(
     if is_word {
         let xml = part(&mut zip, "word/document.xml")?;
         let mut nb = Notebook::new_text_document(title, folder);
-        if let Ok(bytes) = std::fs::read(path)
-            && let Ok((text, attrs, meta, setup, wd, assets)) = super::docx::from_docx_full(&bytes)
-        {
-            nb.flow_text = text;
-            nb.flow_attrs = super::richtext::encode_runs(&attrs);
-            nb.flow_meta = meta;
-            nb.page_setup = setup;
-            nb.word_data = wd;
-            return Ok((nb, assets));
+        if let Ok(bytes) = std::fs::read(path) {
+            match super::docx::from_docx_full(&bytes) {
+                Ok((text, attrs, meta, setup, wd, assets)) => {
+                    nb.flow_text = text;
+                    nb.flow_attrs = super::richtext::encode_runs(&attrs);
+                    nb.flow_meta = meta;
+                    nb.page_setup = setup;
+                    nb.word_data = wd;
+                    return Ok((nb, assets));
+                }
+                Err(e) if is_over_limit(&e) => return Err(e),
+                Err(_) => {}
+            }
         }
         match super::docx::parse_document(&xml) {
             Ok((text, attrs, meta)) => {
@@ -123,7 +128,7 @@ pub fn import_with_assets(
                 nb.flow_meta = meta;
             }
             Err(_) => {
-                let tree = Document::parse(&xml).map_err(|e| e.to_string())?;
+                let tree = parse_xml(&xml).map_err(|e| e.to_string())?;
                 nb.flow_text = paragraphs(tree.root());
                 nb.flow_attrs.clear();
             }
@@ -131,9 +136,9 @@ pub fn import_with_assets(
         return Ok((nb, crate::model::archive::NotebookAssets::default()));
     }
     let xml = part(&mut zip, "ppt/presentation.xml")?;
-    let tree = Document::parse(&xml).map_err(|e| e.to_string())?;
+    let tree = parse_xml(&xml).map_err(|e| e.to_string())?;
     let rels = part(&mut zip, "ppt/_rels/presentation.xml.rels")?;
-    let rels = Document::parse(&rels).map_err(|e| e.to_string())?;
+    let rels = parse_xml(&rels).map_err(|e| e.to_string())?;
     let targets: HashMap<_, _> = rels
         .descendants()
         .filter(|n| {
@@ -158,6 +163,8 @@ pub fn import_with_assets(
             .map(|v| v / 36000.)
             .unwrap_or(default)
     };
+    // One large slide can be named again and again.
+    let mut left = 512usize << 20;
     for slide in tree
         .descendants()
         .filter(|n| n.tag_name().name() == "sldId")
@@ -168,7 +175,8 @@ pub fn import_with_assets(
             .ok_or("Missing slide relationship")?
             .value();
         let sx = part(&mut zip, targets.get(id).ok_or("Missing slide target")?)?;
-        let slide = Document::parse(&sx).map_err(|e| e.to_string())?;
+        left = left.checked_sub(sx.len()).ok_or(FAR_LARGER)?;
+        let slide = parse_xml(&sx).map_err(|e| e.to_string())?;
         let mut page = Page::new(PaperSize::Custom, PaperTemplate::Blank, PaperTheme::White);
         page.width_mm = mm(size, "cx", 254.);
         page.height_mm = mm(size, "cy", 142.875);

@@ -1,0 +1,19 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double மற்றும் ஒரு இந்த என்று
+explain double சொல் இருமுறை வந்துள்ளது.
+explain space_before இந்தக் குறிக்கு முன் இடைவெளி வராது.
+explain space_after இந்தக் குறிக்குப் பின் இடைவெளி தேவை.
+explain spaces இரண்டு இடைவெளிகள் உள்ளன.
+explain mark_twice குறி இருமுறை வந்துள்ளது.
+explain bracket மற்ற அடைப்புக்குறி இல்லை.
+explain spelling இந்தச் சொல்லின் எழுத்துப்பிழையைச் சரிபார்க்கவும்.
+explain ta.agreement எழுவாயும் பயனிலையும் பொருந்தவில்லை.
+
+group agreement
+rule ta.subject_verb
+say எழுவாய்க்கும் வினைமுற்றுக்கும் பொருத்தம் வேண்டும்.
+match ^ நான் <வந்தான்|வந்தாள்|வந்தார்கள்> [punct] => வந்தேன்
+match ^ நாங்கள்|நாம் <வந்தேன்|வந்தான்|வந்தாள்> [punct] => வந்தோம்
+match ^ நான் <போனான்|போனாள்> [punct] => போனேன்
+match ^ நாங்கள்|நாம் <போனேன்|போனான்|போனாள்> [punct] => போனோம்
+

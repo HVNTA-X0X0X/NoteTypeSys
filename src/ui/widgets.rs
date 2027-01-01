@@ -105,6 +105,7 @@ pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)
         .stroke(egui::Stroke::new(1.0_f32, grp_stroke))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
+            super::dir::mirror(ui);
             ui.spacing_mut().item_spacing.y = 0.0;
             rows(ui);
         });
@@ -124,7 +125,10 @@ pub fn group(ui: &mut Ui, header: &str, footer: &str, rows: impl FnOnce(&mut Ui)
 fn inset_text(ui: &mut Ui, text: RichText) {
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(16, 0))
-        .show(ui, |ui| ui.label(text));
+        .show(ui, |ui| {
+            super::dir::mirror(ui);
+            ui.label(text)
+        });
 }
 
 /// What a row has to say on its right side.
@@ -165,11 +169,12 @@ pub fn detail_row<R>(
     let at = rect.min + Vec2::new(0.0, PAD);
     let below = at + Vec2::new(0.0, name.size().y + 2.0);
     let beside = at + Vec2::new(name.size().x + 8.0, name.size().y * 0.5);
-    ui.painter().galley(at, name, text_primary());
-    ui.painter().galley(below, about, text_secondary());
+    let row = super::dir::row(rect);
+    row.galley(ui.painter(), at, name, text_primary());
+    row.galley(ui.painter(), below, about, text_secondary());
     let font = FontId::proportional(FONT_SUBTITLE);
-    ui.painter()
-        .text(beside, egui::Align2::LEFT_CENTER, size, font, text_muted());
+    let left = egui::Align2::LEFT_CENTER;
+    row.text(ui.painter(), beside, left, size, font, text_muted());
     let layout = egui::Layout::right_to_left(egui::Align::Center);
     let mut side = ui.new_child(
         egui::UiBuilder::new()
@@ -231,7 +236,7 @@ pub fn row_icon<R>(
         let y = ui.cursor().top();
         let x0 = ui.min_rect().left() + if icon.is_some() { 30.0 } else { 0.0 };
         ui.painter().hline(
-            x0..=ui.max_rect().right(),
+            line_from(ui, x0),
             y,
             egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6)),
         );
@@ -260,6 +265,24 @@ pub fn row_icon<R>(
         .inner
 }
 
+/// The line between two rows, from `x` to where the rows end.
+fn line_from(ui: &Ui, x: f32) -> egui::Rangef {
+    let line = Rect::from_x_y_ranges(x..=ui.max_rect().right(), 0.0..=0.0);
+    if ui.is_mirrored() {
+        super::dir::row(ui.max_rect()).rect(line).x_range()
+    } else {
+        line.x_range()
+    }
+}
+
+/// Where the next row comes to lie.
+fn next_row(ui: &Ui) -> Rect {
+    Rect::from_min_size(
+        Pos2::new(ui.available_rect_before_wrap().left(), ui.cursor().top()),
+        Vec2::new(ui.available_width(), ROW_HEIGHT * surface_density()),
+    )
+}
+
 /// Navigation row (label, value, chevron) -> clicked.
 pub fn nav_row(ui: &mut Ui, first: bool, label: &str, value: &str) -> bool {
     nav_row_icon(ui, first, None, label, value)
@@ -273,13 +296,10 @@ pub fn nav_row_icon(
     label: &str,
     value: &str,
 ) -> bool {
-    let hit = Rect::from_min_size(
-        ui.next_widget_position(),
-        Vec2::new(ui.available_width(), ROW_HEIGHT * surface_density()),
-    );
+    let hit = next_row(ui);
     row_icon(ui, first, icon, label, |ui| {
         let (cr, _) = ui.allocate_exact_size(Vec2::splat(16.0), Sense::hover());
-        super::svg_icons::paint(ui.painter(), cr, "chevron-right", text_muted());
+        super::svg_icons::paint(ui.painter(), cr, super::dir::onward(), text_muted());
         if !value.is_empty() {
             ui.add_space(4.0);
             ui.label(RichText::new(value).size(FONT_ROW).color(text_muted()));
@@ -310,10 +330,7 @@ pub fn check_row(ui: &mut Ui, first: bool, label: &str, checked: bool) -> bool {
 
 /// A [`check_row`] that says more on its right side.
 pub fn check_row_value(ui: &mut Ui, first: bool, label: &str, about: &str, checked: bool) -> bool {
-    let hit = Rect::from_min_size(
-        ui.next_widget_position(),
-        Vec2::new(ui.available_width(), ROW_HEIGHT * surface_density()),
-    );
+    let hit = next_row(ui);
     row(ui, first, label, |ui| {
         if checked {
             let (cr, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
@@ -365,7 +382,7 @@ pub fn menu_item(
         let y = ui.cursor().top();
         let x0 = ui.min_rect().left() + if icon.is_some() { LEAD } else { 0.0 };
         ui.painter().hline(
-            x0..=ui.max_rect().right(),
+            line_from(ui, x0),
             y,
             egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.6)),
         );
@@ -396,13 +413,14 @@ pub fn menu_item(
         ui.painter()
             .rect_filled(rect, 8.0, toolbar_hover().gamma_multiply(hov));
     }
+    let row = super::dir::row(rect);
     let mut x = rect.left() + 2.0;
     if let Some(ic) = icon {
         let r = Rect::from_center_size(
             Pos2::new(rect.left() + 12.0, rect.center().y),
             Vec2::splat(ICON_SIZE * prs),
         );
-        super::icons::paint_icon(ui.painter(), r, ic, text_primary());
+        super::icons::paint_icon(ui.painter(), row.rect(r), ic, text_primary());
         x += LEAD;
     }
     let trail_space = if matches!(trail, Trail::None) {
@@ -417,14 +435,16 @@ pub fn menu_item(
         Some(sub) => {
             let sub_font = egui::FontId::proportional(FONT_SUBTITLE);
             let sub_shown = fit_text(ui, sub, &sub_font, max_w);
-            ui.painter().text(
+            row.text(
+                ui.painter(),
                 Pos2::new(x, rect.center().y - 8.0),
                 egui::Align2::LEFT_CENTER,
                 shown,
                 title_font,
                 text_primary(),
             );
-            ui.painter().text(
+            row.text(
+                ui.painter(),
                 Pos2::new(x, rect.center().y + 9.0),
                 egui::Align2::LEFT_CENTER,
                 sub_shown,
@@ -433,7 +453,8 @@ pub fn menu_item(
             );
         }
         None => {
-            ui.painter().text(
+            row.text(
+                ui.painter(),
                 Pos2::new(x, rect.center().y),
                 egui::Align2::LEFT_CENTER,
                 shown,
@@ -446,13 +467,11 @@ pub fn menu_item(
         Pos2::new(rect.right() - 10.0, rect.center().y),
         Vec2::splat(15.0),
     );
+    let tr = row.rect(tr);
     match trail {
-        Trail::Chevron => super::icons::paint_icon(
-            ui.painter(),
-            tr,
-            super::icons::IconKind::ChevronRight,
-            text_muted(),
-        ),
+        Trail::Chevron => {
+            super::icons::paint_icon(ui.painter(), tr, super::dir::onward_icon(), text_muted())
+        }
         Trail::Check(true) => super::icons::paint_icon(
             ui.painter(),
             tr,
@@ -584,6 +603,7 @@ pub fn sheet(
             egui::Margin::symmetric(20, 16),
             |ui| {
                 ui.set_width(width - 40.0);
+                super::dir::mirror(ui);
                 // An Area offers only 400pt of height by default, which clipped tall sheets.
                 ui.set_max_height(max_h - 16.0);
                 ui.horizontal(|ui| {
@@ -672,6 +692,7 @@ pub fn settings_sheet(
             },
             |ui| {
                 ui.set_width(width - 40.0 + SCROLL_ROOM);
+                super::dir::mirror(ui);
                 ui.set_max_height(max_h - 16.0);
                 ui.horizontal(|ui| {
                     ui.set_height(34.0);
@@ -777,7 +798,7 @@ fn variant(primary: bool, danger: bool) -> super::nsm::ButtonVariant {
 
 /// Unified Apple-style rounded pill dropdown picker with elevated `surfaces::frame` popover,
 /// checkmark selection rows, `Esc`/click-away dismissal, and screen-reader `ComboBox` metadata.
-pub fn dropdown<T: PartialEq + Copy>(
+pub fn dropdown<T: PartialEq + Clone>(
     ui: &mut Ui,
     id_salt: impl std::hash::Hash + std::fmt::Debug,
     selected_label: &str,
@@ -787,7 +808,7 @@ pub fn dropdown<T: PartialEq + Copy>(
     dropdown_sized(ui, id_salt, selected_label, value, items, 132.0)
 }
 
-pub fn dropdown_sized<T: PartialEq + Copy>(
+pub fn dropdown_sized<T: PartialEq + Clone>(
     ui: &mut Ui,
     id_salt: impl std::hash::Hash + std::fmt::Debug,
     selected_label: &str,
@@ -798,7 +819,7 @@ pub fn dropdown_sized<T: PartialEq + Copy>(
     dropdown_with_tooltip(ui, id_salt, selected_label, value, items, width, None)
 }
 
-pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
+pub fn dropdown_with_tooltip<T: PartialEq + Clone>(
     ui: &mut Ui,
     id_salt: impl std::hash::Hash + std::fmt::Debug,
     selected_label: &str,
@@ -808,9 +829,9 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
     tooltip: Option<&str>,
 ) -> bool {
     let selected_label = crate::i18n::say(selected_label);
-    let own: Vec<(T, &str)> = items
+    let own: Vec<(&T, &str)> = items
         .iter()
-        .map(|&(v, l)| (v, crate::i18n::say(l)))
+        .map(|(v, l)| (v, crate::i18n::say(l)))
         .collect();
     let items = &own[..];
     let dd_id = ui.make_persistent_id(id_salt);
@@ -842,7 +863,9 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
         Pos2::new(rect.left() + 10.0, rect.top()),
         Pos2::new((rect.right() - 22.0).max(rect.left() + 10.0), rect.bottom()),
     );
-    ui.painter().with_clip_rect(label_clip).text(
+    let row = super::dir::row(rect);
+    row.text(
+        &ui.painter().with_clip_rect(row.rect(label_clip)),
         Pos2::new(rect.left() + 10.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
         selected_label,
@@ -851,10 +874,10 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
     );
     super::icons::paint_icon(
         ui.painter(),
-        Rect::from_center_size(
+        row.rect(Rect::from_center_size(
             Pos2::new(rect.right() - 12.0, rect.center().y),
             Vec2::splat(11.0),
-        ),
+        )),
         if open {
             super::icons::IconKind::ChevronUp
         } else {
@@ -879,9 +902,8 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
     let mut changed = false;
     if open {
         let mut picked = false;
-        let pop = egui::Area::new(dd_id.with("popover"))
-            .order(egui::Order::Foreground)
-            .fixed_pos(rect.left_bottom() + Vec2::new(0.0, 5.0))
+        let area = egui::Area::new(dd_id.with("popover")).order(egui::Order::Foreground);
+        let pop = super::dir::below(area, rect, 5.0)
             .constrain_to(ui.ctx().content_rect().shrink(8.0))
             .show(ui.ctx(), |ui| {
                 super::surfaces::frame(
@@ -895,12 +917,12 @@ pub fn dropdown_with_tooltip<T: PartialEq + Copy>(
                         let below = ui.ctx().content_rect().bottom() - rect.bottom() - 32.0;
                         menu_body(ui, below.max(260.0), |ui| {
                             for (idx, (v, lbl)) in items.iter().enumerate() {
-                                let on = *v == *value;
+                                let on = *v == &*value;
                                 if menu_item(ui, idx == 0, None, lbl, None, Trail::Check(on))
                                     .clicked()
                                 {
                                     if !on {
-                                        *value = *v;
+                                        *value = (**v).clone();
                                         changed = true;
                                     }
                                     picked = true;
@@ -1053,12 +1075,14 @@ pub fn menu_row(
         if hov > 0.01 {
             p.rect_filled(rect, 8.0, toolbar_hover().gamma_multiply(hov));
         }
+        let row = super::dir::row(rect);
         let at = Rect::from_center_size(
             Pos2::new(rect.left() + 18.0, rect.center().y),
             Vec2::splat(ICON_SIZE * prs),
         );
-        icon(p, at, tint.unwrap_or_else(super::theme::icon_fg));
-        p.text(
+        icon(p, row.rect(at), tint.unwrap_or_else(super::theme::icon_fg));
+        row.text(
+            p,
             Pos2::new(rect.left() + 36.0, rect.center().y),
             egui::Align2::LEFT_CENTER,
             label,
@@ -1066,7 +1090,8 @@ pub fn menu_row(
             tint.unwrap_or_else(text_primary),
         );
         if !keys.is_empty() && !motion::touch(&ctx) {
-            p.text(
+            row.text(
+                p,
                 Pos2::new(rect.right() - 12.0, rect.center().y),
                 egui::Align2::RIGHT_CENTER,
                 keys,
@@ -1133,7 +1158,8 @@ pub fn menu_title(ui: &mut Ui, title: &str) {
         egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.7)),
     );
     let shown = fit_text(ui, title, &font, rect.width() - 20.0);
-    ui.painter().text(
+    super::dir::row(rect).text(
+        ui.painter(),
         Pos2::new(rect.left() + 10.0, rect.center().y),
         egui::Align2::LEFT_CENTER,
         shown,
@@ -1606,7 +1632,9 @@ pub fn accordion<R>(
                     ui.painter()
                         .rect_filled(rect, r, toolbar_hover().gamma_multiply(hov * 0.7));
                 }
-                ui.painter().text(
+                let row = super::dir::row(rect);
+                row.text(
+                    ui.painter(),
                     Pos2::new(rect.left() + 8.0, rect.center().y),
                     egui::Align2::LEFT_CENTER,
                     title,
@@ -1617,10 +1645,10 @@ pub fn accordion<R>(
                 let ang = open_t * std::f32::consts::FRAC_PI_2;
                 let cc = Pos2::new(rect.right() - 14.0, rect.center().y);
                 let rot = |v: Vec2| -> Pos2 {
-                    Pos2::new(
+                    row.pos(Pos2::new(
                         cc.x + v.x * ang.cos() - v.y * ang.sin(),
                         cc.y + v.x * ang.sin() + v.y * ang.cos(),
-                    )
+                    ))
                 };
                 let st = egui::Stroke::new(1.5_f32, text_secondary());
                 ui.painter()

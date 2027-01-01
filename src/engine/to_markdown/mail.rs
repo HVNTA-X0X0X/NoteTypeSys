@@ -48,7 +48,9 @@ pub(super) fn read(bytes: &[u8]) -> Result<Converted, String> {
     let fixed: HashMap<u32, u64> = list
         .get(HEAD..)
         .unwrap_or_default()
-        .chunks_exact(16)
+        .as_chunks::<16>()
+        .0
+        .iter()
         .map(|e| {
             let tag = u32::from_le_bytes([e[0], e[1], e[2], e[3]]);
             let value = [e[8], e[9], e[10], e[11], e[12], e[13], e[14], e[15]];

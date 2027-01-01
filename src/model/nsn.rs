@@ -1089,6 +1089,83 @@ pub fn encode_page_ink(strokes: &[Stroke]) -> Vec<u8> {
     buf
 }
 
+const TWIST_MAGIC: &[u8] = b"NSTWIST1";
+const TWIST_SCALE: f64 = 4.0; // quarter degree
+const TWIST_MAX: i64 = 360 * 4;
+
+/// The pen's barrel rotation along a page's strokes, or `None` when there is none to keep.
+///
+/// It is an entry of its own (`pages/<id>.twist`) because readers up to 0.7.1 refuse anything new
+/// in the ink stream, while they never ask for an entry they do not know.
+pub fn encode_page_twist(strokes: &[Stroke]) -> Option<Vec<u8>> {
+    if strokes
+        .iter()
+        .all(|s| s.samples.iter().all(|p| p.twist == 0.0))
+    {
+        return None;
+    }
+    let mut buf = TWIST_MAGIC.to_vec();
+    write_uvar(&mut buf, strokes.len() as u64);
+    for s in strokes {
+        write_uvar(&mut buf, s.samples.len() as u64);
+        let mut prev = 0i64;
+        for pt in s.samples.iter() {
+            let q = quant(pt.twist, TWIST_SCALE).clamp(0, TWIST_MAX);
+            write_ivar(&mut buf, q - prev);
+            prev = q;
+        }
+    }
+    Some(buf)
+}
+
+/// The most bytes a twist entry for these strokes can take.
+pub fn max_twist_len(strokes: &[Stroke]) -> u64 {
+    let samples: u64 = strokes.iter().map(|s| s.samples.len() as u64).sum();
+    16 + strokes.len() as u64 * 5 + samples * 2
+}
+
+/// Put stored rotation back on the strokes it was taken from. Data that is damaged or belongs to
+/// other strokes changes nothing.
+pub fn apply_page_twist(data: &[u8], strokes: &mut [Stroke]) {
+    // Sized by the strokes at hand, never by what the data declares.
+    let decode = || -> Option<Vec<Vec<f32>>> {
+        let mut pos = TWIST_MAGIC.len();
+        if data.get(..pos)? != TWIST_MAGIC
+            || read_uvar(data, &mut pos).ok()? != strokes.len() as u64
+        {
+            return None;
+        }
+        let mut out = Vec::with_capacity(strokes.len());
+        for s in strokes.iter() {
+            if read_uvar(data, &mut pos).ok()? != s.samples.len() as u64 {
+                return None;
+            }
+            let mut prev = 0i64;
+            let mut values = Vec::with_capacity(s.samples.len());
+            for _ in 0..s.samples.len() {
+                prev = prev.checked_add(read_ivar(data, &mut pos).ok()?)?;
+                if !(0..=TWIST_MAX).contains(&prev) {
+                    return None;
+                }
+                values.push((prev as f64 / TWIST_SCALE) as f32);
+            }
+            out.push(values);
+        }
+        (pos == data.len()).then_some(out)
+    };
+    let Some(decoded) = decode() else { return };
+    for (stroke, values) in strokes.iter_mut().zip(decoded) {
+        if values.iter().any(|&v| v != 0.0) {
+            for (pt, v) in std::sync::Arc::make_mut(&mut stroke.samples)
+                .iter_mut()
+                .zip(values)
+            {
+                pt.twist = v;
+            }
+        }
+    }
+}
+
 /// Decode a page's `NSINK2` binary ink stream back into per-stroke sample vectors.
 pub fn decode_page_ink(data: &[u8]) -> Result<Vec<Vec<StrokeSample>>, String> {
     if data.len() < INK_MAGIC.len() || &data[..INK_MAGIC.len()] != INK_MAGIC {
@@ -1120,7 +1197,8 @@ pub fn decode_page_ink(data: &[u8]) -> Result<Vec<Vec<StrokeSample>>, String> {
                     pressure: 0.5,
                     tilt_x: 0.0,
                     tilt_y: 0.0,
-                    timestamp_ms: 0
+                    timestamp_ms: 0,
+                    twist: 0.0,
                 };
                 n
             ]
@@ -1339,6 +1417,7 @@ mod tests {
                         tilt_x: 12.0,
                         tilt_y: -3.5,
                         timestamp_ms: (k as u64) * 500 + (i as u64) * 4,
+                        twist: 0.0,
                     })
                     .collect();
                 Stroke::new(
@@ -1440,6 +1519,56 @@ mod tests {
                 .unwrap();
             assert_eq!(a.finish().unwrap(), b.finish().unwrap());
         }
+    }
+
+    #[test]
+    fn twist_is_stored_apart_and_damaged_data_is_ignored() {
+        let stroke = |twists: &[f32]| {
+            let samples = twists
+                .iter()
+                .enumerate()
+                .map(|(i, &twist)| StrokeSample {
+                    x: i as f32,
+                    twist,
+                    ..StrokeSample::default()
+                })
+                .collect();
+            Stroke::new(
+                crate::model::ink::PenTool::Calligraphy,
+                crate::model::ink::RgbaColor::rgb(0, 0, 0),
+                1.0,
+                samples,
+            )
+        };
+        let plain = vec![stroke(&[0.0; 3])];
+        assert!(encode_page_twist(&plain).is_none());
+        let twisted = vec![stroke(&[350.0, 360.0, 10.25]), stroke(&[0.0; 2])];
+        let mut without = twisted.clone();
+        std::sync::Arc::make_mut(&mut without[0].samples)
+            .iter_mut()
+            .for_each(|p| p.twist = 0.0);
+        assert_eq!(encode_page_ink(&twisted), encode_page_ink(&without));
+
+        let data = encode_page_twist(&twisted).unwrap();
+        assert!(data.len() as u64 <= max_twist_len(&twisted));
+        let mut back = without.clone();
+        apply_page_twist(&data, &mut back);
+        assert_eq!(back[0].samples, twisted[0].samples);
+        assert_eq!(back[1].samples, twisted[1].samples);
+
+        let mut bad: Vec<Vec<u8>> = (0..data.len()).map(|n| data[..n].to_vec()).collect();
+        bad.push([data.as_slice(), &[0]].concat());
+        bad.push([TWIST_MAGIC, &[0xff; 12]].concat());
+        bad.push([TWIST_MAGIC, &[2, 3, 0xff, 0xff, 0x7f]].concat());
+        for d in bad {
+            let mut back = without.clone();
+            apply_page_twist(&d, &mut back);
+            assert_eq!(back[0].samples, without[0].samples);
+        }
+        // Another page's rotation does not fit these strokes.
+        let mut other = vec![stroke(&[0.0; 4])];
+        apply_page_twist(&data, &mut other);
+        assert!(other[0].samples.iter().all(|p| p.twist == 0.0));
     }
 
     #[test]

@@ -26,6 +26,8 @@ pub enum PointerKind {
 pub struct InputPoint {
     pub pos: Pos2,
     pub tilt: [f32; 2],
+    /// Barrel rotation in degrees; 0 = unknown or none.
+    pub twist: f32,
     /// Normalised stylus pressure 0..1 when the device reports it.
     pub pressure: Option<f32>,
     /// Seconds (egui time), spread across the frame for per-sample timing.
@@ -115,10 +117,11 @@ impl InputConfig {
     }
 }
 
-/// Extra information carried by a synthetic event: the pen's tilt and its hardware time.
+/// Extra information carried by a synthetic event: the pen's tilt, rotation and hardware time.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EventMeta {
     pub tilt: Option<[f32; 2]>,
+    pub twist: Option<f32>,
     /// Seconds on the egui clock.
     pub t: Option<f64>,
 }
@@ -559,6 +562,7 @@ impl InputTracker {
                                 pos: *pos,
                                 pressure: force.map(norm_force),
                                 tilt: m.tilt.unwrap_or_else(|| pen_tilt(id)),
+                                twist: m.twist.unwrap_or_else(|| pen_twist(id)),
                                 t,
                             };
                             if kind == PointerKind::Pen {
@@ -651,6 +655,7 @@ impl InputTracker {
                                     pos: *pos,
                                     pressure: force.map(norm_force),
                                     tilt: m.tilt.unwrap_or_else(|| pen_tilt(id)),
+                                    twist: m.twist.unwrap_or_else(|| pen_twist(id)),
                                     t,
                                 };
                                 if a.pan_only {
@@ -738,7 +743,7 @@ impl InputTracker {
                                     start_pos = a.start_pos;
                                     pts.extend(a.buffered.iter().copied());
                                     ended = true;
-                                } else if (a.emitted_start || a.pending) && a.emitted_start {
+                                } else if a.emitted_start {
                                     ended = true;
                                     cancelled = is_cancel;
                                     if !is_cancel {
@@ -746,6 +751,7 @@ impl InputTracker {
                                             pos: *pos,
                                             pressure: force.map(norm_force),
                                             tilt: m.tilt.unwrap_or_else(|| pen_tilt(id)),
+                                            twist: m.twist.unwrap_or_else(|| pen_twist(id)),
                                             t,
                                         });
                                     }
@@ -770,6 +776,7 @@ impl InputTracker {
                             pos: *pos,
                             pressure: None,
                             tilt: [0.; 2],
+                            twist: 0.,
                             t,
                         });
                         a.last_pos = *pos;
@@ -810,6 +817,7 @@ impl InputTracker {
                                 pos: *pos,
                                 pressure: None,
                                 tilt: [0.; 2],
+                                twist: 0.,
                                 t,
                             });
                         }
@@ -822,6 +830,7 @@ impl InputTracker {
                                 pos: *pos,
                                 pressure: None,
                                 tilt: [0.; 2],
+                                twist: 0.,
                                 t,
                             });
                             ended = true;
@@ -972,6 +981,24 @@ fn pen_tilt(id: u64) -> [f32; 2] {
         }
     }
     [0.; 2]
+}
+
+/// Windows knows no pen in a test.
+#[cfg(test)]
+fn pen_twist(_: u64) -> f32 {
+    0.
+}
+
+#[cfg(not(test))]
+fn pen_twist(id: u64) -> f32 {
+    use windows_sys::Win32::UI::Input::Pointer::{GetPointerPenInfo, POINTER_PEN_INFO};
+    let mut info = std::mem::MaybeUninit::<POINTER_PEN_INFO>::uninit();
+    unsafe {
+        if GetPointerPenInfo(id as u32, info.as_mut_ptr()) != 0 {
+            return info.assume_init().rotation as f32;
+        }
+    }
+    0.
 }
 
 pub fn norm_force(f: f32) -> f32 {

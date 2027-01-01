@@ -1,0 +1,49 @@
+   Compiling notesys-grammar v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-grammar)
+    Finished `release` profile [optimized] target(s) in 4.69s
+     Running tests/rc_accuracy.rs (../.toolchain/native-target/release/deps/rc_accuracy-19f7afaee81f3a6f)
+
+running 1 test
+Exact correction: 30/60; clean controls: 60/60
+
+thread 'exact_multilingual_corrections_and_clean_controls' (140) panicked at crates/notesys-grammar/tests/rc_accuracy.rs:42:5:
+fr row 8 correction: []
+fr row 9 correction: []
+fr row 10 correction: []
+es row 11 correction: []
+es row 12 correction: []
+es row 13 correction: []
+it row 14 correction: []
+it row 15 correction: []
+it row 16 correction: []
+pt row 17 correction: []
+pt row 18 correction: []
+pt row 19 correction: []
+nl row 20 correction: []
+nl row 21 correction: []
+nl row 22 correction: []
+pl row 23 correction: []
+pl row 24 correction: []
+pl row 25 correction: []
+ru row 26 correction: []
+ru row 27 correction: []
+ur row 39 correction: []
+ta row 47 correction: []
+ta row 48 correction: []
+ja row 53 correction: []
+ja row 54 correction: []
+ko row 56 correction: []
+ko row 57 correction: []
+ko row 58 correction: []
+zh row 59 correction: []
+zh row 60 correction: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test exact_multilingual_corrections_and_clean_controls ... FAILED
+
+failures:
+
+failures:
+    exact_multilingual_corrections_and_clean_controls
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p notesys-grammar --test rc_accuracy`

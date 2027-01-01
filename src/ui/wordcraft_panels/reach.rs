@@ -4,8 +4,10 @@
 use egui::text::{CCursor, CCursorRange};
 use egui::{Context, Event, Id, Key, Modifiers, Pos2, Ui, vec2};
 
-use crate::engine::richtext::char_len;
+use super::clip;
+use crate::engine::richtext::{char_len, style_at};
 use crate::engine::wordcraft::{CrossBlockSelection, DocBlock, WordCraftState, WordDocumentData};
+use crate::model::archive::NotebookAssets;
 
 /// Where the moving end of the selection goes next. Where a line ends is only known while its
 /// paragraph is drawn, so the wish waits for that.
@@ -68,6 +70,7 @@ pub fn before(
     ctx: &Context,
     wc: &mut WordCraftState,
     data: &mut WordDocumentData,
+    assets: &mut NotebookAssets,
     field: impl Fn(u32) -> Id,
     read_only: bool,
 ) -> bool {
@@ -93,7 +96,7 @@ pub fn before(
         return false;
     }
     let Some(all) = over_several(wc) else {
-        return false;
+        return inside(ctx, wc, data, assets, &field, read_only);
     };
     let step = ctx.input_mut(|i| {
         let pressed = |k: &Key| i.consume_key(Modifiers::SHIFT, *k);
@@ -120,7 +123,7 @@ pub fn before(
         return false;
     }
     // Copy and cut take the selection; whatever writes takes its place.
-    let (mut copy, mut cut, mut write) = (false, false, false);
+    let (mut copy, mut cut, mut write, mut paste) = (false, false, false, None);
     ctx.input_mut(|i| {
         i.events.retain(|e| match e {
             Event::Copy => {
@@ -132,7 +135,11 @@ pub fn before(
                 cut = true;
                 false
             }
-            Event::Text(_) | Event::Paste(_) => {
+            Event::Paste(words) if !read_only => {
+                paste = Some(words.clone());
+                false
+            }
+            Event::Text(_) => {
                 write = true;
                 true
             }
@@ -149,14 +156,96 @@ pub fn before(
         });
     });
     if copy {
-        ctx.copy_text(all.extract_text(blocks));
+        clip::copy(ctx, all.extract(blocks), assets);
     }
-    if read_only || !(cut || write) {
+    if read_only || !(cut || write || paste.is_some()) {
         return false;
     }
-    wc.push_block_undo(blocks);
-    wc.focus_block_req = Some(all.delete_and_merge(blocks));
+    wc.push_undo_step(blocks);
+    let look = match blocks.get(start.0) {
+        Some(DocBlock::Paragraph { runs, .. }) => style_at(runs, start.1),
+        _ => Default::default(),
+    };
+    let mut to = all.delete_and_merge(blocks);
+    if let Some(words) = paste {
+        to = data.put_piece(to.0, (to.1, to.1), clip::pasted(&words, look, assets));
+    }
+    wc.focus_block_req = Some(to);
     wc.cross_sel = None;
+    true
+}
+
+/// Copy, cut and paste with looks inside one paragraph. The text field knows only letters.
+fn inside(
+    ctx: &Context,
+    wc: &mut WordCraftState,
+    data: &mut WordDocumentData,
+    assets: &mut NotebookAssets,
+    field: &dyn Fn(u32) -> Id,
+    read_only: bool,
+) -> bool {
+    let at = wc.active_block_idx;
+    let Some(DocBlock::Paragraph { id, runs, .. }) = data.blocks.get(at) else {
+        return false;
+    };
+    let id = field(*id);
+    let own = |e: &Event| matches!(e, Event::Copy | Event::Cut | Event::Paste(_));
+    if !ctx.input(|i| i.events.iter().any(own)) || crate::ui::carets::several(ctx, id) {
+        return false;
+    }
+    let state = egui::TextEdit::load_state(ctx, id);
+    let Some(r) = state.and_then(|s| s.cursor.char_range()) else {
+        return false;
+    };
+    let r = r.as_sorted_char_range();
+    let (a, b): (usize, usize) = (r.start.into(), r.end.into());
+    let look = wc.typing_style;
+    let look = look.unwrap_or_else(|| style_at(runs, if a < b { a } else { a.saturating_sub(1) }));
+    let mut piece = None;
+    let mut copy = false;
+    ctx.input_mut(|i| {
+        i.events.retain_mut(|e| match e {
+            Event::Copy => {
+                copy = true;
+                false
+            }
+            Event::Cut if a < b && !read_only => {
+                copy = true;
+                // The text field takes it out, as it does for this key.
+                *e = Event::Key {
+                    key: Key::Delete,
+                    physical_key: None,
+                    pressed: true,
+                    repeat: false,
+                    modifiers: Modifiers::NONE,
+                };
+                true
+            }
+            Event::Paste(words) if !read_only => {
+                let new = clip::pasted(words, look, assets);
+                let typing = clip::is_typing(&new, look);
+                if !typing {
+                    piece = Some(new);
+                }
+                typing
+            }
+            _ => true,
+        });
+    });
+    if copy && a < b {
+        let chosen = CrossBlockSelection {
+            anchor_block: at,
+            anchor_char: a,
+            focus_block: at,
+            focus_char: b,
+        };
+        clip::copy(ctx, chosen.extract(&data.blocks), assets);
+    }
+    let Some(piece) = piece else {
+        return false;
+    };
+    wc.push_undo_step(&data.blocks);
+    wc.focus_block_req = Some(data.put_piece(at, (a, b), piece));
     true
 }
 
@@ -355,7 +444,7 @@ mod tests {
         };
         let mut out = ctx.run_ui(raw, |ui| {
             let ctx = ui.ctx().clone();
-            before(&ctx, wc, data, field, false);
+            before(&ctx, wc, data, &mut NotebookAssets::default(), field, false);
             if let Some((at, caret)) = wc.focus_block_req.take() {
                 let id = field(data.blocks[at].id());
                 let mut state = egui::TextEdit::load_state(&ctx, id).unwrap_or_default();
@@ -425,5 +514,45 @@ mod tests {
         press(&mut wc, &mut data, vec![Event::Text("x".into())]);
         assert_eq!(data.blocks.len(), 1);
         assert!(matches!(&data.blocks[0], DocBlock::Paragraph { text, .. } if text == "x"));
+    }
+
+    #[test]
+    fn what_is_copied_keeps_its_looks_when_it_is_pasted() {
+        use crate::engine::richtext::{BOLD, CharStyle};
+        let ctx = Context::default();
+        let (mut wc, mut data) = (WordCraftState::default(), document(&["one", "two", "end"]));
+        let bold = CharStyle {
+            flags: BOLD,
+            ..Default::default()
+        };
+        if let DocBlock::Paragraph { runs, .. } = &mut data.blocks[1] {
+            *runs = vec![(3, bold)];
+        }
+        wc.focus_block_req = Some((0, 2));
+        frame(&ctx, &mut wc, &mut data, Vec::new());
+        wc.cross_sel = Some(CrossBlockSelection {
+            anchor_block: 0,
+            anchor_char: 2,
+            focus_block: 1,
+            focus_char: 3,
+        });
+        let words = frame(&ctx, &mut wc, &mut data, vec![Event::Copy]).unwrap();
+        assert_eq!(words, "e\ntwo");
+        wc.cross_sel = None;
+        wc.focus_block_req = Some((2, 3));
+        frame(&ctx, &mut wc, &mut data, Vec::new());
+        frame(&ctx, &mut wc, &mut data, vec![Event::Paste(words)]);
+        let lines: Vec<_> = data
+            .blocks
+            .iter()
+            .filter_map(|b| match b {
+                DocBlock::Paragraph { text, runs, .. } => Some((text.as_str(), runs.clone())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(lines.len(), 4);
+        assert_eq!((lines[2].0, lines[3].0), ("ende", "two"));
+        assert_eq!(lines[3].1, vec![(3, bold)]);
+        assert_eq!(wc.block_undo.len(), 1);
     }
 }

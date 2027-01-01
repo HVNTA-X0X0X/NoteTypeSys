@@ -110,16 +110,31 @@ fn ensure_not_running(install_dir: &Path) -> Result<(), String> {
     platform::close_companion();
     match fs::OpenOptions::new().write(true).open(&exe) {
         Ok(_) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Err(format!(
-            "{} is currently running or locked. Close NoteTypeSys and try again.",
-            exe.display()
-        )),
+        // 32: another program has the file open.
+        Err(e)
+            if e.kind() == std::io::ErrorKind::PermissionDenied || e.raw_os_error() == Some(32) =>
+        {
+            Err(format!(
+                "{} is currently running or locked. Close NoteTypeSys and try again.",
+                exe.display()
+            ))
+        }
         Err(_) => Ok(()),
+    }
+}
+
+/// Saving may take a moment after the window is gone.
+pub fn wait_until_closed(install_dir: &Path, most: std::time::Duration) {
+    let start = std::time::Instant::now();
+    while ensure_not_running(install_dir).is_err() && start.elapsed() < most {
+        std::thread::sleep(std::time::Duration::from_millis(250));
     }
 }
 
 #[derive(Clone, Debug)]
 pub struct Options {
+    /// Only new files: shortcuts, file types and clouds stay as the user has them.
+    pub update: bool,
     pub start_menu: bool,
     pub desktop: bool,
     /// Open `.notes` files with NoteTypeSys.
@@ -142,6 +157,7 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            update: false,
             start_menu: true,
             desktop: true,
             associate: true,
@@ -149,7 +165,7 @@ impl Default for Options {
             shell: true,
             delete_user_data: false,
             cloud: Vec::new(),
-            winget: PathBuf::from("winget"),
+            winget: crate::guard::winget(),
             places: None,
         }
     }
@@ -566,12 +582,14 @@ pub fn install(
         let _ = fs::write(layout.local_data.join("install.json"), json);
     }
 
-    progress(Step::Cloud, 0.0);
-    let report = setup_cloud(layout, opts, progress);
-    let _ = fs::write(layout.local_data.join(CLOUD_REPORT), report.join("\n"));
+    if !opts.update {
+        progress(Step::Cloud, 0.0);
+        let report = setup_cloud(layout, opts, progress);
+        let _ = fs::write(layout.local_data.join(CLOUD_REPORT), report.join("\n"));
+    }
 
     progress(Step::Shortcuts, 0.0);
-    if opts.shell {
+    if opts.shell && !opts.update {
         if opts.start_menu
             && let Some(programs) = platform::start_menu_programs()
         {
@@ -603,7 +621,7 @@ pub fn install(
 
     progress(Step::Register, 0.0);
     if opts.shell {
-        if opts.associate {
+        if opts.associate && !opts.update {
             platform::register_file_type(&layout.exe())?;
         }
         platform::register_uninstall(&platform::Registration {

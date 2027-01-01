@@ -1,7 +1,8 @@
 //! Local OCR, dictation (STT), translation, Knowledge index sync, trash expiry, and auto-lock.
 
-use super::{AppScreen, NoteSysApp, OpenDocument};
+use super::{AppScreen, NoteSysApp, OpenDocument, SaveStatus};
 use crate::model::archive::{build_notebook_meta, load_notes_archive, notebook_archive_path};
+use crate::model::document::Notebook;
 use std::sync::mpsc;
 use std::time::Instant;
 use uuid::Uuid;
@@ -354,23 +355,106 @@ impl NoteSysApp {
         }
     }
 
-    /// A notebook's file was replaced by a sync: show the new content in its open tab (if it has
-    /// unsaved edits they are kept and saved over it, as the file on disk has been merged already).
+    /// A sync is done with a notebook: if it replaced the file, show the new content in its open tab.
     pub fn reload_open_notebook(&mut self, id: Uuid) {
         let Some(pos) = self.open_docs.iter().position(|d| d.notebook.id == id) else {
+            // One that is being opened may have read the old file; it takes the new one in then.
+            if self.import_ui.notebook_opener.pending_notebook_id() != Some(id) {
+                crate::model::replaced::take(id);
+            }
             return;
         };
-        if self.open_docs[pos].dirty {
-            self.notify("This notebook changed in the cloud while you were editing; your edits are kept and will be saved on top");
+        // Not under the pen: the save after the stroke takes it in.
+        if self.active_capture.is_none() && !self.pen_input.session.in_contact {
+            self.take_in_synced(pos);
+        }
+    }
+
+    /// If a sync has replaced the file of an open notebook, bring what is new in it into the
+    /// notebook, next to the edits that are not saved yet. Must happen before every save, which
+    /// would otherwise undo what came from the cloud.
+    pub(super) fn take_in_synced(&mut self, tab_idx: usize) {
+        use crate::model::replaced;
+        let Some(doc) = self.open_docs.get_mut(tab_idx) else {
+            return;
+        };
+        let id = doc.notebook.id;
+        if !doc.unhydrated_pages.is_empty() || !replaced::is_waiting(id) {
             return;
         }
-        if let Ok((nb, assets)) = load_notes_archive(&notebook_archive_path(id)) {
-            let page = self.open_docs[pos]
-                .active_page
-                .min(nb.pages.len().saturating_sub(1));
-            let mut doc = OpenDocument::new(nb, assets);
-            doc.go_to_page(page);
-            self.open_docs[pos] = doc;
+        if let Some(sess) = self.text_sessions.get_mut(&id) {
+            let before = doc.notebook.flow_attrs.clone();
+            sess.flush_into_notebook(&mut doc.notebook);
+            doc.dirty |= doc.notebook.flow_attrs != before;
+        }
+        let (before, theirs) = {
+            let lock = replaced::lock(id);
+            let _alone = lock.lock().unwrap_or_else(|e| e.into_inner());
+            let theirs = load_notes_archive(&notebook_archive_path(id));
+            (replaced::take(id).flatten(), theirs)
+        };
+        // What the saver remembers belongs to the old file.
+        self.saver.forget(id);
+        let Ok((theirs, their_assets)) = theirs else {
+            return;
+        };
+        let page = doc.notebook.pages.get(doc.active_page).map(|p| p.id);
+        let place = |nb: &Notebook| {
+            page.and_then(|id| nb.pages.iter().position(|p| p.id == id))
+                .unwrap_or(doc.active_page)
+        };
+        // A save that is still on its way will not be written any more.
+        let saved = !doc.dirty
+            && matches!(doc.save_status, SaveStatus::Saved { .. })
+            && doc.notebook.revision == doc.saved_rev;
+        if saved {
+            let now = place(&theirs);
+            *doc = OpenDocument::new(theirs, their_assets);
+            doc.go_to_page(now);
+            self.text_sessions.remove(&id);
+            return;
+        }
+        let before = before.and_then(|p| load_notes_archive(&p).ok());
+        let merged = crate::cloud::merge::merge3(
+            before.as_ref().map(|b| &b.0),
+            &doc.notebook,
+            &theirs,
+            &doc.assets,
+            &their_assets,
+        );
+        let mut nb = merged.notebook;
+        for p in &mut nb.pages {
+            // Everything drawn from the old state is out of date.
+            if let Some(old) = doc.notebook.pages.iter().find(|o| o.id == p.id) {
+                (p.dirty_gen, p.ink_rev, p.shape_rev) = (old.dirty_gen, old.ink_rev, old.shape_rev);
+            }
+            p.bump_ink();
+            p.bump_shape();
+        }
+        let old = &doc.notebook;
+        if (&old.flow_text, &old.flow_attrs) != (&nb.flow_text, &nb.flow_attrs)
+            || old.word_data != nb.word_data
+        {
+            self.text_sessions.remove(&id);
+        }
+        let now = place(&nb);
+        let moved = now != doc.active_page || nb.pages.len() != doc.notebook.pages.len();
+        doc.quadtrees = vec![None; nb.pages.len()];
+        doc.notebook = nb;
+        doc.assets = merged.assets;
+        // An older state of a page does not have what came from the cloud.
+        doc.undo = Default::default();
+        doc.lasso.clear();
+        if moved {
+            doc.go_to_page(now);
+        }
+        doc.dirty = true;
+        doc.save_status = SaveStatus::Idle;
+        self.notify("This notebook changed in the cloud while you were editing; your edits are kept and will be saved on top");
+        if !merged.conflicts.is_empty() {
+            self.notify(crate::cloud::manager::CloudManager::conflicts_text(
+                &merged.conflicts,
+            ));
         }
     }
 
@@ -434,7 +518,13 @@ impl NoteSysApp {
         }
         let minutes = self.master.privacy().auto_lock_minutes;
         // A notebook that is open but not frontmost is still counted as idle.
-        for path in self.auto_lock.expire(minutes) {
+        for path in self.auto_lock.due(minutes) {
+            if !self.saved_before_lock(&path) {
+                // It cannot be written now, so it stays open and is tried again later.
+                self.auto_lock.touch(&path);
+                continue;
+            }
+            self.auto_lock.lock(&path);
             let before = self.open_docs.len();
             self.open_docs
                 .retain(|d| notebook_archive_path(d.notebook.id) != path);
@@ -445,6 +535,18 @@ impl NoteSysApp {
                 }
             }
         }
+    }
+
+    /// Writes what is not saved yet: without its key a locked notebook cannot be written.
+    pub fn saved_before_lock(&mut self, path: &std::path::Path) -> bool {
+        let at = |d: &super::OpenDocument| notebook_archive_path(d.notebook.id) == path;
+        let Some(i) = self.open_docs.iter().position(at) else {
+            return true;
+        };
+        if self.open_docs[i].dirty || self.saver.is_busy(self.open_docs[i].notebook.id) {
+            self.save_open_doc(i);
+        }
+        !self.open_docs[i].dirty
     }
 
     /// Every notebook file in the library (for re-encrypting on a password change).
@@ -486,5 +588,126 @@ impl NoteSysApp {
                 .unwrap_or(m.file_size_bytes);
         }
         self.persist_library();
+    }
+}
+
+#[cfg(test)]
+mod sync_tests {
+    use super::*;
+    use crate::cloud::provider::LocalFolder;
+    use crate::cloud::sync::{SyncStore, sync_notebook};
+    use crate::model::archive::{NotebookAssets, save_notes_archive};
+    use crate::model::ink::TextBox;
+
+    fn write(nb: &mut Notebook, text: &str) {
+        nb.pages[0].text_boxes.push(TextBox {
+            text: text.into(),
+            ..Default::default()
+        });
+        nb.touch();
+    }
+
+    fn texts(nb: &Notebook) -> Vec<&str> {
+        let mut t: Vec<&str> = nb.pages[0]
+            .text_boxes
+            .iter()
+            .map(|t| t.text.as_str())
+            .collect();
+        t.sort_unstable();
+        t
+    }
+
+    #[test]
+    fn an_open_notebook_takes_in_what_a_sync_brought_before_it_is_saved() {
+        let _ = crate::bench::test_data_dir();
+        let tmp = tempfile::tempdir().unwrap();
+        let cloud = LocalFolder::new(&tmp.path().join("cloud"), "t");
+        // The window hears of the sync before the save, or the save comes first.
+        for how in 0..2 {
+            let ctx = egui::Context::default();
+            let mut app = NoteSysApp::with_context(&ctx, None);
+            let mut nb = Notebook::quick_scratchpad(None);
+            write(&mut nb, "old");
+            let (id, name) = (nb.id, format!("{}.notesysnote", nb.id));
+            let (here, there) = (notebook_archive_path(id), tmp.path().join(&name));
+            std::fs::create_dir_all(here.parent().unwrap()).unwrap();
+            save_notes_archive(&here, &nb, &NotebookAssets::default()).unwrap();
+            let mut store = SyncStore::open(&tmp.path().join(format!("a{how}")));
+            let mut other = SyncStore::open(&tmp.path().join(format!("b{how}")));
+            sync_notebook(&cloud, &mut store, id, &name, &here).unwrap();
+            sync_notebook(&cloud, &mut other, id, &name, &there).unwrap();
+            let (nb, assets) = load_notes_archive(&here).unwrap();
+            app.open_docs.push(OpenDocument::new(nb, assets));
+
+            // Another computer writes something, and here something is written too.
+            let (mut theirs, a) = load_notes_archive(&there).unwrap();
+            write(&mut theirs, "there");
+            save_notes_archive(&there, &theirs, &a).unwrap();
+            sync_notebook(&cloud, &mut other, id, &name, &there).unwrap();
+            write(&mut app.open_docs[0].notebook, "here");
+            app.open_docs[0].dirty = true;
+            // The first sync replaces the file under the open notebook.
+            sync_notebook(&cloud, &mut store, id, &name, &here).unwrap();
+            if how == 0 {
+                app.reload_open_notebook(id);
+                assert_eq!(texts(&app.open_docs[0].notebook), ["here", "old", "there"]);
+                assert!(app.open_docs[0].dirty, "still to be saved");
+            }
+            app.save_open_doc(0);
+            assert!(!app.open_docs[0].dirty);
+            let saved = load_notes_archive(&here).unwrap().0;
+            assert_eq!(texts(&saved), ["here", "old", "there"]);
+            assert_eq!(texts(&app.open_docs[0].notebook), ["here", "old", "there"]);
+            // The next sync uploads both.
+            sync_notebook(&cloud, &mut store, id, &name, &here).unwrap();
+            sync_notebook(&cloud, &mut other, id, &name, &there).unwrap();
+            let there = load_notes_archive(&there).unwrap().0;
+            assert_eq!(texts(&there), ["here", "old", "there"]);
+        }
+    }
+
+    #[test]
+    fn closing_a_tab_waits_for_its_save_behind_that_of_another_notebook() {
+        use crate::model::saver::{Job, Saver};
+        let _ = crate::bench::test_data_dir();
+        let tmp = tempfile::tempdir().unwrap();
+        let mut app = NoteSysApp::with_context(&egui::Context::default(), None);
+        let (go, wait) = mpsc::channel::<()>();
+        let wait = std::sync::Mutex::new(wait);
+        let other = Notebook::quick_scratchpad(None);
+        let slow = other.id;
+        app.saver = Saver::with_hook(
+            None,
+            Some(std::sync::Arc::new(move |job: &Job| {
+                if job.id == slow {
+                    let _ = wait.lock().unwrap().recv();
+                }
+            })),
+        );
+        app.saver.submit(Job {
+            id: slow,
+            path: tmp.path().join("other.notes"),
+            rev: other.revision,
+            notebook: other,
+            assets: Default::default(),
+            turn: 0,
+        });
+        let mut nb = Notebook::quick_scratchpad(None);
+        write(&mut nb, "must be saved");
+        let id = nb.id;
+        app.open_docs
+            .push(OpenDocument::new(nb, NotebookAssets::default()));
+        app.open_docs[0].dirty = true;
+        app.begin_background_save(0);
+        let done = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+            go.send(()).unwrap();
+        });
+        app.close_tab(0);
+        done.join().unwrap();
+        assert!(app.open_docs.is_empty());
+        let saved = load_notes_archive(&notebook_archive_path(id)).unwrap().0;
+        assert_eq!(texts(&saved), ["must be saved"]);
+        assert!(tmp.path().join("other.notes").exists());
     }
 }

@@ -1,7 +1,9 @@
 use std::sync::atomic::Ordering;
 
+use super::made;
 use super::*;
 use crate::engine::docx::from_docx_full;
+use crate::engine::pdf_files::LOCKED;
 use crate::engine::pdf_files::tests::sample;
 
 fn letters(s: &str) -> Vec<Letter> {
@@ -260,4 +262,101 @@ fn two_tables_after_each_other_stay_two() {
 fn headings_over_several_columns_and_labels_for_several_rows_are_read() {
     let (md, tables, rows) = tables_of("hard");
     assert_eq!((tables, rows), (3, 31), "{md}");
+}
+
+/// The text part of a Word file.
+fn body(docx: &[u8]) -> String {
+    use std::io::Read as _;
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(docx)).unwrap();
+    let mut out = String::new();
+    let mut part = zip.by_name("word/document.xml").unwrap();
+    part.read_to_string(&mut out).unwrap();
+    out
+}
+
+fn report(pages: usize) -> Source {
+    let pages: Vec<String> = (0..pages).map(made::everything).collect();
+    let link = ([60.0, 655.0, 300.0, 672.0], "https://example.org/a");
+    made::file(&pages, Some(link))
+}
+
+#[test]
+fn a_pdf_as_a_text_document_keeps_its_parts() {
+    let file = report(3);
+    let doc = to_document(&file, &Progress::default()).unwrap();
+    let text = &doc.text;
+    assert!(!doc.scan);
+    assert!(text.contains("https://example.org/a"), "{text}");
+    let left = text.find("The left column").expect("left column");
+    let right = text.find("The right column").expect("right column");
+    assert!(left < text.find("begun at all.").unwrap() && left < right);
+    assert!(text.contains("a column of running text"), "{text}");
+    assert!(!text.contains("Yearly report"), "{text}");
+    assert!(doc.setup.footer.contains("garden club") && doc.setup.footer.contains("{page}"));
+    let heading = |b: &DocBlock| {
+        matches!(b, DocBlock::Paragraph { text, props, .. }
+            if text == "Chapter number 1" && props.heading_level == 1)
+    };
+    assert!(doc.data.blocks.iter().any(heading));
+    let table = |b: &DocBlock| matches!(b, DocBlock::Table(t) if t.rows.len() == 3 && t.rows[1][0] == "Potato");
+    assert!(doc.data.blocks.iter().any(table));
+    assert_eq!(doc.assets.files.len(), 3);
+    for (word, flag) in [("bold words", BOLD), ("slanted ones", ITALIC)] {
+        let at = text[..text.find(word).expect(word)].chars().count();
+        assert_eq!(doc.looks[at].flags & (BOLD | ITALIC), flag, "{word}");
+    }
+
+    // The Word file is this same document, written down.
+    let d = &doc;
+    let written = to_docx_full(
+        &d.title, &d.text, &d.looks, &d.meta, &d.setup, &d.data, &d.assets,
+    );
+    let word = to_word(&file, &Progress::default()).unwrap();
+    assert_eq!(body(&word), body(&written.unwrap()));
+    let (word_text, ..) = from_docx_full(&word).unwrap();
+    for part in ["Chapter number 3", "a column of running text", "bold words"] {
+        assert!(word_text.contains(part), "{word_text}");
+    }
+    let (notebook, assets) = doc.into_notebook(None);
+    assert_eq!(notebook.title, "made");
+    assert!(notebook.flow_text.contains("Chapter number 2"));
+    assert_eq!(assets.files.len(), 3);
+}
+
+#[test]
+fn a_long_file_can_be_stopped() {
+    let file = report(120);
+    let progress = Progress::default();
+    let doc = to_document(&file, &progress).unwrap();
+    assert_eq!(progress.done.load(Ordering::Relaxed), 120);
+    assert_eq!(doc.assets.files.len(), 120);
+    progress.stop.store(true, Ordering::Relaxed);
+    assert!(to_document(&file, &progress).is_err());
+}
+
+#[test]
+fn a_scan_is_reported_as_such() {
+    let page = "q 595 0 0 842 0 0 cm /Im Do Q\n".to_owned();
+    let file = made::file(&[page.clone(), page], None);
+    assert!(to_document(&file, &Progress::default()).unwrap().scan);
+}
+
+#[test]
+fn a_file_with_a_password_opens_with_it() {
+    use crate::engine::pdf_encrypt::{Allowed, protect};
+    let all = Allowed {
+        print: true,
+        copy: true,
+        change: true,
+    };
+    let locked = protect(&report(1).bytes, "secret", None, all).unwrap();
+    for wrong in [
+        Source::open("a.pdf", locked.clone()),
+        Source::open_locked("a.pdf", locked.clone(), "guess"),
+    ] {
+        assert!(wrong.err().unwrap().ends_with(LOCKED));
+    }
+    let file = Source::open_locked("a.pdf", locked, "secret").unwrap();
+    let doc = to_document(&file, &Progress::default()).unwrap();
+    assert!(doc.text.contains("Chapter number 1"), "{}", doc.text);
 }

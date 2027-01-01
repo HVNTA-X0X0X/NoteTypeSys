@@ -423,7 +423,7 @@ impl KnowledgeSpace {
                         }
                         None => {}
                     }
-                    self.notes.push(n);
+                    self.notes.push(n.into());
                     let last = self.notes.len() - 1;
                     &mut self.notes[last]
                 }
@@ -627,7 +627,7 @@ mod tests {
         for (title, tags) in pages {
             let mut n = blank(title);
             n.tags = tags.iter().map(|t| (*t).to_owned()).collect();
-            ks.notes.push(n);
+            ks.notes.push(n.into());
         }
         ks
     }

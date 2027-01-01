@@ -13,6 +13,7 @@ fn note() -> (Notebook, NotebookAssets) {
             tilt_x: 12.0,
             tilt_y: 3.0,
             timestamp_ms: i * 8,
+            twist: 0.0,
         })
         .collect();
     nb.pages[0].strokes.push(Stroke::new(
@@ -58,6 +59,7 @@ fn the_cover_of_a_pdf_shows_the_page_and_the_ink() {
         tilt_x: 0.0,
         tilt_y: 0.0,
         timestamp_ms: 0,
+        twist: 0.0,
     };
     page.strokes.push(Stroke::new(
         PenTool::FountainPen,
@@ -79,6 +81,7 @@ fn a_thumbnail_of_a_stroke_with_absurd_coordinates_is_made_at_once() {
         tilt_x: 0.0,
         tilt_y: 0.0,
         timestamp_ms: 0,
+        twist: 0.0,
     };
     let samples = vec![
         pt(-1.0e9, -1.0e9),
@@ -360,6 +363,7 @@ fn multipage_handwritten_notesysnote_is_compact_and_preserves_ink() {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: (p_idx as u64) * 50_000 + (k as u64) * 400 + (i as u64) * 4,
+                    twist: 0.0,
                 })
                 .collect();
             nb.pages[p_idx].strokes.push(Stroke::new(
@@ -635,4 +639,75 @@ fn fuzz_corrupt_archives_never_panic() {
         std::fs::write(&p, bytes).unwrap();
         assert!(open_notebook_authoritative(&p, None, &cancel, |_| {}).is_err());
     }
+}
+
+#[test]
+fn barrel_rotation_is_saved_beside_the_ink_and_survives_resaving() {
+    let dir = tempfile::tempdir().unwrap();
+    for name in ["t.notesysnote", "t.notes"] {
+        let path = dir.path().join(name);
+        let (mut nb, a) = note();
+        for (i, s) in std::sync::Arc::make_mut(&mut nb.pages[0].strokes[0].samples)
+            .iter_mut()
+            .enumerate()
+        {
+            s.twist = 300.0 + i as f32;
+        }
+        let twists = |nb: &Notebook| -> Vec<f32> {
+            nb.pages[0].strokes[0]
+                .samples
+                .iter()
+                .map(|s| s.twist)
+                .collect()
+        };
+        save_notes_archive(&path, &nb, &a).unwrap();
+        let (back, _) = load_notes_archive(&path).unwrap();
+        assert_eq!(twists(&back), twists(&nb), "{name}");
+
+        // The page is unchanged, so its entries are copied across.
+        let known: HashMap<Uuid, Page> = nb.pages.iter().map(|p| (p.id, p.clone())).collect();
+        nb.title = "Renamed".into();
+        save_notes_archive_incremental_with_pages(
+            &path,
+            &nb,
+            &a.files,
+            Some(&a.files),
+            Some(&known),
+        )
+        .unwrap();
+        let (back, _) = load_notes_archive(&path).unwrap();
+        assert_eq!(twists(&back), twists(&nb), "{name}");
+    }
+    // A damaged entry costs the rotation and nothing else.
+    let path = dir.path().join("t.notesysnote");
+    let mut w = super::super::nsn::NsnWriter::new_default(Vec::new()).unwrap();
+    let old = super::super::nsn::NsnArchive::parse({
+        let (mut nb, a) = note();
+        std::sync::Arc::make_mut(&mut nb.pages[0].strokes[0].samples)[0].twist = 90.0;
+        save_notes_archive(&path, &nb, &a).unwrap();
+        fs::read(&path).unwrap()
+    })
+    .unwrap();
+    let names = old.names().to_vec();
+    let twisted = names
+        .iter()
+        .find(|n| n.ends_with(".twist"))
+        .unwrap()
+        .clone();
+    for n in &names {
+        let data = if *n == twisted {
+            b"NSTWIST1 nonsense".to_vec()
+        } else {
+            old.read(n).unwrap()
+        };
+        w.put(n, &data, true).unwrap();
+    }
+    fs::write(&path, w.finish().unwrap()).unwrap();
+    let (back, _) = load_notes_archive(&path).unwrap();
+    assert!(
+        back.pages[0].strokes[0]
+            .samples
+            .iter()
+            .all(|s| s.twist == 0.0)
+    );
 }

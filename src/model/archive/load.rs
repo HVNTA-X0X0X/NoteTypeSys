@@ -435,8 +435,24 @@ pub fn unlock_notes_archive(
     }
     let (plain, key) = super::super::lock::open(&bytes, password)?;
     let loaded = load_from_bytes(plain)?;
+    // Older versions of the app kept the history of a locked notebook readable.
+    let (all, again) = (earlier(path), key.clone());
+    if all.iter().any(|f| !super::super::lock::is_locked_file(f)) {
+        std::thread::spawn(move || super::super::lock::reseal(&all, None, Some(&again)));
+    }
     super::super::lock::remember_key(path, key);
     Ok(loaded)
+}
+
+/// The earlier versions of a notebook of the library, which share its lock.
+fn earlier(path: &Path) -> Vec<PathBuf> {
+    let kept = super::super::recovery::snapshots(path);
+    let mut all: Vec<PathBuf> = kept.into_iter().map(|s| s.path).collect();
+    let id = super::super::places::id_at(path);
+    if let Some(id) = id.filter(|&id| notebook_archive_path(id) == path) {
+        all.extend(crate::engine::snapshots::files(&app_data_dir(), id));
+    }
+    all
 }
 
 /// Protect an existing, unlocked notebook file with `password`.
@@ -458,6 +474,7 @@ pub(crate) fn lock_notes_archive_with(
     super::super::recovery::clear(path)
         .map_err(|error| format!("Could not clear plaintext recovery history: {error}"))?;
     write_atomically(path, &sealed)?;
+    super::super::lock::reseal(&earlier(path), None, Some(&key));
     super::super::lock::remember_key(path, key);
     Ok(())
 }
@@ -466,8 +483,9 @@ pub(crate) fn lock_notes_archive_with(
 /// unattended, already-unlocked app cannot be used to strip the lock without it.
 pub fn remove_notes_lock(path: &Path, password: &str) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
-    let (plain, _key) = super::super::lock::open(&bytes, password)?;
+    let (plain, key) = super::super::lock::open(&bytes, password)?;
     write_atomically(path, &plain)?;
+    super::super::lock::reseal(&earlier(path), Some(&key), None);
     super::super::lock::forget_key(path);
     Ok(())
 }
@@ -479,10 +497,11 @@ pub(crate) fn change_notes_password_with(
     params: super::super::lock::KdfParams,
 ) -> Result<(), String> {
     let bytes = fs::read(path).map_err(|e| e.to_string())?;
-    let (plain, _old_key) = super::super::lock::open(&bytes, old)?;
+    let (plain, old_key) = super::super::lock::open(&bytes, old)?;
     let key = super::super::lock::new_key(new, params)?;
     let sealed = super::super::lock::seal(&plain, &key)?;
     write_atomically(path, &sealed)?;
+    super::super::lock::reseal(&earlier(path), Some(&old_key), Some(&key));
     super::super::lock::remember_key(path, key);
     Ok(())
 }
@@ -679,6 +698,15 @@ pub(super) fn decode_single_page(
         }
         for (stroke, samples) in page.strokes.iter_mut().zip(decoded) {
             stroke.samples = std::sync::Arc::new(samples);
+        }
+        // Barrel rotation is an extra: whatever is wrong with it, the page still opens.
+        let twist_name = format!("pages/{id}.twist");
+        let most = super::super::nsn::max_twist_len(&page.strokes);
+        if src.size(&twist_name).is_some_and(|n| n <= most)
+            && let Ok(twist) = src.read(&twist_name)
+        {
+            bytes_used = bytes_used.saturating_add(twist.len());
+            super::super::nsn::apply_page_twist(&twist, &mut page.strokes);
         }
     } else if format_version == 2 && !page.strokes.is_empty() {
         return Err(format!("Page {id} is missing its binary ink data"));

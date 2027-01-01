@@ -12,6 +12,50 @@ pub struct Forces {
     pub link: f32,
 }
 
+/// Notes further apart than this do not feel each other.
+const REACH: f32 = 600.0;
+
+/// Calls `f` once for every two notes within reach. The plane is cut into squares as wide as the
+/// reach, so a note only has to look at its own square and the ones around it.
+fn near(pos: &[Vec2], mut f: impl FnMut(usize, usize, Vec2, f32)) {
+    let square_of = |p: Vec2| ((p.x / REACH).floor() as i32, (p.y / REACH).floor() as i32);
+    let mut order: Vec<_> = pos
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (square_of(*p), i))
+        .collect();
+    order.sort_unstable();
+    let run = |key: (i32, i32)| {
+        let from = order.partition_point(|o| o.0 < key);
+        from..from + order[from..].partition_point(|o| o.0 == key)
+    };
+    let mut try_pair = |i: usize, j: usize| {
+        let gap = pos[i] - pos[j];
+        let square = gap.length_sq();
+        if square < REACH * REACH {
+            f(i, j, gap, square);
+        }
+    };
+    let mut at = 0;
+    while at < order.len() {
+        let key = order[at].0;
+        let own = run(key);
+        for a in own.clone() {
+            for b in a + 1..own.end {
+                try_pair(order[a].1, order[b].1);
+            }
+        }
+        for (dx, dy) in [(1, -1), (1, 0), (1, 1), (0, 1)] {
+            for b in run((key.0.saturating_add(dx), key.1.saturating_add(dy))) {
+                for a in own.clone() {
+                    try_pair(order[a].1, order[b].1);
+                }
+            }
+        }
+        at = own.end;
+    }
+}
+
 /// Moves every note a little and returns the speed of the fastest one.
 pub fn step(
     pos: &mut [Vec2],
@@ -22,18 +66,15 @@ pub fn step(
     dt: f32,
 ) -> f32 {
     let mut push = vec![Vec2::ZERO; pos.len()];
-    for i in 0..pos.len() {
-        push[i] -= pos[i] * 0.42;
-        for j in (i + 1)..pos.len() {
-            let gap = pos[i] - pos[j];
-            let square = gap.length_sq().max(260.0);
-            if square < 360_000.0 {
-                let f = gap * (forces.repel * 110.0 / (square * square.sqrt()));
-                push[i] += f;
-                push[j] -= f;
-            }
-        }
+    for (p, at) in push.iter_mut().zip(pos.iter()) {
+        *p -= *at * 0.42;
     }
+    near(pos, |i, j, gap, square| {
+        let square = square.max(260.0);
+        let f = gap * (forces.repel * 110.0 / (square * square.sqrt()));
+        push[i] += f;
+        push[j] -= f;
+    });
     for &(a, b) in links {
         let gap = pos[b] - pos[a];
         let length = gap.length().max(1.0);
@@ -107,6 +148,30 @@ mod tests {
                 assert!((pos[i] - pos[j]).length() > 40.0, "{i} and {j} overlap");
             }
         }
+    }
+
+    #[test]
+    fn every_pair_within_reach_is_met_once() {
+        let pos: Vec<Vec2> = (0..400)
+            .map(|i| {
+                vec2(
+                    (i * 7919 % 4001) as f32 - 2000.0,
+                    (i * 104_729 % 3001) as f32 - 1500.0,
+                )
+            })
+            .collect();
+        let mut met = Vec::new();
+        near(&pos, |i, j, _, _| met.push((i.min(j), i.max(j))));
+        met.sort_unstable();
+        let mut all = Vec::new();
+        for i in 0..pos.len() {
+            for j in i + 1..pos.len() {
+                if (pos[i] - pos[j]).length_sq() < REACH * REACH {
+                    all.push((i, j));
+                }
+            }
+        }
+        assert_eq!(met, all);
     }
 
     #[test]

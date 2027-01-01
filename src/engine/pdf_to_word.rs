@@ -28,6 +28,7 @@ use super::richtext::{BOLD, CharStyle, FlowMeta, ITALIC, encode_runs};
 use super::styles::ParaStyle;
 use super::wordcraft::{DocBlock, DocTable, DocTableStyle, ImageWrap, ParaProps, WordDocumentData};
 use crate::model::archive::NotebookAssets;
+use crate::model::document::Notebook;
 
 /// Lines that belong together, one under the other, and how wide they may be.
 struct Column {
@@ -598,7 +599,8 @@ fn furniture(pages: &mut [Parts], setup: &mut PageSetup) {
         let plain = plain.replace("##", "#").replace("##", "#");
         edge.then(|| (plain.trim().to_owned(), (p.base / 3.0).round() as i32))
     };
-    let mut seen: FxHashMap<_, Vec<(usize, String)>> = FxHashMap::default();
+    // For each line that comes again: the page, its words and how far from the left it is.
+    let mut seen: FxHashMap<_, Vec<(usize, String, f32)>> = FxHashMap::default();
     for (i, page) in pages.iter().enumerate() {
         for p in &page.pieces {
             // The last line of a paragraph is no footer, however often the page comes again.
@@ -615,7 +617,7 @@ fn furniture(pages: &mut [Parts], setup: &mut PageSetup) {
             if let Some(k) = key(p, page.size.1).filter(|_| !next) {
                 seen.entry(k)
                     .or_default()
-                    .push((i, p.text().trim().to_owned()));
+                    .push((i, p.text().trim().to_owned(), p.area[0]));
             }
         }
     }
@@ -624,9 +626,14 @@ fn furniture(pages: &mut [Parts], setup: &mut PageSetup) {
     seen.retain(|_, on| on.len() >= least);
     let h = pages[0].size.1;
     let mut found: Vec<_> = seen.iter().collect();
-    found.sort_by_key(|(k, _)| (k.1, k.0.clone()));
+    found.sort_by(|(a, on), (b, other)| {
+        let left = on[0].2.total_cmp(&other[0].2);
+        a.1.cmp(&b.1).then(left).then_with(|| a.0.cmp(&b.0))
+    });
+    // At which height the header and the footer were found, and on which pages.
+    let mut placed: [Option<(i32, FxHashSet<usize>)>; 2] = [None, None];
     for ((_, at), on) in found {
-        let (page, text) = &on[on.len() - 1];
+        let (page, text, _) = &on[on.len() - 1];
         // The number that goes up with the pages.
         let numbers = |s: &str| -> Vec<usize> {
             s.split(|c: char| !c.is_ascii_digit())
@@ -642,13 +649,20 @@ fn furniture(pages: &mut [Parts], setup: &mut PageSetup) {
             Some(i) => text.replacen(&last[i].to_string(), "{page}", 1),
             None => text.clone(),
         };
-        let slot = if (*at as f32) * 3.0 < h / 2.0 {
-            &mut setup.header
-        } else {
-            &mut setup.footer
-        };
+        let low = usize::from((*at as f32) * 3.0 >= h / 2.0);
+        let slot = [&mut setup.header, &mut setup.footer].into_iter().nth(low);
+        let Some(slot) = slot else { continue };
         if slot.is_empty() {
             *slot = line;
+            placed[low] = Some((*at, on.iter().map(|o| o.0).collect()));
+        } else if let Some((y, pages)) = &placed[low]
+            && y == at
+            && on.iter().any(|o| pages.contains(&o.0))
+        {
+            // A second part of the same line, such as a name beside the page number. Left and
+            // right pages that differ share no page.
+            slot.push_str("    ");
+            slot.push_str(&line);
         }
     }
     for page in pages {
@@ -879,17 +893,47 @@ fn linked(letters: &[Letter], links: &[String]) -> (String, Vec<CharStyle>) {
     (text, looks)
 }
 
-/// The PDF as a Word document.
-pub fn to_word(file: &Source, progress: &Progress) -> Result<Vec<u8>, String> {
+/// A PDF as the text editor holds a document.
+pub struct TextDocument {
+    pub title: String,
+    /// The whole text in one, and the look of each of its characters.
+    pub text: String,
+    pub looks: Vec<CharStyle>,
+    pub meta: FlowMeta,
+    pub setup: PageSetup,
+    /// Paragraphs, tables and pictures, as they are edited.
+    pub data: WordDocumentData,
+    pub assets: NotebookAssets,
+    /// The pages are pictures only: there is no text to edit until they have been read.
+    pub scan: bool,
+}
+
+impl TextDocument {
+    /// As a new text document of the app.
+    pub fn into_notebook(self, folder: Option<uuid::Uuid>) -> (Notebook, NotebookAssets) {
+        let mut nb = Notebook::new_text_document(self.title, folder);
+        nb.flow_text = self.text;
+        nb.flow_attrs = encode_runs(&self.looks);
+        nb.flow_meta = self.meta;
+        nb.page_setup = self.setup;
+        nb.word_data = self.data;
+        (nb, self.assets)
+    }
+}
+
+/// The PDF as a text that can be edited.
+pub fn to_document(file: &Source, progress: &Progress) -> Result<TextDocument, String> {
     let bytes = Arc::new(save(&mut file.copy())?);
     let pdf = Pdf::new(bytes).map_err(|_| "The PDF cannot be read")?;
     let content = content(file, &pdf, progress)?;
     if content.blocks.is_empty() {
         return Err("There is nothing in this PDF that Word could show".into());
     }
+    let written = |b: &Block| matches!(b, Block::Text(..) | Block::Table(_));
+    let scan = !content.blocks.iter().any(written);
+    let mut pictures = pictures(&pdf, &content.blocks, progress)?.into_iter();
     let mut assets = NotebookAssets::default();
     let mut blocks = Vec::with_capacity(content.blocks.len());
-    let mut drawn: Option<(usize, image::RgbImage)> = None;
     let [_, right, _, left] = content.setup.margins_mm;
     let mut id = 0;
     for block in &content.blocks {
@@ -914,17 +958,10 @@ pub fn to_word(file: &Source, progress: &Progress) -> Result<Vec<u8>, String> {
                 })
             }
             Block::Picture(n, area) => {
-                const WIDTH: u32 = 1900;
-                if drawn.as_ref().is_none_or(|d| d.0 != *n) {
-                    let page = pdf.pages().get(*n).ok_or("A page is missing")?;
-                    drawn = Some((*n, render_open_page(page, *n, WIDTH)?));
-                }
-                let Some((_, page)) = &drawn else { continue };
                 let wide = pdf.pages()[*n].render_dimensions().0 * 25.4 / 72.0;
                 let key = format!("picture{id}.jpg");
-                assets
-                    .files
-                    .insert(key.clone(), cut_out(page, *area, wide)?);
+                let picture = pictures.next().ok_or("A page is missing")?;
+                assets.files.insert(key.clone(), picture);
                 let room = (wide - left - right).max(60.0);
                 DocBlock::Image {
                     id,
@@ -949,8 +986,48 @@ pub fn to_word(file: &Source, progress: &Progress) -> Result<Vec<u8>, String> {
         default_size_pt: content.body.round().clamp(6.0, 40.0) as u8,
         ..Default::default()
     };
-    let title = file.name.trim_end_matches(".pdf");
-    to_docx_full(title, &text, &looks, &meta, &content.setup, &data, &assets)
+    Ok(TextDocument {
+        title: file.name.trim_end_matches(".pdf").to_owned(),
+        text,
+        looks,
+        meta,
+        setup: content.setup,
+        data,
+        assets,
+        scan,
+    })
+}
+
+/// The pictures as JPEG files, in the order of their blocks. Each page is drawn once, several at a
+/// time.
+fn pictures(pdf: &Pdf, blocks: &[Block], progress: &Progress) -> Result<Vec<Vec<u8>>, String> {
+    const WIDTH: u32 = 1900;
+    let wanted: Vec<(usize, Area)> = blocks
+        .iter()
+        .filter_map(|b| match b {
+            Block::Picture(n, area) => Some((*n, *area)),
+            _ => None,
+        })
+        .collect();
+    let pages: Vec<&[(usize, Area)]> = wanted.chunk_by(|a, b| a.0 == b.0).collect();
+    let cut = |on: &&[(usize, Area)]| -> Result<Vec<Vec<u8>>, String> {
+        progress.go_on()?;
+        let n = on[0].0;
+        let page = pdf.pages().get(n).ok_or("A page is missing")?;
+        let drawn = render_open_page(page, n, WIDTH)?;
+        let wide = page.render_dimensions().0 * 25.4 / 72.0;
+        on.iter().map(|a| cut_out(&drawn, a.1, wide)).collect()
+    };
+    let cut: Result<Vec<_>, String> = pages.par_iter().map(cut).collect();
+    Ok(cut?.into_iter().flatten().collect())
+}
+
+/// The PDF as a Word document.
+pub fn to_word(file: &Source, progress: &Progress) -> Result<Vec<u8>, String> {
+    let d = to_document(file, progress)?;
+    to_docx_full(
+        &d.title, &d.text, &d.looks, &d.meta, &d.setup, &d.data, &d.assets,
+    )
 }
 
 fn word_paragraph(id: u32, p: &Paragraph, level: u8, content: &Content) -> DocBlock {
@@ -1089,6 +1166,10 @@ fn marked(letters: &[Letter], links: &[String]) -> String {
     }
     out
 }
+
+#[cfg(test)]
+#[path = "pdf_to_word/made.rs"]
+mod made;
 
 #[cfg(test)]
 #[path = "pdf_to_word/tests.rs"]

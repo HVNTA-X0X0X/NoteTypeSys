@@ -17,10 +17,7 @@ pub struct Request {
 }
 
 fn run_dir() -> PathBuf {
-    dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("NoteTypeSys")
-        .join("run")
+    crate::model::storage::cache_dir().join("run")
 }
 
 /// `Some(guard)`: this is the only NoteTypeSys, keep the guard alive. `None`: another one is running.

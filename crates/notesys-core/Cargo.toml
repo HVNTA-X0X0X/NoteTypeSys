@@ -1,6 +1,6 @@
 [package]
 name = "notesys-core"
-version = "0.7.1"
+version = "0.7.2"
 edition = "2024"
 license = "MIT"
 rust-version = "1.95"
@@ -8,6 +8,8 @@ description = "NoteTypeSys document model and engine (UI-independent)"
 
 [features]
 egui = []
+# Benchmark-only allocator accounting. Do not enable for latency measurements.
+perf-alloc = []
 
 [dependencies]
 serde = { version = "1.0", features = ["derive", "rc"] }
@@ -44,13 +46,12 @@ csv = "1.4"
 calamine = { version = "0.41", default-features = false }
 cfb = "0.17"
 base64 = "0.22"
-pulldown-cmark = { version = "0.13", default-features = false }
 rayon = "1.12"
 rustc-hash = "2.1"
-serde_yaml = "0.9.34"
 smallvec = "1.16"
 egui = "0.38.1"
 url = "2.5.9"
+encoding_rs = "0.8"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Input_Pointer", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Registry"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_UI_Input_Pointer", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_SystemInformation", "Win32_System_Threading"] }

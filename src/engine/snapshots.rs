@@ -8,10 +8,12 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
+use crate::model::archive::notebook_archive_path;
 use crate::model::archive::{
     NotebookAssets, decode_notesysnote, encode_notesysnote, write_file_atomically,
 };
 use crate::model::document::Notebook;
+use crate::model::lock;
 
 pub const DEFAULT_MAX_SNAPSHOTS: usize = 20;
 
@@ -51,6 +53,14 @@ pub fn list_snapshots(data_dir: &Path, notebook_id: Uuid) -> Vec<NotebookSnapsho
     entries
 }
 
+/// The files of all kept versions.
+pub fn files(data_dir: &Path, notebook_id: Uuid) -> Vec<PathBuf> {
+    let dir = snapshots_dir(data_dir, notebook_id);
+    let all = list_snapshots(data_dir, notebook_id);
+    all.iter().map(|e| dir.join(&e.id)).collect()
+}
+
+/// A locked notebook is kept under its own lock. While it is locked, nothing can be kept.
 pub fn record_snapshot_bytes(
     data_dir: &Path,
     notebook: &Notebook,
@@ -58,6 +68,11 @@ pub fn record_snapshot_bytes(
     note: &str,
     max_keep: usize,
 ) -> Result<Option<NotebookSnapshotMeta>, String> {
+    let file = notebook_archive_path(notebook.id);
+    let key = lock::key_for(&file);
+    if key.is_none() && lock::is_locked_file(&file) {
+        return Ok(None);
+    }
     let dir = snapshots_dir(data_dir, notebook.id);
     fs::create_dir_all(&dir).map_err(|e| format!("Create snapshot dir: {e}"))?;
 
@@ -71,7 +86,8 @@ pub fn record_snapshot_bytes(
     let short_h = hash.get(..8).unwrap_or(&hash);
     let snap_id = format!("rev-{}-{short_h}.notesysnote", now.timestamp_millis());
     let snap_path = dir.join(&snap_id);
-    write_file_atomically(&snap_path, encoded_bytes)
+    let sealed = key.map(|k| lock::seal(encoded_bytes, &k)).transpose()?;
+    write_file_atomically(&snap_path, sealed.as_deref().unwrap_or(encoded_bytes))
         .map_err(|e| format!("Write snapshot file: {e}"))?;
 
     let meta = NotebookSnapshotMeta {
@@ -116,6 +132,10 @@ pub fn restore_snapshot(
 ) -> Result<(Notebook, NotebookAssets), String> {
     let path = snapshots_dir(data_dir, notebook_id).join(snap_id);
     let bytes = fs::read(&path).map_err(|e| format!("Read snapshot `{snap_id}`: {e}"))?;
+    if lock::is_locked_bytes(&bytes) {
+        let key = lock::key_for(&notebook_archive_path(notebook_id)).ok_or(lock::ERR_LOCKED)?;
+        return decode_notesysnote(&lock::open_with_key(&bytes, &key)?);
+    }
     decode_notesysnote(&bytes)
 }
 
@@ -123,6 +143,25 @@ pub fn restore_snapshot(
 mod tests {
     use super::*;
     use crate::model::document::{CoverStyle, PaperSize, PaperTemplate, PaperTheme};
+
+    #[test]
+    fn versions_of_a_locked_notebook_are_locked_too() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut nb = Notebook::quick_scratchpad(None);
+        nb.title = "Top secret thesis".into();
+        let assets = NotebookAssets::default();
+        let file = notebook_archive_path(nb.id);
+        lock::remember_key(&file, lock::new_key("pw", lock::KdfParams::TEST).unwrap());
+        let kept = capture_snapshot(tmp.path(), &nb, &assets, "x")
+            .unwrap()
+            .unwrap();
+        let on_disk = files(tmp.path(), nb.id);
+        assert!(on_disk.len() == 1 && lock::is_locked_file(&on_disk[0]));
+        let (back, _) = restore_snapshot(tmp.path(), nb.id, &kept.id).unwrap();
+        assert_eq!(back.title, nb.title);
+        lock::forget_key(&file);
+        assert!(restore_snapshot(tmp.path(), nb.id, &kept.id).is_err());
+    }
 
     #[test]
     fn snapshots_dedup_prune_and_restore_cleanly() {

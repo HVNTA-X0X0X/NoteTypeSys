@@ -57,6 +57,19 @@ pub struct PageSetup {
     /// Enable Word widow/orphan pagination control (`<w:widowControl/>`).
     #[serde(default = "default_true")]
     pub widow_orphan: bool,
+    /// Page number format: 0 decimal (1,2,3), 1 lower roman (i,ii,iii), 2 upper roman (I,II,III),
+    /// 3 lower alpha (a,b,c), 4 upper alpha (A,B,C).
+    #[serde(default)]
+    pub page_num_format: u8,
+    /// First page number displayed in headers/footers and generated listings.
+    #[serde(default = "default_one_u32")]
+    pub start_page_number: u32,
+    /// Distance from top edge to header in millimetres.
+    #[serde(default = "default_hf_mm")]
+    pub header_mm: f32,
+    /// Distance from bottom edge to footer in millimetres.
+    #[serde(default = "default_hf_mm")]
+    pub footer_mm: f32,
 }
 
 fn default_para_after_pt() -> f32 {
@@ -69,6 +82,14 @@ fn a4() -> (f32, f32) {
 
 fn default_true() -> bool {
     true
+}
+
+fn default_one_u32() -> u32 {
+    1
+}
+
+fn default_hf_mm() -> f32 {
+    12.7
 }
 
 impl Default for PageSetup {
@@ -96,6 +117,10 @@ impl Default for PageSetup {
             even_header: String::new(),
             even_footer: String::new(),
             widow_orphan: true,
+            page_num_format: 0,
+            start_page_number: 1,
+            header_mm: 12.7,
+            footer_mm: 12.7,
         }
     }
 }
@@ -185,6 +210,48 @@ impl PageSetup {
             .replace("{date}", date)
     }
 
+    /// Format a 1-based physical page index according to `start_page_number` and `page_num_format`.
+    pub fn format_page_num(&self, one_based_page: usize) -> String {
+        let n = one_based_page.saturating_add(self.start_page_number.saturating_sub(1) as usize);
+        match self.page_num_format {
+            1 => to_roman(n).to_ascii_lowercase(),
+            2 => to_roman(n),
+            3 => to_alpha(n).to_ascii_lowercase(),
+            4 => to_alpha(n),
+            _ => n.to_string(),
+        }
+    }
+
+    /// Replace header/footer fields using this setup's page number format and starting number.
+    pub fn expand_with_setup(
+        &self,
+        template: &str,
+        page: usize,
+        pages: usize,
+        title: &str,
+        date: &str,
+    ) -> String {
+        let cur = self.format_page_num(page);
+        let total = pages.to_string();
+        template
+            .replace("{pages}", &total)
+            .replace("{page}", &cur)
+            .replace("{title}", title)
+            .replace("{date}", date)
+    }
+
+    /// Split a tab-delimited header/footer line into `(left, center, right)` zones.
+    /// A line without tabs is centered; one tab gives `(left, "", right)`.
+    pub fn split_zones(expanded: &str) -> (&str, &str, &str) {
+        let mut parts = expanded.splitn(3, '\t');
+        let a = parts.next().unwrap_or("");
+        match (parts.next(), parts.next()) {
+            (None, _) => ("", a, ""),
+            (Some(b), None) => (a, "", b),
+            (Some(b), Some(c)) => (a, b, c),
+        }
+    }
+
     pub fn header_for_page(&self, page_num: usize) -> &str {
         if page_num == 1 && self.different_first_page {
             self.first_header.as_str()
@@ -212,6 +279,48 @@ impl PageSetup {
             self.footer.as_str()
         }
     }
+}
+
+fn to_roman(mut n: usize) -> String {
+    if n == 0 {
+        return "0".into();
+    }
+    const MAP: [(usize, &str); 13] = [
+        (1000, "M"),
+        (900, "CM"),
+        (500, "D"),
+        (400, "CD"),
+        (100, "C"),
+        (90, "XC"),
+        (50, "L"),
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ];
+    let mut out = String::new();
+    for (v, sym) in MAP {
+        while n >= v && out.len() < 32 {
+            out.push_str(sym);
+            n -= v;
+        }
+    }
+    out
+}
+
+fn to_alpha(mut n: usize) -> String {
+    if n == 0 {
+        return "A".into();
+    }
+    let mut chars = Vec::new();
+    while n > 0 && chars.len() < 8 {
+        n -= 1;
+        chars.push((b'A' + (n % 26) as u8) as char);
+        n /= 26;
+    }
+    chars.into_iter().rev().collect()
 }
 
 #[cfg(test)]
@@ -262,9 +371,38 @@ mod tests {
     }
 
     #[test]
+    fn page_num_formats_and_zones() {
+        let mut s = PageSetup {
+            start_page_number: 3,
+            page_num_format: 0,
+            ..Default::default()
+        };
+        assert_eq!(s.format_page_num(1), "3");
+        s.page_num_format = 1;
+        assert_eq!(s.format_page_num(2), "iv");
+        s.page_num_format = 2;
+        assert_eq!(s.format_page_num(2), "IV");
+        s.page_num_format = 3;
+        assert_eq!(s.format_page_num(1), "c");
+        s.page_num_format = 4;
+        assert_eq!(s.format_page_num(25), "AA");
+        assert_eq!(
+            s.expand_with_setup("Left\t{page}\tRight", 1, 5, "T", "D"),
+            "Left\tC\tRight"
+        );
+        assert_eq!(PageSetup::split_zones("Only"), ("", "Only", ""));
+        assert_eq!(PageSetup::split_zones("L\tR"), ("L", "", "R"));
+        assert_eq!(PageSetup::split_zones("L\tC\tR"), ("L", "C", "R"));
+    }
+
+    #[test]
     fn old_files_without_the_field_load_with_defaults() {
         let s: PageSetup = serde_json::from_str("{}").unwrap();
         assert_eq!(s, PageSetup::default());
+        assert_eq!(s.start_page_number, 1);
+        assert_eq!(s.page_num_format, 0);
+        assert!((s.header_mm - 12.7).abs() < 0.01);
+        assert!((s.footer_mm - 12.7).abs() < 0.01);
         let c: PageSetup = serde_json::from_str(r#"{"columns": 9}"#).unwrap();
         assert_eq!(c.columns(), 3);
     }

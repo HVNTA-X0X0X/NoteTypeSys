@@ -718,20 +718,22 @@ pub fn pill_button(
                 },
             );
         }
+        let row = super::dir::row(body);
         let mut x = body.left() + pad;
         if let Some(i) = leading {
             paint_icon(
                 p,
-                Rect::from_center_size(
+                row.rect(Rect::from_center_size(
                     Pos2::new(x + icon * 0.5, body.center().y),
                     Vec2::splat(icon),
-                ),
+                )),
                 i,
                 fg,
             );
             x += icon + gap;
         }
-        p.galley(
+        row.galley(
+            p,
             Pos2::new(x, body.center().y - galley.size().y * 0.5),
             galley.clone(),
             fg,
@@ -740,10 +742,10 @@ pub fn pill_button(
         if let Some(i) = trailing {
             paint_icon(
                 p,
-                Rect::from_center_size(
+                row.rect(Rect::from_center_size(
                     Pos2::new(x + icon * 0.5, body.center().y),
                     Vec2::splat(icon * 0.7),
-                ),
+                )),
                 i,
                 fg,
             );

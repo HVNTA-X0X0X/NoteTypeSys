@@ -26,7 +26,7 @@ use crate::engine::knowledge_db::{
 use crate::engine::knowledge_inline::is_tag_char;
 use crate::engine::knowledge_rows::{PageSource, TAGS, tag_title};
 use crate::engine::knowledge_standalone::{
-    BaseViewMode, CategoryTint, DbCalcKind, DbPropKind, KnowledgeBase, KnowledgeNote,
+    BaseViewMode, CategoryTint, DbCalcKind, DbPropKind, KnowledgeBase, Page,
 };
 
 const ROW_H: f32 = 36.0;
@@ -460,7 +460,7 @@ fn tag_list(ui: &mut Ui, field: Id, tags: &[(String, usize)], now: Option<&str>)
 pub fn source_line(
     ui: &mut Ui,
     base: &mut KnowledgeBase,
-    notes: &[KnowledgeNote],
+    notes: &[Page],
     tags: &[(String, usize)],
 ) -> bool {
     let Some(source) = base.pages.clone() else {
@@ -1132,6 +1132,9 @@ pub fn row_summary(
                 quiet(ui, &format!("{col} {}", friendly_date(text)));
             }
             DbPropKind::Date => quiet(ui, &friendly_date(text)),
+            DbPropKind::CreatedTime | DbPropKind::EditedTime => {
+                quiet(ui, &crate::i18n::when::shown(text));
+            }
             _ => quiet(ui, text),
         }
     }
@@ -1552,7 +1555,10 @@ pub fn cell_editor(
     let backlink = base.relations.get(col).is_some_and(|r| r.via.is_some());
     match kind {
         k if k.is_computed() => {
-            let text = reader.cell(base, ri, col);
+            let mut text = reader.cell(base, ri, col).into_owned();
+            if matches!(k, DbPropKind::CreatedTime | DbPropKind::EditedTime) {
+                text = crate::i18n::when::shown(&text);
+            }
             ui.painter().text(
                 left,
                 Align2::LEFT_CENTER,

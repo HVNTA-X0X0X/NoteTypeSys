@@ -41,17 +41,22 @@ pub(super) fn sidebar_row(
         } else {
             text_secondary().lerp_to_gamma(text_primary(), hov.max(0.35))
         };
+        let row = crate::ui::dir::row(body);
         let mut x = body.left() + 13.0 + indent;
         if let Some(ik) = icon_kind {
             super::super::icons::paint_icon(
                 p,
-                Rect::from_center_size(pos2(x + 7.0, body.center().y), vec2(15.0, 15.0)),
+                row.rect(Rect::from_center_size(
+                    pos2(x + 7.0, body.center().y),
+                    vec2(15.0, 15.0),
+                )),
                 ik,
                 if active { accent_ink() } else { fg },
             );
             x += 27.0;
         } else if let Some(g) = icon_glyph {
-            p.text(
+            row.text(
+                p,
                 pos2(x + 7.0, body.center().y),
                 Align2::CENTER_CENTER,
                 g,
@@ -73,9 +78,10 @@ pub(super) fn sidebar_row(
                 FontFamily::Proportional
             },
         );
-        one_line(p, text_rect, label, font, fg);
+        one_line(p, row.rect(text_rect), label, font, fg);
         if let Some(b) = badge {
-            p.text(
+            row.text(
+                p,
                 pos2(body.right() - 10.0, body.center().y),
                 Align2::RIGHT_CENTER,
                 b,
@@ -723,6 +729,7 @@ pub(super) fn render_sidebar_tree_node(
         let at = rect
             .with_min_x(rect.left() + indent + 34.0)
             .shrink2(vec2(4.0, 2.0));
+        let at = crate::ui::dir::row(rect).rect(at);
         let field = Id::unique(("ks_tree_name", id));
         let fresh = !ui.memory(|m| m.has_focus(field)) && ui.ctx().read_response(field).is_none();
         let r = ui.put(at, egui::TextEdit::singleline(&mut name).id(field));
@@ -763,12 +770,18 @@ pub(super) fn render_sidebar_tree_node(
 
         let x0 = rect.left() - 2.0 + indent;
         let tri_rect = Rect::from_center_size(pos2(x0 + 7.0, rect.center().y), vec2(16.0, 18.0));
+        let row = crate::ui::dir::row(rect);
+        let tri_rect = row.rect(tri_rect);
         if has_children {
             let tri_resp = ui.interact(tri_rect, Id::unique(("nt_tri", id)), Sense::click());
             ui.painter().text(
                 tri_rect.center(),
                 Align2::CENTER_CENTER,
-                if expanded { "▾" } else { "▸" },
+                match (expanded, crate::i18n::is_rtl()) {
+                    (true, _) => "▾",
+                    (_, true) => "◂",
+                    _ => "▸",
+                },
                 FontId::proportional(10.5),
                 text_muted(),
             );
@@ -785,7 +798,7 @@ pub(super) fn render_sidebar_tree_node(
         };
         let g = if icon.is_empty() { "◇" } else { icon };
         ui.painter().text(
-            pos2(x0 + 22.0, rect.center().y),
+            row.pos(pos2(x0 + 22.0, rect.center().y)),
             Align2::CENTER_CENTER,
             g,
             FontId::proportional(12.5),
@@ -805,7 +818,7 @@ pub(super) fn render_sidebar_tree_node(
         };
         one_line(
             ui.painter(),
-            text_rect,
+            row.rect(text_rect),
             lbl,
             FontId::new(
                 13.0,
@@ -823,6 +836,7 @@ pub(super) fn render_sidebar_tree_node(
                 pos2(rect.right() - 14.0, rect.center().y),
                 vec2(20.0, 20.0),
             );
+            let plus_r = row.rect(plus_r);
             let plus_resp = ui.interact(plus_r, Id::unique(("nt_add_sub", id)), Sense::click());
             if plus_resp.hovered() {
                 ui.painter()
@@ -953,7 +967,7 @@ pub(super) fn create_notion_page(ks: &mut KnowledgeSpace, parent_id: Option<Uuid
     n.blocks = vec![NotionBlock::new(NotionBlockKind::Paragraph, "")];
     n.sync_body_from_blocks();
     let id = n.id;
-    ks.notes.push(n);
+    ks.notes.push(n.into());
     if let Some(pid) = parent_id
         && let Some(parent) = ks.notes.iter_mut().find(|x| x.id == pid)
     {

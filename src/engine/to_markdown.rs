@@ -5,9 +5,12 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::io::{Cursor, Read};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
 use rayon::prelude::*;
-use roxmltree::{Document, Node};
+use roxmltree::Node;
+
+use crate::model::import_safety::{FAR_LARGER, parse_xml};
 
 mod mail;
 mod slides;
@@ -29,11 +32,48 @@ pub const TYPES: &[&str] = &[
 /// The largest part that is read out of an archive, and how much of a ZIP is read altogether.
 const MAX_PART: u64 = 64 << 20;
 const MAX_ZIP: u64 = 512 << 20;
-const MAX_ZIP_FILES: usize = 5000;
+const MAX_ZIP_FILES: u64 = 5000;
+/// Cells that only fill up short rows.
+const MAX_EMPTY_CELLS: usize = 200_000;
+const TOO_LARGE: &str = "The ZIP is too large";
 /// ZIPs inside ZIPs.
 const MAX_DEPTH: usize = 2;
 
 type Zip<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
+
+/// What a ZIP and all the ZIPs in it may still have.
+struct Left {
+    /// Bytes read, bytes of Markdown made of them, and files.
+    read: AtomicU64,
+    made: AtomicU64,
+    files: AtomicU64,
+    /// Too many bytes, which is an error, or too many files, of which the first ones are read.
+    over: AtomicBool,
+    more: AtomicBool,
+}
+
+impl Left {
+    fn new() -> Self {
+        Self {
+            read: MAX_ZIP.into(),
+            made: MAX_ZIP.into(),
+            files: MAX_ZIP_FILES.into(),
+            over: false.into(),
+            more: false.into(),
+        }
+    }
+}
+
+/// Takes `n` away, or sets `gone` if there is not so much left.
+#[allow(deprecated)] // AtomicU64::try_update is newer than MSRV 1.95
+fn take(left: &AtomicU64, n: usize, gone: &AtomicBool) -> Option<()> {
+    let less = |left: u64| left.checked_sub(n as u64);
+    let taken = left.fetch_update(Ordering::Relaxed, Ordering::Relaxed, less);
+    if taken.is_err() {
+        gone.store(true, Ordering::Relaxed);
+    }
+    taken.ok().map(|_| ())
+}
 
 pub fn accepts(name: &str) -> bool {
     TYPES.contains(&ending(name).as_str())
@@ -41,7 +81,7 @@ pub fn accepts(name: &str) -> bool {
 
 /// `name` tells the kind of file and the title, if the file itself has none.
 pub fn convert(name: &str, bytes: &[u8]) -> Result<Converted, String> {
-    convert_at(name, bytes, 0)
+    convert_at(name, bytes, 0, &Left::new())
 }
 
 fn ending(name: &str) -> String {
@@ -56,7 +96,7 @@ fn stem(name: &str) -> &str {
     file.rsplit_once('.').map_or(file, |(s, _)| s)
 }
 
-fn convert_at(name: &str, bytes: &[u8], depth: usize) -> Result<Converted, String> {
+fn convert_at(name: &str, bytes: &[u8], depth: usize, left: &Left) -> Result<Converted, String> {
     let mut out = match ending(name).as_str() {
         "docx" => word(bytes)?,
         "pptx" => slides::read(bytes)?,
@@ -71,7 +111,7 @@ fn convert_at(name: &str, bytes: &[u8], depth: usize) -> Result<Converted, Strin
         "tsv" => plain(table_of(&text(bytes), Some(b'\t'))?),
         "json" => plain(fenced("json", &text(bytes))),
         "txt" | "md" | "markdown" => plain(text(bytes).into_owned()),
-        "zip" if depth < MAX_DEPTH => archive(bytes, depth)?,
+        "zip" if depth < MAX_DEPTH => archive(bytes, depth, left)?,
         _ => return Err("This kind of file cannot be turned into Markdown".into()),
     };
     out.markdown = tidy(&out.markdown);
@@ -139,15 +179,19 @@ fn cell(s: &str) -> String {
     one_line(s).replace('|', "\\|")
 }
 
-/// A table whose first row is its head.
+/// A table whose first row is its head. Short rows are filled up with empty cells, unless nearly the
+/// whole table would be such cells; it reads the same without them.
 pub(super) fn table<S: AsRef<str>>(rows: &[Vec<S>]) -> String {
     let across = rows.iter().map(Vec::len).max().unwrap_or(0);
     if across == 0 {
         return String::new();
     }
+    let real: usize = rows.iter().map(Vec::len).sum();
+    let all = rows.len().saturating_mul(across);
+    let fill = all <= MAX_EMPTY_CELLS.max(real.saturating_mul(16));
     let mut out = String::new();
     for (i, row) in rows.iter().enumerate() {
-        for c in 0..across {
+        for c in 0..if fill || i == 0 { across } else { row.len() } {
             out.push_str("| ");
             out.push_str(&row.get(c).map(|v| cell(v.as_ref())).unwrap_or_default());
             out.push(' ');
@@ -298,7 +342,7 @@ fn child<'a, 'i>(n: Node<'a, 'i>, name: &str) -> Option<Node<'a, 'i>> {
 /// RSS or Atom. Any other XML stays as it is.
 fn feed(xml: &str) -> Converted {
     let as_is = || plain(fenced("xml", xml));
-    let Ok(doc) = Document::parse(xml.trim_start()) else {
+    let Ok(doc) = parse_xml(xml.trim_start()) else {
         return as_is();
     };
     let root = doc.root_element();
@@ -363,33 +407,45 @@ fn feed(xml: &str) -> Converted {
 }
 
 /// Every file of a ZIP that can be read, each under its name.
-fn archive(bytes: &[u8], depth: usize) -> Result<Converted, String> {
+fn archive(bytes: &[u8], depth: usize, left: &Left) -> Result<Converted, String> {
     let mut zip = Zip::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
     let mut names: Vec<String> = crate::model::zip_names::all(&zip)
         .filter(|n| accepts(n) && !n.starts_with("__MACOSX/"))
-        .take(MAX_ZIP_FILES)
+        .take(MAX_ZIP_FILES as usize + 1)
         .collect();
     names.sort();
     let mut files = Vec::new();
-    let mut left = MAX_ZIP;
     for name in names {
         if let Some(b) = part(&mut zip, &name) {
-            left = left
-                .checked_sub(b.len() as u64)
-                .ok_or("The ZIP is too large")?;
+            if take(&left.files, 1, &left.more).is_none() {
+                break;
+            }
+            take(&left.read, b.len(), &left.over).ok_or(TOO_LARGE)?;
             files.push((name, b));
         }
     }
     let texts: Vec<Option<String>> = files
         .par_iter()
         .map(|(name, b)| {
-            let c = convert_at(name, b, depth + 1).ok()?;
+            let c = convert_at(name, b, depth + 1, left).ok()?;
+            // What an inner ZIP made is counted already.
+            if ending(name) != "zip" {
+                take(&left.made, c.markdown.len(), &left.over)?;
+            }
             Some(format!("## File: {name}\n\n{}\n\n", c.markdown))
         })
         .collect();
-    let out: String = texts.into_iter().flatten().collect();
+    if left.over.load(Ordering::Relaxed) {
+        return Err(TOO_LARGE.into());
+    }
+    let mut out: String = texts.into_iter().flatten().collect();
     if out.is_empty() {
         return Err("The ZIP has no file that can be read".into());
+    }
+    if depth == 0 && left.more.load(Ordering::Relaxed) {
+        out.push_str(&format!(
+            "Only the first {MAX_ZIP_FILES} files of the ZIP are here.\n"
+        ));
     }
     Ok(plain(out))
 }

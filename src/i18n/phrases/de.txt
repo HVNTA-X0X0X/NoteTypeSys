@@ -626,7 +626,7 @@ Notizbücher und ihre Namen werden vor dem Hochladen auf diesem Computer verschl
 Wiederherstellungscode
 Ich habe ihn gespeichert
 In Datei speichern …
-NoteTypeSys-Wiederherstellungscode\\r\n\\r\n{code}\\r\n
+NoteTypeSys-Wiederherstellungscode\n\n{code}\n
 Der Code konnte nicht gespeichert werden: {e}
 Kopiert
 {} ist verschlüsselt
@@ -2395,6 +2395,7 @@ Mit Stern
 Erstellungsdatum
 Zuletzt geändert
 Ordner für alles in NoteTypeSys wählen
+Dies ist eine portable Kopie: Alles liegt im Ordner Data neben dem Programm.
 Die Variable NOTESYS_DATA_DIR dieses Computers legt den Ordner fest, darum lässt er sich hier nicht ändern.
 Ein Ordner für alles: Notizbücher, Zeichnungen, PDFs, Textdokumente, Wissen, dein Profil. Er kann in einem Obsidian-Vault oder im Ordner einer Cloud-App liegen.
 Ordner für alles
@@ -2416,7 +2417,7 @@ Wissen verlässt {}. Die Dateien dort bleiben.
 In diesem Ordner ist schon eine NoteTypeSys-Bibliothek. Sie wird geöffnet, wie sie ist. Deine jetzige Bibliothek kommt nicht dazu und bleibt, wo sie ist.
 Alles wird kopiert und jede Kopie geprüft. Dann startet NoteTypeSys neu und nutzt den neuen Ordner. Der alte bleibt, bis du ihn entfernst. Geht etwas schief, ändert sich nichts.
 Im Ordner einer Cloud: Mach ihn offline verfügbar und nutze NoteTypeSys immer nur auf einem Computer zugleich.
-Fragt GitHub nur, wenn du die Taste drückst. Das Installationsprogramm wird vor dem Start geprüft.
+Fragt einmal am Tag bei GitHub nach, oder wenn du den Knopf drückst. Was geladen wird, wird vor der Verwendung geprüft. Eine neue Version wird installiert, wenn du NoteTypeSys schließt.
 Downloadseite öffnen
 Nach Updates suchen
 Das ist die neueste Version
@@ -3609,6 +3610,7 @@ Flächen schwärzen
 Notizen neu anordnen
 Pfeiltasten bewegen · Umschalt+Pfeil wählt aus · Enter oder F2 bearbeitet · Strg+C kopiert · Strg+V fügt ein
 Wie wenn der ganze Stapel umgedreht wurde
+Fragt GitHub nur, wenn du die Taste drückst. Das Installationsprogramm wird vor dem Start geprüft.
 Kartenstil
 SRT oder WebVTT anhängen
 Karten von selbst
@@ -4534,10 +4536,12 @@ Quadratische Pyramide
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Am schnellsten und genauesten. Deutsch, Englisch und 23 weitere europäische Sprachen.
 99 Sprachen. Langsamer, für Sprachen, die Parakeet nicht kennt.
 99 Sprachen. Kleiner Download, mehr Fehler.
+Sehr klein und schnell, 75 Sprachen. Ein Download pro Sprachgruppe.
 Kein Download. Versteht nur einfaches Diktat.
 Standard
 Untertitel
@@ -6321,6 +6325,10 @@ Mit Passwort speichern
 Das Passwort stimmt nicht.
 Diese Datei ist auf eine ältere Art gesperrt, die hier nicht geöffnet werden kann.
 Word mit Passwort (.docx)
+Automatische Updates
+NoteTypeSys startet mit der neuen Version neu
+Version {} ist bereit. Sie wird installiert, wenn du NoteTypeSys schließt
+Version {} ist da. Du findest sie in den Einstellungen unter Fehlerbehebung
 Alle installierten Schriften (mehrsprachig)
 Jeder Server, der CalDAV spricht.
 Jederzeit
@@ -6506,3 +6514,167 @@ Erstellt
 Datenschutz
 Stundenplan
 Entsperren
+Der andere Computer hat eine andere Version von NoteTypeSys. Aktualisiere beide und versuche es noch einmal.
+Die neue Version ist nicht von NoteTypeSys signiert. Sie wurde nicht installiert
+geändert
+Anzuzeigender Text
+Vergleich läuft…
+Textänderungen: {}
+Antworten
+Datumsformat
+Zeitformat
+PDF als\nText
+PDF als Text bearbeiten…
+PDF als Text bearbeiten
+Ein Textdokument
+Der ursprüngliche PDF-Text bleibt in der Datei. Verwende die Schwärzung, um vertrauliche Inhalte zu entfernen.
+Schwärzung ausstehend
+Ausstehende Schwärzungen müssen vor dem Export abgeschlossen werden
+Ausstehende Schwärzungen erneut versuchen
+Eine Datei unter einem Schwärzungsfeld fehlt
+Beim PDF-Export wird bearbeitbarer Text ersetzt. Das Notizbuch behält das Original zum Rückgängigmachen; verwende für vertrauliche Inhalte die Schwärzung.
+Wähle zum Bearbeiten einen einzelnen Textabschnitt im PDF aus.
+Der Ersatztext passt nicht in die Auswahl.
+Als Textdokument geöffnet. Zeilen- und Seitenumbrüche können vom unveränderten PDF abweichen.
+Zeilen- und Seitenumbrüche können vom PDF abweichen. Das PDF bleibt unverändert.
+Dieses PDF ist ein Scan ohne Text. Erstelle zuerst ein durchsuchbares PDF und öffne dieses als Text.
+Bilder trotzdem öffnen
+Der Inhalt unter den Schwärzungen konnte nicht entfernt werden. Er bleibt im Notizbuch. Der PDF-Export ist gesperrt: {e}
+Geprüft: Unter dem Feld ist nichts mehr vorhanden
+Geprüft: Unter {n} Feldern ist nichts mehr vorhanden
+Seite {n} ist jetzt ein Bild, da sie nicht zerlegt werden konnte
+Frühere Versionen dieses Notizbuchs und Sicherungskopien enthalten den Inhalt weiterhin
+{}\nStrg+Klick zum Öffnen
+Zuletzt geöffnete Seite
+Eine Seite dieser Datei ist größer als jedes Papier
+Durchsuchbares PDF
+Unter einem Kasten ist noch etwas lesbar
+Das PDF ist beschädigt
+Es gibt keine Seiten zum Speichern
+Diese Datei ist innen viel größer, als sie sein dürfte
+Diese Datei ist viel tiefer verschachtelt, als sie sein dürfte
+Ein Bild unter einem Kasten lässt sich nicht lesen
+Feld hinzufügen
+Ausfüllen und unterschreiben
+Passwörter
+Felder erkennen
+Suche nach Feldern…
+Erkannte Felder hinzufügen
+1 Feld gefunden
+{n} Felder gefunden
+Formularwerte speichern
+Auf diesem PDF gibt es noch keine Formularfelder.
+Mit diesem Notizbuch ist kein Quell-PDF verknüpft.
+Feldname
+Feldtyp
+Auswahl
+Optionen (kommagetrennt)
+Mehrzeilig
+Links (mm)
+Oben (mm)
+Breite (mm)
+Höhe (mm)
+1 Feld zu source.pdf hinzugefügt
+{n} Felder zu source.pdf hinzugefügt
+Feld {name} zu source.pdf hinzugefügt
+Auf diesem PDF wurden keine Felder erkannt
+Stempeltyp
+Häkchen
+Gespeicherte Unterschrift
+Getippter Name
+Auf Seite platzieren
+Auf Seite {p} platziert
+Unterschriftsfeld (zum Unterschreiben Ausfüllen und unterschreiben nutzen)
+Formularwerte in source.pdf gespeichert
+Erkennung fehlgeschlagen: {e}
+Zuerst einen Feldnamen eingeben
+Zuerst Text oder einen Namen eingeben
+Eine gespeicherte Unterschrift wählen oder unten einen Namen eingeben.
+„{name}“ ist zu groß zum Zusammenführen
+PDF, Bilder, Text und Word
+Füge PDFs, Bilder, Text- oder Word-Dateien zusammen, lasse Seiten weg oder drehe sie. Ziehe Dateien hierher oder füge sie hinzu. Die Originale bleiben unverändert.
+Seitenbeschriftungen
+Anhänge
+Nur Präfix
+Bates-Präfix
+Bates-Vorlage anwenden
+Fügt ein schwaches Wasserzeichen hinter oder über den gewählten Seiten ein. Das Original bleibt unverändert.
+Hinter dem Seiteninhalt
+Lege fest, wie Seitenzahlen in PDF-Programmen angezeigt werden, etwa i, ii, A-1 oder 1.
+Startseite
+Bereich hinzufügen
+Seitenbeschriftungen gespeichert.
+Hänge Dateien an eine Kopie dieser PDF an. Dateien dürfen bis zu 64 MB groß sein.
+Keine angehängten Dateien
+Entpacken…
+{name} gespeichert.
+{name} entfernt.
+Datei anhängen…
+„{name}“ ist größer als 64 MB
+{name} angehängt.
+PDF/A zur Archivierung (.pdf)
+Alle Arten
+Alle Autoren
+Import gestoppt
+Zusammenfassungsexport gestoppt
+CSV-Markierungen werden importiert…
+XFDF-Anmerkungen werden importiert…
+Zusammenfassungs-PDF…
+Kommentarübersicht als PDF gespeichert
+Export der Zusammenfassung fehlgeschlagen: {e}
+Kommentarübersicht wird als PDF exportiert…
+Kein Status
+Angenommen
+Abgelehnt
+Erledigt
+Abgebrochen
+Notiz bearbeiten…
+Kopie speichern fehlgeschlagen: {e}
+PDF-Kopie wird gespeichert…
+PDF-Kopie gespeichert ({} Bytes, SHA {short}…)
+Passwort eingeben, um dieses PDF zu öffnen.
+PDF-Passwort
+Druckoptionen…
+Druckoptionen
+Systemstandard
+Drucker
+Auswahl
+Ungerade
+Gerade
+Umgekehrte Reihenfolge
+Kopien
+Sortieren
+{} Seite(n) an den Drucker gesendet
+Es werden {} Seite(n) gedruckt
+Stempel
+Stempeltext
+Optionaler Untertitel oder Datum
+Eingebettete PDF-Bilder
+Keine eingebetteten Bilder in diesem PDF.
+Bildvorgang gestoppt
+Scans begradigen
+Erkennt schräge gescannte Seiten und dreht sie gerade. Gerade Seiten bleiben unverändert.
+Maximaler Winkel
+Alle Seiten sahen bereits gerade aus.
+1 Seite begradigt.
+{n} Seiten begradigt.
+Scan-Prüfung ({})
+Unsichere Zeilen hervorheben
+Text im PDF zum Bearbeiten auswählen.
+Änderung entfernen
+Bild gespeichert.
+Bild ersetzt.
+Bild entfernt.
+Das importierte Notizbuch ist nicht passwortgeschützt.
+Alle nachverfolgten Änderungen annehmen
+Aktuelle Änderung annehmen
+Änderungen
+Erste Zeile
+Hängend
+Nächste Änderung
+Vorherige Änderung
+Empfängerliste
+Alle nachverfolgten Änderungen ablehnen
+Aktuelle Änderung ablehnen
+„{name}“ ist zu groß zum Öffnen
+Die Zertifikatsdatei ist zu groß

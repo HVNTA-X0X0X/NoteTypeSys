@@ -1,0 +1,25 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double el la los las un una de del y en que con por para se su al es muy lo le
+explain double La palabra está repetida.
+explain space_before No hay espacio antes de este signo.
+explain space_after Falta un espacio después de este signo.
+explain spaces Hay dos espacios.
+explain mark_twice El signo está repetido.
+explain bracket Falta el otro paréntesis.
+explain start La frase empieza con mayúscula.
+explain question Falta el signo de apertura «¿».
+explain spelling Comprueba la ortografía de esta palabra.
+explain es.agreement Falta la concordancia entre sujeto, verbo o adjetivo.
+explain es.diacritic Esta palabra lleva tilde en este contexto.
+
+group agreement
+rule es.auxiliary
+say El verbo auxiliar debe concordar con el sujeto.
+match yo <ha|han> terminado|llegado|comido|escrito|trabajado|leído|hablado => he
+match ella|él <han|he> terminado|llegado|comido|escrito|trabajado|leído|hablado => ha
+match nosotros|nosotras <ha|han> terminado|llegado|comido|escrito|trabajado|leído|hablado => hemos
+group phrases
+rule es.indirect_question
+say En una pregunta indirecta, «qué» lleva tilde.
+match no sé <que> hacer|decir|elegir|comprar|escribir => qué
+

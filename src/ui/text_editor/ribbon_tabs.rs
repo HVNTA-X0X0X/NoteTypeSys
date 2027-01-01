@@ -6,7 +6,6 @@ use super::*;
 use crate::engine::wordcraft::{
     CitationStyle, DocBlock, DocStyleSet, DocTheme, DocViewMode, EditingMode, ImageWrap,
     ListScheme, MarkupMode, ParaProps, QUICK_SYMBOLS, WordDocumentData, WordDrawer,
-    format_bibliography,
 };
 use crate::i18n::Said as _;
 use egui::Response;
@@ -61,14 +60,19 @@ impl Cx<'_> {
         }
     }
 
-    fn edit_props(&mut self, edit: impl FnOnce(&mut ParaProps)) {
-        self.s.wc.push_block_undo(&self.wd.blocks);
-        if let Some(DocBlock::Paragraph { props, .. }) =
-            self.wd.blocks.get_mut(self.s.wc.active_block_idx)
-        {
-            edit(props);
-            self.dirty = true;
+    /// Changes all marked paragraphs.
+    fn edit_props(&mut self, edit: impl Fn(&mut ParaProps)) {
+        let marked = crate::ui::text_editor::marked::parts(&self.s.wc, &self.wd.blocks);
+        if marked.is_empty() {
+            return;
         }
+        self.s.wc.push_block_undo(&self.wd.blocks);
+        for (at, ..) in marked {
+            if let DocBlock::Paragraph { props, .. } = &mut self.wd.blocks[at] {
+                edit(props);
+            }
+        }
+        self.dirty = true;
     }
 
     /// Moves the caret to the next paragraph after the active one that matches, wrapping round.
@@ -717,10 +721,11 @@ pub(super) fn show(ui: &mut Ui, tab: usize, cx: &mut Cx<'_>) {
     }
 }
 
-pub(super) const EXPORTS: [(&str, &str); 10] = [
+pub(super) const EXPORTS: [(&str, &str); 11] = [
     ("docx", "Word document (.docx)"),
     ("docx_locked", "Word with a password (.docx)"),
     ("pdf", "PDF (.pdf)"),
+    ("pdf_a", "PDF/A for archiving (.pdf)"),
     ("odt", "OpenDocument (.odt)"),
     ("epub", "EPUB book (.epub)"),
     ("html", "Web page (.html)"),
@@ -758,6 +763,15 @@ fn file(ui: &mut Ui, cx: &mut Cx<'_>) {
             crate::i18n::say("Page size, margins, headers and footers"),
         ) {
             cx.command("pagesetup");
+        }
+        if big(
+            ui,
+            art::BLANK,
+            crate::i18n::say("PDF as\ntext"),
+            false,
+            crate::i18n::say("Edit a PDF as text\u{2026}"),
+        ) {
+            crate::ui::pdf_as_text::choose();
         }
         protect(ui, cx);
     });
@@ -1142,7 +1156,14 @@ fn paragraph_group(ui: &mut Ui, cx: &mut Cx<'_>) {
                             (8, crate::i18n::say("Right border")),
                         ] {
                             if item(ui, label, borders & bits != 0) {
-                                cx.edit_props(|p| p.borders ^= bits);
+                                let on = borders & bits != 0;
+                                cx.edit_props(|p| {
+                                    p.borders = if on {
+                                        p.borders & !bits
+                                    } else {
+                                        p.borders | bits
+                                    };
+                                });
                             }
                         }
                         if item(ui, crate::i18n::say("Outside borders"), borders == 15) {
@@ -1187,7 +1208,12 @@ fn line_spacing(ui: &mut Ui, cx: &mut Cx<'_>) {
         ("2.5", 2.5),
         ("3.0", 3.0),
     ] {
-        if item(ui, label, (cx.meta.line_spacing - v).abs() < 0.04) {
+        let now = cx.props().and_then(|p| p.line_spacing);
+        if item(
+            ui,
+            label,
+            (now.unwrap_or(cx.meta.line_spacing) - v).abs() < 0.04,
+        ) {
             cx.act(Act::Spacing(v));
         }
     }
@@ -1214,12 +1240,16 @@ fn line_spacing(ui: &mut Ui, cx: &mut Cx<'_>) {
     }
 }
 
-const STYLES: [(&str, ParaStyle, f32); 7] = [
+const STYLES: [(&str, ParaStyle, f32); 11] = [
     ("Normal", ParaStyle::Normal, 12.0),
     ("Heading 1", ParaStyle::Heading(1), 15.0),
     ("Heading 2", ParaStyle::Heading(2), 13.5),
     ("Heading 3", ParaStyle::Heading(3), 12.5),
+    ("Heading 4", ParaStyle::Heading(4), 12.0),
+    ("Heading 5", ParaStyle::Heading(5), 11.5),
+    ("Heading 6", ParaStyle::Heading(6), 11.0),
     ("Title", ParaStyle::Title, 17.0),
+    ("Subtitle", ParaStyle::Subtitle, 13.0),
     ("Quote", ParaStyle::Quote, 12.0),
     ("Code", ParaStyle::Code, 11.0),
 ];
@@ -1233,14 +1263,17 @@ fn styles_group(ui: &mut Ui, cx: &mut Cx<'_>) {
         .max(0.0) as usize;
     let fit = fit.min(STYLES.len());
     let ink = theme_ink(cx.wd.theme);
-    let level = match cx.wd.blocks.get(cx.s.wc.active_block_idx) {
-        Some(b @ DocBlock::Paragraph { .. }) => b.heading_level(),
-        _ => 0,
+    let (level, run_style) = match cx.wd.blocks.get(cx.s.wc.active_block_idx) {
+        Some(b @ DocBlock::Paragraph { runs, .. }) => (
+            b.heading_level(),
+            runs.first().map(|(_, st)| ParaStyle::classify(st)),
+        ),
+        _ => (0, None),
     };
     let is_on = |p: ParaStyle| match p {
-        ParaStyle::Heading(n) => level == n,
+        ParaStyle::Heading(n @ 1..=3) => level == n,
         ParaStyle::Title => level == 4,
-        _ => false,
+        other => level == 0 && run_style == Some(other),
     };
     word_ribbon_group(ui, crate::i18n::say("Styles"), |ui| {
         ui.spacing_mut().item_spacing.x = 5.0;
@@ -1559,7 +1592,7 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                 false,
                 crate::i18n::say("Insert a link"),
             ) {
-                cx.act(Act::Insert("[Link text](https://)".into()));
+                cx.act(Act::Link);
             }
             if small(
                 ui,
@@ -1637,6 +1670,36 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                         }
                         cx.dirty = true;
                     }
+                    ui.separator();
+                    for (fmt, label) in [
+                        (0u8, "1, 2, 3"),
+                        (1, "i, ii, iii"),
+                        (2, "I, II, III"),
+                        (3, "a, b, c"),
+                        (4, "A, B, C"),
+                    ] {
+                        if item(ui, label, cx.setup.page_num_format == fmt) {
+                            cx.setup.page_num_format = fmt;
+                            cx.dirty = true;
+                        }
+                    }
+                    ui.separator();
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            RichText::new(crate::i18n::say("Start at"))
+                                .size(12.0)
+                                .color(text_secondary()),
+                        );
+                        if ui
+                            .add(
+                                egui::DragValue::new(&mut cx.setup.start_page_number)
+                                    .range(1..=9999),
+                            )
+                            .changed()
+                        {
+                            cx.dirty = true;
+                        }
+                    });
                 },
             );
         });
@@ -1682,7 +1745,7 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
             ) {
                 cx.act(Act::Insert(crate::i18n::fill(
                     "\n\n____________________________\nSignature · {}\n",
-                    &[&(now.format("%Y-%m-%d"))],
+                    &[&(now.said("%Y-%m-%d"))],
                 )));
             }
             small_menu(
@@ -1691,6 +1754,9 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                 crate::i18n::say("Date & Time"),
                 crate::i18n::say("Insert the current date or time"),
                 |ui| {
+                    let mut offered: Vec<String> = Vec::new();
+                    // The styles of Settings first; a choice there can make two of these alike.
+                    let own = [now.said("%-d %B %Y"), now.said("%H:%M")];
                     for f in [
                         "%B %-d, %Y",
                         "%-d %B %Y",
@@ -1699,9 +1765,14 @@ fn insert(ui: &mut Ui, cx: &mut Cx<'_>) {
                         "%H:%M",
                         "%B %-d, %Y · %H:%M",
                     ] {
-                        let text = now.format(f).to_string();
-                        if item(ui, &text, false) {
-                            cx.act(Act::Insert(text));
+                        offered.push(now.format(f).to_string());
+                    }
+                    if crate::i18n::when::is_chosen() {
+                        offered.splice(0..0, own);
+                    }
+                    for (i, text) in offered.iter().enumerate() {
+                        if !offered[..i].contains(text) && item(ui, text, false) {
+                            cx.act(Act::Insert(text.clone()));
                         }
                     }
                 },
@@ -1852,7 +1923,7 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
                 ink,
             ) {
                 cx.wd.style_set = set;
-                cx.act(Act::Spacing(line));
+                cx.act(Act::DocSpacing(line));
                 cx.act(Act::DefaultSize(size));
                 cx.setup.para_after_pt = after;
                 cx.setup.margins_mm = margins;
@@ -1890,7 +1961,7 @@ fn design(ui: &mut Ui, cx: &mut Cx<'_>) {
                         let on = (cx.meta.line_spacing - line).abs() < 0.04
                             && (cx.setup.para_after_pt - after).abs() < 0.1;
                         if item(ui, label, on) {
-                            cx.act(Act::Spacing(line));
+                            cx.act(Act::DocSpacing(line));
                             cx.setup.para_after_pt = after;
                             cx.dirty = true;
                         }
@@ -2272,7 +2343,8 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                         p.keep_with_next,
                         crate::i18n::say("Stay on the next paragraph's page"),
                     ) {
-                        cx.edit_props(|p| p.keep_with_next = !p.keep_with_next);
+                        let on = !p.keep_with_next;
+                        cx.edit_props(|p| p.keep_with_next = on);
                     }
                     if small(
                         ui,
@@ -2281,7 +2353,8 @@ fn layout(ui: &mut Ui, cx: &mut Cx<'_>) {
                         p.page_break_before,
                         crate::i18n::say("Start this paragraph on a new page"),
                     ) {
-                        cx.edit_props(|p| p.page_break_before = !p.page_break_before);
+                        let on = !p.page_break_before;
+                        cx.edit_props(|p| p.page_break_before = on);
                     }
                 });
             });
@@ -2521,6 +2594,7 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
                 116.0,
                 crate::i18n::say("Citation style"),
             ) {
+                cx.wd.refresh_generated_blocks(cx.meta, cx.setup);
                 cx.dirty = true;
             }
             if small(
@@ -2530,12 +2604,7 @@ fn references(ui: &mut Ui, cx: &mut Cx<'_>) {
                 false,
                 crate::i18n::say("Insert the list of sources"),
             ) {
-                let text = format_bibliography(&cx.wd.sources, style);
-                if text.is_empty() {
-                    cx.s.wc.drawer = WordDrawer::Sources;
-                } else {
-                    cx.act(Act::Insert(text));
-                }
+                cx.command("bibliography");
             }
         });
     });
@@ -2644,6 +2713,7 @@ fn has_caption(b: &DocBlock, kind: &str) -> bool {
     match b {
         DocBlock::Paragraph { text, .. } => starts(text),
         DocBlock::Image { caption, .. } | DocBlock::Equation { caption, .. } => starts(caption),
+        DocBlock::Table(t) => starts(&t.caption),
         _ => false,
     }
 }
@@ -3038,6 +3108,95 @@ fn review(ui: &mut Ui, cx: &mut Cx<'_>) {
             ) {
                 cx.toggle_drawer(WordDrawer::Reviewing);
             }
+        });
+    });
+    word_ribbon_group(ui, crate::i18n::say("Changes"), |ui| {
+        let (flat, _) = cx.wd.flatten_blocks_with_attrs();
+        let base = cx.wd.baseline_text.as_deref().unwrap_or(&flat);
+        let ctx = ui.ctx().clone();
+        let (revs, fresh) =
+            cx.s.wc
+                .review_cache
+                .get(base, &flat, "", "now", move || ctx.request_repaint());
+        let has = fresh && !revs.is_empty();
+        ui.add_enabled_ui(has, |ui| {
+            column(ui, |ui| {
+                if small(
+                    ui,
+                    art::MARK,
+                    crate::i18n::say("Accept"),
+                    false,
+                    crate::i18n::say("Accept the current change"),
+                ) && let Some(r) = revs.get(cx.s.wc.active_change_nav.min(revs.len() - 1))
+                {
+                    cx.wd.accept_change(r);
+                    cx.dirty = true;
+                }
+                if small(
+                    ui,
+                    art::UNDO,
+                    crate::i18n::say("Reject"),
+                    false,
+                    crate::i18n::say("Reject the current change"),
+                ) && let Some(r) = revs.get(cx.s.wc.active_change_nav.min(revs.len() - 1))
+                {
+                    cx.s.wc.push_block_undo(&cx.wd.blocks);
+                    cx.wd.blocks = cx.wd.without_change(r);
+                    cx.dirty = true;
+                }
+                if small(
+                    ui,
+                    art::PREV,
+                    crate::i18n::say("Previous"),
+                    false,
+                    crate::i18n::say("Previous change"),
+                ) {
+                    cx.s.wc.active_change_nav = cx.s.wc.active_change_nav.saturating_sub(1);
+                    let line = revs[cx.s.wc.active_change_nav.min(revs.len() - 1)].new_line;
+                    if let Some(bi) = crate::ui::wordcraft_panels::block_of_line(cx.wd, &flat, line)
+                    {
+                        cx.s.wc.focus_block_req = Some(bi);
+                    }
+                }
+            });
+            column(ui, |ui| {
+                if small(
+                    ui,
+                    art::NEXT,
+                    crate::i18n::say("Next"),
+                    false,
+                    crate::i18n::say("Next change"),
+                ) {
+                    cx.s.wc.active_change_nav = (cx.s.wc.active_change_nav + 1) % revs.len();
+                    let line = revs[cx.s.wc.active_change_nav].new_line;
+                    if let Some(bi) = crate::ui::wordcraft_panels::block_of_line(cx.wd, &flat, line)
+                    {
+                        cx.s.wc.focus_block_req = Some(bi);
+                    }
+                }
+                if small(
+                    ui,
+                    art::CHECKS,
+                    crate::i18n::say("Accept All"),
+                    false,
+                    crate::i18n::say("Accept all tracked changes"),
+                ) {
+                    cx.wd.start_tracking();
+                    cx.dirty = true;
+                }
+                if small(
+                    ui,
+                    art::UNDO,
+                    crate::i18n::say("Reject All"),
+                    false,
+                    crate::i18n::say("Reject all tracked changes"),
+                ) && let Some(blocks) = cx.wd.without_changes()
+                {
+                    cx.s.wc.push_block_undo(&cx.wd.blocks);
+                    cx.wd.blocks = blocks;
+                    cx.dirty = true;
+                }
+            });
         });
     });
     word_ribbon_group(ui, crate::i18n::say("Compare"), |ui| {

@@ -203,7 +203,9 @@ pub(super) fn time_grid(
             p.hline(grid_x..=canvas.right() - 12.0, y, line);
             let near_now = shows_now && (y_of(now_min) - y).abs() < 14.0;
             if h > 0 && h < 24 && !near_now {
-                let label = if ks.calendar_12h {
+                let label = if let Some(chosen) = crate::i18n::when::chosen_time(h * 60) {
+                    chosen
+                } else if ks.calendar_12h {
                     format!("{} {}", (h + 11) % 12 + 1, if h < 12 { "AM" } else { "PM" })
                 } else {
                     format!("{h:02}:00")

@@ -45,6 +45,10 @@ fn stroke_fingerprint(s: &Stroke) -> u64 {
     s.aabb.max_y.to_bits().hash(&mut hasher);
     [s.color.r, s.color.g, s.color.b, s.color.a].hash(&mut hasher);
     s.base_width_mm.to_bits().hash(&mut hasher);
+    let twist = crate::model::ink::twist_key(&s.samples);
+    if twist != 0 {
+        twist.hash(&mut hasher);
+    }
     (s.tool as u8).hash(&mut hasher);
     (s.pencil_grade as u8).hash(&mut hasher);
     (s.dash as u8).hash(&mut hasher);
@@ -77,6 +81,9 @@ struct PageChunkSet {
 }
 
 thread_local! {
+    /// The frame, and the time already spent in it.
+    static CHUNK_TIME: std::cell::Cell<(u64, std::time::Duration)> =
+        const { std::cell::Cell::new((0, std::time::Duration::ZERO)) };
     static CHUNK_CACHE: RefCell<(u64, FxHashMap<Uuid, PageChunkSet>)> =
         RefCell::new((0, FxHashMap::default()));
 }
@@ -234,10 +241,15 @@ pub fn draw_page_vector_pass(
             entry.chunks.resize_with(num_chunks, || None);
         }
 
-        // Time-sliced frustum-culled chunk building (<= 2.0 ms/frame budget on UI thread).
+        // Time-sliced frustum-culled chunk building (<= 2.0 ms on the UI thread for all pages that
+        // are drawn in a frame together).
         const CHUNK_BUDGET: std::time::Duration = std::time::Duration::from_micros(2000);
         let build_t0 = std::time::Instant::now();
-        let mut built_this_frame = 0usize;
+        let (mut spent_in, mut spent) = CHUNK_TIME.get();
+        if spent_in != frame {
+            (spent_in, spent) = (frame, std::time::Duration::ZERO);
+        }
+        let mut building = std::time::Duration::ZERO;
         let mut deferred_visible: Vec<usize> = Vec::new();
         for ci in 0..num_chunks {
             let start = ci * CHUNK_SIZE;
@@ -260,14 +272,15 @@ pub fn draw_page_vector_pass(
                 slice_aabb = slice_aabb.union(&s.aabb);
             }
             if slice_aabb.intersects(view_aabb) {
-                if built_this_frame == 0 || build_t0.elapsed() < CHUNK_BUDGET {
+                if spent + building < CHUNK_BUDGET {
                     entry.chunks[ci] = Some(build_chunk(slice, entry.base_px_per_mm));
-                    built_this_frame += 1;
+                    building = build_t0.elapsed();
                 } else {
                     deferred_visible.push(ci);
                 }
             }
         }
+        CHUNK_TIME.set((spent_in, spent + building));
         if !deferred_visible.is_empty() {
             painter.ctx().request_repaint();
         }
@@ -381,6 +394,7 @@ mod tests {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: t,
+            twist: 0.0,
         };
         Stroke::new(
             PenTool::FountainPen,

@@ -127,6 +127,7 @@ mod tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: 0,
+                        twist: 0.0,
                     },
                     StrokeSample {
                         x: x + 5.0,
@@ -135,6 +136,7 @@ mod tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: 5,
+                        twist: 0.0,
                     },
                 ],
             )

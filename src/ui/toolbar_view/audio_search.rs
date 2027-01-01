@@ -137,6 +137,7 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                 Margin::same(12),
                 |ui| {
                     ui.set_width(276.0);
+                    crate::ui::dir::mirror(ui);
                     ui.vertical_centered(|ui| {
                         ui.label(
                             RichText::new(crate::i18n::say("Accessories"))
@@ -507,6 +508,21 @@ pub(super) fn show_accessories_menu(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         open_fn(ctx);
                                         close = true;
                                     }
+                                }
+                                let doc = app.open_docs.get(app.active_tab);
+                                if doc.is_some_and(|d| d.notebook.is_pdf_document)
+                                    && menu_item(
+                                        ui,
+                                        false,
+                                        Some(IconKind::TextBox),
+                                        crate::i18n::say("Edit a PDF as text\u{2026}"),
+                                        None,
+                                        Trail::Chevron,
+                                    )
+                                    .clicked()
+                                {
+                                    crate::ui::pdf_as_text::from_open_notebook();
+                                    close = true;
                                 }
                             });
                             ui.add_space(4.0);
@@ -1176,9 +1192,15 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
     let max_h = (screen.bottom() - avail.top() - 16.0).clamp(240.0, 620.0);
     let mut close = false;
     let mut jump: Option<usize> = None;
+    // On the side of its button. 360 is its width with the margins.
+    let left = if crate::i18n::is_rtl() {
+        screen.right() - 368.0
+    } else {
+        8.0
+    };
     let area = egui::Area::new(egui::Id::unique("doc_search_panel"))
         .order(egui::Order::Foreground)
-        .fixed_pos(Pos2::new(8.0, avail.top() + 6.0))
+        .fixed_pos(Pos2::new(left, avail.top() + 6.0))
         .constrain_to(screen.shrink(8.0))
         .show(ctx, |ui| {
             crate::ui::surfaces::frame(
@@ -1189,6 +1211,7 @@ pub(super) fn show_in_doc_search_bar(ctx: &egui::Context, app: &mut NoteSysApp) 
                 |ui| {
                     ui.set_width(336.0);
                     ui.set_max_height(max_h - 24.0);
+                    crate::ui::dir::mirror(ui);
                     let tab_id = egui::Id::unique("doc_search_tab");
                     let mut tab: u8 = ui.data(|d| d.get_temp(tab_id)).unwrap_or(0);
                     let Some(doc) = app.active_doc_mut() else {

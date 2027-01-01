@@ -979,10 +979,8 @@ pub fn flick_card_sized(
                     button: egui::PointerButton::Primary,
                     pressed: true,
                     ..
-                } => {
-                    if over(*pos) && st.sim.pointer_down(pos.x, pos.y, now_ms) {
-                        pressed_now = true;
-                    }
+                } if over(*pos) && st.sim.pointer_down(pos.x, pos.y, now_ms) => {
+                    pressed_now = true;
                 }
                 egui::Event::PointerButton {
                     pos,

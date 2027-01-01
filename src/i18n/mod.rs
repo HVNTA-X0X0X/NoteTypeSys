@@ -1,4 +1,4 @@
-//! NoteTypeSys Internationalization & Localization Engine (twelve languages, with their regional forms).
+//! NoteTypeSys Internationalization & Localization Engine (twenty languages, with their regional forms).
 //!
 //! Features:
 //! - The language of Windows (registry `LocaleName`), or `NOTESYS_LANG`, with regional fallback.
@@ -6,10 +6,11 @@
 //! - Regional number & date formatting (US `1,000.50` / `MM/DD/YYYY`, UK `DD/MM/YYYY`,
 //!   Germany `1.000,50` / `DD.MM.YYYY`, Switzerland `1'000.50` / `DD.MM.YYYY` with zero `ß`,
 //!   France `1 000,50`, Japan/China/Korea `YYYY/MM/DD`, etc.).
-//! - RTL layout mirroring (`ar`), directional navigation chevrons, and tall-script
+//! - RTL layout mirroring (`ar`, `ur`), directional navigation chevrons, and tall-script
 //!   line-height / wide-glyph fallback triggers.
 
 pub mod catalog;
+pub mod when;
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -39,10 +40,18 @@ pub enum Locale {
     Nl = 17,
     Pl = 18,
     Af = 19,
+    Ko = 20,
+    Ru = 21,
+    Tr = 22,
+    Hi = 23,
+    Te = 24,
+    Ta = 25,
+    Pa = 26,
+    Ur = 27,
 }
 
 impl Locale {
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 28] = [
         Self::EnUs,
         Self::EnGb,
         Self::ZhCn,
@@ -63,6 +72,14 @@ impl Locale {
         Self::Nl,
         Self::Pl,
         Self::Af,
+        Self::Ko,
+        Self::Ru,
+        Self::Tr,
+        Self::Hi,
+        Self::Te,
+        Self::Ta,
+        Self::Pa,
+        Self::Ur,
     ];
 
     fn from_index(idx: u8) -> Self {
@@ -95,6 +112,14 @@ impl Locale {
             Self::Nl => "nl",
             Self::Pl => "pl",
             Self::Af => "af",
+            Self::Ko => "ko",
+            Self::Ru => "ru",
+            Self::Tr => "tr",
+            Self::Hi => "hi",
+            Self::Te => "te",
+            Self::Ta => "ta",
+            Self::Pa => "pa",
+            Self::Ur => "ur",
         }
     }
 
@@ -121,19 +146,37 @@ impl Locale {
             Self::Nl => "Nederlands · Dutch",
             Self::Pl => "Polski · Polish",
             Self::Af => "Afrikaans",
+            Self::Ko => "한국어 · Korean",
+            Self::Ru => "Русский · Russian",
+            Self::Tr => "Türkçe · Turkish",
+            Self::Hi => "हिन्दी · Hindi",
+            Self::Te => "తెలుగు · Telugu",
+            Self::Ta => "தமிழ் · Tamil",
+            Self::Pa => "ਪੰਜਾਬੀ · Punjabi",
+            Self::Ur => "اردو · Urdu",
         }
     }
 
     /// True for Right-to-Left scripts (Arabic, Hebrew, Urdu, Persian) requiring mirrored UI layout.
     pub fn is_rtl(self) -> bool {
-        matches!(self, Self::Ar)
+        matches!(self, Self::Ar | Self::Ur)
     }
 
     /// True when the locale needs extended system fallback fonts beyond Latin Allo.
     pub fn needs_wide_fonts(self) -> bool {
         matches!(
             self,
-            Self::ZhCn | Self::ZhTw | Self::ZhHk | Self::Ja | Self::Ar
+            Self::ZhCn
+                | Self::ZhTw
+                | Self::ZhHk
+                | Self::Ja
+                | Self::Ar
+                | Self::Ko
+                | Self::Hi
+                | Self::Te
+                | Self::Ta
+                | Self::Pa
+                | Self::Ur
         )
     }
 
@@ -200,6 +243,14 @@ impl Locale {
             "nl" => Self::Nl,
             "pl" => Self::Pl,
             "af" => Self::Af,
+            "ko" => Self::Ko,
+            "ru" => Self::Ru,
+            "tr" => Self::Tr,
+            "hi" => Self::Hi,
+            "te" => Self::Te,
+            "ta" => Self::Ta,
+            "pa" => Self::Pa,
+            "ur" => Self::Ur,
             _ => return None,
         };
         Some(matched)
@@ -210,8 +261,10 @@ impl Locale {
     pub fn number_separators(self) -> (char, char) {
         match self {
             Self::DeCh => ('\'', '.'),
-            Self::DeDe | Self::EsEs | Self::It | Self::Nl | Self::PtBr | Self::PtPt => ('.', ','),
-            Self::FrFr | Self::FrCa | Self::Pl | Self::Af => ('\u{00a0}', ','),
+            Self::DeDe | Self::EsEs | Self::It | Self::Nl | Self::PtBr | Self::PtPt | Self::Tr => {
+                ('.', ',')
+            }
+            Self::FrFr | Self::FrCa | Self::Pl | Self::Af | Self::Ru => ('\u{00a0}', ','),
             _ => (',', '.'),
         }
     }
@@ -270,10 +323,13 @@ impl Locale {
     pub fn format_date_short(self, year: i32, month: u32, day: u32) -> String {
         match self {
             Self::EnUs => format!("{month:02}/{day:02}/{year:04}"),
-            Self::DeDe | Self::DeCh | Self::Pl => format!("{day:02}.{month:02}.{year:04}"),
+            Self::DeDe | Self::DeCh | Self::Pl | Self::Ru | Self::Tr => {
+                format!("{day:02}.{month:02}.{year:04}")
+            }
             Self::ZhCn | Self::ZhTw | Self::ZhHk | Self::Ja => {
                 format!("{year:04}/{month:02}/{day:02}")
             }
+            Self::Ko => format!("{year:04}.{month:02}.{day:02}"),
             Self::FrCa | Self::Af => format!("{year:04}-{month:02}-{day:02}"),
             _ => format!("{day:02}/{month:02}/{year:04}"),
         }
@@ -306,6 +362,7 @@ fn detect_system_locale() -> Locale {
     Locale::EnUs
 }
 
+#[cfg(windows)]
 fn read_windows_user_locale() -> Option<String> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     let subkey: Vec<u16> = "Control Panel\\International\0".encode_utf16().collect();
@@ -330,6 +387,11 @@ fn read_windows_user_locale() -> Option<String> {
     let units = (byte_len as usize / 2).min(buf.len());
     let end = buf[..units].iter().position(|&c| c == 0).unwrap_or(units);
     String::from_utf16(&buf[..end]).ok()
+}
+
+#[cfg(not(windows))]
+fn read_windows_user_locale() -> Option<String> {
+    None
 }
 
 /// Apply user's language preference (`None` or `"auto"` follows the OS system language automatically).
@@ -360,7 +422,7 @@ pub fn active() -> Locale {
     }
 }
 
-/// True when the active UI locale reads Right-to-Left (`ar`).
+/// True when the active UI locale reads Right-to-Left (`ar`, `ur`).
 #[inline]
 pub fn is_rtl() -> bool {
     active().is_rtl()
@@ -394,6 +456,14 @@ fn phrases(locale: Locale) -> Option<&'static str> {
             "ja" => include_str!("phrases/ja.txt"),
             "ar" => include_str!("phrases/ar.txt"),
             "af" => include_str!("phrases/af.txt"),
+            "ko" => include_str!("phrases/ko.txt"),
+            "ru" => include_str!("phrases/ru.txt"),
+            "tr" => include_str!("phrases/tr.txt"),
+            "hi" => include_str!("phrases/hi.txt"),
+            "te" => include_str!("phrases/te.txt"),
+            "ta" => include_str!("phrases/ta.txt"),
+            "pa" => include_str!("phrases/pa.txt"),
+            "ur" => include_str!("phrases/ur.txt"),
             _ => return None,
         },
     })
@@ -521,13 +591,16 @@ pub fn heard(english: &str) -> std::borrow::Cow<'_, str> {
 }
 
 /// Languages count in different ways, so a translation may have several forms, with `¦` between
-/// them. Polish: one, a few, many. Arabic: one, two, a few, many. The others: one, more.
+/// them. Polish and Russian: one, a few, many. Arabic: one, two, a few, many. The others: one, more.
 fn form(own: &str, n: u64) -> &str {
     let forms: Vec<&str> = own.split('¦').collect();
     let last = forms.len() - 1;
     let few = matches!(n % 10, 2..=4) && !matches!(n % 100, 12..=14);
     let at = match (active(), forms.len()) {
         (Locale::Pl, 3) => usize::from(n != 1) + usize::from(n != 1 && !few),
+        // 21 and 31 count as one there, 11 does not.
+        (Locale::Ru, 3) if n % 10 == 1 && n % 100 != 11 => 0,
+        (Locale::Ru, 3) => 2 - usize::from(few),
         (Locale::Ar, 4) => match n {
             1 => 0,
             2 => 1,
@@ -622,6 +695,26 @@ fn calendar_words(locale: Locale) -> Option<(Names, &'static [(&'static str, &'s
         ("%-d %B", "%-m月%-d日"),
         ("%-d %b", "%-m月%-d日"),
         ("%a %-d", "%-d日 %a"),
+    ];
+    const KOREAN: &[(&str, &str)] = &[
+        ("%A, %-d %B %Y", "%Y년 %-m월 %-d일 %A"),
+        ("%a %-d %b %Y", "%Y년 %-m월 %-d일 (%a)"),
+        ("%A, %-d %B", "%-m월 %-d일 %A"),
+        ("%a, %-d %b", "%-m월 %-d일 (%a)"),
+        ("%-d %B %Y", "%Y년 %-m월 %-d일"),
+        ("%-d %b %Y", "%Y년 %-m월 %-d일"),
+        ("%B %Y", "%Y년 %-m월"),
+        ("%-d %B", "%-m월 %-d일"),
+        ("%-d %b", "%-m월 %-d일"),
+        ("%a %-d", "%-d일 (%a)"),
+    ];
+    // The weekday stands after the date.
+    const LAST: &[(&str, &str)] = &[
+        ("%A, %-d %B %Y", "%-d %B %Y %A"),
+        ("%a %-d %b %Y", "%-d %b %Y %a"),
+        ("%A, %-d %B", "%-d %B %A"),
+        ("%a, %-d %b", "%-d %b %a"),
+        ("%a %-d", "%-d %a"),
     ];
     const OF: &[(&str, &str)] = &[
         ("%-d %B %Y", "%-d de %B de %Y"),
@@ -737,6 +830,78 @@ fn calendar_words(locale: Locale) -> Option<(Names, &'static [(&'static str, &'s
             ]),
             EAST,
         ),
+        "ko" => (
+            Names([
+                "1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월",
+                "1월 2월 3월 4월 5월 6월 7월 8월 9월 10월 11월 12월",
+                "월요일 화요일 수요일 목요일 금요일 토요일 일요일",
+                "월 화 수 목 금 토 일",
+            ]),
+            KOREAN,
+        ),
+        "ru" => (
+            Names([
+                "январь февраль март апрель май июнь июль август сентябрь октябрь ноябрь декабрь",
+                "янв. февр. март апр. май июнь июль авг. сент. окт. нояб. дек.",
+                "понедельник вторник среда четверг пятница суббота воскресенье",
+                "пн вт ср чт пт сб вс",
+            ]),
+            &[],
+        ),
+        "tr" => (
+            Names([
+                "Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık",
+                "Oca Şub Mar Nis May Haz Tem Ağu Eyl Eki Kas Ara",
+                "Pazartesi Salı Çarşamba Perşembe Cuma Cumartesi Pazar",
+                "Pzt Sal Çar Per Cum Cmt Paz",
+            ]),
+            LAST,
+        ),
+        "hi" => (
+            Names([
+                "जनवरी फ़रवरी मार्च अप्रैल मई जून जुलाई अगस्त सितंबर अक्टूबर नवंबर दिसंबर",
+                "जन॰ फ़र॰ मार्च अप्रैल मई जून जुल॰ अग॰ सित॰ अक्टू॰ नव॰ दिस॰",
+                "सोमवार मंगलवार बुधवार गुरुवार शुक्रवार शनिवार रविवार",
+                "सोम मंगल बुध गुरु शुक्र शनि रवि",
+            ]),
+            &[],
+        ),
+        "te" => (
+            Names([
+                "జనవరి ఫిబ్రవరి మార్చి ఏప్రిల్ మే జూన్ జులై ఆగస్టు సెప్టెంబర్ అక్టోబర్ నవంబర్ డిసెంబర్",
+                "జన ఫిబ్ర మార్చి ఏప్రి మే జూన్ జులై ఆగ సెప్టెం అక్టో నవం డిసెం",
+                "సోమవారం మంగళవారం బుధవారం గురువారం శుక్రవారం శనివారం ఆదివారం",
+                "సోమ మంగళ బుధ గురు శుక్ర శని ఆది",
+            ]),
+            &[],
+        ),
+        "ta" => (
+            Names([
+                "ஜனவரி பிப்ரவரி மார்ச் ஏப்ரல் மே ஜூன் ஜூலை ஆகஸ்ட் செப்டம்பர் அக்டோபர் நவம்பர் டிசம்பர்",
+                "ஜன. பிப். மார். ஏப். மே ஜூன் ஜூலை ஆக. செப். அக். நவ. டிச.",
+                "திங்கள் செவ்வாய் புதன் வியாழன் வெள்ளி சனி ஞாயிறு",
+                "திங். செவ். புத. வியா. வெள். சனி ஞாயி.",
+            ]),
+            &[],
+        ),
+        "pa" => (
+            Names([
+                "ਜਨਵਰੀ ਫ਼ਰਵਰੀ ਮਾਰਚ ਅਪ੍ਰੈਲ ਮਈ ਜੂਨ ਜੁਲਾਈ ਅਗਸਤ ਸਤੰਬਰ ਅਕਤੂਬਰ ਨਵੰਬਰ ਦਸੰਬਰ",
+                "ਜਨ ਫ਼ਰ ਮਾਰਚ ਅਪ੍ਰੈ ਮਈ ਜੂਨ ਜੁਲਾ ਅਗ ਸਤੰ ਅਕਤੂ ਨਵੰ ਦਸੰ",
+                "ਸੋਮਵਾਰ ਮੰਗਲਵਾਰ ਬੁੱਧਵਾਰ ਵੀਰਵਾਰ ਸ਼ੁੱਕਰਵਾਰ ਸ਼ਨੀਵਾਰ ਐਤਵਾਰ",
+                "ਸੋਮ ਮੰਗਲ ਬੁੱਧ ਵੀਰ ਸ਼ੁੱਕਰ ਸ਼ਨੀ ਐਤ",
+            ]),
+            &[],
+        ),
+        "ur" => (
+            Names([
+                "جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر",
+                "جنوری فروری مارچ اپریل مئی جون جولائی اگست ستمبر اکتوبر نومبر دسمبر",
+                "پیر منگل بدھ جمعرات جمعہ ہفتہ اتوار",
+                "پیر منگل بدھ جمعرات جمعہ ہفتہ اتوار",
+            ]),
+            &[("%A, ", "%A، "), ("%a, ", "%a، ")],
+        ),
         _ => return None,
     })
 }
@@ -764,13 +929,18 @@ fn date_pattern(locale: Locale, english: &str, month: u32, weekday: u32) -> Stri
         let word = list.split(' ').nth(at as usize).unwrap_or_default();
         word.replace('%', "%%")
     };
-    // Polish months change their ending after a day.
-    let polish = locale == Locale::Pl && out.contains("%-d %B");
-    let full = if polish {
-        nth(
-            "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia",
-            month - 1,
-        )
+    // Polish and Russian months change their ending after a day.
+    let after_a_day = match locale {
+        Locale::Pl => {
+            "stycznia lutego marca kwietnia maja czerwca lipca sierpnia września października listopada grudnia"
+        }
+        Locale::Ru => {
+            "января февраля марта апреля мая июня июля августа сентября октября ноября декабря"
+        }
+        _ => names[0],
+    };
+    let full = if out.contains("%-d %B") {
+        nth(after_a_day, month - 1)
     } else {
         nth(names[0], month - 1)
     };
@@ -780,7 +950,8 @@ fn date_pattern(locale: Locale, english: &str, month: u32, weekday: u32) -> Stri
         .replace("%a", &nth(names[3], weekday))
 }
 
-/// A date with the names and the order of the language of the app.
+/// A date or time with the names and the order of the language of the app, in the styles chosen
+/// in Settings.
 pub trait Said {
     fn said(&self, english: &str) -> String;
 }
@@ -789,8 +960,14 @@ impl Said for chrono::NaiveDate {
     fn said(&self, english: &str) -> String {
         use chrono::Datelike;
         let day = self.weekday().num_days_from_monday();
-        self.format(&date_pattern(active(), english, self.month(), day))
-            .to_string()
+        self.format(&when::pattern(
+            active(),
+            when::chosen(),
+            english,
+            self.month(),
+            day,
+        ))
+        .to_string()
     }
 }
 
@@ -798,8 +975,14 @@ impl Said for chrono::NaiveDateTime {
     fn said(&self, english: &str) -> String {
         use chrono::Datelike;
         let day = self.weekday().num_days_from_monday();
-        self.format(&date_pattern(active(), english, self.month(), day))
-            .to_string()
+        self.format(&when::pattern(
+            active(),
+            when::chosen(),
+            english,
+            self.month(),
+            day,
+        ))
+        .to_string()
     }
 }
 
@@ -810,8 +993,14 @@ where
     fn said(&self, english: &str) -> String {
         use chrono::Datelike;
         let day = self.weekday().num_days_from_monday();
-        self.format(&date_pattern(active(), english, self.month(), day))
-            .to_string()
+        self.format(&when::pattern(
+            active(),
+            when::chosen(),
+            english,
+            self.month(),
+            day,
+        ))
+        .to_string()
     }
 }
 
@@ -831,6 +1020,18 @@ fn letter_of(locale: Locale, name: &str) -> String {
             Some('أ') => "ح".to_owned(),
             letter => letter.into_iter().collect(),
         },
+        // A letter there keeps the signs that are written around it: सो मं बु.
+        Locale::Hi | Locale::Te | Locale::Ta | Locale::Pa => {
+            let sign = |c: &char| {
+                let at = *c as u32;
+                (0x0900..0x0d00).contains(&at)
+                    && (matches!(at & 0x7f, 0x00..=0x03 | 0x3c | 0x3e..=0x4d)
+                        || matches!(at, 0x0a70 | 0x0a71))
+            };
+            let mut letters = name.chars();
+            let first = letters.next();
+            first.into_iter().chain(letters.take_while(sign)).collect()
+        }
         _ => name.chars().take(1).collect(),
     }
 }
@@ -869,6 +1070,11 @@ mod tests {
         assert_eq!(week(Locale::Ja), "月火水木金土日");
         assert_eq!(week(Locale::ZhCn), "一二三四五六日");
         assert_eq!(week(Locale::Ar), "نثرخجسح");
+        assert_eq!(week(Locale::Ko), "월화수목금토일");
+        assert_eq!(week(Locale::Ru), "пвсчпсв");
+        assert_eq!(week(Locale::Hi), "सोमंबुगुशुशर");
+        assert_eq!(week(Locale::Ta), "திசெபுவிவெசஞா");
+        assert_eq!(week(Locale::Pa), "ਸੋਮੰਬੁੱਵੀਸ਼ੁੱਸ਼ਐ");
     }
 
     #[test]
@@ -885,6 +1091,11 @@ mod tests {
         assert_eq!(day(Locale::Pl, "%B %Y"), "grudzień 2026");
         assert_eq!(day(Locale::ZhCn, "%A, %-d %B"), "12月7日 星期一");
         assert_eq!(day(Locale::Ja, "%a %-d %b %Y"), "2026年12月7日 月");
+        assert_eq!(day(Locale::Ru, "%A, %-d %B"), "понедельник, 7 декабря");
+        assert_eq!(day(Locale::Ru, "%B %Y"), "декабрь 2026");
+        assert_eq!(day(Locale::Tr, "%A, %-d %B %Y"), "7 Aralık 2026 Pazartesi");
+        assert_eq!(day(Locale::Ko, "%A, %-d %B"), "12월 7일 월요일");
+        assert_eq!(day(Locale::Ur, "%A, %-d %B"), "پیر، 7 دسمبر");
         let own = |own| fill_in("{} moved to {to}", own, &[&"A", &"B"]);
         assert_eq!(own("{} nach {to} verschoben"), "A nach B verschoben");
         assert_eq!(own("{to}に{0}を移動"), "BにAを移動");
@@ -975,6 +1186,8 @@ mod tests {
         assert_eq!(Locale::Ja.format_date_short(2026, 3, 4), "2026/03/04");
         assert!(Locale::Ar.is_rtl());
         assert!(!Locale::DeCh.is_rtl());
+        assert!(Locale::Ur.is_rtl());
+        assert_eq!(Locale::Ru.format_decimal(1234.5, 2), "1\u{a0}234,50");
     }
 
     #[test]

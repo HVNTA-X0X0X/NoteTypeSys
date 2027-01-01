@@ -1,0 +1,75 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double ve ile için bu bir çok gibi ama veya de da ki
+explain double Sözcük iki kez yazılmış.
+explain space_before Bu işaretten önce boşluk olmaz.
+explain space_after Bu işaretten sonra boşluk gerekir.
+explain spaces İki boşluk var.
+explain mark_twice İşaret iki kez yazılmış.
+explain bracket Diğer ayraç eksik.
+explain start Cümle büyük harfle başlar.
+explain spelling Bu sözcüğün yazımını kontrol edin.
+explain tr.orthography Bu sözcüğün veya ekin yazımını kontrol edin.
+group phrases
+rule tr.spelling
+say Doğru yazılışı budur.
+match <herşey> => her şey
+match <herşeyi> => her şeyi
+match <herşeyin> => her şeyin
+match <birşey> => bir şey
+match <birşeyi> => bir şeyi
+match <birşeyler> => bir şeyler
+match <hiçbirşey> => hiçbir şey
+match <hiç bir> => hiçbir
+match <yalnış> => yanlış
+match <yanlız> => yalnız
+match <yanlızca> => yalnızca
+match <herkez> => herkes
+match <herkezin> => herkesin
+match <orjinal> => orijinal
+match <süpriz> => sürpriz
+match <şöför> => şoför
+match <kirbit> => kibrit
+match <kiprik> => kirpik
+match <çünki> => çünkü
+match <meyva> => meyve
+match <eşortman> => eşofman
+match <sarmısak> => sarımsak
+match <döküman> => doküman
+match <dökümanı> => dokümanı
+match <egsoz> => egzoz
+match <ünvan> => unvan
+match <laboratuar> => laboratuvar
+match <kilavuz> => kılavuz
+match <klavuz> => kılavuz
+match <mütevazi> => mütevazı
+match <insiyatif> => inisiyatif
+match <tabiki> => tabii ki
+match <tabiiki> => tabii ki
+match <yada> => ya da
+match <aferim> => aferin
+match <ögretmen> => öğretmen
+match <birtane> => bir tane
+match <birgün> => bir gün
+match <arasıra> => ara sıra
+match <ard arda> => art arda
+match <bir kaç> => birkaç
+rule tr.question
+say Soru eki ayrı yazılır.
+match <varmı> => var mı
+match <yokmu> => yok mu
+match <değilmi> => değil mi
+match <oldumu> => oldu mu
+match <geldimi> => geldi mi
+match <olurmu> => olur mu
+match <nasılmı> => nasıl mı
+match <evetmi> => evet mi
+match <biliyormusun> => biliyor musun
+match <biliyormusunuz> => biliyor musunuz
+match <istiyormusun> => istiyor musun
+match <geliyormusun> => geliyor musun
+match <yapıyormusun> => yapıyor musun
+match <varmısın> => var mısın
+rule tr.de
+say Bağlaç olan «de» ayrı yazılır.
+match <bende seni> => ben de seni
+match <sende gel> => sen de gel

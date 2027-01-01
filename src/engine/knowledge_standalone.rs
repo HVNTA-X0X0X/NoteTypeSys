@@ -731,6 +731,9 @@ impl NotionTemplate {
     }
 }
 
+/// A page as the workspace keeps it. See [`super::kept`].
+pub type Page = super::kept::Kept<KnowledgeNote>;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct KnowledgeNote {
@@ -2579,7 +2582,7 @@ pub struct KnowledgeSpace {
     /// The journal page on the screen.
     #[serde(skip)]
     pub journal_page: Option<Uuid>,
-    pub notes: Vec<KnowledgeNote>,
+    pub notes: Vec<Page>,
     pub active_note_id: Option<Uuid>,
     pub tasks: Vec<KnowledgeTask>,
     pub habits: Vec<super::habits::Habit>,
@@ -3295,7 +3298,7 @@ impl KnowledgeSpace {
         Self {
             categories: cats,
             events,
-            notes: vec![welcome_note, plan_note],
+            notes: vec![welcome_note.into(), plan_note.into()],
             active_note_id: Some(welcome_id),
             tasks,
             habits: vec![h1, h2],
@@ -3312,13 +3315,19 @@ impl KnowledgeSpace {
     /// Propagate an edited Synced Block's text/details to every matching instance across all pages.
     pub fn propagate_synced_block(&mut self, group_id: Uuid, text: &str, details: &str) {
         let now = Utc::now();
+        let stale = |b: &NotionBlock| {
+            b.kind == NotionBlockKind::SyncedBlock
+                && b.target_id == Some(group_id)
+                && (b.text != text || b.details != details)
+        };
         for note in &mut self.notes {
+            // Pages without the block are left shared with a running save.
+            if !note.blocks.iter().any(stale) {
+                continue;
+            }
             let mut touched = false;
             for b in &mut note.blocks {
-                if b.kind == NotionBlockKind::SyncedBlock
-                    && b.target_id == Some(group_id)
-                    && (b.text != text || b.details != details)
-                {
+                if stale(b) {
                     b.text = text.to_owned();
                     b.details = details.to_owned();
                     touched = true;
@@ -3462,7 +3471,7 @@ impl KnowledgeSpace {
         ];
         n.sync_body_from_blocks();
         let pid = n.id;
-        self.notes.push(n);
+        self.notes.push(n.into());
         if let Some(r_mut) = self.bases[bi].rows.get_mut(row_idx) {
             r_mut.insert("_page_id".into(), pid.to_string());
         }
@@ -3831,7 +3840,7 @@ mod tests {
 Remember to check Weekly Plan before Friday."
             .into();
         let m_id = mentioner.id;
-        ks.notes.push(mentioner);
+        ks.notes.push(mentioner.into());
 
         let mentions = ks.unlinked_mentions(child_id);
         assert_eq!(mentions.len(), 1);

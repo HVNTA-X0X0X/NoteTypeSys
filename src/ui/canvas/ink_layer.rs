@@ -17,7 +17,7 @@ use uuid::Uuid;
 use crate::engine::inkcache::{self, Generation, Match, StrokeFp, Worker};
 use crate::engine::inkraster::TILE;
 use crate::model::document::Page;
-use crate::model::ink::PenTool;
+use crate::model::ink::{Aabb, PenTool};
 
 /// How long a page and its zoom must stay unchanged before a copy is rendered.
 const SETTLE_SECS: f64 = 0.045;
@@ -25,6 +25,7 @@ const SETTLE_SECS: f64 = 0.045;
 /// as vectors meanwhile), and how long the page must rest for a smaller pile to be folded in.
 const TAIL_REBUILD: usize = 14;
 const IDLE_REBUILD_SECS: f64 = 0.32;
+const FOLLOW_SECS: f64 = 0.1;
 /// A copy rendered at another zoom is drawn scaled while a new one is built.
 const SCALE_RANGE: (f32, f32) = (0.06, 8.0);
 /// Tiles turned into textures per frame (bounded also by `UPLOAD_BUDGET_MS` to eliminate pen-up spikes).
@@ -49,6 +50,7 @@ fn zoom_bucket_scale(scale: f32) -> f32 {
 pub struct InkStats {
     pub tile_frames: u64,
     pub vector_frames: u64,
+    pub patched_frames: u64,
     pub builds: u64,
     pub last_build_ms: f32,
     pub uploads: u64,
@@ -59,6 +61,9 @@ pub enum Drawn {
     Vector,
     /// The cached copy was drawn; strokes from `tail_start` on still need drawing as vectors.
     Tiles { tail_start: usize },
+    /// The copy was drawn except in this part of the screen, where ink was erased, undone or
+    /// changed. Every stroke that reaches into it needs drawing, and nothing outside of it.
+    Patched { hole: Rect },
 }
 
 enum Slot {
@@ -80,6 +85,7 @@ struct Ready {
     dark: bool,
     page_mm: (f32, f32),
     fps: Vec<StrokeFp>,
+    spots: Vec<Option<Aabb>>,
     _keep: Vec<std::sync::Arc<Vec<crate::model::ink::StrokeSample>>>,
     nx: usize,
     ny: usize,
@@ -95,6 +101,58 @@ struct CompareMemo {
     page_mm: (f32, f32),
     ready_gen: u64,
     covered: Option<usize>,
+    /// Where the page no longer looks like the copy, when only a part of it changed.
+    hole: Option<Gap>,
+}
+
+/// A part of the page that is drawn as vectors, with the finished tiles around it.
+#[derive(Clone, Copy)]
+struct Gap {
+    /// In millimetres.
+    area: Aabb,
+    /// The tiles it touches. They are rendered anew.
+    tiles: Window,
+}
+
+impl Gap {
+    /// `None` if there is nothing, or if it is so much of the page that it brings nothing.
+    fn new(area: Aabb, page_mm: (f32, f32), tile_mm: f32, nx: usize, ny: usize) -> Option<Self> {
+        if !area.is_valid() {
+            return None;
+        }
+        let size = (area.max_x - area.min_x) * (area.max_y - area.min_y);
+        (size * 3.0 <= page_mm.0 * page_mm.1).then(|| Self {
+            area,
+            tiles: Window::under(&area, tile_mm, nx, ny),
+        })
+    }
+
+    /// Where it is on the screen, in whole pixels so that the ink meets the tiles without a seam.
+    fn on_screen(&self, page: Pos2, px_per_mm: f32, ppp: f32) -> Rect {
+        let at = |x: f32, y: f32| (page + Vec2::new(x, y) * px_per_mm) * ppp;
+        let (from, to) = (
+            at(self.area.min_x, self.area.min_y),
+            at(self.area.max_x, self.area.max_y),
+        );
+        Rect::from_min_max(from.floor() / ppp, to.ceil() / ppp)
+    }
+}
+
+/// What is left of `tile` around `hole`: at most four parts, none of them over another.
+fn around(tile: Rect, hole: Rect) -> impl Iterator<Item = Rect> {
+    let h = tile.intersect(hole);
+    let part = |x0, y0, x1, y1| Rect::from_min_max(Pos2::new(x0, y0), Pos2::new(x1, y1));
+    let parts = if h.is_positive() {
+        [
+            part(tile.left(), tile.top(), tile.right(), h.top()),
+            part(tile.left(), h.top(), h.left(), h.bottom()),
+            part(h.right(), h.top(), tile.right(), h.bottom()),
+            part(tile.left(), h.bottom(), tile.right(), tile.bottom()),
+        ]
+    } else {
+        [tile, Rect::NOTHING, Rect::NOTHING, Rect::NOTHING]
+    };
+    parts.into_iter().filter(Rect::is_positive)
 }
 
 /// Tiles of a page, from the first to the one after the last.
@@ -117,6 +175,19 @@ impl Window {
         Self {
             x: span(visible.left() - origin.x, visible.right() - origin.x, nx),
             y: span(visible.top() - origin.y, visible.bottom() - origin.y, ny),
+        }
+    }
+
+    /// The tiles under a part of the page.
+    fn under(area: &Aabb, tile_mm: f32, nx: usize, ny: usize) -> Self {
+        let span = |from: f32, to: f32, n: usize| {
+            let first = ((from / tile_mm).floor().max(0.0) as usize).min(n.saturating_sub(1));
+            let last = ((to / tile_mm).floor().max(0.0) as usize).min(n.saturating_sub(1));
+            (first, last + 1)
+        };
+        Self {
+            x: span(area.min_x, area.max_x, nx),
+            y: span(area.min_y, area.max_y, ny),
         }
     }
 
@@ -200,6 +271,8 @@ struct Pending {
     revision: u64,
     /// Set for a `Close`: its tiles, and whether they are to be added to the ones there are.
     close: Option<(Window, bool)>,
+    /// Set when only these tiles of the copy with this number are drawn anew.
+    hole: Option<(Window, u64)>,
 }
 
 #[derive(Default)]
@@ -219,6 +292,8 @@ struct PageCache {
     last_used: u64,
     /// A build said this page cannot be cached at this revision; do not ask again until it changes.
     refused_rev: Option<u64>,
+    /// When a copy was last asked for.
+    asked_at: f64,
 }
 
 pub struct InkCache {
@@ -229,6 +304,8 @@ pub struct InkCache {
     #[cfg(test)]
     sharp_frame: u64,
     pub enabled: bool,
+    /// Draw anew only what changed after an erase or undo. Off only to measure what it brings.
+    pub patching: bool,
     pub min_strokes: usize,
     pub stats: InkStats,
     pub scheduler: notesys_renderer::commands::FrameScheduler,
@@ -256,6 +333,7 @@ impl InkCache {
             sharp_frame: u64::MAX,
             next_job: 1,
             enabled: !disabled,
+            patching: true,
             min_strokes: min,
             stats: InkStats::default(),
             scheduler: notesys_renderer::commands::FrameScheduler::default(),
@@ -317,6 +395,25 @@ impl InkCache {
                         pc.close = Some(Close::take(pc.close.take(), g, window, more, gen_id));
                         continue;
                     }
+                    if let Some((w, gen_id)) = asked.hole {
+                        // The strokes outside of the hole are the same, so their tiles stay.
+                        if let Some(cur) = pc.ready.as_mut().filter(|c| c.gen_id == gen_id) {
+                            for (tx, ty) in w.tiles() {
+                                cur.tiles[ty * cur.nx + tx] = Slot::Empty;
+                            }
+                            cur.fps = g.fps;
+                            cur.spots = g.spots;
+                            cur._keep = g.keep;
+                            cur.gen_id = pc.next_gen_id;
+                            pc.next_gen_id += 1;
+                            patch_tiles(cur, g.prepared_tiles, g.tiles);
+                            // It shows what is gone now.
+                            pc.fallback = None;
+                            pc.compare_memo = None;
+                            pc.refused_rev = None;
+                        }
+                        continue;
+                    }
                     if g.partial
                         && let Some(cur) = pc.ready.as_mut()
                         && cur.scale_bits == g.scale_bits
@@ -326,6 +423,7 @@ impl InkCache {
                         && cur.fps == g.fps[..cur.fps.len()]
                     {
                         cur.fps = g.fps;
+                        cur.spots = g.spots;
                         cur._keep = g.keep;
                         cur.gen_id = pc.next_gen_id;
                         pc.next_gen_id += 1;
@@ -428,13 +526,31 @@ impl InkCache {
             return;
         }
         let ppp = ctx.pixels_per_point();
-        let bits = (px_per_mm * ppp).to_bits();
         let page_mm = page.effective_dimensions_mm();
-        if inkcache::too_large(page_mm, px_per_mm * ppp) {
+        // Very close up a coarser copy will do: the page comes into view when zooming out.
+        let most = (inkcache::most_pixels() as f32 * 0.4 / (page_mm.0 * page_mm.1).max(1.0)).sqrt();
+        let px_per_mm = px_per_mm.min(most / ppp);
+        let scale = px_per_mm * ppp;
+        let bits = scale.to_bits();
+        if inkcache::too_large(page_mm, scale) {
             return;
         }
+        let now = ctx.input(|i| i.time);
         let pc = self.pages.entry(page.id).or_default();
         pc.last_used = self.frame;
+        if pc.seen_scale != bits {
+            pc.seen_scale = bits;
+            pc.scale_since = now;
+        }
+        // While zooming, a copy of about the right size is good enough. Making a new one at every
+        // step would keep the pages in view waiting.
+        if now - pc.scale_since < SETTLE_SECS
+            && pc.ready.as_ref().is_some_and(|r| {
+                r.dark == dark && r.page_mm == page_mm && (0.45..=2.2).contains(&(scale / r.scale))
+            })
+        {
+            return;
+        }
         if pc.pending.is_some() || pc.refused_rev == Some(revision) {
             return;
         }
@@ -468,6 +584,7 @@ impl InkCache {
                     page_mm,
                     ready_gen,
                     covered: Some(strokes.len()),
+                    hole: None,
                 });
                 return;
             }
@@ -481,6 +598,7 @@ impl InkCache {
             job,
             revision,
             close: None,
+            hole: None,
         });
         let mut request = build_request(ctx, page, job, px_per_mm, ppp, dark, None);
         request.later = true;
@@ -533,7 +651,7 @@ impl InkCache {
 
         // O(1) memoized check: safe under direct mutations because `revision` (touch) and `qsig` + `strokes.len()` both invalidate it.
         let ready_gen = pc.ready.as_ref().map_or(u64::MAX, |r| r.gen_id);
-        let covered = if let Some(m) = pc.compare_memo
+        let (covered, hole) = if let Some(m) = pc.compare_memo
             && m.revision == revision
             && m.strokes_len == strokes.len()
             && m.quick_sig == qsig
@@ -541,7 +659,7 @@ impl InkCache {
             && m.page_mm == page_mm
             && m.ready_gen == ready_gen
         {
-            m.covered
+            (m.covered, m.hole)
         } else {
             let cov = match &pc.ready {
                 Some(r) if r.dark == dark && r.page_mm == page_mm => {
@@ -556,6 +674,13 @@ impl InkCache {
                 }
                 _ => None,
             };
+            let gap = pc.ready.as_ref().filter(|r| {
+                cov.is_none() && self.patching && r.dark == dark && r.page_mm == page_mm
+            });
+            let gap = gap.and_then(|r| {
+                let area = inkcache::changed(&r.fps, &r.spots, strokes)?;
+                Gap::new(area, page_mm, TILE as f32 / r.scale, r.nx, r.ny)
+            });
             pc.compare_memo = Some(CompareMemo {
                 revision,
                 strokes_len: strokes.len(),
@@ -564,8 +689,9 @@ impl InkCache {
                 page_mm,
                 ready_gen,
                 covered: cov,
+                hole: gap,
             });
-            cov
+            (cov, gap)
         };
         // During active zoom gestures, accept the nearest ~12% zoom bucket so wheel/pinch ticks
         // stay buttery smooth; once settled, require exact native scale for pixel-sharp ink.
@@ -593,7 +719,10 @@ impl InkCache {
             !(0.45..=2.2).contains(&rat)
         });
         let too_large = inkcache::too_large(page_mm, scale);
-        if (settled || first || zoom_drifted)
+        // While the eraser moves, the changed tiles follow it a few times a second, so that the part
+        // drawn as vectors stays small.
+        let follow = hole.is_some() && exact && now - pc.asked_at >= FOLLOW_SECS;
+        if (settled || first || zoom_drifted || follow)
             && !too_large
             && !up_to_date
             && worth_it
@@ -613,14 +742,17 @@ impl InkCache {
                     Some(d)
                 }
             } else {
-                None
+                hole.filter(|_| exact).map(|g| g.tiles.tiles().collect())
             };
+            let hole = hole.filter(|_| exact);
             let job = self.next_job;
             self.next_job += 1;
+            pc.asked_at = now;
             pc.pending = Some(Pending {
                 job,
                 revision,
                 close: None,
+                hole: hole.map(|g| (g.tiles, ready_gen)),
             });
             self.scheduler.request_document_redraw();
             self.worker.submit(build_request(
@@ -638,6 +770,7 @@ impl InkCache {
         let draw_ready = |r: &mut Ready,
                           allow_upload: bool,
                           bare: bool,
+                          hole: Option<Rect>,
                           uploads: &mut usize,
                           upload_ms: &mut f32,
                           stats: &mut InkStats|
@@ -778,10 +911,12 @@ impl InkCache {
                         Slot::Texture(tex) | Slot::Updating { current: tex, .. } => Some(tex),
                         _ => None,
                     };
-                    if let Some(tex) = tex_opt {
-                        let tr = rect_of(tx, ty);
-                        if tr.intersects(visible) {
-                            painter.image(tex.id(), tr, uv, Color32::WHITE);
+                    let tr = rect_of(tx, ty);
+                    if let Some(tex) = tex_opt.filter(|_| tr.intersects(visible)) {
+                        for part in around(tr, hole.unwrap_or(Rect::NOTHING)) {
+                            let of_tile = |p: Pos2| ((p - tr.min) / tr.size()).to_pos2();
+                            let uv = Rect::from_min_max(of_tile(part.min), of_tile(part.max));
+                            painter.image(tex.id(), part, uv, Color32::WHITE);
                         }
                     }
                 }
@@ -830,6 +965,7 @@ impl InkCache {
                     job,
                     revision,
                     close: Some((window, whole)),
+                    hole: None,
                 });
                 self.scheduler.request_document_redraw();
                 self.worker.submit(build_request(
@@ -847,6 +983,7 @@ impl InkCache {
                     &mut c.copy,
                     true,
                     false,
+                    None,
                     &mut self.frame_uploads,
                     &mut self.frame_upload_ms,
                     &mut self.stats,
@@ -868,6 +1005,7 @@ impl InkCache {
                 r,
                 true,
                 bare,
+                None,
                 &mut self.frame_uploads,
                 &mut self.frame_upload_ms,
                 &mut self.stats,
@@ -879,6 +1017,22 @@ impl InkCache {
             self.stats.tile_frames += 1;
             return Drawn::Tiles { tail_start: n };
         }
+        let hole = hole.map(|g| g.on_screen(page_rect.min, px_per_mm, ppp));
+        if let (Some(hole), Some(r)) = (hole, pc.ready.as_mut())
+            && draw_ready(
+                r,
+                true,
+                true,
+                Some(hole),
+                &mut self.frame_uploads,
+                &mut self.frame_upload_ms,
+                &mut self.stats,
+            )
+            .is_some()
+        {
+            self.stats.patched_frames += 1;
+            return Drawn::Patched { hole };
+        }
         // Fallback: keep coarser cached tiles on screen while zooming or streaming multi-frame uploads.
         if let Some(fb) = pc.fallback.as_mut()
             && fb.dark == dark
@@ -889,6 +1043,7 @@ impl InkCache {
                 fb,
                 false,
                 false,
+                None,
                 &mut self.frame_uploads,
                 &mut self.frame_upload_ms,
                 &mut self.stats,
@@ -918,7 +1073,7 @@ fn collect_dirty_tiles(
         if !s.aabb.is_valid() {
             continue;
         }
-        let pad = (s.base_width_mm * 2.0).max(4.0);
+        let pad = inkcache::reach(s);
         let tx0 = (((s.aabb.min_x - pad) / tile_mm).floor().max(0.0) as usize).min(nx - 1);
         let tx1 = (((s.aabb.max_x + pad) / tile_mm).floor().max(0.0) as usize).min(nx - 1);
         let ty0 = (((s.aabb.min_y - pad) / tile_mm).floor().max(0.0) as usize).min(ny - 1);
@@ -1002,9 +1157,44 @@ fn install(g: Generation, gen_id: u64) -> Ready {
         dark: g.dark,
         page_mm: g.page_mm,
         fps: g.fps,
+        spots: g.spots,
         _keep: g.keep,
         nx,
         ny,
         tiles,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_tile_and_its_hole_fill_the_tile_exactly_once() {
+        let tile = Rect::from_min_size(Pos2::new(100.0, 50.0), Vec2::splat(512.0));
+        for hole in [
+            Rect::from_min_size(Pos2::new(200.0, 80.0), Vec2::new(30.0, 20.0)),
+            Rect::from_min_size(Pos2::new(90.0, 40.0), Vec2::new(50.0, 900.0)),
+            Rect::from_min_size(Pos2::new(0.0, 0.0), Vec2::splat(2000.0)),
+            Rect::from_min_size(Pos2::new(700.0, 80.0), Vec2::splat(30.0)),
+            Rect::NOTHING,
+        ] {
+            let parts: Vec<Rect> = around(tile, hole).collect();
+            let inside = tile.intersect(hole);
+            let gone = if inside.is_positive() {
+                inside.area()
+            } else {
+                0.0
+            };
+            let sum: f32 = parts.iter().map(Rect::area).sum();
+            assert!(
+                (sum + gone - tile.area()).abs() < 1.0,
+                "{hole:?}: {parts:?}"
+            );
+            for (i, a) in parts.iter().enumerate() {
+                assert!(!a.intersect(hole).is_positive());
+                assert!(!parts[..i].iter().any(|b| a.intersect(*b).is_positive()));
+            }
+        }
     }
 }

@@ -123,6 +123,14 @@ fn plugins_cannot_reach_files_or_run_forever() {
     let endless = "function go() while true do coroutine.resume(coroutine.create(function() while true do end end)) end end";
     assert!(run(endless).err().unwrap().contains("5 seconds"));
     assert!(run("function go() local s = 'x' while true do s = s .. s end end").is_err());
+    let slow = "function go() local s = ('a'):rep(100000) s:find('.-.-.-.-b') end";
+    assert!(run(slow).err().unwrap().contains("too long"));
+    let fine = "function go()
+        assert((' a b '):match('^%s*(.-)%s*$') == 'a b' and ('a-b'):find('-', 1, true) == 2)
+        assert(('a,b'):gsub(',', ';') == 'a;b')
+        for w in ('x y'):gmatch('%a+') do assert(#w == 1) end
+    end";
+    run(fine).unwrap();
     let unknown = run("function go() app.openFile('a') end").err().unwrap();
     assert!(
         unknown.contains("app.openFile is not available"),
@@ -145,4 +153,11 @@ fn exports_go_only_where_the_user_said() {
         .call("save", Argument::Path(path), document())
         .unwrap();
     assert!(chosen.exists());
+    let opened = dir.path().join("opened.svg");
+    std::fs::write(&opened, "mine").unwrap();
+    let path = opened.to_string_lossy().into_owned();
+    plugin
+        .call("save", Argument::Opened(path), document())
+        .unwrap();
+    assert_eq!(std::fs::read(&opened).unwrap(), b"mine");
 }

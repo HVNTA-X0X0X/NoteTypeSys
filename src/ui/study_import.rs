@@ -290,7 +290,7 @@ fn when(e: &syllabus::Entry) -> String {
     let ev = &e.event;
     let day = chrono::NaiveDate::parse_from_str(&ev.date, "%Y-%m-%d")
         .map_or_else(|_| ev.date.clone(), |d| d.said("%a %d.%m."));
-    let clock = |m: u16| format!("{}:{:02}", m / 60, m % 60);
+    let clock = crate::engine::school::clock;
     if ev.repeat_days != 0 {
         let names = [
             crate::i18n::say("Mon"),

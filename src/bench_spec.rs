@@ -1,4 +1,4 @@
-//! Headless workloads for the v0.41 release gates. The measurements describe CPU-side egui
+//! Headless workloads for the 0.7.2 release gates. The measurements describe CPU-side egui
 //! work. Device input, GPU submission, scan-out and the native event loop require Windows.
 use super::*;
 use crate::model::document::{BlockKind, DatabaseRow, DatabaseSchema, PageBlock, PropValue};
@@ -532,15 +532,18 @@ pub fn run(args: &[String]) -> i32 {
         .unwrap_or(1800)
         .max(1);
     let mut report = String::from(
-        "# NoteTypeSys v0.7 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
+        "# NoteTypeSys 0.7.2 headless release stress tests\n\nCPU-side egui and synthetic inputs. Windows GPU, stylus, and platform idle gates require hardware measurements.\n",
     );
+    let mut failed = false;
     let mut append = |title: &str, result: String| {
+        failed |= result.starts_with("Workload error: ");
         let _ = writeln!(report, "\n## {title}\n\n{result}");
         println!("{title} — {result}");
         if let Some(path) = target
             && let Err(error) = std::fs::write(path, &report)
         {
             eprintln!("Could not write benchmark report: {error}");
+            failed = true;
         }
     };
     append("ST-1 Idle burn", bench_idle_burn());
@@ -562,5 +565,5 @@ pub fn run(args: &[String]) -> i32 {
         "ST-7 Memory soak",
         bench_memory_soak_30m(duration).unwrap_or_else(|error| format!("Workload error: {error}")),
     );
-    0
+    i32::from(failed)
 }

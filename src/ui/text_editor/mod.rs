@@ -4,6 +4,8 @@
 //! - [`ribbon`]: Word ribbon toolbar, inspector text panel, swatches, and find & replace bar
 //! - [`page_view`]: WYSIWYG paginated canvas layout and direct rich-text editing
 
+mod keys;
+mod marked;
 mod page_view;
 mod parts;
 mod ribbon;
@@ -63,8 +65,18 @@ pub(super) enum Act {
     Check,
     Indent,
     Outdent,
+    HangingIndent,
     Align(u8),
+    /// Between the lines of the marked paragraphs.
     Spacing(f32),
+    /// The same for all text without its own.
+    DocSpacing(f32),
+    ResetParagraph,
+    ResetLetters,
+    NextCase,
+    ShowMarks,
+    Link,
+    Drawer(crate::engine::wordcraft::WordDrawer),
     Paper(u8),
     Undo,
     Redo,
@@ -109,9 +121,7 @@ pub(super) enum Act {
     DeleteCrossSel,
 }
 
-pub(super) use crate::engine::styles::{
-    ParaStyle, counts, next_footnote_number, outline, reading_time_label, toc_text,
-};
+pub(super) use crate::engine::styles::{ParaStyle, counts, reading_time_label};
 
 /// Pictures that can be put into a text document.
 pub const PICTURES: [&str; 8] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
@@ -351,8 +361,24 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
         && !app.open_docs[tab_idx].notebook.word_data.read_only;
     let nothing_focused = may_write && ctx.memory(|m| m.focused().is_none());
     let has_cross_sel = sess.wc.cross_sel.is_some_and(|c| c.spans_multiple_blocks());
-    let mut copy_cross_text: Option<String> = None;
+    // Tab changes the level of a list item only while nothing is written before the cursor.
+    let at_marker =
+        match (app.open_docs[tab_idx].notebook.word_data.blocks).get(sess.wc.active_block_idx) {
+            Some(crate::engine::wordcraft::DocBlock::Paragraph { text, .. }) => {
+                line_prefix(text).is_some_and(|p| sess.wc.active_sel.1 <= p.1)
+            }
+            _ => false,
+        };
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            egui::Id::unique("writing in a document"),
+            (block_focused && may_write).then(|| ctx.cumulative_frame_nr()),
+        )
+    });
     ctx.input_mut(|i| {
+        if block_focused && may_write {
+            keys::take(i, &mut acts);
+        }
         if i.consume_key(Modifiers::COMMAND, Key::S) {
             acts.push(Act::Save);
         }
@@ -366,17 +392,10 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             acts.push(Act::PastePlain);
         }
         if has_cross_sel {
-            if i.consume_key(Modifiers::COMMAND, Key::C) {
-                if let Some(cs) = sess.wc.cross_sel {
-                    copy_cross_text =
-                        Some(cs.extract_text(&app.open_docs[tab_idx].notebook.word_data.blocks));
-                }
-            } else if i.consume_key(Modifiers::COMMAND, Key::X) {
-                if let Some(cs) = sess.wc.cross_sel {
-                    copy_cross_text =
-                        Some(cs.extract_text(&app.open_docs[tab_idx].notebook.word_data.blocks));
-                    acts.push(Act::DeleteCrossSel);
-                }
+            if i.consume_key(Modifiers::SHIFT, Key::Tab) {
+                acts.push(Act::Outdent);
+            } else if i.consume_key(Modifiers::NONE, Key::Tab) {
+                acts.push(Act::Indent);
             } else if i.consume_key(Modifiers::NONE, Key::Backspace)
                 || i.consume_key(Modifiers::NONE, Key::Delete)
             {
@@ -417,20 +436,10 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             if i.consume_key(Modifiers::COMMAND, Key::Y) {
                 acts.push(Act::Redo);
             }
-            if i.consume_key(Modifiers::COMMAND, Key::E) {
-                acts.push(Act::Align(1));
-            }
-            if i.consume_key(Modifiers::COMMAND, Key::L) {
-                acts.push(Act::Align(0));
-            }
-            if i.consume_key(Modifiers::COMMAND, Key::R) {
-                acts.push(Act::Align(2));
-            }
-            if i.consume_key(Modifiers::COMMAND, Key::Enter) {
-                acts.push(Act::Insert("\n\x0C\n".into()));
-            }
             if i.consume_key(Modifiers::SHIFT, Key::Tab) {
                 acts.push(Act::Outdent);
+            } else if at_marker && i.consume_key(Modifiers::NONE, Key::Tab) {
+                acts.push(Act::Indent);
             } else if let Some((_, needs_space, ans)) = &inline_suggestion
                 && i.consume_key(Modifiers::NONE, Key::Tab)
             {
@@ -443,9 +452,6 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             }
         }
     });
-    if let Some(txt) = copy_cross_text {
-        ctx.copy_text(txt);
-    }
     if app.open_docs[tab_idx].doc_search_open {
         app.open_docs[tab_idx].doc_search_open = false;
         acts.push(Act::Find);
@@ -895,16 +901,7 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             &d.notebook.word_data,
             &d.assets,
         );
-        let tmp_path = std::env::temp_dir().join(format!("notesys_print_{}.pdf", d.notebook.id));
-        crate::engine::job_pool::JobPool::global().spawn_background(move || {
-            if let Err(e) = std::fs::write(&tmp_path, &pdf_bytes)
-                .map_err(|e| e.to_string())
-                .and_then(|()| notesys_print::print_pdf(&tmp_path))
-            {
-                log_warn!("print", "Background print failed: {e}");
-            }
-        });
-        app.notify("Sending document to system printer\u{2026}");
+        crate::ui::studios::core_overlays::open_print_dialog(&ctx, Some(pdf_bytes));
     }
     if let Some(kind) = export {
         sess.flush_into_notebook(&mut app.open_docs[tab_idx].notebook);
@@ -924,23 +921,33 @@ pub fn show_text_document_editor(ui: &mut Ui, app: &mut NoteSysApp, tab_idx: usi
             "rtf" => ("rtf", to_rtf(&text, &themed, &meta)),
             "html" => ("html", to_html(&title, &text, &themed, &meta, hyphenate)),
             "md" => ("md", crate::engine::docx::to_markdown(&text, &sess.attrs)),
-            "pdf" => {
-                let bytes = crate::engine::wordcraft::export_text_document_pdf(
-                    &title,
-                    &text,
-                    &meta,
-                    &d.notebook.page_setup,
-                    &d.notebook.word_data,
-                    &d.assets,
-                );
+            "pdf" | "pdf_a" => {
+                let pdf_a = kind == "pdf_a";
+                let suggested = if pdf_a {
+                    format!("{title} (PDF-A).pdf")
+                } else {
+                    format!("{title}.pdf")
+                };
                 if let Some(path) = rfd::FileDialog::new()
-                    .set_file_name(format!("{title}.pdf"))
+                    .set_file_name(suggested)
                     .add_filter("PDF", &["pdf"])
                     .save_file()
                 {
+                    let opts = crate::engine::wordcraft::PdfExportOptions {
+                        tagged: true,
+                        pdf_a,
+                        lang: Some(crate::i18n::active().bcp47().to_owned()),
+                    };
+                    let setup = d.notebook.page_setup.clone();
+                    let word_data = d.notebook.word_data.clone();
+                    let assets = d.assets.clone();
                     let display = path.display().to_string();
                     crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                        if let Err(e) = std::fs::write(&path, bytes) {
+                        let bytes = crate::engine::wordcraft::export_text_document_pdf_with_options(
+                            &title, &text, &meta, &setup, &word_data, &assets, &opts,
+                        );
+                        if let Err(e) = crate::model::archive::write_file_atomically(&path, &bytes)
+                        {
                             log_warn!(
                                 "export",
                                 "PDF export write failed for {}: {e}",

@@ -14,6 +14,7 @@ use hayro_syntax::object::Array;
 use hayro_syntax::object::Dict;
 use hayro_syntax::object::Name;
 use hayro_syntax::object::Object;
+use hayro_syntax::object::ObjectIdentifier;
 use hayro_syntax::object::Stream;
 use hayro_syntax::object::dict::keys::*;
 use hayro_syntax::object::stream::{FilterResult, ImageColorSpace, ImageDecodeParams};
@@ -53,6 +54,7 @@ impl<'a> XObject<'a> {
 }
 
 pub(crate) struct FormXObject<'a> {
+    id: ObjectIdentifier,
     pub(crate) decoded: Cow<'a, [u8]>,
     pub(crate) matrix: Affine,
     pub(crate) bbox: [f32; 4],
@@ -76,6 +78,7 @@ impl<'a> FormXObject<'a> {
         let is_transparency_group = dict.get::<Dict<'_>>(GROUP).is_some();
 
         Some(Self {
+            id: stream.obj_id(),
             decoded,
             matrix,
             is_transparency_group,
@@ -110,7 +113,7 @@ pub(crate) fn draw_form_xobject<'a, 'b>(
         return;
     }
 
-    if !context.begin_nested_interpretation() {
+    if !context.begin_nested_interpretation(x_object.id, &x_object.decoded) {
         return;
     }
 

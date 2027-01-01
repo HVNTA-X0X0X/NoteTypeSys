@@ -276,6 +276,7 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                     run.tell_people(&own);
                 }
             }
+            Event::OtherVersion => app.notify(crate::i18n::say(live_net::OTHER_VERSION)),
             Event::Left(id) => {
                 if !run.host {
                     let end = crate::i18n::say(

@@ -54,6 +54,8 @@ pub struct CheckOptions {
     pub level: CheckLevel,
     pub casual: bool,
     pub protect_tokens: bool,
+    pub language: Option<notesys_grammar::Lang>,
+    pub swiss: bool,
 }
 
 impl Default for CheckOptions {
@@ -64,7 +66,19 @@ impl Default for CheckOptions {
             level: CheckLevel::Standard,
             casual: false,
             protect_tokens: true,
+            language: None,
+            swiss: false,
         }
+    }
+}
+
+impl CheckOptions {
+    /// Document language is a hint, not a forced choice for mixed-language paragraphs.
+    pub fn for_document(mut self, language: Option<&str>) -> Self {
+        self.language = language.and_then(notesys_grammar::Lang::from_code);
+        self.swiss = language
+            .is_some_and(|s| s.eq_ignore_ascii_case("de-CH") || s.eq_ignore_ascii_case("de_CH"));
+        self
     }
 }
 
@@ -88,6 +102,8 @@ pub fn global_options() -> CheckOptions {
         },
         casual: AC_CASUAL.load(Relaxed),
         protect_tokens: true,
+        language: None,
+        swiss: false,
     }
 }
 
@@ -776,6 +792,7 @@ fn match_case(orig: &str, repl: &str) -> String {
 
 pub struct AutocorrectPipeline {
     pub options: CheckOptions,
+    grammar: notesys_grammar::Checker,
     lexicon: FxHashMap<&'static str, &'static str>,
     ignored: FxHashSet<String>,
     sentence_cache: FxHashMap<(u64, u8, u8, bool), Vec<TextFix>>,
@@ -791,6 +808,7 @@ impl Default for AutocorrectPipeline {
         }
         Self {
             options: CheckOptions::default(),
+            grammar: notesys_grammar::Checker::default(),
             lexicon,
             ignored: FxHashSet::default(),
             sentence_cache: FxHashMap::default(),
@@ -834,31 +852,91 @@ impl AutocorrectPipeline {
             CheckLevel::Thorough => 2u8,
         };
 
-        let mut span_start = 0usize;
-        for (idx, ch) in text.char_indices() {
-            if matches!(ch, '\n' | '.' | '!' | '?') {
-                let end = idx + ch.len_utf8();
-                self.check_span(
-                    text,
-                    span_start..end,
-                    var_code,
-                    lvl_code,
-                    &protected,
-                    &mut fixes,
-                );
-                span_start = end;
+        self.grammar.set_options(&notesys_grammar::Options {
+            swiss: self.options.swiss,
+            groups_off: if self.options.level == CheckLevel::Light {
+                vec![
+                    notesys_grammar::Group::Commas,
+                    notesys_grammar::Group::Marks,
+                    notesys_grammar::Group::Capitals,
+                ]
+            } else {
+                Vec::new()
+            },
+            ..Default::default()
+        });
+        let mut offset = 0;
+        for paragraph in text.split_inclusive('\n') {
+            let lang = notesys_grammar::detect(paragraph, self.options.language);
+            // Legacy spelling rules are English-only. Never impose English punctuation on other languages.
+            if lang.is_none() || lang == Some(notesys_grammar::Lang::En) {
+                let mut start = offset;
+                for (i, c) in paragraph.char_indices() {
+                    if matches!(c, '\n' | '.' | '!' | '?') {
+                        let end = offset + i + c.len_utf8();
+                        self.check_span(
+                            text,
+                            start..end,
+                            var_code,
+                            lvl_code,
+                            &protected,
+                            &mut fixes,
+                        );
+                        start = end;
+                    }
+                }
+                let end = offset + paragraph.len();
+                if start < end {
+                    self.check_span(text, start..end, var_code, lvl_code, &protected, &mut fixes);
+                }
             }
+            if lang.is_some() && !detect_code(paragraph).is_code() {
+                for finding in self
+                    .grammar
+                    .check(paragraph.trim_end_matches('\n'), self.options.language)
+                    .iter()
+                {
+                    let range = offset + finding.range.start..offset + finding.range.end;
+                    let Some(original) = text.get(range.clone()) else {
+                        continue;
+                    };
+                    let Some(replacement) = finding.to.first() else {
+                        continue;
+                    };
+                    if original == replacement
+                        || touches_protected(&range, &protected)
+                        || self.ignored.contains(&original.to_ascii_lowercase())
+                        || fixes
+                            .iter()
+                            .rev()
+                            .take_while(|f| f.range.end > offset)
+                            .any(|f| f.range.start < range.end && range.start < f.range.end)
+                    {
+                        continue;
+                    }
+                    let category = match finding.group {
+                        notesys_grammar::Group::Marks | notesys_grammar::Group::Commas => {
+                            FixCategory::Punctuation
+                        }
+                        notesys_grammar::Group::Spelling => FixCategory::Spelling,
+                        _ => FixCategory::Grammar,
+                    };
+                    fixes.push(TextFix {
+                        range,
+                        original: original.to_owned(),
+                        replacement: replacement.clone(),
+                        category,
+                        reason: if finding.say.is_empty() {
+                            category.label()
+                        } else {
+                            finding.say
+                        },
+                    });
+                }
+            }
+            offset += paragraph.len();
         }
-        if span_start < text.len() {
-            self.check_span(
-                text,
-                span_start..text.len(),
-                var_code,
-                lvl_code,
-                &protected,
-                &mut fixes,
-            );
-        }
+        fixes.sort_by_key(|fix| (fix.range.start, fix.range.end));
         if self.sentence_cache.len() > 2048 {
             self.sentence_cache.clear();
         }
@@ -1182,6 +1260,22 @@ mod tests {
                 "{text}"
             );
         }
+    }
+
+    #[test]
+    fn multilingual_proofing_keeps_french_spacing_and_protects_code() {
+        let mut pipe = AutocorrectPipeline::default();
+        pipe.options = pipe.options.for_document(Some("fr-FR"));
+        let text = "Le le chat est dans la maison ! `le le`";
+        let fixes = pipe.check(text);
+        assert!(
+            fixes
+                .iter()
+                .any(|f| f.original.to_lowercase().contains("le le")),
+            "{fixes:?}"
+        );
+        assert!(!fixes.iter().any(|f| f.original == " !"), "{fixes:?}");
+        assert!(fixes.iter().all(|f| f.range.end <= text.find('`').unwrap()));
     }
 
     #[test]

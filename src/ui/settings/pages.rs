@@ -383,6 +383,7 @@ fn feel_preview(ui: &mut Ui, feel: WritingFeel, steady: f32) {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: i * 8,
+            twist: 0.0,
         }
     });
     let hand: Vec<StrokeSample> = hand.collect();
@@ -410,6 +411,47 @@ fn feel_preview(ui: &mut Ui, feel: WritingFeel, steady: f32) {
 }
 
 // ---- Editing ----
+
+fn date_and_time(ui: &mut Ui, app: &mut NoteSysApp) {
+    use crate::i18n::when;
+    let automatic = crate::i18n::say("Automatic");
+    let dates = when::DateStyle::ALL.map(|s| {
+        let example = match s {
+            when::DateStyle::Automatic => automatic.to_owned(),
+            s => when::date_example(s),
+        };
+        (s, example)
+    });
+    let times = when::TimeStyle::ALL.map(|s| {
+        let example = match s {
+            when::TimeStyle::Automatic => automatic.to_owned(),
+            s => when::time_example(s),
+        };
+        (s, example)
+    });
+    fn pick<T: PartialEq + Copy>(
+        ui: &mut Ui,
+        id: &str,
+        value: &mut T,
+        items: &[(T, String)],
+    ) -> bool {
+        let items: Vec<(T, &str)> = items.iter().map(|(v, l)| (*v, l.as_str())).collect();
+        let now = items.iter().find(|i| i.0 == *value).map_or("", |i| i.1);
+        dropdown_sized(ui, id, now, value, &items, 230.0)
+    }
+    group(ui, "Date and time", "", |ui| {
+        let mut changed = false;
+        row(ui, true, crate::i18n::say("Date format"), |ui| {
+            changed |= pick(ui, "set_date_style", &mut app.tools.date_style, &dates);
+        });
+        row(ui, false, crate::i18n::say("Time format"), |ui| {
+            changed |= pick(ui, "set_time_style", &mut app.tools.time_style, &times);
+        });
+        if changed {
+            when::choose(app.tools.date_style, app.tools.time_style);
+        }
+    });
+}
 
 pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
     group(ui, "When opening", "", |ui| {
@@ -443,6 +485,7 @@ pub(super) fn editing(ui: &mut Ui, app: &mut NoteSysApp) {
         );
     });
     crate::ui::storage_page::with_windows(ui, app);
+    date_and_time(ui, app);
     group(ui, "Pages", "", |ui| {
         row(ui, true, crate::i18n::say("Scroll"), |ui| {
             let ways = [
@@ -767,9 +810,9 @@ enum Asks {
 #[derive(Clone, Default)]
 struct Typed {
     asks: Asks,
-    old: String,
-    new: String,
-    again: String,
+    old: zeroize::Zeroizing<String>,
+    new: zeroize::Zeroizing<String>,
+    again: zeroize::Zeroizing<String>,
     hint: String,
     problem: String,
 }

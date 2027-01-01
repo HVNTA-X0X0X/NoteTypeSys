@@ -350,6 +350,8 @@ pub struct EditorSession {
     )>,
     pub(super) cached_galley: RefCell<Option<(GalleyCacheKey, Arc<egui::Galley>)>>,
     pub(super) wc: crate::engine::wordcraft::WordCraftState,
+    /// How the paragraph with the cursor is aligned.
+    pub(super) now_align: u8,
 }
 
 pub(super) fn text_sig(s: &str) -> u64 {
@@ -437,6 +439,7 @@ impl EditorSession {
             cached_counts: None,
             cached_galley: RefCell::new(None),
             wc: crate::engine::wordcraft::WordCraftState::default(),
+            now_align: 0,
         }
     }
 

@@ -17,15 +17,17 @@ pub enum SpeechModel {
     Parakeet,
     WhisperSmall,
     WhisperBase,
+    /// Telegram's TinyASR: small packs by language, 75 languages.
+    TinyAsr,
     /// The recogniser that comes with Windows. Needs no download and understands the least.
     Windows,
 }
 
-struct ModelFile {
-    name: &'static str,
-    url: &'static str,
-    bytes: u64,
-    sha256: &'static str,
+pub(super) struct ModelFile {
+    pub name: &'static str,
+    pub url: &'static str,
+    pub bytes: u64,
+    pub sha256: &'static str,
 }
 
 const VAD: ModelFile = ModelFile {
@@ -138,12 +140,22 @@ pub fn models_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("NOTESYS_STT_MODEL_DIR") {
         return PathBuf::from(dir);
     }
-    if std::env::var_os("NOTESYS_DATA_DIR").is_none()
+    if crate::model::storage::fixed().is_none()
         && let Some(local) = dirs::data_local_dir()
     {
         return local.join("NoteTypeSys").join("speech");
     }
     crate::model::archive::app_data_dir().join("speech")
+}
+
+/// The language that picks TinyASR's pack: the one dictated in, or else the app's own.
+fn tiny_language() -> String {
+    let chosen = super::prefs::prefs().language;
+    if !chosen.is_empty() {
+        return chosen;
+    }
+    let app = format!("{:?}", crate::i18n::active()).to_ascii_lowercase();
+    app.chars().take(2).collect()
 }
 
 /// The voice detector, if it has been downloaded.
@@ -152,10 +164,11 @@ pub fn vad_path() -> Option<PathBuf> {
 }
 
 impl SpeechModel {
-    pub const ALL: [SpeechModel; 4] = [
+    pub const ALL: [SpeechModel; 5] = [
         Self::Parakeet,
         Self::WhisperSmall,
         Self::WhisperBase,
+        Self::TinyAsr,
         Self::Windows,
     ];
 
@@ -164,6 +177,7 @@ impl SpeechModel {
             Self::Parakeet => "Parakeet",
             Self::WhisperSmall => "Whisper Small",
             Self::WhisperBase => "Whisper Base",
+            Self::TinyAsr => "TinyASR",
             Self::Windows => "Windows",
         }
     }
@@ -175,6 +189,9 @@ impl SpeechModel {
             }
             Self::WhisperSmall => "99 languages. Slower, for languages Parakeet does not know.",
             Self::WhisperBase => "99 languages. Small download, more mistakes.",
+            Self::TinyAsr => {
+                "Very small and fast, 75 languages. One download for each group of languages."
+            }
             Self::Windows => "No download. Only understands simple dictation.",
         }
     }
@@ -184,15 +201,17 @@ impl SpeechModel {
             Self::Parakeet => "parakeet-v3",
             Self::WhisperSmall => "whisper-small",
             Self::WhisperBase => "whisper-base",
+            Self::TinyAsr => "tinyasr",
             Self::Windows => "",
         }
     }
 
-    fn files(self) -> &'static [ModelFile] {
+    pub(super) fn files(self) -> &'static [ModelFile] {
         match self {
             Self::Parakeet => &PARAKEET,
             Self::WhisperSmall => &WHISPER_SMALL,
             Self::WhisperBase => &WHISPER_BASE,
+            Self::TinyAsr => super::tinyasr_files::files(&tiny_language()),
             Self::Windows => &[],
         }
     }
@@ -214,6 +233,15 @@ impl SpeechModel {
     }
 
     pub fn remove(self) -> Result<(), String> {
+        // Every language pack goes, not only the one of the language chosen now.
+        if self == Self::TinyAsr {
+            return match std::fs::remove_dir_all(self.dir()) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    Err(format!("{} could not be deleted: {e}", self.label()))
+                }
+                _ => Ok(()),
+            };
+        }
         for f in self.files() {
             for name in [f.name.to_owned(), format!("{}.part", f.name)] {
                 match std::fs::remove_file(self.dir().join(name)) {

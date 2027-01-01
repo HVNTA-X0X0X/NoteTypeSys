@@ -470,9 +470,13 @@ fn log_mel(pcm: &[f32]) -> Vec<f32> {
             let mut power = [0.0f32; BINS];
             for (p, wave) in power.iter_mut().zip(t.waves.chunks_exact(half + 1)) {
                 let mut sum = [[0.0f32; 2]; 8];
-                let w8 = wave.chunks_exact(8);
-                let (we, ee, oe) = (w8.remainder(), &even[half / 8 * 8..], &odd[half / 8 * 8..]);
-                for ((w, e), o) in w8.zip(even.chunks_exact(8)).zip(odd.chunks_exact(8)) {
+                let (w8, we) = wave.as_chunks::<8>();
+                let (ee, oe) = (&even[half / 8 * 8..], &odd[half / 8 * 8..]);
+                for ((w, e), o) in w8
+                    .iter()
+                    .zip(even.as_chunks::<8>().0.iter())
+                    .zip(odd.as_chunks::<8>().0.iter())
+                {
                     for i in 0..8 {
                         sum[i][0] += w[i][0] * e[i];
                         sum[i][1] += w[i][1] * o[i];

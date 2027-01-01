@@ -1,0 +1,15 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+explain mark_twice 标点重复了。
+explain bracket 缺少另一半括号。
+explain script_mark 中文里用全角标点。
+explain spelling 请检查这个词的写法。
+explain zh.confusion 请检查用字或成语写法。
+
+group phrases
+rule zh.idiom
+say 请检查成语的写法。
+f		在接再厉		再接再厉
+f		一如继往		一如既往
+f		迫不急待		迫不及待
+f		再所不辞		在所不辞
+

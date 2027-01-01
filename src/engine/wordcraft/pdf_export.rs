@@ -5,7 +5,32 @@
 use lopdf::{Document, Object, ObjectId, Stream, dictionary};
 
 use super::*;
+use crate::engine::pdf_compliance::{self, PdfAMeta, StructRole, StructTree};
 use crate::engine::pdf_type::{Letters, Look, Set};
+
+/// Accessibility and archival compliance options for text document PDF export.
+#[derive(Clone, Debug)]
+pub struct PdfExportOptions {
+    /// Emit `/StructTreeRoot`, `/MarkInfo << /Marked true >>`, `/Lang`, `/ParentTree`,
+    /// `/Tabs /S`, and `BDC`/`EMC` marked-content tags for screen readers.
+    pub tagged: bool,
+    /// Emit PDF/A-2b archival compliance metadata (uncompressed XMP with `pdfaid:part=2`
+    /// and `pdfaid:conformance=B`, embedded sRGB ICC v2.1 `/OutputIntents`, trailer `/ID`,
+    /// matching `/Info` dates). Implies `tagged`.
+    pub pdf_a: bool,
+    /// Optional BCP-47 language tag (defaults to `"en"`).
+    pub lang: Option<String>,
+}
+
+impl Default for PdfExportOptions {
+    fn default() -> Self {
+        Self {
+            tagged: true,
+            pdf_a: false,
+            lang: None,
+        }
+    }
+}
 
 #[path = "pdf_export/objects.rs"]
 mod objects;
@@ -94,6 +119,8 @@ struct Sheet {
     deepest: f32,
     /// Left, bottom, right, top, and where it leads.
     links: Vec<([f32; 4], std::rc::Rc<str>)>,
+    /// Next marked-content ID (`MCID`) for Tagged PDF on this page.
+    mcid_next: i64,
 }
 
 struct Picture {
@@ -115,6 +142,9 @@ struct Writer<'a> {
     y: f32,
     line_no: usize,
     notes: BTreeMap<String, String>,
+    options: PdfExportOptions,
+    tags: StructTree,
+    open_list: Option<usize>,
     meta: &'a FlowMeta,
     setup: &'a PageSetup,
     words: &'a WordDocumentData,
@@ -131,7 +161,7 @@ fn thin(c: [u8; 3], a: f32) -> [u8; 3] {
     c.map(|v| (255.0 - (255.0 - f32::from(v)) * a).round() as u8)
 }
 
-/// Writes a text document as a PDF.
+/// Writes a text document as a tagged PDF.
 pub fn export_text_document_pdf(
     title: &str,
     text: &str,
@@ -140,6 +170,31 @@ pub fn export_text_document_pdf(
     word_data: &WordDocumentData,
     assets: &NotebookAssets,
 ) -> Vec<u8> {
+    export_text_document_pdf_with_options(
+        title,
+        text,
+        meta,
+        setup,
+        word_data,
+        assets,
+        &PdfExportOptions::default(),
+    )
+}
+
+/// Writes a text document as a PDF with explicit Tagged PDF and PDF/A-2b options.
+pub fn export_text_document_pdf_with_options(
+    title: &str,
+    text: &str,
+    meta: &FlowMeta,
+    setup: &PageSetup,
+    word_data: &WordDocumentData,
+    assets: &NotebookAssets,
+    options: &PdfExportOptions,
+) -> Vec<u8> {
+    let mut options = options.clone();
+    if options.pdf_a {
+        options.tagged = true;
+    }
     // Documents from before there were blocks.
     let old: Vec<DocBlock>;
     let blocks = if word_data.blocks.is_empty() {
@@ -171,6 +226,9 @@ pub fn export_text_document_pdf(
         y: 0.0,
         line_no: 0,
         notes: collect_footnote_defs(blocks),
+        options,
+        tags: StructTree::default(),
+        open_list: None,
         meta,
         setup,
         words: word_data,
@@ -195,7 +253,43 @@ impl Writer<'_> {
             notes: Vec::new(),
             notes_h: 0.0,
             links: Vec::new(),
+            mcid_next: 0,
         });
+    }
+
+    fn begin_mcid(&mut self, role: StructRole, elem: usize) -> Option<i64> {
+        let page_idx = self.sheets.len().checked_sub(1)?;
+        self.begin_mcid_on(page_idx, role, elem)
+    }
+
+    fn begin_mcid_on(&mut self, page_idx: usize, role: StructRole, elem: usize) -> Option<i64> {
+        if !self.options.tagged {
+            return None;
+        }
+        let page = self.sheets.last_mut()?;
+        let mcid = page.mcid_next;
+        page.mcid_next += 1;
+        let _ = writeln!(page.ops, "/{} <</MCID {mcid}>> BDC", role.pdf_name());
+        self.tags.add_mcid(elem, page_idx, mcid);
+        Some(mcid)
+    }
+
+    fn end_mcid(&mut self, opened: Option<i64>) {
+        if opened.is_some() {
+            self.page().ops.push_str("EMC\n");
+        }
+    }
+
+    fn begin_artifact(&mut self) {
+        if self.options.tagged {
+            self.page().ops.push_str("/Artifact BMC\n");
+        }
+    }
+
+    fn end_artifact(&mut self) {
+        if self.options.tagged {
+            self.page().ops.push_str("EMC\n");
+        }
     }
 
     fn page(&mut self) -> &mut Sheet {
@@ -447,7 +541,7 @@ impl Writer<'_> {
 
     fn finish(mut self, title: &str) -> Vec<u8> {
         let count = self.sheets.len();
-        let today = chrono::Local::now().format("%-d %B %Y").to_string();
+        let today = crate::i18n::when::on_paper(chrono::Local::now().date_naive());
         let mut sheets = std::mem::take(&mut self.sheets);
         let mut pages = Vec::with_capacity(count);
         for (i, sheet) in sheets.drain(..).enumerate() {
@@ -478,6 +572,7 @@ impl Writer<'_> {
         let fonts = self.letters.finish(&mut doc);
         let resources = doc.add_object(dictionary! { "Font" => fonts, "XObject" => pictures });
         let mut kids: Vec<ObjectId> = Vec::with_capacity(count);
+        let mut page_annot_ids: Vec<Vec<ObjectId>> = Vec::with_capacity(count);
         for page in &pages {
             let mut ops = Stream::new(lopdf::Dictionary::new(), page.ops.as_bytes().to_vec());
             let _ = ops.compress();
@@ -489,25 +584,31 @@ impl Writer<'_> {
                 "Resources" => resources,
                 "Contents" => ops,
             };
+            let mut annot_ids = Vec::with_capacity(page.links.len());
             let links: Vec<Object> = page
                 .links
                 .iter()
                 .map(|(area, to)| {
-                    Object::Dictionary(dictionary! {
+                    let annot_id = doc.add_object(dictionary! {
                         "Type" => "Annot",
                         "Subtype" => "Link",
                         "Rect" => area.iter().map(|v| Object::from(*v)).collect::<Vec<_>>(),
                         "Border" => vec![0.into(), 0.into(), 0.into()],
+                        // Print flag (bit 3) is required by PDF/A-2b.
+                        "F" => 4,
                         "A" => dictionary! {
                             "S" => "URI",
                             "URI" => Object::string_literal(to.as_bytes()),
                         },
-                    })
+                    });
+                    annot_ids.push(annot_id);
+                    Object::Reference(annot_id)
                 })
                 .collect();
             if !links.is_empty() {
                 dict.set("Annots", links);
             }
+            page_annot_ids.push(annot_ids);
             kids.push(doc.add_object(dict));
         }
         let mut catalog = dictionary! { "Type" => "Catalog", "Pages" => tree };
@@ -519,7 +620,7 @@ impl Writer<'_> {
             Object::Dictionary(dictionary! {
                 "Type" => "Pages",
                 "Count" => count as i64,
-                "Kids" => kids.into_iter().map(Object::from).collect::<Vec<_>>(),
+                "Kids" => kids.iter().copied().map(Object::from).collect::<Vec<_>>(),
             }),
         );
         let catalog = doc.add_object(catalog);
@@ -540,6 +641,43 @@ impl Writer<'_> {
         }
         let info = doc.add_object(info);
         doc.trailer.set("Info", info);
+        let lang = self
+            .options
+            .lang
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or("en")
+            .to_owned();
+        if self.options.tagged {
+            for (page_idx, annots) in page_annot_ids.iter().enumerate() {
+                for annot_idx in 0..annots.len() {
+                    let link_elem = self.tags.add_elem(self.tags.root(), StructRole::Link, None);
+                    self.tags.add_annot_objr(link_elem, page_idx, annot_idx);
+                }
+            }
+            pdf_compliance::write_struct_tree(
+                &mut doc,
+                catalog,
+                &kids,
+                &page_annot_ids,
+                &lang,
+                &self.tags,
+            );
+        }
+        if self.options.pdf_a {
+            let meta = PdfAMeta {
+                title,
+                author: about.author.trim(),
+                subject: about.subject.trim(),
+                keywords: about.keywords.trim(),
+                producer: "NoteTypeSys",
+                creator_tool: concat!("NoteTypeSys ", env!("CARGO_PKG_VERSION")),
+                lang: &lang,
+                timestamp_utc: chrono::Utc::now(),
+            };
+            let seed = pages.first().map_or(&[][..], |p| p.ops.as_bytes());
+            let _ = pdf_compliance::apply_pdfa_2b(&mut doc, catalog, info, &meta, seed);
+        }
         let mut out = Vec::new();
         let _ = doc.save_to(&mut out);
         out
@@ -558,11 +696,14 @@ impl Writer<'_> {
         } = sheet.paper;
         let text = sheet.ops;
         let notes = sheet.notes;
+        let mcid_next = sheet.mcid_next;
         self.sheets = vec![Sheet {
             ops: String::with_capacity(text.len() + 512),
             notes: Vec::new(),
+            mcid_next,
             ..sheet
         }];
+        self.begin_artifact();
         let mark = self.setup.watermark.trim().to_owned();
         if !mark.is_empty() {
             let ink = self.plain((w * 0.11).clamp(28.0, 64.0), true, false, [232; 3]);
@@ -591,13 +732,21 @@ impl Writer<'_> {
                 }
             }
         }
+        self.end_artifact();
         if !notes.is_empty() {
             let height: f32 = notes.iter().flat_map(|n| &n.1).map(|l| l.height).sum();
             let mut y = h - bottom - height;
+            self.begin_artifact();
             self.rule((left, y - 4.0), (left + 110.0, y - 4.0), 0.5, [140; 3]);
-            for line in notes.iter().flat_map(|n| &n.1) {
-                self.line(line, left, y);
-                y += line.height;
+            self.end_artifact();
+            for (_, lines) in &notes {
+                let note_elem = self.tags.add_elem(self.tags.root(), StructRole::Note, None);
+                let mc = self.begin_mcid_on(i, StructRole::Note, note_elem);
+                for line in lines {
+                    self.line(line, left, y);
+                    y += line.height;
+                }
+                self.end_mcid(mc);
             }
         }
         self.page().ops.push_str(&text);

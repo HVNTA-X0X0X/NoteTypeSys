@@ -7,6 +7,18 @@
 // The app uses more of these files than what is built here.
 #![allow(unused_imports, dead_code)]
 
+#[allow(unused_macros)]
+#[macro_use]
+#[path = "../../../src/logging.rs"]
+mod logging;
 pub mod engine;
+#[cfg(windows)]
+#[path = "../../../src/guard.rs"]
+pub mod guard;
+#[path = "../../../src/i18n/mod.rs"]
+pub mod i18n;
 #[path = "../../../src/model/mod.rs"]
 pub mod model;
+
+#[cfg(test)]
+mod perf_bench;

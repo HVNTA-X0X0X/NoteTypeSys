@@ -170,12 +170,14 @@ fn seal_file(master: &Master, name: &str, data: &[u8]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+fn changed(name: &str) -> CloudError {
+    CloudError::Data(format!(
+        "the encrypted copy of \u{201c}{name}\u{201d} is damaged or was changed by someone else"
+    ))
+}
+
 fn open_file(master: &Master, name: &str, data: &[u8]) -> Result<Vec<u8>> {
-    let damaged = || {
-        CloudError::Data(format!(
-            "the encrypted copy of \u{201c}{name}\u{201d} is damaged or was changed by someone else"
-        ))
-    };
+    let damaged = || changed(name);
     let rest = data
         .strip_prefix(MAGIC)
         .filter(|r| r.len() >= NONCE + TAG)
@@ -339,6 +341,9 @@ pub struct Ring {
     active: Option<String>,
     /// Services whose copies are to be made readable again.
     opening: BTreeSet<String>,
+    /// Services where everything has been seen encrypted. A readable file there is not from us.
+    #[serde(default)]
+    sealed: BTreeSet<String>,
 }
 
 impl Ring {
@@ -357,6 +362,7 @@ impl Ring {
     pub fn add(&mut self, file: KeyFile, master: &Master) {
         self.active = Some(file.id.clone());
         self.opening.clear();
+        self.sealed.clear();
         let text = letters(master.as_slice());
         self.keys.insert(file.id.clone(), (text, file));
     }
@@ -365,6 +371,7 @@ impl Ring {
     pub fn turn_off(&mut self, services: impl Iterator<Item = String>) {
         self.active = None;
         self.opening = services.collect();
+        self.sealed.clear();
     }
 
     pub fn change_password(&mut self, password: &str) -> Result<()> {
@@ -579,6 +586,13 @@ impl CloudProvider for Sealed {
                 *s = Some(State::Readable);
             }
         }
+        let service = self.kind.id();
+        if matches!(state, State::Sealed(_))
+            && wrong.is_empty()
+            && !self.keys.ring().sealed.contains(service)
+        {
+            self.keys.update(|r| r.sealed.insert(service.to_owned()));
+        }
         if let Ok(mut w) = self.wrong.lock() {
             *w = wrong;
         }
@@ -592,6 +606,9 @@ impl CloudProvider for Sealed {
         match &state {
             State::Sealed(m) | State::Opening(m) if outer.name != file.name => {
                 open_file(m, &file.name, &bytes)
+            }
+            State::Sealed(_) if self.keys.ring().sealed.contains(self.kind.id()) => {
+                Err(changed(&file.name))
             }
             _ => Ok(bytes),
         }
@@ -685,6 +702,27 @@ mod tests {
         for n in 0..40u8 {
             let b: Vec<u8> = (0..n).map(|i| i.wrapping_mul(73) ^ n).collect();
             assert_eq!(from_letters(&letters(&b)).as_deref(), Some(&b[..]), "{n}");
+        }
+    }
+
+    #[test]
+    fn a_readable_file_does_not_replace_an_encrypted_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = keys();
+        let (file, master, _) = KeyFile::create("correct horse").unwrap();
+        keys.update(|r| r.add(file, &master));
+        let cloud = at(dir.path(), &keys);
+        cloud.upload("Diary.notes", b"dear diary", None).unwrap();
+        cloud.list().unwrap();
+        LocalFolder::new(dir.path(), "Test")
+            .upload("Diary.notes", b"forged", None)
+            .unwrap();
+        // Also after the next start.
+        for cloud in [cloud, at(dir.path(), &keys)] {
+            let files = cloud.list().unwrap();
+            let got: Vec<_> = files.iter().map(|f| cloud.download(f).ok()).collect();
+            assert!(got.contains(&Some(b"dear diary".to_vec())) && got.contains(&None));
+            assert!(!got.contains(&Some(b"forged".to_vec())));
         }
     }
 

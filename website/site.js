@@ -2,7 +2,10 @@
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
 /* Languages. The page is written in English; lang/xx.json has the other side of each text. */
-const TONGUES = { en: "English", de: "Deutsch", fr: "Français", it: "Italiano", es: "Español", pt: "Português", nl: "Nederlands", pl: "Polski", zh: "中文", ja: "日本語", ar: "العربية", af: "Afrikaans" };
+const TONGUES = { en: "English", de: "Deutsch", fr: "Français", it: "Italiano", es: "Español", pt: "Português", nl: "Nederlands", pl: "Polski", zh: "中文", ja: "日本語", ar: "العربية", af: "Afrikaans", ko: "한국어", ru: "Русский", tr: "Türkçe", hi: "हिन्दी", te: "తెలుగు", ta: "தமிழ்", pa: "ਪੰਜਾਬੀ", ur: "اردو" };
+/* The build writes a page for each language (de/, fr/ …). data-tongue names it, and the files are one folder up. */
+const HERE = document.documentElement.dataset.tongue;
+const HOME = HERE ? "../" : "";
 const tidy = (text) => text.replace(/\s+/g, " ").trim();
 const said = [], marked = [];
 {
@@ -17,37 +20,68 @@ const said = [], marked = [];
 }
 let words = {}, region = "en-GB";
 const T = (text) => words[text] ?? text;
-/* 1,281.5 is 1.281,5 in most of Europe, and stays as it is in Switzerland. */
+/* 1,281.5 is 1.281,5 in most of Europe, and stays as it is in Switzerland. Arabic has digits of its own. */
+const EASTERN = "٠١٢٣٤٥٦٧٨٩";
+const arabic = (text) => text.replace(/,(?=\d{3})/g, "٬").replace(/\.(?=\d)/g, "٫").replace(/\d/g, (c) => EASTERN[c]);
 function figures(text) {
-  if (!/^[\d.,]+( ms| s)$/.test(text) || /^(en|ja|zh|ar)|CH$/.test(region)) return text;
-  return text.replace(/[.,]/g, (c) => (c === "." ? "," : region.startsWith("pl") || region.startsWith("fr") ? "\u202f" : "."));
+  if (region.startsWith("ar") && /^[\d.,]+( ms| s)$/.test(text)) return arabic(text).replace("ms", "م.ث").replace("s", "ث");
+  if (!/^[\d.,]+( ms| s)$/.test(text) || /^(en|ja|zh|ar|ko|hi|te|ta|pa|ur)|CH$/.test(region)) return text;
+  return text.replace(/[.,]/g, (c) => (c === "." ? "," : /^(pl|fr|ru)/.test(region) ? "\u202f" : "."));
 }
-const wordsOf = async (tongue) => (await fetch(`lang/${tongue}.json`)).json();
+const wordsOf = async (tongue) => (await fetch(`${HOME}lang/${tongue}.json`)).json();
+const regionOf = (tongue) => (tongue === "en" ? "en-GB" : navigator.languages.find((l) => l.startsWith(tongue)) ?? tongue);
 async function speakIn(tongue, chosen) {
-  const own = navigator.languages.find((l) => l.startsWith(tongue));
   try { words = tongue === "en" ? {} : await wordsOf(tongue); } catch { return; }
-  region = tongue === "en" ? "en-GB" : own ?? tongue;
+  region = regionOf(tongue);
   if (region === "de-CH") for (const k in words) words[k] = words[k].replaceAll("ß", "ss");
   document.documentElement.lang = region;
-  document.documentElement.dir = tongue === "ar" ? "rtl" : "ltr";
-  for (const [node, text] of said) {
+  document.documentElement.dir = ["ar", "ur"].includes(tongue) ? "rtl" : "ltr";
+  /* A language page is translated already. Only Swiss German writes it a little differently. */
+  if (HERE && region === "de-CH") {
+    for (const [node, text] of said) node.data = text.replaceAll("ß", "ss");
+    for (const [e, name, text] of marked) e.setAttribute(name, text.replaceAll("ß", "ss"));
+  }
+  if (!HERE) for (const [node, text] of said) {
     const plain = tidy(text);
     node.data = text.match(/^\s*/)[0] + (words[plain] ?? figures(plain)) + text.match(/\s*$/)[0];
   }
-  for (const [e, name, text] of marked) e.setAttribute(name, T(text));
+  if (!HERE) for (const [e, name, text] of marked) e.setAttribute(name, T(text));
+  if (!HERE) document.querySelector(".money .other").style.setProperty("--v", words.bill ?? 143.96);
   document.title = `NoteTypeSys. ${T("Best choice you’ve ever made. Full stop.")}`;
   document.getElementById("tongue").value = tongue;
   if (chosen) try { localStorage.setItem("tongue", tongue); } catch { /* not kept then */ }
   dispatchEvent(new CustomEvent("tongue", { detail: chosen }));
 }
+/* From a language page, another language is another page. The reader keeps their place. */
+function goTo(tongue) {
+  let to = HOME + (tongue === "en" ? "" : `${tongue}/`);
+  try {
+    localStorage.setItem("tongue", tongue);
+    sessionStorage.setItem("place", scrollY / document.documentElement.scrollHeight);
+  } catch { if (tongue === "en") to += "?lang=en"; }
+  location.assign(to + location.hash);
+}
 {
   const select = document.getElementById("tongue");
   for (const [id, name] of Object.entries(TONGUES)) select.add(new Option(name, id));
-  select.addEventListener("change", () => speakIn(select.value, true));
-  let start = null;
-  try { start = localStorage.getItem("tongue"); } catch { /* blocked */ }
-  start = TONGUES[start] ? start : navigator.languages.map((l) => l.slice(0, 2)).find((l) => TONGUES[l]) ?? "en";
-  if (start !== "en") speakIn(start);
+  select.addEventListener("change", () => (HERE ? goTo(select.value) : speakIn(select.value, true)));
+  if (HERE) {
+    select.value = HERE;
+    region = regionOf(HERE);
+    speakIn(HERE);
+    /* Coming back with the browser's arrow, the menu names the page again. */
+    addEventListener("pageshow", () => { select.value = HERE; });
+  } else {
+    let start = new URLSearchParams(location.search).get("lang");
+    try { start ??= localStorage.getItem("tongue"); } catch { /* blocked */ }
+    start = TONGUES[start] ? start : navigator.languages.map((l) => l.slice(0, 2)).find((l) => TONGUES[l]) ?? "en";
+    if (start !== "en") speakIn(start);
+  }
+  addEventListener("load", () => {
+    let place = null;
+    try { place = sessionStorage.getItem("place"); sessionStorage.removeItem("place"); } catch { /* blocked */ }
+    if (place > 0) scrollTo({ top: place * document.documentElement.scrollHeight, behavior: "instant" });
+  });
 }
 
 /* Dot matrix: letters are 5 x 7, one number for each row. */
@@ -56,7 +90,9 @@ const LETTERS = {
   3: [31, 2, 4, 2, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14],
   6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14],
   9: [14, 17, 17, 15, 1, 2, 12], m: [0, 0, 26, 21, 21, 21, 21], s: [0, 0, 15, 16, 14, 1, 30],
-  $: [4, 15, 20, 14, 5, 30, 4],
+  $: [4, 15, 20, 14, 5, 30, 4], "€": [6, 9, 28, 8, 28, 9, 6], "¥": [17, 10, 31, 4, 31, 4, 4],
+  R: [30, 17, 17, 30, 20, 18, 17], z: [0, 0, 31, 2, 4, 8, 31], "ł": [12, 4, 5, 6, 12, 4, 14],
+  "₩": [17, 17, 31, 21, 31, 10, 10], "₽": [30, 9, 9, 14, 8, 30, 8], "₺": [8, 11, 14, 11, 14, 9, 14], "₹": [31, 2, 31, 4, 24, 4, 2],
 };
 const ICONS = {
   left: ["..#..", ".#...", "#####", ".#...", "..#.."],
@@ -106,8 +142,16 @@ const TALLY = { zz: ["#####....", "...#.....", "..#..####", ".#.....#.", "#####.
 for (const e of document.querySelectorAll("[data-tally]")) {
   const text = e.dataset.tally;
   if (TALLY[text]) e.innerHTML = dotted(TALLY[text]);
-  else e.innerHTML = text === "0" ? word("$0") : word(text);
+  else if (text !== "0") e.innerHTML = word(text);
 }
+/* Nothing, in the reader's own money. An Arabic zero is one dot, and one dot is no picture. */
+function nothing() {
+  const money = T("$0").replace(/^0 ?[元円]$/, "¥0").replace(/^0 ?원$/, "₩0").replace(/^0 روپے$/, "Rs 0");
+  const drawn = [...money].every((c) => c === " " || LETTERS[c]) ? money : "$0";
+  document.querySelector('[data-tally="0"]').innerHTML = word(drawn);
+}
+nothing();
+addEventListener("tongue", nothing);
 for (const e of document.querySelectorAll("[data-icon]")) e.innerHTML = dotted(ICONS[e.dataset.icon]);
 
 /* The newest release, from GitHub. Without an answer the buttons lead to its page there. */
@@ -136,7 +180,7 @@ async function newest() {
 function show(r) {
   const put = (name, text) => { for (const e of document.querySelectorAll(`[data-${name}]`)) e.textContent = text; };
   put("version", r.version);
-  put("date", new Date(r.date).toLocaleDateString(region, { day: "numeric", month: "long", year: "numeric" }));
+  put("date", new Date(r.date).toLocaleDateString(region.startsWith("ar") ? `${region}-u-nu-arab` : region, { day: "numeric", month: "long", year: "numeric" }));
   if (r.setup) put("size", `${Math.round(r.setup.size / 1e6)} MB`);
   for (const e of document.querySelectorAll("[data-setup]")) e.href = r.setup?.url ?? r.page;
   document.querySelector("[data-notes]").href = r.page;
@@ -308,5 +352,33 @@ for (const b of document.querySelectorAll("[data-by]")) {
   new ResizeObserver(() => { measure(); wake(); }).observe(canvas);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
   icon.onload = () => { measure(); born = performance.now(); wake(); };
-  icon.src = "icon.svg";
+  icon.src = `${HOME}icon.svg`;
 })();
+
+/* The film speaks the language of the page. Someone who switches while it plays keeps their place. */
+{
+  const box = document.getElementById("film"), film = box.querySelector("video");
+  let shown = HERE ?? "en";
+  const inTongue = () => {
+    const tongue = document.getElementById("tongue").value;
+    if (tongue === shown) return;
+    shown = tongue;
+    const at = film.currentTime, playing = !film.paused && !film.ended;
+    film.poster = `${HOME}film/${tongue}.jpg`;
+    film.src = `${HOME}film/${tongue}.mp4`;
+    if (box.classList.contains("on") && !film.ended) {
+      film.addEventListener("loadedmetadata", () => { film.currentTime = at; }, { once: true });
+      film.load();
+      if (playing) film.play().catch(() => {});
+    }
+  };
+  addEventListener("tongue", inTongue);
+  inTongue();
+  box.querySelector("button").addEventListener("click", () => {
+    box.classList.add("on");
+    film.controls = true;
+    film.play().catch(() => {});
+    film.focus();
+  });
+  film.addEventListener("ended", () => { box.classList.remove("on"); film.controls = false; film.load(); });
+}

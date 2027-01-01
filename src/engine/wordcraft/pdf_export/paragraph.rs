@@ -489,9 +489,9 @@ impl Writer<'_> {
             }
     }
 
-    pub(super) fn spacing(&self) -> f32 {
+    pub(super) fn spacing(&self, own: Option<f32>) -> f32 {
         // As on the screen: what the font wants, or a multiple of the size.
-        let s = self.meta.line_spacing;
+        let s = own.unwrap_or(self.meta.line_spacing);
         if (s - 1.0).abs() < 0.08 {
             0.0
         } else {
@@ -562,7 +562,7 @@ impl Writer<'_> {
             rest: (-first).max(0.0) + hang,
             align: props.align.unwrap_or(self.meta.align),
             tabs: &props.tab_stops,
-            spacing: self.spacing(),
+            spacing: self.spacing(props.line_spacing),
         };
         self.lines(&bits, shape, usual)
     }
@@ -622,6 +622,28 @@ impl Writer<'_> {
             return;
         }
         let level = block.heading_level();
+        let (role, elem) = if (1..=4).contains(&level) {
+            self.open_list = None;
+            let role = match level {
+                1 | 4 => StructRole::H1,
+                2 => StructRole::H2,
+                _ => StructRole::H3,
+            };
+            (role, self.tags.add_elem(self.tags.root(), role, None))
+        } else if line_prefix(text).is_some() {
+            let list = *self
+                .open_list
+                .get_or_insert_with(|| self.tags.add_elem(self.tags.root(), StructRole::L, None));
+            let li = self.tags.add_elem(list, StructRole::LI, None);
+            let body = self.tags.add_elem(li, StructRole::LBody, None);
+            (StructRole::LBody, body)
+        } else {
+            self.open_list = None;
+            (
+                StructRole::P,
+                self.tags.add_elem(self.tags.root(), StructRole::P, None),
+            )
+        };
         if props.page_break_before && !(self.at_top() && self.column == 0) {
             self.new_page();
         }
@@ -684,7 +706,7 @@ impl Writer<'_> {
             if count == 0 && self.at_top() {
                 count = 1;
             }
-            self.draw_part(&lines, from..from + count, props, left, width);
+            self.draw_part(&lines, from..from + count, props, left, width, role, elem);
             from += count;
             if from < lines.len() {
                 self.next();
@@ -712,6 +734,7 @@ impl Writer<'_> {
         })
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn draw_part(
         &mut self,
         lines: &[Line],
@@ -719,6 +742,8 @@ impl Writer<'_> {
         props: &ParaProps,
         left: f32,
         width: f32,
+        role: StructRole,
+        elem: usize,
     ) {
         if range.is_empty() {
             return;
@@ -728,41 +753,57 @@ impl Writer<'_> {
         let top = self.y;
         let height: f32 = lines[range.clone()].iter().map(|l| l.height).sum();
         let (l, r, b) = (x - 4.0, x + width + 4.0, top + height);
-        if props.shade != 0 {
-            self.rect([l, top, r - l, height], u32_rgb(props.shade));
+        let has_chrome = props.shade != 0 || props.borders != 0 || props.quote_bar;
+        if has_chrome {
+            self.begin_artifact();
+            if props.shade != 0 {
+                self.rect([l, top, r - l, height], u32_rgb(props.shade));
+            }
+            let grey = [90; 3];
+            let sides = [
+                (
+                    props.borders & 1 != 0 && range.start == 0,
+                    (l, top),
+                    (r, top),
+                ),
+                (
+                    props.borders & 2 != 0 && range.end == lines.len(),
+                    (l, b),
+                    (r, b),
+                ),
+                (props.borders & 4 != 0, (l, top), (l, b)),
+                (props.borders & 8 != 0, (r, top), (r, b)),
+            ];
+            for (_, from, to) in sides.into_iter().filter(|s| s.0) {
+                self.rule(from, to, 0.75, grey);
+            }
+            if props.quote_bar {
+                let accent = self.words.theme.colors().1;
+                self.rect([x - 9.0, top, 2.0, height], accent);
+            }
+            self.end_artifact();
         }
-        let grey = [90; 3];
-        let sides = [
-            (
-                props.borders & 1 != 0 && range.start == 0,
-                (l, top),
-                (r, top),
-            ),
-            (
-                props.borders & 2 != 0 && range.end == lines.len(),
-                (l, b),
-                (r, b),
-            ),
-            (props.borders & 4 != 0, (l, top), (l, b)),
-            (props.borders & 8 != 0, (r, top), (r, b)),
-        ];
-        for (_, from, to) in sides.into_iter().filter(|s| s.0) {
-            self.rule(from, to, 0.75, grey);
-        }
-        if props.quote_bar {
-            let accent = self.words.theme.colors().1;
-            self.rect([x - 9.0, top, 2.0, height], accent);
-        }
-        for line in &lines[range] {
-            if self.setup.line_numbers {
+        if self.setup.line_numbers {
+            for line in &lines[range] {
                 self.line_no += 1;
                 let ink = self.plain(7.5, false, false, [150; 3]);
                 let (at, _) = self.span();
                 let place = (at - 10.0, self.y + line.base);
+                self.begin_artifact();
                 self.label(&self.line_no.to_string(), place, 1.0, &ink);
+                self.end_artifact();
+                let mc = self.begin_mcid(role, elem);
+                self.line(line, x, self.y);
+                self.end_mcid(mc);
+                self.down(line.height);
             }
-            self.line(line, x, self.y);
-            self.down(line.height);
+        } else {
+            let mc = self.begin_mcid(role, elem);
+            for line in &lines[range] {
+                self.line(line, x, self.y);
+                self.down(line.height);
+            }
+            self.end_mcid(mc);
         }
     }
 

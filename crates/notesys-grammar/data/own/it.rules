@@ -1,0 +1,26 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double il lo la i gli le un una di del della e in che con per è si al nel ma se
+explain double La parola è ripetuta.
+explain space_before Niente spazio prima di questo segno.
+explain space_after Manca uno spazio dopo questo segno.
+explain spaces Ci sono due spazi.
+explain mark_twice Il segno è ripetuto.
+explain bracket Manca l’altra parentesi.
+explain start La frase inizia con la maiuscola.
+explain spelling Controlla l’ortografia di questa parola.
+explain it.agreement Controlla l’accordo di numero o genere.
+
+group agreement
+rule it.auxiliary
+say L’ausiliare deve concordare con il soggetto.
+match io <ha|hanno> finito|mangiato|letto|scritto|visto|parlato => ho
+match loro <è> arrivati|arrivate|partiti|partite|tornati|tornate => sono
+match noi <ha|hanno> finito|mangiato|letto|scritto|visto|parlato => abbiamo
+group phrases
+rule it.spelling
+say Questa parola si scrive senza accento.
+match <sò> => so
+match <fà> => fa
+match <quì> => qui
+match <quà> => qua
+

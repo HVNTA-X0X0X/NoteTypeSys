@@ -162,6 +162,15 @@ pub struct PdfOpsState {
     pub diff_results: Vec<crate::engine::pdf_ops::PageDiff>,
     pub diff_selected_page: usize,
     pub diff_preview_tex: Option<egui::TextureHandle>,
+    /// Words that differ, and the notebook the results are about.
+    pub diff_changes: Vec<crate::engine::pdf_compare::TextChange>,
+    pub diff_doc: Uuid,
+    /// The comparison that is running, with the other document's title.
+    pub diff_job: Option<
+        std::sync::mpsc::Receiver<Result<(String, crate::engine::pdf_compare::Report), String>>,
+    >,
+    /// The change that was gone to: notebook, page and boxes to mark.
+    pub diff_mark: Option<(Uuid, usize, Vec<[f32; 4]>)>,
 }
 
 impl Default for PdfOpsState {
@@ -171,7 +180,7 @@ impl Default for PdfOpsState {
             redact_drag_start_mm: None,
             redact_draft_rect_mm: None,
             redact_fill_color: RgbaColor::rgb(18, 18, 22),
-            redact_overlay_text: "REDACTED".to_string(),
+            redact_overlay_text: String::new(),
             redact_search_query: String::new(),
             compress_quality: crate::engine::pdf_io::PdfQuality::Balanced,
             compress_report: None,
@@ -179,6 +188,10 @@ impl Default for PdfOpsState {
             diff_results: Vec::new(),
             diff_selected_page: 0,
             diff_preview_tex: None,
+            diff_changes: Vec::new(),
+            diff_doc: Uuid::nil(),
+            diff_job: None,
+            diff_mark: None,
         }
     }
 }
@@ -222,8 +235,13 @@ pub struct MarkupUiState {
     pub custom_columns: Vec<String>,
     pub new_custom_col_name: String,
     pub reply_draft: String,
+    pub note_draft: String,
+    pub note_draft_for: Option<(usize, Uuid)>,
     pub selected_id: Option<(usize, Uuid)>,
     pub stamp_tag_filter: String,
+    pub show_scan_review: bool,
+    pub scan_edit_target: Option<(usize, usize)>,
+    pub scan_edit_draft: String,
 }
 
 impl Default for MarkupUiState {
@@ -233,10 +251,29 @@ impl Default for MarkupUiState {
             custom_columns: vec![crate::i18n::say("Status").to_string()],
             new_custom_col_name: String::new(),
             reply_draft: String::new(),
+            note_draft: String::new(),
+            note_draft_for: None,
             selected_id: None,
             stamp_tag_filter: String::new(),
+            show_scan_review: false,
+            scan_edit_target: None,
+            scan_edit_draft: String::new(),
         }
     }
+}
+
+/// Draft state for creating, re-editing, styling, or removing a PDF text replacement.
+#[derive(Debug, Clone)]
+pub struct OverrideDraft {
+    pub page_index: usize,
+    pub existing_id: Option<Uuid>,
+    pub rect_mm: [f32; 4],
+    pub original_text: String,
+    pub replacement_text: String,
+    pub font_size_pt: f32,
+    pub bold: bool,
+    pub italic: bool,
+    pub color: RgbaColor,
 }
 
 /// State for active PDF text selection, drag marquee, and inline text override editing.
@@ -246,7 +283,7 @@ pub struct TextSelectState {
     pub rect: Option<(usize, [f32; 4])>,
     pub selected_text: String,
     pub selected_quads: Vec<[f32; 4]>,
-    pub editing_override: Option<(usize, [f32; 4], String, String)>,
+    pub editing_override: Option<OverrideDraft>,
     /// The box that was cut out of a page, with its panel.
     pub snip: Option<crate::ui::canvas::snip::Snip>,
 }
@@ -493,6 +530,7 @@ pub struct ImportUiState {
     /// Files converted so far, and how many there are.
     pub migration_progress: Option<std::sync::mpsc::Receiver<(usize, usize)>>,
     pub pdf_drop: Option<mpsc::Receiver<crate::ui::transfer::PdfImportUpdate>>,
+    pub pdf_password: Option<crate::ui::transfer::PdfImportPassword>,
     pub pending_pdf_imports: VecDeque<PathBuf>,
     pub migration_report: Option<crate::migrate::Report>,
     pub drop_hover: Vec<String>,

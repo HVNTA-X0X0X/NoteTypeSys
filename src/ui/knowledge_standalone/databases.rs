@@ -1,6 +1,7 @@
 //! Databases, on a page of their own or inside another.
 
 use super::*;
+use crate::engine::knowledge_standalone::Page;
 use crate::ui::spoken::Tip as _;
 
 pub(super) fn show_notion_database_fullpage(
@@ -173,7 +174,7 @@ pub(super) fn show_notion_database_widget(
     base: &mut KnowledgeBase,
     reader: &DbReader,
     filter: &mut String,
-    notes: &[KnowledgeNote],
+    notes: &[Page],
     events: &[KnowledgeEvent],
     week_from: chrono::Weekday,
     today: NaiveDate,

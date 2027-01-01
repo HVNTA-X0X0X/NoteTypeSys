@@ -1,0 +1,14 @@
+
+running 9 tests
+test i18n::tests::cldr_plurals_and_regional_formatting_are_accurate ... ok
+test i18n::tests::bcp47_and_posix_system_locale_matching_handles_dialects ... ok
+test i18n::tests::every_locale_is_complete_and_swiss_german_has_zero_eszett ... ok
+test i18n::when::tests::each_date_style_writes_a_full_date ... ok
+test i18n::when::tests::short_places_keep_their_parts_and_times_follow_their_own_choice ... ok
+test i18n::when::tests::names_and_order_are_those_of_the_language ... ok
+test i18n::tests::small_calendars_tell_the_days_apart ... ok
+test i18n::tests::dates_and_sentences_follow_the_language ... ok
+test i18n::tests::every_word_has_all_its_translations ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 554 filtered out; finished in 0.08s
+

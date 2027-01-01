@@ -141,6 +141,60 @@ pub fn print_pdf(path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Submit a PDF to a specific printer (via the `"printto"` verb), falling back to the default
+/// handler when `printer` is empty or the viewer does not support targeted printing.
+pub fn print_pdf_to(path: &std::path::Path, printer: Option<&str>) -> Result<(), String> {
+    let Some(name) = printer.map(str::trim).filter(|s| !s.is_empty()) else {
+        return print_pdf(path);
+    };
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::System::Com::{
+        COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize,
+    };
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+
+    let clean_name: String = name
+        .chars()
+        .filter(|&c| c != '"' && !c.is_control())
+        .take(256)
+        .collect();
+    let clean_name = clean_name.trim();
+    if clean_name.is_empty() {
+        return print_pdf(path);
+    }
+    let path_w: Vec<_> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let verb_w: Vec<_> = "printto".encode_utf16().chain(Some(0)).collect();
+    let params_w: Vec<_> = format!("\"{clean_name}\"")
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    // SAFETY: Win32 CoInitializeEx/ShellExecuteW/CoUninitialize pass valid NUL-terminated UTF-16
+    // strings and only uninitialize COM on the current thread when init succeeded.
+    let com = unsafe {
+        CoInitializeEx(
+            std::ptr::null(),
+            (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
+        )
+    };
+    let code = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb_w.as_ptr(),
+            path_w.as_ptr(),
+            params_w.as_ptr(),
+            std::ptr::null(),
+            1,
+        )
+    } as isize;
+    if com >= 0 {
+        unsafe { CoUninitialize() };
+    }
+    if code <= 32 {
+        return print_pdf(path);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: NoteTypeSys.NoteTypeSys
+PackageVersion: 0.7.1
+PackageLocale: en-US
+Publisher: NoteTypeSys
+PublisherUrl: https://github.com/HVNTA-X0X0X
+PublisherSupportUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/issues
+PackageName: NoteTypeSys
+PackageUrl: https://notetypesys.github.io/
+License: MIT
+LicenseUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/blob/main/LICENSE
+ShortDescription: Handwritten notes, PDF tools, text documents and a knowledge base for Windows. Private and offline first.
+Moniker: notetypesys
+Tags:
+- notes
+- handwriting
+- pdf
+- markdown
+- offline
+ReleaseNotesUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/tag/v0.7.1
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

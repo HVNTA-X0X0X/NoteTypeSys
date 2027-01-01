@@ -1,0 +1,15 @@
+
+running 1 test
+test perf_bench::perf_allocations ... Current-thread allocation requests only; Rayon worker allocations are not counted.
+NTS_METRIC	archive_encode.requests_per_op	count	33818
+NTS_METRIC	archive_encode.bytes_per_op	bytes	9133643
+NTS_METRIC	archive_decode.requests_per_op	count	6500
+NTS_METRIC	archive_decode.bytes_per_op	bytes	5213103
+NTS_METRIC	pdf_export_3_pages.requests_per_op	count	65133.4
+NTS_METRIC	pdf_export_3_pages.bytes_per_op	bytes	7978032.6
+NTS_METRIC	pdf_render_1024px.requests_per_op	count	41009
+NTS_METRIC	pdf_render_1024px.bytes_per_op	bytes	20338268
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 561 filtered out; finished in 7.92s
+

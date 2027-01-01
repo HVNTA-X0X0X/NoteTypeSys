@@ -1,0 +1,6680 @@
+Sayfa Boyutlandırma ve Taşma Önizlemesi
+Hedef boyut:
+US Letter (216×279 mm)
+Yöntem:
+Konumları koru
+Sığacak şekilde ölçekle
+El yazısını yeniden akıt
+Şu an: {}×{} mm → Hedef: {}×{} mm (önerilen ölçek %{})
+Ölçeklenmezse taşanlar: {} çizgi, {} kutu, {} resim, {} şekil yeni sınırların dışında kalıyor.
+Hiçbir şey taşmıyor
+Açık sayfaya uygula
+Önizleme için bir defter sayfası aç.
+Belgeleri yan yana karşılaştır
+Bölüm filtresi:
+Açık PDF ve notlarda bölüm ara…
+İlgisiz sayfaları daralt
+Kaynak A
+Karşılaştır B
+Uzak bölümleri yan yana karşılaştırmak için en az 1 PDF ya da defter aç.
+   ⋯ Eşleşmeyen {hidden} sayfa daraltıldı (yalnızca görünüm, PDF değişmedi) ⋯
+   ⋯ Eşleşmeyen {hidden} sayfa daraltıldı ⋯
+Sayfa blokları
+{doc_title} · Sayfa {}
+Bilgi bankası aç…
+  ▸ {float_hidden} blok daraltıldı
+Eşitlenmiş
+Yukarı taşı
+Aşağı taşı
+Eşitlenmiş blok olarak kopyala
+Blok eşitlemesini kaldır
+Bloğu kaldır
+Bağlantılar:
+Çözümlenmemiş bağlantı [[{target}]]
+/  Blok bul
+Yazı
+Medya
+Sayfa yapısı
+Metin
+Madde işaretli liste
+Numaralı liste
+Yapılacak
+Eşleşen blok yok
+Veritabanı kaynağı
+Kaynak defter kilitli, kaldırılmış ya da başka bir çalışma alanında.
+Kaynak defteri yükle
+Kaynak veritabanı bulunamadı.
+Sayfa veritabanı
+Bir veritabanı kaynağı seç.
+Bilgisayardan dosya seç…
+Dosyayı değiştir…
+Resimler
+Video
+Ekler en fazla 32 MB olabilir.
+Geçersiz PDF: {error}
+Ek
+Önce bir defter aç.
+Görünen ad
+Kopyasını kaydet…
+Video eki ({} KB)
+Durdur
+Sesi oynat
+Not resmi
+Ekin verisi bu defterde yok.
+Sayfa {}
+Sayfayı değiştir…
+Sayfa seç…
+Yer imi başlığı
+TeX
+LaTeX gir (ör. \\frac{1}{2} a t^2)
+Bu sayfaya başlık ekle.
+Yapılandırılmış sayfa bloklarını düzenlemek için çalışma alanından bir defter aç.
+Bloklar
+Gömülü blokları denetle
+{} gömülü blok denetlendi: hepsi sağlam
+Gömülü blok denetimi: {} eksik, {} döngülü
+Hazır düzen…
+Sol sütun
+Sağ sütun
+Ölçüt
+Seçenek A
+Seçenek B
+İpuçları ve sorular
+Ayrıntılı notlar
+Özet
+{} düzen bloğu eklendi
+Blok alanı boş. Yazmaya başlamak için aşağıdan bir blok seç ya da hazır düzen ekle.
+  ▸ {collapsed_hidden_count} blok daraltıldı
+Kalın
+İtalik
+Altı çizili
+Üstü çizili
+Satır içi kod
+Vurgula
+Eşitlenmiş blok olarak kopyala
+Eşitlemeyi kaldır
+Eşitlenmiş blok
+Ayrıntılar
+Kopyala
+Bölümü genişlet
+Bölümü daralt
+Açılır başlık
+Açıklama notu…
+Liste öğesi…
+Komutlar için '/' yaz…
+Canlı gömme
+Gömülü blok bulunamadı: {missing_id}
+Döngülü blok gömme algılandı
+Şuna dönüştür:
+Sütun 1
+Sütun 2
++ Sütun
+- Sütun
+Öğe
+Değer
+Örnek
+Toplam
++ Satır
++ Sütun
+Mini grafik
+Satır {}
+Tamamlanmadı
+Avrupa Merkez Bankası’na ulaşılamadı
+İndirme yarıda kesildi
+Kurlar okunamadı
+Hesap makinesi
+Kapat
+Geçmiş
+Temel
+Bilimsel
+Notlar
+Birimler
+Derece
+Radyan
+Rad
+Der
+Belleği temizle
+Belleğe ekle
+Bellekten çıkar
+Bellek
+Diğer işlevler
+Üs
+Karekök
+Küpkök
+n. dereceden kök
+Faktöriyel
+Çarpı on üzeri
+Rastgele
+Rastgele sayı
+Açılar
+Sayfaya koy
+İşlemlerin burada görünecek
+Geçmişi temizle
+Döviz hesabı için Avrupa Merkez Bankası’nın günlük kurları gerekir. Yalnızca o liste indirilir, o da sen isteyince.
+Kurları indir
+({}) {} → {}
+Yer değiştir
+Avrupa Merkez Bankası, {}
+Güncel kurları al
+İndiriliyor…
+Etkinlik silindi
+Yeni etkinlik
+Yeni etkinlik (N)
+Gün
+Hafta
+Ay
+Yıl
+İleri (Sağ ok)
+Bugün (T)
+Geri (Sol ok)
+Bugün
+Hafta pazar günü başlasın
+12 saatlik biçim
+Hafta numaraları
+Etkinlik ara
+  Eşleşen etkinlik yok
+Takvimler
+Yeni takvim
+Görevler
+{} için görev ekle
+Yinelenen etkinliği sil
+Yinelenen etkinliği değiştir
+Hangi tarihler için geçerli olsun?
+Yalnızca bu
+Bu ve sonrakiler
+Tümü
+Vazgeç
+Takvim
+İçe aktarılanlar
+Bu dosyada etkinlik yok
+{name} takvimine 1 etkinlik eklendi
+{name} takvimine {n} etkinlik eklendi
+Dosya okunamadı: {e}
+bu bir takvim değil
+{name} yenilenemedi: {why}
+Takvime abone ol
+https ya da webcal bağlantısını yapıştır. Takvim açık olduğu sürece saatte bir yenilenir.
+Abone ol
+Abone olundu
+Bağlantı https:// ya da webcal:// ile başlamalı
+“{}” silinsin mi?
+Hesabında durmaya devam eder, yalnızca buradan kaldırılır.
+İçinde etkinlik yok.
+İçindeki tek etkinlik de silinir.
+İçindeki {n} etkinlik de silinir.
+Sil
+{title} şimdi başlıyor
+{title} 1 dakika sonra başlıyor
+{title} {min} dakika sonra başlıyor
+{title} {} saat sonra başlıyor
+{title} {} gün sonra başlıyor
+Ad ya da parola kabul edilmedi.
+Takvim hesabı bağla
+Ad ya da e-posta
+Parola
+Soruluyor…
+Oturum aç
+Ekle
+Adres, ad ve parola gerekli.
+Parola güvenle saklanamadı: {e}
+{} güncel tutulamadı: {e}
+tüm gün
+Abone olunan takvimden
+Etkinlik ekle
+Bitti
+{when}   Tab
+Tüm gün
+Başlangıç
+Bitiş
+Tekrar
+Asla
+Anımsat
+{m} dakika önce
+Yok
+Yer
+Bağlantı
+Her
+Gün
+ayın {}. günü
+ayın {word} {day} günü
+ayın son {day} günü
+Bitiş
+Süresiz
+Bir tarihte
+Belirli sayıda
+{hidden} tane daha
+1 kayıt
+{} kayıt
+Henüz kalem verisi yok. Kalemi ekrana dokundur.
+1024 seviye (Windows’a göre ölçeklenmiş; cihazın kendi çözünürlüğü bildirilmiyor)
+{} seviye (Wacom AES 2.0 sınıfı)
+{} seviye
+Algılanıyor
+Dokunuyor
+Yan düğme
+Silgi düğmesi
+Sağ tıklama
+Orta tıklama
+Silgi ucu
+Ulaşılan en yüksek seviye: {} / {}
+Eğim  X {}°   Y {}°
+Dönüş  {}°
+Veri hızı  {} Hz   (kare başına {})
+Basıncı, eğimi ve düğmeleri denemek için buraya yaz
+Temizle
+Eğri
+Yumuşak
+Doğrusal
+Sert
+Özel
+Eğriyi sıfırla
+Kalem eğikken gölgeleme
+Alt düğme
+Üst düğme
+Basılı tutma, dokunurken ya da üzerinde gezinirken çalışır.
+Tıklayınca yuvarlak palet açılır. Basılı tutunca kement çizer.
+Okunan
+Düğmeye bas…
+Algıla
+Basılı tut
+Tıkla
+Çift tıkla
+Yalnızca üzerinde gezinirken tıklar
+Basılı tutma gecikmesi
+Çift tıklama aralığı
+Yazarken dokunma
+İzin ver
+Katı
+Mürekkep tahmini
+Ekranı kapla
+Simge durumuna küçült
+Değiştir
+Kırp
+Resmi sil
+KARART
+{} numaralı sayfada kalıcı karartma uygulandı
+Tümünü seç
+Yalnızca bu
+{} / {} sayfa seçili
+Sayfa {}\n{}×{}mm · {}°\n{} öğe · {} filigran
+Belge ▾
+{} dosyasından {added} sayfa birleştirildi
+Birleştirilemedi: {e}
+{} (Ayıklanan)
+Seçili sayfalar ▾
+{removed} sayfa silindi
+Kenar boşluklarını uygula
+Beyaz
+Krem
+Arduvaz
+Koyu
+Üstte
+Filigran uygula
+Kızıl
+Gri
+Lacivert
+Siyah
+Üste bindirilecek dosya…
+Üste bindir
+1. sayfa '{lname}' katmanının üstüne bindirildi
+Üste bindirilemedi: {e}
+Bindirilecek dosya alınamadı: {e}
+Araç etkin
+Alan karartmayı aç
+Tümünü karart
+{hits} metin eşleşmesi karartıldı
+Kelime / kimlik no / ifade…
+Sayfayı düzleştir
+Düzleştirilemedi: {e}
+Dengeli
+Küçük
+Dışa aktar…
+Dışa aktarma
+Ham {} KB -> Sıkıştırılmış {} KB (%{} tasarruf)
+Sıkıştırılamadı: {e}
+.notes / .pdf seç…
+Belgeler
+Karşılaştırılamadı: {e}
+Yüklenemedi: {e}
+{} ile karşılaştırma ({} sayfa)
+Bu sayfada metin farkı yok.
+Şablonu düzenle
+Yeni özel şablon
+Mavi
+Özel…
+Açık mavi
+Camgöbeği
+Açık
+Şablonu güncelle
+Şablonu kaydet
+Henüz özel şablonun yok. Yukarıdan bir tane ayarlayıp kaydet.
+Sayfa ekle
+Düzenle
+'{}' özel sayfası eklendi
+{} × {} mm  ·  {}  ·  {} mm aralık
+Yapışkan notun içine elle yaz
+Nottaki mürekkebi temizle
+Yapışkan notu sil
+Başlık (isteğe bağlı)...
+Not yaz...
+Yanıtla...
+Sen
+Kalem rengine boya
+%15 büyüt
+%15 küçült
+15° döndür
+Yatay çevir
+Dikey çevir
+Nesneleri kilitle / aç
+El yazısını yeniden akıt ve düzelt
+En öne getir
+En arkaya gönder
+Çoğalt
+Bu noktanın bağlantısını kopyala
+Kes
+Yapıştır
+Seçimi çevir
+PNG olarak yakala
+Öğe olarak kaydet
+Dönüştür ▾
+Kart
+{title}, sayfa {}
+PNG dışa aktarılamadı: {e}
+{} — Sayfa {} seçimi
+{moved} el yazısı çizgisi yeniden akıtılıp düzeltildi
+{cnt} nesne yerine kilitlendi
+{cnt} nesnenin kilidi açıldı
+r = {} mm
+Bana öğret
+Cevabı kaldır
+Açı: {}° (Ortadan/kenardan sürükle)
+Ölçülen {cap}
+Şu an: {} ({})
+2 nokta seç
+Uygula ({d} mm)
+Kaldır
+Görüntü alanı {}
+Ad…
+Ek açıklamalar gizli
+Göster
+Belge
+Yan yana görünüme geç
+Alt alta görünüme geç
+Bölmelerin yerini değiştir
+{} belgesinden alıntı (s. {})
+{text}\n— Kaynak: {src_title}, s. {}
+{src_title} kaynağına bağlı alıntı gönderildi
+Bölünmüş ekranı kapat
+Etkin
+Kaydı durdur
+Çevrilecek yerin etrafına kutu çiz: basılı metin, tarama ya da el yazısı
+Önceki sayfa
+Sayfa {cur} / {total}, Sayfaya git’i aç
+Sonraki sayfa
+PDF dizine alınıyor…
+Uzaklaştır
+Yakınlık yüzde {zoom_pct}, yüzde 100’e sıfırla
+Sayfanın tamamını göster
+Yakınlığı %100 yap
+Yakınlaştır
+Sunumdan çık
+Sayfa {} / {}
+Belgede ara…
+0 sonuç
+{} / {}
+Aramayı kapat
+Sayfaya git (1-{total}):
+Git
+1 ile {total} arasında bir sayfa numarası gir
+Sözlük
+Bir kelime yaz (ör. calibrated)…
+Çevrimdışı sözlükte tam eşleşme yok.
+Tanımlara çevrimdışı bak (500’den fazla akademik, bilimsel ve teknik çizim terimi).
+{}° (Döndürmek için R’ye bas)
+NoteTypeSys • Sunum
+{} — NoteTypeSys
+Sayfa {} / {}
+Ana pencereye geri al (Esc)
+⇅ Boşluk eklemek / silmek için sürükle
+{} örneklendi
+Grupla
+Grubu çöz
+Sadeleştir
+Pürüzsüzleştir
+Dış hat
+{n} çizgi çokgen dış hatta çevrildi
+Üstünü çiz
+Dalgalı
+Temizle
+Çevir
+Anlamına bak
+Değiştirmeyi uygula
+Sayfa numarası
+Dış URL
+Sayfa (1..N)
+Bağlantı oluştur
+Tarayıcıda aç
+Kesir
+Karekök
+Toplam
+Denklemi oluşturup ekle
+Tam sayfa notes2latex (.tex incele ve dışa aktar)…
+Çizim alanı
+Yazıyla imza
+Resim içe aktar
+×  Buraya imzala
+Geri al
+İmzayı kaydet
+Yazılı imzayı kaydet
+PNG/JPG dosyası seç…
+Resim
+Kayıtlı imzalar ({})
+Damga
+'{}' imzası basıldı
+Etkin bir sistem kamerası sürücüsü görünmüyor. Çekim yine de MediaCapture varsa onu deneyecek.
+Çek ve ekle
+Yenile
+{} ile fotoğraf çekildi
+Arka planı kaldır
+İyileştir
+İyileştirmeyi durdur (%{n})
+Kalıcı olarak kırp
+Sıfırla
+Yerel sinir ağlı OCR ile iyileştiriliyor…
+Yerel OCR ile tanındı. Gerekirse aşağıdan düzelt.
+Metni ya da LaTeX’i aşağıya yaz veya düzelt.
+Hazır. Mürekkebin yerine koymadan önce gözden geçir ya da düzenle.
+El yazısını matematiğe dönüştür
+El yazısını metne dönüştür
+Matematik (LaTeX)
+Mürekkep rengini koru
+Tanınan el yazısı metni…
+LaTeX’i otomatik onar
+Mürekkebi değiştir
+LaTeX onarıldı ve sorunsuz doğrulandı.
+LaTeX denetimi: {e}
+LaTeX işlenemiyor: {e}
+Mürekkebi değiştirmeden önce metin gir.
+{} — Sayfa {}
+Tamamen Rust ile yazılmış notes2latex hazır. Giriş kısmını özelleştir ya da .tex’i canlı düzenle.
+GİRİŞ KISMI VE SAYFA ÖZETİ
+Belge başlığı
+\\usepackage{physics} ekle
+\\usepackage{tikz} ekle
+{} metin bloğu · {} denklem çıkarıldı
+.tex’i panoya kopyala
+.tex dosyasını kaydet…
+CANLI LATEX (.TEX) ÇIKTISI
+.tex belgesi panoya kopyalandı.
+LaTeX belgesi
+{} konumuna kaydedildi
+Kaydedilemedi: {e}
+Bu kutuda metin yok
+Matematik
+Okunuyor, sonra çevrilecek…
+Okunuyor…
+Metni kopyala
+Resmi kopyala
+Metin kutusuna
+Bilgi kartı
+Görev
+Bilgi’ye
+Görev eklendi
+{} için görev eklendi
+Kırpıntılar
+Resim saklanamadı: {e}
+Defter
+Daha küçük
+Daha büyük
+Hizalama
+Liste: madde işareti, numara, tire
+Yazı tipi
+Satır ve harf aralığı
+Metin rengi
+Sesle yazmayı durdur
+Metin kutusunu sil
+Satır aralığı
+Harf aralığı
+Aralığı sıfırla
+Dolgu
+Buraya yaz
+Ses {}:{} anından oynatılıyor
+'{}' damgası basıldı
+Odak modu AÇIK (çıkmak için 4 parmakla dokun ya da Esc)
+Odak modu KAPALI
+Sayfa {} / {}. {}
+Sayfa yükleniyor…
+{p_num}. sayfaya gidildi (dönmek için Alt+←)
+Ses {}. saniyeye alındı
+Eşitlenmiş ses {}. saniyeden oynatılıyor
+Büyütme penceresi (hassas yazı kutusu)
+Yakınlık:
+<- Sol
+İlerle ->
+Sonraki satır v
+İlerlemek için\ndokun ->
+Kenarlıksız tam ekrandan çık (F11 / Alt+Enter)
+Kenarlıksız tam ekran (F11 / Alt+Enter)
+Bağlandı ve {} konumuna kaydedildi ✓
+{} kilidi açık
+{} eşitlenemedi: {e}
+eşitleme başarısız
+{}: {ok} eşitlendi, {failed} başarısız (bkz. Ayarlar > Bulut ve eşitleme)
+{title} için paylaşım bağlantısı kopyalandı
+{title} için paylaşım bağlantısı yok: {e}
+{name} buluttan alındı
+{name} alınamadı: {e}
+Kayıt yeri: {where_}
+Kapat
+Aç
+Yüklü değil ya da oturum açılmamış
+Yükle
+Bekleniyor
+Kurulumda seçilen: {}. Uygulamayı açıp oturum aç; NoteTypeSys oraya kaydetmeye başlar.
+{} winget ile yükleniyor. Açılınca oturum aç; NoteTypeSys kendiliğinden devreye alır.
+winget başlatılamadı: {e}
+{} konumuna da kaydediliyor ✓
+Bağlı
+Bağlantıyı kes
+Oturum açılması bekleniyor…
+Durum
+Bulutta oturum açılamıyor, çünkü bunun kasası açılamıyor: {e}
+Oturum açma
+Kullanılamıyor
+Her gün
+Kapalı
+Silinen defterler
+Çöp kutusunda 30 gün kalır, sonra silinir
+Tüm bulut hizmetleri
+Her yerde oturumu kapat
+Google Drive
+Google Cloud konsolunda, Kimlik Bilgileri altında “Masaüstü uygulaması” türünde bir OAuth istemcisi oluştur, Drive API’yi etkinleştir ve istemci kimliğini buraya yapıştır. NoteTypeSys yalnızca “NoteTypeSys” klasöründeki kendi oluşturduğu dosyaları görür.
+OneDrive
+Microsoft Entra’da http://localhost yönlendirme adresiyle herkese açık istemci olarak bir uygulama kaydet, Files.ReadWrite iznini ekle ve uygulama kimliğini buraya yapıştır.
+Bekleniyor…
+Bağlı değil
+İstemci kimliği
+istemci kimliğini yapıştır
+İstemci gizli anahtarı
+Bağlan…
+Kapsayıcı
+iCloud.com.yourname.notesys
+API belirteci
+Ortam
+Geliştirme
+Üretim
+Sayfa adresi
+Klasör
+Klasör seç…
+iCloud Drive kullan
+Sunucu adresi
+E-posta
+Eşitlemeye başlamak için yukarıdan bir hizmet bağla
+Tümünü eşitle
+Buluttan al…
+{} üzerinde henüz defter yok
+Al
+{} MB
+{n} sayfa
+{n} sayfa
+{} hem burada hem klasörde değişmiş. İki sürüm de saklandı
+Klasörden {} eklendi
+Dosyası silindiği için {} Çöp kutusuna taşındı
+Parolayı unutursan defterlerini bu kod açar. Yalnızca bir kez gösterilir. Parola ve kod olmadan bulut kopyalarını kimse okuyamaz, sen bile.
+Defterlerin yeniden okunabilir halde yüklenir. Önce diğer bilgisayarlarında şifrelemeyi kapat, yoksa dosyaları yeniden şifrelerler.
+Defterler ve adları, yüklenmeden önce bu bilgisayarda şifrelenir; hizmet onları okuyamaz. Yine de kaç dosya olduğunu, boyutlarını ve ne zaman değiştiklerini görür. Daha önceki okunabilir kopyalar, sen boşaltana kadar hizmetin çöp kutusunda ve sürüm geçmişinde kalır.
+Kurtarma kodu
+Kodu kaydettim
+Dosyaya kaydet…
+NoteTypeSys kurtarma kodu\n\n{code}\n
+Kod kaydedilemedi: {e}
+Kopyalandı
+{} şifreli
+Açılıyor…
+Parola ya da kurtarma kodu
+Bulut kopyaları şifreli
+Bulut kopyalarını şifrele
+Açık kalsın
+Kapat…
+Parolayı değiştir…
+Aç…
+Yeni parola
+En az {MIN_PASSWORD} karakter
+Bir daha
+İşleniyor…
+Parolayı değiştir
+Şifrele
+Parolalar aynı değil
+Değiştir…
+Sabitlenen ve son açılan defterler burada görünür
+Aç
+Sabitlemeyi kaldır
+Otomatik içe aktarma
+Klasör ekle…
+Şimdi tara
+Yeni
+Tümünü içe aktar
+Henüz etiket yok
+Bir deftere etiket ekle
+Defter seç
+İzlenen klasörlerden {n} yeni dosya içe aktarıldı
+Çalış
+Sınav modundan çık (cevapları geri getir)
+Sınav moduna gir (cevapları ve bantları gizle)
+Düşük güç modunu kapat
+Düşük güç modunu aç
+Eklenti
+Makro
+Ders
+Ders çalışma alanını geri getir: {}
+Sayfa
+Etkinlik
+Defter, Bilgi, sayfa, ayar ara…
+Komut paletinde ara
+Ctrl+K
+Gezinme
+Bilgi
+Odak
+Sistem
+Tümü
+DÖNÜŞTÜR
+Eşleşen komut yok
+Başka bir kelime dene ya da tüm araç ve defterleri görmek için filtreyi temizle.
+Filtreyi temizle
+Parola korumalı
+Defteri aç
+Odak uçuşu başladı ({mins} dk)
+Adsız metin belgesi
+Adsız defter
+Adsız beyaz tahta
+Not {}
+Düşük güç modu açık
+Standart performans modu açık
+Ders çalışma alanı
+Çizgi noktası düzenleme AÇIK: düğümleri sürüklemek için kementle 1 çizgi seç
+Çizgi noktası düzenleme KAPALI
+Konuyu tekrar et
+Çalışma sayacı
+Matrix izi arka planı açık
+Matrix izi arka planı kapalı
+Koyu mod açık
+Açık mod açık
+Odak modu AÇIK
+Matematik eğrisi
+Genişlik
+Yükseklik
+Sinüs
+Kosinüs
+Tanjant
+İkinci derece
+Üstel
+3 × 3 ile 24 megapiksel arasında bir resim kullan.
+Resmin kenarları zaten saydam.
+Bu arka planda belirgin bir ön plan bulunamadı.
+Resim işleyici durdu.
+Resmin arka planı kaldırıldı. Geri getirmek için defterde Geri al’ı kullan.
+Resim artık daha büyük ve net. Geri al eskisini getirir.
+Veritabanı oluşturmak ve düzenlemek için bir defter aç.
+Yeni veritabanı
+Veritabanı {count}
+CSV içe aktar
+CSV içe aktarılamadı: {error}
+Görünümü CSV olarak dışa aktar
+Başlamak için bir veritabanı oluştur ya da CSV içe aktar.
+CSV dışa aktarılamadı: {error}
+Veritabanları
+Varsayılan tablo
++ Görünüm
+Görünüm adı…
+Görünüm seçenekleri
+Tarih özelliği
+Gruplama ölçütü
+Görünen özellikler
+Görünümü çoğalt
+Filtrele ve sırala
+Özellikler
+Satır şablonları
+Adsız satır
+Satır şablonu olarak kaydet
+Üst öğe
+Bağlı olduğu
+Sayfa içeriği
+Bu satır için not yaz…
+Ölçü
+Satır say
+Her satır
+Çizilecek bir şey yok
+Bu görünümdeki hiçbir satırda grafik için değer yok.
+{} gruptan 40’ı gösteriliyor
+Filtreler
+Hepsi eşleşsin
+Biri eşleşsin
+Özellik
++ Filtre
+değer…
+Filtre grupları
++ Grup
+Grubu kaldır
+Sıralama:
++ Sıralama
+Özellik
++ Kural
++ İç içe grup
+İç içe grubu kaldır
+Özellik seç
+Varsayılan
+Özellik ekle:
+Sütun adı…
+Alan {}
+Seçenek C
+Satır düğmesi
+Tıklanınca
+{} aç/kapat
+{} oluştur
+Düğmeyi kaldır
+örn. round(prop("Score") * 1.15)
+Veritabanı seç
+İlişki
+{} bağlı
+Satır
+İlişki hedefini belirle
+Tablo sütunlarının görünmesi için bir özellik ekle.
+Hücreleri seç
+Satırları filtrele…
+Sabit 1. sütun
+1. sütunu sabitle
+{sel_n} seçili
+Tamamlandı yap/kaldır
+Seçilenleri sil
+Hücreler kopyalandı
+{} yapıştırıldı · {} atlandı
+Yatay kaydırma
+{} alanına göre sırala ({})
+{} sütununu boyutlandır
+İşlemler
+Sayı {}
+Sayı yok
+Toplam {}
+Ort. {}
+En az {}
+En çok {}
+Hesapla
+Ortalama
+Kanban sütunlarını gruplamak için bir Seçim özelliği ekle.
+Kategorisiz
+Adsız
++ Kart ekle
+Yeni öğe
+Takvim görünümü için bir Tarih özelliği (YYYY-MM-DD) ekle.
+Pzt
+Sal
+Çar
+Per
+Cum
+Cmt
+Paz
+Planlanmış öğe
+Planlanmamış
+Panodan seçim en fazla 10.000 hücre içerebilir.
+Panodaki metin 4 MiB’tan büyük.
+Tek seferde en fazla 10.000 hücre yapıştırılabilir.
+Sorguyu gizle
+Sorguyu düzenle
+Henüz eşleşen yok.
+Sonraki ay
+Önceki ay
+Ayın günleri
+Sesle yazma başlamadı: {e}
+Sesle yazma: {e}
+{} hazır
+Kayıt yazıya dökülemedi: {e}
+Sesle yazma ayarları kaydedilemedi: {e}
+Bitiriliyor…
+Hazırlanıyor, konuşabilirsin
+Sesle yaz (Ctrl+Shift+M)
+Başlat
+Mikrofon
+Windows’ta seçili olan
+Dil
+Otomatik
+Dolgu kelimelerini atla
+Adlar ve terimler
+En iyi
+İndir
+Kullanımda
+Kullan
+İndirileni sil
+Hızlı yakalama
+Önce yaz, sonra istediğin yere gönder
+Bir fikir, alıntı, görev ya da [[wikilink]] yaz…
+Yeni metin belgesi
+El yazısı not
+Hızlı çizim
+Gelen kutusuna gönder
+Gelen kutusu {}
+Çizimin boyutu yok
+İnce
+Orta
+Kalın
+Kalem
+Silgi
+Yinele
+Çizim saklanamadı: {e}
+{bytes} bayt
+{} KB
+{} GB
+Dosyalarını buraya bırak
+Dosyanı buraya bırak
+{} / {} {}
+{} içe aktarılıyor
+İçe aktarma tamam
+Bu dosya içe aktarılamadı
+{} dosya
+Sıkıştırılmış NoteTypeSys arşivi
+Resmi PNG’ye dönüştür
+Resmi JPEG’e dönüştür
+Resmi TIFF’e dönüştür
+Markdown / metni HTML olarak dışa aktar
+CSV’yi JSON’a dönüştür
+PDF metnini çıkar
+Markdown’a dönüştür
+{} kaydedildi
+Dönüştürülemedi: {e}
+Dönüştürme beklenmedik şekilde durdu.
+Dosya dönüştürücü
+Dönüştürülüyor…
+Kaynak dosya seç…
+Bu bilgisayarda
+Bu tür bir dosya burada dönüştürülemiyor.
+Kod çözme hatası: {e}
+Desteklenmeyen resim dönüştürme hedefi.
+Kodlama hatası: {e}
+PDF yükleme hatası: {e}
+PDF metin hatası: {e}
+Klasöründen {} defter eklendi
+Cam kenarı
+Koridor
+Kokpit
+Derin çalışma
+Oluşturma
+Sınav hazırlığı
+Sarsıntısız bir uçuş, yerinden hiç ayrılmadın
+Bir kez türbülans, 1 dakika
+Bir kez türbülans, {m} dakika
+{n} kez türbülans, toplam {} dakika
+3. bölümün özetini bitir
+3. bölümü bitir
+7. problem seti
+Ödev taslağı
+{km_done}/{km_total} km
+Duraklat
+Sürdür
+Harita
+Nereden
+Nereye
+Sınav
+Bu uçuşta neyi bitireceksin?
+Kabin sesi
+Mini gösterge
+Koltuk seç
+{} km
+KOLTUK SEÇ
+Koltuk {}  ·  {}
+Değiştirmek için bir koltuğa dokun
+Biniş kartına geç
+Kalkış izni verildi
+{}  ·  Koltuk {}  ·  {} dk
+Geri
+Seyir defteri
+Odak Uçuşu (Pomo Uçuşu)
+Biniş kartı · {}
+Uçuşta · {}
+Bekleme turu
+Aktarma: mola ver
+Sağ salim indin
+{} · {} km · {} · {}
+Uçuş ekranını aç
+Pasaport: {} uçuş · toplam {} odak dakikası
+{goal_lbl}  ·  {} ({flown_km} / {total_km} km)
+Yüzen gösterge
+Yeni uçuş
+Erken in
+Hedef
+Neyi bitireceksin?
+Biniş kartı al
+Biniş kartını yırt ve havalan
+Kabin koltuğu · {}
+BİNİŞ KARTI
+NoteTypeSys  {}
+Kapı
+Biniş
+Koltuk
+Süre
+{}  ·  {} km  ·  Çevirmek için karta dokun
+Yolcu
+Odak pilotu
+UÇUŞ BİLGİLERİ
+Mesafe: {} km (büyük daire)
+Pasaporta işlenen uçuş: {}
+Ön yüz için bilete tıkla
+Canlı haritaya dön
+Uçağa binmek için kaydır
+MOLA · {}
+Onayla
+Vazgeç
+Kalktı
+Seyirde
+Alçalıyor
+İndi
+{km_done} / {km_total} km · %{pct}
+Şimdi bin
+İniş yeri: {}
+{km} km uçuldu  ·  {mins} odak dk  ·  Koltuk {}
+uçuş
+uçuş
+Pasaport  ·  {flights} {noun}  ·  toplam {hours} sa {rest} dk
+Tamamlandı
+Bu görevi tamamla
+Sıradaki uçuşu ayırt
+{m} dk
+İlk damgana bir uçuş kaldı
+Bitirdiğin her oturum burada saklanır.
+odakta
+km uçtun
+gün üst üste
+{} yer, {} ülke
+1 iniş
+{times} iniş
+Kod, şehir ya da ülke
+Eşleşen havalimanı yok
+yazı tipi {}
+Yazı tipi ara
+Bu adda bir yazı tipi yok
+Galeriye ulaşılamadı: {e}
+Eklenemedi: {e}
+Bilgi için sayfalar
+Değiştirebileceğin yeni bir sayfa olarak açılır.
+Defter kâğıtları
+Kendi kâğıtlarının yanında bulursun.
+Eklentiler
+Yeni eklenti, Eklentiler’den açana kadar kapalı kalır.
+Bilgi için stiller
+Kendi stil dosyan style-before.css adıyla saklanır.
+ Hazırlayan: {}.
+Başkalarının yaptıkları
+Kendininkini paylaş
+Bakılıyor…
+Güncel
+Yenilerine bak
+{name} artık Bilgi’de yeni bir sayfa
+bu kâğıt okunamıyor
+{name} kendi kâğıtlarının arasında
+{name} Eklentiler’de. Oradan aç.
+Bilgi artık {name} görünümünde
+Cevaplarda ara…
+SSS’de ara
+Eşleşen cevap yok
+Başka bir kelime dene ya da Tüm konular’a dön.
+Aramayı temizle
+Sırası gelen kartlar
+Yapılacaklar
+Son notlar
+Şablonla başla
+Alışkanlıklar
+Kutucuk ekle
+{name}: boyut
+Geniş
+Uzun
+Büyük
+{name} boyutunu değiştir
+Bugün bir şey yok
+{} tane daha
+Yarın
+Tekrar edilecek bir şey yok
+Hepsi tamam · art arda {streak}
+tekrara hazır
+hazır · art arda {streak} gün
+Tekrar et
+Yapılacak ekle…
+Yapacak bir şey kalmadı
+Değiştirdiğin sayfa ve defterler burada görünür
+{min} dk
+Okumalar, projeler, harcamalar: aynı türden birkaç tane olan her şey
+Dosya eklenemedi: {e}
+Resim seç
+Dosya seç
+Bu resim yok ya da okunamıyor.
+Çizimi düzenle
+Resmi değiştir
+Sayfaya sığdır
+Resim yazısı ekle…
+Kopyasını kaydet
+Kopya kaydedilemedi: {e}
+Dosya adı
+Burada gösterilecek sayfa
+Bir sayfa kendini gösteremez.
+Henüz bu adda bir sayfa yok.
+tag:biology task:open sort:title
+Kelimeler, tag:, in:, status: ya da herhangi bir özellik, task:open, sort:, limit:. Başına eksi koyarsan dışarıda bırakılır.
+Başlık
+Bir şeyler yaz
+Sayfayı aç
+Düzenle (Enter)
+Çoğalt (Ctrl+D)
+Sil (Del)
+Yeni kart (ya da panoya çift tıkla)
+Sayfa ekle
+Geri al (Ctrl+Z)
+Yinele (Ctrl+Shift+Z)
+Kart yazmak için herhangi bir yere çift tıkla
+Bağlamak için kartın kenarından sürükle
+Otomatikleştir
+Sırala
+Ara…
+Görünüm adı
+Düzen
+{} kopyası
+Görünümü sil
+Satır sayısı
+Tarih
+Bitiş
+Başlangıç yok
+Senin doldurduğun satırlar
+Bu sayfanın içindeki sayfalar, satır olarak
+“{title}” içindeki sayfalar
+Etiketli sayfalar
+Etiket bul ya da yaz…
+Yeni etiketi kullan: #{clean}
+Şu etiketi taşıyan her sayfa
+Şuradaki her sayfa
+artık olmayan bir sayfa
+Seç…
+Yalnızca eşleşen satırları göster. Tarihlerde today, tomorrow ve yesterday yazılabilir.
+Koşul
+Veya
+Ve
+İşaretli
+İşaretsiz
+today ya da 2026-12-31
++ Filtre ekle
+Sırayı ilk kural belirler. Sonrakiler eşitliği bozar.
+Sıralama ölçütü
+Ardından
+Artan
+Azalan
++ Sıralama ekle
++ Yeni özellik
+Özellik {n}
+Ad
+Özelliği sil
+Tür
+Formül
+{Hours} * 10  veya  if({Status}==Done, 1, 0)
+Seçenekler
+Ön ek
+Bu veritabanı
+Veritabanı
+Satırlar
+Satırları buradan seç
+“{n}” alanı buraya bağlanan satırlar
+Önce bir İlişki özelliği ekle. Toplama, onun bağlandığı satırları okur.
+Gösterilecek değer
++ Yeni
+Özelliği düzenle
+Artan sırala
+Azalan sırala
+Sıralamayı kaldır
+Buna göre filtrele
+Sola taşı
+Sağa taşı
+Bu görünümde gizle
+Bul ya da ekle…
+“{typed}” ekle
+Bu veritabanı silinmiş. Özelliği düzenle’den başkasını seç.
+Satır bul…
+Satır bulunamadı
+{} yok
+Esas alınacak tarih yok
+Bu düzen satırları tarihe göre yerleştirir, veritabanında ise tarih özelliği yok.
+“Due” ekle
+İleri
+Bu ay
+Geri
+satır
+satır
+{undated} {rows} için “{col}” sütununda tarih yok.
+Çeyrek
+{} – {}, {days} gün
+Henüz satır yok
+{} bazında satırlar
+{sum} ({} bazında)
+1 satır
+Paylaş
+Veritabanına ekle
+Şablon
+Bir yıl önce
+{n} yıl önce
+Çalışma alanı
+Planla
+Bağlantılar {count} {} güncellendi
+yerde
+yerde
+Geri (Alt+Sol ok)
+İleri (Alt+Sağ ok)
+Sayfayı yeni sekmede aç
+Bu sayfa henüz yok. Oluşturmak için tıkla.
+Boş sayfa
+Sayfaya bağlantı ver
+Yeni “{t}” sayfasına bağlantı ver
+Grafik
+Etiketler
+Paneli kapat
+Bu sayfada
+Sayfaya eklediğin başlıklar burada listelenir.
+Buraya bağlananlar ({})
+Henüz başka hiçbir sayfa buraya bağlanmıyor.
+Buradan bağlananlar ({})
+Bir sayfaya bağlantı vermek için blokta [[ yaz.
+Henüz oluşturulmadı
+Bağlantısız anılanlar ({})
+Blokta #etiket yaz ya da Etiketler özelliğini kullan.
+Tüm etiketler ({})
+#{t} etiketli sayfalar
+Veritabanı olarak aç
+Buna bağlı sayfalar çevresinde görünür.
+Bağlantılar sekmesinde {more} bağlı sayfa daha var.
+Grafiğin tamamını aç
+Kaydediliyor…
+Kaydedildi
+diğer adı “{a}”
+Git
+Komut
+Yeni sayfa “{text}”
+Bir sayfaya git, her kelimeyi ara ya da bir şey yap
+Hiçbir şey bulunamadı
+Daha az ya da başka kelimelerle dene.
+Az önce düzenlendi
+{} dk önce düzenlendi
+{} sa önce düzenlendi
+Düzenlenme: {}
+Günaydın
+İyi günler
+İyi akşamlar
+Yeni sayfa
+Şablonlar
+El yazısı
+Gizli kelime
+Saat
+Kalemle yaz ya da çiz
+Tekrarların için Soru :: Cevap
+Boşluğu doldurulacak bir cümle
+Bugünün tarihi
+Saati damga gibi ekler
+Tarih ve saat
+Henüz veritabanı yok
+Veritabanını çoğalt
+CSV olarak dışa aktar…
+Veritabanını sil
+Veritabanı dışa aktarıldı
+Dosya yazılamadı: {e}
+⚡ Veritabanı otomasyonları
++ Bitince tarih bas
+Durum → Bitti olunca Due alanına bugünü yaz
++ Eklenince yüksek öncelik
+Satır eklenince Öncelik = Yüksek yap
+Öncelik
+Yüksek
+Burada henüz bir şey yok
+Her satır başlı başına bir sayfa.
+Yeni satır
+Filtrelere uyan satır yok
+Filtreleri kaldır
+Aramaya uyan satır yok
+Çöp kutusu
+Çöpü boşalt
+Çöp kutusu boş
+Sildiğin sayfalar, sen geri alana ya da kalıcı olarak kaldırana kadar burada bekler.
+Geri yükle
+Sayfalar, bağlantılı notlar, veritabanları, takvim, yorumlar ve geçmiş tek bir çalışma alanında.
+Sayfaları aç
+Giriş’i aç
+Veritabanlarını aç
+Takvimi aç
+Panoları aç
+Tuvali aç
+Grafiği aç
+Denetimleri gizle
+Denetimler
+Sığdır
+Yeniden diz
+Genel
+Yerel
+Başka bir sayfaya bağlantı vermek için sayfada [[ yaz. Her bağlantı burada bir çizgiye dönüşür.
+Grafiğin bağlantılarla büyür
+Grafik filtreleri ve kuvvetleri
+Notları filtrele…
+Bağlantısızları göster
+#etiket düğümlerini göster
+Yönlü oklar
+Adları göster
+İtme kuvveti
+Bağlantı uzaklığı
+Açık sayfa yok
+Soldan birini seç ya da boş bir sayfayla başla.
+Sayfa oluştur
+Kapağı değiştir
+{}  Simgeyi değiştir
++ Kapak ekle
++ Alt sayfa
+↻ Eşitlenmiş bloğu yapıştır
+{} geri bağlantı
+Şuna dönüştür
+Renk
+↻ Bloğu kopyala ve eşitle
+Bu paragrafın bağlantısını kopyala
+Aslında göster
+Girintiyi artır
+Girintiyi azalt
+İçindekiler
+İçindekiler’in dolması için Başlık 1–3 blokları ekle.
+∑  DENKLEM BLOĞU
+Yer imi başlığı…
+Aç ↗
+1. sütun…
+2. sütun…
+{copies} yerde aynı tutuluyor
+Kopyala ve eşitle
+Eşitlenmiş içeriği düzenle: her sayfada anında güncellenir…
+Görünüm filtresi…
+Tam sayfa aç ↗
+Yeni alt sayfa
+Günlük kontrol ekle
+Bugünün tarihini bas
+Veritabanına satır ekle
+Düğme adı…
+Alt sayfa oluştur
+Kontrol ekle
+Bugünü bas
+VT satırı ekle
+Odak önceliği
+Hızlı öğe {}
+Planlandı
+{}. sütun
+dil (ya da mermaid)
+Bölünmüş
+Önizleme
+Bir not kutusu yaz…
+Açılır başlık 2…
+Açılır liste…
+Açılır bölümün içi…
+Boş alıntı…
+Liste
+Başlık 1
+Başlık 2
+Başlık 3
+Sağ sütun…
+Etiket ekle…
+Boş
++ Özellik ekle
+Değer…
+Yanda önizle
+Yan önizlemeyi kapat
+Genişlet ↗
+Ortada ▢
+Ortada önizle
+Kapat (Esc)
+Yanda ◫
+Yorumlar
+Sürüm geçmişi
+Yorum ekle…
+Gönder
+Henüz yorum yok
+Yukarıya bir tane yaz: bir soru, bir hatırlatma ya da yapılacak bir şey.
+Yeniden aç
+Çöz ✓
+Şimdi sürüm kaydet
+Henüz sürüm yok
+Sürüm, sayfanın şu anki halini saklar; istediğinde ona dönebilirsin.
+{} (Kopya)
+Giriş
+Günlük
+Favoriler
+Sayfalar
+Görünümler
+Panolar
+Tuval
+İçe aktar
+Not ya da belge klasörü…
+Notion dışa aktarımı (.zip)…
+Word, PowerPoint, Excel, PDF, EPUB ya da e-posta…
+Markdown, CSV ya da tuval dosyası…
+Yeni veritabanı {n}
+İçe aktarılıyor…
+İçe aktarılamadı: {e}
+Doğrulandı
+Kenar çubuğunu aç (Ctrl+\\)
+Bilgi grafiği
+Sayfa seçenekleri
+Stil
+Serifli
+Eş aralıklı
+Küçük yazı
+Tam genişlik
+Sayfayı kilitle
+Wiki sayfasını doğrula
+Sürüm kaydet
+Bu sayfayı çalış…
+Videodan yeni sayfa…
+Webden yeni sayfa…
+Sayfalarını veritabanı olarak göster
+Sayfanın bağlantısını kopyala
+Markdown olarak dışa aktar (.md)
+Markdown
+Tüm sayfaları Markdown kasası olarak dışa aktar…
+Sayfayı çoğalt
+Çöp kutusuna taşı
+Sayfa paneli: ana hat, bağlantılar, grafik ve etiketler
+Favorilerden çıkar
+Favorilere ekle
+Kilitli
+{} sayfa {} konumuna aktarıldı
+Kasa dışa aktarılamadı: {e}
+Stil dosyası oluşturulamadı: {e}
+Stil dosyası açılamadı: {e}
+Kontrol listesi
+Yapılacak
+Öğe ekle
+Sayfa adı ya da web adresi
+Daralt
+Yeni pano
+Boş pano
+Pano adı
+Kutucuk ekle
+1 sütun
+Panoyu sil
+Bütün kutucuklarıyla sil
+Notlar, kontrol listeleri ve bağlantılar yan yana. İstediğin yere sürükle.
+Dağınık fikirler için bir pano
+Not ekle
+Onaylandı
+Ana hat bölümü
+No. {}
+{}, çevrilebilir kart. Görünen yüz: {side}. Çevirmek için Enter ya da Boşluk tuşuna bas veya sürükle.
+Klasör adı
+Hazır ayarlar
+Belgeler (Kök)
+ZIP oluşturulamadı: {e}
+ZIP dışa aktarılamadı: {e}
+ZIP diske yazılamadı: {e}
+{exported} {ext_tag} dosyası ZIP’e aktarıldı ({skipped} atlandı)
+“{root_name_worker}” içinden {exported} {ext_tag} dosyası ZIP’e aktarıldı
+“{root_name}” arka planda {ext_tag} ZIP’i olarak dışa aktarılıyor…
+Boş klasör
+Klasör · {}, {}
+Değiştirilme: {}
+Adı ve rengi düzenle
+Klasörü taşı…
+Üst klasöre çıkar
+ZIP olarak dışa aktar (.notesysnote)
+ZIP olarak dışa aktar (PDF)
+PDF belgesi
+{kind} · {} sayfa
+Belgeyi aç
+Hızlı bakış (Boşluk)
+Klasöre taşı…
+Klasörden çıkar
+Ayrıntıları ve hızlı işlemleri görmek için\nbir klasör ya da belge seç.
+{} öğe
+{what} Favorilere eklendi
+{what} “{to}” klasörüne taşındı
+{what} Çöp kutusuna taşındı
+Taşı: {to}
+{n} belge
+{n} klasör
+{notes} aç
+Hızlı bakış
+Seçilenlerle yeni klasör
+Yeni klasör
+Yeniden adlandır…
+Şuraya taşı…
+Favori
+{} öğeyi taşı
+Henüz başka klasör yok.
+Bugün {}
+Dün {}
+PDF
+Kalıcı olarak sil
+Ad ve renk…
+Not olarak dışa aktar (ZIP)…
+PDF olarak dışa aktar (ZIP)…
+Beyaz tahtaya dönüştür
+Deftere dönüştür
+“{}” Çöp kutusuna taşındı
+Sabitle
+Kenar çubuğunu göster
+Kitaplıkta ara (Ctrl+F ya da /)
+Defter şablonları
+Simgeler
+{} oturumu açman bekleniyor
+Notlar bulutuna da kaydediliyor
+Notlar bu bilgisayara kaydediliyor. Ayarlar > Bulut ve eşitleme’den bulut ekle
+Tümünü geri yükle
+Geri dönüşüm kutusu boşaltılsın mı?
+Geri dönüşüm kutusundaki her şey bu cihazdan kalıcı olarak silinecek. Vazgeçmek için dışarıya tıkla.
+Geri dönüşüm kutusunu boşaltmak için kaydır
+Metin belgesi
+Hızlı not {}
+Resimler
+.inkside’ı düzenlenebilir el yazısı olarak al
+`.inkside` biçimindeki metni yapıştır. Düzenleyebileceğin kalem çizgilerine, vurgulara, tablolara ve çizimlere dönüşür.
+.inkside dosyası aç…
+Inkside
+El yazısı defteri oluştur
+Inkside notu
+↑ Üst klasöre
+Sonuç yok
+Başka bir başlık, etiket ya da ifade dene.
+Bu klasör boş
+Burada defter oluştur ya da dosya ve defter bırak.
+Yeni defter
+Henüz paylaşılan bir şey yok
+Paylaştığın ve seninle paylaşılan defterler burada durur.
+Belgelere git
+Sildiklerin burada bekler; geri alabilirsin.
+Henüz favori yok
+Bir defterin ya da klasörün yıldızına tıkla, hemen burada olsun.
+Kitaplığın burada başlıyor
+Bir defter oluştur ya da bu pencereye bir PDF, resim veya koca bir klasör bırak.
+Yer imli sayfalar
+NoteTypeSys
+Kenar çubuğunu gizle
+SSS
+Tuşlar
+Arka plan
+Cilt sırtı
+Bu {kind_label} (“{title_text}”) kalıcı olarak silinecek ve geri getirilemeyecek.
+Kalıcı silmek için basılı tut
+“{title}” kalıcı olarak silindi
+Defterin kilidini aç
+Parola koruması
+Devam
+Kilit ekle
+Kilidi kaldır
+Parolayı değiştir
+Parolayı gizle
+Parolayı göster
+Belgelerini kilitle
+Bu parola, kilitlediğin her belgeyi korur. Unutursan kilitli belgeler kurtarılamaz.
+Mevcut parola
+Parolayı tekrar gir
+Parola ipucu (isteğe bağlı)
+Parola ipucu (3 hatalı denemeden sonra görünür, isteğe bağlı)
+Parolanı gir
+Windows Hello kullan
+İpucu: {h}
+{} defter yeniden şifrelenemedi
+Parola oluşturuldu
+Defter kilitlendi
+Yeni defter
+Kapak
+Boyut
+Yönlendirme
+Genişlik × Yükseklik (mm)
+Kapak rengi
+Vurgu rengi
+Kâğıtlarım
+Kapak oluşturulamadı: {err}
+{} kopyası
+"{}" çoğaltıldı
+Ders {} — {}. hafta
+Kişisel
+Geri dönüşüm kutusu boşaltıldı ({count} belge kalıcı olarak silindi)
+Bağlantılar ve grafik
+Çalışma alanı grafiği
+Yerel grafik
+Kasa klasörünü dizine al…
+JSON Canvas olarak dışa aktar (.canvas)
+Kasa dizine alındı: {} Markdown notu, {} ek adı
+Ek bulundu: {}
+Defterlerin arasındaki bağlantılar burada çizilir.
+Henüz bağlanacak defter yok
+Defter bul…
+Yakınlaştırma
+Geri bağlantılar
+Bağlantısız anmalar
+Çözümlenmemiş · {title}
+YAML ön bilgisi (açık defter)
+değer ya da etiket1, etiket2
+Özelliği ayarla
+JSON Canvas dışa aktarılıyor: {display}…
+Konuk
+Bu defter hâlâ yükleniyor. Birazdan tekrar dene.
+Defter gönderilemedi: {e}
+{name} katıldı
+Birlikte düzenleme sona erdi. Defter kitaplığında kalır.
+Bağlantı koptu.
+{name} ayrıldı
+Defter okunamadı: {e}
+Birlikte düzenle
+Bitti
+Diğer bilgisayarda Yeni’yi, sonra Paylaşılan deftere katıl’ı seç ve şu kodu yaz:
+Adres: {}
+Henüz başka kimse yok.
+Durdur
+Aynı ağdaki bilgisayarlar için. Her şey kodla şifrelenir, internete hiçbir şey gitmez.
+Adın
+“{}” paylaş
+Paylaş
+Kod
+Adres (isteğe bağlı)
+Bağlanılıyor…
+Katıl
+Katıl
+Köşeler
+Keskin
+Yuvarlak
+Boşluklar
+Sıkı
+Ferah
+Uygulama görünümünü kullan
+Çubuklar, menüler ve paneller
+Sıvı Cam
+Şeffaf Cam
+Renk tonu
+Araç çubuğu
+Sekme çubuğu
+Koyu mod
+Grafit
+Yüksek kontrast
+Sayfanın arkası
+Geceleri koyu
+Başlangıç / bitiş
+koyuya geçiş
+Menüler
+Paneller
+Yoğunluk
+Rahat
+Solak
+Kitaplık arka planı
+Kenar çubuğu arka planı
+Kartlar
+Kart boyutu
+Izgara sütunları
+NoteBro’yu göster
+NoteBro küçük simge olarak
+NoteBro sessiz kalsın
+Belgelerde Matrix izi
+Animasyonlar
+Tam
+Azaltılmış
+Hız
+Silinen harfler toz olsun
+Açık ve koyu arasında geçiş
+Sekmelerde kayıt göstergesi
+Yeşil tik ne kadar kalsın
+Bu görünümü kaydet
+Kaydet
+Ders, Toplantı, Çizim…
+Uygula
+“{n}” görünümü uygulandı ✓
+NoteTypeSys görünümü
+Dışa aktar
+İlk görünüm
+Görünümü sıfırlamak için basılı tut
+Oynat
+Büyüme
+Solma
+Çevik
+Yavaş
+Geçiş rengi
+Vurgu (ışıltı, kenar, şerit)
+uygulamanın vurgu rengini izler
+Slogan
+Sürümü göster
+İlerleme çubuğunu göster
+Simgenin arkasında ışıltı
+Simge başlık çubuğuna konsun
+Kart köşeleri
+İlk açılış ekranı
+“{}” tamam
+“{}”: “{}” için yapacak bir şey yok
+Makroyu düzenle
+Makrolar
+Makrolar kaydedilemedi: {e}
+Makro, açık sayfada birkaç işi birden yapar.
+Henüz adım yok
+Çalıştır
+Yeni makro
+Daha önce
+Makroyu sil
+Temayı değiştir
+Açık moda geç
+Koyu moda geç
+Dinliyorsun · Ders mürekkeple eşitli
+Durdur ve kaydet
+Dersi duraklat
+Dersi oynat
++ İşaret
+Ders oynatıcısını kapat
+Zamanında
+Çalışma motifi
+Akademik gösterim (belirlenimci · çevrimdışı)
+Kimya
+Nota dizeği / MusicXML
+Elle matematik ifadesi:
+Presentation MathML:
+MathML’i kopyala
+İfadeyi sayfaya ekle
+Ayrıştırma hatası: {err}
+Elle kimyasal tepkime (iyonlar desteklenir, ör. Fe^2+ + 2 OH^- -> Fe(OH)2):
+Denk (net yük {})
+Denk değil
+Tepkimeyi kopyala
+Metni sayfaya ekle
+Molekül çiz
+Anahtar
+Sol
+Alto
++ Nota
+Sonuncuyu sil
+ ({} yarım ses)
+(boş dizek)
+5 çizgili dizeği sayfaya ekle
+MusicXML 3.1’i kopyala
+.musicxml olarak dışa aktar…
+MusicXML
+Dışa aktarılamadı: {e}
+Defter açıcı beklenmedik bir iç hatayla karşılaştı.
+Arka planda yükleme başlatılamadı: {e}
+Defter yükleme beklenmedik şekilde durdu.
+{title} açılıyor…
+Sırada
+Arşiv okunuyor
+Bildirim dosyası doğrulanıyor
+Defter hazırlanıyor
+Açılıyor
+{stage_lbl} · {h} · +{n} tane daha
+{stage_lbl} · sırada +{n} tane daha
+{title} açılamadı
+Kapat
+Göz atıyor
+Kitap okuyor
+Ders çalışıp not alıyor
+Kartları tekrar ediyor
+Kahve molası
+Arkandayım!
+Şekerleme yapıyor
+Yaşasııın!
+Söylediklerini dinliyor
+Hey! Beni ekranın neresine istersen sürükle!
+Odaklanıyoruz! Yolundaysam kenara çek.
+Bilgi’de noktaları mı birleştiriyorsun?
+Bilgi kartı mı, Odak Uçuşu mu? Bu iş sende.
+NoteBro’nun mesajını kapat
+Yaşasın! Nereye gidiyoruz?
+Aman, yer imlerime dikkat!
+Beni gezmeye mi çıkarıyorsun?
+Beni ekranda istediğin yere bırak!
+Odak Uçuşu mu, bir sayfa daha mı?
+İpucu: Ctrl+K komut paletini açar!
+Yazılarına ve düğmelerine yol veririm.
+NoteBro · {}
+Kitap oku
+Oo, güzel bölüm.
+Benimle çalış
+Kalem hazır. Hadi odaklanalım!
+Kartları tekrar et
+Hatırlama vakti!
+Taze demlendi. Bir nefes al.
+Şekerleme (%0 işlemci)
+NoteBro’nun havası (20)…
+Otomatik (yaptığına uysun)
+Hava: {}!
+Ekran kenarlarına yapışsın
+Sol alt köşeye geri al
+Tam boyutta göster
+Küçük simgeye küçült
+Yine konuş
+Sessiz kal
+NoteBro · {}\nTaşımak için sürükle, boyut için çift tıkla, hızlı araçlar için sağ tıkla
+Henüz veri yok
+Radar görünümü için en az 3 ders ekle
+YYYY-AA-GG
+Sayfa {current} / {total}
+Bölünmüş görünümü boyutlandır
+İşlem
+Kaydedilmemiş 1 değişiklik
+Değişiklikleri kaydet
+Geri al
+Gezin
+{} sonuç
+{} sonuç
+NoteTypeSys’e hoş geldin
+Hoş geldin, {name}!\nBu sayfayı dilediğin gibi kurcala. Aşağıdaki ipuçlarını izle.
+Turu bitir
+Bitir
+Adımı atla
+Notlarım
+Tarama {}.jpg
+Windows tarayıcı bulamadı. Açık ve bağlı mı?
+Tarayıcıya ulaşılamadı: {e}
+E-posta
+{} Bilgi’ye eklendi
+{} öğeyi yeniden adlandır
+Bul
+Tara
+Şununla değiştir
+Biyoloji
+{name} eski addır; {n}, {nn} ve {nnn} sıra numarasıdır; {date} son değişiklik tarihidir.
+{date} Ders {nn}
+Saymaya başla
+ve {} tane daha
+{} yeniden adlandırıldı
+Etiket ara
+Yeni ad zaten bir etiketse ikisi birleşir.
+Yeniden adlandır
+Akıllı klasör
+Etiket yok. Bir sayfaya #etiket yaz ya da bir belgeye ekle.
+{what} içinde #{old} artık #{new}
+#{old} etiketi {what} içinden kaldırıldı
+Yeni akıllı klasör
+Nerede olursa olsun, uyan her belgeyle kendiliğinden dolar.
+Sınavlar
+Kelimeler
+adda ya da metinde
+biyoloji, kimya
+Tür
+Değiştirilme
+Yalnızca favoriler
+şu an {}
+Akıllı klasörü sil
+Belgeler karşılaştırılıyor…
+Burada hiçbir şeyden iki tane yok.
+Bunların içeriği aynı. Her birinde ilk sıradaki en yenisi.
+En yenisini tut, diğerlerini Çöp kutusuna taşı
+Bir sayfaya #template etiketi ver ya da Templates adlı klasöre koy. O zaman burada önerilir.
+Web sitesine yalnızca bu klasörlerin sayfaları girer. Diğer sayfalara verilen bağlantılar düz metin olarak görünür.
+Klasörsüz
+Sayfaları hazır, araması olan bir klasör alırsın. GitHub Pages, Netlify ya da herhangi bir web alanına koy. NoteTypeSys hiçbir şey yüklemez.
+{pages} ve {} içeren web sitesi {} konumuna kaydedildi
+Tahmin etmesi çok kolay
+Zayıf. En çok birkaç kelime daha eklemek işe yarar
+İyi
+Güçlü
+“{name}” okunamıyor: {e}
+Bu PDF işlenemedi
+PDF dosyaları
+Birleştir
+Sıkıştır
+Dönüştür
+İmzala
+Klasörde göster
+Dosyaları bir araya getir, sayfa çıkar ya da döndür. Dosyaları buraya bırak ya da ekle. Asılları olduğu gibi kalır.
+Dosyada 1–{count} arası sayfalar var
+{count} sayfa
+{taken} / {count} sayfa
+Sağa döndür (şu an {}°)
+Tüm sayfalar
+Her dosya için bir yer imi
+Taramanın ön ve arka yüzleri
+Arka yüzler sondan başa sıralı
+{} ön yüz, {} arka yüz var. Eksik sayfa olmadığını kontrol et.
+Dosya ekle…
+Tek PDF olarak kaydet…
+{} kaydedildi.
+Buraya bir PDF bırak ya da seç. Aslı olduğu gibi kalır.
+PDF seç…
+Şu kadar sayfada bir
+Şu parçalara
+Her dosyadaki sayfa sayısı
+Parçaları kaydet…
+1 dosya kaydet…
+{n} dosya kaydet…
+{n} dosya kaydedildi.
+Bilinmeyen imzalayan
+Gizli ayrıntılar olmadan kaydet…
+Yazar, programlar, tarihler, notlardaki adlar ve fotoğraflardaki kamera verileri
+Gizli ayrıntı yoktu.
+Kaldırılan: {}.
+Her şey tıpatıp aynı görünür. Yalnızca yinelenen ve gevşek paketlenmiş veriler gider.
+Baskı için. Resimler, kâğıtta görünen her ayrıntıyı korur.
+Okumak ve göndermek için. Resimler normal boyutta aynı görünür.
+En küçük e-posta için. Yakınlaştırınca resimler yumuşar.
+Resimler, sığdığı kadar ayrıntı korur. Yazı hep net kalır.
+Olduğu gibi
+Bir boyuta sığdır
+En fazla
+Şimdiki boyut
+Yeni boyut
+{size}, %{less} daha küçük
+Dosya, bunun yapabileceği kadar küçük zaten.
+Bu dosya o kadar küçülmüyor. Bölmek işe yarar.
+Farklı kaydet…
+{size} olarak kaydedildi.
+Özel anahtarın Windows’ta kalır.
+İmza için sertifika gerekir. Windows bir tane oluşturabilir.
+Sertifika
+{} (son geçerlilik: {})
+Yeni sertifika
+Oluştur
+.pfx ya da .p12 dosyasından
+Dosyanın parolası
+Son sayfada göster
+Gerekçe
+İsteğe bağlı
+İmzala ve kaydet…
+İmza denetimden geçemedi, bu yüzden hiçbir şey kaydedilmedi
+{} adıyla imzalandı.
+Numara ve yazı
+Not alacak yer
+Yaprak başına sayfa
+{page}, {pages}, {date} ve {file} yerine değerleri yazılır.
+Üstte
+Altta
+Sol
+Orta
+Sağ
+İlk numara
+Basamak
+Yazı boyutu
+İlk sayfayı atla
+Sayfalar büyür, üzerlerindeki hiçbir şey küçülmez.
+Altta
+Her yanda
+Ne kadar
+Kâğıt
+Boş
+Çizgili
+Noktalı
+Kareli
+yaprak
+yaprak
+{count} sayfa, {sheets} {paper} kâğıda sığar. İki yüze yazdır, kısa kenardan çevir, sonra katla.
+{count} sayfa, {sides} olur. Bağlantılar ve form alanları yalnızca basılır.
+Her yüzde
+Kitapçık
+Her sayfaya çerçeve
+Word belgesi
+Aranabilir PDF
+Word belgesi kaydedildi.
+Bu PDF’in her sayfası zaten aranabiliyor
+Sayfalarda metin bulunamadı
+1 sayfa okundu.
+{n} sayfa okundu.
+Sayfa {} / {total}
+1 kart ekle
+{n} kart ekle
+Burada ne kapalı?
+{title} içine {} eklendi
+Resim seç…
+Resim okunamadı: {e}
+Defter sayfası
+Sayfa çizilemedi: {e}
+Bir şema, harita ya da sayfa seç. Sonra öğrenmek istediğin yerlerin üstünden sürükle.
+Kapatılacak resim
+Öğrenmek istediğin yerlerin üstünden sürükle.
+Bir parçayı yeniden açmak için üstüne tıkla.
+Parça {}
+Şuraya ekle
+Güvenli modda eklentiler kapalı kalır
+Eklenti artık yerinde değil
+Eklenti: {e}
+Dosyalar
+Dışa aktarıldı
+{} dışa aktarıldı
+Dışa aktarılamadı: {e}
+Bir şeyler ters gitti
+bu adda başka bir eklenti var
+Aşağıdaki örneği ekle ya da bir eklenti klasörünü eklentiler klasörüne koy.
+Henüz eklenti yok
+Sürüm ve yazar
+Başlatılamadı
+Okunamıyor
+Eklentilerinin klasörü
+Yeniden yükle
+Örnekler
+Kaydedilemedi: {e}
+önizleme yok
+{} mm
+Çizgi düzeni
+Dikey
+Yatay
+{} kâğıtta ara
+Bu adda kâğıt yok
+Durduruluyor…
+{text}. Durdur
+sayfa
+sayfa
+{width} × {height} px
+{n} sayfa · aktarılıyor…
+{n} sayfa
+NoteTypeSys belgesi
+{} sayfa · canlı
+Kapat (Boşluk / Esc)
+Boyutu geri getir
+Önizlemeyi yenile
+NoteTypeSys’te aç
+Sayfa küçük resimlerini aç/kapat
+Önizlemeyi sabitle
+Kısaltıldı
+Satırları filtrele…
+{} öğe · açılınca {} (sıkıştırılmış {})
+Öğe
+DirectLook önizlemesi yükleniyor…
+Bu öğe önizlenemiyor.
+Araçlar
+Kadran: {}
+Kadran ({})
+Kayıt bu defterde yok
+Kayıt
+Bir bölüm seçmek için uçlarından sürükle
+Yalnızca bu bölümü tut
+Bu bölümü çıkar
+Çizgiden böl
+Hepsini birleştir
+Sesleri netleştir
+Önce kaydın yazıya dökülmesi gerekiyor.
+Kişiler
+Konuşanları bul
+Kendi bulsun
+Yazıya dökülüyor, %{}
+Yazıya dök
+Oynatırken mürekkebi yazıldığı gibi göster
+Sesler netleştiriliyor
+Konuşanlar ayırt ediliyor
+Kayıt bu arada değişti
+Kimsenin sesi duyulmadı
+Tek konuşmacı
+{n} konuşmacı. Adlarını metnin üstünden ver.
+Ders programı kaydedilemedi: {e}
+{} için defter seç
+Şimdi, bitiş {}
+{away} dk sonra
+Yarın {}
+{} · {}
+Defteri aç
+Ders
+İki farklı hafta
+Bu hafta: {}
+A ve B’yi değiştir
+Henüz ders yok
+Haftanı bir kez buraya gir. Sonra ders başlarken defteri bir tık ötede olsun.
+Ders ekle
+Henüz defter yok
+Henüz sınav yok
+Sınavın ne zaman ve ne hakkında olduğunu söyle. O güne kadar her gün için bir plan alırsın; bir gün farklı geçerse plan kendini ayarlar.
+Bugün için plan yok
+Bugün: {}
+Her şeyi tekrar et
+{} eksik: {}. Aşağıdan günlerine daha fazla süre ver ya da daha az iş koy.
+tarihi geçti: {}
+bugün. Bol şans!
+{n} gün sonra, {}
+Haftanın her günü ne kadar çalışmak istiyorsun? Plan bunu aşmaz.
+Pazartesi
+Salı
+Çarşamba
+Perşembe
+Cuma
+Cumartesi
+Pazar
+{}, her şeyi tekrar et
+Henüz not yok
+Derslerini ve notlarını ekle. Ortalamalarını ve sıradaki sınavda kaç alman gerektiğini gör.
+Tüm derslerin ortalaması
+Sınav notu
+{name}. Kaldırmak için tıkla.
+Sıradaki not ne olursa olsun tutuyor
+Sıradaki notun {} olmalı
+Tek notla olmaz; iki kez {} yeter
+Sıradaki iki notla yetişmiyor
+7 gün
+30 gün
+Bir yıl
+Henüz sayılan bir şey yok
+Bir defterde yazdığın süre kendiliğinden sayılır. Bu bilgisayarda kalır.
+günde ortalama {}
+Bir defterde yazarken ya da çizerken sayılır, iki buçuk dakika bir şey yapmazsan durur. Defter, ait olduğu derse ya da içinde durduğu klasöre sayılır.
+Diğer defterler
+Diğer
+Element ve formül ara
+Periyodik tablo
+Formül kitapçığı
+Araştır
+Yeni ders
+{} (klasör)
+Fizik
+Öğretmen
+Ortalamaya katılır
+Renk
+İlki ders programından açılır. Hepsinde geçen süre bu derse sayılır.
+Ara
+Dersi; saatleri, sınavları ve notlarıyla birlikte sil
+Yeni ders saati
+Derslik
+Haftalar
+Saatleri 8:15 gibi yaz; bitiş başlangıçtan sonra olsun.
+Bu ders saatini sil
+Yeni sınav
+4–6. bölümler
+Sınav tarihi
+Gereken süre
+Yapılan kısım
+Plan bunları bu sırayla işler. Son gün her şeyi tekrar etmek içindir.
+Konuyu yaz, Enter’a bas
+Takvime koy
+Bu sınavı sil
+{title} takvimde
+Katsayı
+Ne için
+Isı konulu sınav
+{} ile {} arasında bir sayı.
+Profil ve hakkında
+Görünüm ve his
+Açılış ekranı
+Kalem düğmeleri ve basınç
+Sesle yazma
+Kendi tuşların, klasörlerin ve etiketlerin
+Galeri
+“{}” adında bir ayar yok.
+Arayüz
+Arayüz boyutu
+Liquid Glass, renkler, hareket
+Vurgu rengi
+Windows ile aynı
+Canlılık
+Yazı kalınlığı
+Harf yuvarlaklığı
+Düşük güç
+İlk haline dön
+Daha kolay okuma (disleksi)
+Yalnızca kalem yazsın
+Basınç hassasiyeti
+Basınç eğrisi
+Kalem bulundu
+His
+Ortalama
+Yay
+Orta nokta
+Doğrudan
+Hassasiyet
+Düşük
+Yazdığın el
+Sağ, bilek kıvrık
+Sol, bilek kıvrık
+Yazdıktan sonra dokunmayı şu kadar yok say
+Tek parmakla kaydır
+Geri almak için iki, yinelemek için üç parmakla dokun
+Başlangıçta aç
+Belgeleri yeni sekmede aç
+İçe aktarılanı hemen aç
+Kaydırma
+Yukarı aşağı
+Yana
+Sayfa eklemek için sonda çek
+Sayfa numaraları
+Yazdıkça büyütme penceresini ilerlet
+Vim tuşları
+Yeni günlük satırlarının başına saat koy
+Mürekkep yumuşatma
+Şekli düzeltmek için kalemi sabit tut
+Bekleme süresi
+Seçmek için etrafına daire çiz
+Kalem değmeden ucunu göster
+Eşittir işaretinden sonra işlemi çöz
+Geri al ve yinele
+Kenar çubuğu
+Klavye kısayolları
+En yavaş kitaplık
+Yazarken düzelt
+İngilizce
+Amerikan
+İngiliz
+Düzeltme miktarı
+Az
+Çok
+Küçük harfle başlayan satırlara dokunma
+Şimdi yedekle
+Kaydet…
+Yedekten geri yükle
+Bir şey değiştiyse günde bir kez. Klasör eşitleniyorsa yedek diğer cihazlarında da olur.
+Yedek klasörü
+Yeni çalışma alanı
+Kilitlenme süresi
+Hemen
+Aramada gösterme
+Kapaklarını bulanıklaştır
+Windows Hello ile aç
+Defter parolası
+Henüz yok
+Bu, tüm defterlerin kilidini kaldırır.
+Unuttuğun parolayı kimse kurtaramaz.
+Sil…
+İpucu
+Parolayı sil
+Parola değiştirildi
+{n} defterde hâlâ eski parola var.
+{} defterin kilidi açılamadı, bu yüzden parola duruyor.
+Parola silindi
+Bu bilgisayardaki defterler
+defter
+defter
+{count} {word}, {} MB
+Küçült
+Sayfa önizlemeleri ve resimleri
+Dolu sayfalarda hızlı mürekkep
+Kaydetme süresi
+Açılıştan beri kayıt yapılmadı
+ortalama {} ms
+{} defter {saved} KB küçüldü
+Profil kartı
+NoteTypeSys profili
+Katılma
+Defterler
+Depolama
+Bu cihazda
+Profil kodu
+Desteler
+Uçuşlar
+Seri
+Yalnızca bu cihazda saklanır. Kartı çevirmek için sürükle, tıkla ya da Enter’a bas.
+İmzanı buraya çiz…
+İmzan
+İmzalamayı bitir
+Kartı imzala
+İmzayı düzenle
+Profili düzenle
+Adın ve fotoğrafın
+Profil, bunları notlarına ekler. Bu bilgisayarda kalır.
+Profil oluştur
+Sürüm
+Sorular ve cevaplar
+Henüz profil yok
+Profil, adını ve fotoğrafını notlarına ekler. Bu bilgisayarda kalır.
+Oluştur
+Fotoğrafı değiştir…
+Fotoğraf ekle…
+Kullanıcı adı
+Üyelik tarihi
+Hesap dosyası
+NoteTypeSys dışında değiştirilmiş
+account.json içindeki kullanıcı adı ya da katılma tarihi mührüyle uyuşmuyor, o yüzden bunlara güvenilemez.
+Turu yeniden izle
+El yazını yazdığın dil. Notlarında arama yapmak ve onları anlamak için kullanılır.
+Metin bu bilgisayarda tanınır, o da yalnızca sen isteyince. İnternet sadece tanıyıcıyı indirmek için kullanılır.
+El yazısı dili
+Okuma motoru
+Windows. FusionCore için “Print” paketini indir
+Her biri bir kez indirilir ve yalnızca okurken bellek kullanır.
+Yüklü
+Bekle…
+{name} hazır
+Yeni belge
+Bu belge
+Dosya seç…
+PDF (GoodNotes Windows: Export Editable), .goodnotes, .notes, .xopp, Word ya da resim
+Bu sayfadan sonra
+Bu sayfadan önce
+Belgenin sonuna
+Dosya, bu klasörde yeni bir belge olur.
+Bu sayfayı dışa aktar
+Tüm sayfaları dışa aktar
+Seçili sayfaları dışa aktar
+Vektör
+Düzenlenebilir
+Sıkıştırılmış
+Arşivlik
+Yorumlar
+.xopp (düzenlenebilir mürekkep ve sayfalar)
+Düz dosyalar
+Markdown, her sayfanın çizimi (SVG) ve tüm ekler
+Tüm sayfalar ({pages})
+Bu sayfa
+Özel aralık
+Sayfa arka planını ekle
+Ek açıklamaları ekle
+Sıkıştırma
+En küçük
+Her katman ayrı sayfa
+Aranabilir tanınmış mürekkep
+Ses ve resimler dahil, defterin tamamını içeren tek başına bir arşiv.
+Inkside belgesi
+Inkside dışa aktarılamadı: {e}
+Araçları sıralamak için tutamacı sürükle. Gizlenen araçlar kısayollarıyla kullanılabilir.
+Varsayılana döndür
+Sütunlar
+Sütunlar, dışa aktarılan Word dosyalarında uygulanır; düzenleyicide tek sütun akar.
+Üst
+Alt
+Üst bilgi, ör. {title}
+Alt bilgi, ör. Sayfa {page} / {pages}
+Alanlar: {page}  {pages}  {title}  {date}
+Varsayılanlara dön
+“{}” artık kısayolsuz
+Kısayollar kaydedilemedi: {e}
+Tüm kısayolları sıfırla
+Yeni tuşlara bas…
+Yer imleri
+Ses
+İşaretlemeler
+Katmanlar
+Yana sabitle
+Sayfanın üstünde yüzsün
+Sayfa gezgini
+Açıklamalı
+Tüm sayfalar
+Sayfa içe aktar…
+Sık döndüğün sayfalar. Sayfa önizlemesindeki yer imi simgesi de aynı işi görür.
+Henüz yer imi yok
+Bu sayfaya yer imi koy
+Bilgi…
+Sayfayı ana hatta ekle…
+Bu defterin bölümleri. Üstünde olduğun sayfayı yukarıdan ekle ya da her sayfanın ilk satırını al.
+Henüz ana hat yok
+Ana hat oluştur
+Buraya alt yer imi ekle
+Yukarı taşı
+Aşağı taşı
+Üsttekinin altına al
+Bir düzey yükselt
+Sayfa numarasına göre sırala
+Alt bölüm s.{}
+İşaretlemelerde ara…
+Yanıtlar
+Azalan
+Artan
+Düz
+Sütunlar ve dışa aktarma
+Özel sütun
+CSV’den {n} işaretleme alındı
+XFDF’ten {n} ek açıklama alındı
+Bu defterin vurguları, yapışkan notları ve yanıtları burada listelenir.
+Henüz işaretleme yok
+Uyan işaretleme yok
+Tümünü göster
+{} yanıt
+Yanıtla…
+{} işaretleme  ·  {} yanıt  ·  Toplam {}
+Kullanıcı
+{added} sayfaya açıklama uygulandı
+Yeni katman adı…
++ Katman
+Tümünü göster
+Etkine odaklan
+Ata ({})
+Soru-cevap çalışması
+Cevapları gizle
+Cevapları göster
+Sınavdan çık
+Sınav modu
+Henüz OCG katmanı yok. İşaretlemeleri açılıp kapanabilen PDF katmanlarında toplamak için bir ad yazıp '+ Katman'a tıkla.
+Gizle
+Yukarı
+Aşağı
+Çoğalt
+Opaklık
+Defter oluşturulamadı: {e}
+, {} atlandı
+Alınan fırçalar: {}{}
+Fırça içe aktarılamadı: {e}
+{} açılamadı: {e}
+“{title}” diye bir sayfa yok
+Office dosyası içe aktarılamadı: {e}
+.{ext} belgesi içe aktarıldı
+İçe aktarılamadı: {e}
+PDF içe aktarıldı ({}, {})
+{title} içe aktarıldı
+{title} içe aktarıldı ama {} bulunamadı
+Deftere {count} {page_word} aktarıldı
+Sayfalar içe aktarılamadı: {e}
+Sayfa kopyalandı
+Sayfa kopyalanamadı: {e}
+PNG resmi
+ZIP içinde PNG resimleri
+Vektör PDF
+{label} dışa aktarılıyor…
+Geçersiz çıktı klasörü
+{n} {page_word}, {label} olarak dışa aktarıldı
+SVG dışa aktarılamadı: {e}
+{ok} SVG {page_word} dışa aktarıldı
+{} kaydedildi: {}
+Dosyalar kaydedilemedi: {e}
+Xournal++ belgesi
+{} dışa aktarıldı, {} hariç
+Xournal++ dışa aktarılamadı: {e}
+Sayfalar yazdırmaya hazırlanıyor…
+Yazdırılamadı: {e}
+PDF yazdırma uygulamasına gönderildi
+Dışa aktarılamadı: {error}
+Dışa aktarılamadı: işlem beklenmedik şekilde durdu
+Yedekleme işlemi durdu
+Otomatik yedekleme başarısız: {message}
+NoteTypeSys yedeği
+{} dosya yedeklendi ({} MB)
+Yedeklenemedi: {e}
+Yedekten {} defter doğrulanıp geri yüklendi ({} dosya, {} MB)
+Geri yüklenemedi: {e}
+Yedek doğrulanamadı: {e}
+{} dışa aktarılıyor…
+{} {} dosyası dışa aktarıldı
+Metin incelemeleri
+NoteTypeSys notu
+Paylaşılabilir defter kopyası kaydediliyor…
+Paylaşılabilir defter kopyası kaydedildi
+Sınav modu AÇIK: cevap katmanları ve bantlar gizlendi
+Sınav modu KAPALI: cevaplar geri geldi
+'{name}' ders çalışma alanı kaydedildi
+'{}' ders çalışma alanı geri getirildi
+Kaydetme hatası: {e}
+Kitaplık kaydedilemedi: {e}
+Kayıt beklerken zaman aşımı oldu
+Kayıt #{num}
+Defter açılamadı: {e}
+{title} ([{}]) açılamadı: {error}
+Çıkartmam
+Tanıma işlemi durdu
+Bu sayfada okunacak el yazısı yok
+El yazısı okundu: 1 satır
+El yazısı okundu: {n} satır
+OCR başlatılamadı: {e}
+{} üzerinde OCR çalışıyor…
+OCR modeli indirilemedi: {e}
+Bu sayfada basılı metin bulunamadı
+1 satır metin bulundu; sayfa artık aranabiliyor
+{n} satır metin bulundu; sayfa artık aranabiliyor
+Metin tanınamadı: {e}
+öğe
+öğe
+Geri dönüşüm kutusunda 30 günü dolan {gone} {item_word} silindi
+İmzam
+NoteTypeSys kullanıcısı
+Özel kâğıdım
+Otomatik algıla
+Klasörler
+Yıldızlılar
+Oluşturulma tarihi
+Son değiştirilme
+NoteTypeSys’teki her şeyin duracağı klasörü seç
+Bu taşınabilir bir kopya: her şey programın yanındaki Data klasöründe durur.
+Bu klasörü bilgisayarın NOTESYS_DATA_DIR değişkeni belirliyor, o yüzden buradan değiştirilemez.
+Her şey için tek klasör: defterler, çizimler, PDF’ler, metin belgeleri, Bilgi, profilin. Bir Obsidian kasasında ya da bir bulut uygulamasının klasöründe durabilir.
+Her şeyin klasörü
+Her defterin yanında bir PDF ya da Word kopyası
+Eski klasör hâlâ orada
+Geri Dönüşüm Kutusu’na
+Saatin yanındaki küçük simge, NoteTypeSys kapalıyken etkinlik ve görevleri hatırlatır, tıklayınca da uygulamayı açar. Windows’la birlikte başlar ve neredeyse hiç bellek kullanmaz.
+Uygulama kapalıyken hatırlat
+Windows açılınca başlat
+Windows izin vermedi: {e}
+Bunu kullan
+Taşı
+Bu kitaplığı kullan
+Her şeyi taşı
+Yeni klasör
+Markdown dosyası olarak Bilgi
+Bilgi sayfaların {} içinde normal .md dosyalarına dönüşür, oradaki sayfalar da Bilgi’de görünür. Obsidian ve NoteTypeSys ikisi de bunlarla çalışabilir. Geri kalan her şey, bunun içindeki NoteTypeSys klasörüne gider.
+Bilgi, {} konumundan ayrılır. Oradaki dosyalar kalır.
+Bu klasörde zaten bir NoteTypeSys kitaplığı var. Olduğu gibi açılır. Şimdiki kitaplığın ona eklenmez, yerinde kalır.
+Her şey kopyalanır ve her kopya kontrol edilir. Sonra NoteTypeSys yeniden başlar ve yeni klasörü kullanır. Sen kaldırana kadar eski klasör durur. Bir şey ters giderse hiçbir şey değişmez.
+Bulut klasöründeyse: çevrimdışı kullanılabilir yap ve NoteTypeSys’i aynı anda tek bilgisayarda kullan.
+Günde bir kez ya da düğmeye bastığında GitHub’a sorar. İndirdiğini kullanmadan önce kontrol eder. Yeni sürüm, NoteTypeSys’i kapattığında kurulur.
+İndirme sayfasını aç
+Güncellemeleri denetle
+En yeni sürümü kullanıyorsun
+{} sürümü çıktı
+Bir eklenti ya da görünüm sorun çıkarıyorsa: onlarsız başlatır. Notların değişmez. Açılış iki kez yarıda kalırsa kendiliğinden önerilir.
+Güvenli mod açık
+Güvenli modda yeniden başlat
+Çık
+Yeniden başlat
+{pg}. sayfaya dönüldü (Alt+←)
+{pg}. sayfaya ilerlendi (Alt+→)
+Karalama alanı
+Sonsuz · N
+Gizle (Esc / N)
+Sayfaya {inserted} karalama çizgisi eklendi
+Anlık görüntü çerçevesi: yakalamak için alanı sürükle · Vazgeçmek için Esc
+Renk tonunu dahil et
+{}×{} px anlık görüntü alındı (renk tonu: {})
+ör. a*sin(x) + b, x^2 - 4
+∫ Alan
+d/dx x^3, integrate(3x^2, x), x^2 - 5x + 6 = 0
+Hata: {e}
+Bu sayfa
+Aralık
+Sol kenar boşluğu (mm)
+Sağ kenar boşluğu (mm)
+Üst kenar boşluğu (mm)
+Alt kenar boşluğu (mm)
+{n} sayfaya geri alınabilir kırpma uygulandı
+{n} sayfada kırpma sıfırlandı
+{} kayıtlı sürüm · SHA-256 ile tekilleştirilmiş
+Her biri defterin o andaki halini eksiksiz saklar.
+Henüz anlık kopya yok
+Sür. {} · {} sayfa · {} KB ({})
+Anlık kopya alınamadı: {e}
+source.pdf içinde etkileşimli AcroForm alanı bulunamadı.
+Açma parolası:
+Sahip parolası:
+Okuyanlar şunları yapabilir:
+Yazdır
+Değiştir
+Notlarınla birlikte defterin tamamı, AES-256 ile şifrelenmiş. Unutulan parola kurtarılamaz.
+NoteTypeSys sür. {}
+Artımlı PDF farkı kaydedildi ({} bayt, SHA {short}…)
+Artımlı kaydetme başarısız: {e}
+AcroForm değerleri source.pdf’e kaydedildi
+Parolalı PDF {} konumuna aktarıldı
+Yazılamadı: {e}
+Şifrelenemedi: {e}
+Başlık:
+Konum:
+Boyut:
+Yazının arkasında hap biçimli zemin
+Sembol:
+`{}` araç çubuğu profili etkinleştirildi
+Yeni profil adı…
+Etkin profil JSON olarak dışa aktarıldı
+`{}` araç çubuğu profili içe aktarıldı
+{} konumundaki masaüstü kısayolu güncellendi
+notesys-syncd programı, bu uygulama kapalıyken kitaplığının ikinci bir kopyasını tutar, örneğin bir ağ sürücüsünde.
+Mini harita
+Ortala
+Bölüm alıştırmalarını bitir
+Çalışma bloğu bitti, mola zamanı!
+Mola bitti, hedefine dön!
+Mola
+Çalışma oturumu
+Zaman tutucuyu kapat
+Oturum hedefi…
+Sunucu notları (dinleyiciler görmez)
+Tam sayfa
+Sunucu görünümü
+Tüm ekran
+Konuşma ipuçları ve gizli notlar…
+Anlama göre ara (ör. enerjinin korunumu, matris özdeğerleri)…
+Buna uyan bir şey yok.
+Tüm defter ve sayfaları hem kelimeye hem konuya göre tarar.
+Jupyter Notebook
+.ipynb {} konumuna aktarıldı
+.ipynb dosyasından {} reaktif hücre alındı
+BPM
+Ölçü:
+Parça {} BPM ile çalınıyor
+Metronom {}/4 @ {} BPM
+{} — {} ({} bölüm)
+DRM’siz herhangi bir .epub ders kitabını aç; oku ya da geniş yazma boşluklarıyla dönüştür.
+`{}` yüklendi ({} bölüm)
+Ctrl+Alt+N: hızlı not yaz
+Ctrl+Alt+S: ekrandan metin ya da matematik oku
+{} = {m} g/mol
+Yarıçap / kenar:
+Yükseklik:
+Hacim = {vol} br³ · Yüzey alanı = {sa} br²
+Sayfaya 3B {} şeması eklendi
+BibTeX (.bib) kaynakçası:
+[@key] atıflı metin:
+{}. sayfa için yer imi başlığı…
+Henüz ana hat bölümü yok.
+Belgeyi {cnt} bölüm defterine ayır
+Kavram adı…
+Bu sayfadan önemli alıntı…
+{}. sayfa kavramı
+{}. sayfadaki kaynak alıntıya gidildi
+Bu bir formül
+Yakalanan LaTeX ya da OCR metni burada görünecek…
+Yakalandı ve bu bilgisayarda tanındı
+Dosya
+Bu dosyada metin yok. Taramanın önce tanınması gerekir.
+Ders izlencesi
+Açık defteri al
+Tarihleri bul
+Bu metinde tarih ya da ders saati bulunamadı
+Ders
+Hepsi zaten {name} içinde
+1 etkinlik ekle
+{n} etkinlik ekle
+Metne dön
+YouTube videonun adını söylemedi
+YouTube’dan alındı
+Sayfanın adı
+0:00\nTekrar hoş geldiniz\n0:05\nBugün osmoza bakıyoruz
+Bir saniye…
+Sayfa oluştur
+Altyazıyı dosyadan al…
+Altyazı
+Notlarımda yok
+Sor
+Burada henüz okunacak metin yok
+Yazdığın metin, PDF metni, tanınan el yazısı ve yazıya dökülen kayıtlar sayılır.
+Bunlar zaten görevlerinde
+1 görev eklendi
+{n} görev eklendi
+Çalışma seti: {}
+Özetlenecek kadar şey yok
+Birkaç tam cümle yeter.
+{}: özet
+Sayfa olarak kaydet
+Bu sayfaya ekle
+Ana noktalar
+Kayıt yazıya dökülüyor
+Bu iş arka planda yürür.
+Bir kayıt henüz yazıya dökülmedi
+{n} kayıt henüz yazıya dökülmedi
+Yazıya dök
+Bu, bir kaydı notlarınla karşılaştırır
+Dersi bu deftere kaydet; yazmadıkların burada görünsün.
+Eksik yok
+Notların söylenenleri kapsıyor.
+Söylendi ama notlarında yok
+Burada yapacak bir şey yok
+Ödevler, teslim tarihleri ve "todo" ile başlayan satırlar bulunur.
+Görevlerime ekle
+Kart çıkmadı
+"Osmoz: su bir zardan geçer" gibi satırlar karta dönüşür.
+Set oluştur: {}
+Zorluk
+Kolay
+Cevabı yaz
+Sorular
+Test için malzeme az
+Anlamıyla birlikte birkaç terim ya da birkaç tam cümle gerekir.
+Soru {} / {total}
+{right} doğru
+Cevabın
+Kontrol et
+Tam değil
+Doğru cevap: {}
+{total} soruda {right} doğru
+Yanlışları tekrar et
+Yeni test
+Osmoz nedir?
+{term} nedir?
+Notlarına sor
+Uydurma bir metin değil, soruyu cevaplayan satırlar gelir.
+Bununla ilgili bir şey yok
+Başka bir kelime dene.
+Notlarında
+Anki’den…
+Yeni set
+Henüz kart yok
+Set oluştur
+İstatistikler
+Bugünlük bu kadar
+Henüz tekrar edilecek bir şey yok
+Sırası gelen 1 kart var
+Sırası gelen {n} kart var
+Yaklaşık {mins} dk
+{streak} gün üst üste
+Önümüzdeki günlerde {next} tane daha
+{} kart sırada
+%{known} üç haftadır ya da daha uzun süredir biliniyor
+Test
+Tekrar et: {waiting}
+Sırada kart yok
+Bu kartlar bir sayfada yazılı. Orada değiştir.
+Resimden kart…
+Soru
+Cevap
+İki yönlü ekle
+“{}” silindi
+Duraklatıldı
+{days} gün sonra
+{} ay sonra
+{} yıl sonra
+Resmin bir parçası
+Henüz cevap yok
+{}. sayfayı aç
+Anki
+{} eklendi
+. İçlerindeki {} dışarıda kaldı
+Anki paketi
+{d} gün
+{} ay
+{} yıl
+Nereden geldiğini göster
+Cevabı göster
+Tuş {}
+Tekrar edilecek bir şey yoktu
+{n} kart tekrar edildi
+{more} tane daha
+Çalışmaya dön
+Henüz tekrar yok
+{} tekrar, %{right} biliniyor
+Tekrar etkinliği (8 hafta)
+Günlük tekrarlar
+Kartlarda ustalık dağılımı
+Öğrenildi
+Öğreniliyor
+Görülmedi
+Aktif hatırlama hunisi
+Toplam kart
+Tekrar edilen
+FSRS hafıza eğrisi
+Zorluk ve kalıcılık
+Kalıcılık
+Deste hâkimiyeti radarı
+{total} soruda {score} doğru
+Sete dön
+dakika
+dakika
+Şekil {id}: {name}
+Podcast {} konumuna kaydedildi
+{} — Çalışma destesi
+bilgi kartı
+bilgi kartı
+Çalışma ve desteler’de {count} {noun} oluşturuldu!
+Tablo {n}
+{r}×{c} tablo eklendi
+Onaylandı
+Taslak
+İncelemede
+Son hali
+İnceleyen
+Ad gir…
+{display} dışa aktarılıyor…
+OpenDocument
+Değiştirilemedi: {e}
+"{}" için eşleşme bulunamadı
+paragraf
+paragraf
+{touched_paras} {p_lbl} içinde {total_rep} yer değiştirildi (geri almak için Ctrl+Z)
+İçindekiler\n{toc}
+Dipnot metni
+Son not metni
+Yazar
+Otomatik düzeltme ({})
+kelime
+kelime
+  ·  Değişiklik izleme: Açık
+Sayfa {cur_page} / {est_total_pages}    {} {words_lbl}{tc_tag}
+Sayfa {cur_page} / {est_total_pages}    {} {words_lbl}  ·  {} karakter  ·  {}  ·  {dir_tag}{tc_tag}
+Eşitleniyor...
+Dizine alınıyor...
+Oku
+Saklanacak metin yok.
+{hr} × {hc} tablo ekle
+Dosya
+Ekle
+Başvurular
+Postalar
+Görünüm
+Adsız belge
+Kaydet (Ctrl+S)
+Yinele (Ctrl+Y)
+Şeridi göster (Ctrl+F1)
+Şeridi gizle (Ctrl+F1)
+Yorumlar ({n})
+Yorumları göster
+Yazı tipi boyutu
+Yazıyı büyüt
+Yazıyı küçült
+Pijamalı hasta yağız şoföre çabucak güvendi 0123
+Alt simge
+Küçük büyük harf
+Üst simge
+Tüm biçimlendirmeyi temizle
+YAZI RENGİ
+Otomatik
+VURGU
+Seçimin büyük/küçük harfini değiştir
+Harfler
+Sıkı
+Ekstra
+Harf aralığı hazır ayarı
+Satırlar
+Sola hizala (Ctrl+L)
+Ortala (Ctrl+E)
+Sağa (Ctrl+R)
+İki yana yasla
+Girintiyi azalt (Shift+Tab)
+Girintiyi artır (Tab)
+Sayfa rengi
+Önceki
+Biçimlendirme
+Değiştir
+Tümünü değiştir
+Yalnızca bul
+Paylaşmak için kopya kaydet
+Düzenlemeler nasıl yapılır
+Komut ara
+Yazdır (Ctrl+P)
+Sayfa\nYapısı
+Sayfa boyutu, kenar boşlukları, üst ve alt bilgiler
+Kopyasını farklı kaydet
+Bu biçimde bir kopya kaydet
+Yeni\nPencere
+Bu belgeyi ikinci bir pencerede aç
+Yardım
+Yardım ve sık sorulan sorular
+Korumayı\nDurdur
+Koru
+Belgeyi salt okunur yap
+Pano
+Düz metin olarak yapıştır (Ctrl+Shift+V)
+Kes (Ctrl+X)
+Kopyala (Ctrl+C)
+Biçim Boyacısı
+Düzenleme
+Bul (Ctrl+F)
+Değiştir (Ctrl+H)
+Gezinti bölmesini göster
+Ses
+Düzenleyici
+Yazım ve dil bilgisini yazarken düzelt
+Yazı tipi ve stil paneli
+Kalın (Ctrl+B)
+İtalik (Ctrl+I)
+Altı çizili (Ctrl+U)
+Renk yok
+Metin vurgu rengi
+Yazı tipi rengi
+Büyük/küçük harf
+İlk harf büyük
+Her Kelime Büyük Harfle
+Diğer efektler
+Paragraf
+Paragraf ve sekme ayarları
+Madde işaretleri
+Numaralandırma
+Numara biçimi
+Girintiyi azalt
+Girintiyi artır
+Sağa hizala (Ctrl+R)
+Satır ve paragraf aralığı
+Gölgelendirme
+Kenarlıklar
+Alt kenarlık
+Üst kenarlık
+Sol kenarlık
+Sağ kenarlık
+Dış kenarlıklar
+Kenarlık yok
+Satırları sırala
+A’dan Z’ye
+Z’den A’ya
+Biçimlendirme işaretlerini göster
+Paragraftan önceki boşluğu kaldır
+Paragraftan önce boşluk ekle
+Paragraftan sonraki boşluğu kaldır
+Paragraftan sonra boşluk ekle
+Stiller
+Diğer stiller
+Paragraf stilleri
+Kendi yaptığın, bu belgede saklanan stiller
+Benim\nStillerim
+Bu paragraf görünümüne bir ad
+Sakla
+Kapak Sayfası
+Kapak sayfası ekle
+# Belge Başlığı\nAlt başlık\n\nYazar · {date}\n\n────────────────────────────────────────\n\n
+Boş Sayfa
+Boş bir sayfa ekle
+Sayfa Sonu
+Yeni sayfa başlat (Ctrl+Enter)
+Tablolar
+Tablo
+Tablo ekle
+Metni tabloya dönüştür
+Seçili satırlardan tablo yapar; her sekme, noktalı virgül ya da virgül yeni sütundur
+Çizimler
+Bu bilgisayardan resim ekle
+Süreç, döngü, hiyerarşi ya da matris şeması
+Grafik
+Çubuk, çizgi ya da pasta grafiği
+Form
+Doldurulabilir form denetimleri
+Onay kutusu
+Açılır liste
+Tarih seçici
+Metin alanı
+Bağlantılar
+Bağlantı ekle
+Yer imi
+Yer imi ekle
+Yorum
+Üst ve alt bilgi
+Üst bilgi
+Üst bilgiyi düzenle
+Alt bilgi
+Alt bilgiyi düzenle
+Sayfaları numaralandır
+Sayfanın üstü
+Sayfanın altı
+Sayfa numaralarını kaldır
+Belirtme kutusu
+Belirtme kutusu ekle
+Süslü yazı ekle
+Büyük İlk Harf
+Paragrafın ilk harfini büyüt
+İmza Satırı
+İmza satırı ekle
+\n\n____________________________\nİmza · {}\n
+Tarih ve Saat
+Bugünün tarihini ya da saati ekle
+Şekiller
+Sayfanın her yerinde durabilen metin kutuları ve şekiller
+Yapı Taşları
+Antet ya da selamlama gibi her belgede kullandığın metinler
+Benim\nMetinlerim
+Seçili paragraflar için bir ad
+Simgeler
+Denklem
+Denklem ekle
+Sembol
+Sembol ekle
+Çapraz başvuru
+Bir başlığa, yer imine, tabloya ya da şekle gönderme yap
+Seçime yorum ekle
+Belge biçimlendirmesi
+Temalar
+Belge renkleri
+Yazı tipleri
+Kendi yazı tipi olmayan tüm metinler için
+Paragraf aralığı
+Belgenin tamamı için aralık
+Paragraf boşluğu yok
+Geniş
+Çift
+Sayfa arka planı
+Filigran
+Her sayfada metnin arkasında yazı
+Filigran yok
+Gizli
+Özel metin
+Sayfa\nRengi
+Kâğıt rengi
+Sıcak krem
+Koyu arduvaz
+Sayfa\nKenarlıkları
+Her sayfanın çevresinde çizgi
+Kıl çizgi
+Kutu
+Bu stil setini belgeye uygula
+Sayfa Yapısı
+Tüm sayfa ayarları
+Kenar boşlukları
+Sayfa kenar boşlukları
+Dar
+Orta
+Dikey ya da yatay
+Kâğıt boyutu
+Özel boyut
+Metin sütunları
+Bir
+İki
+Üç
+Kesmeler
+Sayfa ve bölüm sonları
+Sayfa sonu
+Bölüm: sonraki sayfa
+Bölüm: yatay sayfa
+Bölüm: iki sütun
+Satır Numaraları
+Satırları numaralandır
+Word ve web çıktısında uygulanır; düzenleyici kelimeleri bölmez
+Heceleme
+Önce
+Sonra
+Sayfalama
+Tek satır denetimi
+Sayfada asla tek satır bırakma
+Sonrakiyle birlikte
+Sonraki paragrafla aynı sayfada kalsın
+Öncesinde sayfa sonu
+Bu paragrafı yeni sayfada başlat
+Yerleştir
+Metni\nKaydır
+Bir resim seç, sonra metnin onun çevresinde nasıl akacağını belirle
+Metinle aynı hizada
+Resim solda, metin sağda
+Resim sağda, metin solda
+Hizala
+Resim hizalama
+Resim genişliği
+Metin genişliğinin %{}’i
+İçindekiler
+İçindekiler\nTablosu
+Başlıklardan içindekiler tablosu ekle
+Metin ekle
+Bu paragrafın içindekilerdeki düzeyi
+İçindekilerde gösterme
+Düzey 1
+Düzey 2
+Düzey 3
+Tabloyu güncelle
+İçindekiler’i yeniden oluştur
+Dipnotlar
+Dipnot\nEkle
+Dipnot ekle
+Son Not Ekle
+Son not ekle
+Sonraki dipnot
+Sonraki not işaretine git
+Notları göster
+Not metnine git
+Alıntılar ve kaynakça
+Alıntı\nEkle
+Kaynak göster
+Yeni kaynak ekle…
+Kaynakları yönet
+Kaynak listesini düzenle
+Atıf stili
+Kaynakça
+Kaynak listesini ekle
+Resim Yazısı\nEkle
+Şekil, tablo ya da denklemi numaralandır
+Şekil
+Şekiller tablosu
+Şekiller tablosunu ekle ya da güncelle
+Dizin
+Girdi\nİşaretle
+Dizin için bir terim işaretle
+Dizin ekle
+Dizini ekle
+Dizini güncelle
+Dizini yeniden oluştur
+Hukuki atıf tablosu
+Atıf\nİşaretle
+Hukuki atıf işaretle
+Tablo ekle
+Hukuki atıf tablosunu ekle
+Hukuki atıf tablosunu yeniden oluştur
+Zarflar
+Zarf oluştur
+Etiketler
+Bir yaprak etiket oluştur
+Mektup birleştirmeyi başlat
+Birleştirmeyi\nBaşlat
+Neyin birleştirileceğini seç
+Mektup
+Zarf ya da etiket
+Alıcıları\nDüzenle
+Alıcı listesi (CSV)
+Alan yaz ve ekle
+Adres\nBloğu
+Ad ve şirket alanlarını ekle
+Selamlama\nSatırı
+Alıcının adıyla selamlama ekle
+Birleştirme\nAlanı Ekle
+Alıcı listesinden bir sütun ekle
+Önce alıcı ekle…
+Sonuçları önizle
+Sonuçları\nÖnizle
+Mektubu tek bir alıcı için göster
+İlk alıcı
+Önceki alıcı
+Sonraki alıcı
+Son alıcı
+Alıcı bul
+Alıcı listesini filtrele
+Bitir ve\nBirleştir
+Listeyi kontrol et ve birleştirilmiş belgeyi oluştur
+Yazım denetimi
+Yazım ve\nDil Bilgisi
+Eş anlamlılar
+Eş anlamlı bul
+Kelime sayısı
+Kelime, karakter ve okuma süresi
+Karakter
+Karakter (boşluksuz)
+Cümle
+Paragraf
+Yazar, konu ve anahtar kelimeler; Word ve PDF dosyalarına kaydedilir
+Akıllı tırnak
+Yazarken eğri tırnaklar, tireler ve semboller
+Konuşma
+Okumayı\nDurdur
+Sesli\nOku
+Belgeyi sesli oku
+Erişilebilirlik
+Erişilebilirliği\nDenetle
+Engelli okurlar için sorunları bul
+Bu cihazda çevir
+Yeni\nYorum
+Yorumları sil
+Bu yorumu sil
+Çözülmüş yorumları sil
+Tüm yorumları sil
+Önceki yorum
+Sonraki yorum
+İzleme
+Değişiklikleri\nİzle
+Her düzenlemeyi kaydet
+Gösterilen işaretlemeler
+İnceleme bölmesi
+Değişiklikleri kabul et ya da reddet
+Karşılaştır
+Başka bir sürümle karşılaştır
+Özetle
+Bu cihazda özetle
+Bilgi kartları
+“Terim: Tanım” satırlarından kart yap
+Podcast
+Bu belgenin sesli ders podcast’ini kaydet
+Okuma\nModu
+Düzenleme araçları olmadan oku
+Sayfa\nDüzeni
+Sayfalar basılacağı gibi
+Web\nDüzeni
+Pencere genişliğinde tek sayfa
+Başlıklar ana hat olarak
+Yalnızca metin
+Odaklanmış
+Sayfa dışındaki her şeyi gizle
+Koyu mod
+Mod\nDeğiştir
+Koyu ya da beyaz sayfa
+Sayfa hareketi
+Dikey
+Sayfalar alt alta
+Yan\nYana
+Sayfalar yan yana
+Cetvel
+Cetveli göster
+Kılavuz çizgileri
+Sayfada kılavuz çizgilerini göster
+Gezinti bölmesi
+Başlıkları ve yer imlerini göster
+Gerçek boyut
+Tek sayfa
+Pencereye tam bir sayfa sığdır
+Sayfa genişliği
+Sayfa genişliğini pencereye sığdır
+Belgenin üstünü görünümde tut
+{page_num}. sayfanın geçmişi
+Yeni düzenlemeleri koruyarak eski bir kopyadan tek bir çizgiyi, metin kutusunu, şekli ya da resmi geri getir.
+Sen bu sayfayı değiştirdikçe kendiliğinden alınır.
+Anlık kopya {} / {}
+Daha eski
+Daha yeni
+Güncel
+Seçili kopya
+En son
+Fark yok
+Bu kopya şu anki sayfayla aynı.
+{} Zaman Makinesi’nden geri getirildi
+İşaret {idx} ({} sn)
+{}. saniyeye ders yer imi kaydedildi
+Donatılar
+Sesle yazmayı durdur
+Sesle yaz
+Konuşmadan metne · Ctrl+Shift+M
+Ctrl+Shift+T
+{due} sırada
+Grafikler ve cebir
+Kimya, birimler ve cisimler
+Metinden şema
+Anlama göre ara
+Hesap hücreleri
+Nota ve metronom
+Atıflar
+Ekrandan oku
+Ctrl+Alt+S
+PDF dosyalarını birleştir, sıkıştır ya da imzala
+PDF formları ve parolalar
+PDF ana hattı
+EPUB kitabı
+Kaydı düzenle
+Bağlantılar ve kısayol tuşları
+Kayıt sürerken yaz. Sonra bir çizgiye dokun, o anda söyleneni dinle.
+Henüz kayıt yok
+Kaydı başlat
+Düzenlemek ya da silmek için kayda sağ tıkla.
+Altyazı dosyaları
+Altyazı eklenemedi: {error}
+Döküm
+Altyazı ekle
+Kayıtlı altyazı dosyası önizlenemeyecek kadar büyük.
+Kayıtlı altyazı dosyası okunamadı.
+Oynatmayı takip et
+Önceki eşleşme (Shift+Enter)
+Sonraki eşleşme (Enter)
+El yazısı, yazılmış notlar, PDF metni ve ana hat başlıkları.
+Burada ne ararsan bul
+Uyan ana hat başlığı yok
+1 sayfa eşleşti
+{} eşleşme
+Daha fazla
+Paylaş ve dışa aktar
+Matematik ve akıllı araçlar
+Öğeler
+Son sayfa
+Geçerli şablon
+{} sayfa eklendi
+Sayfayı döndür
+Saat yönünde 90°
+Saat yönünün tersine 90°
+Sayfa saat yönünde 90° döndürüldü ✓
+Sayfa saat yönünün tersine 90° döndürüldü ✓
+Sayfa 180° döndürüldü ✓
+Belirli öğeleri sil
+Kurşun kalem
+Fosforlu kalem
+Bant
+Yapışkan notlar
+Sayfa öğelerini sil ({count})
+Şablonu değiştir
+Kâğıtlar
+Kâğıt içe aktarılamadı: {e}
+Sayfaya git
+Sayfa (1-{total})
+Sayfa {page_num} / {total}
+Tek sayfa
+İki sayfa
+Kitap
+Kesintisiz
+Sayfa sayfa
+Silinen sayfalar ({})
+{}. sayfayı geri getir
+Ctrl+Shift+D
+Koyu kâğıt
+Sepya
+Yüksek kontrast
+Özel renk tonu
+Canlı, aynı ağda
+Diğerleri bekleniyor
+.notes dosyası olarak kopya gönder
+Düzenlenebilir vektör; Figma ya da Inkscape’te açılır
+Her şeyi içeren tek dosya
+Vurgular, yorumlar, yanıtlar ve ölçümler
+Sayfa aralığı
+Bu sayfayı yazdır
+Tüm sayfaları yazdır
+Tüm ekranı yansıt
+Dinleyiciler sunucunun gördüğünü görür
+Sunucu sayfasını yansıt
+Dinleyiciler arayüzü görmez
+Tam sayfayı yansıt
+Dinleyiciler arayüzü ve yakınlaştırmayı görmez
+Matematik yardımı
+Matematik yardımı (tamamen cihazda)
+Dene: 2x + 5 = 17, x^2 - 5x + 6 = 0, d/dx(sin(x)), integrate(x^2, 0, 3)
+Bir ifade, denklem, 18% of 250 ya da 5 km to mi yaz
+Ayrıca: 5!, 2x, 3(4+1), 2pi, min(a,b), asin/acos/atan, cbrt, log2
+Cevap: {}
+Sağlama:
+OCR ve el yazısı
+Metin tanıma
+OCR’ı iptal et
+Bu sayfada OCR çalıştır
+Tüm sayfalarda OCR çalıştır
+El yazısını bu cihazda tanı
+{fixed} el yazısı satırı düzeltildi
+{} satır algılandı; satırlar zaten düz
+{touched} el yazısı çizgisi güzelleştirildi
+{moved} nesne 15 mm aşağı kaydırıldı
+{moved} nesne 15 mm yukarı çekildi
+{moved} çizgi paragraf genişliğine düzgünce akıtıldı
+Seçili {} çizgi aynalandı
+Seçili {} çizgi 90° döndürüldü
+Çeviriyi aç… (Ctrl+Shift+T)
+Çalışma araçları
+Çalışma materyali oluşturucular
+{} — Kartlar
+Çalışma ve desteler’de {n} {noun} oluşturuldu!
+Görevler ve tarihler
+Yerel görevler ve tarihler
+Yeni görev ya da tarih bulunamadı ([ ] veya TODO: kullan)
+Defterden {added} yerel görev eklendi
+Görevi kaldır
+Öğeler ve çıkartmalar
+Aşağıdan bir öğe seç, sonra sayfada istediğin yere tıklayıp bas.
+Etiket:
+{} · {}×{} mm
+Öğeyi sil
+Hazır
+Belge menüsü
+Sekmeyi kapat
+Kitaplığa dön
+Konum
+Son düzenleme
+Kaydırma
+Sekme sabitlemesini kaldır
+Sekmeyi sabitle
+Kaydedilemedi · Tekrar dene
+Kaydedilmedi
+Periyodik tablo ve formül kitapçığı
+Yeni hızlı defter sekmesi
+Notlar bu bilgisayara kaydediliyor. Bulut eklemek için tıkla
+Değişiklikler bulutuna gidiyor. Çevrimdışı çalışmak için tıkla
+Çevrimdışı çalışıyorsun. Bağlanıp değişikliklerini göndermek için tıkla
+Komut çubuğu (Ctrl+K)
+Açık defteri ikinci pencereye al
+Bölünmüş ekranı aç/kapat (yan yana / alt alta)
+Bölünmüş görünüm için başka bir belge aç
+Kenar çubuğunu aç/kapat (küçük resimler / yer imleri / ana hat)
+Belgede ara (Ctrl+F)
+Çevir (Ctrl+Shift+T)
+· Metin belgesi
+Kalem (dolma / tükenmez / fırça / kurşun) [P]
+Vektör silgi (hassas / tüm çizgi / yalnızca vurgu) [E]
+Fosforlu kalem (alt katman + düz çizgi) [H]
+Geometrik şekiller [S]
+Kutuyla ya da serbest seç [L], metin kırp [X]
+Kement
+Öğeler (tekrar kullanılan çıkartma ve damgalar)
+Resim ekle
+Zengin metin kutusu [T]
+Metin kutusu
+Yapışkan not ve yorumlar
+Çalışma bandı (görmek için dokun)
+Çalışma bandı
+Lazer işaretçi (nokta / 1,5 saniyede solan iz)
+Kaydı durdur
+Donatılar: ses, cetvel, büyütme penceresi
+Sayfa seçenekleri (yer imi, döndür, çoğalt, şablon, temizle)
+Paylaş ve dışa aktar (vektör PDF / .notes arşivi)
+Sayfa ekle (öncesine / sonrasına / sona)
+Bilgi (bloklar, bağlantılar ve grafik, veritabanları)
+Ses kaydet
+Odak Uçuşu
+Salt okunur mod: düzenlemek için tıkla
+Bu sayfaya tablo ekle
+Metin kutusu eklemek için sayfada bir yere dokun
+Karartma seçenekleri…
+Dikdörtgen kement (serbest için tıkla)
+Serbest kement (dikdörtgen için tıkla)
+Kement seçenekleri
+Sağ panelden bir çıkartma seç, sonra basmak için tıkla
+Kaydırma / el modu: kaydırmak için sürükle, yakınlaştırmak için Ctrl+tekerlek
+Salt okunur mod: kaydırmak için sürükle
+Karartmak için kutu çiz
+Seçenekler…
+Serbest
+Kırp
+Metnin, el yazısının ya da bir resmin üstünden sürükle
+Öğeler: sağ panelden bir çıkartma seç, sonra basmak için sayfaya tıkla
+Kement aracı
+Dikdörtgen
+Satır hizasını düzelt
+Eşit aralık
+Oklar
+Denklemler
+Metin kutuları
+Özel renk
+Onaltılık:
+Yalnızca bu sayfadaki son düzenleme geri alındı
+Bu sayfada geri alınacak bir şey yok
+Bu sayfadaki düzenleme yinelendi
+Bu sayfada yinelenecek bir şey yok
+Alınan fırça
+MOD
+Sildikten sonra seçimi otomatik bırak
+Düz çizgi çiz
+Pastel boya
+Sulu boya
+Etkinleştir
+Çiz ve bekle (şekle dönüşsün)
+Daire çizip seç
+Üzerinde gezinirken imleç
+Daire
+Nokta
+Artı
+Henüz Procreate fırçası yok. Bir .brush ya da .brushset dosyası içe aktar, burada görünsün.
+İçe aktar…
+Procreate fırçaları
+Klasörü aç
+{} konumunda saklanıyor
+{active_label}: stiller ve ayarlar için tıkla
+{mm} mm
+Renk tekerleği ve onaltılık giriş
+Düz çizgi: AÇIK
+Düz çizgi: KAPALI
+Özel fosforlu kalem rengi
+Ayarlar ve canlı önizleme
+Silgi ({}): mod ve otomatik bırakma için tıkla
+{eraser_mm} mm
+Düz bant
+Tüm bantları gizle / göster
+Sayfadaki tüm bantları kaldır
+Dolgulu
+Yalnızca dış hat
+Koordinat sistemi ekle
+Mod: solan iz (nokta için tıkla)
+Mod: nokta (iz için tıkla)
+Cetveli aç/kapat
+Pergeli aç/kapat
+Izgaraya yapışmayı aç/kapat
+Ölçeği ayarla…
+Çizgi deseni (düz / kesikli / noktalı)
+Kalem ayarları
+Düz çizgi
+Silgi modu
+Otomatik bırak
+{lbl} çizgilerini silmeyi aç/kapat
+Sayfayı temizle
+Çalışma bandı deseni
+Tümünü gizle
+Tümünü göster
+Bantları karta dönüştür
+“{title}” içine {} eklendi
+Tümünü kaldır
+Kesik çizgi stili
+Şekil dolgu deseni
+Ok ucu stili
+Opaklık %{}
+Dirsekli
+Düz
+Eğri
+Yalın
+Ok
+İkisi
+Koordinat sistemi ekle (çentikli x / y eksenleri)
+Kalemin çevrelediği yer dolduruluyor
+Kalemin çevrelediği yeri doldur
+Metni sabitle
+ satır
+ sütun
+Bu sayfaya düzenlenebilir hücreli tablo ekle
+Solan iz
+Solma sn
+Derinlik:
+Açıklamaya yapış
+PDF’e yapış
+İletki
+Pergel
+Gönye
+İçe aktarmada bozuk bir dosyaya rastlandı.
+Defter içe aktarıldı ({})
+dosya
+dosya
+Fırçaları kalemlerine ekler
+Bıraktığın sayfaya yerleşir
+Sayfada metin kutusu olur
+Sayfaları bu deftere eklenir
+Defter olarak açılır. Sayfalarını buraya eklemek için Shift’i basılı tut
+Klasörler dahil defterlere dönüştürür
+Klasörü Bilgi’de açar
+Notlar, PDF, Office dosyaları, resimler ya da klasör
+{} not dönüştürüldü · {} klasör korundu · {} dosya notların içinde taşındı
+Uyarılar
+Başarısızları yeniden içe aktar
+alınamayan dosyalar
+Dilleri değiştir
+Seçimi kullan
+Sayfa metnini kullan
+PDF / sayfada işaretle
+Çevrilecek not ya da PDF metnini yaz, yapıştır veya seç…
+Çevriliyor…
+Metin, çevrilmek üzere MyMemory adlı çevrimiçi hizmete gönderilir.
+Kaynak ve hedef dil aynı: {}. Başka bir hedef dil seç.
+{} algılandı (zaten hedef dilde).
+Algılanan: {}
+Not olarak ekle
+Adres
+Resimleri sakla
+Sayfayı kaydet
+Kayıtlı bir dosyadan…
+Web sayfası
+Tarayıcında yeni bir yer imi oluştur ve bunu adres olarak yapıştır. Ona tıklayınca bulunduğun sayfa NoteTypeSys’e gönderilir. Seçtiğin kelimeler, sayfanın adresiyle birlikte kopyalanır.
+NoteTypeSys’e kaydet
+Kopyala düğmesi
+Orada kaydet
+Kopya bul
+Wayback Machine
+Dosya okunamıyor: {e}
+Sayfa kaydedildi
+Sayfa kaydedildi. Bir resim alınamadı, bağlantı olarak duruyor
+Sayfa kaydedildi. {n} resim alınamadı, bağlantı olarak duruyor
+Aslını aç
+Arşiv
+archive.is’te kopya bul
+archive.is’e kaydet
+Wayback Machine’e kaydet
+Tanıştığımıza sevindim, {name}!
+Kendim okudum. Yanlış mı? Yeniden yaz ya da aşağıdan düzelt.
+Selam, {name}!
+Güzel isim.
+El yazın çok güzel
+Kalemini tanıdım artık.
+Selam! Adın ne?
+Buraya kalemle, parmakla ya da fareyle yaz.
+Rengini seç
+Ben de o rengi giyeyim.
+Nasıl görünsün?
+Hepsini dene. Hiçbir şeyi bozamazsın.
+Bir not tut, klasöre bırak
+Dosyalar, klasörler ve sayfalar hep böyle taşınır.
+Tertemiz!
+Etraflarına bir çerçeve çiz, birkaçını birden sürükle.
+İşte böyle
+Devam et…
+Önce hangisi?
+Her şey bu bilgisayarda kalır. Sen istemedikçe hesap da yok, bulut da.
+ya da klavyeyle yaz
+Merhaba!
+Boş bir sayfa
+Yazmaya başla
+Dosya aç
+PDF, resim, Word
+Etrafı gezdir
+İki dakika, uygulamalı
+Sadece bakacağım
+Yolumu bulurum
+Her şeyi başka bir klasörde tut, örneğin bir Obsidian kasasında…
+Atla
+Adın kaydedilemedi: {e}
+İlk defterim
+{title} · {date}
+Sayfa {page} / {pages}
+Üst ve alt bilgi çubuğunu kapat
+İlk üst bilgi
+1. sayfada gizlemek için boş bırak
+İlk alt bilgi
+İlk sayfa alt bilgisi…
+Çift sayfa üst bilgisi
+Çift sayfa üst bilgisi…
+Çift sayfa alt bilgisi
+Çift sayfa alt bilgisi…
+Gezinti bölmesini kapat
+Başlıklar
+Bölümler arasında gezinmek için Başlık 1–3 stillerini uygula.
+[Tablo: {} ({}×{})]
+[Resim: {caption}]
+[Denklem: {latex}]
+[Grafik: {}]
+[SmartArt: {}]
+[WordArt: {}]
+[Alan: {}]
+─── Sayfa sonu ───
+═══ Bölüm sonu (sonraki sayfa) ═══
+═══ Bölüm sonu (sürekli) ═══
+Şurada: “{}”
+Kalıcı bir inceleme yorumu ekle…
+Yorumu gönder
+Yorumu sil
+Çözüldü
+İzleme: Açık
+İzleme: Kapalı
+Tümünü kabul et
+Tümünü reddet
+Bekleyen izlenen değişiklik yok.
+WCAG AA geçildi · 0 sorun
+bulgu
+bulgu
+Yazar (Soyadı, Adı)
+Yayınevi
+Kaynak ekle
+Atıf: {}
+Kaynağı kaldır
+CSV alıcıları (belgeyle kaydedilir)
+Alıcıları filtrele…
+A→Z sırala
+Z→A sırala
+Şirket
+Önizleme: Açık
+Önizleme: Kapalı
+Filtrelenenleri birleştir
+.docx / .odt / .txt aç…
+Ya da karşılaştırılacak düzeltilmiş metni yapıştır:
+İkinci sürümü yapıştır…
+{} fark
+Eş anlamlı ara…
+Eş anlamlılarını görmek için bir kelime yaz.
+“{word}” için eş anlamlı bulunamadı.
+Etkin blok #{}
+Hizalama:
+Stil:
+Gövde
+Sonraki paragrafla birlikte tut
+Öncesinde sayfa sonu
+Sol belirtme kenarlığı
+Hizalamayı, aralığı, girintileri ve sekme dolgularını düzenlemek için bir paragraf bloğu seç.
+Canlı çapraz başvuru eklemek için Başlık, Yer imi, Tablo, Şekil ya da Denklem ekle.
+Gönderen adresi
+Alıcı adresi
+Zarf ekle
+Seçili bloklar {}–{}
+↳ önceki sayfadaki paragrafın tamamı düzenleniyor…
+↳ önceki sayfadan devam
+Yazmaya başla…
+Yeni yorum
+Paragrafı çoğalt
+Yapıştırma seçenekleri:
+Yalnızca metni al (Ctrl+Shift+V)
+Kaynak biçimlendirmesini koru (Ctrl+V)
+Şeklin yanından akan metin…
+Şekil açıklaması…
+Resmi kaldır
+Resim yazısı…
+Denklemi sil
+Bölüm
+Sonraki sayfa
+ · Yatay
+ · Dikey
+ · {c} sütun
+Öğe {n}
+Grafiği sil
+Seç…
+Denetimi kaldır
+Adım {}
+SmartArt’ı sil
+WordArt metni…
+WordArt’ı sil
+Ekran okuyucular için açıklama
+{} (devamı · {}–{}. satırlar)
++ Yer imi ekle
++ Hücre ekle
++ Eğri
++ EĞER kuralı ekle
++ Bu sayfaya bağlan
++ Düğüm
++ Sayfa no.
++ Nokta
+2B fonksiyon çizici (y = f(x))
+3×2 etiket yaprağı
+6 yazarsan numaralı delillerdeki gibi 000123 olur
+Zaten bir PDF içe aktarılıyor
+Veritabanı aynı türden şeyleri bir arada tutar: okumalar, projeler, harcamalar. Veritabanları’nın yanındaki + ile etiketli sayfalardan da bir tane oluşturabilirsin.
+Arka planda zaten bir klasör ZIP’e aktarılıyor…
+Obsidian’ın ve diğer Markdown uygulamalarının açabileceği bir klasör
+Uzun satır, karta sığsın diye kısaltılır.
+İki bilgisayarda değişen defter sayfa sayfa birleştirilir; aynı sayfa ikisinde de değiştiyse iki sürüm de saklanır. Bir şeyin üstüne yazılmadan önce dosyanın bir kopyası bulut klasörünün yedeklerine konur.
+Bir defter kaydediliyor. Birazdan tekrar dene.
+Anki’den dışa aktarılmış bir paket (.apkg) ya da metin dosyası
+Ekrana dayanan el; boyutundan, kaleme göre yerinden ve zamanlamasından parmaktan ayırt edilir.
+Hakkında
+Kabul et
+İşlemler…
+Açık sayfa kalıcı katmana düzleştirildi
+Bilgi kartlarının kendiliğinden oluşması için 'Terim: Tanım' satırları ekle.
+Kart üretmek için 'Terim: Tanım' notları ekle.
+Sayfa ekle
+Alt sayfa ekle
+Takvim ekle
+Ders izlencesi ekle…
+İçine sayfa ekle
+Özellik ekle
+Adım ekle
+Görünüm ekle
+Alta blok ekle (/)
+Önce başlık (Başlık 1-3) ekle, sonra İçindekiler’i yerleştir
+Bu tarihe öğe ekle
+Sayfa ekle
+Sayfayı ana hatta ekle
+Sayfanın sonuna eklendi
+Bilgi’de Kırpıntılar’a eklendi
+Sayfaya eklendi
+Nesneleri hizala
+Tüm defterler olabildiğince küçük
+SRT ya da WebVTT dosyası
+Başka bir dışa aktarma hâlâ sürüyor
+Görünüm kaydedildi
+Apple’ın diğer programlar için bulut arayüzü yok; bu yüzden NoteTypeSys, iCloud for Windows’un (ya da bir Mac’in) eşitlediği iCloud Drive klasörünü kullanır. Defterler onun "NoteTypeSys" klasörüne kopyalanır, yüklemeyi Apple’ın yazılımı yapar. Paylaşım bağlantıları Dosya Gezgini’nden oluşturulur.
+Çalışma katmanları ayarı uygulandı
+Kopyalanan biçimlendirme uygulandı
+Tüm sayfalara uygula
+Kırpmayı uygula
+Alan karartma aracı
+Notları yeniden diz
+Ok tuşları gezdirir · Shift+ok seçer · Enter ya da F2 düzenler · Ctrl+C kopyalar · Ctrl+V yapıştırır
+Tüm deste ters çevrilmiş gibi
+Yalnızca düğmeye bastığında GitHub’a sorar. Kurulum dosyası başlatılmadan önce kontrol edilir.
+Atlas teması
+SRT ya da WebVTT ekle
+Otomatik bilgi kartları
+Otomatik yedekleme
+Otomatik, Windows’a uyar. Sayfaların her modda kendi kâğıt rengini korur.
+Başa dön
+Arka planda eşitleme
+Şemayı açık sayfaya işle
+Grafiği sayfaya işle
+2B fonksiyon grafiği sayfaya vektör şekiller olarak işlendi
+Mermaid akış şeması sayfaya işlendi
+Denkleştir
+Biyoloji 101\nPzt, Çar 10:00-11:15 Derslik 204\nVize: 12 Mart, 10:00\nÖdev teslimi 3 Nisan
+Güvenli olmayan bağlantı türü engellendi (yalnızca http/https/mailto/tel kullanılabilir)
+Biniş kartı
+Biniş tamam! 25 dk’lık Odak Uçuşu başladı.
+Aralığı kalın yap
+Zihin haritası oluştur
+Tarayıcın için düğme
+Düğmeler, anahtarlar ve seçili olanlar. Mürekkebinin renkleri hiç değişmez.
+Derse göre
+Kabin sesi
+Takvimler ve görevler
+Sayfa üzerinde ayarla
+Kamera
+PNG yakala
+Şimdi anlık kopya al
+Tekilleştirilmiş defter kopyası alındı
+Kart Kırpıntılar’a eklendi
+Kart eklendi. Cevabını Çalış’ta yaz.
+Resimden kartlar
+Önümüzdeki yedi günde sırası gelecek kartlar
+Chaikin çizgi yumuşatma
+Rengi değiştir
+Parolayı değiştir…
+Değişiklikler iki yönlüdür: buraya eklediğin telefonunda olur, tersi de geçerli.
+((block-uuid)) canlı gömmelerinde kopuk ya da döngülü bağlantı ara
+Bu bilgisayarda, İngilizce olarak denetlenir.
+Kimyasal denklem denkleştirici ve mol kütlesi
+Kilit oluşturmak için bir defterin menüsünden Kilit ekle’yi seç.
+Önce bir konuşma modeli seç
+İstediğin rengi seç
+Kalem ucu stilini seç
+Bir dersin izlencesini seç ya da yapıştır. Ders saatleri, sınavlar ve teslim tarihleri ondan okunur; eklenmeden önce hepsini kontrol edersin.
+Hangi sayfaların gösterileceğini seç
+Daire çizip seçilen öğeler
+Temizlik
+Sayfayı tutup üzerindeki tüm çizgi ve nesneleri temizle
+Sayfayı temizle ya da çöpe at
+Temizlendi. Gerektiğinde yeniden oluşturulur.
+Sayfada 2 referans noktasına tıkla
+İkinci ayar noktasına tıkla
+Nokta eklemek için tıkla, bitirmek için Enter
+Kopyalamak için tıkla
+LaTeX olarak kopyalamak için tıkla
+Kapatmak için tıkla
+LaTeX’i düzenlemek için tıkla
+Tık: defteri aç. Sağ tık: dersi değiştir.
+Etkin olanı çoğalt
+Bölmeyi kapat
+Sekmeyi kapat (Ctrl+W)
+Bulut ve yedekleme
+Ortak çalışma
+Mini göstergeye küçült
+Koleksiyon
+Renk ver ve uygula
+Renkler
+Ne rahat köşe!
+Komut paleti (Ctrl+K)
+Sıkıştırma, defterleri olabildiğince küçültür ve eskisinin yerine koymadan önce her birini kontrol eder.
+Dosyayla karşılaştır
+Sıkıştırma ayarı
+Kendi başına sınav provası için cevap katmanlarını gizle ve çalışma bandını yeniden kapat
+Hesap bağla…
+Dosya dönüştür
+Seçili el yazısını yazılı metne ya da aynı renkte LaTeX matematiğine dönüştür
+Çizgiyi dolu çokgen hatta dönüştür
+Açıklama eklenebilir deftere dönüştür
+Matematiğe dönüştür (LaTeX)
+Metne dönüştür
+Dönüştürülen notlar
+MusicXML 3.1 panoya kopyalandı
+Presentation MathML panoya kopyalandı
+Windows Atlama Listesi kısayol komutları kopyalandı
+`notesys-syncd` başlatma komutu kopyalandı
+Yakalanan görüntü panoya kopyalandı
+Kimyasal tepkime kopyalandı
+Temizlenmiş metin kopyalandı
+Derlenebilir LaTeX (.tex) belgesi kopyalandı
+Belge metni panoya kopyalandı
+Biçimlendirilmiş atıflar ve kaynakça kopyalandı
+İşaretleme stili kopyalandı: yapıştırmak için hedefe tıkla
+Şekil stili kopyalandı: yapıştırmak için hedefe tıkla
+Çizgi stili kopyalandı: yapıştırmak için hedefe tıkla
+Metin kopyalandı
+Söylediklerin kopyalandı: yazacak bir imleç yoktu
+Kopyalandı. Bir sayfaya ya da metin belgesine yapıştır.
+Atlama Listesi kısayol betiğini kopyala
+LaTeX’i kopyala
+Sayfayı kopyala
+Aralığı kopyala
+Tanınan Markdown’ı kopyala
+Kaynakçayı kopyala
+Paylaşım bağlantısını kopyala
+Bu bölümün bağlantısını kopyala
+Bu sayfadan kaynağına bağlı bir alıntıyı diğer bölmeye kopyala
+Belge metnini kopyala
+Bağlantıyı kopyala
+Bu anın bağlantısını kopyala
+Komutu kopyala
+Çoğaltılacak kaynak dosya bulunamadı.
+Yeni pencere açılamadı
+Ders izlencesinden takvime
+Önce çalışma bandıyla bir şeyi kapat
+Kapak yazısı ve simgesi
+Masaüstü kısayolu oluştur / yenile
+Sorular, Cevaplar, Açıklama ve Kişisel notlar katmanları oluştur
+Seçimden kaynağına bağlı bilgi kartı oluştur
+Bu sayfayı oluştur
+Hızlı karalama alanı oluşturuldu
+Resmi kırp
+Resmi kırp
+Sayfaları kırp
+Ctrl+C
+Ctrl+Shift+M
+Ctrl+X
+Özel kâğıt şablonları
+Özel kâğıt şablonları…
+Özel imzalar
+Özel kâğıt şablonu kaydedildi
+Araç çubuğunu özelleştir
+Sayfa filtresini değiştir: Tümü / Yer imli / Açıklamalı
+Oynatma hızını değiştir
+Veritabanı seçenekleri
+Yazıyı küçült
+Del
+Sil ve birleştir
+Sayfayı sil
+Paragrafı sil
+Aralığı sil
+Seçileni sil
+Kartı sil
+Katmanı sil
+Kaydı sil
+Satırı sil
+Seti sil
+Tabloyu sil
+Düzey düşür
+Yoğunluk, boşlukları ve denetim yüksekliğini birlikte değiştirir.
+Masaüstü uygulamaları
+Hedef
+Ayrıntı ölçeği görünümleri
+Geliştirici
+İlk sayfa farklı
+Yön
+Belge oluşturucu
+Belge oluşturucu…
+Tanıma sırasında belge değişti. Tanımayı yeniden çalıştır.
+Açmak için çift tıkla · Hızlı bakış için Boşluk
+Kartı başka sütuna sürükle
+Sol kenar boşluğunu sürükle
+Paragrafın sol girintisini sürükle
+Sağ kenar boşluğunu sürükle
+Bir kenara sürükle (üst / alt / sol / sağ) · Sırayla geçmek için tıkla
+Bloğu sıralamak için sürükle
+Çizim
+Basınç eğrinle çizer. Denemek için yan düğmeyi basılı tut.
+Derse zaman damgalı yer imi koy
+Karalama çizgilerini bu sayfaya bırak
+Sayfayı çoğalt
+Katmanı çoğalt
+Kopyalar
+SİLGİ BOYUTU
+Kenarlar
+Klasörü düzenle
+PDF metnini düzenle
+Birlikte düzenle…
+Kaydı düzenle…
+Düzenle…
+Öğe ayrıntıları
+Boş veritabanı
+Boş belge
+Uçtan uca şifreleme
+Resim iyileştiriliyor. Çalışmaya devam edebilirsin.
+2026-03-14 gibi bir tarih gir.
+Kilitli bir defteri bir sonraki açışında parolayı bir kez daha gir
+Silgi ucu ve zamanlama
+CAS ile hesapla
+Her sayfa, seçtiğin klasörde düz bir .md dosyasıdır. Değişiklikler iki yönlüdür; yani başka bir düzenleyicide de yazabilirsin. Bir sayfa iki yerde de değişirse iki sürüm de saklanır. Silinen dosyalar bir .trash klasörüne gider.
+Her soru senin satırlarından çıkar, yani içinde uydurma hiçbir şey yok.
+Bu sayfadaki her bant parçası, altındakini soran bir karta dönüşür
+Söylediğin her şey bu bilgisayarda anlaşılır. İnternet yalnızca bir kez, model indirmek için kullanılır.
+Odaktan çık
+Tümünü genişlet
+Odak Uçuşu haritasını büyüt
+.ics dışa aktar
+.ipynb dışa aktar…
+Tümünü dışa aktar…
+CSV dışa aktar
+Sıkıştırılmış PDF dışa aktar
+JSON dışa aktar
+NoteTypeSys notunu dışa aktar
+Metin incelemelerini dışa aktar (.md)
+XFDF dışa aktar
+Tümünü .ics olarak dışa aktar…
+.ics olarak dışa aktar…
+SVG olarak dışa aktar
+Anki için dışa aktar…
+Aralığı dışa aktar
+Parolayla dışa aktar
+MusicXML 3.1 dışa aktarıldı
+SVG dışa aktarıldı
+Veritabanı görünümü dışa aktarıldı
+XFDF açıklamaları dışa aktarılıyor…
+Görünüm dışa aktarılıyor…
+İşaretlemeler CSV olarak dışa aktarılıyor…
+Görev ve tarihler .ics olarak dışa aktarılıyor…
+Metin incelemeleri dışa aktarılıyor…
+İfade
+Genişlet (Ü / S / A / Sol mm)
+Dış bağlantı
+Seçileni yeni belgeye çıkar
+Damlalık
+Resim dosyası okunamadı
+Kitaplığın arkasında düşen harfler
+Atıfları Zotero Desktop yerel API’sinden al (port 23119)
+Diğer veritabanından doldurulur
+Bul ve karart
+Sayfa bul…
+Parmaklar
+Tarayıcında oturum açmayı tamamla, sonra buraya dön
+Önce ders, sonra sınavları
+Önce ders, sonra saatleri
+Hepsini düzelt
+PDF’i düzleştir ve boyutunu küçült
+Açık sayfayı düzleştir
+Klasörü ZIP’e aktarma işlemi beklenmedik şekilde durdu
+Klasör taşındı
+Uçağı takip et
+Etkin altyazıyı takip et
+Nextcloud, ownCloud, şirket belge sistemi ya da WebDAV sunan herhangi bir sunucu için. E-posta ve parolanla (ya da uygulama parolasıyla) oturum aç. Parola şifreli saklanır, asla bir ayar dosyasına yazılmaz. Paylaşım bağlantıları Nextcloud ve ownCloud ile çalışır.
+Örneğin 1-3, 7
+Oturum isteyen sayfalar için: tarayıcıda Ctrl+S ile kaydet
+Sunum için: her sayfa, her seferinde bir görünür katman daha ekleyerek tekrarlanır.
+Bulundu
+Dört kat büyük, daha net ve daha az parazitli. İnternetsiz çalışır.
+Web kamerasından…
+FusionCore
+Bununla devam et
+Tüm kartları gözden geçir
+Sayfaya git (Ctrl+G)
+Bunu içeren klasöre git. Dışarı taşımak için öğeleri buraya bırak.
+Yunan
+Seçili çizgileri grupla
+Çizgiler gruplandı
+El yazısı zaten hedef paragraf genişliğine sığıyor
+Üst ve alt bilgi
+Hehe! Dikkat et, yer imlerim gıdıklanıyor.
+Hey! Beni sürükle ya da hızlı araçlar için sağ tıkla!
+Her uygulamada çalışan kısayol tuşları
+Yazarken titreyen elin nasıl sabitlendiği. Gri olan elin, renkli olan sayfaya düşen.
+Resim eklendi: boyutlandırmak, döndürmek, büyütmek ya da küçültmek için tutamaçları sürükle
+.bib / .json içe aktar…
+.ics dosyası içe aktar…
+.ipynb içe aktar…
+BibTeX ya da Zotero CSL-JSON içe aktar
+JSON içe aktar
+İçe aktarma raporu
+XFDF içe aktar
+İçe aktarılamadı. Dönüştürücü beklenmedik şekilde durdu.
+İçe aktarma konumu
+Kâğıt resmi içe aktar…
+NoteTypeSys’e aktar
+.notes arşivi içe aktarıldı
+EPUB ders kitabı, geniş kenar boşluklu, not alınabilir deftere aktarıldı
+Düzenlenebilir Office belgesi içe aktarıldı
+Resim içe aktarıldı
+PDF arka planda içe aktarılıyor…
+Defter arka planda içe aktarılıyor…
+Şablonda {{date}}, {{time}}, {{title}}, {{week}}, {{weekday}}, {{subject}}, {{room}}, {{teacher}} ve {{author}} kendiliğinden dolar. {{date:DD.MM.YYYY}} ve {{date+7}} de çalışır.
+Belgelerde ve sayfalarda
+Bu dosyada
+Bu defterde
+Seçime dahil
+Mevcut tanıma sonuçlarını PDF metin katmanına ekler (WinAnsi / Latin-1).
+Yazıyı büyüt
+Mürekkep
+Sayfaya 3B cisim ekle
+Kaynakça ekle
+Bağlantı ekle
+Markdown’ı not metni olarak ekle
+Sonrasına sayfa ekle
+Öncesine sayfa ekle
+Üstüne paragraf ekle
+Altına paragraf ekle
+Tanınan mürekkebi metin kutusu olarak ekle
+Su (H₂O) molekülü şeması ekle
+Alta blok ekle
+Koşullu EĞER...O HALDE...DEĞİLSE birleştirme kuralı ekle
+Web kamerasından ekle
+Açık sayfaya ekle
+SmartArt şeması eklendi
+WordArt başlığı eklendi
+Yakalanan parça açık sayfaya eklendi
+Form içerik denetimi eklendi
+Sayfaya 5 çizgili nota dizeği eklendi
+Sayfaya kimya molekülü eklendi
+Sayfaya etkileşimli Akıllı Kâğıt alanı eklendi
+Etkileşimli vektör grafik eklendi
+Açık sayfaya nota eklendi
+İşlenmiş LaTeX denklemi eklendi
+Çeviri sayfaya eklendi
+Etkileşimli 3B geometrik cisimler
+Etkileşimli AcroForm alanları
+Giriş
+Öğeler silindi
+Paylaşılan deftere katıl…
+Art arda metin kutusu koymak için metin aracı açık kalsın
+Ders, toplantı ya da çizim için birer görünüm sakla, tek tıkla geç. Görünüm, bu sayfadaki her şey ve açılış ekranıdır.
+Klavye kısayolları (Ctrl+/)
+Web sitesi olarak Bilgi
+Bilinen gerçek uzunluk
+LaTeX denklemi
+LaTeX kopyalandı
+LaTeX denklemi…
+Yazı
+Diller
+Kement türü
+Katman adı
+Daha az arka plan gürültüsü ve uğultu, daha net ünsüzler; kısık sesler de öne gelir.
+Kitaplık
+Aşağıdaki sınırları kaldırır. Boş bırakırsan kimse kaldıramaz.
+Satır aralığı (mm)
+Bağlantı hedefi
+Bağlantı kopyalandı
+Bağlantı kopyalandı. Bir Bilgi sayfasına yapıştır.
+Bu sayfanın bağlantısı
+Bağlantılar ve defterler artık bu uygulamayla açılıyor
+Liquid Glass; çubukların, menülerin ve panellerin arkasını canlı olarak büker ve bulanıklaştırır. Düşük güç modu onları opak tutar.
+Dinliyor
+Canlı kâğıt önizlemesi
+Karşılaştırılan metni izlenen düzeltme olarak al
+Şimdi kilitle
+Kilit kaldırıldı
+Kilitli defterler
+Bunlara yeniden bak
+Görünüm içe aktarıldı ✓
+Tarayıcı aranıyor…
+ORTA
+Bağlantı oluşturuluyor…
+Yönet
+Defter şablonlarını yönet
+Kenar dolgusu
+Kenar boşlukları (mm)
+Kenar boşlukları genişletildi
+İşaretleme listesi
+Büyük/küçük harf eşleşsin
+Malzeme
+MathML kopyalandı
+PDF / .notes birleştir…
+Sağdakiyle birleştir
+Dikey olarak alta birleştir (vMerge)
+Birleştir →
+Birleştir ↓
+Alıntılardan zihin haritası
+Mol kütlesi
+Şablonlardan daha fazlası…
+Diğer seçenekler
+Diğer araçlar
+Hareket ve geri bildirim
+Öne al
+Klasörü şuraya taşı
+Buraya taşı
+Sonraya al
+Sayfayı Çöp kutusuna taşı
+Paragrafı aşağı taşı
+Paragrafı yukarı taşı
+Başka klasöre taşı
+Seçim etkin katmana taşındı
+Adları ve özel terimleri burada yazdığın gibi yazar. Virgülle ayır.
+Sütunu daralt
+Bu klasörlerde beliren yeni .notes ve PDF dosyaları içe aktarman için önerilir (ya da otomatik aktarılır).
+Yeni görünüm alanı
+Yeni kart
+Yeni sınav notu
+Bu güne yeni
+Yenileri yalnızca sen isteyince GitHub’daki projeden gelir. Her dosya eklenmeden önce kontrol edilir.
+Yeni hızlı not
+Sonraki değişiklik
+Gelecek hafta
+Helal olsun! Minik bir zafer dansı!
+O dosyada fırça bulunamadı
+Dolgu yok
+Cam yok, bulanıklık yok, yalnızca kısa geçişler. Pil daha uzun dayanır.
+Bu sayfada el yazısı satırı bulunamadı
+Bu sayfada el yazısı çizgisi yok
+Sayfa metni bulunamadı. Yukarıdan bir ana hat girdisi ekle.
+Bu kayıtta konuşma yok
+Güzelleştirilecek çizgi yoktu
+Hiçbir sekme kapatılmamış
+Sayfanın alt yarısında kilitsiz nesne yok
+Aralıkta geçerli sayfa yok
+NoteTypeSys’in sunucusu yok. Seçtiğin hizmetle doğrudan konuşur; Windows da oturum bilgisini bu bilgisayarda şifreli tutar.
+NoteTypeSys, CloudKit JS ile özel iCloud veritabanına kaydeder. Apple bunu yalnızca web sayfalarına sunduğu için NoteTypeSys tarayıcında küçük bir sayfa açar; iCloud, o sekme açık kaldıkça eşitlenir. Ücretsiz bir CloudKit kapsayıcısı, bir API belirteci ve sayfanın adresine Apple’ın CloudKit Dashboard’unda izin verilmesi gerekir (bkz. docs/CLOUD_SETUP.md). Bunun yerine aşağıdaki iCloud Drive klasörünü kullanmak için boş bırak.
+Defter rengi
+Defter, son anlık kopyadan beri değişmedi
+Defterler ve klasörler
+NoteBro, köşede duran küçük yoldaşın.
+Notlar ayrıca bu programların eşitlediği klasörün içindeki bir "NoteTypeSys" klasörüne kopyalanır; yüklemeyi kendi uygulamaları yapar. Kurulum onları senin için yükleyebilir; burada her birini tek tek açabilirsin.
+Videodan notlar
+Notlar → LaTeX (notes2latex)
+Hiçbir yere bir şey gönderilmez.
+Notion dışa aktarımı, Obsidian kasası, belgeler, e-postalar ya da tablolar
+OCR iptal edildi
+Nesne hizalama
+Tek/çift
+YouTube’da açıklamayı aç ve "Transkripti göster"i seç. Kopyalayıp buraya yapıştır. Ana noktaların olduğu bir sayfa alırsın; her zaman damgası da o ana götürür.
+Tüm defter ve klasörlerinin olduğu tek bir ZIP dosyası.
+Yeniden çevrimiçisin. Değişikliklerin gönderiliyor
+Yalnızca hata ayıklama sürümünde: kitaplığı aşırı miktarda veriyle doldurur.
+Yalnızca güvendiğin bağlantıları aç.
+.epub aç…
+Ayarları aç
+Önce bir belge aç
+Önce bir defter aç
+Sayfayı LaTeX’e dönüştürmek için önce bir defter aç
+Önce bir defter ya da sayfa aç
+Makro çalıştırmak için bir defter aç
+Eklenti kullanmak için bir defter aç
+Bölünmüş görünüm için başka bir belge aç.
+Tam sayfa aç
+Yeni pencerede aç
+Tarayıcıda aç
+Bağlantıları ve notları bu uygulamayla aç
+Satırı sayfa olarak aç
+Bağlantıyı aç
+Bu günü aç
+Bu sayfayı aç
+Dökümü aç
+Defter açıldı
+Web sayfasını bu kelimelerde açar
+Seçenekler, içe ve dışa aktarma
+Ya da yeni bir ad
+Üste bindir ve doldur
+Katmanın üstüne bindir
+PDF araçları
+PDF içe aktarma işlemi durdu
+PDF araçları
+PDF araçları…
+KALEM STİLİ
+PROCREATE FIRÇASI
+ÖZELLİKLER
+Sayfa ve belge işlemleri
+Sayfa rengi
+Sayfa ölçeği ayarı ve görünüm alanları
+Sayfa açıklamaları temizlendi
+Sayfa kopyalandı. Yapıştırmak için Sayfa ekle’yi kullan.
+Şablondan sayfa
+Sayfa çöpe taşındı
+Sayfadan LaTeX’e (notes2latex)…
+Sayfalar ve kenar boşlukları
+Yüzlerce çizgili sayfalar resim olarak tutulur; yazma ve kaydırma akıcı kalsın diye.
+Avuç
+Avuç ve mürekkep
+Kâğıt rengi
+Kâğıt boyutu
+Kâğıt şablonları…
+Parola değiştirildi. Kurtarma kodu aynı kalıyor
+.inkside yapıştır…
+Kopyalanan sayfayı yapıştır
+Metin kutusu sayfaya yapıştırıldı
+Desen
+Kalıcı alan ve metin karartma
+Fizik ve mühendislik birim dönüştürücü
+2 ayar noktası seçildi: bilinen uzaklığı gir
+Resim eklendi. Boyutunu ve yerini değiştirmek için tıkla
+Resim kopyalandı
+Resim yapıştırıldı. Boyutlandırmak ya da döndürmek için tutamaçlarını sürükle.
+Sabitlenenler, son açılanlar, izlenen klasörler ve etiketler bu bilgisayarda kalır; asla yüklenmez.
+Yerleşim
+Metronomu çal (4 ölçü)
+Notayı çal
+Odaklanırken hafif kabin uğultusu çal
+Eklentiler Lua ile yazılır; Xournal++ için yapılanların çoğu da çalışır. Yalnızca metni değiştiren basit olanlar bir JSON dosyasıdır. Açık defteri değiştirebilirler ama dosyalarına ya da internete ulaşamazlar. Komutlarını Ctrl+K ile bul.
+Hangi satırdan okunduğunu görmek için bir girdinin üzerine gel.
+Çok sesli piyano notası sentezleyici
+İkinci pencereye al
+Sunum modu
+Sunum modu (tam ekran). Esc sunumu bitirir.
+Hazır ayar
+Hazır ayar adı
+Hazır ayarlar
+Basınç tepkisi
+Önceki değişiklik
+Geçen hafta
+Profil
+Yükselt
+Sayfayı yükselt
+Herkese açık arşivler
+Tamamen Rust ile sembolik CAS (türev · integral · çözüm)
+Soru ve cevaplar
+Hızlı ara…
+Hızlı not
+RDP ile vektör noktası sadeleştirme
+Ekranı oku
+Salt okunur mod
+Okuma
+Bu sayfadaki metin okunuyor…
+Son açılanlar
+Son şablonlar
+Beyaz tahtayı ortala
+Metni tanı (OCR)
+Tanınan Markdown kopyalandı
+Ses kaydet
+Bu defterde ses kaydediliyor
+Kayıt saklandı. O anı dinlemek için mürekkebine dokun.
+Podcast kaydediliyor…
+Geri dönüşüm kutusu
+Alanı karart
+Azaltılmış: kayma ve zıplama yok, yalnızca kısa geçişler. Kapalı: her şey anında yerine oturur. Windows’un animasyon ayarına her zaman uyulur.
+Sayfa yeniden biçimlendirildi (Ctrl+Z ile geri alınabilir)
+Şimdi yenile
+Düzenli ifade
+Reddet
+Kesmeyi kaldır
+Kenarlara bitişik düz arka planı bu bilgisayarda kaldır
+Filtreyi kaldır
+Bağlantıyı kaldır
+Özelliği kaldır
+Şablonu kaldır
+Kilitli bir defteri çoğaltmadan önce parolasını kaldır.
+Kutucuğu kaldır
+Bu fırçayı kitaplıktan kaldır
+Kapatılan sekmeyi yeniden aç (Ctrl+Shift+R)
+El yazısı aynı renkte LaTeX matematiğiyle değiştirildi (düzenlemek için çift tıkla)
+El yazısı düzenlenebilir metin kutusuyla değiştirildi
+Yeni metin
+Kırpmayı sıfırla
+Döndürmeyi sıfırla
+Varsayılan NoteTypeSys görünümüne dön
+Yakınlığı sıfırla (Ctrl+0)
+Yakınlığı sığdıra ayarla
+Çöz ve biçimlendir
+Defterin eski sürümü geri yüklendi
+Sonuç
+Kalem ya da fare kalkar kalkmaz önceki kaleme dön
+Görünüm değişiklikleri geri alındı
+Kartları tekrar et
+Sürüm karşılaştırma / fark
+90 derece döndür
+90° saat yönünün tersine döndür
+90° saat yönünde döndür
+Saat yönünde 90° döndür
+Saat yönünün tersine 90° döndür
+Rota ve odak
+Çizgi rengi
+AYARLAR
+Güvenli mod
+PDF’in bir kopyasını kaydet…
+Web sayfası kaydet
+Web sayfası kaydet…
+Öğe olarak kaydet
+Şimdi kaydet
+Kayıt zaman aşımına uğradı. Düzenlemelerin açık duruyor; kapatmadan önce Tekrar dene’ye tıkla.
+Buluta kaydet
+Web sitesi kaydet…
+.notesysnote arşivi kaydedildi
+.tex belgesi kaydedildi
+Kayıtlı şablonlar
+Bilgi’de sayfa olarak kaydedildi
+Sıkıştırılmış PDF kaydedildi
+Kayıtlı görünümler
+Seçili nesneler PNG olarak kaydedildi
+Öğeler koleksiyonuna kaydedildi!
+Ayrı Bilgi gelen kutusuna kaydedildi
+Kayıtlı sürümler
+Ölçek hazır ayarları
+Küçült (%20)
+Küçük resim boyutuna indir
+Büyüt (%20)
+Sayfaya sığacak kadar büyüt
+Defteri tara
+İki bölmeyi birlikte kaydır
+Tablo sütunlarını kaydır
+Etkinlik ara (/)
+Aranabilir SSS ve yardım
+Konum seç
+Kilitlemek için şekil, resim, metin kutusu ya da yapışkan not seç
+Bir kısayol seç ve yeni tuşlara bas. Çizim tabletinin düğmeleri de, kendi ayarları tuş gönderiyorsa çalışır.
+Görünen tüm satırları seç
+Önce el yazısı çizgilerini kementle seç
+Satırı seç
+Önce çizgileri kementle seç
+Metin seç
+Seçim silindi
+Alıntıyı gönder
+Belge sistem yazıcısına gönderiliyor…
+Etkin katman yap
+Bölme oranını ayarla
+Tarihi ayarla
+Setler
+Ayarlar
+Şekil
+Paylaş…
+Kısayol ve arka planda eşitleme
+Ek açıklamaları göster
+Kayıtları göster
+Uçuş ekranı kapalıyken küçük bir geri sayım göster
+Tüm notları göster
+Her şeyi göster
+Takvimde göster
+Sayfada göster
+Bu sayfaya bağlananları göster
+Adımları göster
+İmzalayan
+Açılan web sayfasında bir kez oturum aç. O andan sonra notlar her değişiklikten birkaç saniye sonra oraya, her zaman da bu bilgisayara kaydedilir.
+İmza
+İmzalar…
+Tüm bulut hizmetlerinden çıkış yapıldı
+Boyut (G × Y mm)
+Akıllı mürekkep: el yazısını güzelleştir
+Akıllı mürekkep: dikey boşluk ekle (+15 mm)
+Akıllı mürekkep: seçili çizgileri aynala
+Akıllı mürekkep: seçili el yazısını yeniden akıt
+Akıllı mürekkep: dikey boşluğu kaldır (-15 mm)
+Akıllı mürekkep: seçili çizgileri 90° döndür
+Akıllı mürekkep: el yazısı satırlarını düzelt
+Yapışma ızgarası
+Geometrik şekle oturtuldu
+Yapışık bağlayıcı oturtuldu
+Kırp: metin ya da resim kopyala
+Yumuşak, hafif dokunuşa tepki verir; Sert daha çok güç ister. Özel’de eğriyi kendin sürüklersin.
+Kaynak metin
+Boşluk
+Konuşma modeli
+Yazım
+Seçimden böl
+Bölümlere göre ayır
+Sayfaya bas
+25 dk’lık Odak Uçuşu başlat
+Birinden başla, istediğini değiştir.
+Yeni sayım grubu başlatıldı
+Adımlar, yukarıdan aşağıya
+Çıkartma adı
+Önceki bırakılan hâlâ dönüştürülüyor
+Katı, üzerinde gezinen kalemin yanındaki tek parmağı yok sayar ama iki parmakla yakınlaştırmaya izin verir.
+Çalışma seti
+Bu defteri çalış
+Kalem ve avuç
+Dersler
+Bağlantıya abone ol…
+Bu rota için öneriler
+Özet, test, kartlar ve sorular
+Havalimanlarını değiştir
+Bu bölmedeki belgeyi değiştir
+Ortada önizleme penceresine geç
+Yanda önizleme paneline geç
+Eşitle
+Şimdi eşitle
+Birlikte kaydır
+Zotero’yu eşitle
+Eşitleniyor…
+Her dosyadan sırayla bir sayfa alır
+Vuruşla tempo
+Görev tamam
+Görev tamam.
+Tarihi olan görevler takvimde de görünür.
+Terimler
+Deneme alanı
+Yazı ve stil
+Metin ve simge
+Metin kopyalandı
+Vurgu rengi ve açık / koyu, Görünüm altında. Bunlar çubukları ve yüzeyleri değiştirir.
+Dosyalar olduğu yerde kalır
+Kurulum açılıyor. NoteTypeSys şimdi kapanacak
+Defter hâlâ açılıyor. Birazdan tekrar dene
+Defter, kaydı yazıya dökülmeden kapatıldı
+Defterler artık eşleşmiyor. Birlikte düzenleme sona erdi.
+Eski klasör Geri Dönüşüm Kutusu’nda
+Sayfalar olduğu yerde kalır
+Paragraf artık yok. Sayfası burada
+Kalemin şu anki durumu
+Kayıt yazıya döküldü
+Paylaşılan defter kapatıldı. Birlikte düzenleme sona erdi.
+Sesler artık daha net
+Tema
+Bu dosyada kart yok
+Ders programında henüz ders yok
+Yapıştırılacak resim yok
+Bu defterde henüz kayıt yok
+Bu sayfada değiştirilecek metin yoktu
+Bunlar tarayıcında açılır; arşiv robot olmadığını göstermeni isteyebilir. Oraya kaydedileni herkes okuyabilir, ne kadar saklanacağına da arşiv karar verir. Kendi kopyan buna bağlı değil.
+Bu süre boyunca kullanmazsan kapanır ve yeniden parola ister.
+Daha kalın vektör çizgi (basınç örnekleri korunur)
+Daha ince vektör çizgi (basınç örnekleri korunur)
+Sen düzenlerken bu defter bulutta değişti; düzenlemelerin korunuyor ve üstüne kaydedilecek
+Bu sayfa artık yok
+Bu sayfa çöp kutusunda
+Bu resim okunamıyor
+Çalışma vakti
+1. / 2. kalem ayarı arasında geç
+Kenar çubuğunu aç/kapat
+Artan / azalan sıralamayı değiştir
+Bölümü aç/kapat
+Görünürlüğü aç/kapat
+Araç
+Araç çubuğunu özelleştirme
+Araç çubuğu profilleri
+Konular
+Tur bitti. Ayarlar > Hesap’tan istediğin zaman yeniden oynat.
+Çevrimdışı ifade sözlüğüyle çevrildi
+Çevir…
+Çeviri
+Çeviri kopyalandı
+İki noktayla ayar
+Çizgilerin grubu çözüldü
+Desteklenmeyen ya da bozuk resim dosyası
+İzlenen klasörler
+WebDAV
+Her yeni gün neyle başlasın
+Orada ne var
+Yalnızca kalem yazarken parmaklar kaydırır ve yakınlaştırır, asla iz bırakmaz.
+Her şeyin durduğu yer
+Burada hangilerini görmek istersin?
+Kim konuşuyor
+Tam kelime
+Sütunu genişlet
+Windows Hello eski bir parolayı biliyor. Yenisini gir.
+Windows ile
+Sözlük
+Çevrimdışı çalışıyorsun. Bağlanana kadar değişiklikler bu bilgisayarda kalır
+Çalışma alanları
+Form değerlerini PDF’e yaz
+Yeniden yaz
+Yeniden akıtmak için en az 2 çizgi yaz ya da kementle seç
+Önce bir şeyler yaz, sonra podcast’ini oluştur
+Herhangi bir sayfaya “Soru :: Cevap” yaz, burada karta dönüşsün. “Bu defteri çalış”, defterden kart çıkarır.
+Yazma hissi
+Bunları boş bırakabilirsin.
+Makale, menüsüz ve reklamsız bir Bilgi sayfası olarak gelir. Bu bilgisayarda kalır ve çevrimdışı okunabilir.
+Hazırsın. NoteTypeSys’in keyfini çıkar!
+Mürekkebin, metin ve yer imleri ait oldukları sesle birlikte kalır.
+Kullanıcı adın ve katılma tarihin hesap oluşturulurken sabitlendi, değiştirilemez.
+Büyütme penceresi
+Yakınlaştır (Ctrl++)
+Uzaklaştır (Ctrl+-)
+Beyaz tahtayı sığdır
+iCloud Drive
+Kendi kapsayıcınla iCloud
+↳ birleştirildi
+− Sütun
+− Düğüm
+− Satır
+İmzalanan dosya bu olmadığı için yeni dosyanın geçerli imzası yok.
+Bu bilgisayarda yapılmıştır: dosyanın o günden beri değişmediğini kanıtlar ama adı başka kimse doğrulamaz. Özel anahtarın Windows’ta kalır.
+Metnin her satırına konuşanı yazılır. Benzeyen sesler karışabilir; kişi sayısını biliyorsan gir.
+Web kırpıntıları
+Metin, başlıklar, listeler, tablolar ve resimler Word’de düzenlenebilir. Satırlar PDF’tekinden farklı yerde kırılabilir.
+Taramalar için. Sayfalar aynı görünür ama metinleri bulunup kopyalanabilir. Her şey bu bilgisayarda okunur.
+Akıllı Kâğıt
+{} karakter
+{} karakter
+{} kelime
+{} kelime
+{} geri bağlantı
+{} geri bağlantı
+Tekrar
+Zor
+Dil bilgisi
+Noktalama
+APA 7th
+IEEE
+MLA 9th
+Chicago
+Telefon
+Kalınlık
+Ametal
+Soy gaz
+Alkali metal
+Toprak alkali metal
+Yarı metal
+Diğer metal
+Geçiş metali
+Lantanit
+Aktinit
+Özellikleri bilinmiyor
+Hassasiyet
+Çizgi
+Yalnızca fosforlu kalem
+Yalnızca metin incelemesi
+JPEG resmi
+TIFF resmi
+HB grafit
+6B yumuşak
+Boya kalemi
+Pastel boya
+Sulu boya
+İnce, net grafit dokusu ve hafif eğim gölgesi
+Etkileyici eskizler için yumuşak, kadifemsi koyu grafit
+Doğal kâğıt dokulu mumlu pigment kalemi
+Kaba dişli, geniş ve dokulu pastel boya
+Doğal ıslak kenarlı, yarı saydam katmanlı sulu boya
+içeriyor
+içermiyor
+şuna eşit
+şuna eşit değil
+şundan sonra
+şundan büyük
+şundan önce
+şundan küçük
+boş
+boş değil
+Gök mavisi
+Gül pembesi
+Nane
+Kehribar
+Lavanta
+Mercan
+Kapaksız
+Gün batımı
+Okyanus
+Orman
+Gece yarısı
+Yapılacaklar listesi
+Açılır liste
+Açılır başlık
+Alıntı
+Kod / Mermaid
+Ayırıcı
+Denklem bloğu
+Web yer imi
+2 sütun
+İşlem düğmesi
+Alt sayfa
+Bağlı veritabanı
+Gömülü sayfa
+Canlı arama
+Düz metin bloğu
+Büyük bölüm başlığı
+Orta bölüm başlığı
+Küçük bölüm başlığı
+Basit madde işaretli liste öğesi
+Kendiliğinden numaralanan liste
+Görevleri onay kutusuyla takip et
+Açılıp kapanan içerik bölümü
+Açılıp kapanan bölüm başlığı
+Önemli yazıyı öne çıkar
+Bir alıntı ya da pasaj yakala
+Kod parçası ya da çevrimdışı Mermaid şeması
+Blokları görsel olarak ayır
+Sayfa başlıklarından kendiliğinden ana hat
+Matematik / TeX formülü göster
+Tıklanabilir bağlantı kartı kaydet
+Yan yana 2 sütunlu düzen
+Bir kez düzenle, sayfalar arasında eşitlensin
+Tek tıkla otomasyon (satır / sayfa / kayıt ekle)
+Düzenlenebilir satır ve sütunlar
+İç içe bir alt sayfa göm
+9 görünümlü canlı bir bağlı veritabanı göm
+Açıklamalı resim
+Sayfaya herhangi bir dosya ekle
+Başka bir sayfayı burada göster
+Kendini güncel tutan bir sayfa ya da yapılacaklar listesi
+Ders notları
+Proje merkezi
+Haftalık planlayıcı
+Toplantı notları
+Okuma ve çalışma listesi
+Pano
+Zaman çizelgesi
+Akış
+Sayı
+Seçim
+Çoklu seçim
+URL
+Benzersiz kimlik
+Toplama
+Kişi
+Puan
+İlerleme
+Oluşturulma zamanı
+Düzenlenme zamanı
+Tümünü say
+Değerleri say
+Boşları say
+% dolu
+% bitti
+Medyan
+En az
+En çok
+Günlük planlayıcı
+Proje
+Haftalık değerlendirme
+Sayfayı 10 mm kırp
+Sayfanın tamamını yine göster
+Sürüm kaydet
+Tüm bantları aç
+Tüm bantları kapat
+Bantlardan kart yap
+El yazısını düzelt
+Metni listeye dönüştür
+Metni kontrol listesine dönüştür
+Odak modunu aç/kapat
+Dışa aktarma panelini aç
+Yan düğme
+Geçici çizgi silgisi
+Geçici nokta silgisi
+Akıllı kement
+Kaydırma / el aracı
+Son araca geç
+Favori renkler arasında geç
+Hızlı araç çemberi
+Lazer işaretçi
+Devre dışı
+Uç nokta
+Köşe
+İçerik
+Küp / prizma
+Silindir
+Koni
+Küre
+Kare piramit
+Parakeet
+Whisper Small
+Whisper Base
+TinyASR
+Windows
+En hızlısı ve en doğrusu. Almanca, İngilizce ve 23 Avrupa dili daha.
+99 dil. Daha yavaş; Parakeet’in bilmediği diller için.
+99 dil. İndirmesi küçük, hatası daha çok.
+Çok küçük ve hızlı, 75 dil. Her dil grubu için ayrı indirme.
+İndirme yok. Yalnızca basit sesle yazmayı anlar.
+Normal
+Alt başlık
+Alıntı bloğu
+Not kutusu
+Kod bloğu
+Ders
+Ödev
+Almanca
+Fransızca
+İspanyolca
+İtalyanca
+Portekizce
+Felemenkçe
+Lehçe
+Rusça
+Japonca
+Korece
+Çince
+Arapça
+Türkçe
+Uzunluk
+Ağırlık
+Sıcaklık
+Alan
+Hacim
+Veri
+Enerji
+Basınç
+Kuvvet
+Açı
+Para birimi
+Noktalar (…)
+Tireler (—)
+Çizgi (_)
+Modern
+Minimal
+Harvard
+Eklenen
+Silinen
+Tüm işaretlemeler
+Basit
+İşaretlemesiz
+İlk hali
+Ofis
+İsviçre
+Editoryal
+Botanik
+Tek renk
+Akademik
+İnceleme
+Görüntüleme
+Dikdörtgen
+Yuvarlatılmış dikdörtgen
+Elips
+Çizgi
+i. ii. iii.
+Hata
+Uyarı
+İpucu
+Satır içi
+Solda yüzsün
+Sağda yüzsün
+Çubuk
+Pasta
+Süreç
+Döngü
+Hiyerarşi
+Matris
+Gölge
+Afiş
+Beyaz tahta
+Metin belgesi
+Standart
+A3 (297 x 420 mm)
+A4 (210 x 297 mm)
+A5 (148 x 210 mm)
+A6 (105 x 148 mm)
+A7 (74 x 105 mm)
+Letter (8,5 x 11 inç)
+Tabloid (11 x 17 inç)
+A2 (420 x 594 mm)
+A8 (52 x 74 mm)
+B4 (250 x 353 mm)
+B5 (176 x 250 mm)
+B6 (125 x 176 mm)
+Legal (8,5 x 14 inç)
+Yarım Letter (5,5 x 8,5 inç)
+Junior Legal (5 x 8 inç)
+Executive (7,25 x 10,5 inç)
+Not kartı (3 x 5 inç)
+Slayt 16:9
+Slayt 4:3
+Kare (210 x 210 mm)
+Telefon / dik 9:16
+Parlak
+Kraft kâğıt
+Koyu lacivert
+Orman yeşili
+Bordo
+Kömür grisi
+Sıcak krem
+Arduvaz mavisi
+Çoklu seçim
+Sayı
+% işaretli
+işaretli
+Başlık
+Açılır liste
+Satır içi veritabanı
+Madde işareti
+Dosya eki
+Ses (WAV)
+Gezinti yolu
+Dolma kalem
+Tükenmez kalem
+Fırça uçlu kalem
+Teknik çizim kalemi
+Kaligrafi kalemi
+Üçgen
+Çokgen
+Çift ok
+Beşgen
+Altıgen
+Karar
+Başlangıç / bitiş
+Yay
+Konuşma balonu
+Bağlayıcı
+Çift yönlü bağlayıcı
+Oksuz bağlayıcı
+Bulut
+Çoklu çizgi
+Düz
+Kesikli
+Noktalı
+Çizgi-nokta
+Taramasız
+Çapraz 45°
+Çapraz 135°
+Yatay
+Kapalı
+Baklava
+Eğik çizgi
+Üstü çizili
+Dalgalar
+Damalı
+Yıldızlar
+Kalpler
+Arama ve komutlar
+Hızlı yakalama
+Sesle yazmayı başlat ya da durdur
+Yalnızca bu sayfada geri al
+Belgede bul
+Sayfaya git
+Kelimeye bak
+Sonraki sekme
+Metin ya da resim kırp
+Sınav modu
+Milimetre (mm)
+Santimetre (cm)
+Metre (m)
+Kilometre (km)
+İnç (in)
+Fit (ft)
+Yarda (yd)
+Çoklu çizgi uzunluğu
+Çevre
+Çokgen alanı
+Dikdörtgen alanı
+Standart iz
+Beyaz ışıltı
+Temel
+Planlayıcılar
+Ev ve para
+Günlükler ve takip
+İş
+Matematik ve grafik
+Müzik
+Enter
+Ctrl+D
+Boşta
+El sallıyor
+Düşünüyor
+Tezahürat yapıyor
+Dans ediyor
+Heyecanlı
+Gülüyor
+Bayıldı
+Gururlu
+Havalı
+Göz kırpıyor
+Kahve yudumluyor
+Şekerleme
+Üzgün
+Endişeli
+Huysuz
+İrkildi
+Başı dönüyor
+Hey!!
+PDF’ler
+Sadece kâğıt
+6 mm’de bir nokta
+Noktalı 5 mm
+5 mm’de bir nokta
+Noktalı 7 mm
+7 mm’de bir nokta
+Noktalı 1 cm
+10 mm’de bir nokta
+Kareli
+5 mm kareler
+Sık çizgili
+7 mm aralıklı çizgiler ve kenar boşluğu
+Geniş çizgili
+9 mm aralıklı çizgiler ve kenar boşluğu
+Düz çizgili
+Kenardan kenara 7 mm aralıklı çizgiler, kenar boşluğu yok
+Defter 7 mm
+7 mm aralıklı çizgiler, başlık satırı ve kenar boşluğu
+Defter 5 mm
+5 mm aralıklı sık çizgiler ve kenar boşluğu
+İzometrik
+3B çizim için 6 mm üçgenler
+İzometrik noktalı
+6 mm üçgen düzeninde noktalar
+Altıgen 7 mm
+Organik kimya için altıgenler
+Altıgen 1/8 inç
+Küçük altıgenler
+Altıgen 1/4 inç
+Orta boy altıgenler
+Altıgen 1/2 inç
+Harita ve oyunlar için büyük altıgenler
+Altıgen 1 inç
+Harita ve oyunlar için çok büyük altıgenler
+Başlıklı çizgili
+8 mm aralıklı çizgilerin üstünde başlık ve tarih
+Cornell
+İpuçları, çizgili notlar ve özet
+Cornell kareli
+İpuçları, kareli notlar ve özet
+Cornell noktalı
+İpuçları, noktalı notlar ve özet
+Kenar notlu
+Açıklamalar için geniş sütunlu çizgiler
+Girinti için üç basamaklı çizgiler
+Çizgili ve kareli
+Solda yazılar, sağda işlemler ve eskizler
+Slaytlar ve notlar
+Yanında çizgiler olan üç slayt
+İki sütun
+Solda terimler, sağda notlar
+Üç sütun
+Üç çizgili sütun
+Tek sütun
+İki kenar boşluğu arasında 8 mm aralıklı çizgiler
+Eskiz ve çizgiler
+Üstte çizim alanı, altta çizgiler
+Bloknot
+Çift kenar boşluklu geniş çizgiler
+Steno, 2 sütun
+Gregg stenografisine göre çizgili
+Steno, 3 sütun
+Pitman stenografisine göre çizgili
+Çalışma planlayıcısı
+Dersler, görevler, teslim tarihleri ve yeniden bakılacaklar
+Her konuyu puanla, sınavdan önceki günleri planla
+Ders programı
+Pazartesiden cumaya, ders saati ders saati
+Ödevler
+Hangisi ne zaman teslim, sonuç ne oldu
+Sınav notları
+Ağırlıklarıyla sonuçlar ve bir grafik
+Bir bakışta dönem
+On sekiz haftalık konular, teslimler ve sınavlar
+10 dakikalık planlayıcı
+On dakikalık karelere bölünmüş günün yanında görevler
+Odak turları
+İşaretlenecek 25 dakikalık turlarla görevler
+Soru-cevap kartları
+Kelime defteri
+Kelime, anlamı ve bir örnek
+Hata defteri
+Neyin yanlış gittiği, yanında doğru cevap
+Problem seti
+Kareli çözüm alanı ve her cevap için bir kutu
+Formül sayfası
+Açıklamaya yer bırakan on formül
+Biliyorum, merak ediyorum, öğrendim
+Yeni bir konudan önce ve sonra
+Kelime haritası
+Tanım, özellikler, örnekler ve karşıtlar
+Deney raporu
+Sorudan sonuca
+Ödev planlayıcısı
+İddia, kanıtlarıyla üç gerekçe, sonuç
+Kitap notları
+Özet, sayfa numaralı notlar ve alıntılar
+Tez aşamaları
+Tarihli bölümler ve kelime sayısı grafiği
+Günlük planlayıcı
+Saat çizelgesi, ilk üç iş, yapılacaklar ve notlar
+Zaman blokları
+Yanında öncelikler olan geniş bir çizelge
+Önemli üç şey, görevler, aramalar ve beklenenler
+Odak günü
+Molalar ve başarılarla, her seferinde tek blok
+Yapılacaklar listesi
+Sayfa boyunca onay kutuları
+Öncelikli yapılacaklar
+Şart, gerekli ve olsa iyi olur
+Kafayı boşalt
+Önce hepsini dök, sonra ayıkla
+Hafta, pazartesiden
+Her güne bir kart, bir de hedefler için
+Hafta, pazardan
+Satır satır hafta
+Her güne çizgili ve onay kutulu bir satır
+Sütun sütun hafta
+Notlu ve onay kutulu yedi sütun
+Haftalık program
+6’dan 22’ye saat saat yedi gün
+Haftalık değerlendirme
+Ne iyi gitti, ne zorladı, sırada ne var
+Ay, pazartesiden
+Tam sayfa bir ay
+Ay, pazardan
+Not alanlı bir ay
+Aylık kayıt
+Ayın görevlerinin yanında her güne bir satır
+Hepsi bir arada
+Ay, hafta, yapılacaklar ve notlar
+Hedefler ve geriye bakışla üç ay
+Bir bakışta yıl
+On iki küçük ay
+Gelecek planı
+Yılın her ayı için satırlar
+Her alışkanlık için bir ay dolusu daire
+Ruh hali
+Her günü nasıl geçtiğine göre boya
+Piksellerle yıl
+Yılın her günü için küçük bir kare
+Uyku
+Ne zaman uyudun, ne kadar dinlenmiş uyandın
+Su ve enerji
+Gün gün sekiz bardak su ve enerjin
+Yemek günlüğü
+Öğünler, açlık ve su
+Kendine bakım
+Ruh hali, su, beden, zihin ve insanlar
+İlaçlar
+Haftaya yayılmış dozlar ve saatler
+Tek sayfada on iki ay
+Antrenman
+Dörder setlik egzersizler
+Koşu günlüğü
+Rotalar, süreler ve tempo
+İlerleme grafiği
+Hedefe doğru bir eğri çiz
+Beş dakikalık günlük
+Sabah birkaç satır, akşam birkaç satır
+Şükran
+Haftanın her günü için üç güzel şey
+Rüya günlüğü
+Rüya, içinde kimler vardı ve bir eskiz
+Gezi günlüğü
+Bir fotoğraf, o gün ve akılda kalacak bir an
+Okuma günlüğü
+Kitaplar, yazarlar ve puan
+Filmler ve diziler
+Ne izledin, ne kadar beğendin
+Hedefler
+Nedenleri, adımları ve ilerlemesiyle üç hedef
+Yemek planlayıcısı
+Yedi günlük öğünler ve alınacaklar
+Alışveriş listesi
+Reyona göre dizilmiş onay kutuları
+Tarif
+Malzemeler, adımlar ve bir dahaki sefere notlar
+Fırın günlüğü
+Ağırlıklar, yüzdeler, süreler ve sonuç
+Aylık bütçe
+Planlanan ve gerçekleşen gelir, birikim ve harcama
+Harcamalar
+Neyi, ne zaman, nasıl ödedin
+Faturalar
+Her faturayı ay ay işaretle
+Abonelikler
+Fiyatlar, yenilemeler ve devam mı tamam mı
+Birikim hedefi
+Her para ayırdığında bir daire boya
+Borç kapatma
+Doldurulacak çubuklarıyla dört borç
+Hesap defteri
+Tarih, açıklama, borç, alacak ve bakiye
+Bavul listesi
+Yolculuk için her şey, düzenli
+Gezi planı
+Yol, bir haftalık günler ve görülecekler
+Temizlik planı
+Günlük, haftalık, aylık ve yıllık işler
+Etkinlik planlayıcısı
+Konuklar, akış, işler ve masraflar
+Notların yanında kararlar, görevler ve açık sorular
+Toplantı gündemi
+Kişileri, süreleri ve sonuçlarıyla maddeler
+Proje özeti
+Sorun, kapsam, aşamalar ve riskler
+Lansman planı
+Dört evre ve aşamaları
+Kartlarla yapılacak, yapılıyor, bitti
+Gantt şeması
+On iki haftaya yayılmış görevler
+Yol haritası
+Beş ekip için bir yıllık plan
+Hedefler ve sonuçlar
+Üç hedef ve anahtar sonuçları
+SMART hedef
+Hedefi belirli ve ölçülebilir yap
+Karar matrisi
+En fazla dört seçeneği tart
+Artılar ve eksiler
+Lehte, aleyhte ve karar
+Zaman çizelgesi
+Bir hafta boyunca projelere göre saatler
+Kişiler
+Adlar, numaralar, adresler ve doğum günleri
+Storyboard
+Altında satırlar olan altı geniş kare
+Çizgi roman
+Bir sayfa dolusu kare
+Telefon ekranları
+Uygulama eskizi için boş telefonlar
+Web sayfası
+Site eskizi için boş bir tarayıcı penceresi
+Zihin haritası
+Altı dallı bir ana fikir
+Akış şeması
+Noktalı zeminin üstünde bilinen şekiller
+SWOT
+Güçlü yönler, zayıf yönler, fırsatlar ve tehditler
+Öncelik matrisi
+Acil ve önemli, dört bölümde
+İş modeli
+Bir işin dokuz yapı taşı
+Yalın kanvas
+Tek sayfada yeni bir fikir
+Empati haritası
+Birinin söyledikleri, düşündükleri, yaptıkları ve hissettikleri
+Kullanıcı yolculuğu
+Keşfetmekten başkalarına anlatmaya beş aşama
+Retrospektif
+Koru, değiştir, dene
+Beş neden
+Sorundan nedenine
+Neden ve sonuç
+Tek sorun için altı tür neden
+Venn şeması
+Üç küme ve ortak yanları
+SIPOC
+Tedarikçiler, girdiler, süreç, çıktılar ve müşteriler
+Huni
+Görmekten geri gelmeye beş adım
+Koordinat düzlemi
+5 mm karelerde numaralı eksenler
+Küçük grafikler
+Tek sayfada birkaç eksen takımı
+Birim çember
+Derece cinsinden bilinen açılar
+Kutupsal grafik
+30 derecede bir ışınlı çemberler
+Sayı doğruları
+Sıra sıra numaralı doğrular
+Grafik 1 mm
+10 mm’de bir kalın çizgili 1 mm kareler
+Grafik 5 mm
+25 mm’de bir kalın çizgili 5 mm kareler
+Grafik 1 cm
+1 cm kareler
+Grafik 1/8 inç
+İnçte bir kalın çizgili 1/8 inç kareler
+Grafik 1/4 inç
+İnçte bir kalın çizgili 1/4 inç kareler
+Yarı logaritmik
+Dikeyde logaritmik, yatayda eşit
+Log-log
+İki yönde de logaritmik
+Mühendislik kâğıdı
+Başlıklı, çerçeveli 5 mm kareler
+Harfler için üç kılavuz çizgi
+Kaligrafi
+Sivri uçlu kalemler için eğik kılavuzlar
+Çince karakterler
+Kılavuzlu 14 mm kareler
+Japon el yazması kâğıdı
+Genkoyoshi kareleri
+Korece heceler
+Kılavuzlu 13 mm kareler
+Porteler
+Beş çizgili porteler
+Piyano
+İkişerli sol ve fa anahtarı porteleri
+Söz ve akorlar
+Her satırın üstünde akorlar için bir şerit
+Gitar akorları
+Boş akor şemaları
+Gitar tabı
+Altı telli tablatur
+Gitar notası
+Tablaturun üstünde porte
+Davul
+On altı adımda altı ses
+Oca
+Şub
+Mar
+Nis
+May
+Haz
+Tem
+Ağu
+Eyl
+Eki
+Kas
+Ara
+Konu
+İpuçları
+Açıklamalar
+Slaytlar ve notlar
+Ders
+Ders programı
+Dönem
+Teslim
+Sınav ya da ödev
+Puan
+Gidişat
+Bir bakışta dönem
+Teslim
+Ünite
+Kelime
+Anlamı
+Örnek
+Deney raporu
+Deney
+Hipotez
+Malzemeler
+Yöntem
+Ölçümler ve çizim
+Sonuç
+Ödev planlayıcısı
+Giriş ve iddia
+Gerekçe
+Kanıt ve kaynak
+Problem seti
+Ders çıkarılacak hatalar
+Soru ve cevabım
+Doğru cevap ve nedeni
+Biliyorum, merak ediyorum, öğrendim
+Bildiklerim
+Merak ettiklerim
+Öğrendiklerim
+Kelime haritası
+Tanım
+Özellikler
+Örnek olmayanlar
+Formüller
+Kitap notları
+Üç cümleyle
+Kişiler ve yerler
+Sayfa numaralı notlar
+Saklamaya değer satırlar
+10 dakikalık planlayıcı
+Günün hedefi
+Toplam süre
+Kendime not
+Odak turları
+25 dakikalık turlar
+Dikkatimi dağıtan
+Bir dahaki sefere
+Çalışma planlayıcısı
+Hafta:
+Konu ya da görev
+Zor, yine bakılacak
+Sorulacak sorular
+Sınav hazırlığı
+Yanıma alacaklarım
+Zayıf noktalar
+Tekrar et
+Alıştırma yap
+Tez aşamaları
+Bölüm ya da görev
+Haftalık kelime
+Günlük planlayıcı
+Zaman blokları
+Çizelge
+İlk üç iş
+Önemli üç şey
+Aramalar ve mesajlar
+Beklenenler
+Odak günü
+Aklımdaki her şey
+Yalnızca bu üçü
+Her seferinde tek blok
+Su
+Molalar ve hareket
+Ne iyi gitti
+Haftalık planlayıcı
+Hedefler ve notlar
+Sütun sütun hafta
+Haftalık program
+Her şey tek sayfada
+Bu hafta
+Bir bakışta yıl
+Çeyrek planlayıcısı
+Bu çeyrek ne için
+Geriye bakış
+Gelecek planı
+Aylık kayıt
+Günler
+Gelecek aya aktar
+İyi giden
+Zorlayan
+Açık kalan
+İple çektiğim
+Kafayı boşalt
+Aklından çıkar
+Şimdi yap
+Sonra yap
+Boş ver
+Öncelikli yapılacaklar
+Şart
+Gerekli
+Olsa iyi olur
+Yemek planlayıcısı
+Kahvaltı
+Öğle yemeği
+Akşam yemeği
+Atıştırmalık
+Alınacak
+Alışveriş listesi
+Meyve ve sebze
+Süt ürünleri ve yumurta
+Ekmek
+Et ve balık
+Kuru gıda
+Donuk
+İçecek
+Ev gereçleri
+Kaç kişilik
+Hazırlık
+Pişirme
+Fırın
+Malzemeler
+Yapılışı
+Bir dahaki sefere
+Fırın günlüğü
+Malzeme
+Adım
+Oda sıcaklığı
+Pişme süresi
+Piştikten sonraki ağırlık
+Nasıl oldu
+Resim
+Aylık bütçe
+Gelir
+Gerçekleşen
+Birikim
+Harcama
+Giren
+Çıkan
+Kalan
+Ne
+Kategori
+Ödeme yöntemi
+Tutar
+Fatura
+Fiyat
+Ne sıklıkla
+Yenilenme
+Devam mı?
+Birikim hedefi
+Ne için biriktiriyorum
+Her seferinde bir daire boya
+Şu ana kadar toplam
+Borç kapatma
+Borçsuz tarih
+Kime
+Faiz
+Aylık ödeme
+Kapandığı tarih
+Bavul listesi
+Yolculuk
+Belgeler ve para
+Kıyafet
+Bakım çantası
+Elektronik
+Sağlık
+Yol için
+Çıkmadan önce
+Son dakika
+Temizlik planı
+Her hafta
+Her ay
+Her mevsim
+Yılda bir
+Etkinlik planlayıcısı
+Gelenler
+Yemek
+Akış
+Yiyecek ve içecek
+Süsleme
+Masraf
+Ödendi
+Gezi planı
+Nereden, nereye
+Gidiş
+Kalınacak yer
+Dönüş
+1. gün
+2. gün
+3. gün
+4. gün
+5. gün
+6. gün
+7. gün
+Sabah
+Öğleden sonra
+Akşam
+Ayırtıldı
+Görmeden dönme
+Numaralar ve adresler
+Hesap
+Açıklama
+Borç
+Alacak
+Piksellerle yıl
+Renklerin anlamı
+Harika
+İdare eder
+Kötü
+Renk kodu
+Farkı ne yarattı
+Ne kadar dinlendim
+Su ve enerji
+Kendime ayırdığım gün
+Zihin
+Minnettar olduklarım
+Geride bıraktıklarım
+İlaç ve dozu
+Nasıl hissettim, yan etkiler, sorular
+Isınma
+Başlangıç ve bitiş
+Vücut ağırlığı
+Egzersiz
+1. set
+2. set
+3. set
+4. set
+Dinlenme
+Kardiyo
+Nasıl geçti
+Koşu günlüğü
+Rota
+Mesafe
+Tempo
+Nabız
+His
+Toplam mesafe
+En uzun koşu
+En iyi tempo
+İlerleme grafiği
+Not
+Yemek günlüğü
+Önce açlık, sonra tokluk
+Rüya günlüğü
+Ne oldu
+Eskiz
+Beş dakikalık günlük
+Sabah: şükrettiklerim
+Bugünü harika yapacak şey
+Akşam: bugünün güzellikleri
+Yarın daha iyi yapacağım
+Gezi günlüğü
+Fotoğraf ya da eskiz
+Görülen ve yapılan
+Yenenler
+O gün
+Akılda kalacak an
+Ne kadar güzeldi
+Okuma günlüğü
+Filmler ve diziler
+Bitiş
+Neden önemli
+Sıradaki adımlar
+Toplantı gündemi
+Kim
+Dakika
+Toplantı notları
+Alınan kararlar
+Açık sorular
+Proje özeti
+Sorun ve kimin sorunu
+Bitti sayılması için
+Kapsam dışı
+Aşama
+Ne zaman
+Riskler
+Para ve insan
+Lansman planı
+Ürün
+Lansman
+Geliştirme
+Yapılıyor
+Karar matrisi
+Neler önemli
+Seçenek D
+Ne seçtik, neden
+Belirli: tam olarak ne?
+Ölçülebilir: nasıl anlayacağım?
+Ulaşılabilir: neye ihtiyacım var?
+İlgili: neden önemli?
+Süreli: ne zamana kadar?
+Artılar ve eksiler
+Aleyhte
+Beş neden
+Sorun
+Neyi değiştiriyoruz
+Zaman çizelgesi
+Doğum günü
+Sahne
+Telefon ekranları
+Uygulama
+Ne oluyor
+Güçlü yönler
+Zayıf yönler
+Fırsatlar
+Tehditler
+Öncelik matrisi
+Hemen yap: acil ve önemli
+Planla: önemli, acil değil
+Devret: acil, önemli değil
+Bırak: ikisi de değil
+Yalın kanvas
+İş modeli
+Sorun
+Çözüm
+Temel rakamlar
+Onu özel kılan
+Kopyalanamayan avantaj
+Kanallar
+Müşteriler
+Giderler
+Ortaklar
+Faaliyetler
+Kaynaklar
+Sunduğumuz değer
+Müşteri ilişkileri
+Empati haritası
+Söylediği
+Düşündüğü
+Yaptığı
+Hissettiği
+Sıkıntılar
+Kazanımlar
+Ekip
+Dene
+Bir dahaki sefere kadar kim ne yapacak
+Tasarım
+Teknoloji
+Pazarlama
+Ocak – Mart
+Nisan – Haziran
+Temmuz – Eylül
+Ekim – Aralık
+Hedefler ve anahtar sonuçlar
+Gantt şeması
+Kullanıcı yolculuğu
+Keşfeder
+Düşünür
+Satın alır
+Kullanır
+Başkalarına anlatır
+Sorun
+Fikirler
+Tedarikçiler
+Girdiler
+Çıktılar
+Kampanya
+Görür
+İlgilenir
+İster
+Satın alır
+Geri gelir
+Neden ve sonuç
+Makineler
+Ölçme
+Venn şeması
+Ana fikir
+Başlangıç ya da bitiş
+Birim çember
+Grafikler
+Şarkı
+Tempo
+Akorlar
+Crash
+Hi-hat
+Trampet
+Tom
+Yer tomu
+Bas davul
+TARİH ________   SU  o o o o o o o o
+Hidrojen
+Helyum
+Lityum
+Berilyum
+Bor
+Karbon
+Azot
+Oksijen
+Flor
+Neon
+Sodyum
+Magnezyum
+Alüminyum
+Silisyum
+Fosfor
+Kükürt
+Klor
+Argon
+Potasyum
+Kalsiyum
+Skandiyum
+Titanyum
+Vanadyum
+Krom
+Manganez
+Demir
+Kobalt
+Nikel
+Bakır
+Çinko
+Galyum
+Germanyum
+Arsenik
+Selenyum
+Brom
+Kripton
+Rubidyum
+Stronsiyum
+İtriyum
+Zirkonyum
+Niyobyum
+Molibden
+Teknesyum
+Rutenyum
+Rodyum
+Paladyum
+Gümüş
+Kadmiyum
+İndiyum
+Kalay
+Antimon
+Tellür
+İyot
+Ksenon
+Sezyum
+Baryum
+Lantan
+Seryum
+Praseodim
+Neodim
+Prometyum
+Samaryum
+Evropiyum
+Gadolinyum
+Terbiyum
+Disprozyum
+Holmiyum
+Erbiyum
+Tulyum
+İterbiyum
+Lutesyum
+Hafniyum
+Tantal
+Volfram
+Renyum
+Osmiyum
+İridyum
+Platin
+Altın
+Cıva
+Talyum
+Kurşun
+Bizmut
+Polonyum
+Astatin
+Radon
+Fransiyum
+Radyum
+Aktinyum
+Toryum
+Protaktinyum
+Uranyum
+Neptünyum
+Plütonyum
+Amerikyum
+Küriyum
+Berkelyum
+Kaliforniyum
+Aynştaynyum
+Fermiyum
+Mendelevyum
+Nobelyum
+Lavrensiyum
+Rutherfordiyum
+Dubniyum
+Seaborgiyum
+Bohriyum
+Hassiyum
+Meitneriyum
+Darmstadtiyum
+Röntgenyum
+Kopernikyum
+Nihonyum
+Flerovyum
+Moskovyum
+Livermoryum
+Tennessin
+Oganesson
+Matematik
+Cebir
+İkinci derece denklem formülü
+Özdeşlikler
+İki kare farkı
+Üslü ifadeler
+Üs olarak kökler
+Çarpımın logaritması
+Taban değiştirme
+Toplamın küpü
+Vieta
+Diziler
+Aritmetik toplam
+Geometrik toplam
+q, 1’den farklı
+Sonsuz geometrik seri
+|q| < 1 için
+Geometri
+Pisagor
+c, dik açının karşısındadır
+Trigonometri
+Sinüs teoremi
+Kosinüs teoremi
+Özdeşlik
+İki kat açı
+Toplam formülleri
+Analiz
+Türev
+Kuvvet kuralı
+Çarpım kuralı
+Bölüm kuralı
+Zincir kuralı
+Temel teorem
+Kısmi integrasyon
+Taylor serisi
+Türevler
+İntegraller
+n, −1 değil
+Vektörler
+Skaler çarpım
+Vektörel çarpım
+Örneklem varyansı
+Korelasyon
+Olasılık
+Kombinasyon
+Bayes
+Binom dağılımı
+Normal dağılım
+Koordinatlar
+İki nokta arası uzaklık
+Eğim
+Doğru
+Çember denklemi
+Mekanik
+Sabit ivme
+s: m, v: m/s, a: m/s²
+Zamansız formül
+Newton’un ikinci yasası
+F: N, m: kg
+W: J
+Hareket enerjisi
+E: J
+Potansiyel enerji
+P: W
+Momentum
+Çembersel hareket
+Kütleçekimi
+Düzgün hareket
+p: Pa
+Sıvı basıncı
+Kaldırma kuvveti
+Sürtünme
+Isı
+İdeal gaz
+Birinci yasa
+En yüksek verim
+sıcaklıklar K cinsinden
+Elektrik
+Ohm yasası
+U: V, R: Ω, I: A
+Seri bağlı
+Paralel bağlı
+Coulomb yasası
+Kondansatör
+C: F
+Yüke etkiyen kuvvet
+B: T
+İndüksiyon
+Yük
+Transformatör
+Dalgalar ve ışık
+Dalga hızı
+Sarkaç
+Kırılma
+Mercek
+Doppler etkisi
+Modern fizik
+Işığın enerjisi
+Kütle ve enerji
+Madde dalgaları
+Bozunma
+Yarı ömür
+Fotoelektrik olay
+Sabitler
+Işık hızı
+Kütleçekim sabiti
+Planck sabiti
+Temel yük
+Boltzmann sabiti
+Avogadro sabiti
+Gaz sabiti
+Elektrik sabiti
+Manyetik sabit
+Elektron kütlesi
+Proton kütlesi
+Standart yerçekimi ivmesi
+Madde miktarı
+n: mol, M: g/mol
+Derişim
+c: mol/L
+Tanecikler
+Seyreltme
+Asitler ve denge
+25 °C’de
+Tampon
+Denge
+aA + bB ⇌ cC + dD için
+Enerji ve hız
+Gibbs enerjisi
+Arrhenius
+Nernst
+Kalemimi nasıl ayarlarım?
+Ayarlar › Kalem düğmeleri ve basınç, kalemin ne gönderdiğini gösterir; basıncını ve yan düğmelerini de oradan ayarlarsın. Hangi parmakların yazabileceği ve avucun nasıl yok sayılacağı Ayarlar › Kalem ve avuç altında.
+Çalışmalarım nereye kaydediliyor, onları nasıl dışarı alırım?
+Her şey Documents\\NoteTypeSys klasörüne ya da Ayarlar › Profil’de seçtiğin klasöre kendiliğinden kaydedilir. Dışa aktar ile PDF, Word, resim ve daha fazlasını alırsın. “Düz dosyalar” seçeneği Markdown, her sayfanın çizimini ve tüm ekleri yazar; bunları her program açabilir.
+PDF’i Word belgesine nasıl çeviririm ya da taramayı nasıl aranabilir yaparım?
+Ctrl+K’ye basıp “PDF” yaz. PDF dosyalarını birleştirme, bölme, sıkıştırma, numaralandırma, temizleme ve imzalama da orada. Asıl dosyalar hiç değişmez.
+Grafiğe, veritabanlarına ve görevlere nasıl ulaşırım?
+Soldan Bilgi’yi seç. Ya da Ctrl+K’ye basıp ne istediğini yaz, örneğin “graph”.
+Çalışma kartı nasıl yaparım?
+Bir Bilgi sayfasında tek satıra “Soru :: Cevap” yaz ya da Çalış’ın bir defterden kart çıkarmasını iste. Sırası gelenleri Çalış gösterir.
+İnternetsiz neler çalışır?
+Yazma, arama, metin tanıma, sesle yazma, çalışma araçları ve tüm PDF araçları. Tanıma ve sesle yazma modelleri Ayarlar’dan bir kez indirilir. Çeviri, bulut eşitleme, web sayfası kaydetme ve takvim bağlantıları için internet gerekir; çeviride metin MyMemory adlı hizmete gönderilir.
+Hangi kısayolları bilmeliyim?
+Ctrl+K her şeyi bulur. Ctrl+F: bul · Ctrl+Z ve Ctrl+Y: geri al ve yinele · Ctrl+Tab: sonraki sekme · Ctrl+W: sekmeyi kapat · Ctrl+Shift+N: hızlı not · P, H, E, L: kalem, fosforlu kalem, silgi, kement. Tuşlar altından değiştirebilirsin.
+Milimetre
+Santimetre
+Metre
+Kilometre
+İnç
+Fit
+Yarda
+Mil
+Deniz mili
+Mikrometre
+Nanometre
+Işık yılı
+Miligram
+Gram
+Kilogram
+Ton
+Ons
+Libre
+Stone
+Kelvin
+Santimetrekare
+Metrekare
+Hektar
+Kilometrekare
+Fit kare
+Akre
+Mil kare
+Mililitre
+Litre
+Metreküp
+Santimetreküp
+Çay kaşığı (ABD)
+Yemek kaşığı (ABD)
+Cup (ABD)
+Pint (ABD)
+Galon (ABD)
+Milisaniye
+Saniye
+Saat
+Yıl
+Kilometre/saat
+Metre/saniye
+Mil/saat
+Knot
+Bit
+Bayt
+Kilobayt
+Megabayt
+Gigabayt
+Terabayt
+Kibibayt
+Mebibayt
+Gibibayt
+Joule
+Kilojoule
+Kalori
+Kilokalori
+Watt saat
+Kilowatt saat
+Elektronvolt
+Watt
+Kilowatt
+Beygir gücü
+Pascal
+Kilopascal
+Bar
+Atmosfer
+İnç kare başına libre
+Milimetre cıva
+Newton
+Kilonewton
+Libre kuvvet
+Celsius
+Fahrenheit
+Bugünün görevi
+Şimdi
+{} hatırlatma
+NoteTypeSys’i aç
+Hızlı not
+Bugünün sayfası
+Windows yeniden açılana kadar çık
+5 dakika önce
+15 dakika önce
+30 dakika önce
+1 saat önce
+1 gün önce
+1 hafta önce
+İnce uçlu kalem
+“{title}” Çöp kutusuna taşındı
+“{name}” silindi
+Gökkuşağı mürekkebi: her çizgi yeni bir renk alır
+Gökkuşağı mürekkebi kapalı
+Güvenli mod: eklentiler ve görünümün kapalı
+{n} kart
+{n} kart
+{n} not
+{n} not
+{n} bağlantı
+{n} bağlantı
+{n} dosya
+{n} dosya
+{n} satır
+{n} satır
+{n} öğe
+{n} öğe
+{n} klasör
+{n} belge
+{n} sütun
+{n} sütun
+{n} ses
+{n} ses
+“{}” artık sayfada bir metin kutusu
+Sayfadaki resimler: {}. Boyutlandırmak ya da döndürmek için tutamaçları sürükle.
+NoteTypeSys son açılışlarda düzgün başlamadı.
+Güvenli modda başlatılsın mı? Eklentiler ve görünümün devre dışı kalır. Notların değişmez.
+Kitaplığın bulunamıyor:
+Sürücü bağlı mı, bulut uygulaman açılmayı bitirdi mi? NoteTypeSys hiçbir şeyi silmedi.
+Tekrar Dene: bir daha bak
+Devam: kitaplığın şimdi nerede olduğunu göster
+İptal: kapat
+Kitaplık olduğu yerde kaldı. {}
+Kitaplığın artık {} konumunda
+NoteTypeSys başlatılamadı
+Ekran kartı sürücüsü yanıt vermedi. Sürücüyü güncelle, sonra NoteTypeSys’i yeniden başlat.
+Bu bilgisayara kaydedildi
+Açarken
+Tez
+Kaynak
+Gece çizgileri
+Mavi kopya
+Noktalı kraft
+Eksenler
+Satır numaraları
+Derli toplu yazım
+Satırlardan görevlere
+Gazete
+Büyük punto
+Sorudan sonuca, öğretmenlerin neye baktığının listesiyle.
+Aşamalar, ana hat, toplantılar ve kendiliğinden dolan bir kaynak tablosu.
+Okuduğun her metin için bir sayfa. Tez sayfası hepsini toplar.
+Bir kitaptan aklında tuttukların ve puana göre sıralı kitaplığın.
+Konular, kartlar, eski hatalar ve sınavdan önceki akşam.
+Günler, bavul, rezervasyonlar ve kim neyi ödedi.
+Seçenekler yan yana, üç ay sonra da geriye bir bakış.
+Dört kişilik, işaretlenecek bir listeyle.
+Sessiz çizgili koyu kâğıt.
+5 mm kareli mavi kâğıt, yatay.
+Noktalı kahverengi kâğıt, A5.
+Seçtiğin boyutta bir koordinat sistemi çizer.
+Her sayfanın altına numarasını yazar.
+Ders kitaplarındaki gibi her beşinci satırı numaralandırır.
+Gerçek uzun çizgiler, üç noktalar ve tek boşluklar.
+Her satırın önüne bir kutu koyar.
+Koyu kırmızı başlıklar.
+Açılarak giden mavi başlıklar.
+Her şey hatırı sayılır ölçüde daha büyük.
+Boş bir sayfayla sıfırdan başla
+İçindekiler, denklemler, hatırlama soruları ve tekrar listesi
+Kısa özet kutusu, 2 sütunlu hedefler, aşama tablosu ve işler
+En önemli öncelikler, günlük odak listesi ve değerlendirme
+Gündem, karar kutusu ve kişilere verilmiş takip işleri
+Yer imleri ve çıkarımlarla derlenmiş kaynak tablosu
+Ders notları
+Dersten hemen sonra ana fikri tek cümleyle özetle.
+Hatırlama sorusu 1
+Açmadan önce cevabını ezberden yaz.
+Temel kavramlar ve denklemler
+Temel tanım ve birimler
+Aktif hatırlama
+Tekrar listesi
+Ana formülleri özetle
+3 alıştırma sorusu çöz
+Görev: kapsamı, aşamaları ve teslim edilecekleri netleştir.
+Temiz bir v1 yayınla
+Sıfır gerileme
+Kapsam
+Yerel öncelikli hız
+Anlaşılır sayfalar
+Hedef
+Mimari ve tasarım
+Çekirdek geliştirme
+Parlat ve yayınla
+1. hafta
+2. hafta
+3. hafta
+Sürüyor
+Aşamalar
+Sıradaki işler
+Açık maddeleri gözden geçir
+Uç durumları doğrula
+Pazartesi: odak ve hazırlık
+En öncelikli blok
+Teslim tarihlerini gözden geçir
+Hafta ortası kontrolü
+Gelen kutusunu boşalt, programı ayarla
+Bu haftanın 3 hedefi
+Ana aşamayı bitir
+Her gün düzenli çalış
+Pazar günü haftalık değerlendirme
+Ana karar: dağılmadan önce sıradaki adımlarda anlaş.
+Gündem
+Durum bilgisi
+Açık sorular
+Kararlar
+Yapılacak işler
+Özet ve takip mesajı gönder
+4. bölüm özeti
+Makale
+Başvuru el kitabı
+Kitapları, makaleleri, dersleri ve ana çıkarımları tek yerde topla.
+Unutmak istemediklerini buraya yaz.
+En önemli üç şey
+Bugün yapılanlar
+Ne yapması gerektiğinde anlaşın
+İlk sürüm
+Sınavdan önce
+Her bölümü özetle
+Kartların üstünden geç
+Zayıf noktaları çalış
+Hafıza kancaları
+Çalışma alışkanlıkları
+25 dakikalık üç tur
+Su içip yürüyerek bir mola
+Panom
+Hoş geldin
+[!tip] ✦ Bu sayfa senin; ister değiştir ister sil. Senin yerine başka hiçbir şey doldurulmadı.
+Burada dene
+Boş bir satıra `/` yaz; başlık, tablo, yapılacak ya da başka bir şey ekle
+Başka bir sayfaya bağlantı vermek için `[[` yaz. Sayfa henüz yoksa bağlantıya tıklayınca oluşur
+**Ctrl K**’ye bas, birkaç harf yaz, istediğin yere git
+**Takvim**’i aç ve “Lunch with Sam tomorrow at 1” yaz
+**Günlük**’ü aç ve bugünle ilgili bir satır yaz
+Tek satıra bir soru, ` :: ` ve cevabını yaz. Karta dönüşür; vakti gelince **Tekrar** sana sorar
+Başka bir uygulamadan mı geliyorsun?
+Kenar çubuğunun altındaki **İçe aktar**’ı seç. Notion dışa aktarımı, Obsidian kasası, tek tek Markdown ya da CSV dosyaları olur. Bağlantılar, resimler, tablolar ve veritabanları da gelir.
+Yapılacak her şey
+Diğer sayfalarındaki yapılacaklar burada kendiliğinden görünür. Birini işaretle, orada da işaretlenir.
+[!note]- Yazarken kısayollar
+`#`, `##` ya da `###` ve boşluk başlık yapar
+`[]` ve boşluk yapılacak yapar
+`-` ve boşluk liste, `>` ve boşluk alıntı yapar
+`---` çizgi çeker, `$$` denklem başlatır
+**Tab** ve **Shift Tab** satırı içeri ve dışarı alır
+Adres https:// ile başlamalı
+Sunucu, bir takvimin vereceği gibi yanıt vermedi
+Sunucu başka bir siteye yönlendiriyor
+Orada takvim bulunamadı
+{} konumuna eşitlendi ✓
+Eşitleme sorunu: {e}
+Şifreleme kapalı
+Şifreleme açık
+{} bağlantısı kesildi
+{} bağlandı
+{title} için bağlantı kopyalandı
+Drive bağlantı vermedi
+Paket hasarlı: {e}
+Paket çok büyük
+Bu bir Anki paketi değil
+Bu pakette kart yok
+Paket oluşturulamadı: {e}
+Adını gir.
+Bu ad çok uzun (en fazla {NAME_MAX} karakter).
+Yalnızca harf, rakam, nokta, tire ve alt çizgi kullan.
+Hesap kaydedilemedi: {e}
+Ses parçası boş.
+Ses çıkış cihazı bulunamadı.
+Mikrofon bulunamadı.
+Mikrofon kaydı başlatılamadı: {e}
+Ses oynatılamadı: {e}
+Yedekte geri yüklenebilecek NoteTypeSys dosyası yoktu
+Yedek, 2 GiB güvenlik sınırını aşıyor
+Bu bir NoteTypeSys kitaplık yedeği değil
+Bunun için kur yok
+Adsız etkinlik
+Adsız belge
+Adsız not
+Adsız öğe
+Sonunda bir şey eksik
+Sonu anlaşılamadı
+Filtreler çok iç içe
+Bu çok iç içe
+Bu veri tabanı okunamıyor: {e}
+Bu bir JavaScript programı. NoteTypeSys sayfalardaki programları çalıştırmaz.
+Seçimde hiçbir şey okunamadı
+Bu resim net olacak kadar büyük zaten.
+Bu resim çok küçük.
+Desteklenmeyen biçim: .{ext}
+{} okunamıyor: {e}
+Dosya metin değil
+Dosya listedeki dosya değil, o yüzden eklenmedi
+Dosya çok büyük
+Galeri okunamadı
+PDF okunamadı: {e}
+PDF dışa aktarılamadı: {e}
+Katman {}
+İçe aktarılan belge
+İçe aktarılan tablo
+Çalışma kitabında boş olmayan sayfa yok.
+Klasör okunamıyor: {e}
+Dosya hasarlıydı. Dünkü kopya açıldı.
+Bu ağda paylaşılan defter bulunamadı. Diğer bilgisayarda görünen adresi dene.
+Adres 192.168.1.20:50123 biçiminde olur.
+Kod doğru değil.
+Diğer bilgisayar yanıt vermiyor. Güvenlik duvarı engelliyor olabilir.
+Bu bir kod değil
+Bu defter zaten kilitli.
+Bu defter kilitli.
+Yanlış parola.
+Bir parola gir.
+Parolalar eşleşmiyor.
+Açık belge yok
+Bu bir mesaj değil
+Bu dosyada not yok
+Sıfıra bölme
+Sıfıra göre mod alma
+Boş ifade
+Negatif sayının çift ya da kesirli kökü gerçek sayı değildir
+Eksik ')' var
+Eksik `)` var
+Beklenmeyen karakter '{c}'
+Bilinmeyen ad '{name}'
+Temel fonksiyonlarla yazılabilen bir ters türev bulunamadı
+Çözüm yok
+Çözüm yok (paralel doğrular)
+Sonsuz çözüm var (bağımlı doğrular)
+Sonsuz çözüm var (özdeşlik)
+Gerçek kök bulunamadı.
+Bir ifade ya da denklem gir.
+Denklem hesaplanamadı.
+Çözümlenemedi: {e}
+Özetlemek için henüz yeterli metin yok.
+Parantezler hesaplandı
+Üssü al
+{} ile başla
+Hiçbir şey anlaşılamadı
+Dönüştürülecek bir şey yok
+Kayıt okunamadı: {e}
+İndirme durdu
+Model için yer yok: {e}
+Model indirilemedi: {last}
+Konuşma modeli eksik
+Notability’den “Note” olarak dışa aktar: NTB dosyaları henüz okunamıyor
+Kayıtlar aktarılmaz
+Not hasarlı
+Not boş
+Not çok büyük
+Bu bir Notability notu değil
+Not hasarlı ya da eksik kaydedilmiş (sağlama toplamı uyuşmuyor).
+Bu bir NoteTypeSys notu değil (dosya NSYSNOTE ile başlamıyor).
+Sunumda slayt yok
+Eklenecek metin yok
+İmzalandıktan sonra değiştirilmiş ya da hasarlı. Güvenme.
+O sertifika artık bu bilgisayarda değil
+Bu ad kullanılamaz
+Dosyada bugün imza atabilecek bir sertifika yok
+Parola yanlış ya da bu bir sertifika dosyası değil
+Windows dosyayı imzalayamadı
+Windows sertifikayı oluşturamadı
+Bu PDF’te Word’ün gösterebileceği bir şey yok
+Bilgi’deki son sayfa
+Bugünün günlük sayfası
+O dosyada fırça bulunamadı.
+O dosya bir Procreate fırçası değil (ZIP arşivi değil).
+El yazısı okunamadı: {e}
+Önce kayıttan bir bölüm seç
+Çizgiyi kaydın bölüneceği yere getir
+Yalnızca tek kayıt var
+Bu durumda kayıttan hiçbir şey kalmaz
+Bu bir PowerPoint dosyası değil
+Bu bir Excel dosyası değil
+Dosya hasarlı
+Kopyalama durdu
+Zaten {} adlı başka bir dosya var
+Bu klasörde NoteTypeSys kitaplığı yok.
+Windows eski klasörü Geri Dönüşüm Kutusu’na taşıyamadı
+Kitaplığın zaten bu klasörde
+Altyazı en fazla 2 MiB olabilir.
+Bu metinde altyazı yok
+Çevrilecek metni gir.
+Ağ hatası: {e}
+Bağlantı erken koptu. Tekrar dene
+Dosya, yayımlanan dosya değil. Silindi
+Web kamerası bulunamadı
+Kamerayla çekilemedi: {msg}
+Dosyaya bir ad gerekiyor
+Böyle bir sayfa yok
+CSV’de sütun yok
+Çevrimdışı
+{n} günde bir
+{n} haftada bir
+{n} ayda bir
+{n} yılda bir
+bitiş: {}
+{n} kez
+Amonyak
+Karbondioksit
+Nitrik asit
+Sülfürik asit
+Fosforik asit
+Metan
+Etan
+Propan
+Bütan
+İzobütan
+Oktan
+Eten
+Etin
+Metanol
+Etanol
+Gliserol
+Formaldehit
+Asetaldehit
+Aseton
+Formik asit
+Asetik asit
+Laktik asit
+Sitrik asit
+Etil asetat
+Dietil eter
+Kloroform
+Üre
+Benzen
+Toluen
+Fenol
+Anilin
+Naftalin
+Siklohekzan
+Piridin
+Glisin
+Alanin
+Glikoz
+Aspirin
+Parasetamol
+İbuprofen
+Kafein
+Dopamin
+Adrenalin
+Anahtar kelimeler
+Bu yedeğin içi olması gerekenden çok daha büyük
+Bu yedekteki defter listesi hasarlı
+Bir PDF’i başka bir uygulama değiştirdi. “{}” adıyla saklandı
+Kopya oluşturulamadı: {}
+{} (Word’den)
+“{}” hem burada hem Word’de değiştirildi. Word’deki sürüm artık ayrı bir belge
+Word’deki değişikliklerden önce
+“{}” Word’deki değişiklikleri aldı
+Klasöründen bir defter eklendi
+{n} gün üst üste¦{n} gün üst üste
+{n} hafta üst üste¦{n} hafta üst üste
+haftada {n} kez¦haftada {n} kez
+günde {n} kez
+Alışkanlık
+Geçen hafta
+{n} hafta önce
+{streak}! Seninle gurur duyuyorum.
+Her gün küçük şeyler
+Bir alışkanlığı yapınca işaretle, serinin büyümesini izle. İzin günleri seriyi bozmaz.
+Alışkanlık ekle
+20 sayfa oku
+Bir bardak su iç
+Kelime ezberle
+Bugün yapacak bir şey yok
+Bugün {a} / {b} tamam
+Süren en uzun seri: {name}, {streak}
+Yılı göster
+İzni geri al
+Bugünü izin say
+Şu anki seri
+En uzun seri
+Yapılan gün
+Yeni alışkanlık
+Bazı günler
+Haftalık
+Haftada kaç kez
+Günde kaç kez
+Hatırlat
+Saat
+Yalnızca henüz yapılmamışsa, o günlerde. NoteTypeSys kapalıyken de hatırlatılmak istersen Ayarlar’da “Uygulama kapalıyken hatırlat” seçeneğini aç.
+Saati 19:30 gibi yaz.
+Bu alışkanlığı ve günlerini sil
+Vakti geldi: {name}
+Vakti geldi: {name}. Şu ana kadar {streak}
+Alışkanlıkları Çalış › Alışkanlıklar altından ekle.
+Matrix izini gizle
+Matrix izini göster
+Tekli bağ
+İkili bağ
+Üçlü bağ
+Sana doğru bağ
+Senden uzağa bağ
+Benzen halkası
+{n} üyeli halka
+Daha pozitif
+Daha negatif
+Ortaklanmamış çiftler
+C harfini yaz
+Ad ya da SMILES
+Bu ne bilinen bir ad ne de SMILES.
+İlk bağı çizmek için tıkla ya da sürükle, ya da yukarıdan bir molekül seç.
+{n} g/mol
+Bir atomda fazla bağ var.
+Tüm H’leri çiz
+H’leri gizle
+Resim olarak kopyala
+Tüm açıları yeniden ayarla
+Molfile aç…
+Bu dosyada okunabilecek bir yapı yok.
+Molfile olarak kaydet…
+Molekül
+“{name}” ile devam et
+Sayfa {a} / {b}
+Defterler ve beyaz tahtalar PDF, metin belgeleri Word dosyası olarak; her zaman güncel, tüm diğer uygulamalar ve Windows araması için hazır. Word kopyasını değiştirirsen değişiklikler belgene gelir. Kilitli defterlerin kopyası olmaz.
+Tümü büyük harf
+Çift üstü çizili
+Gizli metin
+Düz alt çizgi
+Çift alt çizgi
+Noktalı alt çizgi
+Kesikli alt çizgi
+Dalgalı alt çizgi
+Kalın alt çizgi
+Kolay okunur
+Emek ister
+Zor okunur
+Flesch okuma kolaylığı: 100 çok kolay, 0 çok zor
+O çizgi düz mü olsun? Ucunda kalemi sabit tut.
+Fosforlu kalem düz çizgi çizebilir. Anahtarı renklerinin altında.
+Daha hızlısı: {key} son adımı geri alır.
+Daha hızlısı: {a} silgi, {b} kalem.
+Bunu sık mı kullanıyorsun? Öğeler’e kaydet, tek dokunuş uzağında olsun.
+Molekül…
+Resim yok
+Resmi düzenle
+Sağa döndür
+Sola döndür
+Aynala
+Baş aşağı çevir
+Daha açık
+Daha koyu
+Daha fazla karşıtlık
+Siyah beyaz
+Tablo stili
+Şeritli
+Üste satır ekle
+Alta satır ekle
+Sola sütun ekle
+Sağa sütun ekle
+Hücreleri birleştir
+Hücreyi böl
+A’dan Z’ye sırala
+Z’den A’ya sırala
+Tabloyu kopyala
+Metne dönüştür
+Satırları sil
+Sütunları sil
+Hücre rengi
+Stili koru
+Molfile
+Executive
+Tabloid
+Sıvı
+Gaz
+Radyoaktif
+Yapay
+Latince adı
+Atom numarası
+Atom kütlesi
+20 °C’deki hali
+Erime noktası
+Kaynama noktası
+Birinci iyonlaşma enerjisi
+Doğal nüklitler
+En uzun ömürlü radyoaktif nüklit
+Elektron dizilimi
+Yükseltgenme basamakları
+Elektronegatiflik (Pauling)
+Elektronegatiflik (Allred-Rochow)
+Atom yarıçapı
+Kovalent yarıçap
+İyon yarıçapı
+Van der Waals yarıçapı
+Standart potansiyel
+Yer kabuğundaki payı
+Tonda {} g
+Tüm canlılar için gerekli
+En az bir tür için gerekli
+Canlılarda bir rolü olduğu düşünülüyor
+Canlılarda
+Gerekli
+Büyük olasılıkla gerekli
+İnsan için
+Genel bakış
+Tüm ayrıntılar
+Metal
+Yarıçaplar sırasıyla: atom, kovalent, van der Waals.
+ax² + bx + c = 0 için
+x² + px + q = 0 için
+su: c = 4182 J/(kg K)
+mol başına 6,022 · 10²³
+Bu elementi ekle
+Tüm tabloyu ekle
+Belgeye koymak için tıkla
+Sarı
+Metnin arkasında
+Bu dosyanın parolası var
+Parola olmadan dosyayı kimse açamaz, sen de.
+Parolayla kaydet
+Bu parola doğru değil.
+Bu dosya burada açılamayan eski bir yöntemle kilitlenmiş.
+Parolalı Word (.docx)
+Otomatik güncellemeler
+NoteTypeSys yeni sürümle yeniden başlıyor
+{} sürümü hazır. NoteTypeSys’i kapattığında kurulacak
+{} sürümü çıktı. Ayarlar’da Depolama ve hız altında bulabilirsin
+Yüklü tüm alfabeler (çok dilli)
+CalDAV konuşan her sunucu.
+İstediğin zaman
+Uygulama dili
+Başta
+Otomasyon
+Tükenmez kalem
+Sayfalarına göz at
+Fırça uçlu kalem
+Bulgarca
+Hesap hücreleri ve Jupyter dosyaları
+Hesap makinesi, birimler ve döviz
+Ayarlı sabit genişlikli teknik çizim ucu
+Kaligrafi kalemi
+Yakala
+Mürekkebi değiştir
+PDF dosyasını denetle, temizle ya da imzala
+Şekiller’i seç ve sayfada sürükle. Şeridin sonundaki akış şeması şekillerini dene.
+Silgiyi seç ve yazının bir kısmını sil.
+Kalemin yanındaki işaretleyici simgesinden fosforlu kalemi seç.
+T aracını seç, sayfaya dokun, bir cümle yaz, sonra kutunun dışına dokun.
+Atıflar (BibTeX, APA, IEEE, MLA, Chicago)
+PDF dosyalarını birleştir ya da böl
+PDF dosyasını sıkıştır
+Açık sayfayı LaTeX’e dönüştür (notes2latex)
+Sayfanın bir kısmını resim olarak kopyala
+Ders izlencesinden takvime
+Net yağlı pastel yoğunluğu ve eşit genişlik
+Hırvatça
+Çekçe
+Danca
+Masaüstü kısayolu ve arka planda eşitleme
+Şemalar
+Metinden şema çiz (Mermaid)
+Şekil çiz
+Kaydı düzenle
+Stil dosyamı düzenle
+Kapak yazısını ve simgesini düzenle
+PDF ana hattını düzenle ya da bölümlere ayır
+Bir çizginin noktalarını düzenle
+Bu ağda birlikte düzenle
+Esnek kıllar ve incelen uçlar
+İngilizce (Birleşik Krallık)
+İngilizce (ABD)
+Okunması zor İngilizce el yazısı. Diğer diller daha zayıf okunur.
+EPUB kitabı (.epub)
+Sil
+Her yıl
+Her şey
+Sınavlar ve çalışma planı
+Takvimi dışa aktar (.ics)…
+Form doldur ya da parolayla dışa aktar
+Filtre
+Kopyaları bul
+Belgede bul (Ctrl+F)
+Sayfadaki satırları bulur ve 50 dilde basılı metin okur. Diğerleri bunun üzerine kurulur.
+Fince
+Kıvrık ve kırışık sayfaları okumadan önce düzleştirir.
+Odak modu (dört parmakla dokun)
+Dolma kalem
+Panolara git
+Takvime git
+Tuvale git
+Veritabanlarına git
+Grafiğe git
+Bilgi ana sayfasına git
+Kitaplığa git
+Sayfalara git
+Sonraya saklananlara git (Favoriler)
+Görevlere git
+Günlüğe git
+Sınav notları ve ortalamalar
+Fonksiyon çiz ya da cebir çöz
+Yeşil
+HB, 6B, boya kalemi, pastel ve sulu boya
+Yardım ve SSS
+Yüzen göstergeyi gizle (uçuş sürer)
+Macarca
+Takvim içe aktar (.ics)…
+İçe aktarılan fırça
+İçe aktarılan belge
+Matematik, kimya ya da nota gösterimi ekle
+Akıllı Kâğıt onay kutusu ekle
+Akıllı Kâğıt çalışma sayacı ekle
+Klavye kısayolları
+Korece, Kiril, Yunan, Arap, Hint, Tay, Tamil ve Telugu.
+Lazer işaretçi
+Son 30 gün
+Son 7 gün
+Geçen yıl
+Windows’ta not bağlantıları ve dosya türleri
+Kilitle
+Taranmış PDF’i aranabilir yap
+Kendine göre ayarla
+Sayfada yer aç ya da boşluğu kapat
+Etiketleri yönet
+Maskot
+Daha fazla alfabe
+Ayarlarından alınan bir uygulama parolası gerekir.
+account.apple.com’dan alınan uygulamaya özel bir parola gerekir.
+Yeni takvim etkinliği
+Yeni Bilgi notu
+Yeni hızlı karalama notu
+Yeni metin belgesi
+Yeni beyaz tahta
+Norveççe
+Gösterim
+Odak Uçuşu ekranını aç
+Bu dersin defterini aç
+Bugünün planlayıcısını aç
+Çalışma alanı bağlantıları, geri bağlantılar ve JSON Canvas’ı aç
+Ana hatlar
+Video dökümünden sayfa (YouTube)
+Kendi şablonumdan sayfa
+Sayfa geçmişi
+Sayfa numaraları, not alanı, kitapçık
+Kaydır
+.inkside’ı düzenlenebilir el yazısı olarak yapıştır
+Kurşun kalem ve boyalar
+Periyodik tablo ve formüller
+Fotoğraflar
+Üst çubuktan kalemi seç ve kalemle, parmakla ya da fareyle bir kelime yaz.
+Pembe
+Düz metin (.txt)
+Nota çal ve metronom
+Basılı ve el yazısı formüller, LaTeX olarak.
+Mor
+Hızlı yakalama (Ctrl+Shift+N)
+EPUB kitabı oku
+Ekrandan metin ya da matematik oku (Ctrl+Alt+S)
+Kırmızı
+Yalnızca açık sayfada yinele
+Sayfa boyutunu değiştir (A4 / A5 / Letter)
+Kapatılan sekmeyi yeniden aç
+Araştırma
+NoteBro’yu köşeye geri al
+Sırası gelen kartları tekrar et
+Zengin metin (.rtf)
+Romence
+Web sitesi olarak kaydet
+Açık sekmeleri ve desteyi ders çalışma alanı olarak kaydet
+Bu defterin kayıtlı sürümleri
+Tarayıcıyla tara
+Açık notlarda anlama göre ara
+Seç ve taşı
+Karalama alanını göster / gizle (N)
+Çalışma sayacını göster / gizle
+Slovakça
+Slovence
+Mürekkep akışı ve gölgeli ayrık uç
+Ses kaydı çekmecesini başlat / durdur
+25 dakikalık Odak Uçuşu başlat (ZRH → NRT)
+50 dakikalık derin çalışma uçuşu başlat
+Yapışkan not
+Çalışma süresi
+Derse göre çalışma süresi
+Bu defter ya da sayfa için özet, test, kartlar ve sorular
+İsveççe
+Üst çubuğun altındaki kalem şeridinden başka bir renk ya da kalınlığa dokun.
+Koyu moda geçmek için sağ üstteki aya dokun. Vurgu renkleri Ayarlar’da.
+Üst çubuğun sağındaki sayfa+ düğmesine dokun.
+Sayfa küçük resimlerini ve ana hattı görmek için en soldaki kenar çubuğu düğmesine dokun.
+Metin belgeleri
+Bulutunun adresi ve /remote.php/dav
+Kenarlıksız tam ekranı aç/kapat (F11 / Alt+Enter)
+Koyu / açık modu değiştir
+Matrix izi arka planını aç/kapat
+Sesle yazmayı aç/kapat (Ctrl+Shift+M)
+Gerçek açılı geniş kesik uç
+PDF’i Word belgesine dönüştür
+Metin yaz
+Ukraynaca
+Yalnızca açık sayfada geri al
+Favorilerden çıkar
+Kementi kullan ya da yazını kalemle daire içine al. Sonra sürükleyip taşı.
+Procreate kitaplığından bir fırça kullanır
+Web sayfası (.html)
+Word belgesi (.docx)
+Bugünün sayfasına yaz
+Evet
+Görünüm
+Oluşturulma
+Gizlilik
+Ders programı
+Kilidi aç
+Diğer bilgisayarda farklı bir NoteTypeSys sürümü var. İkisini de güncelle, sonra yeniden dene.
+Yeni sürüm NoteTypeSys tarafından imzalanmamış. Yüklenmedi
+değiştirildi
+Gösterilecek metin
+Karşılaştırılıyor…
+Metin değişiklikleri: {}
+Yanıtla
+Tarih biçimi
+Saat biçimi
+PDF’yi\nmetne dönüştür
+PDF’yi metin olarak düzenle…
+PDF’yi metin olarak düzenle
+Bir metin belgesi
+Özgün PDF metni dosyada kalır. Hassas içeriği kaldırmak için kalıcı karartmayı kullanın.
+Bekleyen karartma
+Dışa aktarmadan önce bekleyen karartmalar tamamlanmalı
+Bekleyen karartmaları yeniden dene
+Karartma kutusunun altındaki dosya eksik
+PDF dışa aktarımı düzenlenebilir metni değiştirir. Not defteri geri almak için özgün metni saklar; hassas içerik için kalıcı karartmayı kullanın.
+Düzenlemek için PDF’de tek bir metin parçası seçin.
+Yeni metin seçim alanına sığmıyor.
+Metin belgesi olarak açıldı. Satır ve sayfa sonları değişmeyen PDF'den farklı olabilir.
+Satır ve sayfa sonları PDF'den farklı olabilir. PDF değişmez.
+Bu PDF metinsiz bir taramadır. Önce aranabilir bir PDF oluştur, sonra metin olarak aç.
+Resimleri yine de aç
+Karartma kutularının altındaki içerik kaldırılamadı. Bu not defterinde duruyor. PDF dışa aktarma engellendi: {e}
+Kontrol edildi: kutunun altında hiçbir şey kalmadı
+Kontrol edildi: {n} kutunun altında hiçbir şey kalmadı
+Sayfa {n} ayrıştırılamadığı için artık bir resimdir
+Bu not defterinin önceki sürümleri ve yedekleri içeriği hâlâ barındırır
+{}\nCtrl+tıklayarak aç
+Son açılan sayfa
+Bu dosyanın bir sayfası herhangi bir kâğıttan daha büyük
+Aranabilir PDF
+Bir kutunun altında hâlâ okunabilen bir şey var
+PDF bozuk
+Kaydedilecek sayfa yok
+Bu dosyanın içi olması gerekenden çok daha büyük
+Bu dosya olması gerekenden çok daha derin iç içe geçmiş
+Bir kutunun altındaki resim okunamıyor
+Alan ekle
+Doldur ve imzala
+Parolalar
+Alanları algıla
+Alanlar aranıyor…
+Algılanan alanları ekle
+1 alan bulundu
+{n} alan bulundu
+Değerleri kaydet
+Bu PDF dosyasında henüz form alanı yok.
+Bu deftere ekli kaynak PDF yok.
+Alan adı
+Alan türü
+Seçim
+Seçenekler (virgülle ayrılmış)
+Çok satırlı
+Sol (mm)
+Üst (mm)
+Genişlik (mm)
+Yükseklik (mm)
+source.pdf dosyasına 1 alan eklendi
+source.pdf dosyasına {n} alan eklendi
+{name} alanı source.pdf dosyasına eklendi
+Bu PDF dosyasında alan algılanamadı
+Damga türü
+Onay işareti
+Kayıtlı imza
+Yazılan ad
+Sayfaya yerleştir
+{p}. sayfaya yerleştirildi
+İmza alanı (imzalamak için Doldur ve imzala kullanın)
+Form değerleri source.pdf dosyasına kaydedildi
+Algılama başarısız: {e}
+Önce bir alan adı girin
+Önce metin veya ad girin
+Kayıtlı bir imza seçin veya aşağıya bir ad yazın.
+“{name}” birleştirilemeyecek kadar büyük
+PDF, resimler, metin ve Word
+PDF, resim, metin veya Word dosyalarını birleştirin, sayfaları çıkarın ya da döndürün. Dosyaları buraya bırakın veya ekleyin. Asılları olduğu gibi kalır.
+Sayfa etiketleri
+Ekler
+Yalnızca ön ek
+Bates ön eki
+Bates ayarını uygula
+Seçilen sayfaların arkasına veya üstüne hafif bir metin işareti ekler. Asıl dosya değişmez.
+Sayfa içeriğinin arkasında
+PDF okuyucularda sayfa numaralarının nasıl görüneceğini ayarlayın, örneğin i, ii, A-1 veya 1.
+Başlangıç sayfası
+Aralık ekle
+Sayfa etiketleri kaydedildi.
+Bu PDF’nin bir kopyasına dosya ekleyin. Dosyalar en fazla 64 MB olabilir.
+Eklenmiş dosya yok
+Dışa aktar…
+{name} kaydedildi.
+{name} kaldırıldı.
+Dosya ekle…
+“{name}” 64 MB boyutundan büyük
+{name} eklendi.
+Arşivleme için PDF/A (.pdf)
+Tüm türler
+Tüm yazarlar
+İçe aktarma durduruldu
+Özet dışa aktarma durduruldu
+CSV işaretlemeleri içe aktarılıyor…
+XFDF açıklamaları içe aktarılıyor…
+Özet PDF…
+Yorum özeti PDF kaydedildi
+Özet dışa aktarma başarısız: {e}
+Yorum özeti PDF dışa aktarılıyor…
+Durum yok
+Kabul edildi
+Reddedildi
+Tamamlandı
+İptal edildi
+Notu düzenle…
+Kopya kaydedilemedi: {e}
+PDF kopyası kaydediliyor…
+PDF kopyası kaydedildi ({} bayt, SHA {short}…)
+Bu PDF dosyasını açmak için parolayı girin.
+PDF parolası
+Yazdırma seçenekleri…
+Yazdırma seçenekleri
+Sistem varsayılanı
+Yazıcı
+Alt küme
+Tek
+Çift
+Ters sıra
+Kopya
+Harmanla
+Yazıcıya {} sayfa gönderildi
+{} sayfa yazdırılacak
+Damga
+Damga metni
+İsteğe bağlı alt başlık veya tarih
+Gömülü PDF resimleri
+Bu PDF dosyasında gömülü resim yok.
+Resim işlemi durduruldu
+Taramaları düzleştir
+Eğik taranmış sayfaları algılar ve düzleştirir. Düz sayfalar olduğu gibi kalır.
+Maksimum açı
+Tüm sayfalar zaten düz görünüyordu.
+1 sayfa düzleştirildi.
+{n} sayfa düzleştirildi.
+Tarama inceleme ({})
+Belirsiz satırları vurgula
+Düzenlemek için PDF metnini seçin.
+Düzenlemeyi kaldır
+Resim kaydedildi.
+Resim değiştirildi.
+Resim kaldırıldı.
+İçe aktarılan not defteri parola ile korunmayacak.
+Tüm izlenen değişiklikleri kabul et
+Geçerli değişikliği kabul et
+Değişiklikler
+İlk satır
+Asılı
+Sonraki değişiklik
+Önceki değişiklik
+Alıcı listesi
+Tüm izlenen değişiklikleri reddet
+Geçerli değişikliği reddet
+“{name}” açmak için çok büyük
+Sertifika dosyası çok büyük

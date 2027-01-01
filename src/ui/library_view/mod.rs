@@ -4,7 +4,6 @@
 //! - [`ops`]: non-blocking archive metadata patches, duplication, conversion, and Recycling Bin ops
 //! - [`modals`]: cover picker, destructive slide-to-delete confirm, lock, rename, move, and creation sheets
 
-use crate::i18n::Said as _;
 use crate::ui::spoken::Tip as _;
 pub(crate) mod cards;
 mod modals;
@@ -301,12 +300,18 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             }
             let panel_top = ui.max_rect().top() - 26.0;
             let page = bg_library_main();
+            super::dir::mirror(ui);
             super::floating::header(ui, "library", page, |ui| {
             // Row 1: Top Utility Row (Sidebar Toggle + Rounded Capsule Search + View toggle + Settings)
             ui.horizontal(|ui| {
                 ui.set_height(if super::floating::on() { super::floating::TOP } else { 48.0 });
                 ui.spacing_mut().item_spacing.x = 8.0;
                 let in_row = super::floating::on();
+                let rtl = crate::i18n::is_rtl();
+                let buttons = super::floating::window_buttons(ui, ui.max_rect().top());
+                if rtl && !app.library_ui.sidebar_open {
+                    ui.add_space((buttons - 24.0).max(0.0));
+                }
                 if in_row && !app.library_ui.sidebar_open {
                     let show = super::floating::capsule(ui, super::floating::TOP_CAPSULE, 4.0, |ui| {
                         crate::ui::icons::dark_icon_button(ui, IconKind::Sidebar, false, crate::i18n::say("Show the sidebar"), 28.0)
@@ -336,7 +341,9 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let glass = super::floating::on();
-                    ui.add_space((super::floating::window_buttons(ui, ui.max_rect().top()) - 24.0).max(0.0));
+                    if !rtl {
+                        ui.add_space((buttons - 24.0).max(0.0));
+                    }
                     let side = if glass { super::floating::TOP_CAPSULE } else { 44.0 };
                     // Account avatar (green "N") opens the account menu, as in the GPUI build.
                     let (av, avr) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
@@ -351,7 +358,9 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         // GPUI popover: 380 wide, 24 px from the right edge, 78 px below the window top.
                         let screen = ui.ctx().content_rect();
                         let menu_w = 316.0;
-                        let pos = if glass {
+                        let pos = if rtl {
+                            Pos2::new(av.left(), av.bottom() + 8.0)
+                        } else if glass {
                             Pos2::new(av.right() - menu_w, av.bottom() + 8.0)
                         } else {
                             Pos2::new(screen.right() - 24.0 - menu_w, panel_top + 78.0)
@@ -370,9 +379,10 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                         ui.painter().rect_filled(hr.shrink(2.0), 12.0, super::theme::toolbar_hover().gamma_multiply(hhov));
                                     }
                                     let c = Pos2::new(hr.left() + 14.0 + 20.0, hr.center().y);
-                                    super::onboarding::paint_avatar(ui.painter(), c, 20.0, app.account_ui.avatar_tex.as_ref(), acct.initial());
-                                    ui.painter().text(Pos2::new(c.x + 32.0, hr.center().y - 9.0), egui::Align2::LEFT_CENTER, &acct.name, egui::FontId::new(15.0, super::theme::semibold_family()), super::theme::text_primary());
-                                    ui.painter().text(Pos2::new(c.x + 32.0, hr.center().y + 11.0), egui::Align2::LEFT_CENTER, format!("@{}", acct.username), egui::FontId::proportional(12.5), super::theme::text_muted());
+                                    let row = super::dir::row(hr);
+                                    super::onboarding::paint_avatar(ui.painter(), row.pos(c), 20.0, app.account_ui.avatar_tex.as_ref(), acct.initial());
+                                    row.text(ui.painter(), Pos2::new(c.x + 32.0, hr.center().y - 9.0), egui::Align2::LEFT_CENTER, &acct.name, egui::FontId::new(15.0, super::theme::semibold_family()), super::theme::text_primary());
+                                    row.text(ui.painter(), Pos2::new(c.x + 32.0, hr.center().y + 11.0), egui::Align2::LEFT_CENTER, format!("@{}", acct.username), egui::FontId::proportional(12.5), super::theme::text_muted());
                                     if hresp.clicked() {
                                         app.overlays_ui.settings_open = true;
                                         app.overlays_ui.settings_page = super::settings::SettingsPage::Account;
@@ -423,7 +433,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                                 }
                             });
                         });
-                        super::motion::pop_layer(ui.ctx(), area.response.layer_id, egui::Id::unique("account_menu_enter"), Pos2::new(pos.x + menu_w, pos.y), 0.9);
+                        super::motion::pop_layer(ui.ctx(), area.response.layer_id, egui::Id::unique("account_menu_enter"), Pos2::new(if rtl { pos.x } else { pos.x + menu_w }, pos.y), 0.9);
                         let clicked_away = super::motion::pressed_outside(ui.ctx(), &area.response) && !avr.hovered();
                         if close || clicked_away || ui.ctx().input(|i| i.key_pressed(egui::Key::Escape)) {
                             ui.ctx().data_mut(|d| d.insert_temp(acct_id, false));
@@ -524,9 +534,8 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                 }
                 if filter_open {
                     let mut picked = false;
-                    let pop = egui::Area::new(filter_id.with("area"))
-                        .order(egui::Order::Foreground)
-                        .fixed_pos(filter_resp.rect.left_bottom() + Vec2::new(0.0, 6.0))
+                    let area = egui::Area::new(filter_id.with("area")).order(egui::Order::Foreground);
+                    let pop = super::dir::below(area, filter_resp.rect, 6.0)
                         .constrain_to(ui.ctx().content_rect().shrink(8.0))
                         .show(ui.ctx(), |ui| {
                             super::surfaces::frame(
@@ -607,7 +616,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                     // Far right: the (decorative) "not synced" cloud, as in the GPUI build.
                     // Zeigarnik effect: an unfinished set-up stays visible. The cloud is grey with a dot while a
                     // service chosen in Setup still waits for its sign-in, accent-coloured once saving there works.
-                    let local = dirs::data_local_dir().unwrap_or_default().join("NoteTypeSys");
+                    let local = crate::model::storage::cache_dir();
                     let waiting = app.cloud.waiting_for_signin(&local);
                     let connected = crate::cloud::manager::Kind::ALL.iter().any(|k| app.cloud.is_connected(*k));
                     let (cr, cresp) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::hover());
@@ -791,7 +800,7 @@ pub fn show_library_screen(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             }
                             // QuickNote: a blank notebook, open and ready to write in.
                             if super::widgets::cmd_row_svg(ui, "sticky-note", "QuickNote", false).clicked() {
-                                let title = crate::i18n::fill("Quick Note {}", &[&(chrono::Local::now().said("%-d %b, %H:%M"))]);
+                                let title = crate::i18n::fill("Quick Note {}", &[&(crate::i18n::when::kept(chrono::Local::now().naive_local(), "%-d %b, %H:%M"))]);
                                 let mut nb = Notebook::new(title, app.library_ui.current_folder_id, CoverStyle::NoCover, PaperSize::A4, crate::model::document::PaperTemplate::Blank, crate::model::document::PaperTheme::White);
                                 nb.workspace = app.library.active_workspace.clone();
                                 app.create_and_open_notebook(nb, NotebookAssets::default());
@@ -1286,10 +1295,14 @@ pub(super) fn gpui_popover_ex(
     let pos = if anchored_right {
         const GAP: f32 = 6.0;
         const MARGIN: f32 = 12.0;
-        let mut x = opener.right() + GAP;
-        if x + width > screen.right() - MARGIN {
-            x = (opener.left() - GAP - width).max(screen.left() + MARGIN);
-        }
+        let (after, before) = (opener.right() + GAP, opener.left() - GAP - width);
+        let x = if crate::i18n::is_rtl() && before >= screen.left() + MARGIN {
+            before
+        } else if after + width > screen.right() - MARGIN {
+            before.max(screen.left() + MARGIN)
+        } else {
+            after
+        };
         let est_h = est_h.min((screen.height() - 48.0).max(160.0));
         let y = opener.top().clamp(
             screen.top() + 36.0,
@@ -1297,7 +1310,12 @@ pub(super) fn gpui_popover_ex(
         );
         Pos2::new(x, y)
     } else {
-        let right = opener.right().min(screen.right() - 12.0);
+        let right = if crate::i18n::is_rtl() {
+            opener.left() + width
+        } else {
+            opener.right()
+        };
+        let right = right.min(screen.right() - 12.0);
         Pos2::new(
             (right - width).max(screen.left() + 12.0),
             opener.bottom() + 8.0,
@@ -1327,7 +1345,8 @@ pub(super) fn gpui_popover_ex(
     let pivot = if anchored_right {
         pos
     } else {
-        Pos2::new(pos.x + width, pos.y)
+        let far = if crate::i18n::is_rtl() { 0.0 } else { width };
+        Pos2::new(pos.x + far, pos.y)
     };
     super::motion::pop_layer(
         ui.ctx(),
@@ -1470,9 +1489,10 @@ fn glass_sidebar_header(ui: &mut Ui) -> bool {
         ui.ctx()
             .data_mut(|d| d.insert_temp(egui::Id::unique("titlebar_emblem_rect"), sign));
         crate::brand::paint_emblem(ui.painter(), sign, crate::ui::theme::accent_color());
+        let side = if crate::i18n::is_rtl() { -20.0 } else { 20.0 };
         ui.painter().text(
-            Pos2::new(sign.center().x + 20.0, sign.center().y),
-            egui::Align2::LEFT_CENTER,
+            Pos2::new(sign.center().x + side, sign.center().y),
+            super::dir::start(),
             crate::brand::APP_NAME,
             egui::FontId::new(16.0, semibold_family()),
             text_primary(),

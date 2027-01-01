@@ -11,7 +11,7 @@ use egui::{Margin, Rect, RichText, ScrollArea, Sense, Ui, Vec2, pos2};
 use super::icons::IconKind;
 use super::state::NoteSysApp;
 use super::theme::*;
-use super::{motion, nsm, surfaces};
+use super::{dir, motion, nsm, surfaces};
 use finder::Found;
 pub(super) use finder::{begin_group, end_group, row as found_row};
 
@@ -199,10 +199,13 @@ pub fn show_settings_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
             let (all, _) = ui.allocate_exact_size(Vec2::new(w, h), Sense::hover());
             let list = all.with_max_x(all.left() + LIST_W);
             let content = all.with_min_x(list.right());
+            let sides = dir::row(all);
+            let edge = sides.x(list.right());
+            let (list, content) = (sides.rect(list), sides.rect(content));
             let mut search: Search = ui.data(|d| d.get_temp(search_id)).unwrap_or_default();
             left(&mut part(ui, "list", list.shrink(12.0)), app, &mut search);
             let line = egui::Stroke::new(1.0_f32, border_subtle().gamma_multiply(0.7));
-            ui.painter().vline(list.right(), all.y_range(), line);
+            ui.painter().vline(edge, all.y_range(), line);
             if search.text.trim().is_empty() {
                 right(&mut part(ui, "page", content), app);
             } else {
@@ -220,17 +223,25 @@ pub fn show_settings_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
 }
 
 fn part(ui: &mut Ui, salt: &str, rect: Rect) -> Ui {
-    ui.new_child(egui::UiBuilder::new().id_salt(salt).max_rect(rect))
+    let mut part = ui.new_child(egui::UiBuilder::new().id_salt(salt).max_rect(rect));
+    dir::mirror(&mut part);
+    part
 }
 
 /// The search field and the list of pages.
 fn left(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
+    // The magnifying glass takes the side where the text starts.
+    let (left, right) = if crate::i18n::is_rtl() {
+        (8, 28)
+    } else {
+        (28, 8)
+    };
     let field = ui.add(
         line_edit(&mut search.text)
             .id(egui::Id::unique("settings_search"))
             .margin(Margin {
-                left: 28,
-                right: 8,
+                left,
+                right,
                 top: 8,
                 bottom: 8,
             })
@@ -241,6 +252,7 @@ fn left(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
         pos2(field.rect.left() + 16.0, field.rect.center().y),
         Vec2::splat(14.0),
     );
+    let glass = dir::row(field.rect).rect(glass);
     super::icons::paint_icon(ui.painter(), glass, IconKind::Search, text_muted());
     if !field.has_focus() && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::F))
     {
@@ -396,18 +408,32 @@ fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
                 pos2(rect.left() + 24.0, rect.center().y),
                 Vec2::splat(18.0),
             );
-            super::icons::paint_icon(ui.painter(), icon, hit.page.root().icon(), accent_ink());
+            let row = dir::row(rect);
+            super::icons::paint_icon(
+                ui.painter(),
+                row.rect(icon),
+                hit.page.root().icon(),
+                accent_ink(),
+            );
+            let arrow = if crate::i18n::is_rtl() {
+                "\u{2039}"
+            } else {
+                "\u{203a}"
+            };
             let way = match hit.group.as_str() {
                 "" => hit.page.title().to_owned(),
-                group => format!("{} \u{203a} {group}", hit.page.title()),
+                group => format!("{} {arrow} {group}", hit.page.title()),
             };
             let words = rect
                 .with_min_x(rect.left() + 48.0)
                 .with_max_x(rect.right() - 36.0);
-            let p = ui.painter().with_clip_rect(words.intersect(ui.clip_rect()));
+            let p = ui
+                .painter()
+                .with_clip_rect(row.rect(words).intersect(ui.clip_rect()));
             let left = egui::Align2::LEFT_CENTER;
             let font = egui::FontId::new(FONT_ROW, semibold_family());
-            p.text(
+            row.text(
+                &p,
                 words.left_center() - Vec2::new(0.0, 9.0),
                 left,
                 &hit.label,
@@ -415,7 +441,8 @@ fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
                 text_primary(),
             );
             let font = egui::FontId::proportional(FONT_SUBTITLE);
-            p.text(
+            row.text(
+                &p,
                 words.left_center() + Vec2::new(0.0, 9.0),
                 left,
                 way,
@@ -426,7 +453,7 @@ fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
                 pos2(rect.right() - 20.0, rect.center().y),
                 Vec2::splat(14.0),
             );
-            super::svg_icons::paint(ui.painter(), go, "chevron-right", text_muted());
+            super::svg_icons::paint(ui.painter(), row.rect(go), dir::onward(), text_muted());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &hit.label));
             if resp.clicked() {
                 to = Some(hit);
@@ -442,5 +469,7 @@ fn results(ui: &mut Ui, app: &mut NoteSysApp, search: &mut Search) {
 
 pub(super) fn open_folder(path: &std::path::Path) {
     let _ = std::fs::create_dir_all(path);
-    let _ = std::process::Command::new("explorer").arg(path).spawn();
+    let _ = std::process::Command::new(crate::guard::explorer())
+        .arg(path)
+        .spawn();
 }

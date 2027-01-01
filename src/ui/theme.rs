@@ -575,7 +575,7 @@ pub fn toolbar_active_fg() -> Color32 {
 }
 /// A one-line text field whose text sits in the middle of the field, not at its top.
 pub fn line_edit(text: &mut dyn egui::TextBuffer) -> egui::TextEdit<'_> {
-    egui::TextEdit::singleline(text).align(egui::Align2::LEFT_CENTER)
+    egui::TextEdit::singleline(text).align(super::dir::start())
 }
 
 pub fn sidebar_active() -> Color32 {
@@ -1008,8 +1008,10 @@ pub fn sf_dirs() -> Vec<std::path::PathBuf> {
     {
         dirs.push(d.join("fonts"));
     }
-    if let Some(d) = dirs::data_local_dir() {
-        dirs.push(d.join("NoteTypeSys").join("fonts"));
+    dirs.push(crate::model::storage::cache_dir().join("fonts"));
+    if crate::model::storage::fixed().is_none()
+        && let Some(d) = dirs::data_local_dir()
+    {
         dirs.push(d.join("FolioNotes").join("fonts"));
     }
     dirs

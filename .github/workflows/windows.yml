@@ -3,6 +3,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+permissions:
+  contents: read
 jobs:
   supply-chain:
     runs-on: ubuntu-latest
@@ -13,6 +15,9 @@ jobs:
           command: check advisories licenses sources
   build:
     runs-on: windows-latest
+    env:
+      # As in release.yml, so that a problem shows before a release.
+      RUSTFLAGS: "-Ccontrol-flow-guard"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.95.0
@@ -33,10 +38,29 @@ jobs:
         shell: pwsh
         run: |
           cargo fmt --all -- --check
-          cargo clippy --workspace --all-targets
+          cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Run workspace tests
         shell: pwsh
         run: cargo test --workspace --no-fail-fast
+      - name: Measurement tooling and deterministic grammar gates
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -m unittest discover -s scripts -p 'test_*.py'
+          cargo run --locked --release -p notesys-grammar --example quality_bench
+          cargo run --locked --release -p notesys-grammar --example allocation_bench
       - name: Build Windows release binary
         shell: pwsh
         run: cargo build --release --bin notesys
+      - name: Check that Windows protects the programs
+        shell: pwsh
+        run: |
+          foreach ($file in "target/release/notesys.exe") {
+            $b = [IO.File]::ReadAllBytes((Resolve-Path $file))
+            $pe = [BitConverter]::ToInt32($b, 0x3c)
+            $flags = [BitConverter]::ToUInt16($b, $pe + 24 + 70)
+            # High-entropy addresses, random addresses, no code in data, Control Flow Guard
+            foreach ($bit in 0x20, 0x40, 0x100, 0x4000) {
+              if (-not ($flags -band $bit)) { throw ("{0} lacks 0x{1:x} (has 0x{2:x})" -f $file, $bit, $flags) }
+            }
+          }

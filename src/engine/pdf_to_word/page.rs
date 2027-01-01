@@ -712,8 +712,12 @@ pub fn read<'a>(page: &'a PdfPage<'a>, links: &[(Area, u16)], shared: &mut Share
         known: std::mem::take(&mut shared.glyphs),
         ..Default::default()
     };
-    let all = page.resources();
-    known_fonts(&all.fonts, &all.x_objects, 3, &mut reader.fonts);
+    // Also the fonts that the page takes over from the tree of pages.
+    let mut from = Some(page.resources());
+    while let Some(all) = from {
+        known_fonts(&all.fonts, &all.x_objects, 3, &mut reader.fonts);
+        from = all.parent();
+    }
     walk(page, (MM_PER_PT, MM_PER_PT), &shared.cache, &mut reader);
     shared.glyphs = reader.known;
     let on_page = |a: Area| {

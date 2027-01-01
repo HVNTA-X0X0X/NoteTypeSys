@@ -1,162 +1,23 @@
 //! Word to text documents.
 
+use super::body::{Body, Rels, notes_of, symbol};
+use super::look::{Lists, Styles, apply_rpr, attr};
 use super::*;
-
-/// How a cell looks, from its own settings and those of its first letters.
-fn cell_look(tc: Node, tc_pr: Option<Node>) -> crate::engine::wordcraft::CellLook {
-    let mut look = crate::engine::wordcraft::CellLook::default();
-    let named = |n: Option<Node>, name: &str| {
-        n.and_then(|n| w(n, name))
-            .and_then(w_val)
-            .map(str::to_owned)
-    };
-    let fill = tc_pr.and_then(|p| w(p, "shd")).and_then(|s| {
-        let v = s.attributes().find(|a| a.name() == "fill")?;
-        (v.value().len() == 6).then(|| u32::from_str_radix(v.value(), 16).ok())?
-    });
-    // White is what an uncoloured cell looks like, and the head's own shade is the table's.
-    look.fill = fill
-        .filter(|f| *f != 0xFF_FFFF && *f != 0xF2_F4F8)
-        .map_or(0, |f| 0xFF00_0000 | f);
-    look.valign = match named(tc_pr, "vAlign").as_deref() {
-        Some("center") => 1,
-        Some("bottom") => 2,
-        _ => 0,
-    };
-    let p = w(tc, "p");
-    look.align = match named(p.and_then(|p| w(p, "pPr")), "jc").as_deref() {
-        Some("center") => 1,
-        Some("right" | "end") => 2,
-        _ => 0,
-    };
-    if let Some(pr) = p.and_then(|p| w(p, "r")).and_then(|r| w(r, "rPr")) {
-        apply_rpr(pr, &mut look.style);
-    }
-    let mut letters: Vec<CharStyle> = Vec::new();
-    let named_p = |n: &Node| n.is_element() && n.tag_name().name() == "p";
-    for (i, p) in tc.descendants().filter(named_p).enumerate() {
-        if i > 0 {
-            letters.push(letters.last().copied().unwrap_or(look.style));
-        }
-        for t in p.descendants().filter(|d| d.tag_name().name() == "t") {
-            let mut style = CharStyle::default();
-            if let Some(pr) = t.parent().and_then(|r| w(r, "rPr")) {
-                apply_rpr(pr, &mut style);
-            }
-            let count = t.text().map_or(0, |s| s.chars().count());
-            letters.extend(std::iter::repeat_n(style, count));
-        }
-    }
-    if letters.windows(2).any(|w| w[0] != w[1]) {
-        look.runs = crate::engine::richtext::encode_runs(&letters);
-    }
-    look
-}
-
-pub(super) fn apply_rpr(rpr: Node, c: &mut CharStyle) {
-    if on(rpr, "b") {
-        c.flags |= BOLD;
-    }
-    if on(rpr, "i") {
-        c.flags |= ITALIC;
-    }
-    if on(rpr, "strike") {
-        c.flags |= STRIKE;
-    }
-    if on(rpr, "smallCaps") {
-        c.flags |= SMALL_CAPS;
-    }
-    if let Some(u) = w(rpr, "u").filter(|n| w_val(*n) != Some("none")) {
-        let kind = match w_val(u).unwrap_or("single") {
-            "double" | "wavyDouble" => 1,
-            "dotted" | "dottedHeavy" => 2,
-            v if v.contains("ash") => 3,
-            "wave" | "wavyHeavy" => 4,
-            "thick" => 5,
-            _ => 0,
-        };
-        c.set_line_below(kind);
-    }
-    if on(rpr, "caps") {
-        c.fx |= CAPS;
-    }
-    if on(rpr, "dstrike") {
-        c.flags |= STRIKE;
-        c.fx |= DOUBLE_STRIKE;
-    }
-    if on(rpr, "vanish") {
-        c.fx |= HIDDEN;
-    }
-    match w(rpr, "vertAlign").and_then(w_val) {
-        Some("superscript") => c.flags |= SUPER,
-        Some("subscript") => c.flags |= SUB,
-        _ => {}
-    }
-    if let Some(v) = w(rpr, "color").and_then(w_val).and_then(parse_hex) {
-        c.color = v;
-    }
-    if let Some(sz) = w(rpr, "sz")
-        .and_then(w_val)
-        .and_then(|v| v.parse::<u32>().ok())
-    {
-        c.set_half_points(sz.min(510) as u16);
-    }
-    if let Some(sp) = w(rpr, "spacing")
-        .and_then(w_val)
-        .and_then(|v| v.parse::<i32>().ok())
-    {
-        c.spacing = (sp / 2).clamp(-127, 127) as i8;
-    }
-    if let Some(shd) = w(rpr, "shd")
-        .and_then(|n| {
-            n.attributes()
-                .find(|a| a.name() == "fill")
-                .map(|a| a.value())
-        })
-        .and_then(parse_hex)
-    {
-        c.bg = shd;
-    } else if let Some(h) = w(rpr, "highlight").and_then(w_val) {
-        c.bg = match h {
-            "yellow" => rgb_u32([255, 255, 0]),
-            "green" => rgb_u32([0, 255, 0]),
-            "cyan" => rgb_u32([0, 255, 255]),
-            "magenta" => rgb_u32([255, 0, 255]),
-            "lightGray" => rgb_u32([211, 211, 211]),
-            _ => c.bg,
-        };
-    }
-    if let Some(f) = w(rpr, "rFonts").and_then(|n| {
-        n.attributes()
-            .find(|a| a.name() == "ascii")
-            .map(|a| a.value())
-    }) {
-        let id = font_id(f);
-        if id != 0 {
-            c.font = id;
-        }
-    }
-}
 
 /// Plain text and formatting from `word/document.xml`.
 pub fn parse_document(xml: &str) -> Result<(String, Vec<CharStyle>, FlowMeta), String> {
-    parse_with(xml, &StyleNames::default())
+    parse_with(xml, &StyleNames::default(), &StyleNames::default())
 }
 
 /// The names of styles by their ids. Word in other languages gives its headings ids such as `1` or
 /// `berschrift1`, but the names stay English in the file.
-type StyleNames = rustc_hash::FxHashMap<String, String>;
+pub(super) type StyleNames = rustc_hash::FxHashMap<String, String>;
 
-fn style_names(zip: &mut ZipArchive<Cursor<&[u8]>>) -> StyleNames {
-    let xml = read_docx_entry_bounded(zip, "word/styles.xml").unwrap_or_default();
-    let Ok(doc) = Document::parse(&xml) else {
-        return StyleNames::default();
-    };
-    doc.root_element()
-        .children()
+pub(super) fn names_of(root: Node) -> StyleNames {
+    root.children()
         .filter(|n| n.tag_name().name() == "style")
         .filter_map(|n| {
-            let id = n.attributes().find(|a| a.name() == "styleId")?.value();
+            let id = attr(n, "styleId")?;
             let name = w(n, "name").and_then(w_val)?;
             // `heading 1` is what an English Word calls `Heading1`.
             let mut english = String::new();
@@ -171,12 +32,24 @@ fn style_names(zip: &mut ZipArchive<Cursor<&[u8]>>) -> StyleNames {
         .collect()
 }
 
-fn parse_with(xml: &str, names: &StyleNames) -> Result<(String, Vec<CharStyle>, FlowMeta), String> {
-    let doc = Document::parse(xml).map_err(|e| e.to_string())?;
+/// Cells of all tables, with the empty ones at the ends of short rows. A few bytes can ask for
+/// thousands of those.
+pub(super) const MAX_CELLS: usize = 10_000_000;
+/// All different pictures of a document, and all its charts as XML.
+const MAX_PICTURES: usize = 1 << 30;
+const MAX_CHARTS: usize = 512 << 20;
+
+fn parse_with(
+    xml: &str,
+    names: &StyleNames,
+    ends: &StyleNames,
+) -> Result<(String, Vec<CharStyle>, FlowMeta), String> {
+    let doc = parse_xml(xml).map_err(|e| e.to_string())?;
     let mut text = String::new();
     let mut attrs: Vec<CharStyle> = Vec::new();
     let mut meta = FlowMeta::default();
     let mut first = true;
+    let mut cells_left = MAX_CELLS;
     for p in doc
         .descendants()
         .filter(|n| n.is_element() && matches!(n.tag_name().name(), "p" | "tbl"))
@@ -220,6 +93,9 @@ fn parse_with(xml: &str, names: &StyleNames) -> Result<(String, Vec<CharStyle>, 
                 })
                 .collect();
             let cols = rows.iter().map(Vec::len).max().unwrap_or(0);
+            cells_left = cells_left
+                .checked_sub(rows.len().saturating_mul(cols))
+                .ok_or(FAR_LARGER)?;
             for (ri, row) in rows.iter().enumerate() {
                 if !first {
                     text.push('\n');
@@ -283,12 +159,19 @@ fn parse_with(xml: &str, names: &StyleNames) -> Result<(String, Vec<CharStyle>, 
             n.is_element()
                 && matches!(
                     n.tag_name().name(),
-                    "t" | "tab" | "br" | "cr" | "footnoteReference"
+                    "t" | "tab"
+                        | "br"
+                        | "cr"
+                        | "sym"
+                        | "noBreakHyphen"
+                        | "footnoteReference"
+                        | "endnoteReference"
                 )
         }) {
             // Text inside a tracked deletion is not part of the document any more.
             if t.ancestors()
-                .any(|a| a.is_element() && a.tag_name().name() == "del")
+                .take_while(|a| *a != p)
+                .any(|a| matches!(a.tag_name().name(), "del" | "moveFrom" | "Fallback"))
             {
                 continue;
             }
@@ -303,6 +186,11 @@ fn parse_with(xml: &str, names: &StyleNames) -> Result<(String, Vec<CharStyle>, 
             let piece: String = match t.tag_name().name() {
                 "t" => t.text().unwrap_or("").to_owned(),
                 "tab" => "\t".to_owned(),
+                "sym" => symbol(t).0.to_string(),
+                "noBreakHyphen" => "\u{2011}".to_owned(),
+                "endnoteReference" => attr(t, "id")
+                    .and_then(|id| ends.get(id))
+                    .map_or_else(String::new, |name| format!("[^{name}]")),
                 "footnoteReference" => format!(
                     "[^{}]",
                     t.attributes()
@@ -322,41 +210,41 @@ fn parse_with(xml: &str, names: &StyleNames) -> Result<(String, Vec<CharStyle>, 
 }
 
 pub(super) fn part_text_with_fields(xml: &str) -> String {
-    let Ok(doc) = Document::parse(xml) else {
+    let Ok(doc) = parse_xml(xml) else {
         return String::new();
     };
+    let page = |instr: &str| {
+        if instr.contains("NUMPAGES") {
+            "{pages}"
+        } else if instr.contains("PAGE") && !instr.contains("PAGEREF") {
+            "{page}"
+        } else {
+            ""
+        }
+    };
     let mut out = String::new();
+    // Whether what follows is the number Word last counted, which is not text.
+    let mut counted = false;
     for n in doc.descendants().filter(|n| n.is_element()) {
+        let above = |name: &str| n.ancestors().find(|a| a.tag_name().name() == name);
         match n.tag_name().name() {
+            // The older form of what was read already.
+            "t" | "instrText" | "fldSimple" if above("Fallback").is_some() => {}
+            "p" if !out.is_empty() && !out.ends_with(' ') => out.push(' '),
+            "tab" if above("r").is_some() => out.push(' '),
             "t" => {
-                // The cached result inside a PAGE/NUMPAGES field is not text.
-                if n.ancestors()
-                    .any(|a| a.is_element() && a.tag_name().name() == "fldSimple")
-                {
-                    continue;
-                }
-                out.push_str(n.text().unwrap_or(""));
-            }
-            "fldSimple" => {
-                let instr = n
-                    .attributes()
-                    .find(|a| a.name() == "instr")
-                    .map(|a| a.value())
-                    .unwrap_or("");
-                if instr.contains("NUMPAGES") {
-                    out.push_str("{pages}");
-                } else if instr.contains("PAGE") {
-                    out.push_str("{page}");
+                let field = above("fldSimple").and_then(|f| attr(f, "instr"));
+                if !counted && field.is_none_or(|i| page(i).is_empty()) {
+                    out.push_str(n.text().unwrap_or(""));
                 }
             }
+            "fldSimple" => out.push_str(page(attr(n, "instr").unwrap_or(""))),
             "instrText" => {
-                let t = n.text().unwrap_or("");
-                if t.contains("NUMPAGES") {
-                    out.push_str("{pages}");
-                } else if t.contains("PAGE") {
-                    out.push_str("{page}");
-                }
+                let field = page(n.text().unwrap_or(""));
+                out.push_str(field);
+                counted |= !field.is_empty();
             }
+            "fldChar" if attr(n, "fldCharType") == Some("end") => counted = false,
             _ => {}
         }
     }
@@ -392,7 +280,7 @@ pub fn page_setup_from_docx(bytes: &[u8]) -> PageSetup {
     };
     let mut read = |name: &str| -> Option<String> { read_docx_entry_bounded(&mut zip, name).ok() };
     if let Some(xml) = read("word/document.xml")
-        && let Ok(doc) = Document::parse(&xml)
+        && let Ok(doc) = parse_xml(&xml)
         && let Some(sect) = doc
             .descendants()
             .rev()
@@ -491,24 +379,52 @@ pub fn page_setup_from_docx(bytes: &[u8]) -> PageSetup {
             || sxml.contains("<w:autoHyphenation w:val=\"true\"")
             || sxml.contains("<w:autoHyphenation w:val=\"1\"");
     }
-    if let Some(h2) = read("word/header2.xml") {
-        setup.first_header = part_text_with_fields(&h2);
+    // Word names these parts as it likes; the sections say what each is for.
+    let rels = Rels::read(&read("word/_rels/document.xml.rels").unwrap_or_default());
+    let mut named: Vec<(bool, String, String)> = Vec::new();
+    if let Some(xml) = read("word/document.xml")
+        && let Ok(doc) = parse_xml(&xml)
+    {
+        for n in doc.descendants().rev().filter(|n| n.is_element()) {
+            let head = n.tag_name().name() == "headerReference";
+            if !head && n.tag_name().name() != "footerReference" {
+                continue;
+            }
+            let kind = attr(n, "type").unwrap_or("default").to_owned();
+            let known = named.iter().any(|k| k.0 == head && k.1 == kind);
+            if let Some(path) = attr(n, "id").and_then(|id| rels.parts.get(id))
+                && !known
+            {
+                named.push((head, kind, path.clone()));
+            }
+        }
     }
-    if let Some(f2) = read("word/footer2.xml") {
-        setup.first_footer = part_text_with_fields(&f2);
+    let guess = named.is_empty();
+    let mut part = |head: bool, kind: &str, number: u8| {
+        let word = if head { "header" } else { "footer" };
+        let path = if guess {
+            format!("word/{word}{number}.xml")
+        } else {
+            let found = named.iter().find(|k| k.0 == head && k.1 == kind);
+            found.map(|k| k.2.clone())?
+        };
+        read(&path)
+    };
+    let text = |xml: Option<String>| xml.map_or_else(String::new, |x| part_text_with_fields(&x));
+    let header = part(true, "default", 1).unwrap_or_default();
+    setup.header = part_text_with_fields(&header);
+    if let Ok(doc) = parse_xml(&header)
+        && let Some(words) = doc
+            .descendants()
+            .find(|n| n.tag_name().name() == "textpath")
+    {
+        setup.watermark = attr(words, "string").unwrap_or("").to_owned();
     }
-    if let Some(h3) = read("word/header3.xml") {
-        setup.even_header = part_text_with_fields(&h3);
-    }
-    if let Some(f3) = read("word/footer3.xml") {
-        setup.even_footer = part_text_with_fields(&f3);
-    }
-    if let Some(x) = read("word/header1.xml") {
-        setup.header = part_text_with_fields(&x);
-    }
-    if let Some(x) = read("word/footer1.xml") {
-        setup.footer = part_text_with_fields(&x);
-    }
+    setup.footer = text(part(false, "default", 1));
+    setup.first_header = text(part(true, "first", 2));
+    setup.first_footer = text(part(false, "first", 2));
+    setup.even_header = text(part(true, "even", 3));
+    setup.even_footer = text(part(false, "even", 3));
     setup
 }
 
@@ -516,33 +432,33 @@ pub fn from_docx(bytes: &[u8]) -> Result<(String, Vec<CharStyle>, FlowMeta), Str
     let mut zip =
         ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("not a .docx file: {e}"))?;
     let xml = read_docx_entry_bounded(&mut zip, "word/document.xml")?;
-    let (mut text, mut attrs, meta) = parse_with(&xml, &style_names(&mut zip))?;
-    // Footnote bodies come from their own part; they are appended as `[^id]: text` paragraphs.
-    let notes = read_docx_entry_bounded(&mut zip, "word/footnotes.xml").unwrap_or_default();
-    if let Ok(doc) = Document::parse(&notes) {
-        for n in doc.descendants().filter(|n| {
-            n.is_element()
-                && n.tag_name().name() == "footnote"
-                && !n.attributes().any(|a| a.name() == "type")
-        }) {
-            let Some(id) = n
-                .attributes()
-                .find(|a| a.name() == "id")
-                .map(|a| a.value().to_owned())
-            else {
-                continue;
+    let styles = read_docx_entry_bounded(&mut zip, "word/styles.xml").unwrap_or_default();
+    let names =
+        parse_xml(&styles).map_or_else(|_| StyleNames::default(), |d| names_of(d.root_element()));
+    let feet = read_docx_entry_bounded(&mut zip, "word/footnotes.xml").unwrap_or_default();
+    let ends = read_docx_entry_bounded(&mut zip, "word/endnotes.xml").unwrap_or_default();
+    let (feet, ends) = (parse_xml(&feet).ok(), parse_xml(&ends).ok());
+    let notes =
+        |doc: &'_ Option<roxmltree::Document<'_>>, end: bool| -> Vec<(String, String, String)> {
+            let words = |n: Node| -> String {
+                let text = n
+                    .descendants()
+                    .filter(|t| t.is_element() && t.tag_name().name() == "t");
+                text.map(|t| t.text().unwrap_or("")).collect()
             };
-            let body: String = n
-                .descendants()
-                .filter(|t| t.is_element() && t.tag_name().name() == "t")
-                .map(|t| t.text().unwrap_or(""))
-                .collect();
-            let line = format!("\n[^{id}]: {}", body.trim());
-            for ch in line.chars() {
-                text.push(ch);
-                attrs.push(CharStyle::default());
-            }
-        }
+            let all = doc.as_ref().map(|d| notes_of(d, end)).unwrap_or_default();
+            (all.into_iter())
+                .map(|(id, name, n)| (id, name, words(n)))
+                .collect()
+        };
+    let (feet, ends) = (notes(&feet, false), notes(&ends, true));
+    let end_names = ends.iter().map(|n| (n.0.clone(), n.1.clone())).collect();
+    let (mut text, mut attrs, meta) = parse_with(&xml, &names, &end_names)?;
+    // The notes come from parts of their own; they are appended as `[^id]: text` paragraphs.
+    for (_, name, body) in feet.iter().chain(&ends) {
+        let line = format!("\n[^{name}]: {}", body.trim());
+        attrs.extend(line.chars().map(|_| CharStyle::default()));
+        text.push_str(&line);
     }
     Ok((text, attrs, meta))
 }
@@ -563,18 +479,56 @@ pub fn from_docx_full(
     ),
     String,
 > {
-    use crate::engine::wordcraft::{
-        CellLook, DocBlock, DocComment, DocFormControl, DocTable, FormControlKind, ImageWrap,
-        ParaProps, TabLeader, TabStop, WordDocumentData,
-    };
-    let (text, attrs, meta) = from_docx(bytes)?;
-    let setup = page_setup_from_docx(bytes);
-    let mut wd = WordDocumentData::default();
+    use crate::engine::wordcraft::{CommentReply, DocBlock, DocComment};
+    let (text, attrs, mut meta) = from_docx(bytes)?;
+    let mut setup = page_setup_from_docx(bytes);
     let mut assets = crate::model::archive::NotebookAssets::default();
     let mut zip = ZipArchive::new(Cursor::new(bytes)).map_err(|e| format!("not a zip: {e}"))?;
-    let names = style_names(&mut zip);
+    let mut part = |name: &str| read_docx_entry_bounded(&mut zip, name).unwrap_or_default();
+    let (xml, styles_xml) = (part("word/document.xml"), part("word/styles.xml"));
+    let (feet, ends) = (part("word/footnotes.xml"), part("word/endnotes.xml"));
+    let doc = parse_xml(&xml)?;
+    let styles_doc = parse_xml(&styles_xml).ok();
+    let (feet, ends) = (parse_xml(&feet).ok(), parse_xml(&ends).ok());
+    let styles = Styles::new(styles_doc.as_ref(), &part("word/theme/theme1.xml"));
+    let lists = Lists::read(&part("word/numbering.xml"));
+    let rels = Rels::read(&part("word/_rels/document.xml.rels"));
+    let mut body = Body::new(&styles, lists, rels);
+    let (paper, m) = (setup.paper_mm(), setup.safe_margins_mm());
+    body.room_mm = (paper.0 - m[1] - m[3]).max(10.0);
+    let mut all_notes = Vec::new();
+    for (doc, end) in [(&feet, false), (&ends, true)] {
+        for (id, name, n) in doc.as_ref().map(|d| notes_of(d, end)).unwrap_or_default() {
+            body.notes.insert((end, id), name.clone());
+            all_notes.push((end, name, n));
+        }
+    }
+    let root = doc.root_element();
+    let named = |n: &Node| n.is_element() && n.tag_name().name() == "body";
+    body.read(doc.descendants().find(named).unwrap_or(root))?;
+    // Each part has its own links.
+    let mut of =
+        |name: &str| Rels::read(&read_docx_entry_bounded(&mut zip, name).unwrap_or_default());
+    body.rels = of("word/_rels/footnotes.xml.rels");
+    let mut ends_rels = Some(of("word/_rels/endnotes.xml.rels"));
+    let mut at_ends = false;
+    for (end, name, n) in all_notes {
+        if end != at_ends {
+            at_ends = end;
+            body.rels = ends_rels.take().unwrap_or_default();
+        }
+        body.add_note(&name, n);
+    }
+    body.finish(&mut meta, &mut setup);
+    let Body {
+        mut wd,
+        images: pending_images,
+        chart_parts,
+        anchors,
+        ..
+    } = body;
     if let Ok(xml) = read_docx_entry_bounded(&mut zip, "docProps/core.xml")
-        && let Ok(core) = Document::parse(&xml)
+        && let Ok(core) = parse_xml(&xml)
     {
         let text = |name: &str| {
             let of = core.descendants().find(|n| n.tag_name().name() == name);
@@ -593,593 +547,41 @@ pub fn from_docx_full(
         };
     }
 
-    // Map relationship IDs -> `word/media/*` targets for binary image extraction
-    let mut rel_media: rustc_hash::FxHashMap<String, String> = rustc_hash::FxHashMap::default();
-    let mut rel_charts: rustc_hash::FxHashMap<String, String> = rustc_hash::FxHashMap::default();
-    if let Ok(rels_xml) = read_docx_entry_bounded(&mut zip, "word/_rels/document.xml.rels")
-        && let Ok(rdoc) = Document::parse(&rels_xml)
-    {
-        for r in rdoc
-            .descendants()
-            .filter(|n| n.is_element() && n.tag_name().name() == "Relationship")
-        {
-            let ty = r
-                .attributes()
-                .find(|a| a.name() == "Type")
-                .map(|a| a.value())
-                .unwrap_or("");
-            if let (Some(id), Some(target)) = (
-                r.attributes().find(|a| a.name() == "Id").map(|a| a.value()),
-                r.attributes()
-                    .find(|a| a.name() == "Target")
-                    .map(|a| a.value()),
-            ) {
-                let norm = target.trim_start_matches('/').trim_start_matches("word/");
-                if ty.ends_with("/image") {
-                    rel_media.insert(id.to_owned(), format!("word/{norm}"));
-                } else if ty.ends_with("/chart") {
-                    rel_charts.insert(id.to_owned(), format!("word/{norm}"));
-                }
-            }
-        }
-    }
-
-    // Read word/numbering.xml if present to distinguish bullet vs numbered lists (`numId` -> is_bullet)
-    let mut num_is_bullet: rustc_hash::FxHashMap<String, bool> = rustc_hash::FxHashMap::default();
-    if let Ok(nxml) = read_docx_entry_bounded(&mut zip, "word/numbering.xml")
-        && let Ok(ndoc) = Document::parse(&nxml)
-    {
-        let mut abs_bullet: rustc_hash::FxHashMap<String, bool> = rustc_hash::FxHashMap::default();
-        for abs in ndoc
-            .descendants()
-            .filter(|n| n.is_element() && n.tag_name().name() == "abstractNum")
-        {
-            if let Some(aid) = abs
-                .attributes()
-                .find(|a| a.name() == "abstractNumId")
-                .map(|a| a.value())
-            {
-                let is_b = abs.descendants().any(|d| {
-                    d.is_element() && d.tag_name().name() == "numFmt" && w_val(d) == Some("bullet")
-                });
-                abs_bullet.insert(aid.to_owned(), is_b);
-            }
-        }
-        for num in ndoc
-            .descendants()
-            .filter(|n| n.is_element() && n.tag_name().name() == "num")
-        {
-            if let Some(nid) = num
-                .attributes()
-                .find(|a| a.name() == "numId")
-                .map(|a| a.value())
-                && let Some(aid) = w(num, "abstractNumId").and_then(w_val)
-            {
-                num_is_bullet.insert(nid.to_owned(), abs_bullet.get(aid).copied().unwrap_or(true));
-            }
-        }
-    }
-
-    let mut pending_images: Vec<(u32, String, String)> = Vec::new();
-    let mut pending_charts: Vec<(usize, String)> = Vec::new();
-    let mut list_counters: rustc_hash::FxHashMap<String, usize> = rustc_hash::FxHashMap::default();
-    let mut baseline_lines: Vec<String> = Vec::new();
-    let mut saw_revision = false;
-
-    if let Ok(xml) = read_docx_entry_bounded(&mut zip, "word/document.xml")
-        && let Ok(doc) = Document::parse(&xml)
-        && let Some(body) = doc
-            .descendants()
-            .find(|n| n.is_element() && n.tag_name().name() == "body")
-    {
-        for child in body.children().filter(|n| n.is_element()) {
-            match child.tag_name().name() {
-                "sdt" => {
-                    let alias = child
-                        .descendants()
-                        .find(|d| d.is_element() && d.tag_name().name() == "alias")
-                        .and_then(w_val)
-                        .unwrap_or("Field")
-                        .to_owned();
-                    let val: String = child
-                        .descendants()
-                        .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                        .filter_map(|t| t.text())
-                        .collect();
-                    let id = wd.alloc_id();
-                    let kind = if val.starts_with("[x]") || val.starts_with("[ ]") {
-                        FormControlKind::Checkbox {
-                            checked: val.starts_with("[x]"),
-                        }
-                    } else {
-                        FormControlKind::TextField {
-                            value: val.trim().to_owned(),
-                            placeholder: alias.clone(),
-                        }
-                    };
-                    wd.blocks.push(DocBlock::FormControl(DocFormControl {
-                        id,
-                        label: alias,
-                        kind,
-                    }));
-                }
-                "p" => {
-                    // 1. Check for native OOXML `<c:chart r:id="rId..."/>`
-                    if let Some(ch_node) = child
-                        .descendants()
-                        .find(|d| d.is_element() && d.tag_name().name() == "chart")
-                        && let Some(rid) = ch_node
-                            .attributes()
-                            .find(|a| a.name() == "id")
-                            .map(|a| a.value())
-                        && let Some(zip_path) = rel_charts.get(rid)
-                    {
-                        let cid = wd.alloc_id();
-                        let b_idx = wd.blocks.len();
-                        wd.blocks.push(DocBlock::Chart(
-                            crate::engine::wordcraft::DocChart::sample(cid),
-                        ));
-                        pending_charts.push((b_idx, zip_path.clone()));
-                        continue;
-                    }
-                    // A text box or a shape.
-                    if let Some(shape) = read_float(child) {
-                        let mut shape = shape;
-                        shape.id = wd.alloc_id();
-                        wd.blocks.push(DocBlock::Float(shape));
-                        continue;
-                    }
-                    // 2. Check for inline Section Break `<w:pPr><w:sectPr>`
-                    if let Some(ppr) = w(child, "pPr")
-                        && let Some(sp) = w(ppr, "sectPr")
-                    {
-                        let next_page = w(sp, "type").and_then(w_val) != Some("continuous");
-                        let land = w(sp, "pgSz").map(|sz| {
-                            sz.attributes()
-                                .any(|a| a.name() == "orient" && a.value() == "landscape")
-                        });
-                        let cols = w(sp, "cols")
-                            .and_then(|c| c.attributes().find(|a| a.name() == "num"))
-                            .and_then(|a| a.value().parse::<u8>().ok());
-                        let id = wd.alloc_id();
-                        wd.blocks.push(DocBlock::SectionBreak {
-                            id,
-                            next_page,
-                            landscape: land,
-                            columns: cols,
-                        });
-                        continue;
-                    }
-                    // 3. Check for embedded binary `<a:blip r:embed="rId..."/>` image
-                    if let Some(blip) = child
-                        .descendants()
-                        .find(|d| d.is_element() && d.tag_name().name() == "blip")
-                        && let Some(rid) = blip
-                            .attributes()
-                            .find(|a| a.name() == "embed")
-                            .map(|a| a.value())
-                        && let Some(zip_path) = rel_media.get(rid)
-                    {
-                        let id = wd.alloc_id();
-                        let ext = zip_path.rsplit('.').next().unwrap_or("png");
-                        let key = format!("docx_img_{id}.{ext}");
-                        let is_anchor = child
-                            .descendants()
-                            .any(|d| d.is_element() && d.tag_name().name() == "anchor");
-                        // As wide as in Word, against a 16 cm column in its units.
-                        let wide = child
-                            .descendants()
-                            .find(|d| d.tag_name().name() == "extent")
-                            .and_then(|d| d.attribute("cx")?.parse::<f32>().ok())
-                            .filter(|w| *w > 0.0);
-                        let width_pct = wide.map_or(0.72, |w| (w / 5_760_000.0).clamp(0.05, 1.0));
-                        pending_images.push((id, zip_path.clone(), key.clone()));
-                        let alt = child
-                            .descendants()
-                            .find(|d| d.tag_name().name() == "docPr")
-                            .and_then(|d| d.attribute("descr"))
-                            .filter(|a| !a.trim().is_empty());
-                        if let Some(alt) = alt {
-                            wd.alts.insert(key.clone(), alt.to_owned());
-                        }
-                        wd.blocks.push(DocBlock::Image {
-                            id,
-                            asset_key: key,
-                            width_pct,
-                            align: 1,
-                            wrap: if is_anchor {
-                                ImageWrap::FloatLeft
-                            } else {
-                                ImageWrap::Inline
-                            },
-                            side_note: String::new(),
-                            caption: String::new(),
-                        });
-                        continue;
-                    }
-                    // Check for native OMML `<m:oMath>` equation
-                    if let Some(omath) = child
-                        .descendants()
-                        .find(|d| d.is_element() && d.tag_name().name() == "oMath")
-                    {
-                        let eq_txt: String = omath
-                            .descendants()
-                            .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                            .filter_map(|t| t.text())
-                            .collect();
-                        if !eq_txt.trim().is_empty() {
-                            let id = wd.alloc_id();
-                            wd.blocks.push(DocBlock::Equation {
-                                id,
-                                latex: eq_txt.trim().to_owned(),
-                                caption: String::new(),
-                                numbered: true,
-                            });
-                            continue;
-                        }
-                    }
-                    let has_page_br = child.descendants().any(|d| {
-                        d.is_element()
-                            && d.tag_name().name() == "br"
-                            && d.attributes()
-                                .any(|a| a.name() == "type" && a.value() == "page")
-                    });
-                    let mut p_text = String::new();
-                    let mut p_base = String::new();
-                    let mut p_attrs: Vec<CharStyle> = Vec::new();
-                    for node in child.children().filter(|n| n.is_element()) {
-                        match node.tag_name().name() {
-                            "r" => {
-                                let mut c = CharStyle::default();
-                                if let Some(rpr_n) = w(node, "rPr") {
-                                    apply_rpr(rpr_n, &mut c);
-                                }
-                                for t in node.children().filter(|n| n.is_element()) {
-                                    let piece = match t.tag_name().name() {
-                                        "t" => t.text().unwrap_or(""),
-                                        "tab" => "\t",
-                                        _ => continue,
-                                    };
-                                    for ch in piece.chars() {
-                                        p_text.push(ch);
-                                        p_base.push(ch);
-                                        p_attrs.push(c);
-                                    }
-                                }
-                            }
-                            "ins" => {
-                                saw_revision = true;
-                                for t in node
-                                    .descendants()
-                                    .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                                {
-                                    for ch in t.text().unwrap_or("").chars() {
-                                        p_text.push(ch);
-                                        p_attrs.push(CharStyle::default());
-                                    }
-                                }
-                            }
-                            "del" => {
-                                saw_revision = true;
-                                for t in node
-                                    .descendants()
-                                    .filter(|d| d.is_element() && d.tag_name().name() == "delText")
-                                {
-                                    p_base.push_str(t.text().unwrap_or(""));
-                                }
-                            }
-                            "hyperlink" => {
-                                for t in node
-                                    .descendants()
-                                    .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                                {
-                                    for ch in t.text().unwrap_or("").chars() {
-                                        p_text.push(ch);
-                                        p_base.push(ch);
-                                        p_attrs.push(CharStyle::default());
-                                    }
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                    if has_page_br && p_text.trim().is_empty() {
-                        let id = wd.alloc_id();
-                        wd.blocks.push(DocBlock::PageBreak { id });
-                        continue;
-                    }
-                    let mut pp = ParaProps::default();
-                    if let Some(ppr) = w(child, "pPr") {
-                        if let Some(st) = w(ppr, "pStyle").and_then(w_val) {
-                            pp.heading_level = match names.get(st).map_or(st, |n| n) {
-                                "Heading1" => 1,
-                                "Heading2" => 2,
-                                "Heading3" => 3,
-                                "Title" => 4,
-                                _ => 0,
-                            };
-                        }
-                        if let Some(jc) = w(ppr, "jc").and_then(w_val) {
-                            pp.align = match jc {
-                                "left" | "start" => Some(0),
-                                "center" => Some(1),
-                                "right" | "end" => Some(2),
-                                "both" => Some(3),
-                                _ => None,
-                            };
-                        }
-                        if let Some(sp) = w(ppr, "spacing") {
-                            if let Some(b) = sp
-                                .attributes()
-                                .find(|a| a.name() == "before")
-                                .and_then(|a| a.value().parse::<f32>().ok())
-                            {
-                                pp.space_before_pt = (b / 20.0).clamp(0.0, 48.0);
-                            }
-                            if let Some(a) = sp
-                                .attributes()
-                                .find(|a| a.name() == "after")
-                                .and_then(|a| a.value().parse::<f32>().ok())
-                            {
-                                pp.space_after_pt = Some((a / 20.0).clamp(0.0, 48.0));
-                            }
-                        }
-                        if let Some(ind) = w(ppr, "ind") {
-                            if let Some(l) = ind
-                                .attributes()
-                                .find(|a| a.name() == "left")
-                                .and_then(|a| a.value().parse::<f32>().ok())
-                            {
-                                pp.indent_left_mm = (l / 1440.0 * 25.4).clamp(0.0, 50.0);
-                            }
-                            if let Some(r) = ind
-                                .attributes()
-                                .find(|a| a.name() == "right")
-                                .and_then(|a| a.value().parse::<f32>().ok())
-                            {
-                                pp.indent_right_mm = (r / 1440.0 * 25.4).clamp(0.0, 50.0);
-                            }
-                        }
-                        if let Some(tabs) = w(ppr, "tabs") {
-                            for tb in tabs
-                                .children()
-                                .filter(|c| c.is_element() && c.tag_name().name() == "tab")
-                            {
-                                let pos_mm = tb
-                                    .attributes()
-                                    .find(|a| a.name() == "pos")
-                                    .and_then(|a| a.value().parse::<f32>().ok())
-                                    .map(|t| t / 1440.0 * 25.4)
-                                    .unwrap_or(140.0);
-                                let align = match tb
-                                    .attributes()
-                                    .find(|a| a.name() == "val")
-                                    .map(|a| a.value())
-                                {
-                                    Some("center") => 1,
-                                    Some("right") => 2,
-                                    _ => 0,
-                                };
-                                let leader = match tb
-                                    .attributes()
-                                    .find(|a| a.name() == "leader")
-                                    .map(|a| a.value())
-                                {
-                                    Some("dot") => TabLeader::Dots,
-                                    Some("hyphen") => TabLeader::Dashes,
-                                    Some("underscore") => TabLeader::Underscore,
-                                    _ => TabLeader::None,
-                                };
-                                pp.tab_stops.push(TabStop {
-                                    pos_mm,
-                                    align,
-                                    leader,
-                                });
-                            }
-                        }
-                        // Import `<w:numPr>` Word bullet / numbered lists cleanly!
-                        if let Some(np) = w(ppr, "numPr") {
-                            let nid = w(np, "numId").and_then(w_val).unwrap_or("1").to_owned();
-                            let ilvl = w(np, "ilvl")
-                                .and_then(w_val)
-                                .and_then(|v| v.parse::<usize>().ok())
-                                .unwrap_or(0);
-                            pp.indent_left_mm = pp.indent_left_mm.max((ilvl as f32) * 10.0);
-                            let is_bullet = num_is_bullet.get(&nid).copied().unwrap_or(nid == "1");
-                            let prefix = if is_bullet {
-                                match ilvl % 3 {
-                                    0 => "• ",
-                                    1 => "◦ ",
-                                    _ => "▪ ",
-                                }
-                                .to_owned()
-                            } else {
-                                let cnt = list_counters.entry(format!("{nid}_{ilvl}")).or_insert(0);
-                                *cnt += 1;
-                                format!("{cnt}. ")
-                            };
-                            if !p_text.starts_with(&prefix) {
-                                let plen = prefix.chars().count();
-                                p_text = format!("{prefix}{p_text}");
-                                p_base = format!("{prefix}{p_base}");
-                                let mut new_a = vec![CharStyle::default(); plen];
-                                new_a.extend(p_attrs);
-                                p_attrs = new_a;
-                            }
-                        }
-                        pp.keep_with_next = w(ppr, "keepNext").is_some();
-                        pp.page_break_before = w(ppr, "pageBreakBefore").is_some();
-                        if let Some(bdr) = w(ppr, "pBdr") {
-                            let is_bar = |n: &Node<'_, '_>| {
-                                n.attributes().any(|a| {
-                                    a.name() == "sz"
-                                        && a.value().parse::<u32>().is_ok_and(|v| v >= 18)
-                                })
-                            };
-                            for (bit, side) in
-                                [(1u8, "top"), (2, "bottom"), (4, "left"), (8, "right")]
-                            {
-                                match w(bdr, side) {
-                                    Some(n) if matches!(w_val(n), Some("nil" | "none")) => {}
-                                    Some(n) if bit == 4 && is_bar(&n) => pp.quote_bar = true,
-                                    Some(_) => pp.borders |= bit,
-                                    None => {}
-                                }
-                            }
-                        }
-                        if let Some(fill) = w(ppr, "shd")
-                            .and_then(|n| n.attributes().find(|a| a.name() == "fill"))
-                            .map(|a| a.value())
-                            && fill.len() == 6
-                            && let Ok(v) = u32::from_str_radix(fill, 16)
-                        {
-                            pp.shade = rgb_u32([(v >> 16) as u8, (v >> 8) as u8, v as u8]);
-                        }
-                    }
-                    let id = wd.alloc_id();
-                    let runs = crate::engine::richtext::encode_runs(&p_attrs);
-                    baseline_lines.push(p_base);
-                    wd.blocks.push(DocBlock::Paragraph {
-                        id,
-                        text: p_text,
-                        runs,
-                        props: pp,
-                    });
-                }
-                "tbl" => {
-                    let mut rows_out: Vec<Vec<String>> = Vec::new();
-                    let mut spans_out: Vec<Vec<u8>> = Vec::new();
-                    let mut vmerge_flags: Vec<Vec<u8>> = Vec::new();
-                    let mut looks: Vec<(usize, usize, CellLook)> = Vec::new();
-                    for tr in child
-                        .children()
-                        .filter(|n| n.is_element() && n.tag_name().name() == "tr")
-                    {
-                        let mut r_cells = Vec::new();
-                        let mut r_spans = Vec::new();
-                        let mut r_vm = Vec::new();
-                        for tc in tr
-                            .children()
-                            .filter(|n| n.is_element() && n.tag_name().name() == "tc")
-                        {
-                            let tc_pr = w(tc, "tcPr");
-                            let span = tc_pr
-                                .and_then(|p| w(p, "gridSpan"))
-                                .and_then(w_val)
-                                .and_then(|v| v.parse::<u8>().ok())
-                                .unwrap_or(1)
-                                .clamp(1, 63);
-                            let vm = match tc_pr.and_then(|p| w(p, "vMerge")) {
-                                Some(n) if w_val(n) == Some("restart") => 1u8,
-                                Some(_) => 2u8,
-                                None => 0u8,
-                            };
-                            let words = |p: Node| -> String {
-                                p.descendants()
-                                    .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                                    .filter_map(|t| t.text())
-                                    .collect()
-                            };
-                            let paras = tc.descendants().filter(|d| {
-                                d.has_tag_name((d.tag_name().namespace().unwrap_or(""), "p"))
-                            });
-                            let paras: Vec<String> = paras.map(words).collect();
-                            let look = cell_look(tc, tc_pr);
-                            if look != CellLook::default() {
-                                looks.push((rows_out.len(), r_cells.len(), look));
-                            }
-                            r_cells.push(
-                                paras
-                                    .join(
-                                        "
-",
-                                    )
-                                    .trim_end()
-                                    .to_owned(),
-                            );
-                            r_spans.push(span);
-                            r_vm.push(vm);
-                            for _ in 1..span {
-                                r_cells.push(String::new());
-                                r_spans.push(0);
-                                r_vm.push(0);
-                            }
-                        }
-                        if !r_cells.is_empty() {
-                            rows_out.push(r_cells);
-                            spans_out.push(r_spans);
-                            vmerge_flags.push(r_vm);
-                        }
-                    }
-                    if !rows_out.is_empty() {
-                        let max_cols = rows_out
-                            .iter()
-                            .map(Vec::len)
-                            .max()
-                            .unwrap_or(1)
-                            .clamp(1, 63);
-                        for ((r, s), v) in rows_out
-                            .iter_mut()
-                            .zip(spans_out.iter_mut())
-                            .zip(vmerge_flags.iter_mut())
-                        {
-                            r.resize(max_cols, String::new());
-                            s.resize(max_cols, 1);
-                            v.resize(max_cols, 0);
-                        }
-                        let nr = rows_out.len();
-                        let mut row_spans = vec![vec![1u8; max_cols]; nr];
-                        for c in 0..max_cols {
-                            let mut r = 0usize;
-                            while r < nr {
-                                if vmerge_flags[r][c] == 1 {
-                                    let mut span = 1usize;
-                                    while r + span < nr && vmerge_flags[r + span][c] == 2 {
-                                        row_spans[r + span][c] = 0;
-                                        span += 1;
-                                    }
-                                    row_spans[r][c] = span as u8;
-                                    r += span;
-                                } else {
-                                    r += 1;
-                                }
-                            }
-                        }
-                        let tid = wd.alloc_id();
-                        let mut tbl = DocTable::new(tid, nr, max_cols);
-                        tbl.rows = rows_out;
-                        tbl.col_spans = spans_out;
-                        tbl.row_spans = row_spans;
-                        tbl.ensure_grid_invariants();
-                        for (r, c, look) in looks {
-                            let runs = look.runs.clone();
-                            tbl.restyle((r, c), (r, c), |l| *l = look.clone());
-                            if !runs.is_empty() {
-                                let len = tbl.rows[r][c].chars().count();
-                                let letters = crate::engine::richtext::decode_runs(&runs, len);
-                                tbl.set_cell_letters(r, c, &letters);
-                            }
-                        }
-                        wd.blocks.push(DocBlock::Table(tbl));
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-
+    // A picture that is shown several times is read and kept once.
+    let mut pictures: rustc_hash::FxHashMap<String, std::sync::Arc<Vec<u8>>> =
+        rustc_hash::FxHashMap::default();
+    let mut left = MAX_PICTURES;
     for (_, zip_path, key) in pending_images {
-        if let Ok(entry) = zip.by_name(&zip_path) {
+        if let Some(picture) = pictures.get(&zip_path) {
+            assets.files.insert_arc(key, picture.clone());
+        } else if let Ok(entry) = zip.by_name(&zip_path) {
             let mut buf = Vec::with_capacity(entry.size().min(1024 * 1024) as usize);
             if entry.take(16 * 1024 * 1024).read_to_end(&mut buf).is_ok() && !buf.is_empty() {
-                assets.files.insert(key, buf);
+                left = left.checked_sub(buf.len()).ok_or(FAR_LARGER)?;
+                let picture = std::sync::Arc::new(buf);
+                assets.files.insert_arc(key, picture.clone());
+                pictures.insert(zip_path, picture);
             }
         }
     }
     // Parse native OOXML `word/charts/chartN.xml` into real `DocBlock::Chart`!
-    for (b_idx, zip_path) in pending_charts {
-        if let Ok(cxml) = read_docx_entry_bounded(&mut zip, &zip_path)
-            && let Ok(cdoc) = Document::parse(&cxml)
+    let mut left = MAX_CHARTS;
+    let places: rustc_hash::FxHashMap<u32, usize> = if chart_parts.is_empty() {
+        Default::default()
+    } else {
+        let all = wd.blocks.iter().enumerate();
+        all.map(|(i, b)| (b.id(), i)).collect()
+    };
+    for (id, zip_path) in chart_parts {
+        let Some(&b_idx) = places.get(&id) else {
+            continue;
+        };
+        let Ok(cxml) = read_docx_entry_bounded(&mut zip, &zip_path) else {
+            continue;
+        };
+        // One large chart can be named again and again.
+        left = left.checked_sub(cxml.len()).ok_or(FAR_LARGER)?;
+        if let Ok(cdoc) = parse_xml(&cxml)
             && let Some(DocBlock::Chart(ch)) = wd.blocks.get_mut(b_idx)
         {
             if cdoc
@@ -1235,42 +637,76 @@ pub fn from_docx_full(
         }
     }
 
-    if saw_revision {
-        wd.track_changes = true;
-        wd.baseline_text = Some(baseline_lines.join("\n"));
-    }
-
     if let Ok(c_xml) = read_docx_entry_bounded(&mut zip, "word/comments.xml")
-        && let Ok(doc) = Document::parse(&c_xml)
+        && let Ok(doc) = parse_xml(&c_xml)
     {
+        let more = read_docx_entry_bounded(&mut zip, "word/commentsExtended.xml");
+        let more = more.unwrap_or_default();
+        let more = parse_xml(&more).ok();
+        let done: rustc_hash::FxHashSet<&str> = (more.iter())
+            .flat_map(|d| d.descendants())
+            .filter(|n| matches!(attr(*n, "done"), Some("1" | "true")))
+            .filter_map(|n| attr(n, "paraId"))
+            .collect();
+        let above: rustc_hash::FxHashMap<&str, &str> = (more.iter())
+            .flat_map(|d| d.descendants())
+            .filter_map(|n| Some((attr(n, "paraId")?, attr(n, "paraIdParent")?)))
+            .collect();
+        let mut threads: rustc_hash::FxHashMap<&str, usize> = Default::default();
+        // Where the blocks begin in the text of the whole document.
+        let mut starts = rustc_hash::FxHashMap::default();
+        let (mut flat, mut looks, mut at) = (String::new(), Vec::new(), 0);
+        for b in &wd.blocks {
+            starts.insert(b.id(), at);
+            flat.clear();
+            looks.clear();
+            b.flatten_into(&mut flat, &mut looks);
+            at += looks.len() + 1;
+        }
         for c in doc
             .descendants()
             .filter(|n| n.is_element() && n.tag_name().name() == "comment")
         {
-            let body: String = c
-                .descendants()
-                .filter(|d| d.is_element() && d.tag_name().name() == "t")
-                .filter_map(|t| t.text())
-                .collect();
+            let named = |d: &Node, name: &str| d.is_element() && d.tag_name().name() == name;
+            let mut paragraphs = c.descendants().filter(|d| named(d, "p"));
+            let words = |p: Node| -> String {
+                let text = p.descendants().filter(|d| named(d, "t"));
+                text.filter_map(|t| t.text()).collect()
+            };
+            let body = paragraphs.clone().map(words).collect::<Vec<_>>().join("\n");
             if body.trim().is_empty() {
                 continue;
             }
-            let author = c
-                .attributes()
-                .find(|a| a.name() == "author")
-                .map(|a| a.value())
-                .unwrap_or("Reviewer")
-                .to_owned();
+            let last = paragraphs.next_back().and_then(|p| attr(p, "paraId"));
+            let anchor = attr(c, "id").and_then(|id| anchors.get(id));
+            let (block_id, at, anchor_excerpt) = anchor.cloned().unwrap_or_default();
+            // `2026-05-01T10:30:00Z`
+            let date = attr(c, "date").and_then(|d| d.get(..16));
+            let date = date.unwrap_or_default().replace('T', " ");
+            let author = attr(c, "author").unwrap_or("Reviewer").to_owned();
+            // Answers stand with what they answer, also those to another answer.
+            let up = last.and_then(|p| above.get(p));
+            if let Some(at) = up.and_then(|p| threads.get(p).copied()) {
+                threads.extend(last.map(|p| (p, at)));
+                wd.comments[at].replies.push(CommentReply {
+                    author,
+                    body: body.trim().to_owned(),
+                    timestamp: date,
+                });
+                continue;
+            }
+            threads.extend(last.map(|p| (p, wd.comments.len())));
             let cid = wd.alloc_id();
             wd.comments.push(DocComment {
                 id: cid,
                 author,
-                anchor_excerpt: String::new(),
+                replies: Vec::new(),
+                anchor_excerpt,
                 body: body.trim().to_owned(),
-                timestamp: String::new(),
-                resolved: false,
-                char_offset: 0,
-                block_id: 0,
+                timestamp: date,
+                resolved: last.is_some_and(|p| done.contains(p)),
+                char_offset: starts.get(&block_id).map_or(0, |s| s + at),
+                block_id,
             });
         }
     }
@@ -1297,7 +733,14 @@ pub fn from_docx_full(
                 | "word/comments.xml"
                 | "word/footnotes.xml"
                 | "word/numbering.xml"
+                | "word/endnotes.xml"
+                | "word/settings.xml"
         ) || pname.starts_with("word/media/")
+            || pname.starts_with("word/charts/")
+            || pname.starts_with("word/header")
+            || pname.starts_with("word/footer")
+            || pname.starts_with("word/comments")
+            || pname.ends_with(".rels")
             || pname.ends_with('/');
         if !is_known
             && kept_bytes < 4 * 1024 * 1024
@@ -1340,11 +783,9 @@ pub(super) fn md_wrap(s: &str, open: &str, close: &str) -> String {
     )
 }
 
-fn read_float(paragraph: Node) -> Option<crate::engine::wordcraft::Floating> {
+pub(super) fn read_float(anchor: Node, shape: Node) -> crate::engine::wordcraft::Floating {
     use crate::engine::wordcraft::{FloatShape, Floating};
     let named = |n: Node, name: &str| n.is_element() && n.tag_name().name() == name;
-    let shape = paragraph.descendants().find(|n| named(*n, "wsp"))?;
-    let anchor = paragraph.descendants().find(|n| named(*n, "anchor"))?;
     let find = |of: Node<'_, '_>, name: &str| of.descendants().find(|n| named(*n, name)).is_some();
     let mm = |v: Option<&str>| v.and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0) / 36_000.0;
     let lines: Vec<String> = shape
@@ -1411,5 +852,5 @@ fn read_float(paragraph: Node) -> Option<crate::engine::wordcraft::Floating> {
             out.line = color(line).unwrap_or(out.line);
         }
     }
-    Some(out)
+    out
 }

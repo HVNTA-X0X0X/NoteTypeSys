@@ -22,14 +22,14 @@ use crate::engine::calendar::{month_start, shift_months, week_start};
 use crate::engine::knowledge_db::{DbReader, is_checked, list_items};
 use crate::engine::knowledge_rows::ROW_PAGE;
 use crate::engine::knowledge_standalone::{
-    DbPropKind, KnowledgeBase, KnowledgeEvent, KnowledgeNote, NotionBlockKind, NotionCover,
+    DbPropKind, KnowledgeBase, KnowledgeEvent, KnowledgeNote, NotionBlockKind, NotionCover, Page,
 };
 
 /// What a layout needs to know besides the database itself.
 pub struct Scene<'a> {
     pub reader: &'a DbReader<'a>,
     pub rows: &'a [usize],
-    pub notes: &'a [KnowledgeNote],
+    pub notes: &'a [Page],
     pub events: &'a [KnowledgeEvent],
     pub today: NaiveDate,
     pub week_from: Weekday,
@@ -39,7 +39,7 @@ pub struct Scene<'a> {
 impl<'a> Scene<'a> {
     fn page(&self, base: &KnowledgeBase, ri: usize) -> Option<&'a KnowledgeNote> {
         let id = Uuid::parse_str(base.rows[ri].get(ROW_PAGE)?).ok()?;
-        self.notes.iter().find(|n| n.id == id)
+        self.notes.iter().find(|n| n.id == id).map(|n| &**n)
     }
 }
 

@@ -317,7 +317,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                 let wide = ui.data(|d| d.get_temp(wide_id)).unwrap_or(204.0_f32);
                 let left = ((ui.available_width() - wide) * 0.5).max(0.0);
                 ui.add_space(left);
-                let from = ui.cursor().left();
+                let from = ui.available_width();
                 let sign_lbl = if sig_editing {
                     crate::i18n::say("Done signing")
                 } else if acct.signature_strokes.is_empty() {
@@ -370,7 +370,7 @@ pub(super) fn page(ui: &mut Ui, app: &mut NoteSysApp) {
                     30.0,
                 )
                 .clicked();
-                let now = ui.min_rect().right() - from;
+                let now = from - ui.available_width() - ui.spacing().item_spacing.x;
                 ui.data_mut(|d| d.insert_temp(wide_id, now));
             });
         });
@@ -520,7 +520,7 @@ pub(super) fn account(ui: &mut Ui, app: &mut NoteSysApp) {
                 let r = ui.add(
                     crate::ui::theme::line_edit(&mut app.account_ui.sheet_name)
                         .font(egui::FontId::proportional(FONT_ROW))
-                        .align(egui::Align2::RIGHT_CENTER)
+                        .align(crate::ui::dir::end())
                         .frame(egui::Frame::NONE)
                         .desired_width(300.0),
                 );

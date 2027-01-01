@@ -1,0 +1,12 @@
+equal_20k: p50 0.0477 ms, p95 0.0690 ms, max 0.2245 ms
+NTS_METRIC	equal_20k.p50	ms	0.047711
+NTS_METRIC	equal_20k.p95	ms	0.069043
+one_edit_20k: p50 0.0613 ms, p95 0.0805 ms, max 0.0978 ms
+NTS_METRIC	one_edit_20k.p50	ms	0.061301
+NTS_METRIC	one_edit_20k.p95	ms	0.080470
+insert_first_20k: p50 0.0632 ms, p95 0.0835 ms, max 0.0972 ms
+NTS_METRIC	insert_first_20k.p50	ms	0.063154
+NTS_METRIC	insert_first_20k.p95	ms	0.083454
+scattered_20k: p50 1.6637 ms, p95 1.8941 ms, max 2.3499 ms
+NTS_METRIC	scattered_20k.p50	ms	1.663705
+NTS_METRIC	scattered_20k.p95	ms	1.894117

@@ -4,6 +4,12 @@ use crate::object::dict::keys::{BITS_PER_COMPONENT, COLORS, COLUMNS, EARLY_CHANG
 use alloc::vec;
 use alloc::vec::Vec;
 
+/// NoteTypeSys: how much one stream may unpack to. What comes after it is left out. A small file can
+/// hold a thousand times its size, so only a large stream may unpack to more, as a poster does.
+pub(super) fn most_unpacked(packed: usize) -> usize {
+    packed.saturating_mul(100).clamp(256 << 20, 1 << 30)
+}
+
 pub(crate) mod flate {
     use super::*;
     use crate::filter::lzw_flate::{PredictorParams, apply_predictor};
@@ -15,13 +21,13 @@ pub(crate) mod flate {
         use std::io::Read;
 
         fn zlib_stream(data: &[u8]) -> Option<Vec<u8>> {
-            let mut decoder = ZlibDecoder::new(data);
+            let mut decoder = ZlibDecoder::new(data).take(most_unpacked(data.len()) as u64);
             let mut result = Vec::new();
             decoder.read_to_end(&mut result).ok().map(|_| result)
         }
 
         fn deflate_stream(data: &[u8]) -> Option<Vec<u8>> {
-            let mut decoder = DeflateDecoder::new(data);
+            let mut decoder = DeflateDecoder::new(data).take(most_unpacked(data.len()) as u64);
             let mut result = Vec::new();
             decoder.read_to_end(&mut result).ok().map(|_| result)
         }
@@ -94,11 +100,15 @@ pub(crate) mod flate {
             }
 
             fn decode(&mut self) -> Option<Vec<u8>> {
-                while !self.eof && self.pos < self.data.len() {
+                while !self.eof && self.pos < self.data.len() && !self.is_full() {
                     self.read_block();
                 }
 
                 Some(core::mem::take(&mut self.output))
+            }
+
+            fn is_full(&self) -> bool {
+                self.output.len() >= super::super::most_unpacked(self.data.len())
             }
 
             fn get_byte(&mut self) -> Option<u8> {
@@ -272,7 +282,7 @@ pub(crate) mod flate {
                     }
                 };
 
-                loop {
+                while !self.is_full() {
                     let code1 = match self.get_code(&lit_code_table) {
                         Some(c) => c,
                         None => {
@@ -588,8 +598,9 @@ pub(crate) mod lzw {
         let mut reader = BitReader::new(data);
         let mut decoded = vec![];
         let mut prev = None;
+        let most = super::most_unpacked(data.len());
 
-        loop {
+        while decoded.len() < most {
             let next = match reader.read(bit_size) {
                 Some(code) => code as usize,
                 None => {
@@ -636,6 +647,7 @@ pub(crate) mod lzw {
                 }
             }
         }
+        Some(decoded)
     }
 
     struct Table {

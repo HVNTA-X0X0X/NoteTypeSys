@@ -544,6 +544,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
     let inspector_w = if avail_w >= 720.0 { 252.0 } else { 0.0 };
     let cols_w = (avail_w - inspector_w - if inspector_w > 0.0 { 8.0 } else { 0.0 }).max(240.0);
     let col_w = 228.0_f32;
+    let rtl = crate::i18n::is_rtl();
     let today = chrono::Local::now().date_naive();
 
     let mut open_nb: Option<Uuid> = None;
@@ -572,10 +573,18 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                             .id_salt("finder_miller_hscroll")
                             .auto_shrink([false, false])
                             .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+                            // Read from the right, the first column is the last one there.
+                            .stick_to_right(rtl)
                             .show(ui, |ui| {
                                 ui.horizontal_top(|ui| {
                                     ui.spacing_mut().item_spacing.x = 0.0;
-                                    for (col_idx, parent_opt) in col_parents.iter().enumerate() {
+                                    let mut order: Vec<_> = col_parents.iter().enumerate().collect();
+                                    if rtl {
+                                        order.reverse();
+                                        let used = (col_w + 1.0) * order.len() as f32;
+                                        ui.add_space((ui.available_width() - used).max(0.0));
+                                    }
+                                    for (col_idx, parent_opt) in order {
                                         let active_child = col_parents.get(col_idx + 1).copied().flatten();
                                         let col_folders: Vec<Folder> = {
                                             let mut v: Vec<Folder> = app
@@ -604,6 +613,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                             Vec2::new(col_w, height),
                                             egui::Layout::top_down(egui::Align::LEFT),
                                             |ui| {
+                                                super::dir::mirror(ui);
                                                 let col_hdr = match parent_opt {
                                                     None => crate::i18n::say("Documents").to_owned(),
                                                     Some(fid) => app
@@ -644,7 +654,8 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             let is_in_path = active_child == Some(f.id);
                                                             let is_sel = app.library_ui.pick.has(Item::Folder(f.id));
                                                             let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), pick::sense(ui));
-                                                            let row_r = r.translate(Vec2::new(6.0, 0.0));
+                                                            let row_r = r.translate(Vec2::new(if rtl { -6.0 } else { 6.0 }, 0.0));
+                                                            let row = super::dir::row(row_r);
                                                             let h_t = crate::ui::motion::hover_fade(ui.ctx(), resp.id, resp.hovered() && !is_sel && !is_in_path);
                                                             if is_sel {
                                                                 ui.painter().rect_filled(row_r, CornerRadius::same(8), accent_color());
@@ -655,19 +666,19 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             }
                                                             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                                                             let icon_r = Rect::from_center_size(Pos2::new(row_r.left() + 16.0, row_r.center().y), Vec2::new(18.0, 15.0));
-                                                            paint_folder_art(ui.painter(), icon_r, f.color);
+                                                            paint_folder_art(ui.painter(), row.rect(icon_r), f.color);
                                                             let fg = text_primary();
                                                             ui.painter()
-                                                                .with_clip_rect(Rect::from_min_max(Pos2::new(row_r.left() + 30.0, row_r.top()), Pos2::new(row_r.right() - 20.0, row_r.bottom())))
+                                                                .with_clip_rect(row.rect(Rect::from_min_max(Pos2::new(row_r.left() + 30.0, row_r.top()), Pos2::new(row_r.right() - 20.0, row_r.bottom()))))
                                                                 .text(
-                                                                    Pos2::new(row_r.left() + 30.0, row_r.center().y),
-                                                                    egui::Align2::LEFT_CENTER,
+                                                                    row.pos(Pos2::new(row_r.left() + 30.0, row_r.center().y)),
+                                                                    super::dir::start(),
                                                                     &f.name,
                                                                     egui::FontId::proportional(13.0),
                                                                     fg,
                                                                 );
                                                             let chev_r = Rect::from_center_size(Pos2::new(row_r.right() - 10.0, row_r.center().y), Vec2::splat(11.0));
-                                                            paint_icon(ui.painter(), chev_r, IconKind::ChevronRight, if is_sel { Color32::WHITE } else { text_muted() });
+                                                            paint_icon(ui.painter(), row.rect(chev_r), super::dir::onward_icon(), if is_sel { Color32::WHITE } else { text_muted() });
                                                             if pick::item(ui, app, &resp, Item::Folder(f.id), row_r) || (resp.clicked() && pick::plain_click(ui)) {
                                                                 nav_folder = Some(Some(f.id));
                                                             }
@@ -678,7 +689,8 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                         for nb in &col_nbs {
                                                             let is_sel = app.library_ui.pick.has(Item::Note(nb.id));
                                                             let (r, resp) = ui.allocate_exact_size(Vec2::new(col_w - 12.0, 30.0), pick::sense(ui));
-                                                            let row_r = r.translate(Vec2::new(6.0, 0.0));
+                                                            let row_r = r.translate(Vec2::new(if rtl { -6.0 } else { 6.0 }, 0.0));
+                                                            let row = super::dir::row(row_r);
                                                             let h_t = crate::ui::motion::hover_fade(ui.ctx(), resp.id, resp.hovered() && !is_sel);
                                                             if is_sel {
                                                                 ui.painter().rect_filled(row_r, CornerRadius::same(8), accent_color());
@@ -688,6 +700,7 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             let resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
                                                             let (cov_bg, _) = nb.cover.colors();
                                                             let doc_r = Rect::from_center_size(Pos2::new(row_r.left() + 16.0, row_r.center().y), Vec2::new(13.0, 17.0));
+                                                            let doc_r = row.rect(doc_r);
                                                             ui.painter().rect_filled(
                                                                 doc_r,
                                                                 CornerRadius::same(2),
@@ -700,10 +713,10 @@ pub(super) fn show_library_finder_columns(ui: &mut Ui, app: &mut NoteSysApp, hei
                                                             ui.painter().rect_stroke(doc_r, CornerRadius::same(2), Stroke::new(0.8_f32, border_subtle()), egui::StrokeKind::Inside);
                                                             let fg = if is_sel { Color32::WHITE } else { text_primary() };
                                                             ui.painter()
-                                                                .with_clip_rect(Rect::from_min_max(Pos2::new(row_r.left() + 30.0, row_r.top()), Pos2::new(row_r.right() - 8.0, row_r.bottom())))
+                                                                .with_clip_rect(row.rect(Rect::from_min_max(Pos2::new(row_r.left() + 30.0, row_r.top()), Pos2::new(row_r.right() - 8.0, row_r.bottom()))))
                                                                 .text(
-                                                                    Pos2::new(row_r.left() + 30.0, row_r.center().y),
-                                                                    egui::Align2::LEFT_CENTER,
+                                                                    row.pos(Pos2::new(row_r.left() + 30.0, row_r.center().y)),
+                                                                    super::dir::start(),
                                                                     &nb.title,
                                                                     egui::FontId::proportional(13.0),
                                                                     fg,
@@ -875,7 +888,11 @@ pub(super) fn show_finder_path_bar(
                     app.library_ui.current_folder_id = None;
                 }
                 for (idx, fid) in chain.iter().enumerate() {
-                    ui.label(RichText::new("▸").size(10.5).color(text_muted()));
+                    ui.label(
+                        RichText::new(if crate::i18n::is_rtl() { "◂" } else { "▸" })
+                            .size(10.5)
+                            .color(text_muted()),
+                    );
                     let fname = app
                         .library
                         .folders

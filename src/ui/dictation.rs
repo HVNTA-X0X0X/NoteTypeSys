@@ -431,7 +431,7 @@ pub fn settings_page(ui: &mut Ui, app: &mut NoteSysApp) {
                     row(
                         ui,
                         i == 0,
-                        &said.at.format("%d.%m. %H:%M").to_string(),
+                        &crate::i18n::Said::said(&said.at, "%d.%m. %H:%M"),
                         |ui| {
                             if action_button(ui, None, crate::i18n::say("Copy"), false).clicked() {
                                 ui.ctx().copy_text(said.text.clone());

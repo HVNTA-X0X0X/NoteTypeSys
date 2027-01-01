@@ -174,12 +174,14 @@ fn lamp(ui: &mut Ui, label: &str, on: bool) {
         ),
         StrokeKind::Inside,
     );
+    let row = crate::ui::dir::row(rect);
     p.circle_filled(
-        Pos2::new(rect.left() + 12.0, rect.center().y),
+        row.pos(Pos2::new(rect.left() + 12.0, rect.center().y)),
         4.0,
         if on { accent_ink() } else { text_muted() },
     );
-    p.galley(
+    row.galley(
+        p,
         Pos2::new(rect.left() + 22.0, rect.center().y - galley.size().y * 0.5),
         galley,
         if on { text_primary() } else { text_secondary() },
@@ -220,12 +222,13 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
         ),
         StrokeKind::Inside,
     );
+    let row = crate::ui::dir::row(rect);
     paint_icon(
         ui.painter(),
-        Rect::from_center_size(
+        row.rect(Rect::from_center_size(
             Pos2::new(rect.left() + 16.0, rect.center().y),
             Vec2::splat(16.0),
-        ),
+        )),
         action_icon(*current),
         accent_ink(),
     );
@@ -233,7 +236,8 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
         Pos2::new(rect.left() + 28.0, rect.top()),
         Pos2::new((rect.right() - 22.0).max(rect.left() + 28.0), rect.bottom()),
     );
-    ui.painter().with_clip_rect(label_clip).text(
+    row.text(
+        &ui.painter().with_clip_rect(row.rect(label_clip)),
         Pos2::new(rect.left() + 30.0, rect.center().y),
         Align2::LEFT_CENTER,
         crate::i18n::say(current.label()),
@@ -243,10 +247,10 @@ fn action_combo(ui: &mut Ui, id: Id, current: &mut PenAction, momentary_only: bo
     crate::ui::live_icons::paint(
         ui,
         resp.id,
-        Rect::from_center_size(
+        row.rect(Rect::from_center_size(
             Pos2::new(rect.right() - 12.0, rect.center().y),
             Vec2::splat(11.0),
-        ),
+        )),
         if open { "chevron-up" } else { "chevron-down" },
         text_secondary(),
     );

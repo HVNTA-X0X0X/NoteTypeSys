@@ -15,6 +15,9 @@ use crate::model::document::{
 };
 use crate::model::ink::{RgbaColor, TextBox};
 
+/// So much text a whole book may have. The longest novels stay below 20 MB.
+const MOST_TEXT: usize = 256 * 1024 * 1024;
+
 #[derive(Debug, Clone)]
 pub struct EpubChapter {
     pub title: String,
@@ -67,7 +70,7 @@ pub fn chapters(bytes: &[u8]) -> Result<(String, String, Vec<String>), String> {
     // 1. Locate OPF path from META-INF/container.xml
     let opf_path = read_entry(&mut zip, "META-INF/container.xml")
         .and_then(|xml| {
-            let doc = roxmltree::Document::parse(&xml).ok()?;
+            let doc = crate::model::import_safety::parse_xml(&xml).ok()?;
             doc.descendants()
                 .find(|n| n.tag_name().name() == "rootfile")
                 .and_then(|n| n.attribute("full-path"))
@@ -85,7 +88,7 @@ pub fn chapters(bytes: &[u8]) -> Result<(String, String, Vec<String>), String> {
     let mut spine_paths: Vec<String> = Vec::new();
 
     if let Some(opf_xml) = read_entry(&mut zip, &opf_path)
-        && let Ok(doc) = roxmltree::Document::parse(&opf_xml)
+        && let Ok(doc) = crate::model::import_safety::parse_xml(&opf_xml)
     {
         if let Some(t) = doc
             .descendants()
@@ -137,15 +140,22 @@ pub fn chapters(bytes: &[u8]) -> Result<(String, String, Vec<String>), String> {
         spine_paths.sort();
     }
 
-    let pages = spine_paths
-        .iter()
-        .filter_map(|path| read_entry(&mut zip, path))
-        .collect();
+    // A small file can name one large chapter again and again.
+    let mut seen = std::collections::HashSet::new();
+    spine_paths.retain(|path| seen.insert(path.clone()));
+    let mut left = MOST_TEXT;
+    let mut pages = Vec::new();
+    for page in spine_paths.iter().filter_map(|p| read_entry(&mut zip, p)) {
+        left = left
+            .checked_sub(page.len())
+            .ok_or("This book is far larger inside than it should be")?;
+        pages.push(page);
+    }
     Ok((title, author, pages))
 }
 
 fn extract_xhtml_chapter(html: &str, num: usize) -> (String, Vec<String>) {
-    if let Ok(doc) = roxmltree::Document::parse(html) {
+    if let Ok(doc) = crate::model::import_safety::parse_xml(html) {
         let heading = doc
             .descendants()
             .find(|n| matches!(n.tag_name().name(), "h1" | "h2" | "title"))
@@ -246,4 +256,38 @@ pub fn epub_to_notebook(book: &EpubBook) -> Notebook {
         ));
     }
     nb
+}
+
+#[cfg(test)]
+mod size_tests {
+    use std::io::Write as _;
+
+    /// A book whose reading order names its only chapter `times` times.
+    fn book(times: usize) -> Vec<u8> {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let mut put = |name: &str, text: &str| {
+            zip.start_file(name, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(text.as_bytes()).unwrap();
+        };
+        put(
+            "META-INF/container.xml",
+            r#"<container><rootfile full-path="b.opf"/></container>"#,
+        );
+        let order = r#"<itemref idref="a"/>"#.repeat(times);
+        put(
+            "b.opf",
+            &format!(
+                r#"<package><title>T</title><item id="a" href="a.xhtml"/><spine>{order}</spine></package>"#
+            ),
+        );
+        put("a.xhtml", "<html><body><p>Once</p></body></html>");
+        zip.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn a_chapter_named_many_times_is_read_once() {
+        let (title, _, pages) = super::chapters(&book(5_000)).unwrap();
+        assert_eq!((title.as_str(), pages.len()), ("T", 1));
+    }
 }

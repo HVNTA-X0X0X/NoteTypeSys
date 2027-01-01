@@ -785,7 +785,7 @@ fn inline_fields(line: &str, out: &mut Vec<(String, Value)>) {
             let mut deep = 0;
             let end = tail.char_indices().find(|&(_, c)| {
                 deep += i32::from(c == '[') - i32::from(c == ']' && deep > 0);
-                c == close && (close == ')' || deep == 0 && !tail.is_empty()) && deep == 0
+                c == close && deep == 0 && (close == ')' || !tail.is_empty())
             });
             if let Some((end, _)) = end {
                 let key = key[open + 1..].trim();
@@ -826,7 +826,12 @@ struct Pages<'a> {
 
 impl<'a> Pages<'a> {
     fn new(ks: &'a KnowledgeSpace, own: Option<Uuid>) -> Self {
-        let notes: Vec<_> = ks.notes.iter().filter(|n| !n.trashed).collect();
+        let notes: Vec<_> = ks
+            .notes
+            .iter()
+            .filter(|n| !n.trashed)
+            .map(|n| &**n)
+            .collect();
         let mut by_title = FxHashMap::default();
         for (i, n) in notes.iter().enumerate() {
             by_title.entry(n.title.to_lowercase()).or_insert(i);

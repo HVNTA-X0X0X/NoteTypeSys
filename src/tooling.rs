@@ -43,10 +43,8 @@ pub fn validate_registrations(doc: &serde_json::Value) -> Vec<String> {
             .and_then(|v| v.as_str())
             .unwrap_or("")
             .trim();
-        if !gid.is_empty()
-            && !(gid.ends_with(".apps.googleusercontent.com")
-                && gid.len() > 40
-                && !gid.contains(' '))
+        if !(gid.is_empty()
+            || gid.ends_with(".apps.googleusercontent.com") && gid.len() > 40 && !gid.contains(' '))
         {
             problems.push(
                 "google.client_id should look like 1234567890-abc...xyz.apps.googleusercontent.com"

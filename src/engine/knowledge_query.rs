@@ -127,6 +127,7 @@ impl Query {
             .notes
             .iter()
             .filter(|n| !n.trashed && Some(n.id) != skip && self.page_matches(ks, n))
+            .map(|n| &**n)
             .collect();
         match self.sort {
             Sort::Updated => pages.sort_by_key(|n| std::cmp::Reverse(n.updated_at)),

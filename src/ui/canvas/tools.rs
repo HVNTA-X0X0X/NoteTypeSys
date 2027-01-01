@@ -859,6 +859,7 @@ pub(super) fn handle_canvas_tool_input(
                             tilt_x: p.tilt[0] * app.tools.tilt_sensitivity,
                             tilt_y: p.tilt[1] * app.tools.tilt_sensitivity,
                             timestamp_ms: t_ms,
+                            twist: p.twist,
                         });
                         cap.last_moved_pos = (x_mm, y_mm);
                         continue;
@@ -879,6 +880,7 @@ pub(super) fn handle_canvas_tool_input(
                             tilt_x: p.tilt[0] * app.tools.tilt_sensitivity,
                             tilt_y: p.tilt[1] * app.tools.tilt_sensitivity,
                             timestamp_ms: t_ms,
+                            twist: p.twist,
                         };
                         if cap.samples.len() <= 1 {
                             cap.samples.push(end_s);
@@ -928,6 +930,7 @@ pub(super) fn handle_canvas_tool_input(
                             tilt_x: p.tilt[0] * app.tools.tilt_sensitivity,
                             tilt_y: p.tilt[1] * app.tools.tilt_sensitivity,
                             timestamp_ms: t_ms,
+                            twist: p.twist,
                         };
                         // Apply full user-selected stabilization to both stylus and mouse while keeping instantaneous pressure.
                         let s = stab;

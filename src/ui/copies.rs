@@ -570,6 +570,8 @@ fn take_word(
         }
         None => {
             let file = archive::notebook_archive_path(id);
+            let lock = crate::model::replaced::lock(id);
+            let _alone = lock.lock().unwrap_or_else(|e| e.into_inner());
             archive::load_notes_archive(&file).and_then(|(mut nb, mut assets)| {
                 snapshots::capture_snapshot(&app_data_dir(), &nb, &assets, before)?;
                 put(&mut nb, &mut assets, read);

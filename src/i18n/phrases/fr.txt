@@ -626,7 +626,7 @@ Les carnets et leurs noms sont chiffrés sur cet ordinateur avant l’envoi, le 
 Code de récupération
 Je l’ai noté
 Enregistrer dans un fichier…
-Code de récupération NoteTypeSys\\r\n\\r\n{code}\\r\n
+Code de récupération NoteTypeSys\n\n{code}\n
 Impossible d’enregistrer le code : {e}
 Copié
 {} est chiffré
@@ -2395,6 +2395,7 @@ Favoris
 Date de création
 Dernière modification
 Choisir le dossier pour tout dans NoteTypeSys
+Ceci est une copie portable : tout est conservé dans le dossier Data à côté du programme.
 La variable NOTESYS_DATA_DIR de cet ordinateur fixe ce dossier, il ne peut donc pas être changé ici.
 Un dossier pour tout : carnets, dessins, PDF, documents texte, Connaissances, ton profil. Il peut être dans un coffre Obsidian ou dans le dossier d’une appli cloud.
 Dossier pour tout
@@ -2416,7 +2417,7 @@ Connaissances quitte {}. Les fichiers y restent.
 Il y a déjà une bibliothèque NoteTypeSys dans ce dossier. Elle est ouverte telle quelle. Ta bibliothèque actuelle n’y est pas ajoutée et reste où elle est.
 Tout est copié et chaque copie est vérifiée. Ensuite, NoteTypeSys redémarre et utilise le nouveau dossier. L’ancien reste jusqu’à ce que tu le supprimes. Si quelque chose se passe mal, rien ne change.
 Dans le dossier d’un cloud : rends-le disponible hors ligne, et utilise NoteTypeSys sur un seul ordinateur à la fois.
-Ne demande à GitHub que quand tu appuies sur le bouton. L’installateur est vérifié avant de démarrer.
+Interroge GitHub une fois par jour, ou quand tu appuies sur le bouton. Ce qui est téléchargé est vérifié avant d’être utilisé. Une nouvelle version s’installe quand tu fermes NoteTypeSys.
 Ouvrir la page de téléchargement
 Rechercher des mises à jour
 C’est la version la plus récente
@@ -3609,6 +3610,7 @@ Outil de caviardage
 Réorganiser les notes
 Flèches : se déplacer · Maj+flèche : sélectionner · Entrée ou F2 : modifier · Ctrl+C : copier · Ctrl+V : coller
 Comme quand on retourne toute la pile
+Ne demande à GitHub que quand tu appuies sur le bouton. L’installateur est vérifié avant de démarrer.
 Thème Atlas
 Joindre un SRT ou WebVTT
 Cartes automatiques
@@ -4534,10 +4536,12 @@ Pyramide à base carrée
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Le plus rapide et le plus précis. Français, anglais et 23 autres langues européennes.
 99 langues. Plus lent, pour les langues que Parakeet ne connaît pas.
 99 langues. Petit téléchargement, plus d’erreurs.
+Très petit et rapide, 75 langues. Un téléchargement par groupe de langues.
 Rien à télécharger. Ne comprend que des dictées simples.
 Normal
 Sous-titre
@@ -6321,6 +6325,10 @@ Enregistrer avec un mot de passe
 Ce mot de passe n’est pas le bon.
 Ce fichier est verrouillé d’une ancienne manière qui ne peut pas être ouverte ici.
 Word avec mot de passe (.docx)
+Mises à jour automatiques
+NoteTypeSys redémarre avec la nouvelle version
+La version {} est prête. Elle s’installe quand tu fermes NoteTypeSys
+La version {} est là. Tu la trouves dans les réglages, sous Dépannage
 Toutes les écritures installées (plusieurs langues)
 N’importe quel serveur qui parle CalDAV.
 N’importe quand
@@ -6506,3 +6514,167 @@ Création
 Confidentialité
 Emploi du temps
 Déverrouiller
+L'autre ordinateur a une version différente de NoteTypeSys. Mettez les deux à jour, puis réessayez.
+La nouvelle version n'est pas signée par NoteTypeSys. Elle n'a pas été installée
+modifié
+Texte à afficher
+Comparaison en cours…
+Modifications du texte : {}
+Répondre
+Format de date
+Format d’heure
+PDF en\ntexte
+Modifier un PDF sous forme de texte…
+Modifier un PDF sous forme de texte
+Un document texte
+Le texte PDF d’origine reste dans le fichier. Utilisez le biffage définitif pour supprimer le contenu sensible.
+Biffage en attente
+Les biffages en attente doivent être résolus avant l’exportation
+Réessayer les biffages en attente
+Un fichier sous une zone de biffage est absent
+L’export PDF remplace le texte modifiable. Le carnet conserve l’original pour permettre l’annulation ; utilisez le biffage définitif pour les contenus sensibles.
+Sélectionnez un seul segment de texte du PDF à modifier.
+Le texte de remplacement ne tient pas dans la sélection.
+Ouvert comme document texte. Les sauts de ligne et de page peuvent différer du PDF, qui reste inchangé.
+Les sauts de ligne et de page peuvent différer du PDF. Le PDF reste inchangé.
+Ce PDF est un scan sans texte. Crée d’abord un PDF consultable, puis ouvre-le comme texte.
+Ouvrir quand même les images
+Le contenu sous les zones masquées n’a pas pu être supprimé. Il reste dans ce carnet. L’export PDF est bloqué : {e}
+Vérifié : rien ne reste sous la zone
+Vérifié : rien ne reste sous {n} zones
+La page {n} est devenue une image, car elle n’a pas pu être décomposée
+Les anciennes versions de ce carnet et les sauvegardes contiennent encore ce contenu
+{}\nCtrl+clic pour ouvrir
+Dernière page ouverte
+Une page de ce fichier est plus grande que n’importe quel papier
+PDF où chercher
+Quelque chose reste lisible sous un rectangle
+Le PDF est endommagé
+Il n’y a aucune page à enregistrer
+Ce fichier est bien plus volumineux à l’intérieur qu’il ne devrait l’être
+Ce fichier est imbriqué bien plus profondément qu’il ne devrait l’être
+Une image sous un rectangle ne peut pas être lue
+Ajouter un champ
+Remplir et signer
+Mots de passe
+Détecter les champs
+Recherche de champs…
+Ajouter les champs détectés
+1 champ trouvé
+{n} champs trouvés
+Enregistrer les valeurs
+Ce PDF ne contient encore aucun champ de formulaire.
+Aucun PDF source n'est joint à ce cahier.
+Nom du champ
+Type de champ
+Choix
+Options (séparées par des virgules)
+Multiligne
+Gauche (mm)
+Haut (mm)
+Largeur (mm)
+Hauteur (mm)
+1 champ ajouté à source.pdf
+{n} champs ajoutés à source.pdf
+Champ {name} ajouté à source.pdf
+Aucun champ détecté dans ce PDF
+Type de tampon
+Coche
+Signature enregistrée
+Nom saisi
+Placer sur la page
+Placé sur la page {p}
+Champ de signature (utiliser Remplir et signer pour signer)
+Valeurs enregistrées dans source.pdf
+Échec de la détection : {e}
+Saisir d'abord un nom de champ
+Saisir d'abord un texte ou un nom
+Utiliser une signature enregistrée ou saisir un nom ci-dessous.
+« {name} » est trop volumineux pour être combiné
+PDF, images, texte et Word
+Assemblez des fichiers PDF, images, texte ou Word, retirez ou pivotez des pages. Déposez des fichiers ici ou ajoutez-les. Les originaux restent intacts.
+Étiquettes de page
+Pièces jointes
+Préfixe seul
+Préfixe Bates
+Appliquer le préréglage Bates
+Ajoute une marque de texte légère derrière ou sur les pages choisies. L’original reste intact.
+Derrière le contenu de la page
+Définissez l’affichage des numéros de page dans les lecteurs PDF, comme i, ii, A-1 ou 1.
+Page de début
+Ajouter une plage
+Étiquettes de page enregistrées.
+Joignez des fichiers à une copie de ce PDF. Taille maximale : 64 Mo par fichier.
+Aucun fichier joint
+Extraire…
+{name} enregistré.
+{name} supprimé.
+Joindre un fichier…
+« {name} » dépasse 64 Mo
+{name} joint.
+PDF/A pour archivage (.pdf)
+Tous les types
+Tous les auteurs
+Importation arrêtée
+Export du résumé arrêté
+Importation des annotations CSV…
+Importation des annotations XFDF…
+PDF de résumé…
+PDF de résumé des commentaires enregistré
+Échec de l’export du résumé : {e}
+Exportation du PDF de résumé des commentaires…
+Aucun statut
+Accepté
+Refusé
+Terminé
+Annulé
+Modifier la note…
+Échec de l’enregistrement de la copie : {e}
+Enregistrement de la copie PDF…
+Copie PDF enregistrée ({} octets, SHA {short}…)
+Saisissez le mot de passe pour ouvrir ce PDF.
+Mot de passe du PDF
+Options d’impression…
+Options d’impression
+Par défaut du système
+Imprimante
+Sous-ensemble
+Impaires
+Paires
+Ordre inversé
+Copies
+Assembler
+{} page(s) envoyée(s) à l’imprimante
+{} page(s) seront imprimées
+Tampon
+Texte du tampon
+Sous-titre ou date facultatifs
+Images PDF intégrées
+Aucune image intégrée dans ce PDF.
+Opération sur l’image arrêtée
+Redresser les scans
+Détecte les pages numérisées inclinées et les redresse. Les pages droites restent inchangées.
+Angle maximal
+Toutes les pages semblaient déjà droites.
+1 page redressée.
+{n} pages redressées.
+Vérification du scan ({})
+Surligner les lignes incertaines
+Sélectionnez du texte dans le PDF à modifier.
+Supprimer la modification
+Image enregistrée.
+Image remplacée.
+Image supprimée.
+Le carnet importé ne sera pas protégé par un mot de passe.
+Accepter toutes les modifications suivies
+Accepter la modification actuelle
+Modifications
+Première ligne
+Retrait négatif
+Modification suivante
+Modification précédente
+Liste des destinataires
+Refuser toutes les modifications suivies
+Refuser la modification actuelle
+« {name} » est trop volumineux pour être ouvert
+Le fichier de certificat est trop volumineux

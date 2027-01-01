@@ -292,6 +292,7 @@ pub(super) fn show_zoom_window_panel(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             tilt_x: p.tilt[0],
                             tilt_y: p.tilt[1],
                             timestamp_ms: t_ms,
+                            twist: p.twist,
                         };
                         match cap.samples.last().copied() {
                             None => cap.samples.push(raw),

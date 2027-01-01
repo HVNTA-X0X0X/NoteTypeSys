@@ -1,0 +1,12 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+explain mark_twice 記号が二つ続いています。
+explain bracket 対になる括弧がありません。
+explain spelling この語の表記を確認してください。
+explain ja.orthography 助詞が重複している可能性があります。
+
+group phrases
+rule ja.spelling
+say 表記を確認してください。
+f		シュミレーション		シミュレーション
+f		コミニュケーション		コミュニケーション
+

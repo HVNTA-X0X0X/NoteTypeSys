@@ -201,3 +201,70 @@ fn a_pdf_nested_without_end_is_survived() {
         assert!(convert("deep.pdf", pdf.as_bytes()).is_err());
     }
 }
+
+fn zip_of(parts: &[(String, Vec<u8>)]) -> Vec<u8> {
+    use std::io::Write;
+    let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, bytes) in parts {
+        let how = zip::write::SimpleFileOptions::default();
+        z.start_file(name.as_str(), how).unwrap();
+        z.write_all(bytes).unwrap();
+    }
+    z.finish().unwrap().into_inner()
+}
+
+#[test]
+fn short_rows_are_filled_up_only_as_far_as_that_is_sensible() {
+    assert_eq!(
+        table(&[vec!["a"], vec!["b", "c"]]),
+        "| a |  |\n| --- | --- |\n| b | c |\n"
+    );
+    let mut rows = vec![vec!["x"]; 100_000];
+    rows[0] = vec!["x"; 100_000];
+    assert!(table(&rows).len() < 2_000_000);
+}
+
+#[test]
+fn a_large_slide_that_is_shown_again_and_again_is_refused() {
+    let deck = |times: usize, letters: usize| {
+        let ids = "<p:sldId id=\"1\" r:id=\"r1\"/>".repeat(times);
+        let words = "x".repeat(letters);
+        let part = |name: &str, text: String| (name.to_owned(), text.into_bytes());
+        zip_of(&[
+            part(
+                "ppt/presentation.xml",
+                format!("<p:p xmlns:p=\"p\" xmlns:r=\"r\">{ids}</p:p>"),
+            ),
+            part(
+                "ppt/_rels/presentation.xml.rels",
+                "<R><R Id=\"r1\" Type=\"x/slide\" Target=\"slides/s1.xml\"/></R>".into(),
+            ),
+            part(
+                "ppt/slides/s1.xml",
+                format!("<p><spTree><sp><txBody><p><t>{words}</t></p></txBody></sp></spTree></p>"),
+            ),
+        ])
+    };
+    let fine = convert("a.pptx", &deck(3, 5)).unwrap();
+    assert_eq!(fine.markdown.matches("xxxxx").count(), 3);
+    let bad = convert("a.pptx", &deck(1000, 1 << 20));
+    assert_eq!(bad.unwrap_err(), FAR_LARGER);
+}
+
+#[test]
+fn the_limits_of_a_zip_count_for_the_zips_in_it() {
+    let text = |n: usize| (format!("{n}.txt"), vec![b' '; 60 << 20]);
+    let inner = zip_of(&(0..5).map(text).collect::<Vec<_>>());
+    let two = [("a.zip".to_owned(), inner.clone()), ("b.zip".into(), inner)];
+    assert_eq!(convert("all.zip", &zip_of(&two)).unwrap_err(), TOO_LARGE);
+
+    let small = |n: usize| (format!("{n}.txt"), b"word".to_vec());
+    let inner = zip_of(&(0..3000).map(small).collect::<Vec<_>>());
+    let two = [("a.zip".to_owned(), inner.clone()), ("b.zip".into(), inner)];
+    let c = convert("all.zip", &zip_of(&two)).unwrap();
+    assert!(
+        c.markdown
+            .contains("Only the first 5000 files of the ZIP are here.")
+    );
+    assert_eq!(c.markdown.matches("word").count(), 5000 - 2);
+}

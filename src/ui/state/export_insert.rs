@@ -953,6 +953,7 @@ impl NoteSysApp {
         };
         let result = (|| {
             let file = tempfile::Builder::new()
+                .prefix(crate::starting::COPIED)
                 .suffix(".notes")
                 .tempfile()
                 .map_err(|e| e.to_string())?;
@@ -1101,9 +1102,15 @@ impl NoteSysApp {
             }
         }
         let was_dirty = self.open_docs[idx].dirty;
-        self.saver
-            .settle(closing, std::time::Duration::from_secs(60));
+        // It may also still wait behind the save of another notebook.
+        let landed = self
+            .saver
+            .wait_for_doc(closing, std::time::Duration::from_secs(60));
         self.poll_saves();
+        if !landed {
+            self.notify("Save timed out — edits remain open; click Retry before closing.");
+            return;
+        }
         if self.open_docs[idx].dirty {
             self.save_open_doc(idx);
             if self.open_docs[idx].dirty {
@@ -1129,7 +1136,7 @@ impl NoteSysApp {
         self.saver.forget(closing);
         crate::perf::trim_working_set_throttled();
         if was_dirty {
-            crate::ui::cloud_page::push_closed_note_overwrite(self, &[closing], false);
+            crate::ui::cloud_page::sync_closed_notes(self, &[closing], false);
         }
         self.active_capture = None;
         if self.open_docs.is_empty() {
@@ -1410,7 +1417,7 @@ impl NoteSysApp {
             move || {
                 let fail = |e: String| crate::i18n::fill("Printing failed: {e}", &[&e]);
                 let pdf = tempfile::Builder::new()
-                    .prefix("NoteTypeSys-print-")
+                    .prefix(crate::starting::PRINTED)
                     .suffix(".pdf")
                     .tempfile()
                     .map_err(|e| fail(e.to_string()))?;
@@ -1428,6 +1435,78 @@ impl NoteSysApp {
                 ))
             },
         );
+    }
+
+    /// Prepare a subset/ordered PDF using `plan` and send it to `printer` (or the default handler).
+    pub fn print_with_plan(
+        &mut self,
+        plan: crate::engine::pdf_print::PrintPlan,
+        printer: Option<String>,
+        pdf_override: Option<Vec<u8>>,
+    ) {
+        if self.export_busy() {
+            return;
+        }
+        let base = if let Some(bytes) = pdf_override {
+            Ok(bytes)
+        } else if let Some(doc) = self.active_doc() {
+            let pages: Vec<usize> = (0..doc.notebook.pages.len()).collect();
+            let nb = doc.notebook.clone();
+            let assets = doc.assets.clone();
+            // Defer notebook export to the worker thread so large PDFs never block the UI.
+            self.spawn_export(
+                crate::i18n::say("Preparing pages for printing…"),
+                move || {
+                    let fail = |e: String| crate::i18n::fill("Printing failed: {e}", &[&e]);
+                    let raw = crate::engine::pdf_io::export_pdf_layers_to_bytes(
+                        &nb,
+                        &assets,
+                        &pages,
+                        crate::engine::pdf_io::ExportLayers::default(),
+                    )
+                    .map_err(fail)?;
+                    let (prepared, count) =
+                        crate::engine::pdf_print::subset_pdf_for_print(&raw, &plan)
+                            .map_err(fail)?;
+                    let pdf = tempfile::Builder::new()
+                        .prefix(crate::starting::PRINTED)
+                        .suffix(".pdf")
+                        .tempfile()
+                        .map_err(|e| fail(e.to_string()))?;
+                    std::fs::write(pdf.path(), &prepared).map_err(|e| fail(e.to_string()))?;
+                    notesys_print::print_pdf_to(pdf.path(), printer.as_deref()).map_err(fail)?;
+                    Ok((
+                        crate::i18n::fill("Sent {} page(s) to the printer", &[&count]),
+                        Some(pdf),
+                    ))
+                },
+            );
+            return;
+        } else {
+            Err("No active document".to_owned())
+        };
+        if let Ok(bytes) = base {
+            self.spawn_export(
+                crate::i18n::say("Preparing pages for printing…"),
+                move || {
+                    let fail = |e: String| crate::i18n::fill("Printing failed: {e}", &[&e]);
+                    let (prepared, count) =
+                        crate::engine::pdf_print::subset_pdf_for_print(&bytes, &plan)
+                            .map_err(fail)?;
+                    let pdf = tempfile::Builder::new()
+                        .prefix(crate::starting::PRINTED)
+                        .suffix(".pdf")
+                        .tempfile()
+                        .map_err(|e| fail(e.to_string()))?;
+                    std::fs::write(pdf.path(), &prepared).map_err(|e| fail(e.to_string()))?;
+                    notesys_print::print_pdf_to(pdf.path(), printer.as_deref()).map_err(fail)?;
+                    Ok((
+                        crate::i18n::fill("Sent {} page(s) to the printer", &[&count]),
+                        Some(pdf),
+                    ))
+                },
+            );
+        }
     }
 
     /// True (and tells the user) while an export or print job is still running.

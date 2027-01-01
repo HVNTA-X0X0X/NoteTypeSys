@@ -5,20 +5,28 @@
 //! pagination with keep-with-next & page-bottom footnotes, OMML math export, native Vector PDF 1.4
 //! with embedded raster images & vector charts, and OpenDocument Text (`.odt`) export.
 
+#[path = "wordcraft/changes.rs"]
+mod changes;
 #[path = "wordcraft/floating.rs"]
 mod floating;
 pub use floating::*;
+#[path = "wordcraft/lists.rs"]
+mod lists;
 #[path = "wordcraft/odt.rs"]
 mod odt;
 #[path = "wordcraft/pdf_export.rs"]
 mod pdf_export;
+#[path = "wordcraft/pieces.rs"]
+mod pieces;
 #[path = "wordcraft/review.rs"]
 mod review;
 #[path = "wordcraft/table.rs"]
 mod table;
 
+pub(crate) use lists::*;
 pub(crate) use odt::*;
 pub(crate) use pdf_export::*;
+pub(crate) use pieces::*;
 pub(crate) use review::*;
 pub(crate) use table::*;
 
@@ -255,8 +263,14 @@ pub struct ParaProps {
     pub borders: u8,
     /// Heading level: 0 = Body/Normal, 1..=3 = Heading 1..3, 4 = Title, 5 = Code.
     pub heading_level: u8,
+    /// How far lines are apart; `None` is what the document has.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line_spacing: Option<f32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tab_stops: Vec<TabStop>,
+    /// Optional named custom or modified style id (`word_data.own_styles`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_id: Option<String>,
 }
 
 // ============================================================================
@@ -440,23 +454,6 @@ impl CrossBlockSelection {
         blocks.drain((b0 + 1)..=b1);
         (b0, join_pos)
     }
-
-    /// Applies character formatting `f` across the exact spanned character range across multiple paragraphs.
-    pub fn format_range(self, blocks: &mut [DocBlock], f: impl Fn(&mut CharStyle)) {
-        let ((b0, c0), (b1, c1)) = self.ordered();
-        for bi in b0..=b1.min(blocks.len().saturating_sub(1)) {
-            if let Some(DocBlock::Paragraph { text, runs, .. }) = blocks.get_mut(bi) {
-                let len = char_len(text);
-                let mut pa = decode_runs(runs, len);
-                let s = if bi == b0 { c0.min(len) } else { 0 };
-                let e = if bi == b1 { c1.min(len) } else { len };
-                if s < e {
-                    crate::engine::richtext::modify_range(&mut pa, s, e, &f);
-                    *runs = encode_runs(&pa);
-                }
-            }
-        }
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -539,7 +536,7 @@ impl DocBlock {
 
     #[inline]
     /// Appends this block's flat text, and one style per character, to `out` and `attrs`.
-    fn flatten_into(&self, out: &mut String, attrs: &mut Vec<CharStyle>) {
+    pub(crate) fn flatten_into(&self, out: &mut String, attrs: &mut Vec<CharStyle>) {
         match self {
             DocBlock::Paragraph { text, runs, .. } => {
                 let n = char_len(text);
@@ -875,7 +872,12 @@ fn paragraph_line_metrics(
             4 => (base_pt + 12.0) * 1.333 * zoom,
             _ => base_pt * 1.333 * zoom,
         };
-        let line_h = sz_px * 1.28 * meta.line_spacing.clamp(1.0, 2.4);
+        let line_h = sz_px
+            * 1.28
+            * props
+                .line_spacing
+                .unwrap_or(meta.line_spacing)
+                .clamp(1.0, 2.4);
         let ind = (props.indent_left_mm + props.indent_right_mm) * 3.78 * zoom;
         let eff_w = (col_w_px - ind).max(80.0);
         let cpl = ((eff_w / (sz_px * 0.54)).floor() as usize).max(12);
@@ -1331,8 +1333,19 @@ pub struct DocComment {
     pub body: String,
     pub timestamp: String,
     pub resolved: bool,
+    /// Where `anchor_excerpt` starts in the flat text.
     pub char_offset: usize,
     pub block_id: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub replies: Vec<CommentReply>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CommentReply {
+    pub author: String,
+    pub body: String,
+    pub timestamp: String,
 }
 
 impl Default for DocComment {
@@ -1346,6 +1359,7 @@ impl Default for DocComment {
             resolved: false,
             char_offset: 0,
             block_id: 0,
+            replies: Vec::new(),
         }
     }
 }
@@ -1398,7 +1412,10 @@ impl MarkupMode {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TrackedRevision {
     pub id: u32,
-    pub line_idx: usize,
+    /// The line in the old text. For an insertion, the old line it goes before.
+    pub old_line: usize,
+    /// The line in the new text. For a deletion, the new line it stood before.
+    pub new_line: usize,
     pub author: String,
     pub kind: RevisionKind,
     pub before: String,
@@ -1413,39 +1430,70 @@ pub enum InlineDiffOp<'a> {
     Insert(&'a str),
 }
 
+/// What changed inside a line, word by word.
 pub fn inline_word_diff<'a>(old: &'a str, new: &'a str) -> Vec<InlineDiffOp<'a>> {
-    if old == new {
-        return if old.is_empty() {
-            Vec::new()
-        } else {
-            vec![InlineDiffOp::Equal(old)]
-        };
+    use crate::engine::text_diff::{Op, diff};
+    let (a, b) = (words(old), words(new));
+    let ops = diff(&a, &b);
+    let mut out = Vec::with_capacity(ops.len());
+    let (mut i, mut j) = (0, 0);
+    let (mut gone, mut come) = (Vec::new(), Vec::new());
+    for (k, op) in ops.iter().enumerate() {
+        match op {
+            Op::Delete => {
+                gone.push(InlineDiffOp::Delete(a[i]));
+                i += 1;
+            }
+            Op::Insert => {
+                come.push(InlineDiffOp::Insert(b[j]));
+                j += 1;
+            }
+            // A space between two changes belongs to them, so whole phrases read as one change.
+            Op::Equal
+                if a[i].trim().is_empty()
+                    && !(gone.is_empty() && come.is_empty())
+                    && ops.get(k + 1).is_some_and(|next| *next != Op::Equal) =>
+            {
+                gone.push(InlineDiffOp::Delete(a[i]));
+                come.push(InlineDiffOp::Insert(b[j]));
+                (i, j) = (i + 1, j + 1);
+            }
+            Op::Equal => {
+                out.append(&mut gone);
+                out.append(&mut come);
+                out.push(InlineDiffOp::Equal(a[i]));
+                (i, j) = (i + 1, j + 1);
+            }
+        }
     }
-    let a: Vec<&'a str> = old.split_inclusive(char::is_whitespace).collect();
-    let b: Vec<&'a str> = new.split_inclusive(char::is_whitespace).collect();
-    let mut pref = 0usize;
-    while pref < a.len() && pref < b.len() && a[pref] == b[pref] {
-        pref += 1;
-    }
-    let mut a_end = a.len();
-    let mut b_end = b.len();
-    while a_end > pref && b_end > pref && a[a_end - 1] == b[b_end - 1] {
-        a_end -= 1;
-        b_end -= 1;
-    }
+    out.append(&mut gone);
+    out.append(&mut come);
+    out
+}
 
-    let mut out = Vec::with_capacity(a.len() + b.len());
-    for &tok in &a[..pref] {
-        out.push(InlineDiffOp::Equal(tok));
+/// Words, runs of spaces, and every other character on its own; so are Chinese and Japanese ones,
+/// which have no spaces between words.
+fn words(text: &str) -> Vec<&str> {
+    let kind = |c: char| match c {
+        c if c.is_whitespace() => 1,
+        '\u{2E80}'..='\u{9FFF}' | '\u{F900}'..='\u{FAFF}' | '\u{20000}'..='\u{3FFFF}' => 0,
+        // Marks stay with their letter.
+        c if c.is_alphanumeric() || matches!(c, '_' | '\'' | '\u{300}'..='\u{36F}') => 2,
+        '\u{900}'..='\u{DFF}' => 2,
+        _ => 0,
+    };
+    let mut out = Vec::new();
+    let (mut start, mut last) = (0, 0);
+    for (at, c) in text.char_indices() {
+        let now = kind(c);
+        if at > 0 && (now == 0 || now != last) {
+            out.push(&text[start..at]);
+            start = at;
+        }
+        last = now;
     }
-    for &tok in &a[pref..a_end] {
-        out.push(InlineDiffOp::Delete(tok));
-    }
-    for &tok in &b[pref..b_end] {
-        out.push(InlineDiffOp::Insert(tok));
-    }
-    for &tok in &a[a_end..] {
-        out.push(InlineDiffOp::Equal(tok));
+    if !text.is_empty() {
+        out.push(&text[start..]);
     }
     out
 }
@@ -1537,20 +1585,6 @@ impl MailMergeTable {
             });
         }
         idxs
-    }
-
-    pub fn merge_indices(&self, template: &str, indices: &[usize]) -> String {
-        if indices.is_empty() {
-            return template.to_owned();
-        }
-        let mut out = String::with_capacity(template.len() * indices.len());
-        for (k, &idx) in indices.iter().enumerate() {
-            if k > 0 {
-                out.push_str("\n\x0C\n");
-            }
-            out.push_str(&self.render_record(template, idx));
-        }
-        out
     }
 }
 
@@ -1786,6 +1820,243 @@ pub fn collect_cross_ref_targets(blocks: &[DocBlock]) -> Vec<(String, String)> {
     out
 }
 
+/// Map each block index in `blocks` to its 1-based physical page number using the standard page geometry.
+pub fn block_page_numbers(blocks: &[DocBlock], meta: &FlowMeta, setup: &PageSetup) -> Vec<usize> {
+    let (pw, ph) = setup.paper_mm();
+    let m = setup.safe_margins_mm();
+    let body_w = ((pw - m[1] - m[3]) * 3.78).max(160.0);
+    let body_h = ((ph - m[0] - m[2]) * 3.78).max(200.0);
+    let pages = paginate_blocks(blocks, body_h, body_w, meta, setup, 1.0);
+    let mut out = vec![1usize; blocks.len()];
+    for (pi, pg) in pages.iter().enumerate() {
+        for &bi in &pg.block_indices {
+            if let Some(slot) = out.get_mut(bi)
+                && *slot == 1
+                && pi > 0
+            {
+                *slot = pi + 1;
+            }
+        }
+    }
+    out
+}
+
+/// Format a Table of Contents block with indentation, dot leaders, and real formatted page numbers.
+pub fn build_toc_with_pages(blocks: &[DocBlock], meta: &FlowMeta, setup: &PageSetup) -> String {
+    let pages = block_page_numbers(blocks, meta, setup);
+    let mut lines = Vec::new();
+    for (bi, blk) in blocks.iter().enumerate() {
+        let DocBlock::Paragraph { text, runs, .. } = blk else {
+            continue;
+        };
+        if WordDocumentData::is_listing(text) {
+            continue;
+        }
+        let hl = blk.heading_level();
+        let hl = if hl > 0 {
+            hl
+        } else {
+            match runs
+                .first()
+                .map(|(_, st)| crate::engine::styles::ParaStyle::classify(st))
+            {
+                Some(crate::engine::styles::ParaStyle::Heading(n @ 1..=6)) => n,
+                _ => 0,
+            }
+        };
+        if hl == 0 {
+            continue;
+        }
+        let clean = text
+            .lines()
+            .next()
+            .unwrap_or("")
+            .trim_start_matches('#')
+            .trim();
+        if clean.is_empty() {
+            continue;
+        }
+        let indent = "  ".repeat(hl.saturating_sub(1) as usize);
+        let pg_num = setup.format_page_num(pages.get(bi).copied().unwrap_or(1));
+        lines.push(format!("{indent}{clean} \u{2026}\u{2026}\u{2026} {pg_num}"));
+    }
+    if lines.is_empty() {
+        return String::new();
+    }
+    format!("Table of Contents\n{}", lines.join("\n"))
+}
+
+fn renumber_caption_str(s: &str, kind: &str, num: u32) -> Option<String> {
+    let trimmed = s.trim_start();
+    let lead_len = s.len() - trimmed.len();
+    let after_kind = trimmed.strip_prefix(kind)?;
+    let ws_and_rest = after_kind.trim_start();
+    let digits = ws_and_rest
+        .bytes()
+        .take_while(|b| b.is_ascii_digit())
+        .count();
+    if digits == 0 {
+        return None;
+    }
+    let sep_len = after_kind.len() - ws_and_rest.len();
+    let tail = &ws_and_rest[digits..];
+    Some(format!(
+        "{}{kind}{}{num}{tail}",
+        &s[..lead_len],
+        &after_kind[..sep_len]
+    ))
+}
+
+/// Sequentially renumber `Figure N`, `Table N`, and `Equation N` captions across `blocks`.
+/// Returns how many captions were changed.
+pub fn renumber_captions(blocks: &mut [DocBlock]) -> usize {
+    let mut fig = 0u32;
+    let mut tbl = 0u32;
+    let mut eq = 0u32;
+    let mut changed = 0usize;
+    let apply = |s: &mut String, kind: &str, counter: &mut u32, changed: &mut usize| -> bool {
+        let probe = renumber_caption_str(s, kind, *counter + 1);
+        if let Some(next) = probe {
+            *counter += 1;
+            if *s != next {
+                *s = next;
+                *changed += 1;
+            }
+            true
+        } else {
+            false
+        }
+    };
+    for blk in blocks.iter_mut() {
+        match blk {
+            DocBlock::Paragraph { text, .. } => {
+                if !apply(text, "Figure", &mut fig, &mut changed)
+                    && !apply(text, "Table", &mut tbl, &mut changed)
+                {
+                    let _ = apply(text, "Equation", &mut eq, &mut changed);
+                }
+            }
+            DocBlock::Image { caption, .. } => {
+                let _ = apply(caption, "Figure", &mut fig, &mut changed);
+            }
+            DocBlock::Table(t) => {
+                let _ = apply(&mut t.caption, "Table", &mut tbl, &mut changed);
+            }
+            DocBlock::Equation { caption, .. } => {
+                let _ = apply(caption, "Equation", &mut eq, &mut changed);
+            }
+            _ => {}
+        }
+    }
+    changed
+}
+
+/// Build a Table of Figures listing with real formatted page numbers and dot leaders.
+pub fn build_table_of_figures_with_pages(
+    blocks: &[DocBlock],
+    meta: &FlowMeta,
+    setup: &PageSetup,
+) -> String {
+    let pages = block_page_numbers(blocks, meta, setup);
+    let mut lines = Vec::new();
+    for (bi, blk) in blocks.iter().enumerate() {
+        let label = match blk {
+            DocBlock::Paragraph { text, .. } => {
+                let t = text.lines().next().unwrap_or("").trim();
+                if t.starts_with("Figure ") || t.starts_with("Table ") || t.starts_with("Equation ")
+                {
+                    Some(t)
+                } else {
+                    None
+                }
+            }
+            DocBlock::Image { caption, .. } if !caption.trim().is_empty() => Some(caption.trim()),
+            DocBlock::Table(t) if !t.caption.trim().is_empty() => Some(t.caption.trim()),
+            DocBlock::Equation { caption, .. } if !caption.trim().is_empty() => {
+                Some(caption.trim())
+            }
+            _ => None,
+        };
+        if let Some(lbl) = label {
+            let pg = setup.format_page_num(pages.get(bi).copied().unwrap_or(1));
+            lines.push(format!("{lbl} \u{2026}\u{2026}\u{2026} {pg}"));
+        }
+    }
+    if lines.is_empty() {
+        return "Table of Figures\n(No captions found \u{2014} use References \u{203A} Insert Caption)"
+            .to_owned();
+    }
+    format!("Table of Figures\n{}", lines.join("\n"))
+}
+
+/// Collect Cross-Reference targets with live formatted page numbers.
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn collect_cross_ref_targets_with_pages(
+    blocks: &[DocBlock],
+    meta: &FlowMeta,
+    setup: &PageSetup,
+) -> Vec<(String, String)> {
+    let pages = block_page_numbers(blocks, meta, setup);
+    let mut out = Vec::new();
+    let mut tables = 0u32;
+    let mut eq_n = 0usize;
+    for (bi, blk) in blocks.iter().enumerate() {
+        let pg = setup.format_page_num(pages.get(bi).copied().unwrap_or(1));
+        match blk {
+            DocBlock::Paragraph { text, .. } => {
+                let hl = blk.heading_level();
+                if hl > 0 && !WordDocumentData::is_listing(text) {
+                    let clean = text.trim_start_matches('#').trim();
+                    if !clean.is_empty() {
+                        out.push((
+                            format!("Heading {hl}: {clean} (p. {pg})"),
+                            format!("(see Section \u{201C}{clean}\u{201D}, p. {pg})"),
+                        ));
+                    }
+                }
+                for (bm, _) in extract_bookmarks(text) {
+                    out.push((
+                        format!("Bookmark #{bm} (p. {pg})"),
+                        format!("(see #{bm}, p. {pg})"),
+                    ));
+                }
+            }
+            DocBlock::Table(t) => {
+                tables += 1;
+                let name = match t.caption.trim() {
+                    "" => format!("Table {tables}"),
+                    named => named.to_owned(),
+                };
+                out.push((
+                    format!("Table: {name} (p. {pg})"),
+                    format!("(see {name}, p. {pg})"),
+                ));
+            }
+            DocBlock::Image { caption, .. } if !caption.trim().is_empty() => {
+                out.push((
+                    format!("Figure: {caption} (p. {pg})"),
+                    format!("(see {caption}, p. {pg})"),
+                ));
+            }
+            DocBlock::Equation {
+                caption, numbered, ..
+            } => {
+                if *numbered {
+                    eq_n += 1;
+                }
+                let lbl = if caption.trim().is_empty() {
+                    format!("Equation ({eq_n})")
+                } else {
+                    caption.clone()
+                };
+                out.push((format!("{lbl} (p. {pg})"), format!("(see {lbl}, p. {pg})")));
+            }
+            _ => {}
+        }
+    }
+    out
+}
+
 /// Generates a legal/academic Table of Authorities from `[toa:Citation]` markers (`References > Table of Authorities`).
 pub fn generate_table_of_authorities(text: &str) -> String {
     let mut map: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
@@ -1972,6 +2243,7 @@ impl EditingMode {
     }
 }
 
+#[allow(dead_code)]
 pub fn table_of_figures_text(text: &str) -> String {
     let mut out = String::from("\nTable of Figures\n");
     let mut found = false;
@@ -2051,75 +2323,552 @@ pub fn sort_lines_alpha(slice: &str, ascending: bool) -> String {
 
 pub fn lookup_synonyms(word: &str) -> &'static [&'static str] {
     match word.trim().to_ascii_lowercase().as_str() {
-        "important" => &[
+        "important" | "vital" => &[
             "crucial",
             "essential",
             "significant",
-            "vital",
             "pivotal",
             "key",
+            "critical",
         ],
-        "big" | "large" => &["substantial", "extensive", "considerable", "major", "vast"],
-        "small" => &["compact", "minimal", "modest", "concise", "subtle", "minor"],
-        "good" => &[
+        "big" | "large" | "huge" => &[
+            "substantial",
+            "extensive",
+            "considerable",
+            "major",
+            "vast",
+            "immense",
+        ],
+        "small" | "tiny" => &["compact", "minimal", "modest", "concise", "subtle", "minor"],
+        "good" | "great" => &[
             "effective",
             "strong",
             "reliable",
             "solid",
             "compelling",
-            "clear",
+            "beneficial",
         ],
-        "bad" => &["flawed", "weak", "adverse", "inadequate", "problematic"],
-        "fast" | "quick" => &["rapid", "swift", "responsive", "immediate", "efficient"],
+        "bad" | "poor" => &[
+            "flawed",
+            "weak",
+            "adverse",
+            "inadequate",
+            "problematic",
+            "suboptimal",
+        ],
+        "fast" | "quick" | "rapid" => &[
+            "swift",
+            "responsive",
+            "immediate",
+            "efficient",
+            "brisk",
+            "prompt",
+        ],
         "slow" => &["gradual", "deliberate", "sluggish", "measured", "delayed"],
-        "show" | "shows" => &[
+        "show" | "shows" | "shown" => &[
             "demonstrate",
             "illustrate",
             "reveal",
             "indicate",
             "highlight",
+            "display",
         ],
-        "make" | "create" => &["construct", "produce", "develop", "generate", "establish"],
-        "use" | "using" => &["utilize", "employ", "apply", "leverage", "adopt"],
-        "change" => &["modify", "transform", "adjust", "refine", "shift", "revise"],
-        "think" => &["consider", "conclude", "propose", "evaluate", "assess"],
-        "help" => &["assist", "support", "facilitate", "enable", "contribute"],
-        "problem" => &["challenge", "issue", "obstacle", "constraint", "limitation"],
-        "result" => &["outcome", "finding", "consequence", "effect", "conclusion"],
-        "new" => &["novel", "modern", "recent", "emerging", "contemporary"],
-        "clear" => &["lucid", "explicit", "transparent", "coherent", "precise"],
-        "many" => &["numerous", "several", "multiple", "diverse", "abundant"],
-        "start" | "begin" => &["initiate", "commence", "launch", "establish", "open"],
-        "end" | "finish" => &["conclude", "complete", "finalize", "terminate", "resolve"],
+        "make" | "create" | "build" => &[
+            "construct",
+            "produce",
+            "develop",
+            "generate",
+            "establish",
+            "compose",
+        ],
+        "use" | "using" | "used" => &["utilize", "employ", "apply", "adopt", "operate", "harness"],
+        "change" | "changed" => &[
+            "modify",
+            "transform",
+            "adjust",
+            "refine",
+            "shift",
+            "revise",
+            "alter",
+        ],
+        "think" | "believe" => &[
+            "consider", "conclude", "propose", "evaluate", "assess", "reason",
+        ],
+        "help" | "helps" => &[
+            "assist",
+            "support",
+            "facilitate",
+            "enable",
+            "contribute",
+            "aid",
+        ],
+        "problem" | "issue" => &[
+            "challenge",
+            "obstacle",
+            "constraint",
+            "limitation",
+            "difficulty",
+            "concern",
+        ],
+        "result" | "results" => &[
+            "outcome",
+            "finding",
+            "consequence",
+            "effect",
+            "conclusion",
+            "output",
+        ],
+        "new" | "novel" => &[
+            "modern",
+            "recent",
+            "emerging",
+            "contemporary",
+            "fresh",
+            "original",
+        ],
+        "old" | "ancient" => &[
+            "earlier",
+            "prior",
+            "legacy",
+            "established",
+            "traditional",
+            "historic",
+        ],
+        "clear" | "clearly" => &[
+            "lucid",
+            "explicit",
+            "transparent",
+            "coherent",
+            "precise",
+            "plain",
+        ],
+        "hard" | "difficult" => &[
+            "challenging",
+            "demanding",
+            "complex",
+            "rigorous",
+            "arduous",
+            "tough",
+        ],
+        "easy" | "simple" => &[
+            "straightforward",
+            "accessible",
+            "effortless",
+            "plain",
+            "direct",
+            "basic",
+        ],
+        "many" | "much" => &[
+            "numerous", "several", "multiple", "diverse", "abundant", "frequent",
+        ],
+        "few" | "rare" => &["scarce", "limited", "sparse", "occasional", "minimal"],
+        "start" | "begin" => &[
+            "initiate",
+            "commence",
+            "launch",
+            "establish",
+            "open",
+            "embark",
+        ],
+        "end" | "finish" | "stop" => &[
+            "conclude",
+            "complete",
+            "finalize",
+            "terminate",
+            "resolve",
+            "halt",
+        ],
+        "increase" | "grow" | "raise" => &[
+            "expand",
+            "boost",
+            "elevate",
+            "accelerate",
+            "amplify",
+            "rise",
+        ],
+        "decrease" | "reduce" | "lower" => &[
+            "diminish", "curtail", "minimize", "decline", "trim", "lessen",
+        ],
+        "improve" | "enhance" => &[
+            "strengthen",
+            "refine",
+            "upgrade",
+            "advance",
+            "optimize",
+            "elevate",
+        ],
+        "explain" | "describe" => &[
+            "clarify",
+            "outline",
+            "detail",
+            "define",
+            "elaborate",
+            "summarize",
+        ],
+        "find" | "discover" => &[
+            "identify",
+            "locate",
+            "detect",
+            "uncover",
+            "determine",
+            "observe",
+        ],
+        "fix" | "solve" | "repair" => &[
+            "resolve", "correct", "remedy", "address", "restore", "rectify",
+        ],
+        "check" | "verify" | "test" => &[
+            "validate", "confirm", "inspect", "audit", "examine", "assess",
+        ],
+        "keep" | "save" | "hold" => &[
+            "retain",
+            "preserve",
+            "maintain",
+            "store",
+            "safeguard",
+            "protect",
+        ],
+        "remove" | "delete" | "drop" => {
+            &["eliminate", "discard", "omit", "clear", "exclude", "erase"]
+        }
+        "give" | "provide" => &["supply", "offer", "deliver", "present", "furnish", "grant"],
+        "get" | "obtain" | "receive" => {
+            &["acquire", "gain", "retrieve", "secure", "collect", "fetch"]
+        }
+        "need" | "require" => &["demand", "necessitate", "call for", "depend on", "warrant"],
+        "plan" | "design" => &[
+            "scheme",
+            "strategy",
+            "blueprint",
+            "outline",
+            "propose",
+            "architect",
+        ],
+        "method" | "approach" => &[
+            "technique",
+            "procedure",
+            "strategy",
+            "process",
+            "mechanism",
+            "way",
+        ],
+        "idea" | "concept" => &[
+            "notion",
+            "proposal",
+            "insight",
+            "principle",
+            "hypothesis",
+            "theme",
+        ],
+        "fact" | "truth" => &[
+            "evidence",
+            "reality",
+            "finding",
+            "observation",
+            "detail",
+            "record",
+        ],
+        "reason" | "cause" => &["basis", "factor", "ground", "rationale", "origin", "driver"],
+        "part" | "piece" | "section" => &[
+            "component",
+            "element",
+            "segment",
+            "portion",
+            "unit",
+            "module",
+        ],
+        "whole" | "entire" | "full" => &["complete", "total", "comprehensive", "overall", "intact"],
+        "main" | "primary" => &[
+            "principal",
+            "central",
+            "dominant",
+            "leading",
+            "chief",
+            "core",
+        ],
+        "strong" | "powerful" => &[
+            "robust",
+            "resilient",
+            "potent",
+            "solid",
+            "decisive",
+            "durable",
+        ],
+        "weak" | "fragile" => &[
+            "frail",
+            "limited",
+            "vulnerable",
+            "tenuous",
+            "faint",
+            "unstable",
+        ],
+        "safe" | "secure" => &[
+            "protected",
+            "reliable",
+            "stable",
+            "guarded",
+            "sound",
+            "trusted",
+        ],
+        "risk" | "danger" => &[
+            "hazard",
+            "exposure",
+            "threat",
+            "uncertainty",
+            "vulnerability",
+        ],
+        "correct" | "right" | "true" => &[
+            "accurate", "exact", "valid", "proper", "precise", "verified",
+        ],
+        "wrong" | "false" => &[
+            "incorrect",
+            "inaccurate",
+            "invalid",
+            "erroneous",
+            "mistaken",
+        ],
+        "same" | "equal" => &[
+            "identical",
+            "equivalent",
+            "consistent",
+            "uniform",
+            "matching",
+        ],
+        "different" | "distinct" => &[
+            "separate",
+            "varied",
+            "diverse",
+            "alternative",
+            "contrasting",
+        ],
+        "similar" | "alike" => &[
+            "comparable",
+            "analogous",
+            "parallel",
+            "related",
+            "equivalent",
+        ],
+        "short" | "brief" => &[
+            "concise",
+            "compact",
+            "succinct",
+            "terse",
+            "summary",
+            "abbreviated",
+        ],
+        "long" | "lengthy" => &[
+            "extended",
+            "prolonged",
+            "detailed",
+            "extensive",
+            "expansive",
+        ],
+        "first" | "initial" => &["opening", "earliest", "preliminary", "primary", "baseline"],
+        "last" | "final" => &["closing", "concluding", "ultimate", "terminal", "latest"],
+        "next" | "following" => &["subsequent", "upcoming", "ensuing", "adjacent", "later"],
+        "often" | "frequently" => &[
+            "regularly",
+            "repeatedly",
+            "commonly",
+            "routinely",
+            "habitually",
+        ],
+        "always" => &["consistently", "constantly", "invariably", "continually"],
+        "never" => &["rarely", "seldom", "at no time", "not once"],
+        "however" | "but" => &["nevertheless", "yet", "still", "conversely", "nonetheless"],
+        "therefore" | "thus" => &["consequently", "hence", "accordingly", "as a result", "so"],
+        "because" | "since" => &["as", "given that", "owing to", "due to"],
+        "also" | "too" => &[
+            "additionally",
+            "furthermore",
+            "moreover",
+            "likewise",
+            "besides",
+        ],
+        "example" | "case" => &["instance", "illustration", "sample", "specimen", "scenario"],
+        "goal" | "aim" | "target" => &["objective", "purpose", "intent", "milestone", "ambition"],
+        "work" | "task" | "job" => &[
+            "effort",
+            "assignment",
+            "activity",
+            "project",
+            "duty",
+            "function",
+        ],
+        "team" | "group" => &["unit", "crew", "cohort", "panel", "collective", "assembly"],
+        "ask" | "question" => &["inquire", "query", "request", "prompt", "investigate"],
+        "answer" | "reply" => &[
+            "respond",
+            "response",
+            "solution",
+            "clarification",
+            "feedback",
+        ],
+        "write" | "draft" => &["compose", "author", "record", "document", "note", "prepare"],
+        "read" | "review" => &["examine", "inspect", "study", "scan", "peruse", "survey"],
+        "compare" => &["contrast", "weigh", "benchmark", "evaluate", "match"],
+        "combine" | "merge" => &["integrate", "unite", "consolidate", "blend", "fuse", "join"],
+        "split" | "separate" => &["divide", "partition", "detach", "segregate", "break apart"],
+        "measure" | "count" => &[
+            "quantify",
+            "gauge",
+            "estimate",
+            "evaluate",
+            "calculate",
+            "score",
+        ],
+        "value" | "worth" => &["merit", "benefit", "importance", "utility", "significance"],
+        "cost" | "price" => &[
+            "expense",
+            "fee",
+            "charge",
+            "outlay",
+            "budget",
+            "expenditure",
+        ],
+        "time" | "period" => &["duration", "interval", "span", "phase", "window", "stage"],
+        "place" | "location" => &["site", "position", "spot", "area", "region", "setting"],
+        "number" | "amount" => &["quantity", "count", "total", "volume", "figure", "measure"],
+        "data" | "info" | "information" => &[
+            "details", "records", "figures", "evidence", "content", "metrics",
+        ],
+        "system" | "tool" => &["framework", "platform", "mechanism", "utility", "structure"],
+        "error" | "bug" | "mistake" => &["defect", "fault", "flaw", "oversight", "lapse", "glitch"],
+        "limit" | "bound" => &[
+            "cap",
+            "threshold",
+            "constraint",
+            "boundary",
+            "ceiling",
+            "restriction",
+        ],
+        "rule" | "policy" => &[
+            "guideline",
+            "standard",
+            "requirement",
+            "regulation",
+            "principle",
+        ],
+        "allow" | "permit" => &["enable", "authorize", "grant", "admit", "accommodate"],
+        "prevent" | "avoid" => &[
+            "avert", "block", "deter", "preclude", "prohibit", "mitigate",
+        ],
+        "include" | "contain" => &["incorporate", "encompass", "comprise", "cover", "hold"],
+        "support" | "back" => &[
+            "endorse",
+            "sustain",
+            "reinforce",
+            "uphold",
+            "assist",
+            "confirm",
+        ],
+        "suggest" | "recommend" => &["propose", "advise", "indicate", "imply", "advocate"],
+        "confirm" | "prove" => &[
+            "establish",
+            "verify",
+            "demonstrate",
+            "validate",
+            "corroborate",
+        ],
+        "note" | "mention" => &[
+            "observe",
+            "remark",
+            "state",
+            "point out",
+            "highlight",
+            "cite",
+        ],
+        "report" | "document" => &["record", "account", "summary", "brief", "statement", "log"],
         _ => &[],
     }
 }
 
 pub const QUICK_SYMBOLS: &[(&str, &str)] = &[
+    // Legal & typographic
     ("©", "Copyright"),
     ("®", "Registered"),
     ("™", "Trademark"),
     ("§", "Section"),
     ("¶", "Pilcrow"),
+    ("†", "Dagger"),
+    ("‡", "Double dagger"),
     ("—", "Em dash"),
     ("–", "En dash"),
     ("…", "Ellipsis"),
-    ("±", "Plus-minus"),
-    ("≠", "Not equal"),
-    ("≤", "Less/equal"),
-    ("≥", "Greater/equal"),
-    ("×", "Multiply"),
-    ("÷", "Divide"),
-    ("→", "Right arrow"),
-    ("↔", "Double arrow"),
-    ("∞", "Infinity"),
-    ("π", "Pi"),
-    ("Δ", "Delta"),
-    ("∑", "Summation"),
+    ("•", "Bullet"),
+    ("·", "Middle dot"),
+    ("‹", "Left guillemet"),
+    ("›", "Right guillemet"),
+    ("«", "Double left quote"),
+    ("»", "Double right quote"),
+    ("°", "Degree"),
+    ("′", "Prime / feet"),
+    ("″", "Double prime / inches"),
+    ("№", "Numero sign"),
+    // Currency
     ("€", "Euro"),
     ("£", "Pound"),
-    ("°", "Degree"),
-    ("•", "Bullet"),
+    ("¥", "Yen"),
+    ("¢", "Cent"),
+    ("₹", "Rupee"),
+    ("₩", "Won"),
+    ("CHF", "Swiss franc"),
+    ("₿", "Bitcoin"),
+    // Math & logic
+    ("±", "Plus-minus"),
+    ("∓", "Minus-plus"),
+    ("≠", "Not equal"),
+    ("≈", "Approximately"),
+    ("≡", "Identical"),
+    ("≤", "Less/equal"),
+    ("≥", "Greater/equal"),
+    ("≪", "Much less"),
+    ("≫", "Much greater"),
+    ("×", "Multiply"),
+    ("÷", "Divide"),
+    ("√", "Square root"),
+    ("∞", "Infinity"),
+    ("∑", "Summation"),
+    ("∏", "Product"),
+    ("∫", "Integral"),
+    ("∂", "Partial derivative"),
+    ("∇", "Nabla / gradient"),
+    ("∀", "For all"),
+    ("∃", "There exists"),
+    ("∈", "Element of"),
+    ("∉", "Not element of"),
+    ("⊂", "Subset of"),
+    ("∩", "Intersection"),
+    ("∪", "Union"),
+    ("∅", "Empty set"),
+    ("∧", "Logical AND"),
+    ("∨", "Logical OR"),
+    ("¬", "Logical NOT"),
+    ("∴", "Therefore"),
+    ("∵", "Because"),
+    ("⊥", "Perpendicular"),
+    ("∥", "Parallel"),
+    // Arrows
+    ("→", "Right arrow"),
+    ("←", "Left arrow"),
+    ("↑", "Up arrow"),
+    ("↓", "Down arrow"),
+    ("↔", "Double arrow"),
+    ("⇒", "Implies"),
+    ("⇔", "If and only if"),
+    // Greek letters
+    ("α", "Alpha"),
+    ("β", "Beta"),
+    ("γ", "Gamma"),
+    ("δ", "Delta (lower)"),
+    ("Δ", "Delta"),
+    ("ε", "Epsilon"),
+    ("θ", "Theta"),
+    ("λ", "Lambda"),
+    ("μ", "Micro / Mu"),
+    ("π", "Pi"),
+    ("σ", "Sigma"),
+    ("ω", "Omega (lower)"),
+    ("Ω", "Ohm / Omega"),
 ];
 
 /// A paragraph style with a name of its own.
@@ -2166,6 +2915,10 @@ pub struct WordDocumentData {
     pub track_changes: bool,
     pub markup_mode: MarkupMode,
     pub baseline_text: Option<String>,
+    /// The same as blocks, so that a rejected deletion comes back with its looks. Kept only while
+    /// changes are tracked; without it, or if it does not fit the text, only the words are known.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub baseline_blocks: Vec<DocBlock>,
     pub read_only: bool,
     pub mail_csv: String,
     pub para_props: BTreeMap<usize, ParaProps>,
@@ -2324,12 +3077,16 @@ impl WordDocumentData {
         None
     }
 
-    /// Whether a paragraph is a generated listing (contents, figures, index, authorities).
+    /// Whether a paragraph is a generated listing (contents, figures, index, authorities, references).
     pub fn is_listing(text: &str) -> bool {
         text.split_once('\n').is_some_and(|(head, _)| {
             matches!(
                 head,
-                "Table of Contents" | "Table of Figures" | "Index" | "Table of Authorities"
+                "Table of Contents"
+                    | "Table of Figures"
+                    | "Index"
+                    | "Table of Authorities"
+                    | "References"
             )
         })
     }
@@ -2400,6 +3157,100 @@ impl WordDocumentData {
             matches!(b, DocBlock::Paragraph { text, .. }
                 if text.split_once('\n').is_some_and(|(head, _)| head == header))
         })
+    }
+
+    /// Renumber captions and refresh any existing Table of Contents, Table of Figures,
+    /// and References blocks with live page numbers and the active citation style.
+    /// Returns `true` if any block changed.
+    pub fn refresh_generated_blocks(&mut self, meta: &FlowMeta, setup: &PageSetup) -> bool {
+        let mut changed = renumber_captions(&mut self.blocks) > 0;
+        if let Some(bi) = self.listing_index("Table of Contents") {
+            let next = build_toc_with_pages(&self.blocks, meta, setup);
+            if !next.is_empty()
+                && let DocBlock::Paragraph { text, runs, .. } = &mut self.blocks[bi]
+                && *text != next
+            {
+                *text = next;
+                runs.clear();
+                changed = true;
+            }
+        }
+        if let Some(bi) = self.listing_index("Table of Figures") {
+            let next = build_table_of_figures_with_pages(&self.blocks, meta, setup);
+            if let DocBlock::Paragraph { text, runs, .. } = &mut self.blocks[bi]
+                && *text != next
+            {
+                *text = next;
+                runs.clear();
+                changed = true;
+            }
+        }
+        if !self.sources.is_empty()
+            && let Some(bi) = self.listing_index("References")
+        {
+            let next = format_bibliography(&self.sources, self.citation_style)
+                .trim()
+                .to_owned();
+            if !next.is_empty()
+                && let DocBlock::Paragraph { text, runs, .. } = &mut self.blocks[bi]
+                && *text != next
+            {
+                *text = next;
+                runs.clear();
+                changed = true;
+            }
+        }
+        changed
+    }
+
+    /// Create or update a named style in `own_styles` and apply it to every paragraph bound to `style_id`.
+    /// Returns the number of paragraphs updated.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub fn update_own_style_and_apply(
+        &mut self,
+        name: &str,
+        look: CharStyle,
+        props: ParaProps,
+    ) -> usize {
+        let trimmed = name.trim();
+        if trimmed.is_empty() {
+            return 0;
+        }
+        let mut stored_props = props;
+        stored_props.style_id = Some(trimmed.to_owned());
+        if let Some(existing) = self.own_styles.iter_mut().find(|s| s.name == trimmed) {
+            existing.look = look;
+            existing.props = stored_props.clone();
+        } else {
+            self.own_styles.push(OwnStyle {
+                name: trimmed.to_owned(),
+                look,
+                props: stored_props.clone(),
+            });
+        }
+        let mut updated = 0usize;
+        for blk in &mut self.blocks {
+            if let DocBlock::Paragraph {
+                text,
+                runs,
+                props: pp,
+                ..
+            } = blk
+                && pp.style_id.as_deref() == Some(trimmed)
+            {
+                let n = char_len(text);
+                if n > 0 {
+                    let mut looks = vec![look; n];
+                    for c in &mut looks {
+                        c.flags = look.flags;
+                    }
+                    *runs = encode_runs(&looks);
+                }
+                *pp = stored_props.clone();
+                updated += 1;
+            }
+        }
+        updated
     }
 
     /// `flow_text` with an existing listing blanked out, so refreshing it does not list itself.
@@ -2486,7 +3337,18 @@ pub struct WordCraftState {
     pub draft_src_year: String,
     pub draft_src_pub: String,
     pub draft_comment: String,
+    /// The comment that is being answered, and the answer.
+    pub draft_reply: Option<(u32, String)>,
+    /// A link that is being written: its words, its address, and the characters it replaces.
+    pub draft_link: Option<(String, String, usize, (usize, usize))>,
+    pub comment_places: CommentPlaces,
+    pub list_counts: ListCounts,
     pub compare_text: String,
+    /// The blocks and pictures of the file `compare_text` was read from.
+    pub compare_file: Option<std::sync::Arc<(Vec<DocBlock>, NotebookAssets)>>,
+    /// Changes since the tracked baseline, and against `compare_text`.
+    pub review_cache: CompareCache,
+    pub compare_cache: CompareCache,
     pub mail_table: MailMergeTable,
     pub mail_preview: bool,
     pub mail_record: usize,
@@ -2538,7 +3400,14 @@ impl Default for WordCraftState {
             draft_src_year: String::new(),
             draft_src_pub: String::new(),
             draft_comment: String::new(),
+            draft_reply: None,
+            draft_link: None,
+            comment_places: CommentPlaces::default(),
+            list_counts: ListCounts::default(),
             compare_text: String::new(),
+            compare_file: None,
+            review_cache: CompareCache::default(),
+            compare_cache: CompareCache::default(),
             mail_table: MailMergeTable::sample(),
             mail_preview: false,
             mail_record: 0,
@@ -2552,6 +3421,13 @@ impl Default for WordCraftState {
 }
 
 impl WordCraftState {
+    /// A step back of its own, also right after typing: for what changes much at once.
+    pub fn push_undo_step(&mut self, blocks: &[DocBlock]) {
+        self.last_undo_at = None;
+        self.push_block_undo(blocks);
+        self.last_undo_at = None;
+    }
+
     /// Push a block-level undo snapshot with 500 ms same-block typing coalescing.
     pub fn push_block_undo(&mut self, blocks: &[DocBlock]) {
         let now = std::time::Instant::now();
@@ -2765,6 +3641,158 @@ mod tests {
         assert_eq!(blks.len(), 1);
         if let DocBlock::Paragraph { text, .. } = &blks[0] {
             assert_eq!(text, "Hello  world");
+        }
+    }
+
+    #[test]
+    fn refresh_generated_blocks_updates_toc_captions_tof_and_bibliography() {
+        let mut wd = WordDocumentData {
+            blocks: vec![
+                DocBlock::Paragraph {
+                    id: 1,
+                    text: "Table of Contents\nold".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+                DocBlock::Paragraph {
+                    id: 2,
+                    text: "Intro".into(),
+                    runs: Vec::new(),
+                    props: ParaProps {
+                        heading_level: 1,
+                        ..Default::default()
+                    },
+                },
+                DocBlock::Paragraph {
+                    id: 3,
+                    text: "Figure 9: First chart".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+                DocBlock::PageBreak { id: 4 },
+                DocBlock::Paragraph {
+                    id: 5,
+                    text: "Methods".into(),
+                    runs: Vec::new(),
+                    props: ParaProps {
+                        heading_level: 2,
+                        ..Default::default()
+                    },
+                },
+                DocBlock::Paragraph {
+                    id: 6,
+                    text: "Figure 42: Second chart".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+                DocBlock::Paragraph {
+                    id: 7,
+                    text: "Table of Figures\nold".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+                DocBlock::Paragraph {
+                    id: 8,
+                    text: "References\nold".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+            ],
+            sources: vec![CitationSource {
+                id: 9,
+                author: "Ada Lovelace".into(),
+                title: "Analytical Notes".into(),
+                year: "1843".into(),
+                publisher: "Taylor".into(),
+                url: String::new(),
+            }],
+            ..Default::default()
+        };
+        let setup = PageSetup {
+            page_num_format: 1,
+            ..Default::default()
+        };
+        assert!(wd.refresh_generated_blocks(&FlowMeta::default(), &setup));
+        let toc = match &wd.blocks[0] {
+            DocBlock::Paragraph { text, .. } => text.as_str(),
+            _ => "",
+        };
+        assert!(toc.contains("Intro") && toc.contains("i"));
+        assert!(toc.contains("  Methods") && toc.contains("ii"));
+        assert!(
+            matches!(&wd.blocks[2], DocBlock::Paragraph { text, .. } if text == "Figure 1: First chart")
+        );
+        assert!(
+            matches!(&wd.blocks[5], DocBlock::Paragraph { text, .. } if text == "Figure 2: Second chart")
+        );
+        let tof = match &wd.blocks[6] {
+            DocBlock::Paragraph { text, .. } => text.as_str(),
+            _ => "",
+        };
+        assert!(tof.contains("Figure 1: First chart") && tof.contains("Figure 2: Second chart"));
+        assert!(tof.contains("ii"));
+        let refs = match &wd.blocks[7] {
+            DocBlock::Paragraph { text, .. } => text.as_str(),
+            _ => "",
+        };
+        assert!(refs.contains("Ada Lovelace") && refs.contains("Analytical Notes"));
+        let crefs = collect_cross_ref_targets_with_pages(&wd.blocks, &FlowMeta::default(), &setup);
+        assert!(
+            crefs
+                .iter()
+                .any(|(lbl, ins)| lbl.contains("Methods (p. ii)") && ins.contains("p. ii"))
+        );
+    }
+
+    #[test]
+    fn update_own_style_updates_matching_paragraphs_and_old_json_loads() {
+        let old: ParaProps = serde_json::from_str(r#"{"indent_left_mm": 10.0}"#).unwrap();
+        assert_eq!(old.style_id, None);
+        assert!((old.indent_left_mm - 10.0).abs() < 0.01);
+
+        let mut wd = WordDocumentData {
+            blocks: vec![
+                DocBlock::Paragraph {
+                    id: 1,
+                    text: "Styled body".into(),
+                    runs: Vec::new(),
+                    props: ParaProps {
+                        style_id: Some("Lead".into()),
+                        ..Default::default()
+                    },
+                },
+                DocBlock::Paragraph {
+                    id: 2,
+                    text: "Unstyled body".into(),
+                    runs: Vec::new(),
+                    props: ParaProps::default(),
+                },
+            ],
+            ..Default::default()
+        };
+        let look = CharStyle {
+            flags: crate::engine::richtext::BOLD,
+            size_pt: 14,
+            ..Default::default()
+        };
+        let props = ParaProps {
+            space_after_pt: Some(12.0),
+            ..Default::default()
+        };
+        assert_eq!(wd.update_own_style_and_apply("Lead", look, props), 1);
+        assert_eq!(wd.own_styles.len(), 1);
+        if let DocBlock::Paragraph {
+            props: pp, runs, ..
+        } = &wd.blocks[0]
+        {
+            assert_eq!(pp.space_after_pt, Some(12.0));
+            assert_eq!(pp.style_id.as_deref(), Some("Lead"));
+            assert!(!runs.is_empty());
+        } else {
+            panic!("expected paragraph");
+        }
+        if let DocBlock::Paragraph { props: pp, .. } = &wd.blocks[1] {
+            assert_eq!(pp.space_after_pt, None);
         }
     }
 }

@@ -19,6 +19,7 @@ pub mod http;
 pub mod localindex;
 pub mod manager;
 pub mod merge;
+mod merge_text;
 pub mod oauth;
 pub mod provider;
 pub mod sealed;

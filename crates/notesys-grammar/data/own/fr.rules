@@ -1,0 +1,29 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double le la les des un une de du et est dans pour que qui sur avec je tu il elle on ce au aux par ou où mais se ne
+explain double Le mot est répété.
+explain space_before Pas d’espace devant ce signe.
+explain space_after Il faut une espace après ce signe.
+explain spaces Il y a deux espaces.
+explain mark_twice Le signe est répété.
+explain bracket L’autre parenthèse manque.
+explain start Une phrase commence par une majuscule.
+explain spelling Vérifiez l’orthographe de ce mot.
+explain fr.agreement Le verbe ou le nom ne s’accorde pas.
+explain fr.participle Avec « avoir » sans complément placé avant, le participe passé reste invariable.
+explain fr.diacritic L’accent est nécessaire ici.
+
+group agreement
+rule fr.auxiliary_participle
+say Après cet auxiliaire, le participe passé est nécessaire.
+match je suis <aller> => allé
+match nous avons <manger> => mangé
+match vous avez <terminer> => terminé
+match ils ont <travailler> => travaillé
+group phrases
+rule fr.spelling
+say Vérifiez l’orthographe.
+match <intérréssant|interressant|interresssant> => intéressant
+match <acceuil> => accueil
+match <apparament> => apparemment
+match <environement> => environnement
+

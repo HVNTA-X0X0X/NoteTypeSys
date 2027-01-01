@@ -19,6 +19,7 @@ fn notebook(template: PaperTemplate) -> Notebook {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: i * 8,
+            twist: 0.0,
         })
         .collect();
     nb.pages[0].strokes.push(Stroke::new(

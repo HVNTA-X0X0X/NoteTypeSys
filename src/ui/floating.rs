@@ -72,6 +72,7 @@ pub fn top_bar(
 /// was used.
 fn above(ui: &Ui, id: Id, rect: Rect, add: impl FnOnce(&mut Ui)) -> Rect {
     let opacity = ui.opacity();
+    let mirrored = ui.is_mirrored();
     let shown = egui::Area::new(id)
         .order(Order::Middle)
         .fixed_pos(rect.min)
@@ -82,6 +83,7 @@ fn above(ui: &Ui, id: Id, rect: Rect, add: impl FnOnce(&mut Ui)) -> Rect {
         .show(ui.ctx(), |ui| {
             ui.multiply_opacity(opacity);
             ui.set_width(rect.width());
+            ui.mirror(mirrored);
             // Shadows reach beyond the bar.
             ui.set_clip_rect(rect.expand(24.0));
             add(ui);
@@ -281,7 +283,10 @@ pub fn sidebar(
 ) {
     if !on() {
         ui.painter().rect_filled(rect, 0.0, fill);
-        ui.scope_builder(UiBuilder::new().max_rect(rect - margin), add);
+        ui.scope_builder(UiBuilder::new().max_rect(rect - margin), |ui| {
+            super::dir::mirror(ui);
+            add(ui);
+        });
         return;
     }
     // The gap to the content is the content's own.
@@ -307,12 +312,17 @@ pub fn sidebar(
         if topmost {
             // Its first row is 32 points tall, and in line with the top row of the window.
             inside.min.y = rect.min.y + 0.5 * (TOP - 32.0);
+            if !left {
+                // On this side the window's own buttons lie above it.
+                inside.min.y += TOP;
+            }
         }
         if margin.bottom == 0 {
             inside.max.y = panel.max.y;
         }
         ui.scope_builder(UiBuilder::new().max_rect(inside), |ui| {
             ui.set_clip_rect(panel);
+            super::dir::mirror(ui);
             super::theme::on_glass(ui, add);
         });
     });

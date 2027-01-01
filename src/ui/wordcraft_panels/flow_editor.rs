@@ -21,6 +21,7 @@ use crate::engine::richtext::UNDERLINE;
 use crate::engine::richtext::char_len;
 use crate::engine::richtext::decode_runs;
 use crate::engine::richtext::encode_runs;
+use crate::engine::richtext::style_at;
 use crate::engine::richtext::sync_attrs;
 use crate::engine::richtext::u32_rgb;
 use crate::engine::richtext::{CAPS, DOUBLE_STRIKE, HIDDEN};
@@ -35,9 +36,12 @@ use crate::engine::wordcraft::TabLeader;
 use crate::engine::wordcraft::WordCraftState;
 use crate::engine::wordcraft::WordDocumentData;
 use crate::engine::wordcraft::WordDrawer;
+use crate::engine::wordcraft::baseline_paragraph;
 use crate::engine::wordcraft::inline_word_diff;
 use crate::engine::wordcraft::paginate_blocks;
-use crate::engine::wordcraft::{ImageWrap, ParaProps, next_list_marker};
+use crate::engine::wordcraft::{
+    ImageWrap, ParaProps, indent, marks_in, next_list_marker, plain_piece,
+};
 use crate::i18n::Said as _;
 use crate::model::archive::NotebookAssets;
 use crate::ui::icons::IconKind;
@@ -64,8 +68,6 @@ use egui::vec2;
 thread_local! {
     static PAGINATE_CACHE: std::cell::RefCell<Option<(u64, std::sync::Arc<Vec<crate::engine::wordcraft::PageSlice>>)>> =
         const { std::cell::RefCell::new(None) };
-    static BASELINE_CACHE: std::cell::RefCell<Option<(u64, std::sync::Arc<Vec<String>>)>> =
-        const { std::cell::RefCell::new(None) };
     static PAGE_HEIGHTS: std::cell::RefCell<rustc_hash::FxHashMap<(uuid::Uuid, u64, usize, u32), f32>> =
         std::cell::RefCell::new(rustc_hash::FxHashMap::default());
 }
@@ -73,9 +75,50 @@ thread_local! {
 static FLOW_CACHE_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Clear WordCraft pagination, baseline diff, page-height, galley, and autocorrect caches.
+/// How a letter of a link or of the mention of a note is shown.
+const UNSEEN: u8 = 1;
+const LINK: u8 = 2;
+const NOTE: u8 = 3;
+
+/// Characters `a..b` of a text, one rectangle for every line.
+fn range_rects(galley: &egui::Galley, at: egui::Pos2, a: usize, b: usize) -> Vec<Rect> {
+    let end = galley.end().index.0;
+    let (a, b) = (a.min(end), b.min(end));
+    if a >= b {
+        return Vec::new();
+    }
+    let place = |c: usize| {
+        let c = egui::text::CCursor::new(c);
+        (
+            galley.layout_from_cursor(c).row,
+            galley.pos_from_cursor(c).left(),
+        )
+    };
+    let ((r0, x0), (r1, x1)) = (place(a), place(b));
+    let row = |r: usize| {
+        let mut rect = galley.rows.get(r)?.rect();
+        if r == r0 {
+            rect.min.x = x0;
+        }
+        if r == r1 {
+            rect.max.x = x1;
+        }
+        (rect.width() > 0.0).then(|| rect.translate(at.to_vec2()))
+    };
+    (r0..=r1).filter_map(row).collect()
+}
+
+const fn within(block: usize, a: usize, b: usize) -> CrossBlockSelection {
+    CrossBlockSelection {
+        anchor_block: block,
+        anchor_char: a,
+        focus_block: block,
+        focus_char: b,
+    }
+}
+
 pub(crate) fn clear_caches() {
     PAGINATE_CACHE.with(|c| *c.borrow_mut() = None);
-    BASELINE_CACHE.with(|c| *c.borrow_mut() = None);
     PAGE_HEIGHTS.with(|c| c.borrow_mut().clear());
     forget_kept_text();
 }
@@ -193,6 +236,7 @@ pub fn show_block_flow_document(
     ui: &mut Ui,
     doc_id: uuid::Uuid,
     doc_title: &str,
+    doc_language: Option<&str>,
     fb: &crate::ui::text_editor::FontBook,
     meta: &FlowMeta,
     setup: &PageSetup,
@@ -259,8 +303,10 @@ pub fn show_block_flow_document(
                     text.hash(&mut h);
                     hash_runs(runs).hash(&mut h);
                     props.align.hash(&mut h);
+                    props.line_spacing.map(f32::to_bits).hash(&mut h);
                     props.indent_left_mm.to_bits().hash(&mut h);
                     props.indent_right_mm.to_bits().hash(&mut h);
+                    props.first_line_mm.to_bits().hash(&mut h);
                     props.space_before_pt.to_bits().hash(&mut h);
                     props.space_after_pt.map(f32::to_bits).hash(&mut h);
                     props.heading_level.hash(&mut h);
@@ -358,30 +404,36 @@ pub fn show_block_flow_document(
     };
     let total_pages = pages.len().max(1);
 
-    let baseline_lines: std::sync::Arc<Vec<String>> = if word_data.track_changes
-        && let Some(b) = word_data.baseline_text.as_deref()
+    // Tracked changes are found by the words of the lines, not by their numbers: an added
+    // paragraph leaves those after it unmarked.
+    let (revisions, first_lines) = if word_data.track_changes
+        && let Some(base) = word_data.baseline_text.as_deref()
     {
-        use std::hash::{Hash, Hasher};
-        let mut h = rustc_hash::FxHasher::default();
-        b.len().hash(&mut h);
-        b.hash(&mut h);
-        let sig = h.finish();
-        BASELINE_CACHE.with(|c| {
-            let mut slot = c.borrow_mut();
-            if let Some((cs, lines)) = slot.as_ref()
-                && *cs == sig
-            {
-                return std::sync::Arc::clone(lines);
+        let (mut flat, mut attrs) = (String::new(), Vec::new());
+        let mut first_lines = Vec::with_capacity(word_data.blocks.len());
+        let mut line = 0;
+        for (i, block) in word_data.blocks.iter().enumerate() {
+            if i > 0 {
+                flat.push('\n');
             }
-            let lines = std::sync::Arc::new(b.lines().map(str::to_owned).collect());
-            *slot = Some((sig, std::sync::Arc::clone(&lines)));
-            lines
-        })
+            let from = flat.len();
+            match block {
+                DocBlock::Paragraph { text, .. } => flat.push_str(text),
+                other => other.flatten_into(&mut flat, &mut attrs),
+            }
+            first_lines.push(line);
+            line += flat[from..].matches('\n').count() + 1;
+        }
+        let ctx = ui.ctx().clone();
+        let (revisions, _) = wc
+            .review_cache
+            .get(base, &flat, "", "", move || ctx.request_repaint());
+        (revisions, first_lines)
     } else {
-        std::sync::Arc::new(Vec::new())
+        Default::default()
     };
 
-    let ac_opts = crate::engine::autocorrect::global_options();
+    let ac_opts = crate::engine::autocorrect::global_options().for_document(doc_language);
     let find_low = if !find_query.is_empty() && !find_match_case {
         find_query.to_ascii_lowercase()
     } else {
@@ -406,7 +458,8 @@ pub fn show_block_flow_document(
     let mut dup_idx: Option<usize> = None;
     let mut toggle_fmt_req: Option<(usize, u8)> = None;
     let mut cut_req: Option<(usize, usize, usize)> = None;
-    let mut paste_req: Option<(usize, usize, usize, String, bool)> = None;
+    let mut paste_req: Option<(usize, usize, usize, Vec<DocBlock>)> = None;
+    let mut plain_req: Option<usize> = None;
     let mut size_delta_req: Option<(usize, i8)> = None;
     let mut split_req: Option<(usize, usize)> = None;
     let mut merge_prev_req: Option<usize> = None;
@@ -430,7 +483,7 @@ pub fn show_block_flow_document(
         Color32::from_rgba_unmultiplied(theme_acc_rgb[0], theme_acc_rgb[1], theme_acc_rgb[2], 255);
 
     let field = |id| block_edit_id(doc_id, id);
-    if super::reach::before(ui.ctx(), wc, word_data, field, read_only) {
+    if super::reach::before(ui.ctx(), wc, word_data, assets, field, read_only) {
         dirty = true;
     }
 
@@ -546,9 +599,27 @@ pub fn show_block_flow_document(
                 dirty |= floats(ui, word_data, wc, slice, (origin, scale), (read_only, ink), true);
 
                 if !hdr_tmpl.trim().is_empty() {
-                    ui.vertical_centered(|ui| {
-                        ui.label(RichText::new(PageSetup::expand(hdr_tmpl, page_idx + 1, total_pages, doc_title, &today)).size(10.0 * zoom.max(0.8)).color(ink.gamma_multiply(0.55)));
-                    });
+                    let expanded = setup.expand_with_setup(hdr_tmpl, page_idx + 1, total_pages, doc_title, &today);
+                    let (left, center, right) = PageSetup::split_zones(&expanded);
+                    let hf_col = ink.gamma_multiply(0.55);
+                    let hf_sz = 10.0 * zoom.max(0.8);
+                    if left.is_empty() && right.is_empty() {
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new(center).size(hf_sz).color(hf_col));
+                        });
+                    } else {
+                        ui.columns(3, |cols| {
+                            cols[0].with_layout(egui::Layout::left_to_right(Align::Center), |ui| {
+                                ui.label(RichText::new(left).size(hf_sz).color(hf_col));
+                            });
+                            cols[1].vertical_centered(|ui| {
+                                ui.label(RichText::new(center).size(hf_sz).color(hf_col));
+                            });
+                            cols[2].with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                                ui.label(RichText::new(right).size(hf_sz).color(hf_col));
+                            });
+                        });
+                    }
                     ui.add_space(8.0);
                 }
 
@@ -575,6 +646,7 @@ pub fn show_block_flow_document(
                                 let ind_l = (props.indent_left_mm * 3.78 * zoom).clamp(0.0, 140.0);
                                 let ind_r = (props.indent_right_mm * 3.78 * zoom).clamp(0.0, 140.0);
                                 let eff_align = props.align.unwrap_or(meta.align);
+                                let apart = props.line_spacing.unwrap_or(meta.line_spacing);
                                 let hl = if props.heading_level > 0 {
                                     props.heading_level
                                 } else {
@@ -593,12 +665,12 @@ pub fn show_block_flow_document(
                                 let base_font = FontId::new(pt_px, def_fam);
 
                                 let show_original = word_data.track_changes && word_data.markup_mode == MarkupMode::Original;
-                                let is_revised = word_data.track_changes && baseline_lines.get(bi).is_some_and(|b| b != text);
-                                let show_inline_redlines = is_revised && word_data.markup_mode == MarkupMode::AllMarkup;
+                                let baseline = first_lines.get(bi).and_then(|&line| baseline_paragraph(&revisions, line, text));
+                                let show_inline_redlines = baseline.is_some() && word_data.markup_mode == MarkupMode::AllMarkup;
 
                                 // In `AllMarkup`, paint an inline redline diff strip ABOVE the still-editable paragraph!
                                 if show_inline_redlines {
-                                    let old_s = baseline_lines.get(bi).map(String::as_str).unwrap_or("");
+                                    let old_s = baseline.as_deref().unwrap_or("");
                                     let mut rjob = egui::text::LayoutJob::default();
                                     let small_f = FontId::proportional((pt_px * 0.78).clamp(10.0, 13.0));
                                     for op in inline_word_diff(old_s, text) {
@@ -632,6 +704,11 @@ pub fn show_block_flow_document(
                                         let p_len = char_len(text);
                                         if ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Enter)) {
                                             split_req = Some((bi, cpos));
+                                        } else if cpos > 0
+                                            && crate::engine::richtext::line_prefix(text).is_some_and(|p| p.1 == cpos)
+                                            && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace))
+                                        {
+                                            plain_req = Some(bi);
                                         } else if cpos == 0 && bi > 0 && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Backspace)) {
                                             merge_prev_req = Some(bi);
                                         } else if cpos == 0 && bi > 0 && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp)) {
@@ -652,7 +729,7 @@ pub fn show_block_flow_document(
                                     let avail = (ui.available_width() - ind_r).max(80.0);
                                     ui.allocate_ui_with_layout(Vec2::new(avail, 0.0), egui::Layout::top_down(Align::Min), |ui| {
                                         if show_original {
-                                            let orig = baseline_lines.get(bi).map(String::as_str).unwrap_or(text.as_str());
+                                            let orig = baseline.as_deref().unwrap_or(text.as_str());
                                             ui.label(RichText::new(orig).font(base_font.clone()).color(ink));
                                         } else {
                                             let prev_text = text.clone();
@@ -661,6 +738,10 @@ pub fn show_block_flow_document(
                                             let active_tab_stop = props.tab_stops.first().copied();
                                             let runs_hash = hash_runs(runs);
                                             let ts_bits = active_tab_stop.map_or(0u32, |t| ((t.pos_mm.round() as u32) << 4) | (t.align as u32) | ((t.leader as u32) << 2));
+                                            // A link shows its words, and all of it only while the cursor is in it.
+                                            let marks = if show_inv { Vec::new() } else { marks_in(text) };
+                                            let caret = has_focus_before.then_some(wc.active_sel);
+                                            let open_mark = marks.iter().position(|m| caret.is_some_and(|(a, b)| a < m.all.end && b > m.all.start));
                                             let flags_packed = ((eff_align as u32)
                                                 | ((hl as u32) << 4)
                                                 | ((show_inv as u32) << 8)
@@ -669,9 +750,12 @@ pub fn show_block_flow_document(
                                                 | ((meta.paper as u32) << 24)
                                                 | ((word_data.theme as u32) << 27))
                                                 ^ ts_bits.rotate_left(13)
+                                                ^ props.first_line_mm.to_bits().rotate_left(17)
                                                 ^ (meta.default_font as u32).wrapping_mul(0x9E37_79B1)
-                                                ^ meta.line_spacing.to_bits().rotate_left(7);
+                                                ^ apart.to_bits().rotate_left(7)
+                                                ^ open_mark.map_or(0, |m| (m as u32 + 1).wrapping_mul(0x85EB_CA6B));
 
+                                            let marked_len = text.len();
                                             let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap_w: f32| -> std::sync::Arc<egui::Galley> {
                                                 let s = buf.as_str();
                                                 let gkey = ParaGalleyKey {
@@ -739,10 +823,10 @@ pub fn show_block_flow_document(
                                                         italics: st.has(ITALIC) && !fb.is_loaded(eff_font),
                                                         underline: if st.line_below() == Some(0) { line_s } else { Stroke::NONE },
                                                         strikethrough: if st.has(STRIKE) && st.fx & DOUBLE_STRIKE == 0 { line_s } else { Stroke::NONE },
-                                                        line_height: if (meta.line_spacing - 1.0).abs() < 0.08 {
+                                                        line_height: if (apart - 1.0).abs() < 0.08 {
                                                             None
                                                         } else {
-                                                            Some(eff_sz * 1.12 * meta.line_spacing)
+                                                            Some(eff_sz * 1.12 * apart)
                                                         },
                                                         extra_letter_spacing: st.spacing as f32 / 10.0 * 1.333 * zoom,
                                                         valign: if st.has(SUPER) { Align::TOP } else if st.has(SUB) { Align::BOTTOM } else { Align::Center },
@@ -775,8 +859,8 @@ pub fn show_block_flow_document(
                                                     }
                                                 };
                                                 if s.is_empty() {
-                                                    job.append("", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ink, line_height: Some(pt_px * 1.26 * meta.line_spacing), ..Default::default() });
-                                                } else if find_query.is_empty() {
+                                                    job.append("", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ink, line_height: Some(pt_px * 1.26 * apart), ..Default::default() });
+                                                } else if find_query.is_empty() && marks.is_empty() {
                                                     // Zero-allocation fast path: stream RLE runs directly as `&str` slices (no `decode_runs`, no `Vec<char>`, no per-run `String`!)
                                                     if runs.is_empty() {
                                                         append_seg(&mut job, s, make_fmt(CharStyle::default(), false), CharStyle::default());
@@ -810,7 +894,8 @@ pub fn show_block_flow_document(
                                                     let decoded = decode_runs(runs, n_chars);
                                                     let q_len = find_query.chars().count();
                                                     let mut match_mask = vec![false; n_chars];
-                                                    if find_match_case {
+                                                    if find_query.is_empty() {
+                                                    } else if find_match_case {
                                                         for (b_idx, _) in s.match_indices(find_query) {
                                                             let c0 = s[..b_idx].chars().count();
                                                             for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
@@ -822,21 +907,57 @@ pub fn show_block_flow_document(
                                                             for m in match_mask.iter_mut().skip(c0).take(q_len) { *m = true; }
                                                         }
                                                     }
+                                                    let mut kinds = vec![0u8; n_chars];
+                                                    if s.len() == marked_len {
+                                                        for (i, m) in marks.iter().enumerate() {
+                                                            let shown = if m.address.is_empty() { NOTE } else { LINK };
+                                                            if open_mark != Some(i) {
+                                                                kinds[m.all.clone()].fill(UNSEEN);
+                                                            }
+                                                            kinds[m.shown.clone()].fill(if open_mark == Some(i) && shown == NOTE { 0 } else { shown });
+                                                        }
+                                                    }
                                                     let char_bytes: Vec<usize> = s.char_indices().map(|(b, _)| b).chain(std::iter::once(s.len())).collect();
                                                     let mut i = 0usize;
                                                     while i < n_chars {
                                                         let st = decoded.get(i).copied().unwrap_or_default();
-                                                        let m_on = match_mask[i];
+                                                        let (m_on, kind) = (match_mask[i], kinds[i]);
                                                         let mut j = i + 1;
-                                                        while j < n_chars && decoded.get(j).copied().unwrap_or_default() == st && match_mask[j] == m_on {
+                                                        while j < n_chars && decoded.get(j).copied().unwrap_or_default() == st && match_mask[j] == m_on && kinds[j] == kind {
                                                             j += 1;
                                                         }
-                                                        append_seg(&mut job, &s[char_bytes[i]..char_bytes[j]], make_fmt(st, m_on), st);
+                                                        let mut fmt = make_fmt(st, m_on);
+                                                        match kind {
+                                                            UNSEEN => {
+                                                                fmt = egui::TextFormat { font_id: FontId::new(0.01, fmt.font_id.family), color: Color32::TRANSPARENT, ..Default::default() };
+                                                            }
+                                                            LINK => {
+                                                                if st.color == 0 { fmt.color = theme_acc_col; }
+                                                                fmt.underline = Stroke::new((fmt.font_id.size / 14.0).max(1.0), fmt.color);
+                                                            }
+                                                            NOTE => {
+                                                                fmt.font_id.size *= 0.68;
+                                                                fmt.valign = Align::TOP;
+                                                            }
+                                                            _ => {}
+                                                        }
+                                                        append_seg(&mut job, &s[char_bytes[i]..char_bytes[j]], fmt, if kind == UNSEEN { CharStyle::default() } else { st });
                                                         i = j;
                                                     }
                                                 }
                                                 if show_inv {
                                                     job.append(" ¶", 0.0, egui::TextFormat { font_id: base_font.clone(), color: ac_col.gamma_multiply(0.55), ..Default::default() });
+                                                }
+                                                let first_px = (props.first_line_mm * 3.78 * zoom).clamp(-100.0, 100.0);
+                                                if first_px > 0.5 {
+                                                    if let Some(sec) = job.sections.first_mut() {
+                                                        sec.leading_space = first_px;
+                                                    }
+                                                } else if first_px < -0.5 {
+                                                    let hang = (-first_px).min(avail * 0.45);
+                                                    for sec in &mut job.sections {
+                                                        sec.wrap_indent = hang;
+                                                    }
                                                 }
                                                 let g = ui.fonts_mut(|f| f.layout_job(job));
                                                 GALLEY_CACHE.with(|c| {
@@ -975,11 +1096,35 @@ pub fn show_block_flow_document(
                                                     let sa = if bi == b0 { c0.min(plen) } else { 0 };
                                                     let sb = if bi == b1 { c1.min(plen) } else { plen };
                                                     if sa < sb {
-                                                        let off = out.galley_pos.to_vec2();
-                                                        let ra = out.galley.pos_from_cursor(egui::text::CCursor::new(sa)).translate(off);
-                                                        let rb = out.galley.pos_from_cursor(egui::text::CCursor::new(sb)).translate(off);
-                                                        ui.painter().rect_filled(ra.union(rb), CornerRadius::same(2), ac_col.gamma_multiply(0.24));
+                                                            for r in range_rects(&out.galley, out.galley_pos, sa, sb) {
+                                                                ui.painter().rect_filled(r, CornerRadius::same(2), ac_col.gamma_multiply(0.24));
+                                                            }
                                                     }
+                                                }
+                                            }
+
+                                            for c in word_data.comments.iter().filter(|c| !c.resolved && c.block_id == blk_id) {
+                                                if let Some(r) = wc.comment_places.get(c.id) {
+                                                    for r in range_rects(&out.galley, out.galley_pos, r.start, r.end) {
+                                                        ui.painter().rect_filled(r, CornerRadius::same(2), ac_col.gamma_multiply(0.14));
+                                                    }
+                                                }
+                                            }
+                                            if !marks.is_empty()
+                                                && out.response.hovered()
+                                                && let Some(ptr) = ui.ctx().pointer_latest_pos()
+                                            {
+                                                let c = out.galley.cursor_from_pos(ptr - out.galley_pos).index.0;
+                                                let link = marks.iter().find(|m| !m.address.is_empty() && m.shown.contains(&c));
+                                                if let Some(m) = link {
+                                                    if ui.input(|i| i.modifiers.command) {
+                                                        ui.set_cursor_icon(egui::CursorIcon::PointingHand);
+                                                        if out.response.clicked() {
+                                                            crate::ui::cloud_page::safe_open_url(ui.ctx(), &m.address);
+                                                        }
+                                                    }
+                                                    let hovered = egui::Response::clone(&out.response);
+ hovered.on_hover_text(crate::i18n::fill("{}\nCtrl+click to open", &[&m.address]));
                                                 }
                                             }
 
@@ -1088,7 +1233,8 @@ pub fn show_block_flow_document(
                                                         let chars: Vec<char> = text.chars().collect();
                                                         let (lo, hi) = if a < b && b <= chars.len() { (a, b) } else { (0, chars.len()) };
                                                         let cut_s: String = chars[lo..hi].iter().collect();
-                                                        ui.ctx().copy_text(cut_s);
+                                                        drop(cut_s);
+                                                            copy_cross_req = Some(within(bi, lo, hi));
                                                         if lo < hi {
                                                             cut_req = Some((bi, lo, hi));
                                                         }
@@ -1100,16 +1246,10 @@ pub fn show_block_flow_document(
                                                             ui.close();
                                                             return;
                                                         }
-                                                        let sel_text = {
-                                                            let (a, b) = wc.active_sel;
-                                                            let chars: Vec<char> = text.chars().collect();
-                                                            if a < b && b <= chars.len() {
-                                                                chars[a..b].iter().collect()
-                                                            } else {
-                                                                text.clone()
-                                                            }
-                                                        };
-                                                        ui.ctx().copy_text(sel_text);
+                                                        let (a, b) = wc.active_sel;
+                                                        let n = char_len(text);
+                                                        let (a, b) = if a < b && b <= n { (a, b) } else { (0, n) };
+                                                        copy_cross_req = Some(within(bi, a, b));
                                                         ui.close();
                                                     }
                                                     ui.horizontal(|ui| {
@@ -1125,7 +1265,8 @@ pub fn show_block_flow_document(
                                                                     let (a, b) = wc.active_sel;
                                                                     let plen = char_len(text);
                                                                     let (lo, hi) = if a <= b && b <= plen { (a, b) } else { (plen, plen) };
-                                                                    paste_req = Some((bi, lo, hi, clip, false));
+                                                                    let look = style_at(runs, lo.saturating_sub(1));
+                                                                    paste_req = Some((bi, lo, hi, plain_piece(&clip, look)));
                                                                 }
                                                                 ui.close();
                                                             }
@@ -1137,7 +1278,8 @@ pub fn show_block_flow_document(
                                                                     let (a, b) = wc.active_sel;
                                                                     let plen = char_len(text);
                                                                     let (lo, hi) = if a <= b && b <= plen { (a, b) } else { (plen, plen) };
-                                                                    paste_req = Some((bi, lo, hi, clip, true));
+                                                                    let look = style_at(runs, lo.saturating_sub(1));
+                                                                    paste_req = Some((bi, lo, hi, super::clip::pasted(&clip, look, assets)));
                                                                 }
                                                                 ui.close();
                                                             }
@@ -1305,7 +1447,7 @@ pub fn show_block_flow_document(
                                 if props.quote_bar {
                                     ui.painter().line_segment([pos2(pr.left() + ind_l - 6.0, pr.top() + 2.0), pos2(pr.left() + ind_l - 6.0, pr.bottom() - 2.0)], Stroke::new(3.0_f32, theme_acc_col));
                                 }
-                                if is_revised && word_data.markup_mode != MarkupMode::NoMarkup {
+                                if baseline.is_some() && word_data.markup_mode != MarkupMode::NoMarkup {
                                     ui.painter().line_segment([pos2(pr.left() - 8.0, pr.top()), pos2(pr.left() - 8.0, pr.bottom())], Stroke::new(2.4_f32, ACCENT_DANGER));
                                 }
                                 if let Some(c) = word_data.comments.iter().find(|c| !c.resolved && c.block_id == blk_id) {
@@ -1576,9 +1718,27 @@ pub fn show_block_flow_document(
 
                 if !ftr_tmpl.trim().is_empty() {
                     ui.add_space(12.0);
-                    ui.vertical_centered(|ui| {
-                        ui.label(RichText::new(PageSetup::expand(ftr_tmpl, page_idx + 1, total_pages, doc_title, &today)).size(10.0 * zoom.max(0.8)).color(ink.gamma_multiply(0.55)));
-                    });
+                    let expanded = setup.expand_with_setup(ftr_tmpl, page_idx + 1, total_pages, doc_title, &today);
+                    let (left, center, right) = PageSetup::split_zones(&expanded);
+                    let hf_col = ink.gamma_multiply(0.55);
+                    let hf_sz = 10.0 * zoom.max(0.8);
+                    if left.is_empty() && right.is_empty() {
+                        ui.vertical_centered(|ui| {
+                            ui.label(RichText::new(center).size(hf_sz).color(hf_col));
+                        });
+                    } else {
+                        ui.columns(3, |cols| {
+                            cols[0].with_layout(egui::Layout::left_to_right(Align::Center), |ui| {
+                                ui.label(RichText::new(left).size(hf_sz).color(hf_col));
+                            });
+                            cols[1].vertical_centered(|ui| {
+                                ui.label(RichText::new(center).size(hf_sz).color(hf_col));
+                            });
+                            cols[2].with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
+                                ui.label(RichText::new(right).size(hf_sz).color(hf_col));
+                            });
+                        });
+                    }
                 }
             });
         let origin = page_frame.response.rect.min;
@@ -1658,13 +1818,32 @@ pub fn show_block_flow_document(
     super::reach::after(ui.ctx(), wc, &word_data.blocks, field);
 
     if let Some(cs) = copy_cross_req {
-        ui.ctx().copy_text(cs.extract_text(&word_data.blocks));
+        super::clip::copy(ui.ctx(), cs.extract(&word_data.blocks), assets);
     }
     if let Some(cs) = delete_cross_req {
         wc.push_block_undo(&word_data.blocks);
         let (nb, nc) = cs.delete_and_merge(&mut word_data.blocks);
         wc.cross_sel = None;
         wc.focus_block_req = Some((nb, nc));
+        dirty = true;
+    } else if let Some(bi) = plain_req
+        && let Some(DocBlock::Paragraph { text, runs, .. }) = word_data.blocks.get(bi)
+        && let Some((_, n)) = crate::engine::richtext::line_prefix(text)
+    {
+        let mut looks = decode_runs(runs, char_len(text));
+        wc.push_undo_step(&word_data.blocks);
+        if let DocBlock::Paragraph { text, runs, .. } = &mut word_data.blocks[bi] {
+            crate::engine::richtext::replace_range(
+                text,
+                &mut looks,
+                0,
+                n,
+                "",
+                CharStyle::default(),
+            );
+            *runs = encode_runs(&looks);
+        }
+        wc.focus_block_req = Some((bi, 0));
         dirty = true;
     } else if let Some((lo, hi)) = bold_range_req {
         wc.push_block_undo(&word_data.blocks);
@@ -1728,7 +1907,12 @@ pub fn show_block_flow_document(
             && crate::engine::richtext::line_prefix(&left_t)
                 .is_some_and(|(_, plen)| char_len(&left_t) == plen)
         {
-            if let Some(DocBlock::Paragraph {
+            let deep = props.indent_left_mm >= 5.0;
+            if deep {
+                // One level out first, as in Word.
+                let (scheme, counts) = (wc.list_scheme, &mut wc.list_counts);
+                indent(&mut word_data.blocks, &[bi], false, scheme, counts);
+            } else if let Some(DocBlock::Paragraph {
                 text: cur_t,
                 runs: cur_r,
                 ..
@@ -1737,7 +1921,11 @@ pub fn show_block_flow_document(
                 cur_t.clear();
                 cur_r.clear();
             }
-            wc.focus_block_req = Some((bi, 0));
+            let caret = match &word_data.blocks[bi] {
+                DocBlock::Paragraph { text, .. } => char_len(text),
+                _ => 0,
+            };
+            wc.focus_block_req = Some((bi, caret));
         } else {
             let (mut new_text, mut new_caret) = (right_raw, 0usize);
             if let Some(pre) = next_list_marker(&left_t, props.indent_left_mm, wc.list_scheme) {
@@ -1889,33 +2077,16 @@ pub fn show_block_flow_document(
                 dirty = true;
             }
         }
-    } else if let Some((bi, lo, hi, clip_text, keep_style)) = paste_req
+    } else if let Some((mut bi, mut lo, mut hi, piece)) = paste_req
         && bi < word_data.blocks.len()
     {
-        let before = word_data.blocks.clone();
-        if let Some(DocBlock::Paragraph { text, runs, .. }) = word_data.blocks.get_mut(bi) {
-            let plen = char_len(text);
-            let lo = lo.min(plen);
-            let hi = hi.min(plen).max(lo);
-            let mut attrs_mut = decode_runs(runs, plen);
-            let style = if keep_style {
-                attrs_mut
-                    .get(lo.saturating_sub(1))
-                    .copied()
-                    .unwrap_or_default()
-            } else {
-                CharStyle::default()
-            };
-            let clean = clip_text.replace("\r\n", "\n").replace('\r', "\n");
-            let ins_len = char_len(&clean);
-            crate::engine::richtext::replace_range(text, &mut attrs_mut, lo, hi, &clean, style);
-            *runs = encode_runs(&attrs_mut);
-            let new_c = lo + ins_len;
-            wc.active_sel = (new_c, new_c);
-            wc.focus_block_req = Some((bi, new_c));
-            wc.push_block_undo(&before);
-            dirty = true;
+        wc.push_undo_step(&word_data.blocks);
+        if let Some(cs) = wc.cross_sel.take() {
+            (bi, lo) = cs.delete_and_merge(&mut word_data.blocks);
+            hi = lo;
         }
+        wc.focus_block_req = Some(word_data.put_piece(bi, (lo, hi), piece));
+        dirty = true;
     } else if let Some((bi, delta)) = size_delta_req
         && bi < word_data.blocks.len()
     {
@@ -2001,4 +2172,134 @@ pub fn show_block_flow_document(
     }
 
     (dirty, total_pages)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Event, Key, Modifiers};
+
+    /// One frame of the page. Gives the galleys of what was drawn.
+    fn frame(
+        ctx: &egui::Context,
+        wc: &mut WordCraftState,
+        data: &mut WordDocumentData,
+        events: Vec<Event>,
+    ) -> Vec<std::sync::Arc<egui::Galley>> {
+        let raw = egui::RawInput {
+            events,
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 1200.0))),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(raw, |ui| {
+            let (dirty, _) = show_block_flow_document(
+                ui,
+                uuid::Uuid::nil(),
+                "",
+                None,
+                &crate::ui::text_editor::FontBook::default(),
+                &FlowMeta::default(),
+                &PageSetup::default(),
+                data,
+                &mut NotebookAssets::default(),
+                wc,
+                "",
+                false,
+                Color32::WHITE,
+                Color32::BLACK,
+                700.0,
+                1000.0,
+                (40, 40, 40, 40),
+                1.0,
+                false,
+            );
+            if dirty {
+                wc.follow(data);
+            }
+        });
+        out.textures_delta.clear();
+        fn texts(shape: &egui::Shape, out: &mut Vec<std::sync::Arc<egui::Galley>>) {
+            match shape {
+                egui::Shape::Text(t) => out.push(std::sync::Arc::clone(&t.galley)),
+                egui::Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+                _ => {}
+            }
+        }
+        let mut found = Vec::new();
+        out.shapes.iter().for_each(|s| texts(&s.shape, &mut found));
+        found
+    }
+
+    fn key(key: Key) -> Vec<Event> {
+        vec![Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        }]
+    }
+
+    fn document(lines: &[&str]) -> (egui::Context, WordCraftState, WordDocumentData) {
+        let mut data = WordDocumentData::default();
+        data.blocks = plain_piece(&lines.join("\n"), CharStyle::default());
+        for i in 0..data.blocks.len() {
+            let id = data.alloc_id();
+            data.blocks[i].set_id(id);
+        }
+        let mut wc = WordCraftState::default();
+        wc.follow(&mut data);
+        (egui::Context::default(), wc, data)
+    }
+
+    fn told(data: &WordDocumentData) -> Vec<&str> {
+        data.blocks
+            .iter()
+            .map(|b| match b {
+                DocBlock::Paragraph { text, .. } => text.as_str(),
+                _ => "#",
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_link_shows_its_words_until_the_cursor_is_in_it() {
+        let line = "a [link](https://example.org/long/address) b[^1]";
+        let (ctx, mut wc, mut data) = document(&[line, "", "[^1]: note"]);
+        let hidden = |shown: Vec<std::sync::Arc<egui::Galley>>| {
+            let g = shown.into_iter().find(|g| g.text() == line).unwrap();
+            let x = |c| g.pos_from_cursor(egui::text::CCursor::new(c)).left();
+            (x(7) - x(3), x(42) - x(7), x(48) - x(44))
+        };
+        frame(&ctx, &mut wc, &mut data, Vec::new());
+        let (words, address, note) = hidden(frame(&ctx, &mut wc, &mut data, Vec::new()));
+        assert!(words > 10.0 && address < 2.0, "{words} {address}");
+        assert!(note > 2.0 && note < 10.0, "{note}");
+        wc.focus_block_req = Some((0, 5));
+        frame(&ctx, &mut wc, &mut data, Vec::new());
+        frame(&ctx, &mut wc, &mut data, Vec::new());
+        let (_, address, _) = hidden(frame(&ctx, &mut wc, &mut data, Vec::new()));
+        assert!(address > 50.0, "{address}");
+    }
+
+    #[test]
+    fn enter_and_backspace_keep_a_list_in_order() {
+        let (ctx, mut wc, mut data) = document(&["1. one", "2. two", "3. six"]);
+        let press = |wc: &mut _, data: &mut _, events| {
+            frame(&ctx, wc, data, events);
+            frame(&ctx, wc, data, Vec::new());
+        };
+        wc.focus_block_req = Some((0, 6));
+        press(&mut wc, &mut data, Vec::new());
+        press(&mut wc, &mut data, key(Key::Enter));
+        press(&mut wc, &mut data, vec![Event::Text("new".into())]);
+        assert_eq!(told(&data), ["1. one", "2. new", "3. two", "4. six"]);
+        // At the start of an item the marker goes first.
+        wc.focus_block_req = Some((2, 3));
+        press(&mut wc, &mut data, Vec::new());
+        press(&mut wc, &mut data, key(Key::Backspace));
+        assert_eq!(told(&data), ["1. one", "2. new", "two", "3. six"]);
+        press(&mut wc, &mut data, key(Key::Backspace));
+        assert_eq!(told(&data), ["1. one", "2. newtwo", "3. six"]);
+    }
 }

@@ -1,0 +1,141 @@
+# lang<TAB>bad<TAB>gold; fresh synthetic evaluation, not tuned to the rule files. Empty bad = clean-only control.
+en	The children was playing in the garden.	The children were playing in the garden.
+en	She don't know the answer.	She doesn't know the answer.
+en	We recieved the letter yesterday.	We received the letter yesterday.
+en	He bought two new chair.	He bought two new chairs.
+en	They went too the station.	They went to the station.
+en		The committee has reached its decision.
+en		Please send this to me before noon.
+de	Die Kinder spielt im Garten.	Die Kinder spielen im Garten.
+de	Ich habe ein Buch gelessen.	Ich habe ein Buch gelesen.
+de	Sie hat einen gute Freund.	Sie hat einen guten Freund.
+de	Er weiß das er kommen muss.	Er weiß, dass er kommen muss.
+de	Das Auto steht vor den Haus.	Das Auto steht vor dem Haus.
+de		Das Kind weiß, dass es warten muss.
+de		Wir sind gestern mit dem Zug gefahren.
+fr	Les enfants joue dans le jardin.	Les enfants jouent dans le jardin.
+fr	Elle a achetée du pain.	Elle a acheté du pain.
+fr	Nous somme prêts.	Nous sommes prêts.
+fr	Je ne sais pas ou il habite.	Je ne sais pas où il habite.
+fr	Ce sont des voiture neuves.	Ce sont des voitures neuves.
+fr		Le livre que je lis est très intéressant.
+fr		Elle a parlé à son frère ce matin.
+es	Los niños juega en el jardín.	Los niños juegan en el jardín.
+es	La casa es muy bonito.	La casa es muy bonita.
+es	Nosotros fue al cine.	Nosotros fuimos al cine.
+es	¿Donde está la estación?	¿Dónde está la estación?
+es	El tren llego ayer por la noche.	El tren llegó ayer por la noche.
+es		No sé si podremos llegar a tiempo.
+es		Las niñas han terminado sus tareas.
+it	I bambini gioca in giardino.	I bambini giocano in giardino.
+it	Noi abbiamo manggiato la pasta.	Noi abbiamo mangiato la pasta.
+it	Queste ragazze sono stanco.	Queste ragazze sono stanche.
+it	Non so perche è partito.	Non so perché è partito.
+it	Abbiamo incontrato due amico.	Abbiamo incontrato due amici.
+it		Questo è un buon esempio.
+it		Non ho ancora letto quel libro.
+pt	As crianças brinca no jardim.	As crianças brincam no jardim.
+pt	As casas são bonitas e grande.	As casas são bonitas e grandes.
+pt	Eu precisso de ajuda.	Eu preciso de ajuda.
+pt	Nós foi ao cinema.	Nós fomos ao cinema.
+pt	Amanhã vou à escola de manha.	Amanhã vou à escola de manhã.
+pt		Ela chegou cedo para a reunião.
+pt		Os livros estão sobre a mesa.
+nl	De kinderen speelt in de tuin.	De kinderen spelen in de tuin.
+nl	Hij wilt morgen komen.	Hij wil morgen komen.
+nl	Ik heb de brief gescreven.	Ik heb de brief geschreven.
+nl	Het is een mooie dagg.	Het is een mooie dag.
+nl	Wij heb een nieuwe fiets.	Wij hebben een nieuwe fiets.
+nl		Ik weet niet of hij thuis is.
+nl		Zij heeft de hele middag gewerkt.
+pl	Dzieci bawi się w ogrodzie.	Dzieci bawią się w ogrodzie.
+pl	On czytają książkę.	On czyta książkę.
+pl	Widziałem piękny dziewczynę.	Widziałem piękną dziewczynę.
+pl	To jest muj dom.	To jest mój dom.
+pl	Ona poszłem do sklepu.	Ona poszła do sklepu.
+pl		Dzisiaj jedziemy pociągiem do Warszawy.
+pl		Nie wiem, czy będzie padać.
+ru	Дети играет в саду.	Дети играют в саду.
+ru	Она пошёл в магазин.	Она пошла в магазин.
+ru	Это очень крассивый цветок.	Это очень красивый цветок.
+ru	Я незнаю ответа.	Я не знаю ответа.
+ru	Вчера мы купили новую книги.	Вчера мы купили новые книги.
+ru		Сегодня мы встретимся с друзьями.
+ru		Я не знаю, где находится библиотека.
+tr	Çocuklar bahçede oynuyorr.	Çocuklar bahçede oynuyor.
+tr	Bende seninle geleceğim.	Ben de seninle geleceğim.
+tr	Bu kitabı okudunmu?	Bu kitabı okudun mu?
+tr	Yarın herkez toplantıya katılacak.	Yarın herkes toplantıya katılacak.
+tr	Bugün çok güzel bir günn.	Bugün çok güzel bir gün.
+tr		Bu akşam ailemle yemek yiyeceğim.
+tr		Kitabı masanın üzerinde bıraktım.
+af	Die kinders speell in die tuin.	Die kinders speel in die tuin.
+af	Ons het gister 'n brief ontvangg.	Ons het gister 'n brief ontvang.
+af	Ek het my sleutels verloorrr.	Ek het my sleutels verloor.
+af	Sy is baie gelukkigg.	Sy is baie gelukkig.
+af	Hulle het die huis verrkoop.	Hulle het die huis verkoop.
+af		Ons gaan môre saam winkel toe.
+af		Ek weet nie waar hy woon nie.
+ar	الأطفال يلعب في الحديقة.	الأطفال يلعبون في الحديقة.
+ar	ذهبت هي إلى المدرسه.	ذهبت هي إلى المدرسة.
+ar	هذا كتاب مفيدد.	هذا كتاب مفيد.
+ar	قرأت الكتب الجديد.	قرأت الكتب الجديدة.
+ar	انا أحب القراءة.	أنا أحب القراءة.
+ar		وصلت إلى المنزل قبل المساء.
+ar		هذا كتاب جميل ومفيد.
+ur	بچے باغ میں کھیل رہا ہیں۔	بچے باغ میں کھیل رہے ہیں۔
+ur	وہ کل بازار گیا تھی۔	وہ کل بازار گئی تھی۔
+ur	مجھے پانی چاھیے۔	مجھے پانی چاہیے۔
+ur	یہ کتاب بہت اچھا ہے۔	یہ کتاب بہت اچھی ہے۔
+ur	ہم کل سکول جاؤں گے۔	ہم کل سکول جائیں گے۔
+ur		آج موسم بہت اچھا ہے۔
+ur		میں نے اپنا کام مکمل کر لیا ہے۔
+hi	बच्चे बगीचे में खेल रहा है।	बच्चे बगीचे में खेल रहे हैं।
+hi	वह किताब पढ़ रही हूँ।	वह किताब पढ़ रही है।
+hi	यह बहूत अच्छा विचार है।	यह बहुत अच्छा विचार है।
+hi	मुझे आपके जवाव का इंतज़ार है।	मुझे आपके जवाब का इंतज़ार है।
+hi	हम कल स्कूल जाएगा।	हम कल स्कूल जाएँगे।
+hi		आज बारिश होने की संभावना है।
+hi		मैंने कल अपनी किताब पढ़ी।
+pa	ਬੱਚੇ ਬਾਗ ਵਿੱਚ ਖੇਡ ਰਿਹਾ ਹੈ।	ਬੱਚੇ ਬਾਗ ਵਿੱਚ ਖੇਡ ਰਹੇ ਹਨ।
+pa	ਮੈਂ ਕਿਤਾਬ ਪੜ੍ਹਦਾ ਹਨ।	ਮੈਂ ਕਿਤਾਬ ਪੜ੍ਹਦਾ ਹਾਂ।
+pa	ਇਹ ਬਹੁਤਤ ਵਧੀਆ ਵਿਚਾਰ ਹੈ।	ਇਹ ਬਹੁਤ ਵਧੀਆ ਵਿਚਾਰ ਹੈ।
+pa	ਅੱਜ ਮੌਸਮ ਚੰਗਾਾ ਹੈ।	ਅੱਜ ਮੌਸਮ ਚੰਗਾ ਹੈ।
+pa	ਉਹ ਕੱਲ੍ਹ ਘਰਰ ਆਇਆ।	ਉਹ ਕੱਲ੍ਹ ਘਰ ਆਇਆ।
+pa		ਮੈਂ ਅੱਜ ਬਾਜ਼ਾਰ ਗਿਆ ਸੀ।
+pa		ਸਾਨੂੰ ਇਹ ਕੰਮ ਸਮੇਂ ਸਿਰ ਕਰਨਾ ਚਾਹੀਦਾ ਹੈ।
+ta	குழந்தைகள் தோட்டத்தில் விளையாடுகிறான்.	குழந்தைகள் தோட்டத்தில் விளையாடுகிறார்கள்.
+ta	அவள் நேற்று வந்தான்.	அவள் நேற்று வந்தாள்.
+ta	நான் புத்தகம் படிக்கிறான்.	நான் புத்தகம் படிக்கிறேன்.
+ta	இது ஒரு நல்ல யோசனைன.	இது ஒரு நல்ல யோசனை.
+ta	நாங்கள் நாளை செல்வேன்.	நாங்கள் நாளை செல்வோம்.
+ta		இன்று மழை பெய்கிறது.
+ta		அவர் மிகவும் நன்றாகப் பேசுகிறார்.
+te	పిల్లలు తోటలో ఆడుతున్నాడు.	పిల్లలు తోటలో ఆడుతున్నారు.
+te	ఆమె నిన్న వచ్చాడు.	ఆమె నిన్న వచ్చింది.
+te	నేను పుస్తకం చదువుతున్నాడు.	నేను పుస్తకం చదువుతున్నాను.
+te	ఇది మంచి ఆలోచనన.	ఇది మంచి ఆలోచన.
+te	మేము రేపు వెళ్తాను.	మేము రేపు వెళ్తాము.
+te		ఈ రోజు వాతావరణం బాగుంది.
+te		ఆమె కొత్త పుస్తకం చదువుతోంది.
+ja	昨日は友達と会いましだ。	昨日は友達と会いました。
+ja	この問題は以外と難しい。	この問題は意外と難しい。
+ja	宿題を終わらせなければなりませ。	宿題を終わらせなければなりません。
+ja	彼は一生懸命べんきょうしていいる。	彼は一生懸命べんきょうしている。
+ja	会議の日程を確認してくだい。	会議の日程を確認してください。
+ja		明日は学校に行く予定です。
+ja		この本を読み終わったら貸してください。
+ko	어제 친구를 만낫어요.	어제 친구를 만났어요.
+ko	오늘은 날씨가 좋내요.	오늘은 날씨가 좋네요.
+ko	내일 뵐께요.	내일 뵐게요.
+ko	숙제를 않 했어요.	숙제를 안 했어요.
+ko	그 이야기를 들었읍니다.	그 이야기를 들었습니다.
+ko		오늘 아침에 커피를 마셨어요.
+ko		이 책을 다 읽으면 빌려주세요.
+zh	他每天都去图书管看书。	他每天都去图书馆看书。
+zh	请你在仔细检查一遍。	请你再仔细检查一遍。
+zh	她高兴的笑了起来。	她高兴地笑了起来。
+zh	这件事与我毫无关西。	这件事与我毫无关系。
+zh	我们应当坚持不谢。	我们应当坚持不懈。
+zh		今天下午我们一起去公园散步。
+zh		这个问题需要认真考虑。

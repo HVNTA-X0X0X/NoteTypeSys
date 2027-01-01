@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: NoteTypeSys.NoteTypeSys
+PackageVersion: 0.7.1
+InstallerType: exe
+Scope: machine
+InstallModes:
+- interactive
+- silent
+InstallerSwitches:
+  Silent: --silent
+  SilentWithProgress: --silent
+  InstallLocation: --dir "<INSTALLPATH>"
+  Upgrade: --update
+UpgradeBehavior: install
+ElevationRequirement: elevatesSelf
+ProductCode: NoteTypeSys
+ReleaseDate: 2026-12-28
+AppsAndFeaturesEntries:
+- DisplayName: NoteTypeSys
+  Publisher: NoteTypeSys
+  ProductCode: NoteTypeSys
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.7.1/NoteTypeSys-Setup-v0.7.1.exe
+  InstallerSha256: C08941BF7265E50F8C58E44F5CFDAFFA852873A5299365DCB4BA8FA1176D6CE1
+ManifestType: installer
+ManifestVersion: 1.10.0

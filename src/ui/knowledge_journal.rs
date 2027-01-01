@@ -28,6 +28,10 @@ fn day_id() -> Id {
 }
 
 /// The next time the journal is shown it opens on this day.
+pub fn shown_day(ctx: &egui::Context) -> Option<NaiveDate> {
+    ctx.data(|d| d.get_temp::<NaiveDate>(day_id()))
+}
+
 pub fn go_to(ctx: &egui::Context, day: NaiveDate) {
     ctx.data_mut(|d| d.insert_temp(day_id(), day));
 }
@@ -62,7 +66,7 @@ pub fn long_name(day: NaiveDate, today: NaiveDate) -> String {
     } else {
         "%A, %B %-d, %Y"
     };
-    day.format(form).to_string()
+    day.said(form)
 }
 
 pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, dark: bool, width: f32) {
@@ -152,7 +156,7 @@ pub fn show(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, dark: bool, 
                                 .notes
                                 .iter()
                                 .find(|n| n.id == page)
-                                .and_then(KnowledgeNote::journal_day);
+                                .and_then(|n| n.journal_day());
                         }
                     }
                 });
@@ -335,7 +339,7 @@ fn template_page(ks: &mut KnowledgeSpace) -> Uuid {
     };
     page.sync_body_from_blocks();
     let id = page.id;
-    ks.notes.push(page);
+    ks.notes.push(page.into());
     ks.dirty = true;
     id
 }

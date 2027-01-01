@@ -19,8 +19,8 @@ use crate::{
 };
 
 use super::{
-    ByteRangeExt as _, Galley, Glyph, LayoutJob, LayoutSection, PlacedRow, Row, RowVisuals,
-    TextFormat, VariationCoords,
+    ByteRangeExt as _, ExtraShape, Galley, Glyph, LayoutJob, LayoutSection, PlacedRow, Row,
+    RowVisuals, TextFormat, VariationCoords,
     family::FamilyKey,
     font_face::{FontFace, GlyphInfo, ShapedGlyph},
     glyph_atlas::{GlyphAllocation, OutlineGlyph, RasterGlyphAllocation},
@@ -147,7 +147,11 @@ impl Bidi {
                 match starts.get(i + 1) {
                     Some(&next) => {
                         let step = row.glyphs[next].pos.x - from.pos.x;
-                        if (step - advance).abs() <= pixel { advance } else { step }
+                        if (step - advance).abs() <= pixel {
+                            advance
+                        } else {
+                            step
+                        }
                     }
                     None => advance,
                 }
@@ -206,6 +210,9 @@ struct Paragraph {
 
     pub glyphs: Vec<Glyph>,
 
+    /// See [`ExtraShape`].
+    pub extras: Vec<ExtraShape>,
+
     /// In case of an empty paragraph ("\n"), use this as height.
     pub empty_paragraph_height: f32,
 
@@ -221,6 +228,7 @@ impl Paragraph {
             cursor_x_px: 0.0,
             section_index_at_start,
             glyphs: vec![],
+            extras: vec![],
             empty_paragraph_height: 0.0,
             wrap_indent: 0.0,
         }
@@ -336,7 +344,12 @@ fn even_width(paragraphs: &[Paragraph], job: &LayoutJob, pixels_per_point: f32) 
         || job.text.len() > LONGEST
         || paragraphs.len() != 1
         || job.sections.iter().any(|s| s.leading_space > 0.0);
-    if skip || paragraphs[0].glyphs.last().is_none_or(|g| g.max_x() <= wide) {
+    if skip
+        || paragraphs[0]
+            .glyphs
+            .last()
+            .is_none_or(|g| g.max_x() <= wide)
+    {
         return None;
     }
     let mut narrow = job.clone();
@@ -345,7 +358,8 @@ fn even_width(paragraphs: &[Paragraph], job: &LayoutJob, pixels_per_point: f32) 
     let mut at = |width: f32| {
         narrow.wrap.max_width = width;
         let mut elided = false;
-        let rows = rows_from_paragraphs(paragraphs.to_vec(), &narrow, pixels_per_point, &mut elided);
+        let rows =
+            rows_from_paragraphs(paragraphs.to_vec(), &narrow, pixels_per_point, &mut elided);
         let fits = rows.iter().all(|r| {
             let end = r.row.glyphs.iter().rev().find(|g| !g.chr.is_whitespace());
             end.is_none_or(|g| g.max_x() <= width + 0.5)
@@ -357,8 +371,8 @@ fn even_width(paragraphs: &[Paragraph], job: &LayoutJob, pixels_per_point: f32) 
         (rows.len(), fits, good)
     };
     let (rows, _, good) = at(wide);
-    let title = job.halign == Align::Center
-        || job.sections.iter().any(|s| s.format.font_id.size >= TITLE);
+    let title =
+        job.halign == Align::Center || job.sections.iter().any(|s| s.format.font_id.size >= TITLE);
     if rows < 2 || (good && !(title && rows <= 4)) {
         return None;
     }
@@ -367,7 +381,11 @@ fn even_width(paragraphs: &[Paragraph], job: &LayoutJob, pixels_per_point: f32) 
         for _ in 0..7 {
             let middle = 0.5 * (low + high);
             let (n, fits, _) = at(middle);
-            if n <= rows && fits { high = middle } else { low = middle }
+            if n <= rows && fits {
+                high = middle
+            } else {
+                low = middle
+            }
         }
         return Some(high.ceil().min(wide));
     }
@@ -416,6 +434,7 @@ impl ShapingContext {
             section_index: self.section_index,
             first_vertex: 0,
             rtl: false,
+            extras: (0, 0),
         }
     }
 }
@@ -465,6 +484,7 @@ fn layout_shaped_run(
     // continuation glyphs when a cluster has more chars than glyphs.
     let mut cluster_start_byte: usize = 0;
     let mut cluster_glyph_count: usize = 0;
+    let mut cluster_text: &str = "";
 
     // NoteTypeSys: the shaper hands out right-to-left text as it is seen, so its last glyph is the
     // first one read. Here glyphs stand in reading order, and [`Bidi::order`] places them.
@@ -527,10 +547,17 @@ fn layout_shaped_run(
             cluster_start_byte = cluster as usize;
             cluster_glyph_count = 0;
             ctx.is_first_glyph_in_section = false;
+            let next = (nth + 1..glyph_count)
+                .map(|nth| if run.rtl { glyph_count - 1 - nth } else { nth })
+                .map(|at| glyph_buffer.glyph_infos()[at].cluster as usize)
+                .find(|next| *next > cluster_start_byte);
+            cluster_text = run_text
+                .get(cluster_start_byte..next.unwrap_or(run_text.len()))
+                .unwrap_or_default();
         }
         ctx.prev_cluster = Some(cluster);
 
-        let glyph = if glyph_id == skrifa::GlyphId::NOTDEF {
+        let mut glyph = if glyph_id == skrifa::GlyphId::NOTDEF {
             // The shaper couldn't map this character. Drop combining marks and duplicate
             // NOTDEF glyphs within the same cluster. The first base character is rasterized,
             // or rendered as the `.notdef` glyph ("tofu") if no rasterizer can handle the cluster.
@@ -538,7 +565,7 @@ fn layout_shaped_run(
                 continue;
             }
 
-            let cluster_text = run_text
+            let grapheme = run_text
                 .get(cluster as usize..)
                 .and_then(|text| {
                     unicode_segmentation::UnicodeSegmentation::graphemes(text, true).next()
@@ -548,7 +575,7 @@ fn layout_shaped_run(
             if let Some(raster) = fonts.rasterize_cluster(
                 FontPriority::Lowest,
                 ctx.family,
-                cluster_text,
+                grapheme,
                 ctx.pixels_per_point,
                 ctx.font_size,
             ) {
@@ -572,7 +599,7 @@ fn layout_shaped_run(
                 // (e.g. `\t` and thin spaces become a space with a custom advance).
                 // Only a genuine `.notdef` is a missing glyph.
                 if glyph_info.id == Some(skrifa::GlyphId::NOTDEF) {
-                    fonts.on_missing_glyph(ctx.family, cluster_text);
+                    fonts.on_missing_glyph(ctx.family, grapheme);
                 }
                 let advance_width_px =
                     glyph_info.advance_width_unscaled.0 * fallback_metrics.px_scale_factor;
@@ -616,6 +643,27 @@ fn layout_shaped_run(
 
             ctx.glyph(chr, x_px, advance_width_px, face_metrics, glyph_alloc)
         };
+        // NoteTypeSys: there is one glyph for each character, whatever the font makes of it.
+        match cluster_text.chars().nth(cluster_glyph_count) {
+            Some(chr) => glyph.chr = chr,
+            None if cluster_glyph_count > 0
+                && let Some(owner) = paragraph.glyphs.last_mut() =>
+            {
+                if !glyph.uv_rect.is_nothing() {
+                    if owner.extras.1 == 0 {
+                        owner.extras.0 = paragraph.extras.len() as u32;
+                    }
+                    owner.extras.1 += 1;
+                    paragraph.extras.push(ExtraShape {
+                        x: glyph.pos.x - owner.pos.x,
+                        uv_rect: glyph.uv_rect,
+                    });
+                }
+                owner.advance_width += glyph.advance_width;
+                continue;
+            }
+            None => {}
+        }
         paragraph.glyphs.push(glyph);
         cluster_glyph_count += 1;
     }
@@ -954,6 +1002,7 @@ fn rows_from_paragraphs(
                 row: Arc::new(Row {
                     section_index_at_start: paragraph.section_index_at_start,
                     glyphs: vec![],
+                    extras: vec![],
                     visuals: Default::default(),
                     size: vec2(0.0, paragraph.empty_paragraph_height),
                     rtl: false,
@@ -972,6 +1021,7 @@ fn rows_from_paragraphs(
                     row: Arc::new(Row {
                         section_index_at_start: paragraph.section_index_at_start,
                         glyphs: paragraph.glyphs,
+                        extras: paragraph.extras,
                         visuals: Default::default(),
                         size: vec2(paragraph_width, 0.0),
                         rtl: false,
@@ -1035,6 +1085,7 @@ fn line_break(
                     row: Arc::new(Row {
                         section_index_at_start: paragraph.section_index_at_start,
                         glyphs: vec![],
+                        extras: vec![],
                         visuals: Default::default(),
                         size: Vec2::ZERO,
                         rtl: false,
@@ -1062,6 +1113,7 @@ fn line_break(
                     row: Arc::new(Row {
                         section_index_at_start,
                         glyphs,
+                        extras: paragraph.extras.clone(),
                         visuals: Default::default(),
                         size: vec2(paragraph_max_x, 0.0),
                         rtl: false,
@@ -1108,6 +1160,7 @@ fn line_break(
                 row: Arc::new(Row {
                     section_index_at_start,
                     glyphs,
+                    extras: paragraph.extras.clone(),
                     visuals: Default::default(),
                     size: vec2(paragraph_max_x - paragraph_min_x, 0.0),
                     rtl: false,
@@ -1228,6 +1281,7 @@ fn replace_last_glyph_with_overflow_character(
                 section_index,
                 first_vertex: 0, // filled in later
                 rtl: false,
+                extras: (0, 0),
             });
             return;
         }
@@ -1610,11 +1664,14 @@ fn add_row_backgrounds(
 }
 
 fn tessellate_glyphs(point_scale: PointScale, job: &LayoutJob, row: &mut Row, mesh: &mut Mesh) {
+    let extras = &row.extras;
     for glyph in &mut row.glyphs {
         glyph.first_vertex = mesh.vertices.len() as u32;
-        let uv_rect = glyph.uv_rect;
-        if !uv_rect.is_nothing() {
-            let mut left_top = glyph.pos + uv_rect.offset;
+        let (from, count) = (glyph.extras.0 as usize, glyph.extras.1 as usize);
+        let more = extras.get(from..from + count).unwrap_or_default();
+        let shapes = iter::once((0.0, glyph.uv_rect)).chain(more.iter().map(|e| (e.x, e.uv_rect)));
+        for (x, uv_rect) in shapes.filter(|(_, uv_rect)| !uv_rect.is_nothing()) {
+            let mut left_top = glyph.pos + vec2(x, 0.0) + uv_rect.offset;
             left_top.x = point_scale.round_to_pixel(left_top.x);
             left_top.y = point_scale.round_to_pixel(left_top.y);
 

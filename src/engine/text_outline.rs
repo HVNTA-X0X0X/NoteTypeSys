@@ -56,9 +56,17 @@ pub fn wide_fallback_files() -> Vec<PathBuf> {
         2 => ["msjh.ttc", "msyh.ttc"],
         _ => ["YuGothR.ttc", "msyh.ttc"],
     };
-    let windows = ["segoeui.ttf", east[0], east[1]]
-        .into_iter()
-        .map(|f| PathBuf::from(&win).join("Fonts").join(f));
+    // Nirmala has every script of India (a collection since Windows 11 24H2), Malgun Gothic Korean.
+    let windows = [
+        "segoeui.ttf",
+        "Nirmala.ttf",
+        "Nirmala.ttc",
+        "malgun.ttf",
+        east[0],
+        east[1],
+    ]
+    .into_iter()
+    .map(|f| PathBuf::from(&win).join("Fonts").join(f));
     let others = [
         "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
         "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",

@@ -41,8 +41,17 @@ pub fn is_conversion_input(p: &std::path::Path) -> bool {
 
 pub use crate::model::places::{ensure_folder_path, folder_path_names};
 
+pub struct PdfImportPassword {
+    path: PathBuf,
+    folder: Option<Uuid>,
+    workspace: String,
+    password: String,
+    wrong: bool,
+}
+
 pub enum PdfImportUpdate {
     Pages(usize, usize),
+    NeedsPassword(PdfImportPassword),
     Finished(
         Result<
             (
@@ -56,6 +65,19 @@ pub enum PdfImportUpdate {
 
 impl NoteSysApp {
     pub fn start_pdf_drop(&mut self, path: PathBuf, ctx: &egui::Context) {
+        let folder = self.library_ui.current_folder_id;
+        let workspace = self.library.active_workspace.clone();
+        self.start_pdf_drop_with_password(path, folder, workspace, None, ctx);
+    }
+
+    fn start_pdf_drop_with_password(
+        &mut self,
+        path: PathBuf,
+        folder: Option<Uuid>,
+        workspace: String,
+        password: Option<String>,
+        ctx: &egui::Context,
+    ) {
         let label = path
             .file_name()
             .unwrap_or_default()
@@ -65,8 +87,6 @@ impl NoteSysApp {
             self.notify("A PDF is already being imported");
             return;
         }
-        let folder = self.library_ui.current_folder_id;
-        let workspace = self.library.active_workspace.clone();
         let ctx = ctx.clone();
         let wake = ctx.clone();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -74,6 +94,8 @@ impl NoteSysApp {
         super::file_drop::started(&ctx, label, std::fs::metadata(&path).ok().map(|m| m.len()));
         crate::engine::job_pool::JobPool::global().spawn_background(move || {
             crate::perf::lower_background_thread_priority();
+            let retry_workspace = workspace.clone();
+            let had_password = password.is_some();
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let is_archive = path.extension().and_then(|s| s.to_str()).is_some_and(|e| {
                     e.eq_ignore_ascii_case("notes") || e.eq_ignore_ascii_case("notesysnote")
@@ -85,8 +107,9 @@ impl NoteSysApp {
                     nb.workspace = workspace;
                     Ok((nb, assets))
                 } else {
-                    crate::engine::pdf_io::import_pdf_file_with_progress(
+                    crate::engine::pdf_io::import_pdf_file_with_progress_and_password(
                         &path,
+                        password.as_deref(),
                         folder,
                         workspace,
                         |done, total| {
@@ -101,12 +124,75 @@ impl NoteSysApp {
             .unwrap_or_else(|_| {
                 Err(crate::i18n::say("Import encountered a malformed file.").to_owned())
             });
-            let _ = tx.send(PdfImportUpdate::Finished(result));
+            let update = if result
+                .as_ref()
+                .is_err_and(|e| e.ends_with(crate::engine::pdf_files::LOCKED))
+            {
+                PdfImportUpdate::NeedsPassword(PdfImportPassword {
+                    path,
+                    folder,
+                    workspace: retry_workspace,
+                    password: String::new(),
+                    wrong: had_password,
+                })
+            } else {
+                PdfImportUpdate::Finished(result)
+            };
+            let _ = tx.send(update);
             wake.request_repaint();
         });
     }
 
     pub fn poll_pdf_drop(&mut self, ctx: &egui::Context) {
+        if let Some(mut request) = self.import_ui.pdf_password.take() {
+            use crate::i18n::say;
+            use crate::ui::widgets::{group, row, sheet};
+            let out = sheet(
+                ctx,
+                "pdf_import_password",
+                "This file has a password",
+                "Import",
+                420.0,
+                320.0,
+                |ui| {
+                    ui.label(
+                        RichText::new(say("The imported notebook will not be password protected."))
+                            .color(text_secondary()),
+                    );
+                    ui.add_space(8.0);
+                    group(ui, "", "", |ui| {
+                        row(ui, true, say("Password"), |ui| {
+                            ui.add(
+                                line_edit(&mut request.password)
+                                    .password(true)
+                                    .desired_width(200.0),
+                            );
+                        });
+                    });
+                    if request.wrong {
+                        ui.label(
+                            RichText::new(say("That password is not right."))
+                                .color(status_danger()),
+                        );
+                    }
+                },
+            );
+            if out.cancel {
+                ctx.request_repaint();
+            } else if out.done {
+                self.start_pdf_drop_with_password(
+                    request.path,
+                    request.folder,
+                    request.workspace,
+                    Some(request.password),
+                    ctx,
+                );
+                return;
+            } else {
+                self.import_ui.pdf_password = Some(request);
+                return;
+            }
+        }
         if self.import_ui.pdf_drop.is_none()
             && let Some(next_path) = self.import_ui.pending_pdf_imports.pop_front()
         {
@@ -119,6 +205,13 @@ impl NoteSysApp {
             match rx.try_recv() {
                 Ok(PdfImportUpdate::Pages(done, total)) => {
                     super::file_drop::progress(done, total, "pages")
+                }
+                Ok(PdfImportUpdate::NeedsPassword(request)) => {
+                    self.import_ui.pdf_drop = None;
+                    super::file_drop::finished(ctx, false);
+                    self.import_ui.pdf_password = Some(request);
+                    ctx.request_repaint();
+                    return;
                 }
                 Ok(PdfImportUpdate::Finished(result)) => {
                     self.import_ui.pdf_drop = None;

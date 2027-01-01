@@ -1,0 +1,17 @@
+[package]
+name = "notesys-grammar"
+version = "0.7.2"
+edition = "2024"
+license = "MIT"
+rust-version = "1.95"
+description = "Offline grammar checking in twenty languages"
+publish = false
+
+[dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+
+[build-dependencies]
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
+
+[dev-dependencies]
+rustc-hash = "2.1"

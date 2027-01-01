@@ -2,14 +2,14 @@
 
 <img src="docs/images/icon.png" width="104" alt="The NoteTypeSys icon">
 
-<h1>NoteTypeSys v0.7.1</h1>
+<h1>NoteTypeSys v0.7.2</h1>
 
 <h3>Write by hand. Work on PDFs. Type documents. Connect what you know.</h3>
 
 <p>One native Windows app, written in Rust. No account, no tracking, no browser inside.<br>Your notes are files on your own computer.</p>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.1-257de0?style=flat-square" alt="Version 0.7.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.2-257de0?style=flat-square" alt="Version 0.7.2"></a>
   <a href="WINDOWS.md"><img src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-257de0?style=flat-square" alt="Windows 10 and 11"></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/Rust-1.95-257de0?style=flat-square" alt="Rust 1.95"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-257de0?style=flat-square" alt="MIT license"></a>
@@ -60,7 +60,7 @@ A lecture ends up in four apps: one for handwriting, one for PDFs, one for the r
 
 **Everything where you left it:** the same page, zoom and pen, shortcuts in every menu, and the same gestures everywhere.
 
-**Twelve languages, every word of them:** English, Deutsch, Français, Italiano, Português, Español, Nederlands, Polski, 中文, 日本語, العربية and Afrikaans.
+**Twenty languages, every word of them:** English, Deutsch, Français, Italiano, Português, Español, Nederlands, Polski, Русский, Türkçe, 中文, 日本語, 한국어, العربية, اردو, हिन्दी, ਪੰਜਾਬੀ, తెలుగు, தமிழ் and Afrikaans.
 
 **For Obsidian vaults:** one folder for everything, `.obsidian` left alone, and Dataview queries and Bases that show their results.
 
@@ -95,9 +95,9 @@ Also new: folders you select and drag like in Explorer, a welcome you learn by d
 
 | Also measured | |
 | :--- | ---: |
-| Open a notebook with 200 pages and 60,000 strokes | **0.37 s** |
-| Save it after one more stroke, in the background | **0.23 s** |
-| Find a word among 300 pages | **0.6 ms** |
+| Open a notebook with 200 pages and 60,000 strokes | **0.40 s** |
+| Save it after one more stroke, in the background | **0.21 s** |
+| Find a word among 300 pages | **0.41 ms** |
 | Search 3,000 notebooks with Ctrl+K, per letter typed | **1.0 ms** |
 | React to the pen, per report | **0.01 ms** |
 

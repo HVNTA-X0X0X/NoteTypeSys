@@ -23,7 +23,9 @@ pub fn edit(app: &mut NoteSysApp) {
         return;
     }
     // As text, because a browser may be set to open style sheets.
-    let shown = std::process::Command::new("notepad.exe").arg(&file).spawn();
+    let shown = std::process::Command::new(crate::guard::system("notepad.exe"))
+        .arg(&file)
+        .spawn();
     if let Err(e) = shown {
         app.notify(crate::i18n::fill(
             "The style sheet could not be opened: {e}",

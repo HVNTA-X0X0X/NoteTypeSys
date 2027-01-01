@@ -733,7 +733,7 @@ fn more_menu(ui: &mut Ui, b: &mut Board) {
         let (svg, w, h) = b.m.svg("#000000", 120.0);
         if let Ok((mut rgba, w, h)) = svg_rgba(&svg, w, h) {
             // On white: many programs show a clear background as black.
-            for px in rgba.chunks_exact_mut(4) {
+            for px in rgba.as_chunks_mut::<4>().0 {
                 let a = u32::from(px[3]);
                 for c in &mut px[..3] {
                     *c = ((u32::from(*c) * a + 255 * (255 - a)) / 255) as u8;

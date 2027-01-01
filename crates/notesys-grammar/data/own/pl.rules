@@ -1,0 +1,25 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double i w z na do że się nie to jest o od za po dla przez oraz lub ale
+explain double Słowo jest powtórzone.
+explain space_before Przed tym znakiem nie ma spacji.
+explain space_after Po tym znaku potrzebna jest spacja.
+explain spaces Są tu dwie spacje.
+explain mark_twice Znak jest powtórzony.
+explain bracket Brakuje drugiego nawiasu.
+explain start Zdanie zaczyna się wielką literą.
+explain spelling Sprawdź pisownię tego słowa.
+explain pl.agreement Sprawdź zgodność formy wyrazu.
+
+group agreement
+rule pl.verb
+say Forma czasownika nie zgadza się z podmiotem.
+match ^ ja <jest> w|na|tutaj|tam => jestem
+match ^ my <jest> w|na|tutaj|tam => jesteśmy
+match ^ ty <jest> w|na|tutaj|tam => jesteś
+group phrases
+rule pl.spelling
+say Sprawdź pisownię.
+match <napewno> => na pewno
+match <wogóle> => w ogóle
+match <narazie> => na razie
+

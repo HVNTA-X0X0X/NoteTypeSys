@@ -121,6 +121,7 @@ impl DialController {
 }
 
 /// Probe Windows Raw Input HID devices for a Surface Dial / Radial Controller (`UsagePage=0x01, Usage=0x0E`).
+#[cfg(windows)]
 pub fn probe_surface_dial() -> bool {
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -218,6 +219,11 @@ pub fn probe_surface_dial() -> bool {
             return true;
         }
     }
+    false
+}
+
+#[cfg(not(windows))]
+pub fn probe_surface_dial() -> bool {
     false
 }
 

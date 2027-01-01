@@ -99,18 +99,26 @@ pub mod markup_io;
 pub mod measure;
 #[path = "../../../../src/engine/mermaid_render.rs"]
 pub mod mermaid_render;
+#[path = "../../../../src/engine/pdf_compliance.rs"]
+pub mod pdf_compliance;
 #[path = "../../../../src/engine/pdf_crop.rs"]
 pub mod pdf_crop;
 #[path = "../../../../src/engine/pdf_encrypt.rs"]
 pub mod pdf_encrypt;
 #[path = "../../../../src/engine/pdf_forms.rs"]
 pub mod pdf_forms;
+#[path = "../../../../src/engine/pdf_images.rs"]
+pub mod pdf_images;
 #[path = "../../../../src/engine/pdf_incremental.rs"]
 pub mod pdf_incremental;
+#[path = "../../../../src/engine/pdf_layout.rs"]
+pub mod pdf_layout;
 #[path = "../../../../src/engine/pdf_ops.rs"]
 pub mod pdf_ops;
 #[path = "../../../../src/engine/pdf_outline_ops.rs"]
 pub mod pdf_outline_ops;
+#[path = "../../../../src/engine/pdf_print.rs"]
+pub mod pdf_print;
 #[path = "../../../../src/engine/provenance.rs"]
 pub mod provenance;
 #[path = "../../../../src/engine/reactive_cells.rs"]
@@ -157,3 +165,18 @@ pub mod pdf_files;
 pub mod units;
 #[path = "../../../../src/engine/workbook.rs"]
 pub mod workbook;
+
+#[path = "../../../../src/engine/html.rs"]
+pub mod html;
+
+#[path = "../../../../src/engine/job_pool.rs"]
+pub mod job_pool;
+
+#[path = "../../../../src/engine/pdf_compare.rs"]
+pub mod pdf_compare;
+
+#[path = "../../../../src/engine/pdf_redact.rs"]
+pub mod pdf_redact;
+
+#[path = "../../../../src/engine/text_diff.rs"]
+pub mod text_diff;

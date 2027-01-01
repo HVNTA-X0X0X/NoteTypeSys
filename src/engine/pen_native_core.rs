@@ -50,6 +50,7 @@ pub fn install_hwnd(hwnd: isize, wake: Box<dyn Fn() + Send + Sync>) -> bool {
     win::install(hwnd, wake)
 }
 
+#[cfg(windows)]
 mod win {
     use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
     use std::cell::RefCell;
@@ -463,6 +464,18 @@ mod win {
             sw_set.insert(id);
             return true;
         }
+        false
+    }
+}
+
+#[cfg(not(windows))]
+mod win {
+    use super::TouchContactInfo;
+    pub(super) fn touch_contact_info(_id: u64) -> Option<TouchContactInfo> {
+        None
+    }
+    pub(super) fn sync_palm_guard(_: u8, _: bool, _: bool, _: f32) {}
+    pub(super) fn install(_: isize, _: Box<dyn Fn() + Send + Sync>) -> bool {
         false
     }
 }

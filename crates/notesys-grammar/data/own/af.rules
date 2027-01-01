@@ -1,0 +1,36 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double die 'n en is van het in te om vir met dat hy sy ek op aan by of maar
+explain double Die woord staan twee keer daar.
+explain space_before Voor hierdie teken kom geen spasie nie.
+explain space_after Na hierdie teken kom ’n spasie.
+explain spaces Hier is twee spasies.
+explain mark_twice Die teken staan twee keer daar.
+explain bracket Die ander hakie ontbreek.
+explain start ’n Sin begin met ’n hoofletter.
+explain spelling Gaan die spelling van hierdie woord na.
+explain af.agreement Gaan die werkwoordsvorm of spelling na.
+group phrases
+rule af.spelling
+say So word die woord geskryf.
+match <inligtinge> => inligting
+match <spesiaale> => spesiale
+match <onmidellik> => onmiddellik
+match <onmidelik> => onmiddellik
+match <intressant> => interessant
+match <persentasië> => persentasie
+match <komitee's> => komitees
+match <defnitief> => definitief
+match <defenitief> => definitief
+match <moontelik> => moontlik
+match <eintelik> => eintlik
+match <natuurelik> => natuurlik
+match <waarskeinlik> => waarskynlik
+match <terwyle> => terwyl
+match <alhowel> => alhoewel
+match <nogsteeds> => nog steeds
+match <ookal> => ook al
+match <terselfdetyd> => terselfdertyd
+rule af.is_verb
+say Na «ons», «julle» en «hulle» staan dieselfde werkwoord as na «ek».
+match ons|julle|hulle|ek|hy|sy <zijn|ben|bent> => is
+match ons|julle|hulle|ek|hy|sy <heeft|hebben|heb> => het

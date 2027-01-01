@@ -198,7 +198,7 @@ impl Bridge {
             .state
             .lock()
             .map_err(|_| CloudError::Data("bridge busy".into()))?;
-        if !s.last_poll.is_some_and(|t| t.elapsed() < ALIVE) || s.user.is_none() {
+        if s.last_poll.is_none_or(|t| t.elapsed() >= ALIVE) || s.user.is_none() {
             return Err(CloudError::Network("not connected to the browser: open the iCloud page from Settings > Cloud & Sync and sign in".into()));
         }
         s.next_id += 1;

@@ -624,12 +624,15 @@ pub(super) fn show_step2a_overlays(ctx: &egui::Context, app: &mut NoteSysApp, ca
         if let Some(doc) = app.active_doc_mut() {
             doc.refresh_search();
         }
+        // Opposite the search panel.
+        let (pivot, x) = if crate::i18n::is_rtl() {
+            (egui::Align2::LEFT_TOP, canvas_rect.left() + 16.0)
+        } else {
+            (egui::Align2::RIGHT_TOP, canvas_rect.right() - 16.0)
+        };
         egui::Area::new(egui::Id::unique("floating_doc_search_bar"))
-            .pivot(egui::Align2::RIGHT_TOP)
-            .fixed_pos(Pos2::new(
-                canvas_rect.right() - 16.0,
-                canvas_rect.top() + 52.0,
-            ))
+            .pivot(pivot)
+            .fixed_pos(Pos2::new(x, canvas_rect.top() + 52.0))
             .order(egui::Order::Foreground)
             .show(ctx, |ui| {
                 crate::ui::surfaces::frame(

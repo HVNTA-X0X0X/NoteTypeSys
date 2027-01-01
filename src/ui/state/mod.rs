@@ -23,8 +23,9 @@ pub use open_document::OpenDocument;
 pub use substates::{
     AccountUiState, CalibrationModalState, CustomTemplateState, DocBuilderState, DrawerToolsState,
     ExportBackupState, ImportUiState, LibraryUiState, MarkupUiState, MathUiState, MeasureUiState,
-    MediaModalsState, OcrUiState, OverlayUiState, PdfOpsState, PenInputState, ShapeStyleState,
-    SignaturesState, TextSelectState, ToastUiState, TranslateState, WorkspaceSplitState,
+    MediaModalsState, OcrUiState, OverlayUiState, OverrideDraft, PdfOpsState, PenInputState,
+    ShapeStyleState, SignaturesState, TextSelectState, ToastUiState, TranslateState,
+    WorkspaceSplitState,
 };
 pub use tool_config::{
     ActiveStrokeCapture, LaserPoint, ProtractorState, RulerState, SplineDraft, ToolConfig,
@@ -90,6 +91,8 @@ pub struct NoteSysApp {
     pub account_ui: AccountUiState,
     pub started: std::time::Instant,
     pub shown_window: bool,
+    /// Where the window was, to open it there again.
+    pub window_memory: crate::ui::window_memory::WindowMemory,
     /// The primary window handles launch requests forwarded by other processes.
     pub receives_launch_requests: bool,
     /// Rendered copies of the ink on dense pages (see `canvas::ink_layer`).
@@ -323,8 +326,11 @@ impl NoteSysApp {
             recognition_language: self.tools.recognition_language.clone(),
             writing_feel: self.tools.writing_feel,
             index_handwriting: self.tools.index_handwriting,
+            update_by_itself: self.tools.update_by_itself,
             compact_lzx_saves: crate::model::nsn::default_compact_lzx(),
             start_with: self.tools.start_with,
+            date_style: self.tools.date_style,
+            time_style: self.tools.time_style,
             pull_to_add_page: self.tools.pull_to_add_page,
             show_hover_preview: self.tools.show_hover_preview,
             default_scroll_horizontal: self.tools.default_scroll_horizontal,
@@ -372,6 +378,10 @@ impl NoteSysApp {
             move || c.request_repaint()
         }));
         let prefs = crate::prefs::Prefs::load(storage);
+        // Only when something was stored: tests share the choice with each other.
+        if storage.is_some() {
+            crate::i18n::when::choose(prefs.date_style, prefs.time_style);
+        }
         let library = crate::model::archive::load_library_index();
         let (thumb_res_tx, thumb_res_rx) = mpsc::channel();
         Self {
@@ -398,6 +408,7 @@ impl NoteSysApp {
             account_ui: AccountUiState::load(),
             started: std::time::Instant::now(),
             shown_window: false,
+            window_memory: Default::default(),
             receives_launch_requests: false,
             ink_cache: super::canvas::InkCache::new(ctx),
             save_log: Vec::new(),
@@ -452,7 +463,10 @@ impl NoteSysApp {
                     recognition_language: prefs.recognition_language.clone(),
                     writing_feel: prefs.writing_feel,
                     index_handwriting: prefs.index_handwriting,
+                    update_by_itself: prefs.update_by_itself,
                     start_with: prefs.start_with,
+                    date_style: prefs.date_style,
+                    time_style: prefs.time_style,
                     pull_to_add_page: prefs.pull_to_add_page,
                     show_hover_preview: prefs.show_hover_preview,
                     default_scroll_horizontal: prefs.default_scroll_horizontal,
@@ -573,6 +587,7 @@ impl NoteSysApp {
                 migration_rx: None,
                 migration_progress: None,
                 pdf_drop: None,
+                pdf_password: None,
                 pending_pdf_imports: std::collections::VecDeque::new(),
                 migration_report: None,
                 drop_hover: Vec::new(),
@@ -614,10 +629,13 @@ impl NoteSysApp {
             return;
         };
         let ink = page.strokes.clone();
+        let lang = self.tools.recognition_language.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         self.recognition = Some((doc.notebook.id, page.id, doc.notebook.revision, rx));
         std::thread::spawn(move || {
-            let _ = tx.send(crate::engine::recognition::recognize(&ink));
+            let _ = tx.send(crate::engine::recognition::recognize_with_language(
+                &ink, &lang,
+            ));
             ctx.request_repaint();
         });
     }
@@ -731,6 +749,32 @@ impl NoteSysApp {
             }
             self.lib_thumbs.insert(id, (stamp, tex));
         }
+    }
+
+    /// Looks for a new version once, in the background, and tells when it is ready.
+    pub fn update_by_itself(&mut self, ctx: &egui::Context) {
+        static ONCE: std::sync::Once = std::sync::Once::new();
+        // Tests do not go online.
+        if cfg!(test) || !self.tools.update_by_itself {
+            return;
+        }
+        ONCE.call_once(|| {
+            use crate::engine::updater;
+            let ctx = ctx.clone();
+            crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                updater::clean_up();
+                let Some(version) = updater::by_itself() else {
+                    return;
+                };
+                let say = if updater::waiting().is_some() {
+                    "Version {} is ready. It is installed when you close NoteTypeSys"
+                } else {
+                    "Version {} is there. You find it in Settings, under Storage & speed"
+                };
+                tell(&ctx, crate::i18n::fill(say, &[&version]), None);
+                ctx.request_repaint();
+            });
+        });
     }
 
     pub fn notify(&mut self, msg: impl Into<String>) {

@@ -238,7 +238,7 @@ pub(super) fn show_notion_templates_modal(ctx: &egui::Context, ks: &mut Knowledg
     if let Some(tpl) = chosen {
         let p = KnowledgeNote::from_notion_template(tpl);
         let id = p.id;
-        ks.notes.push(p);
+        ks.notes.push(p.into());
         ks.active_note_id = Some(id);
         ks.active_section = KnowledgeSection::Notes;
         ks.trash_open = false;

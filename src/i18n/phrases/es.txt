@@ -626,7 +626,7 @@ Los cuadernos y sus nombres se cifran en este ordenador antes de subirse, así q
 Código de recuperación
 Lo he guardado
 Guardar en un archivo…
-Código de recuperación de NoteTypeSys\\r\n\\r\n{code}\\r\n
+Código de recuperación de NoteTypeSys\n\n{code}\n
 No se pudo guardar el código: {e}
 Copiado
 {} está cifrado
@@ -2395,6 +2395,7 @@ Destacados
 Fecha de creación
 Última modificación
 Elige la carpeta para todo lo de NoteTypeSys
+Esta es una copia portátil: todo se guarda en la carpeta Data junto al programa.
 La variable NOTESYS_DATA_DIR de este ordenador fija esta carpeta, así que no se puede cambiar aquí.
 Una carpeta para todo: cuadernos, dibujos, PDF, documentos, Conocimiento, tu perfil. Puede estar en una bóveda de Obsidian o en la carpeta de una app de nube.
 Carpeta para todo
@@ -2416,7 +2417,7 @@ Conocimiento deja {}. Los archivos se quedan ahí.
 En esta carpeta ya hay una biblioteca de NoteTypeSys. Se abre tal como está. La biblioteca que tienes ahora no se añade a ella y se queda donde está.
 Todo se copia y cada copia se comprueba. Después NoteTypeSys se reinicia y usa la carpeta nueva. La anterior se queda hasta que la quites. Si algo sale mal, no cambia nada.
 En la carpeta de una nube: haz que esté disponible sin conexión y usa NoteTypeSys en un solo ordenador a la vez.
-Solo pregunta a GitHub cuando pulsas el botón. El instalador se comprueba antes de iniciarse.
+Pregunta a GitHub una vez al día, o cuando pulsas el botón. Lo que descarga se comprueba antes de usarse. Una versión nueva se instala cuando cierras NoteTypeSys.
 Abrir la página de descarga
 Buscar actualizaciones
 Esta es la versión más nueva
@@ -3609,6 +3610,7 @@ Censurar una zona
 Volver a ordenar las notas
 Flechas para moverte · Shift+flecha selecciona · Enter o F2 edita · Ctrl+C copia · Ctrl+V pega
 Como al dar la vuelta a todo el montón
+Solo pregunta a GitHub cuando pulsas el botón. El instalador se comprueba antes de iniciarse.
 Tema Atlas
 Adjuntar SRT o WebVTT
 Tarjetas automáticas
@@ -4534,10 +4536,12 @@ Pirámide cuadrada
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 El más rápido y preciso. Alemán, inglés y otros 23 idiomas europeos.
 99 idiomas. Más lento, para los idiomas que Parakeet no conoce.
 99 idiomas. Descarga pequeña, más errores.
+Muy pequeño y rápido, 75 idiomas. Una descarga por cada grupo de idiomas.
 Sin descarga. Solo entiende dictados sencillos.
 Normal
 Subtítulo
@@ -6321,6 +6325,10 @@ Guardar con contraseña
 Esa contraseña no es correcta.
 Este archivo está bloqueado de una forma antigua que no se puede abrir aquí.
 Word con contraseña (.docx)
+Actualizaciones automáticas
+NoteTypeSys se reinicia con la versión nueva
+La versión {} está lista. Se instala cuando cierras NoteTypeSys
+Ya está la versión {}. La encuentras en Ajustes, Solución de problemas
 Todas las escrituras instaladas (varios idiomas)
 Cualquier servidor compatible con CalDAV.
 En cualquier momento
@@ -6506,3 +6514,167 @@ Creado
 Privacidad
 Horario
 Desbloquear
+El otro equipo tiene otra versión de NoteTypeSys. Actualiza los dos y vuelve a intentarlo.
+La nueva versión no está firmada por NoteTypeSys. No se ha instalado
+modificado
+Texto para mostrar
+Comparando…
+Cambios de texto: {}
+Responder
+Formato de fecha
+Formato de hora
+PDF como\ntexto
+Editar un PDF como texto…
+Editar un PDF como texto
+Un documento de texto
+El texto original del PDF permanece en el archivo. Usa la censura permanente para eliminar contenido confidencial.
+Censura pendiente
+Resuelve las censuras pendientes antes de exportar
+Reintentar censuras pendientes
+Falta un archivo bajo un cuadro de censura
+La exportación a PDF reemplaza el texto editable. El cuaderno conserva el original para deshacer; usa la censura permanente para contenido confidencial.
+Selecciona un solo fragmento de texto del PDF para editarlo.
+El texto de reemplazo no cabe en la selección.
+Se ha abierto como documento de texto. Los saltos de línea y página pueden diferir del PDF, que no cambia.
+Los saltos de línea y página pueden diferir del PDF. El PDF no cambia.
+Este PDF es un escaneo sin texto. Crea primero un PDF con búsqueda y ábrelo como texto.
+Abrir las imágenes de todos modos
+No se pudo eliminar el contenido bajo las zonas censuradas. Sigue en este cuaderno. La exportación a PDF está bloqueada: {e}
+Comprobado: no queda nada bajo la zona
+Comprobado: no queda nada bajo {n} zonas
+La página {n} es ahora una imagen porque no se pudo descomponer
+El contenido sigue en versiones anteriores del cuaderno y en las copias de seguridad
+{}\nCtrl+clic para abrir
+Última página abierta
+Una página de este archivo es más grande que cualquier papel
+PDF con búsqueda
+Todavía se puede leer algo bajo un recuadro
+El PDF está dañado
+No hay páginas que guardar
+Este archivo es mucho más grande por dentro de lo que debería
+Este archivo está anidado mucho más profundamente de lo que debería
+No se puede leer una imagen bajo un recuadro
+Añadir campo
+Rellenar y firmar
+Contraseñas
+Detectar campos
+Buscando campos…
+Añadir campos detectados
+1 campo encontrado
+{n} campos encontrados
+Guardar valores
+Este PDF aún no tiene campos de formulario.
+No hay ningún PDF de origen adjunto a este cuaderno.
+Nombre del campo
+Tipo de campo
+Lista
+Opciones (separadas por comas)
+Multilínea
+Izquierda (mm)
+Arriba (mm)
+Ancho (mm)
+Alto (mm)
+Se añadió 1 campo a source.pdf
+Se añadieron {n} campos a source.pdf
+Se añadió el campo {name} a source.pdf
+No se detectaron campos en este PDF
+Tipo de sello
+Marca de verificación
+Firma guardada
+Nombre escrito
+Colocar en la página
+Colocado en la página {p}
+Campo de firma (usa Rellenar y firmar para firmar)
+Valores guardados en source.pdf
+Error de detección: {e}
+Añade primero un nombre de campo
+Escribe primero un texto o un nombre
+Usa una firma guardada o escribe un nombre abajo.
+«{name}» es demasiado grande para combinar
+PDF, imágenes, texto y Word
+Une archivos PDF, imágenes, texto o Word, omite páginas o gíralas. Suelta archivos aquí o añádelos. Los originales no cambian.
+Etiquetas de página
+Adjuntos
+Solo prefijo
+Prefijo Bates
+Aplicar ajuste Bates
+Añade una marca de texto suave detrás o encima de las páginas elegidas. El original no cambia.
+Detrás del contenido de la página
+Define cómo aparecen los números de página en lectores PDF, como i, ii, A-1 o 1.
+Página inicial
+Añadir rango
+Etiquetas de página guardadas.
+Adjunta archivos a una copia de este PDF. Los archivos pueden pesar hasta 64 MB.
+Sin archivos adjuntos
+Extraer…
+Se guardó {name}.
+Se quitó {name}.
+Adjuntar archivo…
+«{name}» pesa más de 64 MB
+Se adjuntó {name}.
+PDF/A para archivar (.pdf)
+Todos los tipos
+Todos los autores
+Importación detenida
+Exportación del resumen detenida
+Importando marcas CSV…
+Importando anotaciones XFDF…
+Resumen PDF…
+Resumen de comentarios PDF guardado
+Error al exportar el resumen: {e}
+Exportando resumen de comentarios PDF…
+Sin estado
+Aceptado
+Rechazado
+Completado
+Cancelado
+Editar nota…
+Error al guardar la copia: {e}
+Guardando copia PDF…
+Copia PDF guardada ({} bytes, SHA {short}…)
+Introduce la contraseña para abrir este PDF.
+Contraseña del PDF
+Opciones de impresión…
+Opciones de impresión
+Predeterminada del sistema
+Impresora
+Subconjunto
+Impares
+Pares
+Orden inverso
+Copias
+Intercalar
+Se enviaron {} página(s) a la impresora
+Se imprimirán {} página(s)
+Sello
+Texto del sello
+Subtítulo o fecha opcional
+Imágenes PDF incrustadas
+No hay imágenes incrustadas en este PDF.
+Operación de imagen detenida
+Enderezar escaneos
+Detecta páginas escaneadas inclinadas y las endereza. Las páginas rectas no cambian.
+Ángulo máximo
+Todas las páginas ya parecían rectas.
+Se enderezó 1 página.
+Se enderezaron {n} páginas.
+Revisión de escaneo ({})
+Resaltar líneas dudosas
+Selecciona texto en el PDF para editarlo.
+Quitar edición
+Imagen guardada.
+Imagen reemplazada.
+Imagen eliminada.
+El cuaderno importado no estará protegido con contraseña.
+Aceptar todos los cambios controlados
+Aceptar el cambio actual
+Cambios
+Primera línea
+Francesa
+Siguiente cambio
+Cambio anterior
+Lista de destinatarios
+Rechazar todos los cambios controlados
+Rechazar el cambio actual
+“{name}” es demasiado grande para abrirlo
+El archivo de certificado es demasiado grande

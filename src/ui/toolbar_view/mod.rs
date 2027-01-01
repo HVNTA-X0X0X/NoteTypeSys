@@ -1087,6 +1087,7 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
             bottom: if glass { 8 } else { 4 },
         },
         |ui| {
+            super::dir::mirror(ui);
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 // LEFT CLUSTER: Sidebar, Search, Math/AI Assist, Read-Only Mode
@@ -1180,7 +1181,12 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         .count() as f32;
                     let width = visible * floating::BUTTON + (visible - 1.0) * 4.0;
                     let target = screen.center().x - width * 0.5;
-                    let gap = (target - ui.cursor().left()).max(8.0);
+                    let gap = if ui.is_mirrored() {
+                        ui.cursor().right() - (target + width)
+                    } else {
+                        target - ui.cursor().left()
+                    };
+                    let gap = gap.max(8.0);
                     ui.add_space(gap);
                 } else if let Some(doc) = app.active_doc() {
                     ui.add_space(10.0);
@@ -1238,189 +1244,169 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                         continue;
                     }
                     match item {
-                        0 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Pen,
-                                app.tools.active_tool == ActiveTool::Pen,
-                                crate::i18n::say("Pen (Fountain / Ballpoint / Brush / Pencil) [P]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Pen"),
-                                "P",
-                            )
-                            .clicked()
-                            {
-                                if app.tools.active_tool == ActiveTool::Pen {
-                                    app.tools.show_pen_popover = !app.tools.show_pen_popover;
+                        0 if dock_button(
+                            ui,
+                            IconKind::Pen,
+                            app.tools.active_tool == ActiveTool::Pen,
+                            crate::i18n::say("Pen (Fountain / Ballpoint / Brush / Pencil) [P]"),
+                            floating::BUTTON,
+                            crate::i18n::say("Pen"),
+                            "P",
+                        )
+                        .clicked() =>
+                        {
+                            if app.tools.active_tool == ActiveTool::Pen {
+                                app.tools.show_pen_popover = !app.tools.show_pen_popover;
+                            } else {
+                                select_tool(app, ActiveTool::Pen);
+                                app.tools.show_pen_popover = false;
+                            }
+                        }
+                        1 if dock_button(
+                            ui,
+                            IconKind::Eraser,
+                            app.tools.active_tool == ActiveTool::Eraser,
+                            crate::i18n::say(
+                                "Vector Eraser (Precision / Whole-Stroke / Highlighter-Only) [E]",
+                            ),
+                            floating::BUTTON,
+                            crate::i18n::say("Eraser"),
+                            "E",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::Eraser);
+                        }
+                        2 if dock_button(
+                            ui,
+                            IconKind::Highlighter,
+                            app.tools.active_tool == ActiveTool::Highlighter,
+                            crate::i18n::say("Highlighter (Underlay Layer + Straight Line) [H]"),
+                            floating::BUTTON,
+                            crate::i18n::say("Highlighter"),
+                            "H",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::Highlighter);
+                        }
+                        3 if dock_button(
+                            ui,
+                            IconKind::Shapes,
+                            app.tools.active_tool == ActiveTool::Shapes,
+                            crate::i18n::say("Geometric Shapes [S]"),
+                            floating::BUTTON,
+                            crate::i18n::say("Shapes"),
+                            "S",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::Shapes);
+                        }
+                        4 if dock_button(
+                            ui,
+                            IconKind::Lasso,
+                            matches!(
+                                app.tools.active_tool,
+                                ActiveTool::Lasso | ActiveTool::Snapshot
+                            ),
+                            crate::i18n::say("Select with a box or freehand [L], snip text [X]"),
+                            floating::BUTTON,
+                            crate::i18n::say("Lasso"),
+                            "L",
+                        )
+                        .clicked() =>
+                        {
+                            if app.tools.active_tool == ActiveTool::Lasso {
+                                app.tools.show_pen_popover = !app.tools.show_pen_popover;
+                            } else {
+                                select_tool(app, ActiveTool::Lasso);
+                            }
+                        }
+                        5 if dock_button(
+                            ui,
+                            IconKind::Elements,
+                            app.tools.active_tool == ActiveTool::Elements
+                                || app.split_ui.right_drawer == RightDrawer::ElementsLibrary,
+                            crate::i18n::say("Elements (Reusable Stickers & Stamps)"),
+                            floating::BUTTON,
+                            crate::i18n::say("Elements"),
+                            "",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::Elements);
+                            app.split_ui.right_drawer =
+                                if app.split_ui.right_drawer == RightDrawer::ElementsLibrary {
+                                    RightDrawer::None
                                 } else {
-                                    select_tool(app, ActiveTool::Pen);
-                                    app.tools.show_pen_popover = false;
-                                }
-                            }
+                                    RightDrawer::ElementsLibrary
+                                };
                         }
-                        1 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Eraser,
-                                app.tools.active_tool == ActiveTool::Eraser,
-                                crate::i18n::say("Vector Eraser (Precision / Whole-Stroke / Highlighter-Only) [E]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Eraser"),
-                                "E",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::Eraser);
-                            }
+                        6 if dock_button(
+                            ui,
+                            IconKind::Image,
+                            app.tools.active_tool == ActiveTool::Image,
+                            crate::i18n::say("Insert Image"),
+                            floating::BUTTON,
+                            crate::i18n::say("Image"),
+                            "",
+                        )
+                        .clicked() =>
+                        {
+                            app.insert_image_into_active_page();
                         }
-                        2 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Highlighter,
-                                app.tools.active_tool == ActiveTool::Highlighter,
-                                crate::i18n::say("Highlighter (Underlay Layer + Straight Line) [H]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Highlighter"),
-                                "H",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::Highlighter);
-                            }
+                        7 if dock_button(
+                            ui,
+                            IconKind::TextBox,
+                            app.tools.active_tool == ActiveTool::TextBox,
+                            crate::i18n::say("Rich Text Box [T]"),
+                            floating::BUTTON,
+                            crate::i18n::say("Text box"),
+                            "T",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::TextBox);
                         }
-                        3 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Shapes,
-                                app.tools.active_tool == ActiveTool::Shapes,
-                                crate::i18n::say("Geometric Shapes [S]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Shapes"),
-                                "S",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::Shapes);
-                            }
+                        8 if dock_button(
+                            ui,
+                            IconKind::StickyNote,
+                            app.tools.active_tool == ActiveTool::StickyNote,
+                            crate::i18n::say("Sticky Note & Comments"),
+                            floating::BUTTON,
+                            crate::i18n::say("Comments"),
+                            "",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::StickyNote);
                         }
-                        4 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Lasso,
-                                matches!(
-                                    app.tools.active_tool,
-                                    ActiveTool::Lasso | ActiveTool::Snapshot
-                                ),
-                                crate::i18n::say("Select with a box or freehand [L], snip text [X]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Lasso"),
-                                "L",
-                            )
-                            .clicked()
-                            {
-                                if app.tools.active_tool == ActiveTool::Lasso {
-                                    app.tools.show_pen_popover = !app.tools.show_pen_popover;
-                                } else {
-                                    select_tool(app, ActiveTool::Lasso);
-                                }
-                            }
+                        9 if dock_button(
+                            ui,
+                            IconKind::Tape,
+                            app.tools.active_tool == ActiveTool::Tape,
+                            crate::i18n::say("Study Occlusion Tape (Tap to Reveal)"),
+                            floating::BUTTON,
+                            crate::i18n::say("Study tape"),
+                            "",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::Tape);
                         }
-                        5 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Elements,
-                                app.tools.active_tool == ActiveTool::Elements
-                                    || app.split_ui.right_drawer == RightDrawer::ElementsLibrary,
-                                crate::i18n::say("Elements (Reusable Stickers & Stamps)"),
-                                floating::BUTTON,
-                                crate::i18n::say("Elements"),
-                                "",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::Elements);
-                                app.split_ui.right_drawer =
-                                    if app.split_ui.right_drawer == RightDrawer::ElementsLibrary {
-                                        RightDrawer::None
-                                    } else {
-                                        RightDrawer::ElementsLibrary
-                                    };
-                            }
-                        }
-                        6 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Image,
-                                app.tools.active_tool == ActiveTool::Image,
-                                crate::i18n::say("Insert Image"),
-                                floating::BUTTON,
-                                crate::i18n::say("Image"),
-                                "",
-                            )
-                            .clicked()
-                            {
-                                app.insert_image_into_active_page();
-                            }
-                        }
-                        7 => {
-                            if dock_button(
-                                ui,
-                                IconKind::TextBox,
-                                app.tools.active_tool == ActiveTool::TextBox,
-                                crate::i18n::say("Rich Text Box [T]"),
-                                floating::BUTTON,
-                                crate::i18n::say("Text box"),
-                                "T",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::TextBox);
-                            }
-                        }
-                        8 => {
-                            if dock_button(
-                                ui,
-                                IconKind::StickyNote,
-                                app.tools.active_tool == ActiveTool::StickyNote,
-                                crate::i18n::say("Sticky Note & Comments"),
-                                floating::BUTTON,
-                                crate::i18n::say("Comments"),
-                                "",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::StickyNote);
-                            }
-                        }
-                        9 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Tape,
-                                app.tools.active_tool == ActiveTool::Tape,
-                                crate::i18n::say("Study Occlusion Tape (Tap to Reveal)"),
-                                floating::BUTTON,
-                                crate::i18n::say("Study tape"),
-                                "",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::Tape);
-                            }
-                        }
-                        10 => {
-                            if dock_button(
-                                ui,
-                                IconKind::Laser,
-                                app.tools.active_tool == ActiveTool::LaserPointer,
-                                crate::i18n::say("Laser Pointer (Dot / 1.5s Fading Ribbon)"),
-                                floating::BUTTON,
-                                "Laser",
-                                "",
-                            )
-                            .clicked()
-                            {
-                                select_tool(app, ActiveTool::LaserPointer);
-                            }
+                        10 if dock_button(
+                            ui,
+                            IconKind::Laser,
+                            app.tools.active_tool == ActiveTool::LaserPointer,
+                            crate::i18n::say("Laser Pointer (Dot / 1.5s Fading Ribbon)"),
+                            floating::BUTTON,
+                            "Laser",
+                            "",
+                        )
+                        .clicked() =>
+                        {
+                            select_tool(app, ActiveTool::LaserPointer);
                         }
                         11 => {
                             let is_rec = app.audio.is_recording();
@@ -1497,7 +1483,9 @@ pub fn show_primary_toolbar(ui: &mut egui::Ui, app: &mut NoteSysApp) {
                             ui,
                             IconKind::MoreDots,
                             app.split_ui.right_drawer == RightDrawer::PageOptions,
-                            crate::i18n::say("Page Options (Bookmark, Rotate, Duplicate, Template, Clear)"),
+                            crate::i18n::say(
+                                "Page Options (Bookmark, Rotate, Duplicate, Template, Clear)",
+                            ),
                             floating::BUTTON,
                         )
                         .clicked()
@@ -2393,6 +2381,7 @@ pub fn show_floating_tool_pill(ctx: &egui::Context, app: &mut NoteSysApp, canvas
 /// What has to follow when undo or redo has changed page `p`.
 fn page_went_back(doc: &mut crate::ui::state::OpenDocument, p: usize) {
     doc.invalidate_quadtree(p);
+    doc.redaction.page_went_back(&doc.notebook, p);
     if doc.lasso.page_index == p && !doc.lasso.is_empty() {
         // The frame goes where the selected things are now, or away with them.
         doc.lasso.recompute_bounds(&doc.notebook.pages[p]);

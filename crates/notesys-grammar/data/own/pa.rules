@@ -1,0 +1,20 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double ਦਾ ਦੀ ਦੇ ਵਿੱਚ ਤੋਂ ਨੂੰ ਹੈ ਹਨ ਅਤੇ ਤੇ ਨੇ ਕਿ ਇਹ ਉਹ ਇੱਕ ਸੀ
+explain double ਇਹ ਸ਼ਬਦ ਦੋ ਵਾਰ ਲਿਖਿਆ ਹੈ।
+explain space_before ਇਸ ਚਿੰਨ੍ਹ ਤੋਂ ਪਹਿਲਾਂ ਖ਼ਾਲੀ ਥਾਂ ਨਹੀਂ ਹੁੰਦੀ।
+explain space_after ਇਸ ਚਿੰਨ੍ਹ ਤੋਂ ਬਾਅਦ ਖ਼ਾਲੀ ਥਾਂ ਚਾਹੀਦੀ ਹੈ।
+explain spaces ਇੱਥੇ ਦੋ ਖ਼ਾਲੀ ਥਾਂਵਾਂ ਹਨ।
+explain mark_twice ਇਹ ਚਿੰਨ੍ਹ ਦੋ ਵਾਰ ਲਿਖਿਆ ਹੈ।
+explain bracket ਦੂਜਾ ਬਰੈਕਟ ਨਹੀਂ ਹੈ।
+explain spelling ਇਸ ਸ਼ਬਦ ਦੇ ਜੋੜ ਜਾਂਚੋ।
+explain pa.agreement ਕਰਤਾ ਅਤੇ ਕਿਰਿਆ ਦਾ ਮੇਲ ਜਾਂਚੋ।
+group agreement
+rule pa.agreement
+say ਕਰਤਾ ਅਤੇ ਕਿਰਿਆ ਦਾ ਮੇਲ ਨਹੀਂ ਹੈ।
+match ਮੈਂ <ਹੈ|ਹਨ> [punct] => ਹਾਂ
+match ਅਸੀਂ <ਹੈ|ਹਨ> [punct] => ਹਾਂ
+match ਤੁਸੀਂ <ਹੈ|ਹਨ> [punct] => ਹੋ
+group phrases
+rule pa.vich
+say ਇਹ ਸ਼ਬਦ ਦੋ ਵਾਰ ਲਿਖਿਆ ਹੈ।
+match <ਵਿਚ ਵਿੱਚ> => ਵਿੱਚ

@@ -557,6 +557,8 @@ impl Grid {
             ui_builder,
             outside,
             Box::new(|ui| {
+                // A grid only knows how to go from left to right.
+                ui.mirror(false);
                 ui.horizontal(|ui| {
                     let is_color = color_picker.is_some();
                     let grid = GridLayout {

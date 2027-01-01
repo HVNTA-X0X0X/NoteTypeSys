@@ -812,6 +812,7 @@ fn write_handwritten_line(
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: 0,
+                            twist: 0.0,
                         },
                         StrokeSample {
                             x: word_x0 + word_w + 0.4,
@@ -820,6 +821,7 @@ fn write_handwritten_line(
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: 10,
+                            twist: 0.0,
                         },
                     ],
                 );
@@ -850,6 +852,7 @@ fn write_handwritten_line(
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: (si as u64) * 8,
+                            twist: 0.0,
                         });
                     }
                     let stroke = Stroke::new(tool, ink_color, width_mm, samples);
@@ -876,6 +879,7 @@ fn write_handwritten_line(
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: (x_start + x) * 0.5,
@@ -884,6 +888,7 @@ fn write_handwritten_line(
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 15,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: x.min(max_x),
@@ -892,6 +897,7 @@ fn write_handwritten_line(
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 30,
+                    twist: 0.0,
                 },
             ],
         );

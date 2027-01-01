@@ -53,6 +53,7 @@ pub fn predict_next_sample(samples: &[StrokeSample], horizon_ms: f32) -> Option<
         tilt_x: s2.tilt_x,
         tilt_y: s2.tilt_y,
         timestamp_ms: s2.timestamp_ms.saturating_add(horizon_ms.round() as u64),
+        twist: s2.twist,
     })
 }
 
@@ -70,6 +71,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 0,
+                twist: 0.0,
             },
             StrokeSample {
                 x: 12.0,
@@ -78,6 +80,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 8,
+                twist: 0.0,
             },
             StrokeSample {
                 x: 14.0,
@@ -86,6 +89,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 16,
+                twist: 0.0,
             },
         ];
         let p = predict_next_sample(&s, 8.0).unwrap();

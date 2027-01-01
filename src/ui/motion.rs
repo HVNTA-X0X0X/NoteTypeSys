@@ -697,6 +697,7 @@ pub fn animated_side_panel(
     margin: egui::Margin,
     add: impl FnOnce(&mut egui::Ui),
 ) {
+    let left = left != crate::i18n::is_rtl();
     let panel = if left {
         egui::Panel::left(id)
     } else {
@@ -719,6 +720,7 @@ pub fn animated_side_panel(
             if super::floating::on() {
                 super::floating::sidebar(ui, id, (ui.max_rect(), left), fill, margin, |ui| add(ui));
             } else {
+                super::dir::mirror(ui);
                 add(ui);
             }
         });

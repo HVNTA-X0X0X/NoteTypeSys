@@ -1,0 +1,12 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double في من على إلى عن أن إن مع هذا هذه التي الذي أو ثم كان
+explain double الكلمة مكررة.
+explain space_before لا مسافة قبل هذه العلامة.
+explain space_after تلزم مسافة بعد هذه العلامة.
+explain spaces توجد مسافتان.
+explain mark_twice العلامة مكررة.
+explain bracket القوس الآخر ناقص.
+explain script_mark للعربية علامة خاصة بها.
+explain spelling تحقق من إملاء هذه الكلمة.
+explain ar.hamza تحقق من الهمزة أو التاء المربوطة أو الياء.
+explain ar.agreement تحقق من التوافق بين اسم الإشارة والاسم.

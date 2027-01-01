@@ -1,6 +1,6 @@
 //! Egui-free stroke smoothing and width maths (shared by every front end).
 
-use crate::model::ink::{PenTool, StrokeSample};
+use crate::model::ink::{PenTool, StrokeSample, lerp_twist};
 
 /// How incoming pen samples are smoothed while writing (the "writing feel").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
@@ -63,6 +63,7 @@ impl Default for FeelState {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 0,
+            twist: 0.0,
         };
         Self {
             raw: [zero; 10],
@@ -126,6 +127,7 @@ pub fn feel_step(
                 tilt_x: raw.tilt_x,
                 tilt_y: raw.tilt_y,
                 timestamp_ms: raw.timestamp_ms,
+                twist: raw.twist,
             };
             if !sample_is_finite(&avg) {
                 return *prev;
@@ -158,6 +160,7 @@ pub fn feel_step(
                 tilt_x: raw.tilt_x,
                 tilt_y: raw.tilt_y,
                 timestamp_ms: raw.timestamp_ms,
+                twist: raw.twist,
             };
             if s_clamped > 0.01 {
                 ema_smooth_point(prev, &mean, s_clamped * 0.65)
@@ -182,6 +185,7 @@ pub fn feel_step(
                 tilt_x: raw.tilt_x,
                 tilt_y: raw.tilt_y,
                 timestamp_ms: raw.timestamp_ms,
+                twist: raw.twist,
             }
         }
     }
@@ -202,6 +206,7 @@ pub fn finish_at_pen(samples: &mut Vec<StrokeSample>, pen: &StrokeSample) {
             x: from.x + (pen.x - from.x) * k,
             y: from.y + (pen.y - from.y) * k,
             pressure: from.pressure,
+            twist: lerp_twist(from.twist, pen.twist, k),
             ..*pen
         });
     }
@@ -247,6 +252,7 @@ pub fn ema_smooth_point(
         tilt_x: raw.tilt_x,
         tilt_y: raw.tilt_y,
         timestamp_ms: raw.timestamp_ms,
+        twist: raw.twist,
     }
 }
 
@@ -269,6 +275,7 @@ pub fn midpoint_quadratic_resample(
         tilt_y: a.tilt_y + (b.tilt_y - a.tilt_y) * t,
         timestamp_ms: a.timestamp_ms
             + ((b.timestamp_ms.saturating_sub(a.timestamp_ms)) as f32 * t) as u64,
+        twist: lerp_twist(a.twist, b.twist, t),
     };
     let n = valid.len();
     let mut out = Vec::with_capacity(n * min_subdivisions.max(2) + 2);
@@ -302,6 +309,12 @@ pub fn midpoint_quadratic_resample(
                 tilt_x: w0 * prev_mid.tilt_x + w1 * ctrl.tilt_x + w2 * next_mid.tilt_x,
                 tilt_y: w0 * prev_mid.tilt_y + w1 * ctrl.tilt_y + w2 * next_mid.tilt_y,
                 timestamp_ms: ctrl.timestamp_ms,
+                // De Casteljau, so that the angle takes the short way round as the point does.
+                twist: lerp_twist(
+                    lerp_twist(prev_mid.twist, ctrl.twist, t),
+                    lerp_twist(ctrl.twist, next_mid.twist, t),
+                    t,
+                ),
             };
             if sample_is_finite(&pt) {
                 out.push(pt);
@@ -420,6 +433,7 @@ pub fn catmull_rom_adaptive(
                 tilt_x: p1.tilt_x + dtx * u,
                 tilt_y: p1.tilt_y + dty * u,
                 timestamp_ms: p1.timestamp_ms + (dts * u) as u64,
+                twist: lerp_twist(p1.twist, p2.twist, u),
             });
         }
     }
@@ -672,6 +686,17 @@ pub fn calligraphy_angle_deg() -> f32 {
     CALLIGRAPHY_ANGLE_TENTHS_DEG.load(std::sync::atomic::Ordering::Relaxed) as f32 * 0.1
 }
 
+/// The Calligraphy nib's angle at one sample: the chosen angle plus the pen's barrel rotation.
+#[inline]
+pub fn nib_angle_deg(twist: f32) -> f32 {
+    let base = calligraphy_angle_deg();
+    if twist.is_finite() {
+        base + twist
+    } else {
+        base
+    }
+}
+
 /// Per-sample evaluated nib response: half-width in mm + per-vertex ink opacity/density scale.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SampleProfile {
@@ -879,7 +904,7 @@ pub fn compute_sample_profile(
             let b = samples[(idx + 1).min(n - 1)];
             let (dx, dy) = (b.x - a.x, b.y - a.y);
             let len_sq = dx * dx + dy * dy;
-            let rad = calligraphy_angle_deg().to_radians();
+            let rad = nib_angle_deg(s.twist).to_radians();
             let (sin_a, cos_a) = rad.sin_cos();
             let across = if len_sq > 1e-12 {
                 (dy * cos_a - dx * sin_a).abs() / len_sq.sqrt()
@@ -972,6 +997,7 @@ pub fn chaikin_smooth(samples: &[StrokeSample], iterations: usize) -> Vec<Stroke
         tilt_y: a.tilt_y + (b.tilt_y - a.tilt_y) * t,
         timestamp_ms: a.timestamp_ms
             + ((b.timestamp_ms.saturating_sub(a.timestamp_ms)) as f32 * t) as u64,
+        twist: lerp_twist(a.twist, b.twist, t),
     };
     let mut cur = samples.to_vec();
     for _ in 0..iterations.min(4) {
@@ -1037,6 +1063,7 @@ mod feel_tests {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: t,
+            twist: 0.0,
         };
         for feel in [
             WritingFeel::Balanced,
@@ -1074,6 +1101,7 @@ mod feel_tests {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 0,
+            twist: 0.0,
         }
     }
 
@@ -1206,6 +1234,7 @@ mod feel_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: i as u64 * dt_ms,
+                    twist: 0.0,
                 })
                 .collect()
         };
@@ -1252,5 +1281,31 @@ mod feel_tests {
         let fl_b =
             compute_sample_profile(PenTool::Fineliner, 0.4, &mk(1.0, 20, true), 12, true, true);
         assert!((fl_a.radius_mm - fl_b.radius_mm).abs() < 1e-6 && fl_a.alpha_scale == 1.0);
+    }
+}
+
+#[cfg(test)]
+mod nib_twist_tests {
+    use super::*;
+
+    /// Half-width in the middle of a level stroke drawn with the barrel turned by `twist`.
+    fn width(twist: f32) -> f32 {
+        let samples: Vec<StrokeSample> = (0..9)
+            .map(|i| StrokeSample {
+                x: i as f32 * 3.0,
+                twist,
+                ..StrokeSample::default()
+            })
+            .collect();
+        compute_sample_profile(PenTool::Calligraphy, 1.0, &samples, 4, false, false).radius_mm
+    }
+
+    #[test]
+    fn the_nib_turns_with_the_pen() {
+        let nib = calligraphy_angle_deg();
+        // Turned until the nib lies along the stroke, it draws thin; across it, broad.
+        assert!(width(360.0 - nib) < width(0.0));
+        assert!(width(90.0 - nib) > width(0.0));
+        assert!((width(360.0) - width(0.0)).abs() < 1e-4);
     }
 }

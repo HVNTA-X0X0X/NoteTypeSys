@@ -1,0 +1,231 @@
+# Deutsch. Wie Regeln geschrieben werden, steht in src/pack.rs.
+double *
+list twice die der das sie nach sehr so ja nein ganz viel bitte nie weit tick ha bla mehr doch hin her immer ihr ihnen uns sich dem den was wenn wer
+explain double Das Wort steht zweimal da.
+explain space_before Vor diesem Zeichen steht kein Leerzeichen.
+explain space_after Nach diesem Zeichen gehört ein Leerzeichen.
+explain spaces Hier stehen zwei Leerzeichen.
+explain mark_twice Das Zeichen steht zweimal da.
+explain bracket Die andere Klammer fehlt.
+explain start Ein Satz beginnt mit einem Grossbuchstaben.
+explain de.article Der Artikel passt nicht zum Nomen.
+explain de.case_after_preposition Nach dieser Präposition steht ein anderer Fall.
+explain de.adjective Die Endung des Adjektivs passt nicht zu Artikel und Nomen.
+explain de.verb Die Form des Verbs passt nicht zur Person.
+explain de.plural_verb Subjekt und Verb stehen nicht beide im Singular oder im Plural.
+explain de.number Nach dieser Zahl steht der Plural.
+explain de.perfect Dieses Verb bildet das Perfekt mit «sein».
+explain de.noun_capital Nomen werden grossgeschrieben.
+explain de.verb_as_noun Als Nomen gebrauchte Verben werden grossgeschrieben.
+explain de.comma Vor dem Nebensatz steht ein Komma.
+
+list denk glaube glaubst glaubt glauben denke denkst denkt denken hoffe hoffst hofft hoffen weiss weiß weisst weißt wissen wusste wussten meine meinst meint meinen sage sagst sagt sagen sagte sagten behauptet behauptete finde findest fürchte vermute wünsche merke merkte sicher klar wichtig schade froh logisch darauf daran darüber dafür davon
+list person ich du er sie wir ihr man es
+list steigerung grösser größer kleiner besser schlechter schneller langsamer älter jünger höher tiefer länger kürzer stärker schwächer teurer billiger wärmer kälter schöner schlimmer leichter schwerer reicher ärmer wichtiger
+explain spelling Bitte die Schreibung dieses Wortes prüfen.
+
+group phrases
+rule de.dass
+say «dass» leitet einen Nebensatz ein. «das» lässt sich durch «dieses» oder «welches» ersetzen.
+match [word]%denk , <das> ich|du|er|sie|es|wir|ihr|man [word-VERB] => dass
+match [word]%denk , <das> ich|du|er|sie|es|wir|ihr|man [INF/VERB]? $ => dass
+match <[word]%denk das> ich|du|er|sie|es|wir|ihr|man [word-punct] => $1, dass
+match <daß> => dass
+match ^ <dass> ist|war|sind|waren|hat|wird|kann|muss|macht|geht|heisst|heißt|klingt => das
+match , <dass> ist|war|sind|waren|wird|macht|heisst|heißt [word]!, => das
+match für|durch|um|gegen|in <dass> [word] => das
+match <so das> ich|du|er|wir|man => sodass / so dass
+
+rule de.seit_seid
+say «seid» gehört zu «sein», «seit» nennt eine Zeit.
+match ihr <seit> so|sehr|nicht|alle|doch|zu|wirklich|toll|gut|da|hier|beide|die|das|ein|eine|mir|mein|meine|sicher|bereit|fertig|müde|krank|eingeladen|gekommen|gewesen|gegangen|$ => seid
+match wo|wer|was|wie|warum <seit> ihr => seid
+match !ihr|wir <seid> gestern|langem|kurzem|wann|dem|jahren|monaten|wochen|tagen|stunden|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|anfang|ende|beginn => seit
+match !ihr|wir <seid> [num] [cap] => seit
+match !ihr|wir <seid> einem|einer|ein|zwei|drei|vier|fünf|vielen|mehreren jahr|jahren|monat|monaten|woche|wochen|tag|tagen|stunde|stunden|zeit => seit
+
+rule de.wieder_wider
+say «wieder» heisst «noch einmal», «wider» heisst «gegen».
+match immer|nie|schon|einmal|endlich|gleich|bald|nicht <wider> => wieder
+match <wiederspiegeln> => widerspiegeln
+match <wiederspiegelt> => widerspiegelt
+match <wiedersprechen> => widersprechen
+match <wiederspricht> => widerspricht
+match <wiederspruch> => Widerspruch
+match <wiederstand> => Widerstand
+match <wiederstehen> => widerstehen
+match <wiederlegt> => widerlegt
+match <wiederlegen> => widerlegen
+match <wiederrufen> => widerrufen
+match <wiederlich> => widerlich
+
+rule de.als_wie
+say Nach einer Steigerung steht «als».
+match %steigerung <wie> [word] => als
+match anders <wie> ich|du|er|sie|wir|ihr|bei|in|im|der|die|das|erwartet|gedacht => als
+match <als wie> ich|du|er|sie|wir|ihr => als
+
+rule de.man_mann
+say «man» heisst «irgendjemand», «Mann» ist ein Mensch.
+match !der|ein|kein|dieser|jeder|mein|ihr|sein|dein|alter|junger <[low]mann> kann|muss|soll|sollte|darf|hat|ist|will|könnte|müsste|braucht|sagt|sieht => man
+match wenn|dass|weil|ob|was|wie|wo <[low]mann> [word] => man
+
+rule de.war_wahr
+say «war» gehört zu «sein», «wahr» ist das Gegenteil von «falsch».
+match ich|er|sie|es|das|wer|was <wahr> ein|eine|einmal|sehr|gestern|so|schön|gut|toll|in|im|am|nicht|mein|meine|der|die|krank|zu => war
+match , nicht <war> ? => wahr
+match ist|sind <war> [punct] => wahr
+
+rule de.waere_waehre
+say «wäre» gehört zu «sein», «während» und «währen» haben ein h.
+match es|ich|er|sie|das|wie <währe> => wäre
+match <währe> es|ich|er|sie|das => wäre
+match sie|wir <währen> [word] => wären
+
+rule de.denn_den
+say «den» ist ein Artikel, «denn» gehört hierher.
+match ^ was|wie|wo|warum|wer|wann ist|war|sind|geht|soll|heisst|heißt <den> das|dein|deine|der|die|los|passiert|da|hier|es|mit|jetzt => denn
+
+rule de.weiss_weis
+say «Ich weiss» wird mit ss oder ß geschrieben.
+match ich|er|sie|wer|niemand|keiner|jeder|man <weis> => weiss
+match ich|er|sie|es|wer <weisst> => weiss
+
+rule de.wendung
+say Das ist die übliche Form.
+match <ein par> [word] => ein paar
+match <ein bischen> => ein bisschen
+match <bischen> => bisschen
+match <das selbe> => dasselbe
+match <der selbe> => derselbe
+match <die selbe> => dieselbe
+match <die selben> => dieselben
+match <den selben> => denselben
+match <dem selben> => demselben
+match <garnicht> => gar nicht
+match <garkein> => gar kein
+match <garkeine> => gar keine
+match <garnichts> => gar nichts
+match <vorallem> => vor allem
+match <aufjedenfall> => auf jeden Fall
+match <aufeinmal> => auf einmal
+match <ausversehen> => aus Versehen
+match <desweiteren> => des Weiteren
+match <zumindestens> => zumindest
+match <wieviel> => wie viel
+match <wieviele> => wie viele
+match <zuviel> => zu viel
+match <zuviele> => zu viele
+match <zuwenig> => zu wenig
+match <irgend etwas> => irgendetwas
+match <irgend jemand> => irgendjemand
+match <in wie weit> => inwieweit
+match <in wie fern> => inwiefern
+match <um so> mehr|besser|weniger|schlimmer|schneller|grösser|größer => umso
+match <einzigste> => einzige
+match <einzigsten> => einzigen
+match <bestmöglichst> => bestmöglich
+match <bestmöglichste> => bestmögliche
+match <größtmöglichste> => größtmögliche
+match <grösstmöglichste> => grösstmögliche
+match <eine zeitlang> => eine Zeit lang / eine Zeitlang
+match <nichts desto trotz> => nichtsdestotrotz
+match <in ' s> [cap] => ins
+match <für ' s> [word] => fürs
+match <auf ' s> [cap] => aufs
+match <durch ' s> [cap] => durchs
+match anfang|ende|mitte <diesen> jahres|monats => dieses
+match <meines erachtens nach> => meines Erachtens
+
+rule de.schreibung
+say So wird das Wort geschrieben.
+match <nähmlich> => nämlich
+match <nemlich> => nämlich
+match <vieleicht> => vielleicht
+match <villeicht> => vielleicht
+match <vielleich> => vielleicht
+match <ziehmlich> => ziemlich
+match <entgültig> => endgültig
+match <entlich> => endlich
+match <aggresiv> => aggressiv
+match <interresant> => interessant
+match <intressant> => interessant
+match <seperat> => separat
+match <orginal> => Original
+match <standart> => Standard
+match <reperatur> => Reparatur
+match <terasse> => Terrasse
+match <gallerie> => Galerie
+match <rhytmus> => Rhythmus
+match <maschiene> => Maschine
+match <addresse> => Adresse
+match <packet> => Paket
+match <packete> => Pakete
+match <tolleranz> => Toleranz
+match <tollerant> => tolerant
+match <kommisch> => komisch
+match <warscheinlich> => wahrscheinlich
+match <wahrscheinlig> => wahrscheinlich
+match <eigendlich> => eigentlich
+match <hoffendlich> => hoffentlich
+match <wesendlich> => wesentlich
+match <öffendlich> => öffentlich
+match <wöchendlich> => wöchentlich
+match <garantiehren> => garantieren
+match <akzeptiehren> => akzeptieren
+match <vorraus> => voraus
+match <vorraussetzung> => Voraussetzung
+match <herraus> => heraus
+match <herrausfinden> => herausfinden
+match <hinderniss> => Hindernis
+match <ergebniss> => Ergebnis
+match <verständniss> => Verständnis
+match <verhältniss> => Verhältnis
+match <geheimniss> => Geheimnis
+match <projeckt> => Projekt
+match <diskusion> => Diskussion
+match <komunikation> => Kommunikation
+match <imunsystem> => Immunsystem
+match <atmosfäre> => Atmosphäre
+match <katastrofe> => Katastrophe
+match <gramatik> => Grammatik
+match <resourcen> => Ressourcen
+match <kompromis> => Kompromiss
+match <muß> => muss
+match <mußte> => musste
+match <mußten> => mussten
+match <läßt> => lässt
+match <laß> => lass
+match <wußte> => wusste
+match <gewußt> => gewusst
+match <bißchen> => bisschen
+match <prozeß> => Prozess
+match <fluß> => Fluss
+match <kuß> => Kuss
+match <schluß> => Schluss
+match <schloß> => schloss
+match <einfluß> => Einfluss
+match <haß> => Hass
+match <paß> => pass
+match <müßte> => müsste
+match <müßen> => müssen
+match <daßelbe> => dasselbe
+
+group commas
+rule de.comma_sondern
+say Vor «sondern» steht ein Komma.
+match <[word]!nicht sondern> [word] => $1, $2
+
+group capitals
+rule de.nominal
+say Nach «etwas», «nichts», «viel» und «alles» wird das Adjektiv grossgeschrieben.
+match nichts|etwas|viel|wenig|allerlei <[ADJ+low]neues|gutes|schönes|besonderes|schlechtes|interessantes|wichtiges|spannendes|ähnliches|positives|negatives|leckeres|süsses|süßes|warmes|kaltes> [low]!, => $2.up
+match nichts|etwas|viel|wenig|allerlei <[low]neues|gutes|schönes|besonderes|schlechtes|interessantes|wichtiges|spannendes|ähnliches|positives|negatives|leckeres|süsses|süßes|warmes|kaltes> $ => $2.up
+match alles <[low]gute> [punct] => Gute
+match alles <[low]gute> zum => Gute
+match im <[low]allgemeinen|folgenden|wesentlichen|weiteren|einzelnen|voraus|nachhinein> [low]!, => $2.up
+match heute|gestern|morgen|vorgestern|übermorgen <[low]abend|mittag|nachmittag|vormittag|nacht> => $2.up
+match heute|gestern|vorgestern <[low]morgen> => Morgen
+match auf|in <[low]deutsch|englisch|französisch|italienisch|spanisch> $ => $2.up
+match das|zum|beim|ein ersten|erste|zweiten|zweite|dritten|dritte|letzte|letzten|nächste|nächsten|anderes <[low]mal> => Mal
+match am <[cap]besten|schönsten|meisten|liebsten|schnellsten|grössten|größten> $ => ~$2.low

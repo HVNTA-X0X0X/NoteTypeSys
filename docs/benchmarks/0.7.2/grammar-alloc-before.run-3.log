@@ -1,0 +1,7 @@
+workload	operations	requests	requested_bytes
+grammar_uncached	1000	42000	4664000
+NTS_METRIC	grammar_uncached.requests_per_op	count	42
+NTS_METRIC	grammar_uncached.bytes_per_op	bytes	4664
+grammar_cached	1000	0	0
+NTS_METRIC	grammar_cached.requests_per_op	count	0
+NTS_METRIC	grammar_cached.bytes_per_op	bytes	0

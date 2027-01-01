@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use rustc_hash::{FxHashMap, FxHashSet};
 use uuid::Uuid;
 
-use super::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlockKind};
+use super::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlockKind, Page};
 
 /// Where a click on an inline link goes.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -330,7 +330,7 @@ pub struct LinkIndex {
 }
 
 impl LinkIndex {
-    pub fn build(notes: &[KnowledgeNote]) -> Self {
+    pub fn build(notes: &[Page]) -> Self {
         let mut ix = Self::default();
         let live = || notes.iter().filter(|n| !n.trashed);
         for n in live() {
@@ -419,7 +419,12 @@ pub fn safe_name(title: &str) -> String {
 pub fn page_paths(ks: &KnowledgeSpace) -> Vec<(Uuid, PathBuf)> {
     let mut names: FxHashMap<Uuid, String> = FxHashMap::default();
     let mut used: FxHashSet<(Option<Uuid>, String)> = FxHashSet::default();
-    let live: Vec<&KnowledgeNote> = ks.notes.iter().filter(|n| !n.trashed).collect();
+    let live: Vec<&KnowledgeNote> = ks
+        .notes
+        .iter()
+        .filter(|n| !n.trashed)
+        .map(|n| &**n)
+        .collect();
     let parents: FxHashMap<Uuid, Option<Uuid>> = live.iter().map(|n| (n.id, n.parent_id)).collect();
     let parent = |id: Uuid| {
         parents
@@ -498,7 +503,7 @@ pub fn extra_files(ks: &KnowledgeSpace) -> Vec<(PathBuf, String)> {
 
 /// All files of a Markdown vault.
 pub fn vault_files(ks: &KnowledgeSpace) -> Vec<(PathBuf, String)> {
-    let notes: FxHashMap<Uuid, &KnowledgeNote> = ks.notes.iter().map(|n| (n.id, n)).collect();
+    let notes: FxHashMap<Uuid, &KnowledgeNote> = ks.notes.iter().map(|n| (n.id, &**n)).collect();
     let mut files: Vec<(PathBuf, String)> = page_paths(ks)
         .into_iter()
         .map(|(id, path)| (path, notes[&id].to_folder_markdown()))
@@ -647,7 +652,7 @@ mod tests {
             note("Alpha", "to [[beta]] and [[Ghost]] #Bio"),
             note("Beta", "plain"),
         );
-        let ix = LinkIndex::build(&[a.clone(), b.clone()]);
+        let ix = LinkIndex::build(&[a.clone().into(), b.clone().into()]);
         assert_eq!(ix.out[&a.id], vec![b.id]);
         assert_eq!(ix.back[&b.id], vec![a.id]);
         assert_eq!(ix.missing[&a.id], vec!["Ghost".to_owned()]);
@@ -663,7 +668,7 @@ mod tests {
             note("a-b- ..", "z"),
         );
         b.parent_id = Some(a.id);
-        ks.notes = vec![a, b, c];
+        ks.notes = vec![a.into(), b.into(), c.into()];
         ks.canvas_cards.clear();
         ks.bases.clear();
         let paths: Vec<_> = vault_files(&ks)

@@ -911,6 +911,9 @@ pub struct Row {
     /// One for each `char`.
     pub glyphs: Vec<Glyph>,
 
+    /// NoteTypeSys: see [`ExtraShape`]. Nearly always empty.
+    pub extras: Vec<ExtraShape>,
+
     /// Logical size based on font heights etc.
     /// Includes leading and trailing whitespace.
     pub size: Vec2,
@@ -1007,6 +1010,20 @@ pub struct Glyph {
     /// NoteTypeSys: read from right to left. The glyphs of a [`Row`] stand in the order they are
     /// read in, so in such text the next one is to the left.
     pub rtl: bool,
+
+    /// NoteTypeSys: which of [`Row::extras`] belong to this one: the first, and how many.
+    pub(crate) extras: (u32, u32),
+}
+
+/// NoteTypeSys: one more shape of a character that the font draws in several pieces, such as the
+/// dots of an Arabic letter or the left half of a Tamil vowel. [`Row::glyphs`] keeps one glyph for
+/// each character, and these are painted with it.
+#[derive(Copy, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
+pub struct ExtraShape {
+    /// How far to the right of the glyph, in points.
+    pub x: f32,
+    pub uv_rect: UvRect,
 }
 
 impl Glyph {
@@ -1082,8 +1099,12 @@ impl Row {
         if before {
             return CharIndex(i);
         }
-        let next = self.glyphs[i + 1..].iter().position(|g| g.advance_width > 0.0);
-        next.map_or(self.char_count_excluding_newline(), |n| CharIndex(i + 1 + n))
+        let next = self.glyphs[i + 1..]
+            .iter()
+            .position(|g| g.advance_width > 0.0);
+        next.map_or(self.char_count_excluding_newline(), |n| {
+            CharIndex(i + 1 + n)
+        })
     }
 
     /// Where a text cursor in front of this character stands.

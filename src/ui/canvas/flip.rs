@@ -168,7 +168,7 @@ impl Leaf {
         parts: &mut [Vec<Mesh>],
     ) {
         for mesh in meshes {
-            for corner in mesh.indices.chunks_exact(3) {
+            for corner in mesh.indices.as_chunks::<3>().0 {
                 let [a, b, c] = [corner[0], corner[1], corner[2]].map(|i| {
                     let v = mesh.vertices[i as usize];
                     let at = on_leaf(v.pos);
@@ -421,7 +421,7 @@ mod tests {
     fn area(shapes: &[Shape], texture: TextureId) -> f32 {
         let one = |m: &Mesh| {
             let at = |i: u32| m.vertices[i as usize].pos;
-            let tris = m.indices.chunks_exact(3);
+            let tris = m.indices.as_chunks::<3>().0.iter();
             tris.map(|t| {
                 let (a, b, c) = (at(t[0]), at(t[1]), at(t[2]));
                 ((b - a).x * (c - a).y - (b - a).y * (c - a).x).abs() * 0.5

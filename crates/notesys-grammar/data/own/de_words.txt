@@ -1,0 +1,117 @@
+# German words: gender and plural of nouns, forms of verbs, stems of adjectives. Written with ss for ß.
+# Nouns: gender, how the plural is made (" is an umlaut, - no ending, 0 no plural), words.
+m e tag abend monat hund tisch stift berg weg brief film freund fisch schuh arm punkt teppich könig stein bleistift krieg sieg dieb beruf besuch versuch vergleich unterschied bereich begriff betrieb schritt schnitt blick termin kreis preis beweis hinweis ausweis verein wein pilz blitz witz sitz platzhalter ring feind wind park salat apparat ort erfolg stoff rekord import export dialog katalog stil anteil vorteil nachteil strich herd keks lachs luchs dienstag montag mittwoch donnerstag freitag samstag sonntag feiertag geburtstag alltag vormittag nachmittag mittag januar februar märz april mai juni juli august september oktober november dezember hering schmetterling frühling lehrling zwilling säugling honig käfig pfennig essig urlaub kompromiss biss riss prozess exzess kongress test text kontext kontakt effekt aspekt infarkt akt takt konflikt distrikt respekt vertrieb antrieb akkord portier pionier befund dom mond korridor meteor streik tarif pelz
+m "e baum stuhl schrank zug flug anzug ausflug auszug einzug fluss schluss einfluss überfluss abschluss anschluss beschluss kuss gruss fuss sohn traum raum zaun arzt zahn wolf fuchs frosch ball fall unfall abfall zufall vorfall überfall knall stall saal anfang gang eingang ausgang vorgang übergang umgang rückgang plan klang gesang satz platz arbeitsplatz aufsatz absatz ansatz gegensatz umsatz einsatz ersatz schatz stand bestand abstand umstand zustand gegenstand widerstand aufstand vorstand verstand brand strand kampf dampf topf kopf knopf korb schlag vorschlag umschlag ratschlag niederschlag vertrag auftrag beitrag antrag betrag ertrag vortrag sprung ursprung schwung grund hintergrund vordergrund abgrund markt bart rat vorrat pass spass ast gast bach rock stock sack sarg turm sturm wurm schaum duft hut strumpf trumpf sumpf bauch brauch gebrauch schlauch hals rand gegenschlag einwand aufwand ausdruck eindruck koch kanal general bischof palast marsch tausch spruch anspruch widerspruch einbruch ausbruch bruch zusammenbruch geruch wunsch bezug entzug umzug stuhlgang ausbau bahnhof friedhof hof schulhof bauernhof beinbruch schrankraum speisesaal sprachgebrauch
+m er geist
+m "er mann wald gott irrtum reichtum mund
+m en student mensch präsident patient polizist tourist journalist kommunist agent assistent dozent produzent konsument elefant soldat kandidat diplomat automat demokrat planet komet prinz held bär graf christ jurist spezialist optimist pessimist philosoph fotograf geograf biograf staat schmerz strahl typ prototyp nerv doktorand praktikant lieferant musikant konkurrent abonnent absolvent delinquent mutant architekt
+m n junge kunde neffe löwe affe hase name rabe bulle ochse falke biologe psychologe geologe theologe soziologe archäologe kollege franzose chinese pole russe türke grieche däne schwede finne schotte ire brite zeuge sklave insasse experte riese gedanke glaube wille buchstabe funke friede same muskel stachel vetter
+m s chef job club klub tipp trend hit star freak laptop fan kiosk salon balkon karton waggon ballon song uhu shop workshop chat blog pulli akku opa papa schal snack lift krimi clown pool
+m - lehrer schüler fehler computer spieler besucher bürger arbeiter mitarbeiter verkäufer käufer fahrer maler sänger tänzer leser schreiber zuschauer zuhörer forscher wissenschaftler künstler sportler politiker techniker mechaniker physiker chemiker mathematiker informatiker musiker bäcker metzger schneider richter gärtner jäger fischer reiter kellner händler sammler vertreter anbieter hersteller sieger gewinner verlierer gegner partner amerikaner schweizer italiener spanier engländer europäer afrikaner japaner österreicher berliner zürcher berner teller keller becher koffer teufel engel esel käfer löffel schlüssel deckel hügel spiegel ziegel zettel titel artikel schalter ordner drucker rechner scanner finger körper sommer winter donner schläger meister kaiser pfeffer kater adler tiger panzer sender empfänger stecker wecker kühler ärger durchmesser wagen kuchen drachen knochen rücken schatten rahmen rasen regen balken haken streifen kragen besen reiniger schinken posten gipfel wechsel himmel nebel würfel zweifel strudel winkel stiefel ärmel wirbel gürtel kreisel sessel pinsel enkel onkel kugelschreiber geldbeutel beutel flügel riegel nenner zähler kratzer trainer manager benutzer nutzer programmierer entwickler anwender betreuer berater begleiter führer anführer taschenrechner fernseher staubsauger kopfhörer lautsprecher fussballer
+m "- vater garten laden boden kasten graben magen bogen ofen hafen schaden faden apfel vogel nagel mantel mangel sattel hammer bruder grossvater schwager bildungsladen kindergarten
+m 0 regen schnee zucker tee reis kaffee käse fleiss mut hunger durst schlaf sport verkehr lärm stress ärger hass neid schmuck stolz dreck staub sand rauch respekt konsum schutz umweltschutz tod frieden humor kapitalismus kommunismus sozialismus nationalsozialismus optimismus tourismus journalismus rassismus faschismus liberalismus realismus herbst islam unterricht inhalt aufenthalt haushalt handel sauerstoff stickstoff wasserstoff senf quark hafer weizen atem dank strom fussball reichtum beton stahl urin schweiss speck
+f n strasse schule klasse lampe katze falle blume tasse flasche tasche karte woche stunde minute sekunde pause frage aufgabe hausaufgabe sprache seite stelle sache ursache familie farbe nase zunge lippe schulter tante nichte dame cousine träne szene reise ferienreise grenze küste insel brücke treppe decke ecke strecke lücke mücke fliege biene spinne schlange schnecke ente ziege pflanze tanne birne banane tomate kartoffel zwiebel gurke karotte erdbeere kirsche pflaume traube suppe sosse torte schokolade speise nudel gabel schüssel pfanne kanne schraube waffe pistole fahne glocke orgel gitarre flöte geige trommel note melodie bühne rolle messe kirche synagoge bibel taufe ehe klage lüge gruppe reihe summe hälfte strophe zeile geschichte novelle romanze fabel ballade tragödie komödie kasse kiste kassette tabelle liste formel regel ausnahme aufnahme massnahme annahme abnahme zunahme teilnahme rücknahme probe phase periode epoche etappe stufe methode theorie hypothese these analyse synthese diagnose prognose dose hose rose bluse jacke mütze socke schürze brille kette perle krone maschine waschmaschine turbine batterie antenne taste kerze zelle molekülmasse achse kurve gerade ebene fläche oberfläche breite höhe länge tiefe grösse stärke schwäche pumpe säure base wiese weide heide wüste steppe höhle quelle welle wolke sonne flamme kohle küche garage terrasse adresse gasse ampel haltestelle fähre rakete karriere miete rente steuer reportage schallplatte platte linse bremse scheibe reifenpanne panne grippe wunde narbe tablette pille spritze salbe hüfte wade ferse zehe rippe seele stimme laune sorge urkunde sprachgrenze ameise giraffe messlatte messreihe legende spende wende gemeinde dividende tangente variable konstante bakterie allergie industrie kolonie monarchie demokratie fantasie philosophie biografie fotografie landkarte phrase sekte gazelle trasse schleife seife pfeife kneipe raupe lunge leber lupe sauce zitrone orange pfütze spitze stütze skizze katastrophe seuche
+f en frau zeit arbeit antwort uhr tür zahl wahl qual art fahrt bahn autobahn eisenbahn schrift unterschrift zeitschrift vorschrift inschrift last tat schicht aussicht ansicht absicht übersicht nachricht pflicht sicht form plattform norm reform uniform burg spur tortur temperatur natur kultur literatur struktur figur reparatur agentur diktatur klausur frisur statur gebühr person million dimension religion region union station situation information funktion lektion position tradition revolution generation organisation emotion explosion diskussion version illusion pension passion produktion konstruktion reaktion aktion infektion operation kommunikation motivation präsentation kombination definition expedition konferenz existenz tendenz frequenz distanz instanz toleranz bilanz differenz konkurrenz lizenz referenz welt umwelt universität fakultät aktivität qualität quantität realität identität intensität spezialität krankheit freiheit einheit mehrheit minderheit gelegenheit angelegenheit vergangenheit sicherheit wahrheit schönheit besonderheit möglichkeit schwierigkeit fähigkeit tätigkeit flüssigkeit geschwindigkeit persönlichkeit notwendigkeit gesellschaft landschaft mannschaft freundschaft eigenschaft wissenschaft botschaft leidenschaft gewerkschaft wohnung übung prüfung lösung bildung meinung erklärung beschreibung zeichnung rechnung bedeutung entwicklung erfahrung beziehung verbindung veränderung verbesserung vorstellung ausstellung einstellung bestellung sitzung zeitung heizung kreuzung wirkung ordnung regierung bewegung handlung verhandlung behandlung sammlung versammlung hoffnung öffnung warnung störung zerstörung versicherung bevölkerung umgebung einladung ausbildung abbildung verfassung fassung leistung ausrüstung verantwortung untersuchung überraschung entscheidung veranstaltung gleichung partei bäckerei bücherei metzgerei datei schlacht tracht fracht jagd geburt fabrik klinik kritik technik republik grafik statistik rubrik
+f "e hand wand stadt nacht maus laus kraft macht vollmacht ohnmacht angst kunst brust kuh braut haut frucht sucht unterkunft auskunft luft faust nuss wurst schnur not hauptstadt altstadt gans lehrkraft arbeitskraft fachkraft leinwand axt
+f "- mutter tochter grossmutter schwiegermutter
+f -
+f nen lehrerin schülerin freundin ärztin studentin königin prinzessin chefin nachbarin kollegin künstlerin sängerin köchin
+f n schwester feder mauer steuer feier kammer ader faser nummer ziffer
+f s party kamera oma mama pizza villa bar city lobby story show website homepage app razzia
+f 0 milch butter wärme kälte hitze gesundheit intelligenz musik liebe freude hilfe wut geduld ruhe armut demut mathematik physik chemie biologie geografie geologie psychologie informatik politik wirtschaft bildungspolitik ernährung kleidung energie elektrizität elektronik zukunft herkunft ankunft vernunft jugend kindheit einsamkeit aufmerksamkeit landwirtschaft umweltpolitik post polizei erde nahrung anzahl haft trauer ehre treue neugier eifersucht sehnsucht asche schuld nähe menge forschung
+n e jahr spiel beispiel tier ziel gefühl system programm projekt objekt subjekt gesetz netz heft geschäft gerät gericht gedicht gesicht gewicht gleichgewicht mineral metall element dokument argument instrument medikament experiment parlament fundament problem brot boot bein schwein pferd schaf reh meer gebot angebot verbot rezept konzept paket plakat zertifikat attribut institut produkt recht unrecht telefon mikrofon gespräch geschenk getränk gelenk werk kunstwerk kraftwerk bergwerk handwerk netzwerk tor diagramm telegramm regal lineal signal ideal pedal portal merkmal schicksal organ symbol idol ventil profil exil krokodil fossil dreieck viereck rechteck rohr haar jahrzehnt jahrhundert jahrtausend konzert dessert talent patent vitamin magazin seminar formular exemplar inventar honorar schiff riff blech turnier klavier papier revier gewehr heer moor molekül ding seil werkzeug flugzeug fahrzeug spielzeug zeug kreuz salz gift gas mass gleis verdienst skelett parkett quartett duett bankett tablett ballett referat
+n "er haus buch land volk dorf fahrrad rad blatt loch dach fach tuch schloss tal bad grab gras lamm kalb huhn krankenhaus rathaus hochhaus schulhaus gasthaus wörterbuch tagebuch schulbuch schulfach hauptfach handtuch schwimmbad mutterland heimatland bundesland kraut unkraut amt holz maul horn lochbuch altertum
+n er kind bild lied kleid feld nest brett licht ei lid mitglied glied schulkind enkelkind geschlecht umfeld augenlid vorbild mittelfeld
+n en bett hemd ohr insekt
+n n auge ende interesse wochenende
+n s auto büro kino hotel baby hobby handy restaurant zebra känguru sofa lama video interview café hotelauto klo t-shirt team camp ticket festival detail motto echo logo menü tabu shampoo
+n - mädchen zimmer fenster messer theater kloster muster gitter wunder pflaster gewitter semester trimester register orchester ufer lager opfer zeitalter zeichen kissen küken becken wesen lebewesen unternehmen rennen treffen verfahren leben essen vermögen verbrechen versprechen abkommen einkommen mittel lebensmittel verkehrsmittel kapitel segel ferkel viertel drittel rätsel kabel möbel übel märchen kaninchen eichhörnchen brötchen gebirge gemälde gelände gewebe gewerbe gefälle gebilde klassenzimmer schlafzimmer wohnzimmer badezimmer lehrerzimmer hähnchen plätzchen kätzchen päckchen pärchen gebäude
+n se ergebnis ereignis erlebnis verhältnis verzeichnis gefängnis geheimnis zeugnis hindernis bedürfnis missverständnis ärgernis bündnis
+n 0 wasser geld fleisch obst gemüse getreide gold silber eisen kupfer blei öl benzin plastik wetter glück unglück pech fieber blut fernsehen deutsch wissen vertrauen verständnis gedächtnis publikum personal ausland inland deutschland militär leid eis verhalten internet leder gepäck chaos klima lob
+m se bus
+f se kenntnis erkenntnis erlaubnis
+n ien material prinzip adverb studium stadion ministerium gymnasium kriterium medium aquarium
+n um museum zentrum datum
+# Words whose gender depends on the meaning or the country: nothing is said about them, nor about words that end in them.
+x teil gegenteil band see leiter steuer kiefer tor messer mal mark gehalt verdienst schild tau bund ekel kunde erbe hut heide golf bauer pony otter flur alter ende bote gebote laster kaki hefe foto email e-mail mail joghurt meter kilometer zentimeter millimeter quadratmeter liter radio tram cola couch taxi spital blog virus sims keks bonbon lasso dschungel barometer thermometer code filter gelee ketchup poster prospekt match apostroph gulasch dotter moment weise single level event spam download account server radar sellerie bub efeu elf weihnachten ostern pfingsten aids nazi raster zubehör schar masse bank wert harz reis stift gummi knäuel puder schrot dress drops essay fakt filet fries ganglion hektar hehl kehricht kombi kondom krem pyjama quader revers sakko spray toast triangel türkei verhau zepter zigarillo benzol korpus plastik gefallen auftauchen kommen laufen handheld display cursor wehr kaper koller manko null pack paternoster scheck tablet zelt
+# These are counted without a plural ending: "drei Uhr", "zwei Mann".
+unit uhr mann glas stück paar fuss grad mal blatt prozent euro franken kilo pfund dutzend zoll fass mark sack
+# Verbs: infinitive, then ich, du, er, ihr if they are not regular, participle, past (ich) if it is not regular.
+v sein bin bist ist seid gewesen war
+v haben habe hast hat habt gehabt hatte
+v werden werde wirst wird werdet geworden wurde
+v können kann kannst kann könnt gekonnt konnte
+v müssen muss musst muss müsst gemusst musste
+v dürfen darf darfst darf dürft gedurft durfte
+v sollen soll sollst soll sollt gesollt sollte
+v wollen will willst will wollt gewollt wollte
+v mögen mag magst mag mögt gemocht mochte
+v wissen weiss weisst weiss wisst gewusst wusste
+v geben gebe gibst gibt gebt gegeben gab
+v nehmen nehme nimmst nimmt nehmt genommen nahm
+v gehen gehe gehst geht geht gegangen ging
+v kommen komme kommst kommt kommt gekommen kam
+v sehen sehe siehst sieht seht gesehen sah
+v lesen lese liest liest lest gelesen las
+v essen esse isst isst esst gegessen ass
+v fahren fahre fährst fährt fahrt gefahren fuhr
+v schlafen schlafe schläfst schläft schlaft geschlafen schlief
+v laufen laufe läufst läuft lauft gelaufen lief
+v sprechen spreche sprichst spricht sprecht gesprochen sprach
+v treffen treffe triffst trifft trefft getroffen traf
+v helfen helfe hilfst hilft helft geholfen half
+v stehen stehe stehst steht steht gestanden stand
+v finden finde findest findet findet gefunden fand
+v schreiben schreibe schreibst schreibt schreibt geschrieben schrieb
+v bleiben bleibe bleibst bleibt bleibt geblieben blieb
+v trinken trinke trinkst trinkt trinkt getrunken trank
+v singen singe singst singt singt gesungen sang
+v springen springe springst springt springt gesprungen sprang
+v schwimmen schwimme schwimmst schwimmt schwimmt geschwommen schwamm
+v beginnen beginne beginnst beginnt beginnt begonnen begann
+v gewinnen gewinne gewinnst gewinnt gewinnt gewonnen gewann
+v verlieren verliere verlierst verliert verliert verloren verlor
+v bringen bringe bringst bringt bringt gebracht brachte
+v denken denke denkst denkt denkt gedacht dachte
+v kennen kenne kennst kennt kennt gekannt kannte
+v nennen nenne nennst nennt nennt genannt nannte
+v rennen renne rennst rennt rennt gerannt rannte
+v sitzen sitze sitzt sitzt sitzt gesessen sass
+v liegen liege liegst liegt liegt gelegen lag
+v ziehen ziehe ziehst zieht zieht gezogen zog
+v fliegen fliege fliegst fliegt fliegt geflogen flog
+v fallen falle fällst fällt fallt gefallen fiel
+v halten halte hältst hält haltet gehalten hielt
+v lassen lasse lässt lässt lasst gelassen liess
+v tragen trage trägst trägt tragt getragen trug
+v werfen werfe wirfst wirft werft geworfen warf
+v sterben sterbe stirbst stirbt sterbt gestorben starb
+v vergessen vergesse vergisst vergisst vergesst vergessen vergass
+v verstehen verstehe verstehst versteht versteht verstanden verstand
+v bekommen bekomme bekommst bekommt bekommt bekommen bekam
+v heissen heisse heisst heisst heisst geheissen hiess
+v schliessen schliesse schliesst schliesst schliesst geschlossen schloss
+v bitten bitte bittest bittet bittet gebeten bat
+v rufen rufe rufst ruft ruft gerufen rief
+v tun tue tust tut tut getan tat
+v waschen wasche wäschst wäscht wascht gewaschen wusch
+v wachsen wachse wächst wächst wachst gewachsen wuchs
+v schneiden schneide schneidest schneidet schneidet geschnitten schnitt
+v scheinen scheine scheinst scheint scheint geschienen schien
+v steigen steige steigst steigt steigt gestiegen stieg
+v entscheiden entscheide entscheidest entscheidet entscheidet entschieden entschied
+v verschwinden verschwinde verschwindest verschwindet verschwindet verschwunden verschwand
+v brechen breche brichst bricht brecht gebrochen brach
+v biegen biege biegst biegt biegt gebogen bog
+v lügen lüge lügst lügt lügt gelogen log
+v entstehen entstehe entstehst entsteht entsteht entstanden entstand
+v erhalten erhalte erhältst erhält erhaltet erhalten erhielt
+v beschreiben beschreibe beschreibst beschreibt beschreibt beschrieben beschrieb
+v gefallen gefalle gefällst gefällt gefallt gefallen gefiel
+v schlagen schlage schlägst schlägt schlagt geschlagen schlug
+v hängen hänge hängst hängt hängt gehangen hing
+v schieben schiebe schiebst schiebt schiebt geschoben schob
+v befinden befinde befindest befindet befindet befunden befand
+v weak machen sagen fragen spielen lernen kaufen wohnen glauben leben lieben hören suchen brauchen zeigen legen stellen setzen holen bauen malen kochen tanzen lachen weinen träumen wünschen hoffen meinen danken folgen führen fühlen schauen gucken zählen zahlen bezahlen erzählen erklären besuchen verkaufen versuchen benutzen beobachten arbeiten warten antworten reden landen heiraten öffnen rechnen zeichnen atmen regnen reisen putzen nutzen schützen hassen passen küssen feiern üben prüfen stören dauern drehen drücken schicken packen wecken stecken klettern rauchen tauchen wandern ändern lösen teilen heilen eilen kämpfen klopfen pflegen kleben schweben sparen starten testen kosten mieten töten bedeuten bilden enden planen trennen trainieren studieren telefonieren reparieren probieren passieren funktionieren diskutieren informieren interessieren organisieren gratulieren notieren kopieren programmieren kontrollieren präsentieren motivieren reagieren produzieren existieren erreichen entdecken entwickeln erleben erlauben verdienen vermieten verfolgen gehören freuen ärgern beschäftigen erfüllen ergänzen erwarten übersetzen überlegen untersuchen parken ruhen
+# Adjectives, without an ending.
+a gut schlecht gross klein alt jung neu schön hässlich schnell langsam stark schwach hoch hoh tief lang kurz breit schmal dick dünn heiss warm kalt kühl hell dunkel dunkl laut leise leis teuer teur billig günstig reich arm voll leer schwer leicht hart weich nass trocken sauber saubr schmutzig rot blau grün gelb schwarz weiss braun grau bunt müd müde wach krank gesund froh fröhlich traurig böse bös lieb nett freundlich höflich frech brav faul fleissig klug dumm intelligent interessant langweilig spannend lustig ernst wichtig richtig falsch einfach schwierig möglich unmöglich nötig ganz halb ander nächst letzt erst zweit dritt viert fünft einzig eigen fremd bekannt berühmt beliebt modern alt frisch reif süss sauer saur bitter bittr salzig scharf mild lecker leckr fein grob rund eckig flach steil gerad schief offen geschlossen frei besetzt sicher gefährlich wild zahm still ruhig nah weit fern früh spät genau klar deutlich direkt perfekt toll super-gut cool blöd doof verrückt komisch seltsam normal speziell besonder typisch deutsch englisch französisch italienisch spanisch schweizerisch österreichisch amerikanisch europäisch russisch chinesisch politisch wirtschaftlich sozial kulturell historisch natürlich künstlich technisch elektrisch digital öffentlich privat gemeinsam allgemein nett mutig stolz glücklich unglücklich zufrieden einsam wütend tot lebendig nackt blind taub stumm blond schlank rechteckig wunderschön riesig winzig gewaltig aktuell heutig damalig ehemalig gestrig täglich wöchentlich monatlich jährlich jährig später spätr folgend verschieden ähnlich gleich unterschiedlich vollständig regelmässig kräftig wertvoll sinnvoll nützlich praktisch theoretisch chemisch physikalisch biologisch mathematisch logisch musikalisch klassisch romantisch

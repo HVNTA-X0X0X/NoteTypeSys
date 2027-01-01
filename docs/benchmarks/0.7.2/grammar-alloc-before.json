@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "workload": "grammar-alloc-v2",
+  "host": {
+    "system": "Linux",
+    "release": "6.18.64",
+    "machine": "x86_64",
+    "processor": "",
+    "logical_cpus": 9
+  },
+  "operations": 2000,
+  "executable_sha256": "5030b58083787093f7d379cc71852aacd3a3a435eed7fa6bc230eca26bb20e9e",
+  "command_args": [],
+  "runs": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.01725656399997888,
+      "process_cpu_seconds": 0.015774,
+      "peak_rss_bytes": 15204352,
+      "log": "grammar-alloc-before.run-1.log",
+      "metrics": {
+        "grammar_uncached.requests_per_op": {
+          "unit": "count",
+          "value": 42.0
+        },
+        "grammar_uncached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 4664.0
+        },
+        "grammar_cached.requests_per_op": {
+          "unit": "count",
+          "value": 0.0
+        },
+        "grammar_cached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 0.0
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.01548800199998368,
+      "process_cpu_seconds": 0.014356,
+      "peak_rss_bytes": 15335424,
+      "log": "grammar-alloc-before.run-2.log",
+      "metrics": {
+        "grammar_uncached.requests_per_op": {
+          "unit": "count",
+          "value": 42.0
+        },
+        "grammar_uncached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 4664.0
+        },
+        "grammar_cached.requests_per_op": {
+          "unit": "count",
+          "value": 0.0
+        },
+        "grammar_cached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 0.0
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.012711111000044184,
+      "process_cpu_seconds": 0.012299,
+      "peak_rss_bytes": 15335424,
+      "log": "grammar-alloc-before.run-3.log",
+      "metrics": {
+        "grammar_uncached.requests_per_op": {
+          "unit": "count",
+          "value": 42.0
+        },
+        "grammar_uncached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 4664.0
+        },
+        "grammar_cached.requests_per_op": {
+          "unit": "count",
+          "value": 0.0
+        },
+        "grammar_cached.bytes_per_op": {
+          "unit": "bytes",
+          "value": 0.0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "median_wall_seconds": 0.01548800199998368,
+    "median_cpu_seconds": 0.014356,
+    "median_peak_rss_bytes": 15335424,
+    "max_peak_rss_bytes": 15335424,
+    "operations_per_second": 129132.21472996371,
+    "metrics": {
+      "grammar_cached.bytes_per_op": {
+        "unit": "bytes",
+        "median": 0.0
+      },
+      "grammar_cached.requests_per_op": {
+        "unit": "count",
+        "median": 0.0
+      },
+      "grammar_uncached.bytes_per_op": {
+        "unit": "bytes",
+        "median": 4664.0
+      },
+      "grammar_uncached.requests_per_op": {
+        "unit": "count",
+        "median": 42.0
+      }
+    }
+  },
+  "passed": true,
+  "failures": []
+}

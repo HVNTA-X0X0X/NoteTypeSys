@@ -29,7 +29,13 @@ pub struct Job {
     pub assets: AssetMap,
     /// `notebook.revision` when the snapshot was taken.
     pub rev: u64,
+    /// [`super::replaced::turn`] from before the snapshot was taken.
+    pub turn: u64,
 }
+
+/// The error of a save that was not written, because a sync has replaced the file since the
+/// snapshot was taken: the notebook must take the new file in first.
+pub const REPLACED: &str = "the file was replaced by a sync";
 
 pub struct Saved {
     pub meta: NotebookMeta,
@@ -150,27 +156,6 @@ impl Saver {
         )
     }
 
-    /// Drop a queued (not yet started) job for `id` and wait for a running one to finish, so a
-    /// synchronous save that follows cannot be overwritten by an older snapshot. False on timeout.
-    pub fn settle(&self, id: Uuid, timeout: Duration) -> bool {
-        let deadline = Instant::now() + timeout;
-        let mut st = self.shared.state.lock().unwrap_or_else(|e| e.into_inner());
-        st.queue.retain(|j| j.id != id);
-        while st.running == Some(id) {
-            let left = deadline.saturating_duration_since(Instant::now());
-            if left.is_zero() {
-                return false;
-            }
-            st = self
-                .shared
-                .cv
-                .wait_timeout(st, left)
-                .unwrap_or_else(|e| e.into_inner())
-                .0;
-        }
-        true
-    }
-
     /// Wait until `id` has no queued or running save on the single serialized worker.
     pub fn wait_for_doc(&self, id: Uuid, timeout: Duration) -> bool {
         let deadline = Instant::now() + timeout;
@@ -273,6 +258,11 @@ fn worker(shared: Arc<Shared>, wake: Option<Box<dyn Fn() + Send + Sync>>, hook: 
         }
         let t0 = Instant::now();
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let lock = super::replaced::lock(job.id);
+            let _alone = lock.lock().unwrap_or_else(|e| e.into_inner());
+            if super::replaced::turn(job.id) != job.turn {
+                return Err(REPLACED.to_owned());
+            }
             let size = super::archive::save_notes_archive_incremental_with_pages(
                 &job.path,
                 &job.notebook,
@@ -491,6 +481,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: k * 8,
+                twist: 0.0,
             })
             .collect();
         Stroke::new(
@@ -521,6 +512,7 @@ mod tests {
             notebook: nb.clone(),
             assets: assets.clone(),
             rev: nb.revision,
+            turn: super::super::replaced::turn(id),
         }
     }
 
@@ -833,54 +825,6 @@ mod tests {
     }
 
     #[test]
-    fn settle_drops_queued_work_and_waits_for_the_running_job() {
-        let dir = tempfile::tempdir().unwrap();
-        let nb = notebook(1, 3);
-        let path = dir.path().join("s.notes");
-        let (saver, go, started) = gated();
-        let saver = Arc::new(saver);
-        saver.submit(job(nb.id, &path, &nb, &assets(0)));
-        started.recv_timeout(Duration::from_secs(10)).unwrap();
-        let other = notebook(1, 1);
-        saver.submit(job(
-            other.id,
-            &dir.path().join("o.notes"),
-            &other,
-            &assets(0),
-        ));
-        let s2 = saver.clone();
-        let id = nb.id;
-        let waiter = std::thread::spawn(move || s2.settle(id, Duration::from_secs(20)));
-        std::thread::sleep(Duration::from_millis(100));
-        assert!(saver.is_busy(nb.id), "still running while held");
-        go.send(()).unwrap();
-        assert!(
-            waiter.join().unwrap(),
-            "settle returned once the running job finished"
-        );
-        assert!(!saver.is_busy(nb.id));
-        // Dropping the queued job for the same notebook:
-        let (saver2, go2, started2) = gated();
-        saver2.submit(job(
-            other.id,
-            &dir.path().join("x.notes"),
-            &other,
-            &assets(0),
-        ));
-        started2.recv_timeout(Duration::from_secs(10)).unwrap();
-        let never = dir.path().join("never.notes");
-        saver2.submit(job(nb.id, &never, &nb, &assets(0)));
-        assert!(
-            saver2.settle(nb.id, Duration::from_secs(5)),
-            "nothing of nb is running, so it returns at once"
-        );
-        assert!(!saver2.is_busy(nb.id), "and its queued snapshot is gone");
-        go2.send(()).unwrap();
-        assert!(saver2.wait_all(Duration::from_secs(20)));
-        assert!(!never.exists(), "the dropped snapshot was never written");
-    }
-
-    #[test]
     fn dropping_the_saver_finishes_what_is_queued() {
         let dir = tempfile::tempdir().unwrap();
         let nb = notebook(2, 5);
@@ -965,5 +909,23 @@ mod tests {
         bad.write(idx);
         bad.flush();
         assert!(bad.take_error().is_some());
+    }
+
+    #[test]
+    fn a_snapshot_from_before_a_sync_does_not_overwrite_what_the_sync_brought() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.notes");
+        let (nb, a) = (notebook(1, 1), assets(0));
+        let old = job(nb.id, &path, &nb, &a);
+        std::fs::write(&path, b"from the cloud").unwrap();
+        crate::model::replaced::replaced(nb.id, None);
+        let saver = Saver::new(None);
+        saver.submit(old);
+        assert_eq!(wait(&saver)[0].result.as_ref().err().unwrap(), REPLACED);
+        assert_eq!(std::fs::read(&path).unwrap(), b"from the cloud");
+        // One taken afterwards is written.
+        saver.submit(job(nb.id, &path, &nb, &a));
+        assert!(wait(&saver)[0].result.is_ok());
+        assert!(load_notes_archive(&path).is_ok());
     }
 }

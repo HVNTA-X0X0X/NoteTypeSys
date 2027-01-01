@@ -14,9 +14,7 @@ use crate::engine::doc_builder::{
 use crate::engine::formats::import_any_document;
 use crate::engine::pdf_files::Source;
 use crate::engine::pdf_io::{ExportLayers, PdfQuality, export_pdf_layers};
-use crate::engine::pdf_ops::{
-    apply_area_redaction, apply_text_redaction, compare_notebooks, flatten_page_annotations,
-};
+use crate::engine::pdf_ops::{apply_area_redaction, flatten_page_annotations};
 use crate::engine::pdf_shrink::{Detail, shrink};
 use crate::model::custom_templates::CustomPaperTemplate;
 use crate::model::document::{Page, PaperSize, PaperTemplate, WatermarkSpec};
@@ -73,11 +71,25 @@ pub(super) fn paint_redactions(
             page_rect.top() + y * px_per_mm,
         )
     };
+    paint_compare_mark(painter, page_idx, page_rect, px_per_mm, app);
     for red in &page.redactions {
         let [x0, y0, x1, y1] = red.rect_mm;
         let r = Rect::from_two_pos(to_px(x0, y0), to_px(x1, y1));
         painter.rect_filled(r, CornerRadius::ZERO, red.fill_color.to_egui());
-        if !red.overlay_text.trim().is_empty() {
+        if !red.applied {
+            painter.rect_stroke(
+                r,
+                CornerRadius::ZERO,
+                egui::Stroke::new(2.0, Color32::YELLOW),
+                egui::StrokeKind::Inside,
+            );
+        }
+        let label = if red.applied {
+            red.label()
+        } else {
+            Some(crate::i18n::say("Pending redaction"))
+        };
+        if let Some(label) = label {
             let luma = 0.299 * red.fill_color.r as f32
                 + 0.587 * red.fill_color.g as f32
                 + 0.114 * red.fill_color.b as f32;
@@ -91,7 +103,7 @@ pub(super) fn paint_redactions(
             clip_p.text(
                 r.center(),
                 Align2::CENTER_CENTER,
-                &red.overlay_text,
+                label,
                 FontId::proportional(fs),
                 tc,
             );
@@ -114,12 +126,31 @@ pub(super) fn paint_redactions(
             Stroke::new(1.5_f32, Color32::from_rgb(220, 38, 38)),
             egui::StrokeKind::Outside,
         );
-        painter.text(
-            r.center(),
-            Align2::CENTER_CENTER,
-            crate::i18n::say("REDACT"),
-            FontId::proportional(11.0),
-            Color32::WHITE,
+    }
+}
+
+/// Marks the words of the change that was chosen in the comparison.
+fn paint_compare_mark(
+    painter: &egui::Painter,
+    page_idx: usize,
+    page_rect: Rect,
+    px_per_mm: f32,
+    app: &NoteSysApp,
+) {
+    let Some((doc, page, rects)) = &app.pdf_ops.diff_mark else {
+        return;
+    };
+    let open = app.open_docs.get(app.active_tab);
+    if *page != page_idx || open.is_none_or(|d| d.notebook.id != *doc) {
+        return;
+    }
+    for &[x0, y0, x1, y1] in rects {
+        let min = page_rect.min + Vec2::new(x0, y0) * px_per_mm;
+        let max = page_rect.min + Vec2::new(x1, y1) * px_per_mm;
+        painter.rect_filled(
+            Rect::from_min_max(min, max).expand(1.5),
+            CornerRadius::same(2),
+            Color32::from_rgba_unmultiplied(255, 190, 0, 70),
         );
     }
 }
@@ -184,10 +215,8 @@ pub(super) fn handle_redact_input(
         doc.invalidate_quadtree(p_idx);
         doc.notebook.touch();
         doc.dirty = true;
-        app.notify(crate::i18n::fill(
-            "Permanent redaction applied on page {}",
-            &[&(p_idx + 1)],
-        ));
+        // The message comes when what lies below is gone and that was checked.
+        doc.redaction.drew(1);
     }
 }
 
@@ -775,6 +804,8 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         app.pdf_ops.open = false;
         return;
     }
+    app.pdf_ops.diff_mark = None;
+    take_comparison(app);
     let mut close = false;
     let out = settings_sheet(
         ctx,
@@ -785,6 +816,49 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
         680.0,
         |ui| {
             section_label(ui, "Permanent Area & Text Redaction");
+            let pending = app.active_doc().is_some_and(|doc| {
+                doc.notebook
+                    .pages
+                    .iter()
+                    .any(|p| p.redactions.iter().any(|r| !r.applied))
+            });
+            if pending {
+                ui.label(crate::i18n::say(
+                    "Pending redactions must be resolved before export",
+                ));
+                if ui
+                    .button(crate::i18n::say("Retry pending redactions"))
+                    .clicked()
+                    && let Some(doc) = app.active_doc_mut()
+                {
+                    let mut count = 0;
+                    let pending: Vec<_> = doc
+                        .notebook
+                        .pages
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, p)| p.redactions.iter().any(|r| !r.applied))
+                        .map(|(index, _)| index)
+                        .collect();
+                    for index in pending {
+                        doc.push_undo_snapshot(index);
+                        let page = &mut doc.notebook.pages[index];
+                        for mark in &mut page.redactions {
+                            if !mark.applied {
+                                mark.applied = true;
+                                count += 1;
+                            }
+                        }
+                        if page.redactions.iter().any(|r| r.applied) {
+                            page.bump_dirty();
+                        }
+                    }
+                    doc.notebook.touch();
+                    doc.dirty = true;
+                    doc.redaction.drew(count);
+                }
+            }
+
             group(ui, "", "", |ui| {
                 row_icon(
                     ui,
@@ -823,6 +897,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     ui.add_space(6.0);
                     ui.add(
                         crate::ui::theme::line_edit(&mut app.pdf_ops.redact_overlay_text)
+                            .hint_text(crate::i18n::say("Label"))
                             .desired_width(110.0),
                     );
                 });
@@ -836,21 +911,9 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     )
                     .clicked()
                     {
-                        let q = app.pdf_ops.redact_search_query.clone();
-                        let fill = app.pdf_ops.redact_fill_color;
-                        let ov = app.pdf_ops.redact_overlay_text.clone();
+                        let words = app.pdf_ops.redact_search_query.clone();
                         if let Some(doc) = app.open_docs.get_mut(tab_idx) {
-                            for pi in 0..doc.notebook.pages.len() {
-                                doc.push_undo_snapshot(pi);
-                            }
-                            let hits =
-                                apply_text_redaction(&mut doc.notebook, &q, false, fill, &ov);
-                            doc.quadtrees.fill(None);
-                            doc.dirty = true;
-                            app.notify(crate::i18n::fill(
-                                "Redacted {hits} text match(es)",
-                                &[&hits],
-                            ));
+                            crate::ui::redaction::redact_words(ctx, doc, words);
                         }
                     }
                     ui.add_space(6.0);
@@ -1019,7 +1082,13 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                     Some(IconKind::SplitView),
                     "Compare With File",
                     |ui| {
-                        if action_button(
+                        if app.pdf_ops.diff_job.is_some() {
+                            ui.label(
+                                RichText::new(crate::i18n::say("Comparing…"))
+                                    .size(FONT_SUBTITLE)
+                                    .color(text_secondary()),
+                            );
+                        } else if action_button(
                             ui,
                             Some(IconKind::Import),
                             crate::i18n::say("Choose .notes / .pdf\u{2026}"),
@@ -1030,31 +1099,7 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 .add_filter(crate::i18n::say("Documents"), &["notes", "pdf"])
                                 .pick_file()
                         {
-                            let ws = app.library.active_workspace.clone();
-                            match import_any_document(&path, app.library_ui.current_folder_id, &ws)
-                            {
-                                Ok((other_nb, other_assets)) => {
-                                    let doc = &app.open_docs[tab_idx];
-                                    match compare_notebooks(
-                                        &doc.notebook,
-                                        &doc.assets,
-                                        &other_nb,
-                                        &other_assets,
-                                    ) {
-                                        Ok(diffs) => {
-                                            app.pdf_ops.diff_partner_name = other_nb.title;
-                                            app.pdf_ops.diff_results = diffs;
-                                            app.pdf_ops.diff_selected_page = 0;
-                                            app.pdf_ops.diff_preview_tex = None;
-                                        }
-                                        Err(e) => app.notify(crate::i18n::fill(
-                                            "Compare failed: {e}",
-                                            &[&e],
-                                        )),
-                                    }
-                                }
-                                Err(e) => app.notify(crate::i18n::fill("Load failed: {e}", &[&e])),
-                            }
+                            start_comparison(ui.ctx(), app, tab_idx, path);
                         }
                         if !app.pdf_ops.diff_results.is_empty() {
                             ui.add_space(6.0);
@@ -1074,13 +1119,27 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 );
             });
 
+            if app.open_docs[tab_idx].notebook.id == app.pdf_ops.diff_doc
+                && !app.pdf_ops.diff_changes.is_empty()
+            {
+                close |= show_text_changes(ui, app, tab_idx);
+            }
+
             if !app.pdf_ops.diff_results.is_empty() {
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     for i in 0..app.pdf_ops.diff_results.len() {
                         let d = &app.pdf_ops.diff_results[i];
-                        let txt =
-                            format!("P{} ({:.1}%)", d.page_index + 1, d.pixel_diff_ratio * 100.0);
+                        let only = match (d.old_page, d.new_page) {
+                            (None, _) => "+",
+                            (_, None) => "-",
+                            _ => "",
+                        };
+                        let txt = format!(
+                            "{only}P{} ({:.1}%)",
+                            d.page_index + 1,
+                            d.pixel_diff_ratio * 100.0
+                        );
                         if ui
                             .selectable_label(
                                 app.pdf_ops.diff_selected_page == i,
@@ -1151,6 +1210,125 @@ fn show_pdf_ops_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
     if close || out.done || out.cancel {
         app.pdf_ops.open = false;
     }
+}
+
+/// Reads the other file and compares it with the open one in the background.
+fn start_comparison(
+    ctx: &egui::Context,
+    app: &mut NoteSysApp,
+    tab_idx: usize,
+    path: std::path::PathBuf,
+) {
+    let doc = &app.open_docs[tab_idx];
+    let (mut notebook, mut assets) = (doc.notebook.clone(), doc.assets.clone());
+    let folder = app.library_ui.current_folder_id;
+    let workspace = app.library.active_workspace.clone();
+    let (send, receive) = std::sync::mpsc::channel();
+    app.pdf_ops.diff_doc = notebook.id;
+    app.pdf_ops.diff_job = Some(receive);
+    app.pdf_ops.diff_results.clear();
+    app.pdf_ops.diff_changes.clear();
+    app.pdf_ops.diff_preview_tex = None;
+    let ctx = ctx.clone();
+    crate::engine::job_pool::JobPool::global().spawn_interactive(
+        crate::engine::job_pool::CancelToken::new(),
+        move || {
+            let done = import_any_document(&path, folder, &workspace)
+                .map_err(|e| crate::i18n::fill("Load failed: {e}", &[&e]))
+                .and_then(|(mut other, mut other_assets)| {
+                    crate::engine::pdf_compare::report(
+                        &mut notebook,
+                        &mut assets,
+                        &mut other,
+                        &mut other_assets,
+                    )
+                    .map(|report| (other.title, report))
+                    .map_err(|e| crate::i18n::fill("Compare failed: {e}", &[&e]))
+                });
+            let _ = send.send(done);
+            ctx.request_repaint();
+        },
+    );
+}
+
+/// Takes over the result of the comparison once it is there.
+fn take_comparison(app: &mut NoteSysApp) {
+    use std::sync::mpsc::TryRecvError;
+    let Some(job) = &app.pdf_ops.diff_job else {
+        return;
+    };
+    let done = match job.try_recv() {
+        Err(TryRecvError::Empty) => return,
+        done => done,
+    };
+    app.pdf_ops.diff_job = None;
+    match done {
+        Ok(Ok((title, report))) => {
+            app.pdf_ops.diff_partner_name = title;
+            app.pdf_ops.diff_results = report.pages;
+            app.pdf_ops.diff_changes = report.changes;
+            app.pdf_ops.diff_selected_page = 0;
+            app.pdf_ops.diff_preview_tex = None;
+        }
+        Ok(Err(why)) => app.notify(why),
+        Err(_) => {}
+    }
+}
+
+/// The words that differ. A click goes to them and marks them; returns whether one was clicked.
+fn show_text_changes(ui: &mut egui::Ui, app: &mut NoteSysApp, tab_idx: usize) -> bool {
+    let changes = &app.pdf_ops.diff_changes;
+    ui.add_space(8.0);
+    ui.label(
+        RichText::new(crate::i18n::fill("Text changes: {}", &[&changes.len()]))
+            .size(FONT_SUBTITLE)
+            .color(text_secondary()),
+    );
+    let short = |text: &str| -> String {
+        match text.char_indices().nth(60) {
+            Some((end, _)) => format!("{}…", &text[..end]),
+            None => text.to_owned(),
+        }
+    };
+    let mut chosen = None;
+    let row = ui.spacing().interact_size.y;
+    egui::ScrollArea::vertical()
+        .id_salt("compare_text_changes")
+        .max_height(200.0)
+        .show_rows(ui, row, changes.len(), |ui, rows| {
+            for i in rows {
+                let c = &changes[i];
+                let (old, new) = (short(&c.old.text), short(&c.new.text));
+                let what = match (old.is_empty(), new.is_empty()) {
+                    (true, _) => format!("+ {new}"),
+                    (_, true) => format!("- {old}"),
+                    _ => format!("{old} → {new}"),
+                };
+                let line = format!("P{}  {what}", c.old.page + 1);
+                let label =
+                    egui::Button::selectable(false, RichText::new(line).size(FONT_SUBTITLE));
+                if ui.add(label.truncate()).clicked() {
+                    chosen = Some(i);
+                }
+            }
+        });
+    let Some(change) = chosen.map(|i| &changes[i]) else {
+        return false;
+    };
+    // The open document is the old side.
+    let page = change.old.page;
+    let rects = change.old.rects.iter().filter(|r| r.0 == page);
+    let mut rects: Vec<[f32; 4]> = rects.map(|r| r.1).collect();
+    rects.extend(change.old.near.filter(|_| rects.is_empty()));
+    let top = change.old.place().map(|r| r[1]);
+    let doc = &mut app.open_docs[tab_idx];
+    doc.jump_to_page_with_history(page);
+    doc.go_to_page(page);
+    if let Some(top) = top {
+        doc.show_height(top);
+    }
+    app.pdf_ops.diff_mark = Some((app.pdf_ops.diff_doc, page, rects));
+    true
 }
 
 pub(crate) fn show_custom_templates_modal(ctx: &egui::Context, app: &mut NoteSysApp) {

@@ -1,9 +1,10 @@
 //! WYSIWYG paginated document canvas and rich-text editing.
 
 use super::Act;
+use super::marked;
 use super::paper_colors;
+use super::reading_time_label;
 use super::session::EditorSession;
-use super::{ParaStyle, next_footnote_number, outline, reading_time_label, toc_text};
 use crate::engine::richtext::*;
 use crate::ui::spoken::Tip as _;
 use crate::ui::state::NoteSysApp;
@@ -20,6 +21,144 @@ use egui::Stroke;
 use egui::Ui;
 use egui::Vec2;
 use std::collections::BTreeSet;
+
+/// The link at the cursor, or a new one for what is marked.
+fn link_here(
+    wc: &crate::engine::wordcraft::WordCraftState,
+    blocks: &[crate::engine::wordcraft::DocBlock],
+) -> Option<(String, String, usize, (usize, usize))> {
+    let at = wc.active_block_idx;
+    let Some(crate::engine::wordcraft::DocBlock::Paragraph { text, .. }) = blocks.get(at) else {
+        return None;
+    };
+    let n = char_len(text);
+    let (a, b) = (wc.active_sel.0.min(n), wc.active_sel.1.min(n));
+    let words = |a: usize, b: usize| text.chars().skip(a).take(b - a).collect::<String>();
+    let here = crate::engine::wordcraft::marks_in(text).into_iter();
+    let mut here = here.filter(|m| !m.address.is_empty() && m.all.start < b && a < m.all.end);
+    Some(match here.next() {
+        Some(m) => {
+            let shown = words(m.shown.start, m.shown.end);
+            (shown, m.address, at, (m.all.start, m.all.end))
+        }
+        None => (words(a, b), String::new(), at, (a, b)),
+    })
+}
+
+/// How a link is written in the text. `None` if the address is not one.
+fn link_text(words: &str, address: &str) -> Option<String> {
+    let address = address.trim();
+    if address.is_empty() {
+        return None;
+    }
+    let address = if address.contains("://") || address.starts_with("mailto:") {
+        address.to_owned()
+    } else if address.contains('@') && !address.contains('/') {
+        format!("mailto:{address}")
+    } else {
+        format!("https://{address}")
+    };
+    if !["http://", "https://", "mailto:"]
+        .iter()
+        .any(|s| address.starts_with(s))
+    {
+        return None;
+    }
+    let address = address
+        .replace('(', "%28")
+        .replace(')', "%29")
+        .replace(' ', "%20");
+    let address: String = address.chars().filter(|c| !c.is_control()).collect();
+    let words = words.replace(['[', ']', '\n'], "");
+    let words = if words.trim().is_empty() {
+        &address
+    } else {
+        &words
+    };
+    Some(format!("[{words}]({address})"))
+}
+
+fn link_window(
+    ctx: &egui::Context,
+    doc: &mut crate::ui::state::OpenDocument,
+    s: &mut EditorSession,
+) {
+    let Some((mut words, mut address, at, (a, b))) = s.wc.draft_link.take() else {
+        return;
+    };
+    let known = !address.is_empty();
+    let opened = egui::Id::unique("link window known");
+    let changes: bool = ctx.data(|d| d.get_temp(opened)).unwrap_or(known);
+    ctx.data_mut(|d| d.insert_temp(opened, changes));
+    let (mut done, mut remove) = (false, false);
+    let mut close = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape));
+    let out = crate::ui::widgets::sheet(ctx, "link_window", "Link", "Apply", 400.0, 360.0, |ui| {
+        ui.label(crate::i18n::say("Text to show"));
+        ui.add(line_edit(&mut words).desired_width(f32::INFINITY));
+        ui.add_space(8.0);
+        ui.label(crate::i18n::say("Address"));
+        let field = line_edit(&mut address)
+            .desired_width(f32::INFINITY)
+            .hint_text("https://");
+        let r = ui.add(field);
+        let first = egui::Id::unique("link window focus");
+        if ui.data(|d| d.get_temp::<bool>(first)).is_none() {
+            r.request_focus();
+            ui.data_mut(|d| d.insert_temp(first, true));
+        }
+        done = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+        if changes {
+            ui.add_space(12.0);
+            remove = crate::ui::widgets::full_width_button(
+                ui,
+                None,
+                crate::i18n::say("Remove link"),
+                false,
+                false,
+            )
+            .clicked();
+        }
+    });
+    done |= out.done;
+    close |= out.cancel;
+    let text = if close {
+        None
+    } else if remove {
+        Some(words.clone())
+    } else {
+        link_text(&words, &address).filter(|_| done)
+    };
+    if let Some(text) = text {
+        let data = &mut doc.notebook.word_data;
+        s.wc.push_undo_step(&data.blocks);
+        let look = match data.blocks.get(at) {
+            Some(crate::engine::wordcraft::DocBlock::Paragraph { runs, .. }) => {
+                style_at(runs, if a < b { a } else { a.saturating_sub(1) })
+            }
+            _ => CharStyle::default(),
+        };
+        let piece = crate::engine::wordcraft::plain_piece(&text, look);
+        s.wc.focus_block_req = Some(data.put_piece(at, (a, b), piece));
+        s.wc.follow(data);
+        (doc.notebook.flow_text, s.attrs) = data.flatten_blocks_with_attrs();
+        s.prev_text.clone_from(&doc.notebook.flow_text);
+        s.attrs_rev = s.attrs_rev.wrapping_add(1);
+        s.attrs_dirty = true;
+        s.cached_counts_key = (0, 0);
+        s.cached_galley.borrow_mut().take();
+        doc.notebook.touch();
+        doc.dirty = true;
+        close = true;
+    }
+    if close {
+        ctx.data_mut(|d| {
+            d.remove::<bool>(opened);
+            d.remove::<bool>(egui::Id::unique("link window focus"));
+        });
+    } else {
+        s.wc.draft_link = Some((words, address, at, (a, b)));
+    }
+}
 
 // ------------------------------------------------------------------------------------------
 // The page + edit logic
@@ -99,6 +238,8 @@ pub(super) fn page(
                         s.wc.block_redo
                             .push((doc.notebook.word_data.blocks.clone(), s.wc.active_block_idx));
                         doc.notebook.word_data.blocks = prev_blocks;
+                        s.wc.list_counts.forget();
+                        s.wc.cross_sel = None;
                         s.wc.active_block_idx =
                             prev_idx.min(doc.notebook.word_data.blocks.len().saturating_sub(1));
                         touched = true;
@@ -112,6 +253,8 @@ pub(super) fn page(
                             s.wc.active_block_idx,
                         ));
                         doc.notebook.word_data.blocks = next_blocks;
+                        s.wc.list_counts.forget();
+                        s.wc.cross_sel = None;
                         s.wc.active_block_idx =
                             next_idx.min(doc.notebook.word_data.blocks.len().saturating_sub(1));
                         touched = true;
@@ -137,92 +280,70 @@ pub(super) fn page(
                     }
                     continue;
                 }
-                Act::Copy => {
-                    if let Some(cs) = &s.wc.cross_sel {
-                        ctx.copy_text(cs.extract_text(&doc.notebook.word_data.blocks));
-                    } else if let Some(DocBlock::Paragraph { text, .. }) =
-                        doc.notebook.word_data.blocks.get(s.wc.active_block_idx)
-                    {
-                        let chars: Vec<char> = text.chars().collect();
-                        let (a, b) = s.wc.active_sel;
-                        let txt: String = if a < b && b <= chars.len() {
-                            chars[a..b].iter().collect()
-                        } else {
-                            text.clone()
-                        };
-                        ctx.copy_text(txt);
+                Act::Copy | Act::Cut => {
+                    let blocks = &doc.notebook.word_data.blocks;
+                    let at = s.wc.active_block_idx;
+                    let chosen = match s.wc.cross_sel {
+                        Some(cs) => cs,
+                        None => {
+                            let Some(DocBlock::Paragraph { text, .. }) = blocks.get(at) else {
+                                continue;
+                            };
+                            let (n, (a, b)) = (char_len(text), s.wc.active_sel);
+                            // With nothing marked it is the whole paragraph.
+                            let (a, b) = if a < b && b <= n { (a, b) } else { (0, n) };
+                            crate::engine::wordcraft::CrossBlockSelection {
+                                anchor_block: at,
+                                anchor_char: a,
+                                focus_block: at,
+                                focus_char: b,
+                            }
+                        }
+                    };
+                    let piece = chosen.extract(blocks);
+                    crate::ui::wordcraft_panels::clip::copy(&ctx, piece, &mut doc.assets);
+                    if matches!(a, Act::Cut) {
+                        s.wc.push_undo_step(&doc.notebook.word_data.blocks);
+                        let to = chosen.delete_and_merge(&mut doc.notebook.word_data.blocks);
+                        s.wc.cross_sel = None;
+                        s.wc.active_sel = (to.1, to.1);
+                        s.wc.focus_block_req = Some(to);
+                        touched = true;
                     }
                     continue;
                 }
-                Act::Cut => {
-                    if let Some(cs) = s.wc.cross_sel.take() {
-                        ctx.copy_text(cs.extract_text(&doc.notebook.word_data.blocks));
-                        s.wc.push_block_undo(&doc.notebook.word_data.blocks);
-                        let (nb, nc) = cs.delete_and_merge(&mut doc.notebook.word_data.blocks);
-                        s.wc.focus_block_req = Some((nb, nc));
-                        touched = true;
-                    } else if doc
-                        .notebook
-                        .word_data
-                        .blocks
-                        .get(s.wc.active_block_idx)
-                        .is_some_and(|b| matches!(b, DocBlock::Paragraph { .. }))
-                    {
-                        let before = doc.notebook.word_data.blocks.clone();
-                        if let Some(DocBlock::Paragraph { text, runs, .. }) =
-                            doc.notebook.word_data.blocks.get_mut(s.wc.active_block_idx)
-                        {
-                            let chars: Vec<char> = text.chars().collect();
-                            let (a, b) = s.wc.active_sel;
-                            let (lo, hi) = if a < b && b <= chars.len() {
-                                (a, b)
-                            } else {
-                                (0, chars.len())
-                            };
-                            if lo < hi {
-                                let cut_s: String = chars[lo..hi].iter().collect();
-                                ctx.copy_text(cut_s);
-                                let mut attrs_mut =
-                                    crate::engine::richtext::decode_runs(runs, chars.len());
-                                crate::engine::richtext::replace_range(
-                                    text,
-                                    &mut attrs_mut,
-                                    lo,
-                                    hi,
-                                    "",
-                                    Default::default(),
-                                );
-                                *runs = crate::engine::richtext::encode_runs(&attrs_mut);
-                                s.wc.active_sel = (lo, lo);
-                                s.wc.focus_block_req = Some((s.wc.active_block_idx, lo));
-                                s.wc.push_block_undo(&before);
-                                touched = true;
-                            }
-                        }
-                    }
+                Act::ShowMarks => {
+                    s.wc.show_invisibles = !s.wc.show_invisibles;
+                    continue;
+                }
+                Act::Drawer(drawer) => {
+                    s.wc.drawer = *drawer;
+                    continue;
+                }
+                Act::Link => {
+                    s.wc.draft_link = link_here(&s.wc, &doc.notebook.word_data.blocks);
                     continue;
                 }
                 Act::OwnStyle(n) => {
                     let Some(style) = doc.notebook.word_data.own_styles.get(*n).cloned() else {
                         continue;
                     };
-                    let at = s.wc.active_block_idx;
-                    if matches!(
-                        doc.notebook.word_data.blocks.get(at),
-                        Some(DocBlock::Paragraph { .. })
-                    ) {
-                        s.wc.push_block_undo(&doc.notebook.word_data.blocks);
+                    let marked = marked::parts(&s.wc, &doc.notebook.word_data.blocks);
+                    if !marked.is_empty() {
+                        s.wc.push_undo_step(&doc.notebook.word_data.blocks);
                     }
-                    if let Some(DocBlock::Paragraph {
-                        text, runs, props, ..
-                    }) = doc.notebook.word_data.blocks.get_mut(at)
-                    {
-                        *runs = encode_runs(&vec![style.look; char_len(text)]);
-                        *props = style.props;
-                        s.wc.typing_style = Some(style.look);
-                        fb.ensure(&ctx, &BTreeSet::from([style.look.font]));
-                        touched = true;
+                    for (at, ..) in marked {
+                        if let DocBlock::Paragraph {
+                            text, runs, props, ..
+                        } = &mut doc.notebook.word_data.blocks[at]
+                        {
+                            *runs = encode_runs(&vec![style.look; char_len(text)]);
+                            props.clone_from(&style.props);
+                            touched = true;
+                        }
                     }
+                    s.wc.typing_style = Some(style.look);
+                    fb.ensure(&ctx, &BTreeSet::from([style.look.font]));
                     continue;
                 }
                 Act::KeepStyle(name) => {
@@ -295,17 +416,7 @@ pub(super) fn page(
                     touched = true;
                     continue;
                 }
-                Act::Align(v) => {
-                    doc.notebook.flow_meta.align = *v;
-                    if let Some(DocBlock::Paragraph { props, .. }) =
-                        doc.notebook.word_data.blocks.get_mut(s.wc.active_block_idx)
-                    {
-                        props.align = Some(*v);
-                    }
-                    touched = true;
-                    continue;
-                }
-                Act::Spacing(v) => {
+                Act::DocSpacing(v) => {
                     doc.notebook.flow_meta.line_spacing = *v;
                     touched = true;
                     continue;
@@ -352,39 +463,85 @@ pub(super) fn page(
             let before_blocks = doc.notebook.word_data.blocks.clone();
             let mut changed = true;
 
-            if let Some(cs) = s.wc.cross_sel.filter(|c| c.spans_multiple_blocks()) {
+            let marked = marked::parts(&s.wc, &doc.notebook.word_data.blocks);
+            let several = s.wc.cross_sel.is_some_and(|c| c.spans_multiple_blocks());
+            // Lines inside one paragraph are sorted there.
+            let lines_inside = matches!(a, Act::SortAlpha(_))
+                && matches!(marked[..], [(at, ..)]
+                    if matches!(&doc.notebook.word_data.blocks[at],
+                        DocBlock::Paragraph { text, .. } if text.contains('\n')));
+            if !lines_inside
+                && let Some(did) =
+                    marked::paragraphs(&mut doc.notebook.word_data.blocks, &marked, &a, &mut s.wc)
+            {
+                if did {
+                    s.wc.push_undo_step(&before_blocks);
+                    touched = true;
+                }
+                // The cursor stays at its letter when the marker before it comes or goes.
+                if matches!(
+                    a,
+                    Act::Bullet | Act::Number | Act::Check | Act::Indent | Act::Outdent
+                ) {
+                    for (at, ..) in marked {
+                        let long = |blocks: &[DocBlock]| match &blocks[at] {
+                            DocBlock::Paragraph { text, .. } => char_len(text) as isize,
+                            _ => 0,
+                        };
+                        let by = long(&doc.notebook.word_data.blocks) - long(&before_blocks);
+                        if by > 0 && s.wc.cross_sel.is_none() && s.wc.active_sel == (0, 0) {
+                            s.wc.focus_block_req = Some((at, by as usize));
+                        } else if by != 0 {
+                            s.wc.shift(at, by);
+                        }
+                    }
+                }
+                continue;
+            }
+            if matches!(a, Act::NextCase)
+                && let Some(&(at, from, to)) = marked.first()
+                && let DocBlock::Paragraph { text, .. } = &doc.notebook.word_data.blocks[at]
+            {
+                let chars: Vec<char> = text.chars().collect();
+                let (mut from, mut to) = (from, to);
+                if !several && from == to {
+                    let inside = |c: &char| c.is_alphanumeric();
+                    from = chars[..from]
+                        .iter()
+                        .rposition(|c| !inside(c))
+                        .map_or(0, |i| i + 1);
+                    let end = chars[to..].iter().position(|c| !inside(c));
+                    to = end.map_or(chars.len(), |i| to + i);
+                }
+                let words: String = chars[from..to].iter().collect();
+                let case = Act::ChangeCase(marked::next_case(&words));
+                let mut parts = marked.clone();
+                parts[0] = (at, from, to);
+                let def = doc.notebook.flow_meta.default_size_pt;
+                marked::letters(&mut doc.notebook.word_data.blocks, &parts, &case, def, None);
+                s.wc.push_undo_step(&before_blocks);
+                touched = true;
+                continue;
+            }
+            let painted = s.wc.format_painter;
+            let def = doc.notebook.flow_meta.default_size_pt;
+            if several
+                && marked::letters(
+                    &mut doc.notebook.word_data.blocks,
+                    &marked,
+                    &a,
+                    def,
+                    painted,
+                )
+            {
                 match &a {
-                    Act::Toggle(flag) => {
-                        let f = *flag;
-                        cs.format_range(&mut doc.notebook.word_data.blocks, |c| c.flags ^= f);
-                        s.wc.push_block_undo(&before_blocks);
-                        touched = true;
-                        continue;
-                    }
-                    Act::Color(col) => {
-                        let c_val = *col;
-                        cs.format_range(&mut doc.notebook.word_data.blocks, |c| c.color = c_val);
-                        s.wc.push_block_undo(&before_blocks);
-                        touched = true;
-                        continue;
-                    }
-                    Act::Highlight(bg) => {
-                        let bg_val = *bg;
-                        cs.format_range(&mut doc.notebook.word_data.blocks, |c| c.bg = bg_val);
-                        s.wc.push_block_undo(&before_blocks);
-                        touched = true;
-                        continue;
-                    }
-                    Act::ClearFormat => {
-                        cs.format_range(&mut doc.notebook.word_data.blocks, |c| {
-                            *c = CharStyle::default()
-                        });
-                        s.wc.push_block_undo(&before_blocks);
-                        touched = true;
-                        continue;
-                    }
+                    Act::Font(id) => fb.ensure(&ctx, &BTreeSet::from([*id])),
+                    Act::FormatPainter => s.wc.format_painter = None,
                     _ => {}
                 }
+                s.wc.push_undo_step(&before_blocks);
+                touched = true;
+                continue;
             }
 
             // Handle document-wide Insert actions first
@@ -446,7 +603,11 @@ pub(super) fn page(
                     }
                     continue;
                 } else if t == "\u{1}toc" {
-                    let toc = toc_text(&outline(&doc.notebook.flow_text, &s.attrs));
+                    let toc = crate::engine::wordcraft::build_toc_with_pages(
+                        &doc.notebook.word_data.blocks,
+                        &doc.notebook.flow_meta,
+                        &doc.notebook.page_setup,
+                    );
                     if toc.is_empty() {
                         app.toast_ui.say(
                             "Add headings (Heading 1-3) first, then insert the Table of Contents",
@@ -454,24 +615,42 @@ pub(super) fn page(
                         );
                     } else {
                         s.wc.push_block_undo(&before_blocks);
-                        s.wc.active_block_idx = doc.notebook.word_data.upsert_listing(
-                            s.wc.active_block_idx,
-                            crate::i18n::fill("Table of Contents\n{toc}", &[&toc]).trim_end(),
-                        );
+                        s.wc.active_block_idx = doc
+                            .notebook
+                            .word_data
+                            .upsert_listing(s.wc.active_block_idx, &toc);
                         touched = true;
                     }
                     continue;
                 } else if t == "\u{1}tof" {
                     s.wc.push_block_undo(&before_blocks);
-                    let body = listing_body(
-                        &doc.notebook,
-                        crate::engine::wordcraft::table_of_figures_text,
+                    crate::engine::wordcraft::renumber_captions(&mut doc.notebook.word_data.blocks);
+                    let body = crate::engine::wordcraft::build_table_of_figures_with_pages(
+                        &doc.notebook.word_data.blocks,
+                        &doc.notebook.flow_meta,
+                        &doc.notebook.page_setup,
                     );
                     s.wc.active_block_idx = doc
                         .notebook
                         .word_data
                         .upsert_listing(s.wc.active_block_idx, body.trim());
                     touched = true;
+                    continue;
+                } else if t == "\u{1}bibliography" {
+                    let body = crate::engine::wordcraft::format_bibliography(
+                        &doc.notebook.word_data.sources,
+                        doc.notebook.word_data.citation_style,
+                    );
+                    if body.trim().is_empty() {
+                        s.wc.drawer = crate::engine::wordcraft::WordDrawer::Sources;
+                    } else {
+                        s.wc.push_block_undo(&before_blocks);
+                        s.wc.active_block_idx = doc
+                            .notebook
+                            .word_data
+                            .upsert_listing(s.wc.active_block_idx, body.trim());
+                        touched = true;
+                    }
                     continue;
                 } else if t == "\u{1}replace_one" {
                     let opts = FindOpts {
@@ -529,52 +708,76 @@ pub(super) fn page(
                     touched = true;
                     continue;
                 } else if t == "\u{1}footnote" || t == "\u{1}endnote" {
-                    s.wc.push_block_undo(&before_blocks);
-                    let (n, note) = if t == "\u{1}footnote" {
-                        let n = next_footnote_number(&doc.notebook.flow_text);
-                        (n.to_string(), crate::i18n::say("Footnote text"))
+                    let end = t == "\u{1}endnote";
+                    let words = if end {
+                        crate::i18n::say("Endnote text")
                     } else {
-                        // Endnotes carry roman numerals, as in Word.
-                        let flow = &doc.notebook.flow_text;
-                        let label = (1..)
-                            .map(roman_lower)
-                            .find(|r| !flow.contains(&format!("[^{r}]")));
-                        (label.unwrap_or_default(), crate::i18n::say("Endnote text"))
+                        crate::i18n::say("Footnote text")
                     };
-                    if let Some(DocBlock::Paragraph { text, runs, .. }) =
-                        doc.notebook.word_data.blocks.get_mut(s.wc.active_block_idx)
-                    {
-                        let mut pa = decode_runs(runs, char_len(text));
-                        let end = char_len(text);
-                        replace_range(
-                            text,
-                            &mut pa,
-                            end,
-                            end,
-                            &format!("[^{n}]"),
-                            CharStyle::default(),
-                        );
-                        *runs = encode_runs(&pa);
-                    }
-                    let id = doc.notebook.word_data.alloc_id();
-                    doc.notebook.word_data.blocks.push(DocBlock::Paragraph {
-                        id,
-                        text: format!("[^{n}]: {note}"),
-                        runs: Vec::new(),
-                        props: Default::default(),
-                    });
+                    let data = &mut doc.notebook.word_data;
+                    let is_text =
+                        |i: &usize| matches!(data.blocks.get(*i), Some(DocBlock::Paragraph { .. }));
+                    // At a table or picture it goes to the text before it.
+                    let at =
+                        s.wc.active_block_idx
+                            .min(data.blocks.len().saturating_sub(1));
+                    let near = (0..=at).rev().find(is_text);
+                    let Some(near) = near.or_else(|| (at..data.blocks.len()).find(is_text)) else {
+                        continue;
+                    };
+                    let caret = match (&data.blocks[near], near == at) {
+                        (DocBlock::Paragraph { text, .. }, own) => {
+                            let n = char_len(text);
+                            if own { s.wc.active_sel.1.min(n) } else { n }
+                        }
+                        _ => 0,
+                    };
+                    let to = data.put_note(near, caret, end, words);
+                    s.wc.push_undo_step(&before_blocks);
+                    s.wc.cross_sel = None;
+                    s.wc.focus_block_req = Some((near, to));
                     touched = true;
                     continue;
                 } else if t.contains('\x0C') {
-                    s.wc.push_block_undo(&before_blocks);
-                    let id = doc.notebook.word_data.alloc_id();
-                    s.wc.active_block_idx = doc
-                        .notebook
-                        .word_data
-                        .insert_block_after(s.wc.active_block_idx, DocBlock::PageBreak { id });
+                    s.wc.push_undo_step(&before_blocks);
+                    let (at, sel) = (s.wc.active_block_idx, s.wc.active_sel);
+                    let new = vec![DocBlock::PageBreak { id: 0 }];
+                    let to = doc.notebook.word_data.put_piece(at, sel, new);
+                    if matches!(
+                        doc.notebook.word_data.blocks.get(to.0),
+                        Some(DocBlock::Paragraph { .. })
+                    ) {
+                        s.wc.focus_block_req = Some(to);
+                    } else {
+                        s.wc.active_block_idx = to.0;
+                    }
                     touched = true;
                     continue;
                 }
+            }
+
+            if matches!(a, Act::PastePlain) {
+                if let Ok(clip) = arboard::Clipboard::new().and_then(|mut c| c.get_text())
+                    && !clip.is_empty()
+                {
+                    s.wc.push_undo_step(&before_blocks);
+                    let data = &mut doc.notebook.word_data;
+                    let (mut at, mut sel) = (s.wc.active_block_idx, s.wc.active_sel);
+                    if let Some(cs) = s.wc.cross_sel.take() {
+                        let to = cs.delete_and_merge(&mut data.blocks);
+                        (at, sel) = (to.0, (to.1, to.1));
+                    }
+                    let look = match data.blocks.get(at) {
+                        Some(DocBlock::Paragraph { runs, .. }) => {
+                            style_at(runs, sel.0.saturating_sub(1))
+                        }
+                        _ => CharStyle::default(),
+                    };
+                    let piece = crate::engine::wordcraft::plain_piece(&clip, look);
+                    s.wc.focus_block_req = Some(data.put_piece(at, sel, piece));
+                    touched = true;
+                }
+                continue;
             }
 
             // Ensure active block is a Paragraph before applying character/paragraph edits
@@ -593,15 +796,6 @@ pub(super) fn page(
                     },
                 );
             }
-
-            let prev_para_text: Option<String> = if s.wc.active_block_idx > 0
-                && let Some(DocBlock::Paragraph { text: pt, .. }) =
-                    doc.notebook.word_data.blocks.get(s.wc.active_block_idx - 1)
-            {
-                Some(pt.clone())
-            } else {
-                None
-            };
 
             if let Some(DocBlock::Paragraph {
                 text, runs, props, ..
@@ -776,97 +970,11 @@ pub(super) fn page(
                         props.heading_level = 0;
                         props.quote_bar = false;
                     }
-                    Act::DropCap => {
-                        if p_len > 0 {
-                            modify_range(&mut pa, 0, 1, |c| {
-                                c.size_pt = 36;
-                                c.flags |= BOLD;
-                            });
-                        } else {
-                            changed = false;
-                        }
-                    }
-                    Act::PastePlain => {
-                        if let Ok(mut cb) = arboard::Clipboard::new()
-                            && let Ok(clip) = cb.get_text()
-                            && !clip.is_empty()
-                        {
-                            let clean = clip.replace("\r\n", "\n").replace('\r', "\n");
-                            let pos = raw_b.min(p_len);
-                            replace_range(
-                                text,
-                                &mut pa,
-                                raw_a.min(p_len),
-                                pos,
-                                &clean,
-                                CharStyle::default(),
-                            );
-                            let end = raw_a.min(p_len) + char_len(&clean);
-                            s.wc.focus_block_req = Some((s.wc.active_block_idx, end));
-                        } else {
-                            changed = false;
-                        }
-                    }
-                    Act::Preset(p) => {
-                        let sig = p.signature();
-                        modify_range(&mut pa, 0, p_len, |c| {
-                            c.size_pt = sig.size_pt;
-                            c.flags = sig.flags;
-                            c.color = sig.color;
-                            c.font = sig.font;
-                            c.bg = sig.bg;
+                    Act::DropCap if p_len > 0 => {
+                        modify_range(&mut pa, 0, 1, |c| {
+                            c.size_pt = 36;
+                            c.flags |= BOLD;
                         });
-                        props.heading_level = match p {
-                            ParaStyle::Heading(1) => 1,
-                            ParaStyle::Heading(2) => 2,
-                            ParaStyle::Heading(3) => 3,
-                            ParaStyle::Title => 4,
-                            _ => 0,
-                        };
-                        props.quote_bar = matches!(p, ParaStyle::Quote);
-                        s.wc.typing_style = None;
-                    }
-                    Act::Bullet | Act::Number | Act::Check => {
-                        let prefix: String = match a {
-                            Act::Bullet => {
-                                let d = (props.indent_left_mm / 10.0).round() as usize;
-                                match d % 3 {
-                                    0 => "• ",
-                                    1 => "◦ ",
-                                    _ => "▪ ",
-                                }
-                                .to_owned()
-                            }
-                            Act::Number => prev_para_text
-                                .as_deref()
-                                .and_then(|pt| {
-                                    crate::engine::wordcraft::next_list_marker(
-                                        pt,
-                                        props.indent_left_mm,
-                                        s.wc.list_scheme,
-                                    )
-                                })
-                                .unwrap_or_else(|| {
-                                    crate::engine::wordcraft::format_list_marker(
-                                        1,
-                                        props.indent_left_mm,
-                                        s.wc.list_scheme,
-                                    )
-                                }),
-                            _ => "[ ] ".to_owned(),
-                        };
-                        if let Some((_, old_len)) = line_prefix(text) {
-                            replace_range(text, &mut pa, 0, old_len, "", CharStyle::default());
-                        } else {
-                            let first_st = pa.first().copied().unwrap_or_default();
-                            replace_range(text, &mut pa, 0, 0, &prefix, first_st);
-                        }
-                    }
-                    Act::Indent => {
-                        props.indent_left_mm = (props.indent_left_mm + 10.0).min(50.0);
-                    }
-                    Act::Outdent => {
-                        props.indent_left_mm = (props.indent_left_mm - 10.0).max(0.0);
                     }
                     Act::Insert(t) => {
                         let pos = raw_b.min(p_len);
@@ -891,6 +999,11 @@ pub(super) fn page(
             }
         }
 
+        let first = !s.wc.list_counts.is_known()
+            || !s.wc.comment_places.knows(&doc.notebook.word_data.comments);
+        if touched || first {
+            s.wc.follow(&mut doc.notebook.word_data);
+        }
         if touched {
             let (ft, fa) = doc.notebook.word_data.flatten_blocks_with_attrs();
             doc.notebook.flow_text = ft;
@@ -907,17 +1020,24 @@ pub(super) fn page(
     if let Some(told) = told {
         app.notify(&told);
     }
+    link_window(ui.ctx(), &mut app.open_docs[tab_idx], s);
+    {
+        let nb = &app.open_docs[tab_idx].notebook;
+        let own = match nb.word_data.blocks.get(s.wc.active_block_idx) {
+            Some(crate::engine::wordcraft::DocBlock::Paragraph { props, .. }) => props.align,
+            _ => None,
+        };
+        s.now_align = own.unwrap_or(nb.flow_meta.align);
+    }
 
     // ---- paper
-    if app.open_docs[tab_idx].notebook.word_data.track_changes
-        && app.open_docs[tab_idx]
-            .notebook
-            .word_data
-            .baseline_text
-            .is_none()
+    let nb = &mut app.open_docs[tab_idx].notebook;
+    if nb.word_data.track_changes
+        && (nb.word_data.baseline_text.is_none()
+            || (nb.word_data.baseline_blocks.is_empty()
+                && nb.word_data.baseline_text.as_deref() == Some(&nb.flow_text)))
     {
-        app.open_docs[tab_idx].notebook.word_data.baseline_text =
-            Some(app.open_docs[tab_idx].notebook.flow_text.clone());
+        nb.word_data.start_tracking();
     }
     // Mouse Ctrl+Wheel & trackpad pinch zoom directly in Text Documents (+ Ctrl+0 reset)
     let (zd, ctrl_down, wheel_y, hover_pos, reset_zoom) = ui.ctx().input(|i| {
@@ -974,7 +1094,7 @@ pub(super) fn page(
         - if show_drawer { 302.0 + gap } else { 0.0 })
     .max(300.0);
     let mut drawer_insert: Option<String> = None;
-    let mut drawer_replace_doc: Option<String> = None;
+    let mut drawer_replace_doc: Option<Vec<crate::engine::wordcraft::DocBlock>> = None;
     let mut nav_block: Option<usize> = None;
     let mut nav_jump: Option<(usize, usize)> = None;
     let mut close_nav = false;
@@ -1146,6 +1266,7 @@ pub(super) fn page(
                                             ui,
                                             doc_id_cur,
                                             &doc.notebook.title,
+                                            doc.notebook.language.as_deref(),
                                             &app.font_book,
                                             &meta,
                                             &setup_live,
@@ -1166,6 +1287,7 @@ pub(super) fn page(
                                     d
                                 };
                                 if blk_dirty {
+                                    s.wc.follow(&mut doc.notebook.word_data);
                                     let (flat, fa) =
                                         doc.notebook.word_data.flatten_blocks_with_attrs();
                                     doc.notebook.flow_text = flat;
@@ -1298,13 +1420,25 @@ pub(super) fn page(
     }
     if let Some(full_new) = drawer_replace_doc {
         let doc = &mut app.open_docs[tab_idx];
-        doc.notebook.flow_text = full_new;
-        doc.notebook.word_data.blocks.clear();
-        doc.notebook
-            .word_data
-            .ensure_blocks(&doc.notebook.flow_text);
-        let nlen = char_len(&doc.notebook.flow_text);
-        s.attrs.resize(nlen, CharStyle::default());
+        s.wc.push_undo_step(&doc.notebook.word_data.blocks);
+        doc.notebook.word_data.blocks = full_new;
+        // Pictures of a second version come with it.
+        if let Some(file) = &s.wc.compare_file {
+            let mut theirs = file.1.clone();
+            for b in &doc.notebook.word_data.blocks {
+                if let crate::engine::wordcraft::DocBlock::Image { asset_key, .. } = b
+                    && let Some(bytes) = theirs.files.materialize_lazy(asset_key)
+                {
+                    doc.assets.files.insert(asset_key.clone(), bytes.to_vec());
+                }
+            }
+        }
+        let last = doc.notebook.word_data.blocks.len().saturating_sub(1);
+        s.wc.active_block_idx = s.wc.active_block_idx.min(last);
+        s.wc.cross_sel = None;
+        s.wc.active_sel = (0, 0);
+        s.wc.list_counts.forget();
+        (doc.notebook.flow_text, s.attrs) = doc.notebook.word_data.flatten_blocks_with_attrs();
         s.prev_text.clone_from(&doc.notebook.flow_text);
         s.attrs_rev = s.attrs_rev.wrapping_add(1);
         s.attrs_dirty = true;
@@ -1366,7 +1500,8 @@ pub(super) fn page(
             static DOC_AUTOCORRECT: std::cell::RefCell<(AutocorrectPipeline, (uuid::Uuid, u64, crate::engine::autocorrect::CheckOptions), Vec<crate::engine::autocorrect::TextFix>)> =
                 std::cell::RefCell::new((AutocorrectPipeline::default(), (uuid::Uuid::nil(), 0, crate::engine::autocorrect::CheckOptions::default()), Vec::new()));
         }
-        let ac_opts = crate::engine::autocorrect::global_options();
+        let ac_opts = crate::engine::autocorrect::global_options()
+            .for_document(app.open_docs[tab_idx].notebook.language.as_deref());
         if !ac_opts.enabled {
             let ac_vis_id = egui::Id::unique(("text_editor_ac_bar_vis", doc_id_status));
             if ui
@@ -1581,32 +1716,6 @@ fn listing_body(nb: &crate::model::document::Notebook, generate: fn(&str) -> Str
     generate(&nb.word_data.text_without_listing(&nb.flow_text, header))
 }
 
-/// Lower-case roman numeral, used for endnote marks.
-fn roman_lower(mut n: u32) -> String {
-    let mut out = String::new();
-    for (v, r) in [
-        (1000, "m"),
-        (900, "cm"),
-        (500, "d"),
-        (400, "cd"),
-        (100, "c"),
-        (90, "xc"),
-        (50, "l"),
-        (40, "xl"),
-        (10, "x"),
-        (9, "ix"),
-        (5, "v"),
-        (4, "iv"),
-        (1, "i"),
-    ] {
-        while n >= v {
-            out.push_str(r);
-            n -= v;
-        }
-    }
-    out
-}
-
 /// Whether a button above the page also works on the cells of a table.
 fn for_cells(a: &Act) -> bool {
     matches!(
@@ -1682,9 +1791,33 @@ fn restyle_cells(
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use crate::engine::wordcraft::{DocBlock, WordCraftState};
+
     #[test]
-    fn endnote_marks_are_roman() {
-        let got: Vec<_> = [1, 4, 9, 14, 40].map(super::roman_lower).into();
-        assert_eq!(got, ["i", "iv", "ix", "xiv", "xl"]);
+    fn a_link_is_made_of_words_and_an_address() {
+        let made = |w, a| link_text(w, a);
+        assert_eq!(
+            made("x", "a.ch/b (1)").unwrap(),
+            "[x](https://a.ch/b%20%281%29)"
+        );
+        assert_eq!(
+            made(" ", "me@a.ch").unwrap(),
+            "[mailto:me@a.ch](mailto:me@a.ch)"
+        );
+        assert_eq!((made("x", " "), made("x", "file://c/a")), (None, None));
+        let text = "see [here](https://a.ch) now".to_owned();
+        let block = DocBlock::Paragraph {
+            id: 1,
+            text,
+            runs: Vec::new(),
+            props: Default::default(),
+        };
+        let mut wc = WordCraftState::default();
+        wc.active_sel = (6, 6);
+        let got = link_here(&wc, std::slice::from_ref(&block)).unwrap();
+        assert_eq!(got, ("here".into(), "https://a.ch".into(), 0, (4, 24)));
+        wc.active_sel = (0, 3);
+        assert_eq!(link_here(&wc, &[block]).unwrap().0, "see");
     }
 }

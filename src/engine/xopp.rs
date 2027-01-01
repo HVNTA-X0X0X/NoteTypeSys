@@ -367,6 +367,7 @@ pub(super) fn stroke_through(
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: clock as u64,
+            twist: 0.0,
         }
     };
     Some(if highlighter || per_point.is_empty() {
@@ -696,7 +697,7 @@ fn import(
         nodes_limit: 20_000_000,
         ..Default::default()
     };
-    let doc = roxmltree::Document::parse_with_options(&xml, options)
+    let doc = crate::model::import_safety::parse_xml_with(&xml, options)
         .map_err(|e| format!("Malformed .xopp XML: {e}"))?;
     let root = doc.root_element();
 
@@ -1287,6 +1288,8 @@ impl Writer {
 /// Export a notebook as a gzip-compressed Xournal++ document with its layers, pictures, formulas
 /// and page backgrounds.
 pub fn export_xopp(nb: &Notebook, assets: &NotebookAssets) -> Result<XoppExport, String> {
+    let clean = super::pdf_redact::safe(nb, &assets.files)?;
+    let (nb, assets) = clean.as_ref().map_or((nb, assets), |c| (&c.0, &c.1));
     let mut out = Writer {
         xml: String::with_capacity(16 * 1024),
         version: 4,
@@ -1483,6 +1486,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 60.0,
@@ -1491,6 +1495,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 16,
+                    twist: 0.0,
                 },
             ],
         ));
@@ -1506,6 +1511,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 95.0,
@@ -1514,6 +1520,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 16,
+                    twist: 0.0,
                 },
             ],
         ));

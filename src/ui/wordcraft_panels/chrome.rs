@@ -147,7 +147,32 @@ pub fn paint_ruler(
     if let Some(pp) = active_para_props {
         let ind_x = (inner.left() + pp.indent_left_mm / mm_per_px)
             .clamp(inner.left(), inner.right() - 12.0);
-        let ih_r = Rect::from_center_size(pos2(ind_x, rect.top() + 5.0), vec2(10.0, 10.0));
+        let first_x = (inner.left() + (pp.indent_left_mm + pp.first_line_mm) / mm_per_px)
+            .clamp(inner.left(), inner.right() - 12.0);
+        let fl_r = Rect::from_center_size(pos2(first_x, rect.top() + 4.5), vec2(10.0, 9.0));
+        let flh = ui.interact(
+            fl_r,
+            ui.scope_id().with("wc_ruler_first_line"),
+            Sense::drag(),
+        );
+        if flh.dragged() {
+            pp.first_line_mm =
+                (pp.first_line_mm + flh.drag_delta().x * mm_per_px).clamp(-30.0, 30.0);
+            dirty = true;
+        }
+        let _ = flh
+            .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
+            .tip("Drag first-line indent");
+        p.add(egui::Shape::convex_polygon(
+            vec![
+                pos2(first_x - 3.5, rect.top() + 1.5),
+                pos2(first_x + 3.5, rect.top() + 1.5),
+                pos2(first_x, rect.top() + 7.0),
+            ],
+            text_primary(),
+            Stroke::NONE,
+        ));
+        let ih_r = Rect::from_center_size(pos2(ind_x, rect.bottom() - 5.5), vec2(10.0, 10.0));
         let ih = ui.interact(ih_r, ui.scope_id().with("wc_ruler_indent"), Sense::drag());
         if ih.dragged() {
             pp.indent_left_mm =
@@ -158,7 +183,7 @@ pub fn paint_ruler(
             .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
             .tip("Drag paragraph left indent");
         p.rect_filled(
-            Rect::from_center_size(pos2(ind_x, rect.top() + 5.0), vec2(6.0, 5.0)),
+            Rect::from_center_size(pos2(ind_x, rect.bottom() - 5.0), vec2(6.0, 4.5)),
             CornerRadius::same(1),
             text_primary(),
         );
@@ -283,7 +308,7 @@ pub fn paint_wavy_underlines(
         return;
     }
     let off = galley_pos.to_vec2();
-    for fix in fixes.iter().take(24) {
+    for fix in fixes.iter().take(256) {
         if fix.range.end > text.len()
             || !text.is_char_boundary(fix.range.start)
             || !text.is_char_boundary(fix.range.end)

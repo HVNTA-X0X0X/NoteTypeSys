@@ -709,6 +709,7 @@ pub fn points_to_events(
             },
             super::input::EventMeta {
                 tilt: Some(p.tilt_deg),
+                twist: Some(p.rotation_deg),
                 t: Some(p.t),
             },
         ));
@@ -737,6 +738,8 @@ pub struct PenPoint {
     /// Raw normalised pressure before the curve.
     pub pressure_raw: f32,
     pub tilt_deg: [f32; 2],
+    /// Barrel rotation in degrees, 0..360.
+    pub rotation_deg: f32,
     /// Seconds, on the egui clock.
     pub t: f64,
     pub phase: PenPhase,
@@ -896,6 +899,7 @@ impl PenSession {
                 pressure: self.response.apply(raw),
                 pressure_raw: raw,
                 tilt_deg: p.tilt_deg,
+                rotation_deg: p.rotation_deg,
                 t,
                 phase,
             });

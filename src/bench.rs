@@ -75,6 +75,7 @@ fn synth_stroke(rng: &mut Rng, tool: PenTool, w: f32, h: f32) -> Stroke {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64 * 8,
+                twist: 0.0,
             }
         })
         .collect();
@@ -185,7 +186,7 @@ pub struct Rig {
     pub ctx: egui::Context,
     pub app: NoteSysApp,
     pub time: f64,
-    last_frame_end: Option<Instant>,
+    last_frame_start: Option<Instant>,
 }
 
 /// One scratch data folder for every test that builds an app, so nothing ever touches the real
@@ -218,7 +219,7 @@ impl Rig {
             ctx,
             app,
             time: 0.0,
-            last_frame_end: None,
+            last_frame_start: None,
         };
         for _ in 0..3 {
             rig.frame(Vec::new());
@@ -247,18 +248,19 @@ impl Rig {
             .collect(),
             ..Default::default()
         };
-        // Pace like a 120 Hz display: the wait is outside the measurement but lets background threads
-        // (autosave, ink cache, image decoding) make progress as they would between real frames.
-        if let Some(prev) = self.last_frame_end {
-            let min = Duration::from_micros(8333);
+        // Pace start-to-start like a 120 Hz display. Sleeping after the previous frame ended
+        // would add its work time to the interval and hide load by running below 120 Hz.
+        if let Some(prev) = self.last_frame_start {
+            let min = Duration::from_secs_f64(1.0 / 120.0);
             if prev.elapsed() < min {
-                std::thread::sleep(min - prev.elapsed());
+                std::thread::sleep(min.saturating_sub(prev.elapsed()));
             }
         }
         let _ = crate::perf::take(crate::perf::Metric::ToolInput);
         let _ = crate::perf::take(crate::perf::Metric::LivePreview);
         let _ = crate::perf::take(crate::perf::Metric::Commit);
         let t0 = Instant::now();
+        self.last_frame_start = Some(t0);
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(raw, |ui| {
             let ctx = ui.ctx().clone();
@@ -279,7 +281,6 @@ impl Rig {
                 verts += m.vertices.len();
             }
         }
-        self.last_frame_end = Some(Instant::now());
         FrameTimes {
             ui: t1 - t0,
             tessellate: t2 - t1,
@@ -333,6 +334,43 @@ impl Dist {
     pub fn len(&self) -> usize {
         self.0.len()
     }
+    /// An empty workload cannot pass. Require the 99th-percentile CPU frame to fit.
+    /// A p95-only gate could hide roughly one missed deadline in every twenty frames.
+    pub fn meets_frame_budget(&self, hz: u32) -> bool {
+        hz > 0 && !self.0.is_empty() && self.pct(99.0) <= 1000.0 / f64::from(hz)
+    }
+
+    pub fn enforce_frame_budget(&self, label: &str) {
+        if !self.0.is_empty() {
+            println!("NTS_METRIC\t{label}.p95\tms\t{:.6}", self.pct(95.0));
+            println!("NTS_METRIC\t{label}.p99\tms\t{:.6}", self.pct(99.0));
+        }
+        let Ok(value) = std::env::var("NOTESYS_FRAME_GATE_HZ") else {
+            return;
+        };
+        let hz: u32 = value
+            .parse()
+            .expect("NOTESYS_FRAME_GATE_HZ must be 60 or 120");
+        assert!(
+            matches!(hz, 60 | 120),
+            "NOTESYS_FRAME_GATE_HZ must be 60 or 120"
+        );
+        let budget = 1000.0 / f64::from(hz);
+        if self.len() > 0 {
+            println!(
+                "NTS_METRIC\t{label}.over_budget_percent\tpercent\t{:.6}",
+                100.0 * self.over(budget) as f64 / self.len() as f64
+            );
+        }
+        assert!(
+            self.meets_frame_budget(hz),
+            "{label}: p99 {:.3} ms exceeds {:.3} ms at {hz}Hz ({} frames)",
+            self.pct(99.0),
+            budget,
+            self.len()
+        );
+    }
+
     pub fn line(&self, label: &str) -> String {
         format!(
             "{label:<34} n={:<5} p50={:>7.2}  p95={:>7.2}  p99={:>7.2}  max={:>8.2} ms   >8.3ms: {:<4} >16.7ms: {:<4}",
@@ -341,8 +379,8 @@ impl Dist {
             self.pct(95.0),
             self.pct(99.0),
             self.max(),
-            self.over(8.33),
-            self.over(16.67)
+            self.over(1000.0 / 120.0),
+            self.over(1000.0 / 60.0)
         )
     }
 }
@@ -690,6 +728,9 @@ fn bench_1_inking_on_dense_page() {
     println!("  {}", r.commit_frame.line("pen-up frame"));
     println!("  {}", r.commit_work.line("  stroke commit work only"));
     println!("  {}", r.after_commit.line("3 frames after pen-up"));
+    r.during.enforce_frame_budget("dense inking");
+    r.commit_frame.enforce_frame_budget("pen-up");
+    r.after_commit.enforce_frame_budget("after pen-up");
 }
 
 #[test]
@@ -712,6 +753,8 @@ fn bench_2_pan_zoom_heavy_notebook() {
     println!("  {}", r.zoom.line("zoom 40%..300%"));
     println!("  {}", r.zoom_tiles.line("  frames fully on cached tiles"));
     println!("  {}", r.zoom_vec.line("  frames with a vector-path page"));
+    r.pan.enforce_frame_budget("fling pan");
+    r.zoom.enforce_frame_budget("zoom");
 }
 
 #[test]
@@ -740,6 +783,24 @@ fn bench_3_edit_during_autosave() {
             .map(|d| (d.as_secs_f64() * 1000.0).round())
             .collect::<Vec<_>>()
     );
+    r.frames.enforce_frame_budget("editing with autosave");
+    r.frames_while_saving
+        .enforce_frame_budget("starting autosave and continuing");
+}
+
+#[test]
+fn frame_budget_requires_samples_and_distinguishes_refresh_rates() {
+    assert!(!Dist::from([]).meets_frame_budget(60));
+    let fast = Dist::from([Duration::from_micros(8_000); 100]);
+    assert!(fast.meets_frame_budget(120));
+    let medium = Dist::from([Duration::from_micros(10_000); 100]);
+    assert!(medium.meets_frame_budget(60));
+    assert!(!medium.meets_frame_budget(120));
+    let slow = Dist::from([Duration::from_micros(20_000); 100]);
+    assert!(!slow.meets_frame_budget(60));
+    let mut tail = [Duration::from_micros(8_000); 100];
+    tail[98..].fill(Duration::from_millis(20));
+    assert!(!Dist::from(tail).meets_frame_budget(120));
 }
 
 #[test]
@@ -1640,6 +1701,7 @@ mod loader_tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: k as u64 * 8,
+                        twist: 0.0,
                     });
                 }
                 page.strokes.push(Stroke::new(
@@ -1935,6 +1997,7 @@ mod loader_tests {
                         tilt_x: 15.0,
                         tilt_y: 10.0,
                         timestamp_ms: (k as u64) * 8,
+                        twist: 0.0,
                     }
                 })
                 .collect();
@@ -1952,6 +2015,7 @@ mod loader_tests {
                 tilt_x: f32::INFINITY,
                 tilt_y: f32::NEG_INFINITY,
                 timestamp_ms: 0,
+                twist: 0.0,
             },
             StrokeSample {
                 x: f32::INFINITY,
@@ -1960,6 +2024,7 @@ mod loader_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 10,
+                twist: 0.0,
             },
             StrokeSample {
                 x: 42.0,
@@ -1968,6 +2033,7 @@ mod loader_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 20,
+                twist: 0.0,
             },
         ];
         for tool in tools {
@@ -2033,6 +2099,7 @@ mod loader_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: k as u64 * 10,
+                    twist: 0.0,
                 })
                 .collect();
             nb.pages[p_idx].strokes.push(Stroke::new(
@@ -2063,7 +2130,8 @@ mod loader_tests {
         let arc_ms = t2.elapsed().as_secs_f64() * 1000.0;
 
         println!(
-            "STRESS v0.7.1: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms"
+            "STRESS v{}: strokes={stroke_count} ({ink_ms:.2}ms) utf8={utf8_ms:.2}ms archive50p={arc_ms:.2}ms",
+            env!("CARGO_PKG_VERSION")
         );
     }
 }
@@ -2322,4 +2390,150 @@ fn bench_9_documents() {
         "text of {} words: as PDF {as_pdf:.1} ms, as Word {out:.1} ms, open from Word {back:.1} ms",
         text.split_whitespace().count()
     );
+}
+
+#[test]
+#[ignore = "benchmark"]
+fn bench_10_knowledge() {
+    use crate::engine::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlock, Page};
+    let line = "The cell divides into two parts and its nucleus keeps every chromosome intact. ";
+    let mut ks = KnowledgeSpace::empty();
+    ks.notes = (0..scaled(2000))
+        .map(|i| {
+            let mut n = KnowledgeNote {
+                title: format!("Page {i}"),
+                blocks: vec![
+                    NotionBlock {
+                        text: line.repeat(2),
+                        ..NotionBlock::default()
+                    };
+                    40
+                ],
+                ..KnowledgeNote::default()
+            };
+            n.sync_body_from_blocks();
+            n.into()
+        })
+        .collect();
+    let plain: Vec<KnowledgeNote> = ks.notes.iter().map(|n| (**n).clone()).collect();
+    println!("picture of {} pages for a save", plain.len());
+    println!(
+        "  every page copied  {:>8.3} ms",
+        typical(9, || plain.clone())
+    );
+    println!("  pages shared       {:>8.3} ms", typical(9, || ks.clone()));
+    let picture = ks.clone();
+    println!(
+        "  one edit meanwhile {:>8.3} ms",
+        typical(9, || {
+            let mut page: Page = picture.notes[7].clone();
+            page.title.push('!');
+            page
+        })
+    );
+    println!(
+        "  written as JSON    {:>8.3} ms, in the background",
+        typical(3, || serde_json::to_vec(&ks).unwrap())
+    );
+
+    use crate::ui::knowledge_graph::{Forces, step};
+    use eframe::egui::vec2;
+    let forces = Forces {
+        repel: 9500.0,
+        link: 118.0,
+    };
+    for n in [500_usize, 2000, 8000] {
+        let wide = 90.0 * (n as f32).sqrt();
+        let at = |i: usize, k: usize| ((i * k % 9973) as f32 / 9973.0 - 0.5) * wide;
+        let pos: Vec<_> = (0..n).map(|i| vec2(at(i, 7919), at(i, 6007))).collect();
+        let links: Vec<_> = (1..n).map(|i| (i / 3, i)).collect();
+        let ms = typical(9, || {
+            let (mut p, mut v) = (pos.clone(), vec![vec2(0.0, 0.0); n]);
+            step(&mut p, &mut v, &links, forces, None, 0.016)
+        });
+        println!("graph of {n} pages, one step {ms:>8.2} ms");
+    }
+}
+
+/// Erases a stroke every tenth frame on a dense page, as an eraser does, and undoes half of it.
+fn erase(strokes: usize, patching: bool) -> (Dist, crate::ui::canvas::InkStatsPub) {
+    let mut rig = Rig::new(build(1, strokes, 0, (0, 0)));
+    rig.app.ink_cache.patching = patching;
+    let mut waited = 0;
+    while rig.app.ink_cache.stats.tile_frames < 30 && waited < 900 {
+        rig.frame(Vec::new());
+        waited += 1;
+    }
+    let mut times = Vec::new();
+    let mut gone = Vec::new();
+    for i in 0..200 {
+        if i % 10 == 0 && i < 160 {
+            let doc = rig.doc();
+            let page = &mut doc.notebook.pages[0];
+            if i % 20 == 0 {
+                // Something near the middle of the page, the next one close to the last one.
+                let near =
+                    |s: &Stroke| (s.aabb.min_x - 80.0 - i as f32 * 0.1).hypot(s.aabb.min_y - 120.0);
+                let at = (0..page.strokes.len())
+                    .min_by(|&a, &b| near(&page.strokes[a]).total_cmp(&near(&page.strokes[b])));
+                let at = at.unwrap();
+                gone.push((at, page.strokes.remove(at)));
+            } else if let Some((at, s)) = gone.pop() {
+                page.strokes.insert(at, s);
+            }
+            doc.notebook.touch();
+        }
+        times.push(rig.frame(Vec::new()).total());
+    }
+    (Dist::from(times), rig.app.ink_cache.stats)
+}
+
+#[test]
+#[ignore = "benchmark"]
+fn bench_11_erasing() {
+    header();
+    for (name, patching) in [("whole page again", false), ("only what changed", true)] {
+        let (times, stats) = erase(scaled(5000), patching);
+        println!("{}", times.line(name));
+        println!("    {stats:?}");
+    }
+}
+
+#[test]
+#[ignore = "benchmark"]
+fn bench_12_compare() {
+    use crate::engine::wordcraft::compare_documents;
+    header();
+    let line = |i: usize| {
+        format!(
+            "Line {i}: the cell divides and its nucleus keeps {} chromosomes.",
+            i % 46
+        )
+    };
+    let old: Vec<String> = (0..scaled(5000)).map(line).collect();
+    let mut new = old.clone();
+    new.insert(0, "A new first line".to_owned());
+    for i in (7..new.len()).step_by(97) {
+        new[i].push_str(" Edited.");
+    }
+    let (old, new) = (old.join("\n"), new.join("\n"));
+    let edited = typical(5, || compare_documents(&old, &new, "x", "now"));
+    let other: Vec<String> = (0..scaled(5000))
+        .map(|i| line(i * 7919 + 3).to_uppercase())
+        .collect();
+    let other = other.join("\n");
+    let unrelated = typical(3, || compare_documents(&old, &other, "x", "now"));
+    println!(
+        "compare {} words: scattered edits {edited:.1} ms, unrelated {unrelated:.1} ms",
+        old.split_whitespace().count()
+    );
+}
+
+#[test]
+fn erasing_keeps_the_rest_of_the_page_as_it_is() {
+    let (_, stats) = erase(400, true);
+    assert!(stats.patched_frames > 20, "{stats:?}");
+    let (_, stats) = erase(400, false);
+    assert_eq!(stats.patched_frames, 0);
+    assert!(stats.vector_frames > 20, "{stats:?}");
 }

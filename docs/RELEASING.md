@@ -17,6 +17,8 @@ git push origin v0.7.2
 
 After about an hour the release is there, marked as the latest. The website and **Check for updates** show it by themselves.
 
+If the app has a key for updates, the release may have to be signed first: [Signing updates](SIGNING.md).
+
 Without a terminal: on GitHub, open **Actions › Release › Run workflow**, type `v0.7.2` and press the button.
 
 ## If something is wrong

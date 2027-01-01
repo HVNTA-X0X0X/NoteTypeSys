@@ -1,4 +1,12 @@
 @font-face { font-family: Allo; src: url(fonts/allo.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+/* Turkish, Cyrillic and more money, fetched only by a page that has them. */
+@font-face { font-family: Allo; src: url(fonts/allo-more.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+11E-11F, U+130-131, U+15E-15F, U+400-45F, U+2116, U+20A9, U+20B9-20BA, U+20BD, U+2248; }
+/* Noto (SIL OFL 1.1): the scripts of India, and Urdu the way it is written by hand. */
+@font-face { font-family: Indic; src: url(fonts/devanagari.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+900-97F; }
+@font-face { font-family: Indic; src: url(fonts/telugu.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+C00-C7F; }
+@font-face { font-family: Indic; src: url(fonts/tamil.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+B80-BFF; }
+@font-face { font-family: Indic; src: url(fonts/gurmukhi.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+A00-A7F; }
+@font-face { font-family: Nastaliq; src: url(fonts/nastaliq.woff2) format("woff2"); font-weight: 400 700; font-display: swap; unicode-range: U+600-6FF; }
 @font-face { font-family: Mono; src: url(fonts/mono.woff2) format("woff2"); font-display: swap; }
 
 /* Pictures and cards have large corners, instruments (panels, tabs, code) small ones. */
@@ -283,7 +291,7 @@ td:nth-child(3), thead th:nth-child(3) { padding-inline-start: 18px; }
 .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 40px; }
 .pairs h4 { font-size: 17px; font-weight: 600; margin-bottom: 8px; }
 .pairs p, .frames p { position: relative; display: flex; align-items: center; min-height: 34px; }
-.pairs p::before { content: ""; height: 14px; width: calc(var(--v) / 1281 * (100% - 92px)); margin-inline-end: 12px; background: radial-gradient(circle, var(--blue) 4.4px, transparent 5px) 0 0 / 14px 14px; transform-origin: 0 50%; }
+.pairs p::before { content: ""; height: 14px; width: calc(var(--v) / 1380 * (100% - 92px)); margin-inline-end: 12px; background: radial-gradient(circle, var(--blue) 4.4px, transparent 5px) 0 0 / 14px 14px; transform-origin: 0 50%; }
 .pairs .other::before { background-image: radial-gradient(circle, #85858c 4.4px, transparent 5px); }
 .pairs b, .frames b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pairs .other b { color: var(--soft); }
@@ -295,6 +303,7 @@ td:nth-child(3), thead th:nth-child(3) { padding-inline-start: 18px; }
 .frames p span { order: 1; }
 .frames p b { order: 3; color: var(--text); text-align: end; }
 .frames .limit::before, .frames .other::before { background-image: radial-gradient(circle, #6e6e76 4.4px, transparent 5px); }
+.money p { grid-template-columns: minmax(200px, 30%) 1fr 112px; }
 .money p::before { width: max(14px, calc(var(--v) / 192 * 100%)); }
 .pairs p::before, .frames p::before { clip-path: inset(0 0 0 0); transition: clip-path 1.5s cubic-bezier(.2, .7, .2, 1); }
 .bench.wait .pairs p::before, .bench.wait .frames p::before { clip-path: inset(0 100% 0 0); }
@@ -383,3 +392,67 @@ td:nth-child(3), thead th:nth-child(3) { padding-inline-start: 18px; }
 [dir="rtl"] :is(.race, .frames, .pairs) b, [dir="rtl"] .specs dd { direction: ltr; unicode-bidi: isolate; }
 [dir="rtl"] :is(th, dt, dd, button, .meter, footer h2, .over) { font-family: Allo, "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; }
 [dir="rtl"] .band :is(span, b, i) { unicode-bidi: isolate; direction: rtl; }
+
+/* Signs above and below the letters need more room, and letters that join cannot be spaced. */
+:lang(ko) body { font-family: Allo, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; }
+:lang(hi), :lang(te), :lang(ta), :lang(pa) { --indic: Allo, Indic, "Nirmala UI", system-ui, sans-serif; }
+:is(:lang(hi), :lang(te), :lang(ta), :lang(pa)) body { font-family: var(--indic); line-height: 1.6; }
+:is(:lang(hi), :lang(te), :lang(ta), :lang(pa)) :is(h1, h2, h3, h4, p, b, li, dt, dd, button, a, span, th, td, summary) { letter-spacing: 0; }
+:is(:lang(hi), :lang(te), :lang(ta), :lang(pa)) :is(th, dt, button, .button, .meter, footer h2, .over, #tongue) { font-family: var(--indic); }
+:is(:lang(hi), :lang(te), :lang(ta), :lang(pa)) :is(h1, h2, h3, .giant, .statement, .jab, .lines li) { line-height: 1.32; }
+/* Long words. */
+:is(:lang(ta), :lang(te)) h1 { font-size: clamp(32px, 4.2vw, 56px); }
+:is(:lang(ta), :lang(te)) h1 span { font-size: clamp(22px, 2.4vw, 32px); }
+:is(:lang(ta), :lang(te)) .giant { font-size: clamp(34px, 5vw, 60px); }
+:lang(ru) :is(th, dt, .meter, footer h2, .over), :lang(tr) :is(th, dt, .meter, footer h2, .over), :lang(ko) :is(th, dt, .meter, footer h2, .over) { font-family: inherit; }
+:lang(ur) body, :lang(ur) :is(th, dt, dd, button, .button, .meter, footer h2, .over, #tongue) { font-family: Allo, Nastaliq, "Urdu Typesetting", "Segoe UI", Tahoma, sans-serif; line-height: 2.05; }
+:lang(ur) :is(h1, h2, h3, .giant, .statement, .jab, .lines li) { line-height: 1.85; }
+@media (min-width: 700px) { :lang(ur) .money p { grid-template-columns: minmax(200px, 30%) 1fr 148px; } }
+
+/* The film, in the language of the page */
+.film { position: relative; width: min(1200px, 100% - 40px); margin: 40px auto 0; aspect-ratio: 16 / 9; border-radius: 28px; overflow: hidden; background: #000; }
+.film video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.film .button { border: 0; font-family: inherit; font-size: 17px; cursor: pointer; position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); }
+.film.on .button { display: none; }
+@media (max-width: 700px) { .film { border-radius: 18px; } }
+
+/* A language pill with nothing in it, without scripts */
+#tongue:empty { display: none; }
+
+/* help.html and changes.html, written by pages.py */
+.reading { max-width: 1100px; margin: 0 auto; padding: 48px var(--side) 96px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 56px; align-items: start; }
+.reading main { min-width: 0; overflow-wrap: break-word; }
+.reading h1 { font-size: clamp(42px, 6vw, 64px); }
+.pages .bar li a[aria-current] { color: #fff; font-weight: 600; }
+.toc { position: sticky; top: 88px; max-height: calc(100vh - 108px); overflow-y: auto; padding: 4px; }
+.toc details { border: 0; }
+.toc summary { padding: 8px 40px 8px 0; font: 13px/1.5 Mono, Consolas, monospace; text-transform: uppercase; color: var(--soft); }
+.toc a { display: block; padding: 5px 0; font-size: 15px; line-height: 1.3; color: var(--text); text-decoration: none; }
+.toc a:hover { text-decoration: underline; }
+.toc .l1 a { padding-inline-start: 14px; color: var(--soft); }
+.filter { margin-top: 24px; }
+.filter label { display: block; font-size: 14px; color: var(--soft); margin-bottom: 6px; }
+.filter input { width: 100%; max-width: 420px; min-height: 44px; padding: 0 16px; border: 1px solid #55555c; border-radius: 10px; background: var(--card); color: var(--text); font: inherit; }
+.none { margin-top: 16px; font-weight: 600; }
+.doc h2 { font-size: clamp(28px, 3.2vw, 36px); margin-top: 56px; }
+.doc h3 { font-size: 23px; margin-top: 40px; }
+.doc h4 { font-size: 17px; margin-top: 24px; color: var(--soft); }
+.doc p, .doc ul, .doc ol, .doc pre, .doc blockquote, .doc .table { margin-top: 14px; }
+.doc ul { list-style: disc; padding-inline-start: 22px; }
+.doc ol { padding-inline-start: 22px; }
+.doc li { margin-top: 6px; }
+.doc code { font: .88em Mono, Consolas, monospace; background: var(--card); border-radius: 5px; padding: .1em .35em; }
+.doc pre { padding: 18px; }
+.doc pre code { background: none; padding: 0; }
+.doc blockquote { border-inline-start: 3px solid var(--blue); padding-inline-start: 16px; }
+.doc .table { overflow-x: auto; }
+.doc table { min-width: 0; }
+.doc :is(th, td):is(th, td) { padding: 10px 14px 10px 0; width: auto; background: none; font: inherit; font-size: 15px; font-weight: 400; color: var(--text); text-transform: none; overflow-wrap: normal; }
+.doc thead th:is(th) { font-weight: 600; color: var(--soft); }
+@media (max-width: 900px) {
+  .reading { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 32px; }
+  .toc { position: static; max-height: none; }
+  .pages .bar ul { display: flex; }
+  .pages .bar .extra { display: none; }
+  .pages .bar li a { padding: 12px 8px; }
+}

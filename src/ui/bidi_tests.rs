@@ -5,12 +5,23 @@ use eframe::egui::{
 };
 use std::sync::Arc;
 
+fn font(names: &[&str]) -> Option<Vec<u8>> {
+    let windows = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".to_owned());
+    names
+        .iter()
+        .find_map(|f| std::fs::read(format!("{windows}\\Fonts\\{f}")).ok())
+}
+
 /// Lays out text with a Windows font that has Arabic. `None` where there is none.
 fn galley(text: &str, wrap: f32) -> Option<Arc<Galley>> {
-    let windows = std::env::var("WINDIR").unwrap_or_else(|_| "C:\\Windows".to_owned());
-    let font = ["segoeui.ttf", "DejaVuSans.ttf", "arial.ttf"]
-        .iter()
-        .find_map(|f| std::fs::read(format!("{windows}\\Fonts\\{f}")).ok())?;
+    galley_in(
+        font(&["segoeui.ttf", "DejaVuSans.ttf", "arial.ttf"])?,
+        text,
+        wrap,
+    )
+}
+
+fn galley_in(font: Vec<u8>, text: &str, wrap: f32) -> Option<Arc<Galley>> {
     let ctx = egui::Context::default();
     let mut fonts = FontDefinitions::default();
     fonts
@@ -103,4 +114,32 @@ fn wrapped_arabic_lines_end_at_the_same_right_edge() {
     let first = &galley.rows[0].glyphs;
     let start = first.first().map(|g| g.max_x());
     assert!(first.iter().all(|g| Some(g.max_x()) <= start));
+}
+
+#[test]
+fn letters_drawn_in_pieces_stay_one_character_each() {
+    // These fonts draw dots and split vowels on their own.
+    for (names, text) in [
+        (
+            ["NotoSansArabic-Regular.ttf", "segoeui.ttf"],
+            "نوٹ بک بنائیں، یا اس ونڈو میں PDF، تصویر یا پورا فولڈر چھوڑ دیں۔",
+        ),
+        (["Nirmala.ttc", "Nirmala.ttf"], "கொள்கை PDF போதும் சௌகரியம்"),
+        (["Nirmala.ttc", "Nirmala.ttf"], "కొత్త నోట్‌బుక్‌లో PDF చేర్చండి"),
+    ] {
+        let Some(font) = font(&names) else {
+            continue;
+        };
+        for wrap in [f32::INFINITY, 120.0] {
+            let galley = galley_in(font.clone(), text, wrap).unwrap();
+            let glyphs: Vec<_> = galley.rows.iter().flat_map(|r| &r.row.glyphs).collect();
+            let read: String = glyphs.iter().map(|g| g.chr).collect();
+            assert_eq!(read, text);
+            for p in 0..galley.rows.len() {
+                if galley.rows[p].text().contains("PDF") {
+                    assert!(seen(&galley, p).contains("PDF"), "{}", seen(&galley, p));
+                }
+            }
+        }
+    }
 }

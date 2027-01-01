@@ -68,6 +68,10 @@ pub fn system_habits() -> (bool, bool) {
 /// `9:05` or `9:05 AM`; midnight at the end of a day reads as the start of the next.
 pub fn fmt_time(min: u16, h12: bool) -> String {
     let min = min % DAY_MIN;
+    // A time style chosen in Settings counts before the calendar's own.
+    if let Some(chosen) = crate::i18n::when::chosen_time(min) {
+        return chosen;
+    }
     let (h, m) = (min / 60, min % 60);
     if h12 {
         let half = if h < 12 { "AM" } else { "PM" };
@@ -1573,5 +1577,13 @@ mod tests {
         let t = |h, m| d("2026-12-25").and_hms_opt(h, m, 0).unwrap();
         assert_eq!(due_alerts(&[ev.clone()], t(8, 49), t(8, 50)), [(0, 10)]);
         assert!(due_alerts(&[ev], t(8, 50), t(8, 51)).is_empty());
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_time_formats_are_accepted() {
+    for text in ["9.31", "09.31", "9:31", "09:31"] {
+        assert_eq!(parse_time(text), Some(571), "{text}");
     }
 }

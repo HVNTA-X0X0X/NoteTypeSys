@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use uuid::Uuid;
 
 use super::knowledge_inline;
-use super::knowledge_standalone::{KnowledgeNote, NotionBlock, NotionBlockKind};
+use super::knowledge_standalone::{KnowledgeNote, NotionBlock, NotionBlockKind, Page};
 use crate::model::library::{Flashcard, FlashcardDeck};
 
 /// Cards of deleted lines are kept, so that undoing or moving a line does not lose their history.
@@ -153,11 +153,11 @@ pub fn of_page(note: &KnowledgeNote) -> Vec<Found> {
 }
 
 /// Bring the decks of all pages in line with their text. Returns whether anything has changed.
-pub fn sync(notes: &[KnowledgeNote], decks: &mut Vec<FlashcardDeck>) -> bool {
+pub fn sync(notes: &[Page], decks: &mut Vec<FlashcardDeck>) -> bool {
     let pages: Vec<(&KnowledgeNote, Vec<Found>)> = notes
         .iter()
         .filter(|n| !n.trashed)
-        .map(|n| (n, of_page(n)))
+        .map(|n| (&**n, of_page(n)))
         .filter(|(_, f)| !f.is_empty())
         .collect();
     if pages.is_empty() && decks.iter().all(|d| d.source_note_id.is_none()) {
@@ -287,7 +287,7 @@ pub fn sync(notes: &[KnowledgeNote], decks: &mut Vec<FlashcardDeck>) -> bool {
 mod tests {
     use super::*;
 
-    fn page(lines: &[&str]) -> KnowledgeNote {
+    fn page(lines: &[&str]) -> Page {
         KnowledgeNote {
             title: "Cells".into(),
             blocks: lines
@@ -301,6 +301,7 @@ mod tests {
                 .collect(),
             ..KnowledgeNote::default()
         }
+        .into()
     }
 
     fn texts(note: &KnowledgeNote) -> Vec<(u8, String, String)> {

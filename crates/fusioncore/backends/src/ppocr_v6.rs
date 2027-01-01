@@ -209,7 +209,9 @@ impl PpOcrV6SmallBackend {
         let (out, _) = session.run(&tensor, &[crops.len(), 3, H, W])?;
         // Sum log-odds so confident lines outweigh doubtful ones.
         let score: f32 = out
-            .chunks_exact(2)
+            .as_chunks::<2>()
+            .0
+            .iter()
             .map(|p| (p[1].max(1e-4) / p[0].max(1e-4)).ln())
             .sum();
         Ok(score > 0.0)

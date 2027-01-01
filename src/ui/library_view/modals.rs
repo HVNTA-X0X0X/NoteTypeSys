@@ -401,7 +401,7 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
     if hello {
         match windows_hello::answer() {
             Some(Ok(password)) => {
-                st.pw = password.to_string();
+                st.pw = password;
                 (submit, from_hello) = (true, true);
             }
             Some(Err(e)) => st.error = e,
@@ -639,9 +639,9 @@ pub(crate) fn show_lock_modal(ctx: &egui::Context, app: &mut NoteSysApp) {
                 app.notify("Windows Hello knows an old password. Enter the new one.");
             }
             st.error = e;
-            st.pw.clear();
-            st.pw2.clear();
-            st.old.clear();
+            st.pw = Default::default();
+            st.pw2 = Default::default();
+            st.old = Default::default();
             app.overlays_ui.lock_prompt = Some(st);
         }
     }

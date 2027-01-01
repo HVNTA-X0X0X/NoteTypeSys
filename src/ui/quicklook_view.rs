@@ -86,6 +86,7 @@ impl FlowPeek {
             // Not the document's own id, which an open tab may be using.
             Uuid::from_u128(nb.id.as_u128() ^ 1),
             &nb.title,
+            nb.language.as_deref(),
             fonts,
             &nb.flow_meta,
             &nb.page_setup,

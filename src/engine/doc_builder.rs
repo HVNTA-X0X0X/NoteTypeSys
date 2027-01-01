@@ -585,6 +585,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 0,
+                twist: 0.0,
             }],
         ));
         let lid = overlay_page_onto_layer(

@@ -70,7 +70,7 @@ impl SttBackend for WindowsSpeech {
         let dir = tempfile::tempdir().map_err(|e| failed(&e))?;
         let wav = dir.path().join("speech.wav");
         write_wav(&wav, pcm).map_err(|e| failed(&e))?;
-        let out = std::process::Command::new("powershell.exe")
+        let out = std::process::Command::new(crate::guard::powershell())
             .args(["-NoProfile", "-NonInteractive", "-Command"])
             .arg(script(&wav.to_string_lossy(), &cfg.language))
             .creation_flags(CREATE_NO_WINDOW)

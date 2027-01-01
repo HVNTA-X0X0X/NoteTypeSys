@@ -18,14 +18,17 @@ pub enum StartWith {
     /// Today's page of the journal, ready to write in.
     Today,
     Study,
+    /// What was on the screen when the app was closed.
+    Last,
 }
 
 impl StartWith {
-    pub const ALL: [(Self, &str); 4] = [
+    pub const ALL: [(Self, &str); 5] = [
         (Self::Documents, "Documents"),
         (Self::Knowledge, "The last page in Knowledge"),
         (Self::Today, "Today's journal page"),
         (Self::Study, "Study"),
+        (Self::Last, "Last opened page"),
     ];
 
     pub fn label(self) -> &'static str {
@@ -37,6 +40,8 @@ impl StartWith {
 #[serde(default)]
 pub struct Prefs {
     pub start_with: StartWith,
+    pub date_style: crate::i18n::when::DateStyle,
+    pub time_style: crate::i18n::when::TimeStyle,
     pub backup_folder: Option<std::path::PathBuf>,
     /// 0 = follow Windows, 1 = light, 2 = dark.
     pub theme_mode: u8,
@@ -74,6 +79,8 @@ pub struct Prefs {
     pub app_language: Option<String>,
     pub recognition_language: String,
     pub index_handwriting: bool,
+    /// Fetch new versions of the app and put them in when it closes.
+    pub update_by_itself: bool,
     #[serde(default = "default_true_pref")]
     pub compact_lzx_saves: bool,
     /// GoodNotes Document Editing preferences.
@@ -105,6 +112,8 @@ impl Default for Prefs {
         Self {
             backup_folder: None,
             start_with: StartWith::default(),
+            date_style: Default::default(),
+            time_style: Default::default(),
             theme_mode: 0,
             welcomed: false,
             typing_dust: true,
@@ -126,6 +135,7 @@ impl Default for Prefs {
             app_language: None,
             recognition_language: "Auto Detect".to_string(),
             index_handwriting: true,
+            update_by_itself: true,
             compact_lzx_saves: true,
             pull_to_add_page: true,
             show_hover_preview: true,

@@ -588,6 +588,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: x1,
@@ -596,6 +597,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 200,
+                    twist: 0.0,
                 },
             ],
         )
@@ -614,6 +616,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: x + w,
@@ -622,6 +625,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 150,
+                    twist: 0.0,
                 },
             ],
         )

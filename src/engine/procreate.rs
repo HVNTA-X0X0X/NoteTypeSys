@@ -64,20 +64,23 @@ pub fn decode_keyed_archive(bytes: &[u8]) -> Result<serde_json::Map<String, J>, 
         .get("root")
         .or_else(|| top.values().next())
         .ok_or_else(|| ImportError::BadArchive("no root object".into()))?;
-    match resolve(objects, root_ref, 0) {
+    match resolve(objects, root_ref, 0, &mut 200_000) {
         J::Object(m) => Ok(m),
         _ => Err(ImportError::BadArchive("root is not an object".into())),
     }
 }
 
-fn resolve(objects: &[plist::Value], v: &plist::Value, depth: usize) -> J {
-    if depth > 24 {
+/// `left` counts the values still allowed: a few lists that name each other many times would grow
+/// without end.
+fn resolve(objects: &[plist::Value], v: &plist::Value, depth: usize, left: &mut usize) -> J {
+    if depth > 24 || *left == 0 {
         return J::Null;
     }
+    *left -= 1;
     use plist::Value as P;
     match v {
         P::Uid(u) => match objects.get(u.get() as usize) {
-            Some(o) => resolve(objects, o, depth + 1),
+            Some(o) => resolve(objects, o, depth + 1, left),
             None => J::Null,
         },
         P::Dictionary(d) => {
@@ -87,8 +90,8 @@ fn resolve(objects: &[plist::Value], v: &plist::Value, depth: usize) -> J {
             {
                 let mut m = serde_json::Map::new();
                 for (k, val) in keys.iter().zip(vals) {
-                    if let J::String(k) = resolve(objects, k, depth + 1) {
-                        m.insert(k, resolve(objects, val, depth + 1));
+                    if let J::String(k) = resolve(objects, k, depth + 1, left) {
+                        m.insert(k, resolve(objects, val, depth + 1, left));
                     }
                 }
                 return J::Object(m);
@@ -97,7 +100,7 @@ fn resolve(objects: &[plist::Value], v: &plist::Value, depth: usize) -> J {
             if let Some(P::Array(vals)) = d.get("NS.objects") {
                 return J::Array(
                     vals.iter()
-                        .map(|x| resolve(objects, x, depth + 1))
+                        .map(|x| resolve(objects, x, depth + 1, left))
                         .collect(),
                 );
             }
@@ -110,12 +113,16 @@ fn resolve(objects: &[plist::Value], v: &plist::Value, depth: usize) -> J {
             let mut m = serde_json::Map::new();
             for (k, val) in d.iter() {
                 if k != "$class" {
-                    m.insert(k.clone(), resolve(objects, val, depth + 1));
+                    m.insert(k.clone(), resolve(objects, val, depth + 1, left));
                 }
             }
             J::Object(m)
         }
-        P::Array(a) => J::Array(a.iter().map(|x| resolve(objects, x, depth + 1)).collect()),
+        P::Array(a) => J::Array(
+            a.iter()
+                .map(|x| resolve(objects, x, depth + 1, left))
+                .collect(),
+        ),
         P::String(s) if s == "$null" => J::Null,
         P::String(s) => J::String(s.clone()),
         P::Boolean(b) => J::Bool(*b),
@@ -424,6 +431,17 @@ mod tests {
     // Two real (small) Brush.archive files, kept as fixtures.
     const HB_ARCHIVE: &[u8] = include_bytes!("../../tests/fixtures/hb_pencil.archive");
     const ROUND_ARCHIVE: &[u8] = include_bytes!("../../tests/fixtures/paper_pencil_round.archive");
+
+    #[test]
+    fn lists_that_name_each_other_do_not_grow_without_end() {
+        use plist::{Uid, Value as P};
+        let objects: Vec<P> = (1..24)
+            .map(|next| P::Array(vec![P::Uid(Uid::new(next)); 50]))
+            .collect();
+        let mut left = 10_000;
+        resolve(&objects, &objects[0], 0, &mut left);
+        assert_eq!(left, 0);
+    }
 
     fn line() -> Vec<Sample> {
         (0..90)

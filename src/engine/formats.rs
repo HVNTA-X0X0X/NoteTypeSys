@@ -129,9 +129,22 @@ pub fn export_text_reviews(nb: &Notebook, markdown: bool) -> String {
         for tm in &page.text_markups {
             let prefix = if markdown { "- **" } else { "* " };
             let sep = if markdown { "**: " } else { ": " };
+            let status = tm
+                .custom_fields
+                .get("ReviewStatus")
+                .map(|s| s.trim())
+                .filter(|s| !s.is_empty())
+                .map(|s| format!(" [{s}]"))
+                .unwrap_or_default();
+            let author = if tm.author.trim().is_empty() {
+                String::new()
+            } else {
+                format!(" ({})", tm.author.trim())
+            };
+            let ts = tm.created_at.format("%Y-%m-%d %H:%M UTC");
             let _ = write!(
                 out,
-                "{prefix}{}{sep}{}",
+                "{prefix}{}{sep}{}{status}{author} · {ts}",
                 tm.kind.label(),
                 tm.text_excerpt.trim()
             );
@@ -140,16 +153,30 @@ pub fn export_text_reviews(nb: &Notebook, markdown: bool) -> String {
             }
             out.push('\n');
             for r in &tm.replies {
-                let _ = writeln!(out, "  - {}: {}", r.author, r.body);
+                let rts = r.created_at.format("%Y-%m-%d %H:%M UTC");
+                let _ = writeln!(out, "  - {} ({rts}): {}", r.author, r.body);
             }
         }
         for ov in &page.pdf_text_overrides {
             let _ = writeln!(out, "- [Text Edit] {}", ov.replacement_text.trim());
         }
         for sn in &page.sticky_notes {
-            let _ = writeln!(out, "- [Sticky Note] {}", sn.text.trim());
+            if sn.title.trim().is_empty() {
+                let _ = writeln!(out, "- [Sticky Note] {}", sn.text.trim());
+            } else {
+                let _ = writeln!(
+                    out,
+                    "- [Sticky Note — {}] {}",
+                    sn.title.trim(),
+                    sn.text.trim()
+                );
+            }
             for c in &sn.comments {
-                let _ = writeln!(out, "  - {}: {}", c.author, c.body);
+                if c.timestamp.trim().is_empty() {
+                    let _ = writeln!(out, "  - {}: {}", c.author, c.body);
+                } else {
+                    let _ = writeln!(out, "  - {} ({}): {}", c.author, c.timestamp.trim(), c.body);
+                }
             }
         }
         for m in &page.measurements {
@@ -811,6 +838,7 @@ mod reliability_and_stress {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64 * 8,
+                twist: 0.0,
             })
             .collect();
         let st = Stroke::new(

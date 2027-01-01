@@ -35,24 +35,28 @@ impl std::fmt::Display for WebcamError {
     }
 }
 
+/// `LOAD_LIBRARY_SEARCH_SYSTEM32`: the library is only taken from the folder of Windows.
+const SYSTEM32_ONLY: u32 = 0x800;
+
 /// Enumerate attached Windows camera drivers (VFW capture drivers, dynamic `avicap32.dll` load).
+#[cfg(windows)]
 pub fn list_cameras() -> Vec<CameraDevice> {
     type CapGetDriverDescFn = unsafe extern "system" fn(u32, *mut u16, i32, *mut u16, i32) -> i32;
     unsafe extern "system" {
-        fn LoadLibraryA(lpLibFileName: *const u8) -> isize;
+        fn LoadLibraryExA(lpLibFileName: *const u8, file: isize, flags: u32) -> isize;
         fn GetProcAddress(hModule: isize, lpProcName: *const u8) -> *const std::ffi::c_void;
         fn FreeLibrary(hLibModule: isize) -> i32;
     }
 
-    // SAFETY: Win32 LoadLibraryA called with a static null-terminated DLL name.
-    let hmod = unsafe { LoadLibraryA(c"avicap32.dll".as_ptr().cast()) };
+    // SAFETY: Win32 LoadLibraryExA called with a static null-terminated DLL name.
+    let hmod = unsafe { LoadLibraryExA(c"avicap32.dll".as_ptr().cast(), 0, SYSTEM32_ONLY) };
     if hmod == 0 {
         return Vec::new();
     }
     // SAFETY: Win32 GetProcAddress called with a valid HMODULE and static null-terminated symbol name.
     let sym = unsafe { GetProcAddress(hmod, c"capGetDriverDescriptionW".as_ptr().cast()) };
     if sym.is_null() {
-        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryA on this thread.
+        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryExA on this thread.
         unsafe { FreeLibrary(hmod) };
         return Vec::new();
     }
@@ -95,7 +99,7 @@ pub fn list_cameras() -> Vec<CameraDevice> {
             }
         }
     }
-    // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryA on this thread.
+    // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryExA on this thread.
     unsafe { FreeLibrary(hmod) };
     out
 }
@@ -124,6 +128,7 @@ fn capture_still_with_devices(
     capture_via_winrt_powershell(&dev.name)
 }
 
+#[cfg(windows)]
 fn capture_via_winrt_powershell(device_name: &str) -> Result<CapturedFrame, WebcamError> {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
@@ -154,7 +159,7 @@ AwaitAction ($mc.CapturePhotoToStorageFileAsync($enc, $sf));
 $mc.Dispose()"#
     );
 
-    let output = std::process::Command::new("powershell")
+    let output = std::process::Command::new(crate::guard::powershell())
         .args(["-NoProfile", "-NonInteractive", "-Command", &ps_script])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
@@ -214,12 +219,13 @@ pub fn crop_png_by_uv(png_bytes: &[u8], crop_uv: [f32; 4]) -> Result<(Vec<u8>, u
 
 /// Native Win32 VFW (`avicap32.dll`) zero-PowerShell single-frame grab attempt; returns `None` if
 /// the driver is UVC/WinRT-only so caller can cleanly fall back without stalling the UI thread.
+#[cfg(windows)]
 fn try_native_vfw_capture(device_index: u32, device_name: &str) -> Option<CapturedFrame> {
     use std::os::windows::ffi::OsStrExt;
     type CapCreateCaptureWindowW =
         unsafe extern "system" fn(*const u16, u32, i32, i32, i32, i32, isize, i32) -> isize;
     unsafe extern "system" {
-        fn LoadLibraryA(lpLibFileName: *const u8) -> isize;
+        fn LoadLibraryExA(lpLibFileName: *const u8, file: isize, flags: u32) -> isize;
         fn GetProcAddress(hModule: isize, lpProcName: *const u8) -> *const std::ffi::c_void;
         fn FreeLibrary(hLibModule: isize) -> i32;
         fn SendMessageW(hwnd: isize, msg: u32, wparam: usize, lparam: isize) -> isize;
@@ -230,15 +236,15 @@ fn try_native_vfw_capture(device_index: u32, device_name: &str) -> Option<Captur
     const WM_CAP_FILE_SAVEDIBW: u32 = 0x0400 + 125;
     const WM_CAP_GRAB_FRAME: u32 = 0x0400 + 60;
 
-    // SAFETY: Win32 LoadLibraryA called with a static null-terminated DLL name.
-    let hmod = unsafe { LoadLibraryA(c"avicap32.dll".as_ptr().cast()) };
+    // SAFETY: Win32 LoadLibraryExA called with a static null-terminated DLL name.
+    let hmod = unsafe { LoadLibraryExA(c"avicap32.dll".as_ptr().cast(), 0, SYSTEM32_ONLY) };
     if hmod == 0 {
         return None;
     }
     // SAFETY: Win32 GetProcAddress called with a valid HMODULE and static null-terminated symbol name.
     let sym = unsafe { GetProcAddress(hmod, c"capCreateCaptureWindowW".as_ptr().cast()) };
     if sym.is_null() {
-        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryA on this thread.
+        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryExA on this thread.
         unsafe { FreeLibrary(hmod) };
         return None;
     }
@@ -248,7 +254,7 @@ fn try_native_vfw_capture(device_index: u32, device_name: &str) -> Option<Captur
     // SAFETY: avicap32.dll capture API called with valid owned UTF-16 buffers/handles and bounded lengths.
     let hwnd = unsafe { create_fn(title.as_ptr(), 0, 0, 0, 640, 480, 0, 0) };
     if hwnd == 0 {
-        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryA on this thread.
+        // SAFETY: Win32 FreeLibrary releases an HMODULE previously returned by LoadLibraryExA on this thread.
         unsafe { FreeLibrary(hmod) };
         return None;
     }
@@ -308,4 +314,21 @@ mod tests {
         assert_eq!((cw, ch), (20, 10));
         assert!(cropped.starts_with(&[0x89, b'P', b'N', b'G']));
     }
+}
+
+#[cfg(not(windows))]
+pub fn list_cameras() -> Vec<CameraDevice> {
+    Vec::new()
+}
+
+#[cfg(not(windows))]
+fn capture_via_winrt_powershell(_: &str) -> Result<CapturedFrame, WebcamError> {
+    Err(WebcamError::CaptureFailed(
+        "Windows camera capture is unavailable on this platform".into(),
+    ))
+}
+
+#[cfg(not(windows))]
+fn try_native_vfw_capture(_: u32, _: &str) -> Option<CapturedFrame> {
+    None
 }

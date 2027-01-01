@@ -2,13 +2,17 @@
 //! `--uninstall`). The window uses the same look as the app.
 //!
 //! Command line: `--silent` (or `/S`) runs without a window, `--uninstall`, `--dir <folder>`,
-//! `--no-shell` (skip shortcuts and the Windows registry entry, for portable copies).
+//! `--update` (started by the app itself: waits until it has closed, and keeps the shortcuts and file
+//! types as they are), `--no-shell` (skip shortcuts and the Windows registry entry, for portable copies).
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 #[path = "../../../src/brand.rs"]
 #[allow(dead_code)] // The app uses the rest.
 mod brand;
+#[path = "../../../src/guard.rs"]
+#[allow(dead_code)] // The app uses the rest.
+mod guard;
 mod install;
 #[allow(dead_code)] // `notesys-pack` uses the rest.
 mod payload;
@@ -118,6 +122,10 @@ fn parse_args() -> (Mode, bool, Option<PathBuf>, bool, bool) {
     )
 }
 
+fn has_update() -> bool {
+    std::env::args().any(|a| a.eq_ignore_ascii_case("--update"))
+}
+
 fn start_dir(mode: Mode, given: Option<PathBuf>) -> PathBuf {
     if let Some(d) = given {
         return d;
@@ -133,6 +141,7 @@ fn start_dir(mode: Mode, given: Option<PathBuf>) -> PathBuf {
 }
 
 fn main() -> eframe::Result<()> {
+    guard::installer();
     let (mode, silent, dir, no_shell, no_associate) = parse_args();
     let payload = std::sync::Arc::new(if mode == Mode::Install {
         load_payload()
@@ -159,6 +168,11 @@ fn main() -> eframe::Result<()> {
                 .collect::<Vec<_>>()
                 .join(",")
         ));
+    }
+
+    if has_update() {
+        opts.update = true;
+        install::wait_until_closed(&layout.install_dir, Duration::from_secs(60));
     }
 
     if silent {

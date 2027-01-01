@@ -153,6 +153,7 @@ impl TextShape {
                 size,
                 visuals,
                 rtl: _,
+                extras: _,
             } = Arc::make_mut(row);
 
             *size *= transform.scaling;

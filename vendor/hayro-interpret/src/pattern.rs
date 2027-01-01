@@ -241,7 +241,14 @@ impl<'a> TilingPattern<'a> {
             self.nesting_depth,
         );
 
+        if !self.cache.can_go_on() {
+            return None;
+        }
         let decoded = self.stream.decoded().ok()?;
+        // A pattern can be filled with itself.
+        if !context.may_interpret(&decoded) {
+            return None;
+        }
         let resources = Resources::from_parent(
             self.stream.dict().get(RESOURCES).unwrap_or_default(),
             self.parent_resources.clone(),

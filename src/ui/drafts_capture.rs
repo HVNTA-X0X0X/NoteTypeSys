@@ -6,6 +6,7 @@ use egui::{Align2, CornerRadius, Frame, Key, Margin, Stroke, Vec2};
 
 use super::state::NoteSysApp;
 use super::theme::*;
+use crate::i18n::Said as _;
 use crate::model::archive::NotebookAssets;
 use crate::model::document::Notebook;
 
@@ -153,11 +154,11 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                                     crate::engine::knowledge_standalone::KnowledgeNote::default();
                                 n.title = crate::i18n::fill(
                                     "Inbox {}",
-                                    &[&(chrono::Local::now().format("%Y-%m-%d %H:%M"))],
+                                    &[&(chrono::Local::now().said("%Y-%m-%d %H:%M"))],
                                 );
                                 n.body = text.clone();
                                 let id = n.id;
-                                app.knowledge_space.notes.insert(0, n);
+                                app.knowledge_space.notes.insert(0, n.into());
                                 app.knowledge_space.active_note_id = Some(id);
                                 app.knowledge_space.dirty = true;
                                 app.notify("Saved to standalone Knowledge Inbox");

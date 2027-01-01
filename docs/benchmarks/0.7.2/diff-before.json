@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "workload": "text-diff-20k-v1",
+  "host": {
+    "system": "Linux",
+    "release": "6.18.64",
+    "machine": "x86_64",
+    "processor": "",
+    "logical_cpus": 9
+  },
+  "operations": 400,
+  "executable_sha256": "cc6abd9c67b32002c83522abebfdf2f30743b33876f97e5ba016fbbcc0b01e98",
+  "command_args": [],
+  "runs": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.545546977000015,
+      "process_cpu_seconds": 0.544006,
+      "peak_rss_bytes": 15204352,
+      "log": "diff-before.run-1.log",
+      "metrics": {
+        "equal_20k.p50": {
+          "unit": "ms",
+          "value": 1.208217
+        },
+        "equal_20k.p95": {
+          "unit": "ms",
+          "value": 1.931033
+        },
+        "one_edit_20k.p50": {
+          "unit": "ms",
+          "value": 1.214297
+        },
+        "one_edit_20k.p95": {
+          "unit": "ms",
+          "value": 1.902781
+        },
+        "insert_first_20k.p50": {
+          "unit": "ms",
+          "value": 1.038255
+        },
+        "insert_first_20k.p95": {
+          "unit": "ms",
+          "value": 1.795181
+        },
+        "scattered_20k.p50": {
+          "unit": "ms",
+          "value": 1.106316
+        },
+        "scattered_20k.p95": {
+          "unit": "ms",
+          "value": 1.371546
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.5214791910000258,
+      "process_cpu_seconds": 0.518929,
+      "peak_rss_bytes": 15335424,
+      "log": "diff-before.run-2.log",
+      "metrics": {
+        "equal_20k.p50": {
+          "unit": "ms",
+          "value": 1.207757
+        },
+        "equal_20k.p95": {
+          "unit": "ms",
+          "value": 3.032762
+        },
+        "one_edit_20k.p50": {
+          "unit": "ms",
+          "value": 1.070673
+        },
+        "one_edit_20k.p95": {
+          "unit": "ms",
+          "value": 1.319083
+        },
+        "insert_first_20k.p50": {
+          "unit": "ms",
+          "value": 1.020559
+        },
+        "insert_first_20k.p95": {
+          "unit": "ms",
+          "value": 1.208518
+        },
+        "scattered_20k.p50": {
+          "unit": "ms",
+          "value": 1.054139
+        },
+        "scattered_20k.p95": {
+          "unit": "ms",
+          "value": 1.396728
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 0.47824076199998444,
+      "process_cpu_seconds": 0.47639499999999996,
+      "peak_rss_bytes": 15335424,
+      "log": "diff-before.run-3.log",
+      "metrics": {
+        "equal_20k.p50": {
+          "unit": "ms",
+          "value": 1.066076
+        },
+        "equal_20k.p95": {
+          "unit": "ms",
+          "value": 1.402286
+        },
+        "one_edit_20k.p50": {
+          "unit": "ms",
+          "value": 1.096351
+        },
+        "one_edit_20k.p95": {
+          "unit": "ms",
+          "value": 1.313284
+        },
+        "insert_first_20k.p50": {
+          "unit": "ms",
+          "value": 1.050332
+        },
+        "insert_first_20k.p95": {
+          "unit": "ms",
+          "value": 1.616665
+        },
+        "scattered_20k.p50": {
+          "unit": "ms",
+          "value": 1.190441
+        },
+        "scattered_20k.p95": {
+          "unit": "ms",
+          "value": 1.76826
+        }
+      }
+    }
+  ],
+  "summary": {
+    "median_wall_seconds": 0.5214791910000258,
+    "median_cpu_seconds": 0.518929,
+    "median_peak_rss_bytes": 15335424,
+    "max_peak_rss_bytes": 15335424,
+    "operations_per_second": 767.0488236221495,
+    "metrics": {
+      "equal_20k.p50": {
+        "unit": "ms",
+        "median": 1.207757
+      },
+      "equal_20k.p95": {
+        "unit": "ms",
+        "median": 1.931033
+      },
+      "insert_first_20k.p50": {
+        "unit": "ms",
+        "median": 1.038255
+      },
+      "insert_first_20k.p95": {
+        "unit": "ms",
+        "median": 1.616665
+      },
+      "one_edit_20k.p50": {
+        "unit": "ms",
+        "median": 1.096351
+      },
+      "one_edit_20k.p95": {
+        "unit": "ms",
+        "median": 1.319083
+      },
+      "scattered_20k.p50": {
+        "unit": "ms",
+        "median": 1.106316
+      },
+      "scattered_20k.p95": {
+        "unit": "ms",
+        "median": 1.396728
+      }
+    }
+  },
+  "passed": true,
+  "failures": []
+}

@@ -24,6 +24,7 @@ use super::merge::{Conflict, merge3};
 use super::provider::{CloudProvider, RemoteFile};
 use super::{CloudError, Result};
 use crate::model::archive::{load_notes_archive, save_notes_archive};
+use crate::model::replaced;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SyncRecord {
@@ -54,8 +55,6 @@ pub enum Action {
 pub struct Outcome {
     pub action: Action,
     pub conflicts: Vec<Conflict>,
-    /// The local file was rewritten: an open copy must be reloaded.
-    pub local_changed: bool,
 }
 
 /// Persistent sync bookkeeping, one JSON file plus the merge bases.
@@ -162,17 +161,39 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
         .map_err(|e| CloudError::Data(format!("cannot write {}: {e}", path.display())))
 }
 
+/// Put a new file in the place of the local one. `expected` is what the caller has worked with: if
+/// the file is a different one by now (it was saved during the transfer) nothing is written, and
+/// the answer is false.
+fn replace_local(
+    store: &SyncStore,
+    notebook: Uuid,
+    path: &Path,
+    expected: Option<&[u8]>,
+    bytes: &[u8],
+) -> Result<bool> {
+    let lock = replaced::lock(notebook);
+    let _alone = lock.lock().unwrap_or_else(|e| e.into_inner());
+    if fs::read(path).ok().as_deref() != expected {
+        return Ok(false);
+    }
+    let before = expected.and_then(|old| backup_local(store, notebook, old));
+    write_atomic(path, bytes)?;
+    if expected.is_some() {
+        replaced::replaced(notebook, before);
+    }
+    Ok(true)
+}
+
 /// Keep a copy of the local file before a sync replaces it, so a bad merge can always be undone.
-fn backup_local(store: &SyncStore, notebook: Uuid, bytes: &[u8]) {
+fn backup_local(store: &SyncStore, notebook: Uuid, bytes: &[u8]) -> Option<PathBuf> {
     let d = store.backup_dir();
+    let mut kept = None;
     if fs::create_dir_all(&d).is_ok() {
-        let _ = fs::write(
-            d.join(format!(
-                "{notebook}-{}.notes",
-                Utc::now().format("%Y%m%d-%H%M%S%3f")
-            )),
-            bytes,
-        );
+        let file = d.join(format!(
+            "{notebook}-{}.notes",
+            Utc::now().format("%Y%m%d-%H%M%S%3f")
+        ));
+        kept = fs::write(&file, bytes).is_ok().then_some(file);
         // Keep the five newest per notebook.
         let prefix = notebook.to_string();
         if let Ok(rd) = fs::read_dir(&d) {
@@ -190,6 +211,7 @@ fn backup_local(store: &SyncStore, notebook: Uuid, bytes: &[u8]) {
             }
         }
     }
+    kept
 }
 
 /// Bring `local_path` (the notebook `notebook`'s `.notes` file) and its cloud copy in step.
@@ -201,50 +223,22 @@ pub fn sync_notebook(
     name: &str,
     local_path: &Path,
 ) -> Result<Outcome> {
-    for attempt in 0..2 {
+    let mut cloud_moved = false;
+    for _ in 0..6 {
         match sync_once(provider, store, notebook, name, local_path) {
+            // The notebook was saved here while we were working: start over with the new file.
+            Ok(None) => {}
             // The cloud copy moved while we were working: look again once.
-            Err(CloudError::Conflict) if attempt == 0 => continue,
+            Err(CloudError::Conflict) if !cloud_moved => cloud_moved = true,
             // Still in conflict after a second look: never overwrite the other copy, keep both.
             Err(CloudError::Conflict) => return conflict_copy(provider, name, local_path),
-            other => return other,
-        }
-    }
-    Err(CloudError::Conflict)
-}
-
-/// Overwrite the cloud copy directly with the latest saved local file on close/exit (no merge or conflict copy).
-pub fn push_overwrite_notebook(
-    provider: &dyn CloudProvider,
-    store: &mut SyncStore,
-    notebook: Uuid,
-    name: &str,
-    local_path: &Path,
-) -> Result<Outcome> {
-    let pid = provider.id();
-    let local = fs::read(local_path).map_err(|e| CloudError::Data(e.to_string()))?;
-    for attempt in 0..2 {
-        let remotes = provider.list()?;
-        let record = store.record(pid, notebook).cloned();
-        let remote = remotes
-            .iter()
-            .find(|f| record.as_ref().is_some_and(|r| r.remote_id == f.id))
-            .or_else(|| remotes.iter().find(|f| f.name == name))
-            .cloned();
-        match provider.upload(name, &local, remote.as_ref()) {
-            Ok(up) => {
-                store.commit(pid, notebook, &up, &local)?;
-                return Ok(Outcome {
-                    action: Action::Uploaded,
-                    conflicts: vec![],
-                    local_changed: false,
-                });
-            }
-            Err(CloudError::Conflict) if attempt == 0 => continue,
+            Ok(Some(outcome)) => return Ok(outcome),
             Err(e) => return Err(e),
         }
     }
-    Err(CloudError::Conflict)
+    Err(CloudError::Data(
+        "the notebook kept changing during the sync".into(),
+    ))
 }
 
 /// `Note Title (Conflict Copy).notesysnote`, or `(Conflict Copy 2)` ... when that name is taken.
@@ -271,17 +265,17 @@ fn conflict_copy(provider: &dyn CloudProvider, name: &str, local_path: &Path) ->
     Ok(Outcome {
         action: Action::ConflictCopy(copy),
         conflicts: vec![],
-        local_changed: false,
     })
 }
 
+/// `None` when the local file was saved in between and nothing was replaced.
 fn sync_once(
     provider: &dyn CloudProvider,
     store: &mut SyncStore,
     notebook: Uuid,
     name: &str,
     local_path: &Path,
-) -> Result<Outcome> {
+) -> Result<Option<Outcome>> {
     let pid = provider.id();
     let local = fs::read(local_path).ok();
     let record = store.record(pid, notebook).cloned();
@@ -291,13 +285,7 @@ fn sync_once(
         .find(|f| record.as_ref().is_some_and(|r| r.remote_id == f.id))
         .or_else(|| remotes.iter().find(|f| f.name == name))
         .cloned();
-    let done = |action, conflicts, local_changed| {
-        Ok(Outcome {
-            action,
-            conflicts,
-            local_changed,
-        })
-    };
+    let done = |action, conflicts| Ok(Some(Outcome { action, conflicts }));
 
     let Some(local) = local else {
         // Nothing here: fetch the cloud copy if there is one.
@@ -307,10 +295,12 @@ fn sync_once(
             ));
         };
         let bytes = provider.download(&r)?;
-        write_atomic(local_path, &bytes)?;
+        if !replace_local(store, notebook, local_path, None, &bytes)? {
+            return Ok(None);
+        }
         let r = in_form(provider, name, &bytes, r)?;
         store.commit(pid, notebook, &r, &bytes)?;
-        return done(Action::Downloaded, vec![], true);
+        return done(Action::Downloaded, vec![]);
     };
     let local_hash = hash_hex(&local);
 
@@ -319,12 +309,12 @@ fn sync_once(
             Some(rec) if rec.base_hash == local_hash => {
                 // Deleted in the cloud, untouched here: stop syncing, keep the file.
                 store.forget(pid, notebook)?;
-                done(Action::RemoteGone, vec![], false)
+                done(Action::RemoteGone, vec![])
             }
             _ => {
                 let up = provider.upload(name, &local, None)?;
                 store.commit(pid, notebook, &up, &local)?;
-                done(Action::Uploaded, vec![], false)
+                done(Action::Uploaded, vec![])
             }
         };
     };
@@ -335,7 +325,7 @@ fn sync_once(
         if rbytes == local {
             let remote = in_form(provider, name, &local, remote)?;
             store.commit(pid, notebook, &remote, &local)?;
-            return done(Action::Nothing, vec![], false);
+            return done(Action::Nothing, vec![]);
         }
         return merge_and_upload(
             provider, store, notebook, name, local_path, &local, &remote, &rbytes, None,
@@ -345,19 +335,20 @@ fn sync_once(
     let local_changed = rec.base_hash != local_hash;
     let remote_changed = rec.base_rev != remote.rev;
     match (local_changed, remote_changed) {
-        (false, false) if !provider.wants_again(&remote) => done(Action::Nothing, vec![], false),
+        (false, false) if !provider.wants_again(&remote) => done(Action::Nothing, vec![]),
         (_, false) => {
             let up = provider.upload(name, &local, Some(&remote))?;
             store.commit(pid, notebook, &up, &local)?;
-            done(Action::Uploaded, vec![], false)
+            done(Action::Uploaded, vec![])
         }
         (false, true) => {
             let bytes = provider.download(&remote)?;
-            backup_local(store, notebook, &local);
-            write_atomic(local_path, &bytes)?;
+            if !replace_local(store, notebook, local_path, Some(&local), &bytes)? {
+                return Ok(None);
+            }
             let remote = in_form(provider, name, &bytes, remote)?;
             store.commit(pid, notebook, &remote, &bytes)?;
-            done(Action::Downloaded, vec![], true)
+            done(Action::Downloaded, vec![])
         }
         (true, true) => {
             let rbytes = provider.download(&remote)?;
@@ -402,7 +393,7 @@ fn merge_and_upload(
     remote: &RemoteFile,
     rbytes: &[u8],
     base: Option<&[u8]>,
-) -> Result<Outcome> {
+) -> Result<Option<Outcome>> {
     let pid = provider.id();
     // The merge works on files: put the three copies side by side in a scratch folder.
     let tmp = tempfile::tempdir().map_err(|e| CloudError::Data(e.to_string()))?;
@@ -436,15 +427,17 @@ fn merge_and_upload(
     save_notes_archive(&out, &merged.notebook, &merged.assets)
         .map_err(|e| CloudError::Data(format!("cannot write the merged notebook: {e}")))?;
     let bytes = fs::read(&out).map_err(|e| CloudError::Data(e.to_string()))?;
+    if !replace_local(store, notebook, local_path, Some(local), &bytes)? {
+        return Ok(None);
+    }
+    // Everything in this cloud copy is here now. If the upload fails, the next sync starts there.
+    store.commit(pid, notebook, remote, rbytes)?;
     let up = provider.upload(name, &bytes, Some(remote))?;
-    backup_local(store, notebook, local);
-    write_atomic(local_path, &bytes)?;
     store.commit(pid, notebook, &up, &bytes)?;
-    Ok(Outcome {
+    Ok(Some(Outcome {
         action: Action::Merged,
         conflicts: merged.conflicts,
-        local_changed: true,
-    })
+    }))
 }
 
 /// A copy that cannot be merged (locked with a password, damaged) is saved next to the local file
@@ -576,7 +569,6 @@ mod tests {
         r.edit_remote(1, 175.0);
         let o = r.sync();
         assert_eq!(o.action, Action::Downloaded);
-        assert!(o.local_changed);
         assert_eq!(r.local_pages()[1], 175.0);
         assert_eq!(r.sync().action, Action::Nothing);
         assert!(
@@ -817,53 +809,99 @@ mod conflict_copy_tests {
         );
     }
 
+    /// A provider that lets something happen here while a download runs.
+    struct Slow<F>(super::super::provider::LocalFolder, F);
+    impl<F: Fn() + Send + Sync> CloudProvider for Slow<F> {
+        fn id(&self) -> &'static str {
+            "folder"
+        }
+        fn list(&self) -> Result<Vec<RemoteFile>> {
+            self.0.list()
+        }
+        fn download(&self, f: &RemoteFile) -> Result<Vec<u8>> {
+            let bytes = self.0.download(f)?;
+            self.1();
+            Ok(bytes)
+        }
+        fn upload(
+            &self,
+            name: &str,
+            data: &[u8],
+            existing: Option<&RemoteFile>,
+        ) -> Result<RemoteFile> {
+            self.0.upload(name, data, existing)
+        }
+        fn trash(&self, f: &RemoteFile) -> Result<()> {
+            self.0.trash(f)
+        }
+        fn share_link(&self, f: &RemoteFile) -> Result<String> {
+            self.0.share_link(f)
+        }
+    }
+
     #[test]
-    fn push_overwrite_notebook_replaces_remote_with_latest_local() {
+    fn a_save_during_a_download_is_merged_not_lost() {
+        use crate::model::archive::NotebookAssets;
         use crate::model::document::{CoverStyle, Notebook, PaperSize, PaperTemplate, PaperTheme};
-        let tmp = tempfile::tempdir().unwrap();
-        let p = super::super::provider::LocalFolder::new(&tmp.path().join("cloud"), "t");
-        let mut nb = Notebook::new(
-            "Overwrite",
-            None,
-            CoverStyle::NoCover,
-            PaperSize::A4,
-            PaperTemplate::Blank,
-            PaperTheme::White,
-        );
-        let local = tmp.path().join("overwrite.notesysnote");
-
-        // Initial remote version differs from local edit
-        let mut remote_nb = nb.clone();
-        remote_nb.pages[0].width_mm = 111.0;
-        let remote_bytes = crate::model::archive::encode_notesysnote(
-            &remote_nb,
-            &crate::model::archive::NotebookAssets::default(),
-        )
-        .unwrap();
-        p.upload("Overwrite.notesysnote", &remote_bytes, None)
-            .unwrap();
-
-        // Latest closed local version
-        nb.pages[0].width_mm = 222.0;
-        crate::model::archive::save_notes_archive(
-            &local,
-            &nb,
-            &crate::model::archive::NotebookAssets::default(),
-        )
-        .unwrap();
-        let expected = fs::read(&local).unwrap();
-
-        let mut store = SyncStore::open(&tmp.path().join("state"));
-        let outcome =
-            push_overwrite_notebook(&p, &mut store, nb.id, "Overwrite.notesysnote", &local)
-                .unwrap();
-        assert_eq!(outcome.action, Action::Uploaded);
-        let remote_now = p
-            .list()
-            .unwrap()
-            .into_iter()
-            .find(|f| f.name == "Overwrite.notesysnote")
-            .unwrap();
-        assert_eq!(p.download(&remote_now).unwrap(), expected);
+        use crate::model::ink::TextBox;
+        use std::sync::atomic::{AtomicU32, Ordering::SeqCst};
+        // With and without a change here from before the download.
+        for changed_before in [false, true] {
+            let tmp = tempfile::tempdir().unwrap();
+            let folder =
+                || super::super::provider::LocalFolder::new(&tmp.path().join("cloud"), "t");
+            let nb = Notebook::new(
+                "Busy",
+                None,
+                CoverStyle::NoCover,
+                PaperSize::A4,
+                PaperTemplate::Blank,
+                PaperTheme::White,
+            );
+            let write = |path: &Path, text: &str| {
+                let (mut nb, a) = load_notes_archive(path).unwrap();
+                nb.pages[0].text_boxes.push(TextBox {
+                    text: text.into(),
+                    ..Default::default()
+                });
+                save_notes_archive(path, &nb, &a).unwrap();
+            };
+            let (here, there) = (
+                tmp.path().join("here.notes"),
+                tmp.path().join("there.notes"),
+            );
+            save_notes_archive(&here, &nb, &NotebookAssets::default()).unwrap();
+            let mut store = SyncStore::open(&tmp.path().join("state"));
+            let mut other = SyncStore::open(&tmp.path().join("state2"));
+            sync_notebook(&folder(), &mut store, nb.id, "Busy.notes", &here).unwrap();
+            sync_notebook(&folder(), &mut other, nb.id, "Busy.notes", &there).unwrap();
+            write(&there, "there");
+            sync_notebook(&folder(), &mut other, nb.id, "Busy.notes", &there).unwrap();
+            if changed_before {
+                write(&here, "before");
+            }
+            let times = AtomicU32::new(0);
+            let slow = Slow(folder(), || {
+                if times.fetch_add(1, SeqCst) == 0 {
+                    write(&here, "during");
+                }
+            });
+            let o = sync_notebook(&slow, &mut store, nb.id, "Busy.notes", &here).unwrap();
+            assert_eq!(o.action, Action::Merged);
+            assert_eq!(times.load(SeqCst), 2, "the second try worked");
+            let cloud = tmp.path().join("now.notes");
+            let f = folder().list().unwrap().remove(0);
+            fs::write(&cloud, folder().download(&f).unwrap()).unwrap();
+            for path in [&here, &cloud] {
+                let page = load_notes_archive(path).unwrap().0.pages.remove(0);
+                let mut texts: Vec<_> = page.text_boxes.into_iter().map(|t| t.text).collect();
+                texts.sort();
+                let mut wanted = vec!["during", "there"];
+                if changed_before {
+                    wanted.insert(0, "before");
+                }
+                assert_eq!(texts, wanted);
+            }
+        }
     }
 }

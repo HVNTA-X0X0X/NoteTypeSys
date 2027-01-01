@@ -458,7 +458,21 @@ pub fn rename_links(ks: &mut KnowledgeSpace, page: Uuid, old: &str, new: &str) -
     }
     let change = |t: &str| same(t).then(|| new.to_owned());
     let mut touched = 0;
+    let links = |b: &NotionBlock| {
+        let own_title = matches!(b.kind, Kind::PageLink) && b.target_id == Some(page);
+        b.kind != Kind::Code
+            && ((own_title && b.text != new)
+                || (b.kind == Kind::Embed && same(link_page(&b.text)))
+                || [&b.text, &b.details]
+                    .into_iter()
+                    .chain(b.table_rows.iter().flatten())
+                    .any(|t| map_links(t, &change).is_some()))
+    };
     for note in &mut ks.notes {
+        // Pages without such a link are left shared with a running save.
+        if !note.blocks.iter().any(links) {
+            continue;
+        }
         let mut hit = false;
         for b in &mut note.blocks {
             if b.kind == Kind::Code {
@@ -869,7 +883,7 @@ pub fn add_markdown_page(
     };
     note.sync_body_from_blocks();
     let id = note.id;
-    ks.notes.push(note);
+    ks.notes.push(note.into());
     ks.dirty = true;
     id
 }

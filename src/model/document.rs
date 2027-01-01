@@ -872,6 +872,15 @@ impl Default for RedactionBox {
     }
 }
 
+impl RedactionBox {
+    /// The words to write on the box, if somebody typed any. Earlier versions wrote "REDACTED" on
+    /// every box by themselves; those boxes are plain now, too.
+    pub fn label(&self) -> Option<&str> {
+        let text = self.overlay_text.trim();
+        (!text.is_empty() && text != "REDACTED").then_some(text)
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RichSpan {
     pub text: String,

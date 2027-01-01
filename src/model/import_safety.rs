@@ -110,6 +110,114 @@ pub fn read_bounded<R: Read>(reader: R, max_bytes: u64, label: &str) -> Result<V
     Ok(buf)
 }
 
+/// What the user reads when a file goes past a limit that no real file comes near.
+pub const FAR_LARGER: &str = "This file is far larger inside than it should be";
+pub const TOO_DEEP: &str = "This file is nested far deeper than it should be";
+
+pub fn is_over_limit(error: &str) -> bool {
+    error == FAR_LARGER || error == TOO_DEEP
+}
+
+/// Elements inside elements. The XML reader calls itself for each level, so some thousands of them
+/// would end the program.
+const MAX_XML_DEPTH: usize = 256;
+/// Of one element. The reader compares each one with all before it.
+const MAX_XML_ATTRIBUTES: usize = 1000;
+const MAX_XML_NODES: u32 = 10_000_000;
+
+/// Reads XML that came from outside. Use this and never `Document::parse`.
+pub fn parse_xml(text: &str) -> Result<roxmltree::Document<'_>, String> {
+    let options = roxmltree::ParsingOptions {
+        nodes_limit: MAX_XML_NODES,
+        ..Default::default()
+    };
+    parse_xml_with(text, options)
+}
+
+pub fn parse_xml_with(
+    text: &str,
+    options: roxmltree::ParsingOptions,
+) -> Result<roxmltree::Document<'_>, String> {
+    // The reader sets aside room for as many elements and attributes as there are of these.
+    // They are counted in small pieces, as many at a time as the processor can.
+    let few = |piece: &[u8], sign| piece.iter().map(|b| u8::from(*b == sign)).sum::<u8>();
+    let pieces = || text.as_bytes().chunks(255);
+    let count = |sign: u8| pieces().map(|p| usize::from(few(p, sign))).sum::<usize>();
+    let most = options.nodes_limit as usize;
+    if count(b'<') > most || count(b'=') > most.saturating_mul(2) {
+        return Err(FAR_LARGER.to_owned());
+    }
+    check_xml_depth(text)?;
+    roxmltree::Document::parse_with_options(text, options).map_err(|e| match e {
+        roxmltree::Error::NodesLimitReached => FAR_LARGER.to_owned(),
+        e => e.to_string(),
+    })
+}
+
+/// Goes through the tags once. What is not XML is left for the reader to find.
+fn check_xml_depth(text: &str) -> Result<(), String> {
+    let bytes = text.as_bytes();
+    let after = |from: usize, end: &str| {
+        let found = text.get(from..).and_then(|t| t.find(end));
+        found.map_or(bytes.len(), |n| from + n + end.len())
+    };
+    // The place of the next of these signs that is not in quotes, and how many quotes there were.
+    let unquoted = |from: usize, signs: &[u8]| {
+        let (mut at, mut quotes) = (from, 0);
+        while let Some(&b) = bytes.get(at) {
+            if b == b'"' || b == b'\'' {
+                quotes += 1;
+                let end = bytes[at + 1..].iter().position(|c| *c == b);
+                at += end.map_or(bytes.len(), |n| n + 1);
+            } else if signs.contains(&b) {
+                break;
+            }
+            at += 1;
+        }
+        (at.min(bytes.len()), quotes)
+    };
+    let (mut at, mut depth) = (0, 0usize);
+    while let Some(n) = bytes
+        .get(at..)
+        .and_then(|t| t.iter().position(|b| *b == b'<'))
+    {
+        at += n;
+        let rest = &bytes[at..];
+        at = if rest.starts_with(b"</") {
+            depth = depth.saturating_sub(1);
+            at + 2
+        } else if rest.starts_with(b"<!--") {
+            after(at + 4, "-->")
+        } else if rest.starts_with(b"<![CDATA[") {
+            after(at + 9, "]]>")
+        } else if rest.starts_with(b"<?") {
+            after(at + 2, "?>")
+        } else if rest.starts_with(b"<!DOCTYPE") {
+            unquoted(at, b"[>").0
+        } else if rest.starts_with(b"<!ENTITY") {
+            // Elements in such a shorthand could hide any depth, and nobody writes them.
+            let end = unquoted(at, b">").0;
+            if bytes[at + 1..end].contains(&b'<') {
+                return Err(TOO_DEEP.to_owned());
+            }
+            end
+        } else if rest.starts_with(b"<!") {
+            after(at, ">")
+        } else {
+            let (end, attributes) = unquoted(at, b">");
+            if attributes > MAX_XML_ATTRIBUTES {
+                return Err(FAR_LARGER.to_owned());
+            }
+            depth += usize::from(bytes[end - 1] != b'/');
+            if depth > MAX_XML_DEPTH {
+                return Err(TOO_DEEP.to_owned());
+            }
+            end
+        };
+    }
+    Ok(())
+}
+
 /// Verify magic bytes / file signature so renamed or disguised files are rejected before parsing.
 pub fn validate_magic_bytes(bytes: &[u8], kind: ImportKind) -> Result<(), String> {
     let ok = match kind {
@@ -193,6 +301,50 @@ mod tests {
             sanitize_archive_entry_path("assets/img_1.png").unwrap(),
             PathBuf::from("assets").join("img_1.png")
         );
+    }
+
+    #[test]
+    fn xml_nested_without_end_is_refused_before_it_is_read() {
+        let nested = |n: usize| format!("{}x{}", "<a>".repeat(n), "</a>".repeat(n));
+        let small_stack = move || {
+            assert!(parse_xml(&nested(256)).is_ok());
+            assert_eq!(parse_xml(&nested(257)).unwrap_err(), TOO_DEEP);
+            assert_eq!(parse_xml(&nested(1_000_000)).unwrap_err(), TOO_DEEP);
+            assert_eq!(parse_xml(&"<a>".repeat(300)).unwrap_err(), TOO_DEEP);
+        };
+        // As much as a thread gets that asks for nothing.
+        let thread = std::thread::Builder::new().stack_size(2 << 20);
+        thread.spawn(small_stack).unwrap().join().unwrap();
+        // None of these is an element inside another.
+        for flat in [
+            "<a/>",
+            "<a b='>' c=\"/>'\"/>",
+            "<a b='/'></a>",
+            "<!-- <a> > <a> ' -->",
+            "<![CDATA[<a><a>]] > ' <a>]]>",
+            "<?note <a> > ' ?>",
+            "it's <a\n>\"</a >",
+        ] {
+            let all = format!("<?xml version=\"1.0\"?><r>{}</r>", flat.repeat(1000));
+            parse_xml(&all).unwrap_or_else(|e| panic!("{flat}: {e}"));
+        }
+        // Brackets in the text of an attribute do not hide the depth.
+        let hidden = "<a b='/>' c=\"<!--\">".repeat(300);
+        assert_eq!(parse_xml(&hidden).unwrap_err(), TOO_DEEP);
+        let dtd = || roxmltree::ParsingOptions {
+            allow_dtd: true,
+            nodes_limit: 100,
+        };
+        let entity = "<!DOCTYPE a SYSTEM \"<!--\" [<!ELEMENT <!-- ><!ENTITY b '<x>'>]><a>&b;</a>";
+        assert_eq!(parse_xml_with(entity, dtd()).unwrap_err(), TOO_DEEP);
+        let fine = "<!DOCTYPE a [<!-- ' --><!ENTITY b \"it's\">]><a>&b;</a>";
+        assert!(parse_xml_with(fine, dtd()).is_ok());
+        let many = format!("<a>{}</a>", "<b/>".repeat(90));
+        assert!(parse_xml_with(&many, dtd()).is_ok());
+        let many = format!("<a>{}</a>", "<b/>t".repeat(60));
+        assert_eq!(parse_xml_with(&many, dtd()).unwrap_err(), FAR_LARGER);
+        let wide: String = (0..2000).map(|i| format!(" a{i}=''")).collect();
+        assert_eq!(parse_xml(&format!("<a{wide}/>")).unwrap_err(), FAR_LARGER);
     }
 
     #[test]

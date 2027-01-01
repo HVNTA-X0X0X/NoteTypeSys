@@ -1,18 +1,45 @@
 //! PowerPoint: titles, text, lists, tables, chart values, picture descriptions and speaker notes.
 
+use std::cell::Cell;
+use std::sync::Arc;
+
 use super::*;
 
 type Rels = HashMap<String, (String, String)>;
 
+/// The parts of the file, each unpacked once. A small file can name one large part again and again,
+/// so every use of a part counts.
+struct Parts<'a> {
+    zip: Zip<'a>,
+    known: HashMap<String, Option<Arc<Vec<u8>>>>,
+    left: u64,
+}
+
+impl Parts<'_> {
+    fn get(&mut self, name: &str) -> Result<Option<Arc<Vec<u8>>>, String> {
+        let found = match self.known.get(name) {
+            Some(known) => known.clone(),
+            None => {
+                let new = part(&mut self.zip, name).map(Arc::new);
+                self.known.insert(name.to_owned(), new.clone());
+                new
+            }
+        };
+        let size = found.as_ref().map_or(0, |f| f.len() as u64);
+        self.left = self.left.checked_sub(size).ok_or(FAR_LARGER)?;
+        Ok(found)
+    }
+}
+
 /// Id to kind and path of what a part points at.
-fn rels(zip: &mut Zip, of: &str) -> Rels {
+fn rels(parts: &mut Parts, of: &str) -> Result<Rels, String> {
     let (dir, file) = of.rsplit_once('/').unwrap_or(("", of));
-    let Some(xml) = part(zip, &format!("{dir}/_rels/{file}.rels")) else {
-        return Rels::new();
+    let Some(xml) = parts.get(&format!("{dir}/_rels/{file}.rels"))? else {
+        return Ok(Rels::new());
     };
     let xml = text(&xml);
-    let Ok(doc) = Document::parse(&xml) else {
-        return Rels::new();
+    let Ok(doc) = parse_xml(&xml) else {
+        return Ok(Rels::new());
     };
     let path = |target: &str| {
         let whole = match target.strip_prefix('/') {
@@ -29,15 +56,16 @@ fn rels(zip: &mut Zip, of: &str) -> Rels {
         }
         parts.join("/")
     };
-    doc.root_element()
+    let all = doc
+        .root_element()
         .children()
         .filter(|n| n.attribute("TargetMode") != Some("External"))
         .filter_map(|n| {
             let kind = n.attribute("Type")?.rsplit('/').next()?.to_owned();
             let at = path(n.attribute("Target")?);
             Some((n.attribute("Id")?.to_owned(), (kind, at)))
-        })
-        .collect()
+        });
+    Ok(all.collect())
 }
 
 /// `r:id`, not the plain `id` beside it.
@@ -53,37 +81,42 @@ fn down<'a, 'i>(n: Node<'a, 'i>, name: &'static str) -> Option<Node<'a, 'i>> {
 
 /// What a slide needs from the file.
 struct Slide {
-    xml: Vec<u8>,
-    notes: Option<Vec<u8>>,
-    charts: HashMap<String, Vec<u8>>,
+    xml: Arc<Vec<u8>>,
+    notes: Option<Arc<Vec<u8>>>,
+    charts: HashMap<String, Arc<Vec<u8>>>,
 }
 
 pub(super) fn read(bytes: &[u8]) -> Result<Converted, String> {
-    let mut zip = Zip::new(Cursor::new(bytes)).map_err(|e| e.to_string())?;
+    let mut parts = Parts {
+        zip: Zip::new(Cursor::new(bytes)).map_err(|e| e.to_string())?,
+        known: HashMap::new(),
+        left: MAX_ZIP,
+    };
     let main = "ppt/presentation.xml";
-    let xml = part(&mut zip, main).ok_or("This is not a PowerPoint file")?;
+    let xml = parts.get(main)?.ok_or("This is not a PowerPoint file")?;
     let xml = text(&xml);
-    let doc = Document::parse(&xml).map_err(|e| e.to_string())?;
-    let targets = rels(&mut zip, main);
+    let doc = parse_xml(&xml).map_err(|e| e.to_string())?;
+    let targets = rels(&mut parts, main)?;
     let mut slides = Vec::new();
     for id in doc.descendants().filter(|n| n.tag_name().name() == "sldId") {
         let Some((_, at)) = rel_id(id).and_then(|i| targets.get(i)) else {
             continue;
         };
-        let Some(xml) = part(&mut zip, at) else {
+        let Some(xml) = parts.get(at)? else {
             continue;
         };
-        let own = rels(&mut zip, at);
-        let notes = own.values().find(|(kind, _)| kind == "notesSlide");
-        slides.push(Slide {
-            xml,
-            notes: notes.and_then(|(_, p)| part(&mut zip, p)),
-            charts: own
-                .iter()
-                .filter(|(_, (kind, _))| kind == "chart")
-                .filter_map(|(id, (_, p))| Some((id.clone(), part(&mut zip, p)?)))
-                .collect(),
-        });
+        let own = rels(&mut parts, at)?;
+        let notes = match own.values().find(|(kind, _)| kind == "notesSlide") {
+            Some((_, p)) => parts.get(p)?,
+            None => None,
+        };
+        let mut charts = HashMap::new();
+        for (id, (_, p)) in own.iter().filter(|(_, (kind, _))| kind == "chart") {
+            if let Some(chart) = parts.get(p)? {
+                charts.insert(id.clone(), chart);
+            }
+        }
+        slides.push(Slide { xml, notes, charts });
     }
     let texts: Vec<(String, String)> = slides.par_iter().map(slide).collect();
     let mut out = String::new();
@@ -98,7 +131,7 @@ pub(super) fn read(bytes: &[u8]) -> Result<Converted, String> {
 
 fn slide(s: &Slide) -> (String, String) {
     let xml = text(&s.xml);
-    let Ok(doc) = Document::parse(&xml) else {
+    let Ok(doc) = parse_xml(&xml) else {
         return Default::default();
     };
     let mut title = String::new();
@@ -111,7 +144,7 @@ fn slide(s: &Slide) -> (String, String) {
     }
     if let Some(notes) = &s.notes {
         let xml = text(notes);
-        if let Ok(doc) = Document::parse(&xml) {
+        if let Ok(doc) = parse_xml(&xml) {
             let body = doc
                 .descendants()
                 .filter(|n| n.tag_name().name() == "sp")
@@ -244,11 +277,15 @@ fn first<'a, 'i>(n: Node<'a, 'i>, names: [&str; 2]) -> Option<Node<'a, 'i>> {
     names.iter().find_map(|k| child(n, k))
 }
 
+/// The most empty cells of a chart. A few bytes can name a point far down.
+const MAX_GAPS: usize = 200_000;
+
 /// The values behind a chart: a row for each category, a column for each series.
 fn chart(xml: &str) -> String {
-    let Ok(doc) = Document::parse(xml) else {
+    let Ok(doc) = parse_xml(xml) else {
         return String::new();
     };
+    let gaps_left = Cell::new(MAX_GAPS);
     let values = |n: Option<Node>| {
         let mut out: Vec<String> = Vec::new();
         for p in n.into_iter().flat_map(|n| n.descendants()) {
@@ -257,7 +294,9 @@ fn chart(xml: &str) -> String {
             }
             // Empty cells are left out of the list, so the number of each one counts.
             let at = p.attribute("idx").and_then(|i| i.parse().ok()).unwrap_or(0);
-            if at < 10_000 {
+            let gap = usize::saturating_sub(at, out.len());
+            if at < 10_000 && gap <= gaps_left.get() {
+                gaps_left.set(gaps_left.get() - gap);
                 out.resize(out.len().max(at + 1), String::new());
                 let v = child(p, "v").and_then(|v| v.text()).unwrap_or_default();
                 out[at] = v.to_owned();
@@ -283,6 +322,8 @@ fn chart(xml: &str) -> String {
         columns.push(values(first(*s, ["val", "yVal"])));
     }
     let long = columns.iter().map(Vec::len).max().unwrap_or(0);
+    let real: usize = columns.iter().map(Vec::len).sum();
+    let long = long.min(MAX_GAPS.max(real.saturating_mul(16)) / columns.len());
     let mut rows = vec![head];
     rows.extend((0..long).map(|r| {
         let of = |c: &Vec<String>| c.get(r).cloned().unwrap_or_default();

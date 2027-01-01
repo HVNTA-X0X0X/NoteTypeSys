@@ -316,15 +316,18 @@ pub fn button_wide(
         p.rect_filled(body, radius, fill);
         p.rect_filled(body, radius, over);
 
+        let row = crate::ui::dir::row(body);
         let content_w = icon_w + gap + text_w;
         let mut x = body.center().x - content_w * 0.5;
         if let Some(ic) = icon {
             let ir = Rect::from_center_size(pos2(x + 8.0, body.center().y), Vec2::splat(14.0));
+            let ir = row.rect(ir);
             crate::ui::live_icons::paint(ui, resp.id, ir, ic.slug(), fg);
             x += icon_w + gap;
         }
         if !label.is_empty() {
-            p.text(
+            row.text(
+                p,
                 pos2(x, body.center().y),
                 Align2::LEFT_CENTER,
                 label,
@@ -378,15 +381,18 @@ pub fn search_trigger(
             (12.0 + 10.0 * hov) as u8,
             crate::ui::theme::focus_shown(&resp),
         );
+        let row = crate::ui::dir::row(rect);
         let icon_r =
             Rect::from_center_size(pos2(rect.left() + 20.0, rect.center().y), Vec2::splat(14.0));
+        let icon_r = row.rect(icon_r);
         paint_icon(
             p,
             icon_r,
             IconKind::Search,
             text_muted().lerp_to_gamma(text_primary(), hov),
         );
-        p.text(
+        row.text(
+            p,
             pos2(rect.left() + 40.0, rect.center().y),
             Align2::LEFT_CENTER,
             placeholder,
@@ -399,6 +405,7 @@ pub fn search_trigger(
             pos2(rect.right() - kbd_w - 6.0, rect.center().y - 10.0),
             vec2(kbd_w, 20.0),
         );
+        let kbd_r = row.rect(kbd_r);
         p.rect(
             kbd_r,
             CornerRadius::same(4),
@@ -471,8 +478,10 @@ pub fn nav_item_with(
 
         paint_row(p, body, chosen, hov);
 
+        let row = crate::ui::dir::row(body);
         let icon_r =
             Rect::from_center_size(pos2(body.left() + 20.0, body.center().y), Vec2::splat(18.0));
+        let icon_r = row.rect(icon_r);
         let icon_col = if active {
             accent_ink()
         } else {
@@ -503,7 +512,7 @@ pub fn nav_item_with(
         job.wrap = egui::text::TextWrapping::truncate_at_width(body.width() - 40.0 - room);
         let words = p.layout_job(job);
         let at = pos2(body.left() + 40.0, body.center().y - words.size().y * 0.5);
-        p.galley(at, words, text_col);
+        row.galley(p, at, words, text_col);
 
         if let Some(count) = badge_count.filter(|&c| c > 0) {
             use std::fmt::Write as _;
@@ -520,6 +529,7 @@ pub fn nav_item_with(
                 pos2(body.right() - cw - 8.0, body.center().y - 10.0),
                 vec2(cw, 20.0),
             );
+            let cr = row.rect(cr);
             let c_bg = if active {
                 accent_color().gamma_multiply(0.18)
             } else {
@@ -621,6 +631,7 @@ pub fn button_group<T: Copy + PartialEq>(
     let height = 32.0 * crate::ui::theme::surface_density();
     let size = vec2(widths.iter().sum::<f32>() + 2.0 * INSET, height);
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let row = crate::ui::dir::row(rect);
     let mut left = rect.left() + INSET;
     let cells: Vec<Rect> = (widths.iter())
         .map(|w| {
@@ -629,7 +640,7 @@ pub fn button_group<T: Copy + PartialEq>(
                 vec2(*w, height - 2.0 * INSET),
             );
             left += w;
-            cell
+            row.rect(cell)
         })
         .collect();
 
@@ -656,18 +667,22 @@ pub fn button_group<T: Copy + PartialEq>(
             held = true;
             // Held, it goes along with the finger from part to part.
             if let Some(at) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
-                let under = cells.iter().position(|c| at.x < c.right());
+                let x = row.x(at.x);
+                let under = cells.iter().position(|c| x < row.rect(*c).right());
                 active = under.or(Some(count - 1));
             }
         }
     }
     if let Some(at) = focused {
-        let (right, left) = ui.input(|i| {
+        let (mut right, mut left) = ui.input(|i| {
             (
                 i.key_pressed(egui::Key::ArrowRight),
                 i.key_pressed(egui::Key::ArrowLeft),
             )
         });
+        if crate::i18n::is_rtl() {
+            std::mem::swap(&mut right, &mut left);
+        }
         if right || left {
             let next = if right {
                 (at + 1) % count

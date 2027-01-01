@@ -651,7 +651,7 @@ impl WebDav {
     }
 
     fn parse_multistatus(&self, xml: &str) -> Vec<RemoteFile> {
-        let Ok(doc) = roxmltree::Document::parse(xml) else {
+        let Ok(doc) = crate::model::import_safety::parse_xml(xml) else {
             return Vec::new();
         };
         let mut out = Vec::new();
@@ -1020,8 +1020,8 @@ pub fn bundled_from(json: &str, overrides: &[(&str, Option<&str>)]) -> CloudConf
 pub fn registration_problems(c: &CloudConfig) -> Vec<String> {
     let mut out = Vec::new();
     let id = c.google.client_id.trim();
-    if !id.is_empty()
-        && !(id.ends_with(".apps.googleusercontent.com")
+    if !(id.is_empty()
+        || id.ends_with(".apps.googleusercontent.com")
             && id.len() > 40
             && !id.contains(char::is_whitespace))
     {

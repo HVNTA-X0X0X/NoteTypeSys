@@ -589,14 +589,18 @@ fn task_from(text: &str, today: chrono::NaiveDate) -> (KnowledgeTask, String) {
 fn keep(space: &mut KnowledgeSpace, s: &Snip, from: &str, picture: String) {
     const PAGE: &str = "Snips";
     let there = |n: &KnowledgeNote| n.title == PAGE && !n.trashed && !n.locked;
-    let at = space.notes.iter().position(there).unwrap_or_else(|| {
-        let note = KnowledgeNote {
-            title: PAGE.to_owned(),
-            ..Default::default()
-        };
-        space.notes.insert(0, note);
-        0
-    });
+    let at = space
+        .notes
+        .iter()
+        .position(|n| there(n))
+        .unwrap_or_else(|| {
+            let note = KnowledgeNote {
+                title: PAGE.to_owned(),
+                ..Default::default()
+            };
+            space.notes.insert(0, note.into());
+            0
+        });
     let note = &mut space.notes[at];
     let link = crate::engine::win_shell::build_page_uri(s.notebook, s.page + 1);
     let from = from.replace(['[', ']'], "");

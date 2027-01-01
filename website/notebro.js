@@ -222,10 +222,26 @@
   /* Bars that grow and numbers that count when they come into view */
   function count(e) {
     const to = +e.dataset.number, unit = e.dataset.unit, final = e.textContent;
+    if (unit === "$") return pay(e, final);
     const digits = (e.dataset.number.split(".")[1] ?? "").length, t0 = performance.now();
     (function tick(now) {
       const p = Math.min(1, Math.max(0, (now - t0) / 1300)), v = (to * (1 - (1 - p) ** 3)).toFixed(digits);
-      e.textContent = p === 1 ? final : unit === "$" ? `$${v}` : figures(v + unit);
+      e.textContent = p === 1 ? final : figures(v + unit);
+      if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+  }
+  /* A price counts up the way it is written, whatever the money. */
+  function pay(e, final) {
+    const plain = final.replace(/[٠-٩]/g, (c) => EASTERN.indexOf(c)), own = plain !== final;
+    const run = plain.match(/\d([\d.,٬٫\u202f\u00a0 ]*\d)?/)[0];
+    const cents = run.match(/[.,٫]\d\d$/)?.[0][0], apart = run.match(/\d([.,٬\u202f\u00a0 ])\d{3}/)?.[1] ?? "";
+    const to = +run.replace(/\D/g, ""), t0 = performance.now();
+    (function tick(now) {
+      const p = Math.min(1, Math.max(0, (now - t0) / 1300));
+      const v = String(Math.round(to * (1 - (1 - p) ** 3))).padStart(cents ? 3 : 1, "0");
+      let text = (cents ? v.slice(0, -2) : v).replace(/\B(?=(\d{3})+$)/g, apart) + (cents ? cents + v.slice(-2) : "");
+      if (own) text = text.replace(/\d/g, (c) => EASTERN[c]);
+      e.textContent = p === 1 ? final : plain.replace(run, () => text);
       if (p < 1) requestAnimationFrame(tick);
     })(t0);
   }

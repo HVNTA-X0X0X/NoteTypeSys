@@ -13,11 +13,12 @@
 **Your data**
 
 - [Privacy](../PRIVACY.md): what is stored, and every case in which something leaves the computer
+- [Security](../SECURITY.md): what is protected, and what is not
 - [File format](FILE_FORMAT.md): how a `.notesysnote` file is built
 
 **Working on the code**
 
-- [Building](../WINDOWS.md) · [Publishing a version](RELEASING.md) · [Architecture](ARCHITECTURE.md) · [Rules for contributors](../AGENTS.md)
+- [Building](../WINDOWS.md) · [Publishing a version](RELEASING.md) · [Signing updates](SIGNING.md) · [Architecture](ARCHITECTURE.md) · [Rules for contributors](../AGENTS.md)
 - [Design](../DESIGN.md) · [Motion](MOTION.md) · [Translations](LOCALIZATION.md)
 - [Pen input](PEN.md) · [Text recognition](OCR.md) · [Speed](PERFORMANCE.md) · [Demo mode](DEMO.md)
 

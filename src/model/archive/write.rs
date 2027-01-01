@@ -27,6 +27,7 @@ const AT_ONCE: usize = 32;
 struct ReadyPage {
     json: Ready,
     ink: Option<Ready>,
+    twist: Option<Ready>,
 }
 
 fn encode_page(page: &Page, separate_ink: bool, pack: bool) -> Result<ReadyPage, String> {
@@ -35,6 +36,7 @@ fn encode_page(page: &Page, separate_ink: bool, pack: bool) -> Result<ReadyPage,
         return Ok(ReadyPage {
             json: Ready::new(json(page)?, pack)?,
             ink: None,
+            twist: None,
         });
     }
     let nothing = std::sync::Arc::new(Vec::new());
@@ -46,18 +48,65 @@ fn encode_page(page: &Page, separate_ink: bool, pack: bool) -> Result<ReadyPage,
     Ok(ReadyPage {
         json: Ready::new(json(&light)?, pack)?,
         ink: Some(Ready::new(ink, pack)?),
+        twist: super::super::nsn::encode_page_twist(&page.strokes)
+            .map(|t| Ready::new(t, pack))
+            .transpose()?,
     })
+}
+
+pub(super) struct SaveAttempt<'a> {
+    // Only used by the deterministic fault injector in regression tests.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub(super) path: &'a Path,
+    pub(super) allow_local_draft: bool,
 }
 
 pub(super) fn write_entries(
     sink: &mut dyn EntrySink,
-    #[allow(unused_variables)] path: &Path,
+    attempt: SaveAttempt<'_>,
     nb: &Notebook,
     assets: &AssetMap,
     mut prev: Option<&mut Prev>,
     known: Option<&AssetMap>,
     known_pages: Option<&HashMap<Uuid, Page>>,
 ) -> Result<(), String> {
+    // New copies and in-memory exports must never claim a failed redaction was applied.
+    // For local incremental saves, preserve the user's work, but persist the boxes as pending.
+    let clean = if attempt.allow_local_draft {
+        crate::engine::pdf_redact::safe_draft(nb, assets)
+    } else {
+        crate::engine::pdf_redact::safe(nb, assets)
+    };
+    let mut draft = None;
+    let clean = match clean {
+        Ok(clean) => clean,
+        Err(_) if attempt.allow_local_draft => {
+            log_warn!(
+                "redact",
+                "Redaction failed; saving local notebook with pending marks"
+            );
+            let mut copy = nb.clone();
+            for page in copy
+                .pages
+                .iter_mut()
+                .chain(copy.deleted_pages.iter_mut().map(|d| &mut d.page))
+            {
+                if page.redactions.iter().any(|mark| mark.applied) {
+                    for mark in &mut page.redactions {
+                        mark.applied = false;
+                    }
+                    page.bump_dirty();
+                }
+            }
+            draft = Some(copy);
+            None
+        }
+        Err(error) => return Err(error),
+    };
+    let (nb, assets) = match clean.as_ref() {
+        Some(c) => (&c.0, &c.1.files),
+        None => (draft.as_ref().unwrap_or(nb), assets),
+    };
     let compact_nsn = sink.is_nsn();
     let binary_ink = compact_nsn && nb.pages.iter().any(|page| !page.strokes.is_empty());
     let manifest = ArchiveManifest {
@@ -135,11 +184,16 @@ pub(super) fn write_entries(
                 .collect::<Result<_, String>>()?;
         }
         #[cfg(test)]
-        if page_idx == 1 && INJECT_FAILURE.lock().is_ok_and(|g| g.contains(path)) {
+        if page_idx == 1
+            && INJECT_FAILURE
+                .lock()
+                .is_ok_and(|g| g.contains(attempt.path))
+        {
             return Err("injected disk error".into());
         }
         let entry_name = format!("pages/{}.json", page.id);
         let ink_name = format!("pages/{}.ink", page.id);
+        let twist_name = format!("pages/{}.twist", page.id);
         let thumb_name = format!("thumbnails/{}.png", page.id);
         let need_ink = needs_ink(page);
         // Compact .notesysnote embeds only page 0's cover thumbnail; .notes keeps every page thumbnail
@@ -155,8 +209,9 @@ pub(super) fn write_entries(
         {
             if need_ink {
                 let _ = sink.copy_prev(p, &ink_name)?;
+                let _ = sink.copy_prev(p, &twist_name)?;
             }
-            if need_thumb {
+            if need_thumb && page.redactions.is_empty() {
                 have_thumb = sink.copy_prev(p, &thumb_name)?;
             }
         } else {
@@ -170,7 +225,7 @@ pub(super) fn write_entries(
             let unchanged = same(&entry_name, &encoded.json, prev.as_deref());
             if unchanged && let Some(p) = prev.as_deref_mut() {
                 sink.copy_prev(p, &entry_name)?;
-                if need_thumb && !need_ink {
+                if need_thumb && !need_ink && page.redactions.is_empty() {
                     have_thumb = sink.copy_prev(p, &thumb_name)?;
                 }
             } else {
@@ -181,11 +236,20 @@ pub(super) fn write_entries(
                     && let Some(p) = prev.as_deref_mut()
                 {
                     sink.copy_prev(p, &ink_name)?;
-                    if unchanged && need_thumb {
+                    if unchanged && need_thumb && page.redactions.is_empty() {
                         have_thumb = sink.copy_prev(p, &thumb_name)?;
                     }
                 } else {
                     sink.put_ready(&ink_name, ink)?;
+                }
+            }
+            if let Some(twist) = &encoded.twist {
+                if same(&twist_name, twist, prev.as_deref())
+                    && let Some(p) = prev.as_deref_mut()
+                {
+                    sink.copy_prev(p, &twist_name)?;
+                } else {
+                    sink.put_ready(&twist_name, twist)?;
                 }
             }
         }
@@ -314,6 +378,10 @@ pub(super) fn write_archive(
     }
     let locked =
         super::super::lock::is_locked_file(path) || super::super::lock::key_for(path).is_some();
+    // Without its key a locked notebook cannot be written, and never without its lock.
+    if locked && super::super::lock::key_for(path).is_none() {
+        return Err(super::super::lock::ERR_LOCKED.into());
+    }
     let nsn = is_nsn_path(path);
     let mut prev = if incremental && !locked {
         Prev::open(path, nsn)
@@ -332,7 +400,10 @@ pub(super) fn write_archive(
             let mut w = super::super::nsn::NsnWriter::new_default(Vec::with_capacity(64 * 1024))?;
             write_entries(
                 &mut NsnSink(&mut w),
-                path,
+                SaveAttempt {
+                    path,
+                    allow_local_draft: incremental,
+                },
                 nb,
                 assets,
                 prev.as_mut(),
@@ -346,7 +417,10 @@ pub(super) fn write_archive(
                 let mut zip = ZipWriter::new(&mut cursor);
                 write_entries(
                     &mut ZipSink(&mut zip),
-                    path,
+                    SaveAttempt {
+                        path,
+                        allow_local_draft: incremental,
+                    },
                     nb,
                     assets,
                     prev.as_mut(),
@@ -369,7 +443,10 @@ pub(super) fn write_archive(
             let mut w = super::super::nsn::NsnWriter::new_default(bw)?;
             write_entries(
                 &mut NsnSink(&mut w),
-                path,
+                SaveAttempt {
+                    path,
+                    allow_local_draft: incremental,
+                },
                 nb,
                 assets,
                 prev.as_mut(),
@@ -382,7 +459,10 @@ pub(super) fn write_archive(
             let mut zip = ZipWriter::new(bw);
             write_entries(
                 &mut ZipSink(&mut zip),
-                path,
+                SaveAttempt {
+                    path,
+                    allow_local_draft: incremental,
+                },
                 nb,
                 assets,
                 prev.as_mut(),

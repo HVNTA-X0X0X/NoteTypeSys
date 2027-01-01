@@ -240,6 +240,28 @@ pub fn is_locked_file(path: &Path) -> bool {
         && &magic == MAGIC
 }
 
+/// Brings earlier versions of a notebook in step with its lock: they are sealed with `new`, or
+/// readable if there is none. A version that cannot be opened with `old` stays as it is.
+pub fn reseal(files: &[PathBuf], old: Option<&UnlockedKey>, new: Option<&UnlockedKey>) {
+    for file in files {
+        let locked = is_locked_file(file);
+        // Nothing to open it with, or nothing to do.
+        if (locked && old.is_none()) || (!locked && new.is_none()) {
+            continue;
+        }
+        // If it fails, the version keeps the lock it has.
+        let _ = fs::read(file).map_err(|e| e.to_string()).and_then(|mut b| {
+            if let Some(key) = old.filter(|_| locked) {
+                b = open_with_key(&b, key)?;
+            }
+            if let Some(key) = new {
+                b = seal(&b, key)?;
+            }
+            super::archive::write_file_atomically(file, &b).map_err(|e| e.to_string())
+        });
+    }
+}
+
 // ---- in-memory key registry (this session only) ------------------------------------------
 
 fn registry() -> &'static Mutex<HashMap<PathBuf, UnlockedKey>> {
@@ -293,6 +315,29 @@ pub fn forget_key(path: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn earlier_versions_follow_the_lock() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("rev");
+        fs::write(&file, b"words").unwrap();
+        let all = [file.clone()];
+        let read = || fs::read(&file).unwrap();
+        let [a, b] = ["a", "b"].map(|p| new_key(p, KdfParams::TEST).unwrap());
+        reseal(&all, None, Some(&a));
+        assert_eq!(open_with_key(&read(), &a).unwrap(), b"words");
+        // The next time there is nothing to do.
+        let sealed = read();
+        reseal(&all, None, Some(&a));
+        assert_eq!(read(), sealed);
+        reseal(&all, Some(&a), Some(&b));
+        assert_eq!(open(&read(), "b").unwrap().0, b"words");
+        // With the wrong key it stays as it is.
+        reseal(&all, Some(&a), None);
+        assert!(is_locked_file(&file));
+        reseal(&all, Some(&b), None);
+        assert_eq!(read(), b"words");
+    }
 
     #[test]
     fn round_trip_with_right_password() {

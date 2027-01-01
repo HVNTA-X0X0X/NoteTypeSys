@@ -66,17 +66,20 @@ Under **More › View** you choose one page, two pages, or a book, whose cover l
 
 A PDF opens as a notebook: write on it, mark text, fill in forms, follow links. Two documents can stand side by side, and a second window can show another page.
 
-**Redact** removes what lies underneath, not only from view. **Flatten** makes your notes a fixed part of the page.
+**Redact** removes what lies underneath, not only from view. Earlier versions in the history of the notebook, backups and other copies of the PDF still have it. **Flatten** makes your notes a fixed part of the page.
 
 Combining, converting, numbering and the rest have [their own page](PDF_TOOLS.md).
+
+In the markup list, **Export XFDF** and **Import XFDF** exchange supported annotations and replies. Invalid annotation geometry or reply references are refused without changing the notebook. Nested replies are kept as one thread; interoperability with other PDF readers still needs checking.
 
 ## Text documents
 
 A text document has the ribbon you know from Word: Home, Insert, Design, Layout, References, Mailings, Review and View. It opens and saves `.docx`.
 
-- **References:** contents, footnotes, endnotes, citations with a source list, captions, index
-- **Review:** spelling, comments, tracked changes, comparing two versions, reading aloud
-- **Mailings:** letters, envelopes and labels for a list of people
+- **References:** page-numbered table of contents, real Word endnotes and footnotes, citations with auto-updating bibliography, renumbered captions and table of figures, live cross-references, index
+- **Layout:** first-line and hanging indents (sliders, split ruler handles, `Ctrl+T`), three-zone tab-delimited headers and footers, and page number formats (`1`, `i`, `I`, `a`, `A`) with custom starting page
+- **Review:** spelling, thesaurus, comments, tracked changes with Accept/Reject/Previous/Next buttons on the ribbon, comparing two versions, reading aloud
+- **Mailings:** letters, envelopes, labels and `.csv`/`.xlsx` recipient import for a list of people
 
 **Selecting:** drag over several paragraphs, or hold Shift and use the arrows. Ctrl+A takes the whole document. Copy, cut, format or type over it.
 
@@ -96,6 +99,14 @@ The font list has every font of Windows, each in its own letters. Pictures can b
 
 Very elaborate Word layouts can look different after opening. Check them before you save over the original, or save a copy.
 
+## Portable copy
+
+Unpack `NoteTypeSys-…-portable.zip` anywhere, such as a USB stick, and start `NoteTypeSys.exe`. The file `portable.txt` beside it keeps notebooks, settings and downloaded models in the `Data` folder there. Move or copy the whole folder and they go with it. Close NoteTypeSys first. New versions put themselves in when you close it, and `Data` stays.
+
+## Updates
+
+NoteTypeSys looks for a new version once a day, checks what it downloads and installs it when you close the app. Windows asks for permission first; if you say no, it does not ask again for that version. To look at once, or to turn **Automatic updates** off, go to Settings › Storage & speed.
+
 ## Recording and dictation
 
 **Recording** saves sound in the notebook. While you write, the ink remembers when it was written: Alt-click a word to hear that moment.
@@ -108,7 +119,10 @@ The recording editor can cut, split and join, make voices clearer and tell speak
 | :--- | :--- | :--- |
 | Parakeet | 25 European | Largest download, about 660 MB |
 | Whisper Small | 99 | |
-| Whisper Base | 99 | Smallest, makes more mistakes |
+| Whisper Base | 99 | Makes more mistakes |
+| TinyASR | 75 | Smallest, about 40 MB for each group of languages |
+
+TinyASR takes the group that knows the language chosen under **Language**, or the app's own language while that says Automatic. Its models are downloaded only when you choose it.
 
 Without a model, the speech recognition of Windows is used. Sound is never uploaded by NoteTypeSys.
 
@@ -164,7 +178,7 @@ For notebooks:
 | Xournal++ | Going on writing in Xournal++ |
 | NoteTypeSys | Another computer with NoteTypeSys |
 
-Text documents are saved as Word, PDF, EPUB, Markdown or plain text. To get text out of handwriting, convert it first, as described under [Text recognition](#text-recognition).
+Text documents are saved as Word, tagged PDF (with structure for screen readers), **PDF/A for archiving (.pdf)**, EPUB, Markdown or plain text. PDF export runs in the background and writes beside the old file before swapping it in. Checking PDF/A files in external validators and on a real Windows PC is still pending. To get text out of handwriting, convert it first, as described under [Text recognition](#text-recognition).
 
 ## Passwords
 
@@ -174,7 +188,7 @@ Add lock in the menu of a notebook encrypts it. Under **Settings › Privacy** y
 
 > **Nobody can recover a password that you forget.** Write it down somewhere safe.
 
-A PDF export can have its own password, with limits for printing, copying and changing. Not every PDF reader respects those limits.
+A PDF export can have its own password, with limits for printing, copying and changing. Not every PDF reader respects those limits. When importing a protected PDF as a notebook, the password sheet asks before making an unlocked copy. The original PDF is unchanged. Use Add lock if you want to protect the new notebook.
 
 ## Backups
 
@@ -190,7 +204,7 @@ Light, dark or like Windows, with any accent colour. The interface can be 85 to 
 
 Under Editing, **With Windows** lets NoteTypeSys remind you of events and tasks while it is closed, from a small icon next to the clock, and open when Windows starts. Both are off at first.
 
-**App language** offers twelve languages. Without a choice, NoteTypeSys takes the one of Windows, or English.
+**App language** offers twenty languages. Without a choice, NoteTypeSys takes the one of Windows, or English.
 
 **Gallery** has page templates, papers, plugins and styles to add with a click. Some come with the app. More are fetched from GitHub when you ask for them.
 

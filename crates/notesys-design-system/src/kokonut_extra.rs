@@ -859,7 +859,7 @@ pub fn flick_qr_rows(seed: u32) -> [u32; 21] {
     };
     let far = SIZE - 7;
     let in_finder =
-        |x: usize, y: usize| (x < 8 && y < 8) || (x + 1 >= far && y < 8) || (x < 8 && y + 1 >= far);
+        |x: usize, y: usize| ((x < 8 || x + 1 >= far) && y < 8) || (x < 8 && y + 1 >= far);
     let finder_cell = |x: usize, y: usize| {
         let fx = if x >= far { x - far } else { x };
         let fy = if y >= far { y - far } else { y };

@@ -253,25 +253,25 @@ impl AutoLock {
         self.last_used.insert(path.to_path_buf(), Instant::now());
     }
 
-    /// Notebooks idle for longer than `minutes` (0 = every tracked one). Their keys are
-    /// forgotten here; the caller should close their tabs.
-    pub fn expire(&mut self, minutes: u32) -> Vec<PathBuf> {
-        self.expire_at(Instant::now(), minutes)
+    /// Notebooks idle for longer than `minutes` (0 = every tracked one). The caller saves them,
+    /// closes their tabs and calls [`AutoLock::lock`].
+    pub fn due(&self, minutes: u32) -> Vec<PathBuf> {
+        self.due_at(Instant::now(), minutes)
     }
 
-    pub(crate) fn expire_at(&mut self, now: Instant, minutes: u32) -> Vec<PathBuf> {
+    pub(crate) fn due_at(&self, now: Instant, minutes: u32) -> Vec<PathBuf> {
         let limit = Duration::from_secs(minutes as u64 * 60);
-        let due: Vec<PathBuf> = self
-            .last_used
+        self.last_used
             .iter()
             .filter(|(_, t)| minutes == 0 || now.duration_since(**t) >= limit)
             .map(|(p, _)| p.clone())
-            .collect();
-        for p in &due {
-            self.last_used.remove(p);
-            lock::forget_key(p);
-        }
-        due
+            .collect()
+    }
+
+    /// Forgets the key of this notebook.
+    pub fn lock(&mut self, path: &Path) {
+        self.last_used.remove(path);
+        lock::forget_key(path);
     }
 
     pub fn forget(&mut self, path: &Path) {
@@ -466,16 +466,17 @@ mod tests {
         let mut al = AutoLock::default();
         al.touch(&path);
         assert!(
-            al.expire_at(Instant::now(), 2).is_empty(),
+            al.due_at(Instant::now(), 2).is_empty(),
             "just used: stays unlocked"
         );
         let later = Instant::now() + Duration::from_secs(3 * 60);
-        assert_eq!(al.expire_at(later, 2), vec![path.clone()]);
+        assert_eq!(al.due_at(later, 2), vec![path.clone()]);
+        al.lock(&path);
         assert!(
             lock::key_for(&path).is_none(),
             "the key must be wiped from memory"
         );
-        assert!(al.expire_at(later, 2).is_empty(), "already expired");
+        assert!(al.due_at(later, 2).is_empty(), "already expired");
     }
 
     #[test]
@@ -485,7 +486,8 @@ mod tests {
         crate::model::archive::unlock_notes_archive(&path, "pw").unwrap();
         let mut al = AutoLock::default();
         al.touch(&path);
-        assert_eq!(al.expire_at(Instant::now(), 0).len(), 1);
+        assert_eq!(al.due_at(Instant::now(), 0).len(), 1);
+        al.lock(&path);
         assert!(lock::key_for(&path).is_none());
     }
 }

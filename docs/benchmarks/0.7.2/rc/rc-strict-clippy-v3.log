@@ -1,0 +1,5 @@
+    Blocking waiting for file lock on build directory
+    Blocking waiting for file lock on build directory
+   Compiling notesys v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src)
+    Checking notesys-core v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-core)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 11s

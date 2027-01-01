@@ -121,7 +121,9 @@ pub fn registered_install_dir() -> Option<PathBuf> {
 
 /// Start NoteTypeSys as the signed-in user, not elevated: Explorer launches it on our behalf.
 pub fn launch(exe: &Path) {
-    let _ = std::process::Command::new("explorer.exe").arg(exe).spawn();
+    let _ = std::process::Command::new(crate::guard::explorer())
+        .arg(exe)
+        .spawn();
 }
 
 /// A running program cannot delete its own file, so a detached process deletes it via environment
@@ -129,7 +131,7 @@ pub fn launch(exe: &Path) {
 pub fn delete_self_later(exe: &Path, dir: &Path) {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let _ = std::process::Command::new("powershell.exe")
+    let _ = std::process::Command::new(crate::guard::powershell())
             .args([
                 "-NoProfile",
                 "-NonInteractive",

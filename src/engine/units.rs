@@ -318,7 +318,7 @@ pub const RATES_ADDRESS: &str = "https://www.ecb.europa.eu/stats/eurofxref/eurof
 impl Rates {
     /// Reads the file at [`RATES_ADDRESS`].
     pub fn read(xml: &str) -> Option<Self> {
-        let doc = roxmltree::Document::parse(xml).ok()?;
+        let doc = crate::model::import_safety::parse_xml(xml).ok()?;
         let mut rates = Self::default();
         rates.per_euro.insert("EUR".to_owned(), 1.0);
         for cube in doc.descendants().filter(|n| n.has_tag_name_local("Cube")) {

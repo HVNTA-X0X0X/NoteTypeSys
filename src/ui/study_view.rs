@@ -20,7 +20,7 @@ use super::widgets::{
     self, action_button, cmd_row, group, menu_divider, progress_ring, row, section_label,
     status_pill,
 };
-use crate::engine::anki_fsrs::{self, FsrsRating, review_card_fsrs_v5};
+use crate::engine::anki_fsrs::{self, FsrsRating, review_card};
 use crate::engine::anki_package;
 use crate::engine::knowledge_standalone::{HomeFeed, KnowledgeSection};
 use crate::engine::page_cards;
@@ -963,7 +963,7 @@ fn export_anki(app: &mut NoteSysApp, i: usize) {
 
 fn next_text(c: &Flashcard, r: FsrsRating) -> String {
     let mut c = c.clone();
-    let days = review_card_fsrs_v5(&mut c, r, RETENTION);
+    let days = review_card(&mut c, r, RETENTION);
     match days.round() as i64 {
         0 => "10 min".into(),
         1 => "1 day".into(),
@@ -1116,7 +1116,7 @@ fn show_review(ui: &mut Ui, app: &mut NoteSysApp) {
     if let Some(r) = rating {
         let right = r != FsrsRating::Again;
         if let Some(c) = card_of(&mut app.library.flashcard_decks, at) {
-            review_card_fsrs_v5(c, r, RETENTION);
+            review_card(c, r, RETENTION);
         }
         let today = Local::now().date_naive();
         app.library.exam_stats.answered(right, today);
@@ -1674,7 +1674,7 @@ fn show_quiz(ui: &mut Ui, app: &mut NoteSysApp) {
             && let Some(c) = card_of(&mut app.library.flashcard_decks, (deck, q.card_id))
         {
             // What was not known in the quiz comes up in the next review.
-            review_card_fsrs_v5(c, FsrsRating::Again, RETENTION);
+            review_card(c, FsrsRating::Again, RETENTION);
         }
         app.persist_library();
     } else if next {

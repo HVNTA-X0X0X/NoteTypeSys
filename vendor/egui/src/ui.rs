@@ -65,6 +65,9 @@ pub struct Ui {
     /// Handles the [`Ui`] size and the placement of new widgets.
     placer: Placer,
 
+    /// See [`Ui::mirror`]. NoteTypeSys addition.
+    mirrored: bool,
+
     /// If false we are unresponsive to input,
     /// and all widgets will assume a gray style.
     enabled: bool,
@@ -160,6 +163,7 @@ impl Ui {
             painter: Painter::new(ctx, layer_id, clip_rect),
             style,
             placer,
+            mirrored: false,
             enabled: true,
             sizing_pass,
             stack: Arc::new(ui_stack),
@@ -241,7 +245,11 @@ impl Ui {
         let mut painter = self.painter.clone();
 
         let max_rect = max_rect.unwrap_or_else(|| self.available_rect_before_wrap());
-        let mut layout = layout.unwrap_or_else(|| *self.layout());
+        let mut layout = match layout {
+            Some(layout) if self.mirrored => layout.flipped(),
+            Some(layout) => layout,
+            None => *self.layout(),
+        };
         let enabled = self.enabled && !disabled && !invisible;
         if let Some(layer_id) = layer_id {
             painter.set_layer_id(layer_id);
@@ -296,6 +304,7 @@ impl Ui {
             painter,
             style,
             placer,
+            mirrored: self.mirrored,
             enabled,
             sizing_pass,
             stack: Arc::new(ui_stack),
@@ -345,6 +354,47 @@ impl Ui {
             });
 
         child_ui
+    }
+
+    // -------------------------------------------------
+    // Right-to-left languages (NoteTypeSys addition):
+
+    /// Lays out this [`Ui`] and everything in it as in a mirror: what the code puts on the left
+    /// comes out on the right. Call it before adding widgets.
+    ///
+    /// Layouts are still asked for as in a left-to-right language and are turned around when a
+    /// child is made. What is painted at fixed places has to be turned by whoever paints it.
+    pub fn mirror(&mut self, on: bool) {
+        if self.mirrored == on {
+            return;
+        }
+        self.mirrored = on;
+        let layout = self.layout().flipped();
+        let used = self.min_rect();
+        self.placer = Placer::new(self.max_rect(), layout);
+        if used.width() > 0.0 {
+            self.placer.expand_to_include_x(used.left());
+            self.placer.expand_to_include_x(used.right());
+        }
+        if used.height() > 0.0 {
+            self.placer.expand_to_include_y(used.top());
+            self.placer.expand_to_include_y(used.bottom());
+        }
+    }
+
+    /// Whether this [`Ui`] is laid out as in a mirror. See [`Self::mirror`].
+    #[inline]
+    pub fn is_mirrored(&self) -> bool {
+        self.mirrored
+    }
+
+    /// The layout as it was asked for, before it was mirrored.
+    fn asked_layout(&self) -> Layout {
+        if self.mirrored {
+            self.layout().flipped()
+        } else {
+            *self.layout()
+        }
     }
 
     // -------------------------------------------------
@@ -1560,7 +1610,7 @@ impl Ui {
         desired_size: Vec2,
         add_contents: impl FnOnce(&mut Self) -> R,
     ) -> InnerResponse<R> {
-        self.allocate_ui_with_layout(desired_size, *self.layout(), add_contents)
+        self.allocate_ui_with_layout(desired_size, self.asked_layout(), add_contents)
     }
 
     /// Allocated the given space and then adds content to that space.
@@ -2584,7 +2634,7 @@ impl Ui {
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> InnerResponse<R> {
         let initial_size = self.available_size_before_wrap();
-        let layout = if self.placer.prefer_right_to_left() {
+        let layout = if self.asked_layout().prefer_right_to_left() {
             Layout::right_to_left(Align::Center)
         } else {
             Layout::left_to_right(Align::Center)
@@ -2599,7 +2649,7 @@ impl Ui {
         add_contents: impl FnOnce(&mut Ui) -> R,
     ) -> InnerResponse<R> {
         let initial_size = self.available_size_before_wrap();
-        let layout = if self.placer.prefer_right_to_left() {
+        let layout = if self.asked_layout().prefer_right_to_left() {
             Layout::right_to_left(Align::Center)
         } else {
             Layout::left_to_right(Align::Center)
@@ -2640,7 +2690,7 @@ impl Ui {
             self.spacing().interact_size.y, // Assume there will be something interactive on the horizontal layout
         );
 
-        let layout = if self.placer.prefer_right_to_left() {
+        let layout = if self.asked_layout().prefer_right_to_left() {
             Layout::right_to_left(Align::Center)
         } else {
             Layout::left_to_right(Align::Center)
@@ -2803,10 +2853,12 @@ impl Ui {
         let total_spacing = spacing * (num_columns as f32 - 1.0);
         let column_width = (self.available_width() - total_spacing) / (num_columns as f32);
         let top_left = self.cursor().min;
+        let mirrored = self.mirrored;
 
         let mut columns: Vec<Self> = (0..num_columns)
             .map(|col_idx| {
-                let pos = top_left + vec2((col_idx as f32) * (column_width + spacing), 0.0);
+                let place = if mirrored { num_columns - 1 - col_idx } else { col_idx };
+                let pos = top_left + vec2((place as f32) * (column_width + spacing), 0.0);
                 let child_rect = Rect::from_min_max(
                     pos,
                     pos2(pos.x + column_width, self.max_rect().right_bottom().y),
@@ -2861,9 +2913,11 @@ impl Ui {
         let total_spacing = spacing * (NUM_COL as f32 - 1.0);
         let column_width = (self.available_width() - total_spacing) / (NUM_COL as f32);
         let top_left = self.cursor().min;
+        let mirrored = self.mirrored;
 
         let mut columns = core::array::from_fn(|col_idx| {
-            let pos = top_left + vec2((col_idx as f32) * (column_width + spacing), 0.0);
+            let place = if mirrored { NUM_COL - 1 - col_idx } else { col_idx };
+                let pos = top_left + vec2((place as f32) * (column_width + spacing), 0.0);
             let child_rect = Rect::from_min_max(
                 pos,
                 pos2(pos.x + column_width, self.max_rect().right_bottom().y),

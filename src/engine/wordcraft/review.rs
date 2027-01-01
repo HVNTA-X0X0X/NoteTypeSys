@@ -2,6 +2,8 @@
 
 use super::*;
 
+/// The changed lines from `baseline` to `revised`, in order. Lines are what `\n` separates, so a
+/// trailing newline counts too.
 pub fn compare_documents(
     baseline: &str,
     revised: &str,
@@ -11,110 +13,312 @@ pub fn compare_documents(
     if baseline == revised {
         return Vec::new();
     }
-    let old_lines: Vec<&str> = baseline.lines().collect();
-    let new_lines: Vec<&str> = revised.lines().collect();
-    let mut pref = 0usize;
-    while pref < old_lines.len() && pref < new_lines.len() && old_lines[pref] == new_lines[pref] {
-        pref += 1;
-    }
-    let mut old_end = old_lines.len();
-    let mut new_end = new_lines.len();
-    while old_end > pref && new_end > pref && old_lines[old_end - 1] == new_lines[new_end - 1] {
-        old_end -= 1;
-        new_end -= 1;
-    }
-
-    let mid_old = &old_lines[pref..old_end];
-    let mid_new = &new_lines[pref..new_end];
-    let pairs = mid_old.len().max(mid_new.len());
-    let mut out = Vec::with_capacity(pairs.min(64));
-    let mut next_id = 1u32;
-
-    for k in 0..pairs {
-        let line_idx = pref + k;
-        match (mid_old.get(k).copied(), mid_new.get(k).copied()) {
-            (Some(a), Some(b)) if a != b => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Replace,
-                    before: a.to_owned(),
-                    after: b.to_owned(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            (None, Some(b)) if !b.is_empty() => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Insert,
-                    before: String::new(),
-                    after: b.to_owned(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            (Some(a), None) if !a.is_empty() => {
-                out.push(TrackedRevision {
-                    id: next_id,
-                    line_idx,
-                    author: author.to_owned(),
-                    kind: RevisionKind::Delete,
-                    before: a.to_owned(),
-                    after: String::new(),
-                    timestamp: timestamp.to_owned(),
-                });
-                next_id += 1;
-            }
-            _ => {}
+    let old: Vec<&str> = baseline.split('\n').collect();
+    let new: Vec<&str> = revised.split('\n').collect();
+    let mut out: Vec<TrackedRevision> = Vec::new();
+    let (mut old_line, mut new_line) = (0, 0);
+    for pair in crate::engine::text_diff::pair_lines(&old, &new) {
+        let (kind, before, after) = match pair {
+            (Some(a), Some(b)) => (RevisionKind::Replace, old[a], new[b]),
+            (Some(a), None) => (RevisionKind::Delete, old[a], ""),
+            (None, Some(b)) => (RevisionKind::Insert, "", new[b]),
+            (None, None) => continue,
+        };
+        if kind != RevisionKind::Replace || before != after {
+            out.push(TrackedRevision {
+                id: out.len() as u32 + 1,
+                old_line,
+                new_line,
+                author: author.to_owned(),
+                kind,
+                before: before.to_owned(),
+                after: after.to_owned(),
+                timestamp: timestamp.to_owned(),
+            });
         }
+        old_line += usize::from(pair.0.is_some());
+        new_line += usize::from(pair.1.is_some());
     }
     out
 }
 
+/// The baseline with one change taken into it.
 pub fn accept_single_revision(baseline: &str, rev: &TrackedRevision) -> String {
-    let mut lines: Vec<String> = baseline.lines().map(str::to_owned).collect();
+    let mut lines: Vec<&str> = baseline.split('\n').collect();
+    let at = rev.old_line;
     match rev.kind {
         RevisionKind::Replace => {
-            if let Some(slot) = lines.get_mut(rev.line_idx) {
-                *slot = rev.after.clone();
+            if let Some(slot) = lines.get_mut(at) {
+                *slot = &rev.after;
             }
         }
-        RevisionKind::Insert => {
-            let at = rev.line_idx.min(lines.len());
-            lines.insert(at, rev.after.clone());
-        }
+        RevisionKind::Insert => lines.insert(at.min(lines.len()), &rev.after),
         RevisionKind::Delete => {
-            if rev.line_idx < lines.len() {
-                lines.remove(rev.line_idx);
+            if at < lines.len() {
+                lines.remove(at);
             }
         }
     }
     lines.join("\n")
 }
 
+/// The current text with one change undone. The document itself does this with its blocks.
+#[cfg(test)]
 pub fn reject_single_revision(current: &str, rev: &TrackedRevision) -> String {
-    let mut lines: Vec<String> = current.lines().map(str::to_owned).collect();
+    let mut lines: Vec<&str> = current.split('\n').collect();
+    let at = rev.new_line;
     match rev.kind {
         RevisionKind::Replace => {
-            if let Some(slot) = lines.get_mut(rev.line_idx) {
-                *slot = rev.before.clone();
+            if let Some(slot) = lines.get_mut(at) {
+                *slot = &rev.before;
             }
         }
         RevisionKind::Insert => {
-            if rev.line_idx < lines.len() {
-                lines.remove(rev.line_idx);
+            if at < lines.len() {
+                lines.remove(at);
             }
         }
-        RevisionKind::Delete => {
-            let at = rev.line_idx.min(lines.len());
-            lines.insert(at, rev.before.clone());
-        }
+        RevisionKind::Delete => lines.insert(at.min(lines.len()), &rev.before),
     }
     lines.join("\n")
+}
+
+/// The baseline's words for the paragraph `text` whose first line is `line` of the current text,
+/// or `None` when nothing in it changed. An added paragraph had no words.
+pub fn baseline_paragraph(revs: &[TrackedRevision], line: usize, text: &str) -> Option<String> {
+    let mut at = revs.partition_point(|r| r.new_line < line);
+    let mut changed = false;
+    let mut out: Vec<&str> = Vec::new();
+    for (k, now) in text.split('\n').enumerate() {
+        let mut before = Some(now);
+        while let Some(r) = revs.get(at).filter(|r| r.new_line <= line + k) {
+            at += 1;
+            if r.new_line == line + k && r.kind != RevisionKind::Delete {
+                before = (r.kind == RevisionKind::Replace).then_some(r.before.as_str());
+                changed = true;
+            }
+        }
+        out.extend(before);
+    }
+    changed.then(|| out.join("\n"))
+}
+
+/// Above this much text (both sides, in bytes) comparing moves to a background job.
+const BACKGROUND_BYTES: usize = 100_000;
+
+type Inputs = std::sync::Arc<(String, String)>;
+type Revisions = std::sync::Arc<Vec<TrackedRevision>>;
+
+/// The last comparison, made again only when one of the texts changes.
+#[derive(Clone, Debug, Default)]
+pub struct CompareCache {
+    done: Option<(Inputs, Revisions)>,
+    job: Option<(Inputs, std::sync::Arc<std::sync::OnceLock<Revisions>>)>,
+}
+
+impl CompareCache {
+    /// The changes and whether they are those of these two texts. While a long comparison runs
+    /// they are not: they are the last ones (or none), and `wake` is called when it is ready.
+    pub fn get(
+        &mut self,
+        old: &str,
+        new: &str,
+        author: &str,
+        timestamp: &str,
+        wake: impl FnOnce() + Send + 'static,
+    ) -> (Revisions, bool) {
+        if let Some((inputs, job)) = &self.job
+            && let Some(revs) = job.get()
+        {
+            self.done = Some((inputs.clone(), revs.clone()));
+            self.job = None;
+        }
+        if let Some((inputs, revs)) = &self.done
+            && inputs.0 == old
+            && inputs.1 == new
+        {
+            return (revs.clone(), true);
+        }
+        let inputs = || std::sync::Arc::new((old.to_owned(), new.to_owned()));
+        if old.len() + new.len() <= BACKGROUND_BYTES {
+            let revs = std::sync::Arc::new(compare_documents(old, new, author, timestamp));
+            self.done = Some((inputs(), revs.clone()));
+            return (revs, true);
+        }
+        // One job at a time: what is typed meanwhile is compared when it has finished.
+        if self.job.is_none() {
+            let (inputs, out) = (inputs(), std::sync::Arc::default());
+            self.job = Some((inputs.clone(), std::sync::Arc::clone(&out)));
+            let (author, timestamp) = (author.to_owned(), timestamp.to_owned());
+            crate::engine::job_pool::JobPool::global().spawn_interactive(
+                crate::engine::job_pool::CancelToken::new(),
+                move || {
+                    let revs = compare_documents(&inputs.0, &inputs.1, &author, &timestamp);
+                    let _ = std::sync::OnceLock::set(&out, std::sync::Arc::new(revs));
+                    wake();
+                },
+            );
+        }
+        let last = self.done.as_ref().map(|(_, revs)| revs.clone());
+        (last.unwrap_or_default(), false)
+    }
+}
+
+#[cfg(test)]
+mod compare_tests {
+    use super::*;
+
+    fn revs(old: &str, new: &str) -> Vec<TrackedRevision> {
+        compare_documents(old, new, "t", "now")
+    }
+
+    /// Changes applied from the last to the first, so the lines above keep their numbers.
+    fn apply(
+        text: &str,
+        revs: &[TrackedRevision],
+        one: fn(&str, &TrackedRevision) -> String,
+    ) -> String {
+        revs.iter().rev().fold(text.to_owned(), |t, r| one(&t, r))
+    }
+
+    #[test]
+    fn a_line_inserted_at_the_top_is_one_change() {
+        let old = "one\ntwo\nthree\nfour";
+        let new = "zero\none\ntwo\nthree\nfour";
+        let r = revs(old, new);
+        assert_eq!(r.len(), 1, "{r:?}");
+        assert_eq!(
+            (r[0].kind, r[0].old_line, r[0].new_line),
+            (RevisionKind::Insert, 0, 0)
+        );
+        assert_eq!(baseline_paragraph(&r, 0, "zero").as_deref(), Some(""));
+        assert_eq!(baseline_paragraph(&r, 1, "one"), None);
+    }
+
+    #[test]
+    fn accept_and_reject_give_the_two_texts_exactly() {
+        const LINES: [&str; 8] = [
+            "",
+            "a",
+            "the cat sat",
+            "the dog sat",
+            "b c",
+            "é 漢字 🙂",
+            "a\r",
+            " ",
+        ];
+        let mut seed = 3u64;
+        let mut random = |below: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % below as u64) as usize
+        };
+        for _ in 0..3000 {
+            let mut make = || -> String {
+                let n = random(9);
+                let mut t: Vec<&str> = (0..n).map(|_| LINES[random(LINES.len())]).collect();
+                if random(3) == 0 {
+                    t.push("");
+                }
+                t.join("\n")
+            };
+            let (old, new) = (make(), make());
+            let all = revs(&old, &new);
+            assert_eq!(
+                apply(&old, &all, accept_single_revision),
+                new,
+                "{old:?} {new:?}"
+            );
+            assert_eq!(
+                apply(&new, &all, reject_single_revision),
+                old,
+                "{old:?} {new:?}"
+            );
+            if all.is_empty() {
+                continue;
+            }
+            // One from the middle, then the rest as they are found again.
+            let one = &all[random(all.len())];
+            let base = accept_single_revision(&old, one);
+            assert_eq!(
+                apply(&base, &revs(&base, &new), accept_single_revision),
+                new
+            );
+            let text = reject_single_revision(&new, one);
+            assert_eq!(
+                apply(&text, &revs(&old, &text), reject_single_revision),
+                old
+            );
+        }
+    }
+
+    #[test]
+    fn one_change_in_the_middle_leaves_the_others_in_place() {
+        let old = "1\n2\n3\n4\n5\n6\n7";
+        let new = "0\n1\ntwo\n3\n5\nsix\n7\n";
+        let all = revs(old, new);
+        for (k, one) in all.iter().enumerate() {
+            let base = accept_single_revision(old, one);
+            let left: Vec<_> = revs(&base, new)
+                .into_iter()
+                .map(|r| (r.before, r.after))
+                .collect();
+            let mut want: Vec<_> = all
+                .iter()
+                .map(|r| (r.before.clone(), r.after.clone()))
+                .collect();
+            want.remove(k);
+            assert_eq!(left, want);
+        }
+    }
+
+    #[test]
+    fn word_changes_keep_both_texts() {
+        let both = |old: &str, new: &str| {
+            let (mut a, mut b, mut changed) = (String::new(), String::new(), Vec::new());
+            for op in inline_word_diff(old, new) {
+                match op {
+                    InlineDiffOp::Equal(s) => {
+                        a += s;
+                        b += s;
+                    }
+                    InlineDiffOp::Delete(s) => {
+                        a += s;
+                        changed.push(s);
+                    }
+                    InlineDiffOp::Insert(s) => {
+                        b += s;
+                        changed.push(s);
+                    }
+                }
+            }
+            assert_eq!((a.as_str(), b.as_str()), (old, new));
+            changed.concat()
+        };
+        assert_eq!(both("The end", "The end."), ".");
+        assert_eq!(both("one two", "one two three"), " three");
+        assert_eq!(both("", ""), "");
+        assert_eq!(both("", "new"), "new");
+        assert_eq!(both("漢字テスト", "漢語テスト"), "字語");
+        both("é 🙂 x\u{301}  y\t", "e 🙃 x  y");
+    }
+
+    #[test]
+    fn a_long_comparison_runs_in_the_background() {
+        let old = "a line of ordinary words that stays the same\n".repeat(3000);
+        let new = format!("top\n{old}");
+        let mut cache = CompareCache::default();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (first, fresh) = cache.get(&old, &new, "t", "now", move || {
+            let _ = tx.send(());
+        });
+        assert!(first.is_empty() && !fresh);
+        rx.recv_timeout(std::time::Duration::from_secs(60)).unwrap();
+        let (revs, fresh) = cache.get(&old, &new, "t", "now", || {});
+        assert!(fresh);
+        assert_eq!(revs.len(), 1);
+    }
 }
 
 // ============================================================================

@@ -13,6 +13,7 @@ use super::state::{AppScreen, LibrarySection, NoteSysApp};
 use super::theme::*;
 use crate::engine::everywhere;
 use crate::engine::knowledge_standalone::KnowledgeSection;
+use crate::i18n::Said as _;
 
 static PALETTE_OPEN: AtomicBool = AtomicBool::new(false);
 static PALETTE_JUST_OPENED: AtomicBool = AtomicBool::new(false);
@@ -1072,9 +1073,9 @@ fn run(ctx: &egui::Context, app: &mut NoteSysApp, action: Action) {
         }
         Action::NewKnowledgeNote => {
             let mut n = crate::engine::knowledge_standalone::KnowledgeNote::default();
-            n.title = crate::i18n::fill("Note {}", &[&(chrono::Local::now().format("%H:%M"))]);
+            n.title = crate::i18n::fill("Note {}", &[&(chrono::Local::now().said("%H:%M"))]);
             let id = n.id;
-            app.knowledge_space.notes.insert(0, n);
+            app.knowledge_space.notes.insert(0, n.into());
             app.knowledge_space.active_note_id = Some(id);
             app.knowledge_space.active_section = KnowledgeSection::Notes;
             app.knowledge_space.dirty = true;

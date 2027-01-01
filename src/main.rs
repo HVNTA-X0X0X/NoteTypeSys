@@ -15,6 +15,8 @@ mod background;
 mod cloud;
 mod demo;
 mod engine;
+#[allow(dead_code)] // The installer uses the rest.
+mod guard;
 mod i18n;
 mod migrate;
 mod model;
@@ -103,14 +105,14 @@ fn native_options(msaa: u16, wgpu_backends: eframe::wgpu::Backends) -> eframe::N
             .with_transparent(ui::splash::enabled()),
         // 4x hardware MSAA for the smoothest vector ink edges.
         multisampling: msaa,
-        // The morph splash opens maximised; a remembered size would defeat it.
-        persist_window: !ui::splash::enabled(),
+        // `ui::window_memory` remembers the window.
+        persist_window: false,
         ..Default::default()
     }
 }
 
 /// Show what the user wants to start with.
-fn open_start(app: &mut NoteSysApp, ctx: &egui::Context) {
+fn open_start(app: &mut NoteSysApp, ctx: &egui::Context, asked_for_a_file: bool) {
     match app.tools.start_with {
         prefs::StartWith::Documents => {}
         prefs::StartWith::Knowledge => {
@@ -124,6 +126,9 @@ fn open_start(app: &mut NoteSysApp, ctx: &egui::Context) {
         prefs::StartWith::Study => {
             app.library_ui.section = ui::state::LibrarySection::StudyDecks;
         }
+        // A file that was asked for is shown instead.
+        prefs::StartWith::Last if !asked_for_a_file => ui::last_view::restore(ctx, app),
+        prefs::StartWith::Last => {}
     }
 }
 
@@ -247,6 +252,7 @@ fn apply_dev_overrides(app: &mut NoteSysApp, ctx: &egui::Context) {
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: i as u64 * 8,
+                            twist: 0.0,
                         })
                         .collect();
                     model::ink::Stroke::new(
@@ -604,7 +610,10 @@ fn install_crash_log_hook() {
         let ts = chrono::Utc::now().to_rfc3339();
         let thread = std::thread::current();
         let tname = thread.name().unwrap_or("unnamed");
-        let entry = format!("PANIC [{ts}] on thread `{tname}`: {info}\n\n{bt}\n\n");
+        // Rust adds the text it stumbled over, and that may be out of a note.
+        let said = info.to_string();
+        let said = said.split(" of `").next().unwrap_or_default();
+        let entry = format!("PANIC [{ts}] on thread `{tname}`: {said}\n\n{bt}\n\n");
         let data_dir = model::storage::cache_dir();
         for name in ["notesys_crash.log", "crash.log"] {
             let log_path = data_dir.join(name);
@@ -623,6 +632,7 @@ fn install_crash_log_hook() {
 }
 
 fn main() -> eframe::Result<()> {
+    guard::app();
     install_crash_log_hook();
     // `notesys --export-brand <dir>` / `--set-registrations` / `--make-demo`.
     let raw_cli: Vec<String> = std::env::args().skip(1).collect();
@@ -731,21 +741,12 @@ fn main() -> eframe::Result<()> {
             return Ok(());
         }
         starting::count();
+        std::thread::spawn(|| {
+            let day = std::time::Duration::from_secs(24 * 3600);
+            starting::clear_temporary(&std::env::temp_dir(), day);
+        });
         said
     };
-    // The morph splash sets the window size itself: forget the size an older version remembered.
-    if ui::splash::enabled()
-        && let Some(path) = eframe::storage_dir("NoteTypeSys").map(|d| d.join("app.ron"))
-        && let Ok(text) = std::fs::read_to_string(&path)
-    {
-        let kept: Vec<&str> = text
-            .lines()
-            .filter(|l| !l.trim_start().starts_with("\"window\":"))
-            .collect();
-        if kept.len() != text.lines().count() {
-            let _ = std::fs::write(&path, kept.join("\n") + "\n");
-        }
-    }
     let run = |msaa: u16, wgpu_backends: eframe::wgpu::Backends| {
         eframe::run_native(
             "NoteTypeSys",
@@ -777,8 +778,10 @@ fn main() -> eframe::Result<()> {
                 // Before the app starts: its fonts and colours come from here.
                 appearance::set(look.clone());
                 let mut app = NoteSysApp::new(cc);
+                app.window_memory =
+                    ui::window_memory::WindowMemory::start(cc, !new_window, ui::splash::enabled());
                 ui::files::start(&mut app);
-                open_start(&mut app, &cc.egui_ctx);
+                open_start(&mut app, &cc.egui_ctx, !raw_args.is_empty());
                 let look_path = appearance::dir().join("appearance.json");
                 let resolved_scale = if look_path.exists() || (look.ui_scale - 1.0).abs() > 0.001 {
                     look.ui_scale
@@ -1033,8 +1036,10 @@ impl eframe::App for NoteSysApp {
         self.poll_instance_requests(ctx);
         if self.shown_window && self.started.elapsed().as_secs() > 15 {
             starting::went_well();
+            self.update_by_itself(ctx);
         }
         self.poll_saves();
+        ui::redaction::tick(ctx, self);
         if self.knowledge_space.dirty || !self.knowledge_space.rows_state.started {
             self.knowledge_space.sync_rows();
         }
@@ -1052,6 +1057,7 @@ impl eframe::App for NoteSysApp {
         }
         ui::school::tick(self, ctx);
         ui::resume::tick(self);
+        ui::last_view::record(ctx, self);
         ui::tips::tick(ctx, self);
         ui::study_view::poll(self);
         ui::cloud_page::follow_folder(self);
@@ -1163,6 +1169,9 @@ impl eframe::App for NoteSysApp {
             self.shown_window = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
             log_info!("startup", "first usable interactive frame emitted");
+        }
+        if !ui::splash::active(self.started.elapsed().as_secs_f32()) {
+            self.window_memory.frame(ctx);
         }
         // Zero-CPU/GPU minimized mode: while minimized and not recording audio, skip all UI
         // layout, canvas tessellation, and GPU draw calls; trim caches on minimize edge.
@@ -1706,6 +1715,7 @@ impl eframe::App for NoteSysApp {
         ui::shortcuts::show(ctx, self);
         ui::macros::show(ctx, self);
         ui::pdf_files::show(ctx, self);
+        ui::pdf_as_text::show(ctx, self);
         ui::radial::show(ctx, self);
         ui::settings::show_settings_sheet(ctx, self);
         ui::storage_page::show(ctx, self);
@@ -1778,10 +1788,12 @@ impl eframe::App for NoteSysApp {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.prefs().save(storage);
+        self.window_memory.save();
     }
 
     fn on_exit(&mut self) {
         starting::went_well();
+        self.window_memory.save();
         self.stt.cancel();
         self.audio.stop_playback();
         self.finish_recording();
@@ -1792,6 +1804,7 @@ impl eframe::App for NoteSysApp {
         let _ = self.school.save_now();
         ui::files::finish(self);
         self.persist_library();
+        engine::updater::finish();
     }
 }
 
@@ -1876,7 +1889,12 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
     // Knowledge has its own Ctrl+K, which goes to its pages.
     let in_knowledge = app.screen == AppScreen::Library
         && app.library_ui.section == ui::state::LibrarySection::Knowledge;
+    // In a text document it makes a link.
+    let writing = egui::Id::unique("writing in a document");
+    let writing = ctx.data(|d| d.get_temp::<Option<u64>>(writing)).flatten();
+    let writing = writing.is_some_and(|n| n + 1 >= ctx.cumulative_frame_nr());
     if !in_knowledge
+        && !writing
         && ctx.input(|i| (i.modifiers.ctrl || i.modifiers.command) && i.key_pressed(egui::Key::K))
     {
         ui::command_palette::toggle(ctx);
@@ -1888,7 +1906,9 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    if ctx.input(|i| i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::M)) {
+    if !writing
+        && ctx.input(|i| i.modifiers.command && i.modifiers.shift && i.key_pressed(egui::Key::M))
+    {
         app.toggle_dictation();
         return;
     }
@@ -1913,12 +1933,12 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
             )
         });
 
-    if ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::N)) {
+    if !writing && ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::N)) {
         ui::drafts_capture::open(ctx);
         return;
     }
 
-    if ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::T)) {
+    if !writing && ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::T)) {
         app.open_translate(None);
         return;
     }
@@ -1928,7 +1948,7 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    if ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::E)) {
+    if !writing && ctrl && shift && ctx.input(|i| i.key_pressed(egui::Key::E)) {
         app.toggle_exam_mode();
         return;
     }
@@ -1973,12 +1993,12 @@ fn handle_shortcuts(ctx: &egui::Context, app: &mut NoteSysApp) {
         return;
     }
 
-    if ctrl && key_g {
+    if !writing && ctrl && key_g {
         app.drawer_tools.goto_dialog_open = !app.drawer_tools.goto_dialog_open;
         return;
     }
 
-    if ctrl && shift && key_d {
+    if !writing && ctrl && shift && key_d {
         app.drawer_tools.dict_lookup_open = !app.drawer_tools.dict_lookup_open;
         return;
     }
@@ -2157,6 +2177,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 60.0,
@@ -2165,6 +2186,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 40,
+                    twist: 0.0,
                 },
             ],
         ));
@@ -2219,6 +2241,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 100.0,
@@ -2227,6 +2250,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 50,
+                    twist: 0.0,
                 },
             ],
         ));
@@ -2242,6 +2266,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 40.0,
@@ -2250,6 +2275,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 20,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 70.0,
@@ -2258,6 +2284,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 40,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 95.0,
@@ -2266,6 +2293,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 60,
+                    twist: 0.0,
                 },
             ],
         ));
@@ -2312,6 +2340,7 @@ mod integration_tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: 0,
+                        twist: 0.0,
                     },
                     StrokeSample {
                         x: x + 0.8,
@@ -2320,6 +2349,7 @@ mod integration_tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: 10,
+                        twist: 0.0,
                     },
                 ],
             ));
@@ -2347,6 +2377,7 @@ mod integration_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 10,
+                twist: 0.0,
             })
             .collect();
         let snapped_line = recognize_shape(&line, RgbaColor::rgb(0, 0, 0), 0.5).expect("line");
@@ -2363,6 +2394,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: i * 10,
+                    twist: 0.0,
                 }
             })
             .collect();
@@ -2388,6 +2420,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 60.0,
@@ -2396,6 +2429,7 @@ mod integration_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 10,
+                    twist: 0.0,
                 },
             ],
         ));

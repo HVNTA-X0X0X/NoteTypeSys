@@ -626,7 +626,7 @@ Notaboeke en hulle name word op hierdie rekenaar geënkripteer voordat hulle opg
 Herstelkode
 Ek het dit bewaar
 Stoor na ’n lêer…
-NoteTypeSys-herstelkode\\r\n\\r\n{code}\\r\n
+NoteTypeSys-herstelkode\n\n{code}\n
 Kon nie die kode stoor nie: {e}
 Gekopieer
 {} is geënkripteer
@@ -2395,6 +2395,7 @@ Met ster
 Datum geskep
 Laas gewysig
 Kies die lêergids vir alles in NoteTypeSys
+Dit is ’n draagbare kopie: alles word in die Data-vouer langs die program gehou.
 Die veranderlike NOTESYS_DATA_DIR op hierdie rekenaar bepaal hierdie lêergids, so dit kan nie hier verander word nie.
 Een lêergids vir alles: notaboeke, tekeninge, PDF’s, teksdokumente, Kennis, jou profiel. Dit kan in ’n Obsidian-kluis of in ’n wolktoepassing se lêergids wees.
 Lêergids vir alles
@@ -2416,7 +2417,7 @@ Kennis verlaat {}. Die lêers daar bly.
 Hierdie lêergids het reeds ’n NoteTypeSys-biblioteek. Dit word oopgemaak soos dit is. Jou huidige biblioteek word nie daarmee saamgevoeg nie en bly waar dit is.
 Alles word gekopieer en elke kopie nagegaan. Daarna begin NoteTypeSys weer en gebruik die nuwe lêergids. Die ou een bly totdat jy dit verwyder. As iets verkeerd loop, verander niks nie.
 In ’n wolklêergids: maak dit sonder internet beskikbaar, en gebruik NoteTypeSys net op een rekenaar op ’n slag.
-Vra GitHub net wanneer jy die knoppie druk. Die installeerder word nagegaan voordat dit begin.
+Vra een keer per dag by GitHub, of wanneer jy die knoppie druk. Wat afgelaai word, word eers nagegaan. ’n Nuwe weergawe word geïnstalleer wanneer jy NoteTypeSys toemaak.
 Maak aflaaibladsy oop
 Kyk vir opdaterings
 Dit is die nuutste weergawe
@@ -3609,6 +3610,7 @@ Maak gebied onleesbaar
 Rangskik die notas weer
 Pyltjies skuif · Shift+pyltjie kies · Enter of F2 wysig · Ctrl+C kopieer · Ctrl+V plak
 Soos wanneer die hele stapel omgedraai word
+Vra GitHub net wanneer jy die knoppie druk. Die installeerder word nagegaan voordat dit begin.
 Atlas-tema
 Heg SRT of WebVTT aan
 Outomatiese flitskaarte
@@ -4534,10 +4536,12 @@ Vierkantige piramide
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Die vinnigste en akkuraatste. Duits, Engels en nog 23 Europese tale.
 99 tale. Stadiger, vir tale wat Parakeet nie ken nie.
 99 tale. Klein aflaai, meer foute.
+Baie klein en vinnig, 75 tale. Een aflaai vir elke groep tale.
 Geen aflaai nie. Verstaan net eenvoudige diktee.
 Normaal
 Subtitel
@@ -6321,6 +6325,10 @@ Stoor met ’n wagwoord
 Daardie wagwoord is nie reg nie.
 Hierdie lêer is op ’n ouer manier gesluit wat nie hier oopgemaak kan word nie.
 Word met ’n wagwoord (.docx)
+Outomatiese opdaterings
+NoteTypeSys begin weer met die nuwe weergawe
+Weergawe {} is gereed. Dit word geïnstalleer wanneer jy NoteTypeSys toemaak
+Weergawe {} is hier. Jy kry dit by Instellings, Foutsporing
 Alle geïnstalleerde skrifte (veeltalig)
 Enige bediener wat CalDAV verstaan.
 Enige tyd
@@ -6506,3 +6514,167 @@ Geskep
 Privaatheid
 Rooster
 Ontsluit
+Die ander rekenaar het 'n ander weergawe van NoteTypeSys. Werk albei by en probeer dan weer.
+Die nuwe weergawe is nie deur NoteTypeSys onderteken nie. Dit is nie geïnstalleer nie
+verander
+Teks om te wys
+Vergelyk tans…
+Teksveranderings: {}
+Antwoord
+Datumformaat
+Tydformaat
+PDF as\nteks
+Redigeer ’n PDF as teks…
+Redigeer ’n PDF as teks
+’n Teksdokument
+Die oorspronklike PDF-teks bly in die lêer. Gebruik permanente redigering om sensitiewe inhoud te verwyder.
+Hangende redigering
+Los hangende redigerings op voordat jy uitvoer
+Probeer hangende redigerings weer
+’n Lêer onder ’n redigeringsblok ontbreek
+PDF-uitvoer vervang redigeerbare teks. Die notaboek behou die oorspronklike vir ongedaanmaak; gebruik permanente redigering vir sensitiewe inhoud.
+Kies een teksgedeelte in die PDF om te redigeer.
+Die vervangingsteks pas nie in die keuse nie.
+As teksdokument oopgemaak. Reël- en bladsybreuke kan van die onveranderde PDF verskil.
+Reël- en bladsybreuke kan van die PDF verskil. Die PDF bly onveranderd.
+Hierdie PDF is ’n skandering sonder teks. Maak eers ’n deursoekbare PDF en maak dit as teks oop.
+Maak die prente tog oop
+Die inhoud onder die swartgemaakte blokkies kon nie verwyder word nie. Dit bly in die notaboek. PDF-uitvoer is geblokkeer: {e}
+Nagegaan: niks bly onder die blokkie oor nie
+Nagegaan: niks bly onder {n} blokkies oor nie
+Bladsy {n} is nou ’n prent omdat dit nie uitmekaar gehaal kon word nie
+Vroeëre weergawes van hierdie notaboek en rugsteunkopieë bevat die inhoud steeds
+{}\nCtrl+klik om oop te maak
+Laaste geopende bladsy
+’n Bladsy van hierdie lêer is groter as enige papier
+PDF met soekbare teks
+Iets is steeds leesbaar onder ’n boks
+Die PDF is beskadig
+Daar is geen bladsye om te stoor nie
+Hierdie lêer is binne-in baie groter as wat dit behoort te wees
+Hierdie lêer is baie dieper geneste as wat dit behoort te wees
+’n Prent onder ’n boks kan nie gelees word nie
+Voeg veld by
+Vul in en teken
+Wagwoorde
+Bespeur velde
+Soek na velde…
+Voeg bespeurde velde by
+1 veld gevind
+{n} velde gevind
+Stoor vormwaardes
+Hierdie PDF het nog geen vormvelde nie.
+Geen bron-PDF is aan hierdie notaboek geheg nie.
+Veldnaam
+Veldtipe
+Keuse
+Opsies (komma-geskei)
+Veelreël
+Links (mm)
+Bo (mm)
+Breedte (mm)
+Hoogte (mm)
+1 veld by source.pdf gevoeg
+{n} velde by source.pdf gevoeg
+Veld {name} by source.pdf gevoeg
+Geen velde is op hierdie PDF bespeur nie
+Stempeltipe
+Regmerkie
+Gestoorde handtekening
+Getikte naam
+Plaas op bladsy
+Geplaas op bladsy {p}
+Handtekeningveld (gebruik Vul in en teken)
+Vormwaardes gestoor in source.pdf
+Bespeuring het misluk: {e}
+Voeg eers 'n veldnaam by
+Tik eers teks of 'n naam in
+Gebruik 'n gestoorde handtekening of tik hieronder 'n naam.
+“{name}” is te groot om saam te voeg
+PDF, prente, teks en Word
+Sit PDF’s, prente, teks- of Word-lêers saam, laat bladsye uit of draai hulle. Sleep lêers hierheen of voeg hulle by. Die oorspronklikes bly soos hulle is.
+Bladsyetikette
+Aanhangsels
+Slegs voorvoegsel
+Bates-voorvoegsel
+Pas Bates-voorinstelling toe
+Voeg ’n ligte teksmerk agter of oor die gekose bladsye by. Die oorspronklike bly soos dit is.
+Agter bladsyinhoud
+Stel hoe bladsynommers in PDF-lesers wys, soos i, ii, A-1 of 1.
+Beginbladsy
+Voeg reeks by
+Bladsyetikette gestoor.
+Heg lêers aan ’n kopie van hierdie PDF aan. Lêers kan tot 64 MB wees.
+Geen aangehegte lêers nie
+Haal uit…
+{name} gestoor.
+{name} verwyder.
+Heg lêer aan…
+“{name}” is groter as 64 MB
+{name} aangeheg.
+PDF/A vir argivering (.pdf)
+Alle soorte
+Alle outeurs
+Invoer gestop
+Opsommingsuitvoer gestop
+Voer CSV-merkings in…
+Voer XFDF-aantekeninge in…
+Opsomming-PDF…
+Opmerkingopsomming-PDF gestoor
+Opsommingsuitvoer het misluk: {e}
+Voer opmerkingopsomming-PDF uit…
+Geen status
+Aanvaar
+Verwerp
+Voltooi
+Gekanselleer
+Wysig nota…
+Stoor van kopie het misluk: {e}
+Stoor PDF-kopie…
+PDF-kopie gestoor ({} grepe, SHA {short}…)
+Voer die wagwoord in om hierdie PDF te open.
+PDF-wagwoord
+Drukopsies…
+Drukopsies
+Stelselverstek
+Drukker
+Subversameling
+Onewe
+Ewe
+Omgekeerde volgorde
+Kopieë
+Sorteer
+{} bladsy(e) na die drukker gestuur
+Sal {} bladsy(e) druk
+Rubberstempel
+Stempelteks
+Opsionele subtitel of datum
+Ingebedde PDF-prente
+Geen ingebedde prente in hierdie PDF nie.
+Prentbewerking gestop
+Maak skanderings reguit
+Bespeur skewe geskandeerde bladsye en draai dit reguit. Reguit bladsye bly soos dit is.
+Maksimum hoek
+Elke bladsy het reeds reguit gelyk.
+1 bladsy reguit gemaak.
+{n} bladsye reguit gemaak.
+Skandeerhersiening ({})
+Verlig onseker reëls
+Kies teks in die PDF om te wysig.
+Verwyder wysiging
+Prent gestoor.
+Prent vervang.
+Prent verwyder.
+Die ingevoerde notaboek sal nie met ’n wagwoord beskerm word nie.
+Aanvaar alle nagespoorde wysigings
+Aanvaar huidige wysiging
+Wysigings
+Eerste reël
+Hangend
+Volgende wysiging
+Vorige wysiging
+Ontvangerslys
+Verwerp alle nagespoorde wysigings
+Verwerp huidige wysiging
+“{name}” is te groot om oop te maak
+Die sertifikaatlêer is te groot

@@ -80,7 +80,7 @@ fn answers<T>(
     mut read: impl FnMut(&str, roxmltree::Node<'_, '_>) -> Option<T>,
 ) -> Result<Vec<T>> {
     let text = resp.text();
-    let doc = roxmltree::Document::parse(&text)
+    let doc = crate::model::import_safety::parse_xml(&text)
         .map_err(|_| CloudError::Data("The server did not answer as a calendar does".into()))?;
     Ok(doc
         .descendants()
@@ -133,7 +133,7 @@ pub fn calendars(http: &dyn HttpClient, login: &Login, url: &str) -> Result<Vec<
     };
     let within = |r: &HttpResponse, name: &str| -> Option<String> {
         let text = r.text();
-        let doc = roxmltree::Document::parse(&text).ok()?;
+        let doc = crate::model::import_safety::parse_xml(&text).ok()?;
         let n = doc.descendants().find(|n| n.tag_name().name() == name)?;
         text_of(n, "href")
     };

@@ -521,6 +521,8 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
         - if show_right_drawer { 1.0 } else { 0.0 })
     .max(320.0);
 
+    super::dir::mirror(ui);
+    let rtl = crate::i18n::is_rtl();
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing = Vec2::ZERO;
 
@@ -535,7 +537,7 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
                     super::floating::sidebar(
                         ui,
                         "library_sidebar",
-                        (all, true),
+                        (all, !rtl),
                         bg_library_sidebar(),
                         margin,
                         |ui| {
@@ -548,7 +550,11 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
                     );
                 },
             );
-            let div_x = ui.cursor().left();
+            let div_x = if rtl {
+                ui.cursor().right()
+            } else {
+                ui.cursor().left()
+            };
             let div_col = if dark {
                 Color32::from_white_alpha(16)
             } else {
@@ -584,15 +590,17 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
                         if on_page || !ks.sidebar_open {
                             super::floating::header(ui, "knowledge", bg_library_main(), |ui| {
                                 if on_page {
-                                    panes::show_tab_strip(ui, ks, main_w);
+                                    super::dir::plain(ui, |ui| {
+                                        panes::show_tab_strip(ui, ks, main_w)
+                                    });
                                 }
                                 show_notion_topbar(ui, ks, main_w);
                             });
                         }
 
-                        if !(on_page
-                            || !ks.sidebar_open
-                            || (!ks.trash_open && ks.active_section == KnowledgeSection::Calendar))
+                        if !on_page
+                            && ks.sidebar_open
+                            && (ks.trash_open || ks.active_section != KnowledgeSection::Calendar)
                             && super::floating::on()
                         {
                             ui.add_space(super::floating::TOP);
@@ -613,6 +621,8 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
                             |ui| {
                                 ui.set_clip_rect(ui.max_rect());
                                 ui.multiply_opacity(stage_fade);
+                                // Pages, calendars and boards keep their sides.
+                                ui.mirror(false);
                                 if ks.trash_open {
                                     show_notion_trash_view(ui, ks, main_w);
                                 } else {
@@ -660,8 +670,14 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
 
         // 3. RIGHT NOTION DRAWER (Side Peek Row Page | Comments | Version History)
         if show_right_drawer {
-            let div_x = ui.cursor().left();
-            paint_left_edge_shadow(ui.painter(), div_x, avail.y_range());
+            let div_x = if rtl {
+                ui.cursor().right()
+            } else {
+                ui.cursor().left()
+            };
+            if !rtl {
+                paint_left_edge_shadow(ui.painter(), div_x, avail.y_range());
+            }
             let div_col = if dark {
                 Color32::from_white_alpha(16)
             } else {
@@ -682,9 +698,11 @@ pub fn show_standalone_knowledge(ui: &mut Ui, app: &mut NoteSysApp) {
                             ui.set_max_width(drawer_w);
                             ui.set_clip_rect(ui.max_rect());
                             if want_side_peek && let Some(peek_id) = ks.side_peek_note_id {
-                                show_notion_side_peek_drawer(
-                                    ui, ks, peek_id, today, dark, drawer_w,
-                                );
+                                super::dir::plain(ui, |ui| {
+                                    show_notion_side_peek_drawer(
+                                        ui, ks, peek_id, today, dark, drawer_w,
+                                    );
+                                });
                             } else if ks.page_drawer_mode == panes::PANEL_MODE {
                                 panes::show_page_panel(ui, ks, drawer_w);
                             } else {
@@ -745,7 +763,7 @@ pub(super) fn one_line(p: &egui::Painter, rect: Rect, text: &str, font: FontId, 
     job.wrap = egui::text::TextWrapping::truncate_at_width(rect.width());
     let galley = p.layout_job(job);
     let at = pos2(rect.left(), rect.center().y - galley.size().y * 0.5);
-    p.galley(at, galley, color);
+    crate::ui::dir::row(rect).galley(p, at, galley, color);
 }
 
 fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, width: f32) {
@@ -771,61 +789,68 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
                 let mut made = None;
                 let mut fresh = false;
                 let mut back = None;
-                ui.horizontal(|ui| {
-                    ui.vertical(|ui| {
-                        ui.spacing_mut().item_spacing.y = 2.0;
-                        ui.label(
-                            RichText::new(greeting)
-                                .size(SCREEN_TITLE)
-                                .family(display_family())
-                                .color(text_primary()),
-                        );
-                        ui.label(
-                            RichText::new(today.said("%A, %-d %B"))
-                                .size(13.0)
-                                .color(text_muted()),
-                        );
-                    });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = 8.0;
-                        let plus = Some(IconKind::Plus);
-                        fresh = nsm::button(
-                            ui,
-                            "nh_new",
-                            plus,
-                            crate::i18n::say("New page"),
-                            ButtonVariant::Primary,
-                            30.0,
-                        )
-                        .clicked();
-                        if col_w > 520.0 {
-                            let grid = Some(IconKind::DatabaseGrid);
-                            let b = nsm::button(
-                                ui,
-                                "nh_db",
-                                grid,
-                                crate::i18n::say("Database"),
-                                ButtonVariant::Secondary,
-                                30.0,
+                ui.scope(|ui| {
+                    super::dir::mirror(ui);
+                    ui.horizontal(|ui| {
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            ui.label(
+                                RichText::new(greeting)
+                                    .size(SCREEN_TITLE)
+                                    .family(display_family())
+                                    .color(text_primary()),
                             );
-                            made = new_database_menu(ks, &b);
-                            let icon = Some(IconKind::Sparkles);
-                            ks.templates_open |= nsm::button(
+                            ui.label(
+                                RichText::new(today.said("%A, %-d %B"))
+                                    .size(13.0)
+                                    .color(text_muted()),
+                            );
+                        });
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.spacing_mut().item_spacing.x = 8.0;
+                            let plus = Some(IconKind::Plus);
+                            fresh = nsm::button(
                                 ui,
-                                "nh_tpl",
-                                icon,
-                                crate::i18n::say("Templates"),
-                                ButtonVariant::Secondary,
+                                "nh_new",
+                                plus,
+                                crate::i18n::say("New page"),
+                                ButtonVariant::Primary,
                                 30.0,
                             )
                             .clicked();
-                        }
+                            if col_w > 520.0 {
+                                let grid = Some(IconKind::DatabaseGrid);
+                                let b = nsm::button(
+                                    ui,
+                                    "nh_db",
+                                    grid,
+                                    crate::i18n::say("Database"),
+                                    ButtonVariant::Secondary,
+                                    30.0,
+                                );
+                                made = new_database_menu(ks, &b);
+                                let icon = Some(IconKind::Sparkles);
+                                ks.templates_open |= nsm::button(
+                                    ui,
+                                    "nh_tpl",
+                                    icon,
+                                    crate::i18n::say("Templates"),
+                                    ButtonVariant::Secondary,
+                                    30.0,
+                                )
+                                .clicked();
+                            }
+                        });
                     });
                 });
                 ui.add_space(18.0);
                 if let Some(left) = ks.home_feed.left.clone() {
                     use super::resume::{What, card};
-                    if card(ui, &left, false).is_some() {
+                    let clicked = ui.scope(|ui| {
+                        super::dir::mirror(ui);
+                        card(ui, &left, false)
+                    });
+                    if clicked.inner.is_some() {
                         match left.1.what {
                             What::Notebook(id) => {
                                 ks.wants =
@@ -852,7 +877,7 @@ fn show_notion_home(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, widt
     if let Some(tpl) = asked.template {
         let page = KnowledgeNote::from_notion_template(tpl);
         asked.page = Some(page.id);
-        ks.notes.push(page);
+        ks.notes.push(page.into());
         asked.dirty = true;
     }
     if let Some(id) = asked.page {
@@ -945,7 +970,7 @@ impl Slash {
             Self::Card => "Question :: Answer".into(),
             Self::Hidden => "The word is {{hidden}}.".into(),
             Self::Today => now.said("%-d %B %Y "),
-            Self::Now => now.format("%H:%M ").to_string(),
+            Self::Now => now.said("%H:%M "),
         }
     }
 }

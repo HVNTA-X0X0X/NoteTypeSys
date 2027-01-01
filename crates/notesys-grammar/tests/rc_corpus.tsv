@@ -1,0 +1,61 @@
+# language<TAB>incorrect<TAB>correct — original synthetic, exact correction pairs
+en	I could of finished the report.	I could have finished the report.
+en	She bought alot of books.	She bought a lot of books.
+en	He found an useful tool.	He found a useful tool.
+de	Ihr seit bereit.	Ihr seid bereit.
+de	Wir warten seid gestern.	Wir warten seit gestern.
+de	Das ist ist ein Test.	Das ist ein Test.
+fr	Je suis aller au marché.	Je suis allé au marché.
+fr	Nous avons manger ensemble.	Nous avons mangé ensemble.
+fr	Ce projet est intérréssant.	Ce projet est intéressant.
+es	Yo ha terminado el trabajo.	Yo he terminado el trabajo.
+es	Ella han llegado temprano.	Ella ha llegado temprano.
+es	No sé que hacer mañana.	No sé qué hacer mañana.
+it	Io ha finito il lavoro.	Io ho finito il lavoro.
+it	Loro è arrivati ieri.	Loro sono arrivati ieri.
+it	Non sò la risposta.	Non so la risposta.
+pt	Eu está em casa.	Eu estou em casa.
+pt	Nós estávamos muito canssados.	Nós estávamos muito cansados.
+pt	Eles tem dois livros.	Eles têm dois livros.
+nl	Ik heeft een afspraak.	Ik heb een afspraak.
+nl	Wij is thuis.	Wij zijn thuis.
+nl	Dit is een intressant boek.	Dit is een interessant boek.
+pl	Ja jest w domu.	Ja jestem w domu.
+pl	My jest w domu.	My jesteśmy w domu.
+pl	To napewno dobry pomysł.	To na pewno dobry pomysł.
+ru	Я чуствую себя хорошо.	Я чувствую себя хорошо.
+ru	Это интерестный вопрос.	Это интересный вопрос.
+ru	Мы живём в в городе.	Мы живём в городе.
+tr	Herşey hazır.	Her şey hazır.
+tr	Bu birşey değil.	Bu bir şey değil.
+tr	Bunu yanlız yaptım.	Bunu yalnız yaptım.
+af	Dit is onmidellik nodig.	Dit is onmiddellik nodig.
+af	Die boek is intressant.	Die boek is interessant.
+af	Ons het die die boek gelees.	Ons het die boek gelees.
+ar	هذا الكتاب مفيد،، وجميل.	هذا الكتاب مفيد، وجميل.
+ar	ذهبت إلى إلى المدرسة.	ذهبت إلى المدرسة.
+ar	هذا سؤال مهم?	هذا سؤال مهم؟
+ur	مجھے ذیادہ وقت چاہیے۔	مجھے زیادہ وقت چاہیے۔
+ur	یہ بہت اہم ذمیداری ہے۔	یہ بہت اہم ذمہ داری ہے۔
+ur	ہم ہے۔	ہم ہیں۔
+hi	कृप्या यहाँ बैठिए।	कृपया यहाँ बैठिए।
+hi	मेरी परिक्षा कल है।	मेरी परीक्षा कल है।
+hi	तुम हैं।	तुम हो।
+pa	ਅਸੀਂ ਹੈ।	ਅਸੀਂ ਹਾਂ।
+pa	ਤੁਸੀਂ ਹਨ।	ਤੁਸੀਂ ਹੋ।
+pa	ਅਸੀਂ ਸੇਬ ਅਤੇ ਅਤੇ ਨਾਸ਼ਪਾਤੀਆਂ ਖਰੀਦੀਆਂ।	ਅਸੀਂ ਸੇਬ ਅਤੇ ਨਾਸ਼ਪਾਤੀਆਂ ਖਰੀਦੀਆਂ।
+ta	நான் வந்தான்.	நான் வந்தேன்.
+ta	நாங்கள் வந்தேன்.	நாங்கள் வந்தோம்.
+ta	இது இது ஒரு புத்தகம்.	இது ஒரு புத்தகம்.
+te	నేను ఉన్నాడు.	నేను ఉన్నాను.
+te	మేము ఉన్నాను.	మేము ఉన్నాము.
+te	ఇది ఇది ఒక పుస్తకం.	ఇది ఒక పుస్తకం.
+ja	シュミレーションを実行します。	シミュレーションを実行します。
+ja	コミニュケーションが大切です。	コミュニケーションが大切です。
+ja	これは本です。。	これは本です。
+ko	몇일 후에 만나요.	며칠 후에 만나요.
+ko	오랫만에 친구를 만났어요.	오랜만에 친구를 만났어요.
+ko	역활을 맡았습니다.	역할을 맡았습니다.
+zh	我们要在接再厉。	我们要再接再厉。
+zh	他一如继往地努力。	他一如既往地努力。
+zh	我们买了苹果，，梨和李子。	我们买了苹果，梨和李子。

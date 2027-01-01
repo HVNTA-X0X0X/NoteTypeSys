@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::spatial::StrokeQuadtree;
-use crate::model::ink::{Aabb, Stroke, StrokeSample};
+use crate::model::ink::{Aabb, Stroke, StrokeSample, lerp_twist};
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum EraserMode {
@@ -501,6 +501,7 @@ fn lerp_sample(a: StrokeSample, b: StrokeSample, t: f32) -> StrokeSample {
         tilt_y: a.tilt_y + (b.tilt_y - a.tilt_y) * t,
         timestamp_ms: a.timestamp_ms
             + ((b.timestamp_ms.saturating_sub(a.timestamp_ms)) as f32 * t) as u64,
+        twist: lerp_twist(a.twist, b.twist, t),
     }
 }
 
@@ -568,6 +569,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 0,
+                twist: 0.0,
             },
             StrokeSample {
                 x: 20.0,
@@ -576,6 +578,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 100,
+                twist: 0.0,
             },
         ];
         let stroke = Stroke::new(PenTool::FountainPen, RgbaColor::rgb(0, 0, 0), 0.5, samples);
@@ -596,6 +599,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: i * 10,
+                    twist: 0.0,
                 })
                 .collect()
         };

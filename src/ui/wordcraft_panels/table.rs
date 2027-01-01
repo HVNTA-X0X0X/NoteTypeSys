@@ -510,7 +510,7 @@ fn grid(
                         let (a, b) = (c.primary.index.0, c.secondary.index.0);
                         (a.min(b), a.max(b))
                     });
-                    let at = marked.map_or((0, 0), |m| m);
+                    let at = marked.unwrap_or((0, 0));
                     ui.data_mut(|d| d.insert_temp(marked_id(), (tbl.id, r, c, at.0, at.1)));
                 }
                 if resp.gained_focus() || resp.clicked() {

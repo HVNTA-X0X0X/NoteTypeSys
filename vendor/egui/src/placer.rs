@@ -48,11 +48,6 @@ impl Placer {
     }
 
     #[inline(always)]
-    pub(crate) fn prefer_right_to_left(&self) -> bool {
-        self.layout.prefer_right_to_left()
-    }
-
-    #[inline(always)]
     pub(crate) fn min_rect(&self) -> Rect {
         self.region.min_rect
     }

@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.7.2] - 2027-01-01
+
+### Added
+- **PDF comments, threads, review status & Summary PDF**: exported PDFs emit interoperable review status (`/StateModel /State`) and `/IRT` reply threads; importing a PDF restores markup annotations, sticky notes, replies, and status. The markup panel adds kind/author filters, inline note editing, background **Export XFDF** / **Import XFDF**, and **Summary PDF…**.
+- **PDF editing, pictures, deskew, print options & rubber stamps**: **Edit PDF Text** supports bold, italic, font size, ink colour, multiline replacement, and re-editing or removing prior edits. Added embedded **Pictures** tab (extract, replace, remove), **Straighten scans** (background deskew with progress and cancel), **Scan review** for uncertain OCR lines with amber highlight toggle, **Rubber stamps** (Approved, Draft, Confidential, Reviewed, Final, Custom) with vector appearances, **Print options…** (page range, odd/even, reverse, copies up to 99, collation, printer picker), inline unlock for password-protected PDFs, and bounded salvage for damaged PDFs.
+- **Word parity upgrades**: page-numbered **Table of Contents**, auto-renumbering **Captions** and **Table of Figures**, live cross-reference page numbers, auto-refreshing **References** when citation style changes, **DOCX endnotes** (`word/endnotes.xml` and `<w:endnoteReference>`), custom/modified style export in `word/styles.xml`, **first-line and hanging indent** (sliders, split ruler handles, `Ctrl+T`, and `epaint` layout support), **3-zone tab-delimited headers/footers**, **page number formats** (`1/i/I/a/A` and **Start at**), expanded **Styles** gallery (`Subtitle`, `Heading 4–6`, `Ctrl+Alt+4..6`), direct **Accept/Reject/Previous/Next** tracked-change controls on the Review tab, **CSV/XLSX recipient import** for Mail Merge, and expanded thesaurus (~100+ keys) and symbol picker (82 symbols).
+- **Tagged PDF and PDF/A-2b export** for text documents: exported PDFs include a structure tree (headings, lists, tables, links, formulas, footnotes and picture descriptions) for screen readers. **PDF/A for archiving (.pdf)** adds uncompressed XMP metadata, an embedded sRGB colour profile and embedded subsetted fonts only. Not yet verified in external PDF/A validators or on real Windows.
+- **PDF tools**: add diagonal or straight watermarks (behind or over pages, with opacity and page range), a Bates numbering preset, embedded attachments (list, attach, extract and remove), page labels (decimal, Roman, letters and prefixes), and combine pictures, text and Word files alongside PDFs.
+- **PDF forms**: create text, checkbox, dropdown and signature fields, detect blank fields in the background, and stamp text, checkmarks, crosses and handwritten or typed signatures under **Fill and sign**.
+- **Date and time formats** can be chosen under Settings, Editing: six ways to write a date and five a time. "Automatic" stays as the language of the app does it.
+- The **window** comes back on the same monitor, with the same size and place, maximised if it was. Without that monitor it opens wholly on another one.
+- **Last opened page** as a choice for "Start with": the app opens what was on the screen last, or Home if that is gone or has a password.
+- **Edit a PDF as text**: a PDF opens as a new text document with its headings, lists, tables, links, pictures, header and footer. In the File tab of a text document, under Convert in the PDF tools and for an open PDF notebook.
+- A **portable** download: notes, settings and models stay in the folder of the program and move with it.
+- **Automatic updates**: once a day NoteTypeSys looks for a new version, checks it and installs it when you close the app. A portable copy updates itself too and leaves your notes alone. Can be turned off under Settings, Storage & speed.
+- **Eight more languages**, twenty in all: Korean, Russian, Turkish, Hindi, Telugu, Tamil, Punjabi and Urdu, for the whole interface and the website. Urdu runs from right to left.
+- **TinyASR** as a dictation model: 75 languages, about 40 MB for each group of languages. It is built into NoteTypeSys (Apache-2.0); only the models are downloaded.
+
+### Improved
+- **Home Liquid Glass & concentric radii**, **linked folders** raised to 200,000 files / 32 MiB per page with adaptive backoff, **handwriting recognition language** wired to Windows `InkRecognizerContainer`, and `.notes` included in Explorer preview/file-association registration (Windows Search `IFilter` is not yet implemented, and `notesys-shell` currently thumbnails `.notesysnote` containers only).
+- Removed Reviewing (24) and Compare (20) display caps in the document drawer and raised inline proofreading underline cap from 24 to 256 per paragraph.
+- **Hardened file & print boundaries**: sanitized printer names passed to Windows `ShellExecuteW("printto")`, bounded PDF opens (256 MiB), Compare document reads (32 MiB), Mail Merge imports (32 MiB), and `.pfx`/`.p12` certificate reads (16 MiB).
+- Importing a password-protected PDF asks for its password in the standard NoteTypeSys sheet and makes an unlocked notebook copy only after confirmation. The original PDF is unchanged.
+- Word link editing uses the same modal sheet as other editing tools. PDF replacement ink, scan review and comment replies follow the shared theme, compact control size and spacing grid.
+- Expanded 20-language grammar, inflection, agreement, diacritic restoration and spelling checks (bundled word lists, German two-way preposition case checks, Afrikaans auxiliary checks, South Asian postposition/ergative guards and Tamil sandhi handling). Holdout exact matches rose from 7/100 to 57/100 with 140/140 clean controls passing; Chinese, Russian, Arabic, South Asian and Japanese rules still have narrower coverage.
+- XFDF comment interchange keeps reply threads, markup quadrilaterals and supported review status; malformed imports are rejected without changing the notebook. Nested reply chains are flattened.
+- Expanded language-specific grammar regression coverage and corrected malformed Korean rules; protected links and code from phrase correction. Added missing PDF and redaction interface translations.
+- Reduced uncached grammar allocation traffic and skipped unchanged document ends during localized comparisons. Added repeatable benchmark, multilingual, archive recovery and 60/120 Hz CPU frame gates.
+- The multilingual grammar engine is integrated into the editor's proofing pipeline; the English lexicon is rebuilt from Harper data. Rule coverage varies by language. Added multilingual regression fixtures and bounded the grammar cache by estimated retained payload with incremental eviction.
+- PDF exports include standard review markup and comment threads. Editable PDF text replacement rewrites source glyphs in the exported PDF before drawing replacement text, preserving overlapping graphics. Ambiguous or unsupported selections fail instead of exporting a misleading overlay. The notebook retains its original bytes for undo; this is not secure redaction.
+- OneNote sections and exported notebooks keep their pages, titles and order. Handwriting arrives as strokes you can edit, and text, lists, tables, links and pictures stand where they stood.
+- Compare finds changes by their words: an added line or page no longer marks everything after it, accepting or rejecting one change keeps the rest in place, long documents are compared in the background, and for PDFs a click on a change goes to it.
+- Cloud sync: a page changed on two computers is merged stroke by stroke and item by item. An extra copy of the page is only added when that is not possible, for example after the page was resized on one side. Text documents are merged paragraph by paragraph; one that was rewritten on both computers stands there twice, yours first.
+- Flashcards are scheduled with FSRS 6, the newest version of the method that Anki uses. What you have learnt so far is kept.
+- The rotation of the pen is saved with the ink, and the nib of the calligraphy pen turns with it. Needs a pen that reports its rotation.
+- Erasing and undo draw only the part of the page that changed, not the whole page.
+- Zooming is smoother: pages near the one you see are ready before they come into view, also when you zoom out from very close up.
+- Saving Knowledge no longer copies every page first, and the graph only compares pages that are near each other.
+- Linked folders are looked through less often when they are large.
+
+### Fixed
+- PDF replacements follow page rotation instead of reflowing into a rotated selection.
+- PDF form filling writes inherited field values, preserves custom checkbox states and supports Unicode values. Read-only fields are left untouched.
+- Failed PDF redactions cannot be exported as completed redactions; a local draft can be saved with explicit pending marks.
+- Word files lost things when they were opened or saved: footnotes, tables of contents and other content controls, words beside pictures, equations and section breaks, line breaks, the addresses of links and all formatting that comes from styles. They are kept now. When saving, list points keep their formatting and numbers, tracked changes stand once and in their place, and comments stay at their words with their answers.
+- **Redact did not remove the words.** Earlier versions only painted a box over them: the words were still in the exported PDF and in the saved notebook, and could be copied out. Words, parts of pictures, notes and form values under a box are now taken out of the file itself, and the result is checked. If you have shared a PDF redacted with an earlier version, treat it as not redacted: open the notebook and export it again. Older versions in the history of a notebook and in backups still have the words.
+- Redaction boxes are plain. "REDACTED" is no longer written on them, also not on boxes you already have. A label you type yourself stays.
+- Cloud sync could lose changes made on another computer: when you closed a notebook or quit, when a notebook was open with unsaved changes, or when it was saved during a download. They are now merged. Deleting or closing a notebook also no longer makes the window wait for a running transfer.
+- A small e-book made to name one large chapter thousands of times could fill all memory. Each chapter is now read once, and there is a limit for the whole book. The same goes for Anki packages and Procreate brushes.
+- A cloud service that answers with a file name leading out of the folder can no longer place a file elsewhere.
+- Once everything in a cloud folder is encrypted, a readable file put there by someone else is refused.
+- Crafted Word, PowerPoint, Excel, e-book, XML, ZIP and PDF files that are nested without end, lead back into themselves or unpack to far more than they should could end the app or make it hang. They are now refused with a message or read up to a limit, and the password of a Word file is tried without holding up the window.
+- Pictures of a clipped page are not fetched from your own network, also not after a redirect.
+- A plugin can only replace files that you chose for saving, not ones you opened, and a slow text search is stopped.
+- Edit Together: a device that tries wrong codes no longer keeps others from joining.
+- Edit Together: whoever listens in the network can no longer record a connection and try codes on it afterwards. Both computers need this version, and the app says so if one is older.
+- **Saved versions of a locked notebook were readable.** The history kept beside a locked notebook was not locked itself. It is now, and versions from before are locked the next time you lock or unlock the notebook. Closing a notebook with **Lock Now** or after a pause also saves it first; a save that came too late could write it without its lock.
+- The security of the program: libraries and the tools of Windows are only started from their own places, pages kept for undo or printing do not stay in the temporary folder, and reports of a crash no longer quote text. Updates can be signed by the owner; until there is a key, they are checked as before. What is protected and what is not is in [SECURITY.md](SECURITY.md).
+- **Save a copy of the PDF…** now exports all pages with notes, highlights, replies, ink and redactions atomically in the background instead of dropping annotations.
+- **Word watermark export** now preserves the watermark when a header is already present.
+- **Caption counting** now counts table captions as well as figure, equation and paragraph captions.
+
+_Verification note: v0.7.2 checks ran on Linux with MSVC cross-compilation and Wine; testing on a real Windows PC, external PDF/A validators (e.g. veraPDF), and Windows-only helpers (`fastsh`) was not performed._
+
 ## [0.7.1] - 2026-12-28
 
 ### Added

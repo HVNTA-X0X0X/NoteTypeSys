@@ -150,8 +150,8 @@ pub fn import_odt(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
         .take(32 * 1024 * 1024)
         .read_to_string(&mut content_xml)
         .map_err(|e| e.to_string())?;
-    let doc =
-        roxmltree::Document::parse(&content_xml).map_err(|e| format!("ODT XML error: {e}"))?;
+    let doc = crate::model::import_safety::parse_xml(&content_xml)
+        .map_err(|e| format!("ODT XML error: {e}"))?;
     let mut wd = WordDocumentData::default();
     let looks = tables::read_styles(&doc);
     if let Some(body_text) = doc

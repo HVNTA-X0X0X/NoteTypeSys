@@ -1,0 +1,4 @@
+   Compiling zlib-rs v0.6.10
+    Checking flate2 v1.1.11
+   Compiling notesys-grammar v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-grammar)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.42s

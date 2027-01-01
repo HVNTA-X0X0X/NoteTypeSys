@@ -6,6 +6,8 @@ use std::collections::HashMap;
 
 use url::Url;
 
+use crate::cloud::http::{is_private, is_private_address, is_private_ip};
+
 use super::html::{Dom, is_block};
 
 /// The article of a page. Pictures stand in `markdown` as `![text](picture:0)`, each on a line of
@@ -378,10 +380,10 @@ impl<'a> Keep<'a> {
             let len = self.length(i);
             if self.out[i]
                 || len < 25
-                || !matches!(
+                || !(matches!(
                     n.tag.as_str(),
                     "p" | "pre" | "blockquote" | "td" | "li" | "dd"
-                ) && !(n.tag == "div" && self.is_paragraph(i))
+                ) || n.tag == "div" && self.is_paragraph(i))
             {
                 continue;
             }
@@ -494,7 +496,7 @@ impl Writer<'_> {
         let quote = if at.quote { "> " } else { "" };
         let mark = at.mark.as_deref().unwrap_or("");
         // One blank line between paragraphs, none within lists and quotes.
-        let tight = |l: &String| at.indent > 0 || at.quote || !at.mark.is_none() && is_item(l);
+        let tight = |l: &String| at.indent > 0 || at.quote || at.mark.is_some() && is_item(l);
         if self
             .lines
             .last()
@@ -1050,22 +1052,6 @@ pub fn saved_from(html: &str) -> Option<String> {
     web_address(&rest[..rest.find("-->")?])
 }
 
-/// An address in the user's own network, which a page from the internet has no business with.
-fn is_private(url: &Url) -> bool {
-    match url.host() {
-        Some(url::Host::Ipv4(a)) => {
-            a.is_loopback() || a.is_private() || a.is_link_local() || a.is_unspecified()
-        }
-        Some(url::Host::Ipv6(a)) => {
-            a.is_loopback() || a.is_unspecified() || (a.segments()[0] & 0xfe00) == 0xfc00
-        }
-        Some(url::Host::Domain(d)) => {
-            d == "localhost" || d.ends_with(".local") || d.ends_with(".localhost")
-        }
-        None => true,
-    }
-}
-
 // ------------------------------------------------------------------------------------------------
 // Fetching
 // ------------------------------------------------------------------------------------------------
@@ -1081,6 +1067,15 @@ pub struct Clip {
     pub markdown: String,
     /// Pictures that could not be fetched.
     pub missing: usize,
+}
+
+/// Whether the name or the number behind it is in the user's own network.
+fn leads_home(url: &str) -> bool {
+    let Ok(url) = Url::parse(url) else {
+        return true;
+    };
+    is_private(&url)
+        || (url.socket_addrs(|| None)).is_ok_and(|all| all.iter().any(|a| is_private_ip(a.ip())))
 }
 
 fn get(url: &str, accept: &str) -> Result<crate::cloud::http::HttpResponse, String> {
@@ -1142,11 +1137,18 @@ pub fn fetch(address: &str, pictures: bool) -> Result<Clip, String> {
     if !(kind.contains("html") || kind.contains("xml") || kind.contains("text/plain")) {
         return Err("This is a file and not a page. Download it and drop it on the window".into());
     }
-    make(address, &decode_page(&page.body, Some(&kind)), pictures)
+    let own_network = is_private_address(address);
+    make(
+        address,
+        &decode_page(&page.body, Some(&kind)),
+        pictures,
+        own_network,
+    )
 }
 
-/// Make a clip of a page that is already here.
-pub fn make(address: &str, html: &str, pictures: bool) -> Result<Clip, String> {
+/// Make a clip of a page that is already here. Only an address that the user typed may lead to
+/// pictures in their `own_network`, not one that a file says about itself.
+pub fn make(address: &str, html: &str, pictures: bool, own_network: bool) -> Result<Clip, String> {
     let a = read(address, html);
     if a.length < 80 && a.pictures.is_empty() {
         return Err(
@@ -1154,7 +1156,6 @@ pub fn make(address: &str, html: &str, pictures: bool) -> Result<Clip, String> {
                 .into(),
         );
     }
-    let own_network = Url::parse(address).is_ok_and(|u| is_private(&u));
     let next = std::sync::atomic::AtomicUsize::new(0);
     let got: Vec<std::sync::Mutex<Option<String>>> = a
         .pictures
@@ -1170,7 +1171,7 @@ pub fn make(address: &str, html: &str, pictures: bool) -> Result<Clip, String> {
                         let Some(url) = a.pictures.get(i) else {
                             return;
                         };
-                        if !own_network && Url::parse(url).map_or(true, |u| is_private(&u)) {
+                        if !own_network && leads_home(url) {
                             continue;
                         }
                         let stored = get(url, "image/webp,image/png,image/jpeg,image/gif")
@@ -1336,7 +1337,15 @@ for x in y:
         assert_eq!(front.title.as_deref(), Some("Why the sky is blue"));
         assert_eq!(front.properties["source"], "https://daily.example/a/sky");
         assert!(body.contains("[The sky, at noon](https://daily.example/a/img/sky%281%29.jpg)"));
-        assert!(make("https://x.example", "<body><div id=app></div>", false).is_err());
+        assert!(
+            make(
+                "https://x.example",
+                "<body><div id=app></div>",
+                false,
+                false
+            )
+            .is_err()
+        );
     }
 
     #[test]
@@ -1374,6 +1383,11 @@ for x in y:
         for (u, p) in [
             ("http://192.168.0.1/x", true),
             ("http://localhost/", true),
+            ("http://localhost./", true),
+            ("http://router/", true),
+            ("http://[::ffff:127.0.0.1]/", true),
+            ("http://[fe80::1]/", true),
+            ("http://[2606:4700::1]/", false),
             ("https://a.b/", false),
         ] {
             assert_eq!(is_private(&Url::parse(u).unwrap()), p, "{u}");

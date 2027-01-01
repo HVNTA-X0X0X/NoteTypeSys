@@ -19,16 +19,30 @@ use uuid::Uuid;
 use super::knowledge_blocks as blocks;
 use super::knowledge_inline::{extra_files, page_paths};
 use super::knowledge_journal as journal;
-use super::knowledge_standalone::{KnowledgeNote, KnowledgeSpace, NotionBlock, NotionBlockKind};
+use super::knowledge_standalone::{
+    KnowledgeNote, KnowledgeSpace, NotionBlock, NotionBlockKind, Page,
+};
 use super::knowledge_text::{common, merged};
 use super::knowledge_vault as vault;
 
 const LOOK: Duration = Duration::from_secs(2);
+/// A folder that takes long to look at is looked at less often, but an edit made in another program
+/// never waits longer than this.
+const LOOK_LATEST: Duration = Duration::from_secs(16);
 /// A file that was written to this recently may not be finished.
 const FRESH_MS: u64 = 400;
-const MAX_FILES: usize = 50_000;
-const MAX_PAGE: u64 = 8 * 1024 * 1024;
+const MAX_FILES: usize = 200_000;
+const MAX_PAGE: u64 = 32 * 1024 * 1024;
 const BIN: &str = ".trash";
+
+/// Adaptive pause between scans so large trees stay gentle while small folders remain responsive.
+fn scan_pause(elapsed: Duration) -> Duration {
+    (elapsed * 10).clamp(LOOK, LOOK_LATEST)
+}
+
+fn page_within_limit(size: u64) -> bool {
+    size <= MAX_PAGE
+}
 
 /// Size and time of a file, which tell cheaply that it is the same.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -232,7 +246,7 @@ impl Disk {
             let old = self.known.get(file);
             if old == Some(sig)
                 || (old.is_none() && unsure)
-                || sig.size > MAX_PAGE
+                || !page_within_limit(sig.size)
                 || now.saturating_sub(sig.ms) < FRESH_MS
             {
                 continue;
@@ -456,7 +470,10 @@ fn watch(mut disk: Disk, asks: &Receiver<Vec<Job>>, told: &Sender<Told>, wake: &
     let mut first = true;
     let mut trouble = false;
     loop {
-        let news = match disk.look() {
+        let begun = std::time::Instant::now();
+        let looked = disk.look();
+        let pause = scan_pause(begun.elapsed());
+        let news = match looked {
             Ok(l) if first || !l.changed.is_empty() || !l.gone.is_empty() => {
                 first = false;
                 trouble = false;
@@ -479,7 +496,7 @@ fn watch(mut disk: Disk, asks: &Receiver<Vec<Job>>, told: &Sender<Told>, wake: &
             }
             wake();
         }
-        match asks.recv_timeout(LOOK) {
+        match asks.recv_timeout(pause) {
             Ok(jobs) => {
                 let mut done = Vec::new();
                 let mut failed = None;
@@ -605,7 +622,7 @@ fn as_page(stem: &str, text: &str, fresh: bool) -> KnowledgeNote {
     let mut ks = KnowledgeSpace::empty();
     let id = vault::add_markdown_page(&mut ks, stem, if fresh { text } else { "" }, None);
     let at = ks.notes.iter().position(|n| n.id == id).unwrap_or_default();
-    let mut note = ks.notes.swap_remove(at);
+    let mut note = ks.notes.swap_remove(at).take();
     if !fresh {
         update(&mut note, text);
     }
@@ -1013,7 +1030,7 @@ fn take(
             let id = *paths.get(&s.file.to_lowercase())?;
             (!state.pages.contains_key(&id)).then_some(id)
         });
-        let live = |n: &&KnowledgeNote| Some(n.id) == page && !n.trashed;
+        let live = |n: &&Page| Some(n.id) == page && !n.trashed;
         let Some(n) = ks.notes.iter().find(live) else {
             // New, or its page was thrown away but the file was written to since.
             if let Some(id) = known {
@@ -1137,7 +1154,7 @@ fn give(ks: &KnowledgeSpace, state: &mut State, texts: &mut Texts) -> Vec<Job> {
             });
         }
     }
-    let notes: HashMap<Uuid, &KnowledgeNote> = ks.notes.iter().map(|n| (n.id, n)).collect();
+    let notes: HashMap<Uuid, &KnowledgeNote> = ks.notes.iter().map(|n| (n.id, &**n)).collect();
     // Moves come first and from the outside in, so that folders exist when they are needed.
     let mut order: Vec<(Uuid, String)> =
         paths.into_iter().map(|(id, p)| (id, slashes(&p))).collect();
@@ -1296,7 +1313,7 @@ mod tests {
         }
 
         fn page(&mut self, title: &str) -> &mut KnowledgeNote {
-            let live = |n: &&mut KnowledgeNote| n.title == title && !n.trashed;
+            let live = |n: &&mut Page| n.title == title && !n.trashed;
             self.ks.notes.iter_mut().find(live).unwrap()
         }
 
@@ -1573,5 +1590,35 @@ mod tests {
         std::fs::remove_file(b.disk.root.join("Dir/Q.md")).unwrap();
         b.round();
         assert!(b.ks.notes.iter().all(|n| n.trashed || n.title != "Dir"));
+    }
+
+    #[test]
+    fn large_pages_and_backoff_respect_raised_limits() {
+        assert_eq!(MAX_FILES, 200_000);
+        assert_eq!(MAX_PAGE, 32 * 1024 * 1024);
+        assert!(page_within_limit(9 * 1024 * 1024));
+        assert!(page_within_limit(MAX_PAGE));
+        assert!(!page_within_limit(MAX_PAGE + 1));
+
+        assert_eq!(scan_pause(Duration::from_millis(10)), LOOK);
+        assert_eq!(
+            scan_pause(Duration::from_millis(500)),
+            Duration::from_secs(5)
+        );
+        assert_eq!(scan_pause(Duration::from_secs(3)), LOOK_LATEST);
+
+        let mut b = Both::new();
+        let make_sized = |name: &str, len: u64| {
+            let path = b.disk.root.join(name);
+            let f = std::fs::File::create(&path).unwrap();
+            f.set_len(len).unwrap();
+            b.age(name, 1);
+        };
+        make_sized("nine_mib.md", 9 * 1024 * 1024);
+        make_sized("thirty_three_mib.md", 33 * 1024 * 1024);
+
+        let look = b.disk.look().unwrap();
+        let seen: Vec<&str> = look.changed.iter().map(|s| s.file.as_str()).collect();
+        assert_eq!(seen, ["nine_mib.md"]);
     }
 }

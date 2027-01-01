@@ -314,7 +314,7 @@ pub fn evernote(text: &str) -> Result<Vec<Brought>, String> {
         allow_dtd: true,
         nodes_limit: 20_000_000,
     };
-    let doc = roxmltree::Document::parse_with_options(text, options)
+    let doc = crate::model::import_safety::parse_xml_with(text, options)
         .map_err(|e| format!("This Evernote file is damaged: {e}"))?;
     let time = |t: &str| NaiveDateTime::parse_from_str(t.trim(), "%Y%m%dT%H%M%SZ").ok();
     let mut out = Vec::new();
@@ -417,10 +417,12 @@ fn md5(data: &[u8]) -> String {
         whole.push(0);
     }
     whole.extend_from_slice(&(data.len() as u64 * 8).to_le_bytes());
-    for chunk in whole.chunks_exact(64) {
+    for chunk in whole.as_chunks::<64>().0 {
         let m: Vec<u32> = chunk
-            .chunks_exact(4)
-            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|b| u32::from_le_bytes(*b))
             .collect();
         let [mut a, mut b, mut c, mut d] = h;
         for i in 0..64 {

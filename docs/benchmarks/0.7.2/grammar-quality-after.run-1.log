@@ -1,0 +1,103 @@
+language	bad_flagged	clean_flagged	uncached_p50_us	uncached_p95_us	uncached_max_us	cached_p50_us	cached_p95_us
+en	true	false	13.14	18.58	97.48	0.12	0.14
+NTS_METRIC	en.uncached_p50	us	13.139
+NTS_METRIC	en.uncached_p95	us	18.578
+NTS_METRIC	en.cached_p50	us	0.120
+NTS_METRIC	en.cached_p95	us	0.140
+de	true	false	22.23	42.22	114.76	0.13	0.14
+NTS_METRIC	de.uncached_p50	us	22.234
+NTS_METRIC	de.uncached_p95	us	42.223
+NTS_METRIC	de.cached_p50	us	0.130
+NTS_METRIC	de.cached_p95	us	0.141
+fr	true	false	7.96	8.12	64.25	0.12	0.13
+NTS_METRIC	fr.uncached_p50	us	7.962
+NTS_METRIC	fr.uncached_p95	us	8.122
+NTS_METRIC	fr.cached_p50	us	0.120
+NTS_METRIC	fr.cached_p95	us	0.130
+es	true	false	8.74	11.90	114.69	0.14	0.14
+NTS_METRIC	es.uncached_p50	us	8.743
+NTS_METRIC	es.uncached_p95	us	11.898
+NTS_METRIC	es.cached_p50	us	0.140
+NTS_METRIC	es.cached_p95	us	0.141
+it	true	false	9.89	12.33	54.46	0.13	0.14
+NTS_METRIC	it.uncached_p50	us	9.895
+NTS_METRIC	it.uncached_p95	us	12.329
+NTS_METRIC	it.cached_p50	us	0.131
+NTS_METRIC	it.cached_p95	us	0.141
+pt	true	false	9.62	9.72	93.08	0.13	0.14
+NTS_METRIC	pt.uncached_p50	us	9.624
+NTS_METRIC	pt.uncached_p95	us	9.725
+NTS_METRIC	pt.cached_p50	us	0.130
+NTS_METRIC	pt.cached_p95	us	0.141
+nl	true	false	8.00	8.11	76.24	0.13	0.13
+NTS_METRIC	nl.uncached_p50	us	8.001
+NTS_METRIC	nl.uncached_p95	us	8.112
+NTS_METRIC	nl.cached_p50	us	0.130
+NTS_METRIC	nl.cached_p95	us	0.131
+pl	true	false	7.18	7.44	71.38	0.11	0.12
+NTS_METRIC	pl.uncached_p50	us	7.181
+NTS_METRIC	pl.uncached_p95	us	7.441
+NTS_METRIC	pl.cached_p50	us	0.111
+NTS_METRIC	pl.cached_p95	us	0.121
+ru	true	false	14.29	14.53	60.53	0.14	0.14
+NTS_METRIC	ru.uncached_p50	us	14.292
+NTS_METRIC	ru.uncached_p95	us	14.531
+NTS_METRIC	ru.cached_p50	us	0.140
+NTS_METRIC	ru.cached_p95	us	0.141
+tr	true	false	7.75	7.86	22.23	0.11	0.12
+NTS_METRIC	tr.uncached_p50	us	7.751
+NTS_METRIC	tr.uncached_p95	us	7.862
+NTS_METRIC	tr.cached_p50	us	0.110
+NTS_METRIC	tr.cached_p95	us	0.120
+af	true	false	8.86	8.97	27.29	0.13	0.14
+NTS_METRIC	af.uncached_p50	us	8.864
+NTS_METRIC	af.uncached_p95	us	8.973
+NTS_METRIC	af.cached_p50	us	0.130
+NTS_METRIC	af.cached_p95	us	0.140
+ar	true	false	18.54	35.78	73.60	0.15	0.16
+NTS_METRIC	ar.uncached_p50	us	18.538
+NTS_METRIC	ar.uncached_p95	us	35.783
+NTS_METRIC	ar.cached_p50	us	0.150
+NTS_METRIC	ar.cached_p95	us	0.160
+ur	true	false	28.73	56.96	150.53	0.17	0.18
+NTS_METRIC	ur.uncached_p50	us	28.733
+NTS_METRIC	ur.uncached_p95	us	56.964
+NTS_METRIC	ur.cached_p50	us	0.171
+NTS_METRIC	ur.cached_p95	us	0.181
+hi	true	false	36.30	58.52	368.67	0.22	0.22
+NTS_METRIC	hi.uncached_p50	us	36.304
+NTS_METRIC	hi.uncached_p95	us	58.517
+NTS_METRIC	hi.cached_p50	us	0.220
+NTS_METRIC	hi.cached_p95	us	0.221
+pa	true	false	46.35	105.95	179.78	0.21	0.22
+NTS_METRIC	pa.uncached_p50	us	46.349
+NTS_METRIC	pa.uncached_p95	us	105.948
+NTS_METRIC	pa.cached_p50	us	0.210
+NTS_METRIC	pa.cached_p95	us	0.220
+ta	true	false	54.97	78.71	138.79	0.21	0.22
+NTS_METRIC	ta.uncached_p50	us	54.971
+NTS_METRIC	ta.uncached_p95	us	78.708
+NTS_METRIC	ta.cached_p50	us	0.211
+NTS_METRIC	ta.cached_p95	us	0.221
+te	true	false	47.49	69.29	130.37	0.19	0.20
+NTS_METRIC	te.uncached_p50	us	47.491
+NTS_METRIC	te.uncached_p95	us	69.293
+NTS_METRIC	te.cached_p50	us	0.190
+NTS_METRIC	te.cached_p95	us	0.201
+ja	true	false	7.88	8.00	42.14	0.17	0.18
+NTS_METRIC	ja.uncached_p50	us	7.882
+NTS_METRIC	ja.uncached_p95	us	8.002
+NTS_METRIC	ja.cached_p50	us	0.170
+NTS_METRIC	ja.cached_p95	us	0.180
+ko	true	false	25.31	60.15	93.84	0.19	0.20
+NTS_METRIC	ko.uncached_p50	us	25.307
+NTS_METRIC	ko.uncached_p95	us	60.149
+NTS_METRIC	ko.cached_p50	us	0.190
+NTS_METRIC	ko.cached_p95	us	0.200
+zh	true	false	5.33	7.31	42.81	0.12	0.13
+NTS_METRIC	zh.uncached_p50	us	5.328
+NTS_METRIC	zh.uncached_p95	us	7.311
+NTS_METRIC	zh.cached_p50	us	0.120
+NTS_METRIC	zh.cached_p95	us	0.131
+Screening only: flagged 20/20 intentionally faulty sentences; flagged 0/20 clean sentences.
+These 40 synthetic sentences do not establish general grammar accuracy.

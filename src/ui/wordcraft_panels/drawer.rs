@@ -4,23 +4,22 @@ use crate::engine::richtext::CharStyle;
 use crate::engine::wordcraft::A11ySeverity;
 use crate::engine::wordcraft::CitationSource;
 use crate::engine::wordcraft::CitationStyle;
+use crate::engine::wordcraft::CommentReply;
 use crate::engine::wordcraft::DocBlock;
 use crate::engine::wordcraft::DocComment;
 use crate::engine::wordcraft::MailMergeTable;
 use crate::engine::wordcraft::MarkupMode;
+use crate::engine::wordcraft::RevisionKind;
 use crate::engine::wordcraft::TabLeader;
 use crate::engine::wordcraft::TabStop;
 use crate::engine::wordcraft::WordCraftState;
 use crate::engine::wordcraft::WordDocumentData;
 use crate::engine::wordcraft::WordDrawer;
-use crate::engine::wordcraft::accept_single_revision;
 use crate::engine::wordcraft::check_accessibility_with_runs;
 use crate::engine::wordcraft::collect_cross_ref_targets;
-use crate::engine::wordcraft::compare_documents;
 use crate::engine::wordcraft::envelope_text;
 use crate::engine::wordcraft::format_bibliography;
 use crate::engine::wordcraft::lookup_synonyms;
-use crate::engine::wordcraft::reject_single_revision;
 use crate::ui::icons::IconKind;
 use crate::ui::icons::dark_icon_button;
 use crate::ui::spoken::Tip as _;
@@ -38,6 +37,74 @@ use egui::ScrollArea;
 use egui::Stroke;
 use egui::Ui;
 
+/// The paragraph that holds line `line` of the flat text, and the place in it where the line starts.
+pub(crate) fn block_of_line(
+    word_data: &WordDocumentData,
+    text: &str,
+    line: usize,
+) -> Option<(usize, usize)> {
+    let at = text
+        .split('\n')
+        .take(line)
+        .map(|l| l.chars().count() + 1)
+        .sum::<usize>();
+    word_data.block_at_char(at.min(text.chars().count()))
+}
+
+/// Keeps the blocks of a file to compare with, under names no picture of this document has, and
+/// returns its words.
+fn second_version(
+    wc: &mut WordCraftState,
+    text: &str,
+    attrs: &[CharStyle],
+    mut data: WordDocumentData,
+    mut assets: crate::model::archive::NotebookAssets,
+) -> String {
+    data.ensure_blocks_with_attrs(text, &crate::engine::richtext::encode_runs(attrs));
+    let mark = uuid::Uuid::new_v4().simple().to_string();
+    for block in &mut data.blocks {
+        if let DocBlock::Image { asset_key, .. } = block
+            && let Some(bytes) = assets.files.materialize_lazy(asset_key)
+        {
+            *asset_key = format!("{mark}_{asset_key}");
+            assets.files.insert(asset_key.clone(), bytes.to_vec());
+        }
+    }
+    let words = data.flatten_blocks_to_flow();
+    wc.compare_file = Some(std::sync::Arc::new((data.blocks, assets)));
+    words
+}
+
+fn now_said() -> String {
+    chrono::Local::now().format("%Y-%m-%d %H:%M").to_string()
+}
+
+/// What a new comment is about: the paragraph, the first character, and the marked words. With
+/// nothing marked it is the word at the cursor.
+fn about(wc: &WordCraftState, blocks: &[DocBlock]) -> Option<(usize, usize, String)> {
+    let (at, (a, b)) = match wc.cross_sel.filter(|c| c.spans_multiple_blocks()) {
+        Some(cs) => (cs.ordered().0.0, (cs.ordered().0.1, usize::MAX)),
+        None => (wc.active_block_idx, wc.active_sel),
+    };
+    let DocBlock::Paragraph { text, .. } = blocks.get(at)? else {
+        return Some((at, 0, String::new()));
+    };
+    let chars: Vec<char> = text.chars().collect();
+    let (mut a, mut b) = (a.min(chars.len()), b.min(chars.len()));
+    if a == b {
+        let inside = |c: &char| c.is_alphanumeric();
+        a = chars[..a]
+            .iter()
+            .rposition(|c| !inside(c))
+            .map_or(0, |i| i + 1);
+        b = chars[b..]
+            .iter()
+            .position(|c| !inside(c))
+            .map_or(chars.len(), |i| b + i);
+    }
+    Some((at, a, chars[a..b].iter().collect()))
+}
+
 /// Unified right-hand NSM Drawer operating directly on persisted `WordDocumentData`.
 #[allow(clippy::too_many_arguments)]
 pub fn show_word_drawer(
@@ -47,13 +114,13 @@ pub fn show_word_drawer(
     text: &str,
     attrs: &[CharStyle],
     paper_rgb: [u8; 3],
-    caret_char: usize,
+    _caret_char: usize,
     sel_excerpt: &str,
     avail_h: f32,
     word_data: &mut WordDocumentData,
     wc: &mut WordCraftState,
     insert_out: &mut Option<String>,
-    replace_doc_out: &mut Option<String>,
+    replace_doc_out: &mut Option<Vec<DocBlock>>,
 ) -> bool {
     if wc.drawer == WordDrawer::None {
         return false;
@@ -92,8 +159,9 @@ pub fn show_word_drawer(
                 match wc.drawer {
                     WordDrawer::None => {}
                     WordDrawer::Comments => {
-                        if !sel_excerpt.trim().is_empty() {
-                            ui.label(RichText::new(crate::i18n::fill("On: “{}”", &[&(crate::engine::memory_graph::safe_utf8_prefix(sel_excerpt.trim(), 48))])).size(11.0).italics().color(text_muted()));
+                        let about = about(wc, &word_data.blocks);
+                        if let Some((.., words)) = about.as_ref().filter(|a| !a.2.is_empty()) {
+                            ui.label(RichText::new(crate::i18n::fill("On: “{}”", &[&(crate::engine::memory_graph::safe_utf8_prefix(words.trim(), 48))])).size(11.0).italics().color(text_muted()));
                         }
                         ui.add(egui::TextEdit::multiline(&mut wc.draft_comment).desired_rows(2).desired_width(f32::INFINITY).hint_text(crate::i18n::say("Add a persistent review comment…")));
                         ui.add_space(4.0);
@@ -101,17 +169,18 @@ pub fn show_word_drawer(
                             && !wc.draft_comment.trim().is_empty()
                         {
                             let id = word_data.alloc_id();
-                            let active_bid = word_data.blocks.get(wc.active_block_idx).map_or(0, DocBlock::id);
-                            word_data.comments.insert(0, DocComment {
+                            let (at, from, words) = about.unwrap_or_default();
+                            let new = DocComment {
                                 id,
                                 author: author_name.to_owned(),
-                                anchor_excerpt: crate::engine::memory_graph::safe_utf8_prefix(sel_excerpt.trim(), 40).to_owned(),
+                                anchor_excerpt: words,
                                 body: wc.draft_comment.trim().to_owned(),
-                                timestamp: chrono::Local::now().format("%H:%M").to_string(),
-                                resolved: false,
-                                char_offset: caret_char,
-                                block_id: active_bid,
-                            });
+                                timestamp: now_said(),
+                                char_offset: word_data.start_of(at) + from,
+                                block_id: word_data.blocks.get(at).map_or(0, DocBlock::id),
+                                ..Default::default()
+                            };
+                            word_data.comments.insert(0, new);
                             wc.draft_comment.clear();
                             data_dirty = true;
                         }
@@ -123,7 +192,7 @@ pub fn show_word_drawer(
                                     if let Some(c) = word_data.comments.get(wc.active_comment_nav)
                                         && let Some(bi) = word_data.blocks.iter().position(|b| b.id() == c.block_id)
                                     {
-                                        wc.focus_block_req = Some((bi, 0));
+                                        wc.focus_block_req = Some((bi, wc.comment_places.get(c.id).map_or(0, |r| r.end)));
                                     }
                                 }
                                 if tool_chip(ui, "Next", false).clicked() {
@@ -131,7 +200,7 @@ pub fn show_word_drawer(
                                     if let Some(c) = word_data.comments.get(wc.active_comment_nav)
                                         && let Some(bi) = word_data.blocks.iter().position(|b| b.id() == c.block_id)
                                     {
-                                        wc.focus_block_req = Some((bi, 0));
+                                        wc.focus_block_req = Some((bi, wc.comment_places.get(c.id).map_or(0, |r| r.end)));
                                     }
                                 }
                                 ui.label(RichText::new(format!("{}/{}", wc.active_comment_nav.min(word_data.comments.len() - 1) + 1, word_data.comments.len())).size(10.5).family(mono_family()).color(text_muted()));
@@ -143,7 +212,7 @@ pub fn show_word_drawer(
                             Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(&c.author).size(11.5).strong().color(text_primary()));
-                                    ui.label(RichText::new(&c.timestamp).size(10.5).color(text_muted()));
+                                    ui.label(RichText::new(crate::i18n::when::shown(&c.timestamp)).size(10.5).color(text_muted()));
                                     ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                                         if dark_icon_button(ui, IconKind::Trash, false, crate::i18n::say("Delete comment"), 22.0).clicked() { del_cid = Some(c.id); }
                                         if tool_chip(ui, if c.resolved { crate::i18n::say("Reopen") } else { crate::i18n::say("Resolve") }, c.resolved).clicked() { c.resolved = !c.resolved; data_dirty = true; }
@@ -154,6 +223,41 @@ pub fn show_word_drawer(
                                 }
                                 let body_rt = if c.resolved { RichText::new(&c.body).size(12.0).strikethrough().color(text_muted()) } else { RichText::new(&c.body).size(12.0).color(text_secondary()) };
                                 ui.label(body_rt);
+                                for r in &c.replies {
+                                    ui.add_space(4.0);
+                                    ui.horizontal(|ui| {
+                                        ui.add_space(10.0);
+                                        ui.vertical(|ui| {
+                                            ui.horizontal(|ui| {
+                                                ui.label(RichText::new(&r.author).size(11.0).strong().color(text_primary()));
+                                                ui.label(RichText::new(crate::i18n::when::shown(&r.timestamp)).size(10.5).color(text_muted()));
+                                            });
+                                            ui.label(RichText::new(&r.body).size(12.0).color(text_secondary()));
+                                        });
+                                    });
+                                }
+                                match &mut wc.draft_reply {
+                                    Some((id, words)) if *id == c.id => {
+                                        ui.add(egui::TextEdit::multiline(words).desired_rows(1).desired_width(f32::INFINITY).hint_text(crate::i18n::say("Reply…")));
+                                        let (mut send, mut stop) = (false, false);
+                                        ui.horizontal(|ui| {
+                                            send = tool_chip(ui, crate::i18n::say("Reply"), true).clicked() && !words.trim().is_empty();
+                                            stop = tool_chip(ui, crate::i18n::say("Cancel"), false).clicked();
+                                        });
+                                        if send {
+                                            c.replies.push(CommentReply {
+                                                author: author_name.to_owned(),
+                                                body: words.trim().to_owned(),
+                                                timestamp: now_said(),
+                                            });
+                                            data_dirty = true;
+                                        }
+                                        if send || stop { wc.draft_reply = None; }
+                                    }
+                                    _ => {
+                                        if tool_chip(ui, crate::i18n::say("Reply"), false).clicked() { wc.draft_reply = Some((c.id, String::new())); }
+                                    }
+                                }
                             });
                             ui.add_space(4.0);
                         }
@@ -163,7 +267,7 @@ pub fn show_word_drawer(
                         ui.horizontal_wrapped(|ui| {
                             if tool_chip(ui, if word_data.track_changes { crate::i18n::say("Tracking: On") } else { crate::i18n::say("Tracking: Off") }, word_data.track_changes).clicked() {
                                 word_data.track_changes = !word_data.track_changes;
-                                if word_data.track_changes && word_data.baseline_text.is_none() { word_data.baseline_text = Some(text.to_owned()); }
+                                if word_data.track_changes && word_data.baseline_text.is_none() { word_data.start_tracking(); }
                                 data_dirty = true;
                             }
                             for m in MarkupMode::ALL {
@@ -171,44 +275,39 @@ pub fn show_word_drawer(
                             }
                         });
                         ui.add_space(6.0);
-                        let base_owned = word_data.baseline_text.clone();
-                        let base = base_owned.as_deref().unwrap_or(text);
-                        let revs = compare_documents(base, text, author_name, "now");
+                        let base = word_data.baseline_text.as_deref().unwrap_or(text);
+                        let ctx = ui.ctx().clone();
+                        let (revs, fresh) = wc.review_cache.get(base, text, author_name, "now", move || ctx.request_repaint());
+                        let (mut accept_all, mut reject_all) = (false, false);
                         ui.horizontal_wrapped(|ui| {
-                            if crate::ui::nsm::button(ui, "wc_accept_all", Some(IconKind::Check), crate::i18n::say("Accept All"), crate::ui::nsm::ButtonVariant::Primary, 26.0).clicked() {
-                                word_data.baseline_text = Some(text.to_owned());
-                                data_dirty = true;
-                            }
-                            if crate::ui::nsm::button(ui, "wc_reject_all", Some(IconKind::Undo), crate::i18n::say("Reject All"), crate::ui::nsm::ButtonVariant::Secondary, 26.0).clicked()
-                                && let Some(orig) = word_data.baseline_text.clone()
-                            {
-                                *replace_doc_out = Some(orig);
-                                data_dirty = true;
-                            }
+                            accept_all = crate::ui::nsm::button(ui, "wc_accept_all", Some(IconKind::Check), crate::i18n::say("Accept All"), crate::ui::nsm::ButtonVariant::Primary, 26.0).clicked();
+                            reject_all = crate::ui::nsm::button(ui, "wc_reject_all", Some(IconKind::Undo), crate::i18n::say("Reject All"), crate::ui::nsm::ButtonVariant::Secondary, 26.0).clicked();
                         });
                         ui.add_space(6.0);
-                        if revs.is_empty() {
+                        if !fresh {
+                            ui.label(RichText::new(crate::i18n::say("Comparing…")).size(12.0).color(text_muted()));
+                        } else if revs.is_empty() {
                             ui.label(RichText::new(crate::i18n::say("No pending tracked changes.")).size(12.0).color(text_muted()));
                         } else {
                             ui.horizontal(|ui| {
                                 if tool_chip(ui, "Prev Change", false).clicked() {
                                     wc.active_change_nav = wc.active_change_nav.saturating_sub(1);
-                                    let li = revs[wc.active_change_nav.min(revs.len() - 1)].line_idx;
-                                    wc.focus_block_req = Some((li.min(word_data.blocks.len().saturating_sub(1)), 0));
+                                    let line = revs[wc.active_change_nav.min(revs.len() - 1)].new_line;
+                                    wc.focus_block_req = block_of_line(word_data, text, line);
                                 }
                                 if tool_chip(ui, "Next Change", false).clicked() {
                                     wc.active_change_nav = (wc.active_change_nav + 1) % revs.len();
-                                    let li = revs[wc.active_change_nav].line_idx;
-                                    wc.focus_block_req = Some((li.min(word_data.blocks.len().saturating_sub(1)), 0));
+                                    let line = revs[wc.active_change_nav].new_line;
+                                    wc.focus_block_req = block_of_line(word_data, text, line);
                                 }
                             });
                             ui.add_space(4.0);
                             let mut accept_one: Option<usize> = None;
                             let mut reject_one: Option<usize> = None;
-                            for (ri, r) in revs.iter().take(24).enumerate() {
+                            for (ri, r) in revs.iter().enumerate() {
                                 Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
                                     ui.horizontal(|ui| {
-                                        status_pill(ui, &format!("{} · L{}", crate::i18n::say(r.kind.label()), r.line_idx + 1), accent_color());
+                                        status_pill(ui, &format!("{} · L{}", crate::i18n::say(r.kind.label()), r.new_line + 1), accent_color());
                                         ui.with_layout(egui::Layout::right_to_left(Align::Center), |ui| {
                                             if tool_chip(ui, "Reject", false).clicked() { reject_one = Some(ri); }
                                             if tool_chip(ui, "Accept", true).clicked() { accept_one = Some(ri); }
@@ -220,12 +319,20 @@ pub fn show_word_drawer(
                                 ui.add_space(4.0);
                             }
                             if let Some(idx) = accept_one {
-                                word_data.baseline_text = Some(accept_single_revision(base, &revs[idx]));
+                                word_data.accept_change(&revs[idx]);
                                 data_dirty = true;
                             } else if let Some(idx) = reject_one {
-                                *replace_doc_out = Some(reject_single_revision(text, &revs[idx]));
+                                *replace_doc_out = Some(word_data.without_change(&revs[idx]));
                                 data_dirty = true;
                             }
+                        }
+                        if accept_all {
+                            word_data.start_tracking();
+                            data_dirty = true;
+                        }
+                        if reject_all && let Some(blocks) = word_data.without_changes() {
+                            *replace_doc_out = Some(blocks);
+                            data_dirty = true;
                         }
                     }
                     WordDrawer::Accessibility => {
@@ -332,7 +439,49 @@ pub fn show_word_drawer(
                             word_data.mail_csv = "FirstName,LastName,Email,Company\nAlex,Rivera,alex@example.com,Helvetia Lab\nLina,Keller,lina@example.com,Zurich Studio".to_owned();
                             wc.mail_table = MailMergeTable::from_csv(&word_data.mail_csv);
                         }
-                        ui.label(RichText::new(crate::i18n::say("CSV Recipients (saved with document)")).size(11.5).color(text_secondary()));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(crate::i18n::say("CSV Recipients (saved with document)")).size(11.5).color(text_secondary()));
+                            if tool_chip(ui, "Import .csv / .xlsx…", false).clicked()
+                                && let Some(path) = rfd::FileDialog::new()
+                                    .add_filter(crate::i18n::say("Recipient list"), &["csv", "xlsx", "xlsm", "xls"])
+                                    .pick_file()
+                                && let Ok(meta) = std::fs::metadata(&path)
+                                && meta.len() <= 32 * 1024 * 1024
+                                && let Ok(bytes) = std::fs::read(&path)
+                            {
+                                let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+                                let imported = if matches!(ext.as_str(), "xlsx" | "xlsm" | "xls") {
+                                    crate::engine::workbook::sheets(&bytes)
+                                        .ok()
+                                        .and_then(|mut s| s.drain(..).next())
+                                        .map(|(_, rows)| {
+                                            rows.into_iter()
+                                                .map(|row| {
+                                                    row.into_iter()
+                                                        .map(|cell| {
+                                                            if cell.contains([',', '"', '\n', '\r']) {
+                                                                format!("\"{}\"", cell.replace('"', "\"\""))
+                                                            } else {
+                                                                cell
+                                                            }
+                                                        })
+                                                        .collect::<Vec<_>>()
+                                                        .join(",")
+                                                })
+                                                .collect::<Vec<_>>()
+                                                .join("\n")
+                                        })
+                                } else {
+                                    Some(String::from_utf8_lossy(&bytes).into_owned())
+                                };
+                                if let Some(csv) = imported && !csv.trim().is_empty() {
+                                    word_data.mail_csv = csv;
+                                    wc.mail_table = MailMergeTable::from_csv(&word_data.mail_csv);
+                                    wc.mail_record = 0;
+                                    data_dirty = true;
+                                }
+                            }
+                        });
                         if ui.add(egui::TextEdit::multiline(&mut word_data.mail_csv).desired_rows(5).desired_width(f32::INFINITY).font(FontId::monospace(11.0))).changed() {
                             wc.mail_table = MailMergeTable::from_csv(&word_data.mail_csv);
                             wc.mail_record = wc.mail_record.min(wc.mail_table.rows.len().saturating_sub(1));
@@ -377,7 +526,7 @@ pub fn show_word_drawer(
                         }
                         ui.add_space(6.0);
                         if crate::ui::nsm::button(ui, "wc_finish_merge", Some(IconKind::Check), crate::i18n::say("Finish & Merge Filtered"), crate::ui::nsm::ButtonVariant::Primary, 28.0).clicked() && row_cnt > 0 {
-                            *replace_doc_out = Some(wc.mail_table.merge_indices(text, &filtered));
+                            *replace_doc_out = Some(word_data.merged_with(&wc.mail_table, &filtered));
                             wc.mail_preview = false;
                         }
                     }
@@ -385,33 +534,47 @@ pub fn show_word_drawer(
                         ui.horizontal_wrapped(|ui| {
                             if crate::ui::nsm::button(ui, "wc_cmp_file", Some(IconKind::Import), crate::i18n::say("Open .docx / .odt / .txt…"), crate::ui::nsm::ButtonVariant::Secondary, 26.0).clicked()
                                 && let Some(path) = rfd::FileDialog::new().add_filter(crate::i18n::say("Documents"), &["docx", "odt", "txt", "md"]).pick_file()
+                                && let Ok(meta) = std::fs::metadata(&path)
+                                && meta.len() <= 32 * 1024 * 1024
                                 && let Ok(bytes) = std::fs::read(&path)
                             {
                                 let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+                                wc.compare_file = None;
                                 wc.compare_text = match ext.as_str() {
-                                    "docx" => crate::engine::docx::from_docx(&bytes).map(|(t, _, _)| t).unwrap_or_default(),
+                                    "docx" => match crate::engine::docx::from_docx_full(&bytes) {
+                                        Ok((words, attrs, _, _, data, assets)) => second_version(wc, &words, &attrs, data, assets),
+                                        Err(_) => String::new(),
+                                    },
                                     "odt" => crate::engine::wordcraft::import_odt(&bytes).map(|(t, _)| t).unwrap_or_default(),
                                     _ => String::from_utf8_lossy(&bytes).into_owned(),
                                 };
                             }
                             if !wc.compare_text.trim().is_empty() && tool_chip(ui, "Combine", true).tip("Load compared text as tracked revision").clicked() {
+                                // Changes that are tracked already stay in the list with those of the other version.
+                                if !word_data.track_changes || word_data.baseline_text.is_none() { word_data.start_tracking(); }
                                 word_data.track_changes = true;
-                                word_data.baseline_text = Some(text.to_owned());
-                                *replace_doc_out = Some(wc.compare_text.clone());
+                                let file = wc.compare_file.as_ref().map(|f| f.0.as_slice());
+                                *replace_doc_out = Some(word_data.combined_with(&wc.compare_text, file));
                                 data_dirty = true;
                             }
                         });
                         ui.add_space(4.0);
                         ui.label(RichText::new(crate::i18n::say("Or paste revised text to compare:")).size(11.5).color(text_secondary()));
-                        ui.add(egui::TextEdit::multiline(&mut wc.compare_text).desired_rows(5).desired_width(f32::INFINITY).hint_text(crate::i18n::say("Paste second version…")));
+                        let edited = ui.add(egui::TextEdit::multiline(&mut wc.compare_text).desired_rows(5).desired_width(f32::INFINITY).hint_text(crate::i18n::say("Paste second version…")));
+                        if edited.changed() { wc.compare_file = None; }
                         ui.add_space(6.0);
                         if !wc.compare_text.trim().is_empty() {
-                            let diffs = compare_documents(text, &wc.compare_text, author_name, crate::i18n::say("Compare"));
-                            status_pill(ui, &crate::i18n::fill("{} differences", &[&diffs.len()]), accent_color());
+                            let ctx = ui.ctx().clone();
+                            let (diffs, fresh) = wc.compare_cache.get(text, &wc.compare_text, author_name, "now", move || ctx.request_repaint());
+                            if fresh {
+                                status_pill(ui, &crate::i18n::fill("{} differences", &[&diffs.len()]), accent_color());
+                            } else {
+                                ui.label(RichText::new(crate::i18n::say("Comparing…")).size(12.0).color(text_muted()));
+                            }
                             ui.add_space(4.0);
-                            for d in diffs.iter().take(20) {
+                            for d in diffs.iter() {
                                 Frame::new().fill(fill_soft()).corner_radius(CornerRadius::same(8)).inner_margin(Margin::same(8)).show(ui, |ui| {
-                                    status_pill(ui, &format!("{} · L{}", crate::i18n::say(d.kind.label()), d.line_idx + 1), accent_color());
+                                    status_pill(ui, &format!("{} · L{}", crate::i18n::say(d.kind.label()), if d.kind == RevisionKind::Delete { d.old_line } else { d.new_line } + 1), accent_color());
                                     if !d.before.is_empty() { ui.label(RichText::new(&d.before).size(11.0).strikethrough().color(ACCENT_DANGER)); }
                                     if !d.after.is_empty() { ui.label(RichText::new(&d.after).size(11.0).color(text_primary())); }
                                 });
@@ -467,6 +630,12 @@ pub fn show_word_drawer(
                             }
                             ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.indent_left_mm, 0.0..=40.0).suffix(" mm").text(crate::i18n::say("Left")));
                             ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.indent_right_mm, 0.0..=40.0).suffix(" mm").text(crate::i18n::say("Right")));
+                            ui.add(crate::ui::widgets::LiquidSlider::new(&mut props.first_line_mm, -30.0..=30.0).suffix(" mm").text(crate::i18n::say("First line")));
+                            ui.horizontal_wrapped(|ui| {
+                                if tool_chip(ui, crate::i18n::say("None"), props.first_line_mm.abs() < 0.05).clicked() { props.first_line_mm = 0.0; }
+                                if tool_chip(ui, crate::i18n::say("First line"), (props.first_line_mm - 12.7).abs() < 0.1).clicked() { props.first_line_mm = 12.7; }
+                                if tool_chip(ui, crate::i18n::say("Hanging"), (props.first_line_mm + 12.7).abs() < 0.1).clicked() { props.first_line_mm = -12.7; }
+                            });
                             ui.checkbox(&mut props.keep_with_next, crate::i18n::say("Keep with next paragraph"));
                             ui.checkbox(&mut props.page_break_before, crate::i18n::say("Page break before"));
                             ui.checkbox(&mut props.quote_bar, crate::i18n::say("Left callout border"));

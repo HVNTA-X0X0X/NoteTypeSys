@@ -27,6 +27,9 @@ impl Writer<'_> {
     }
 
     pub(super) fn block(&mut self, block: &DocBlock, next: Option<&DocBlock>, formulas: &mut u32) {
+        if !matches!(block, DocBlock::Paragraph { .. }) {
+            self.open_list = None;
+        }
         match block {
             DocBlock::Float(f) => self.float(f),
             DocBlock::Paragraph { .. } => self.paragraph(block, next),
@@ -86,6 +89,17 @@ impl Writer<'_> {
         let (w, h) = (f.w_mm * MM, f.h_mm * MM);
         let (fill, line) = (of(f.fill), of(f.line));
         let tall = self.paper().h;
+        let holds_text = f.shape.holds_text() && !f.text.is_empty();
+        let mc = if holds_text {
+            self.begin_artifact();
+            None
+        } else {
+            let alt = (!f.text.trim().is_empty()).then(|| f.text.trim().to_owned());
+            let fig = self
+                .tags
+                .add_elem(self.tags.root(), StructRole::Figure, alt);
+            self.begin_mcid(StructRole::Figure, fig)
+        };
         match f.shape {
             FloatShape::Line | FloatShape::Arrow => {
                 let color = rgb(line.unwrap_or([51; 3]));
@@ -165,7 +179,10 @@ impl Writer<'_> {
                 self.round([x, y, w, h], round, fill, line.map(|c| (c, 1.0)));
             }
         }
-        if f.shape.holds_text() && !f.text.is_empty() {
+        if holds_text {
+            self.end_artifact();
+            let p_elem = self.tags.add_elem(self.tags.root(), StructRole::P, None);
+            let text_mc = self.begin_mcid(StructRole::P, p_elem);
             let ink = self.plain(self.meta.default_size_pt as f32, false, false, [17; 3]);
             let mut down = y + 4.0;
             for part in f.text.split('\n') {
@@ -174,6 +191,9 @@ impl Writer<'_> {
                     down += row.height;
                 }
             }
+            self.end_mcid(text_mc);
+        } else {
+            self.end_mcid(mc);
         }
     }
 
@@ -198,9 +218,12 @@ impl Writer<'_> {
         }
         let (x, w) = self.span();
         let ink = self.plain(9.0, false, true, GREY);
+        let elem = self.tags.add_elem(self.tags.root(), StructRole::P, None);
         for line in self.text(text.trim(), ink, w, 1) {
             self.need(line.height);
+            let mc = self.begin_mcid(StructRole::P, elem);
             self.line(&line, x, self.y);
+            self.end_mcid(mc);
             self.down(line.height);
         }
     }
@@ -216,10 +239,13 @@ impl Writer<'_> {
         let lines = self.text(text.trim(), ink, w, 0);
         self.need(lines.iter().map(|l| l.height).sum::<f32>() + 5.0 + more);
         let (x, _) = self.span();
+        let elem = self.tags.add_elem(self.tags.root(), StructRole::P, None);
+        let mc = self.begin_mcid(StructRole::P, elem);
         for line in lines {
             self.line(&line, x, self.y);
             self.down(line.height);
         }
+        self.end_mcid(mc);
         self.down(5.0);
     }
 
@@ -256,6 +282,9 @@ impl Writer<'_> {
         };
         let second = rows.iter().find(|r| r.index == 1).map_or(0.0, |r| r.height);
         self.title(&table.caption, (head + second).min(tall));
+        let table_elem = self
+            .tags
+            .add_elem(self.tags.root(), StructRole::Table, None);
         let mut at = 0;
         let mut first_here = 0;
         while at < rows.len() {
@@ -269,19 +298,19 @@ impl Writer<'_> {
             }
             let height: f32 = rows[at..end].iter().map(|r| r.height).sum();
             if height > self.room() + 0.1 && !self.at_top() {
-                self.cells(&table, &rows, first_here..at, &edges);
+                self.cells(&table, &rows, first_here..at, &edges, table_elem);
                 first_here = at;
                 self.next();
                 if table.header_row && at > 0 && rows[at].index > 0 && head < tall / 2.0 {
                     let n = rows.iter().take_while(|r| r.index == 0).count();
                     self.advance(&rows[..n]);
-                    self.cells(&table, &rows, 0..n, &edges);
+                    self.cells(&table, &rows, 0..n, &edges, table_elem);
                 }
             }
             self.advance(&rows[at..end]);
             at = end;
         }
-        self.cells(&table, &rows, first_here..rows.len(), &edges);
+        self.cells(&table, &rows, first_here..rows.len(), &edges, table_elem);
         self.down(8.0);
     }
 
@@ -389,6 +418,7 @@ impl Writer<'_> {
         rows: &[Row],
         range: std::ops::Range<usize>,
         edges: &[f32],
+        table_elem: usize,
     ) {
         if range.is_empty() {
             return;
@@ -409,6 +439,7 @@ impl Writer<'_> {
         for i in range.clone() {
             let row = &rows[i];
             let head = row.index == 0 && table.header_row;
+            let tr = self.tags.add_elem(table_elem, StructRole::TR, None);
             for (c, wide, deep, lines) in &row.cells {
                 let end = (i + deep).min(range.end);
                 let height: f32 = rows[i..end].iter().map(|r| r.height).sum();
@@ -430,33 +461,43 @@ impl Writer<'_> {
                 } else {
                     None
                 };
-                if let Some(fill) = fill {
-                    self.rect(area, fill);
+                if fill.is_some() || sides || across {
+                    self.begin_artifact();
+                    if let Some(fill) = fill {
+                        self.rect(area, fill);
+                    }
+                    let page = self.page();
+                    let foot = page.paper.h - y - height;
+                    if sides {
+                        let _ = writeln!(
+                            page.ops,
+                            "{} RG 0.5 w {:.2} {foot:.2} {:.2} {height:.2} re S",
+                            rgb(line),
+                            area[0],
+                            area[2],
+                        );
+                    } else if across {
+                        let _ = writeln!(
+                            page.ops,
+                            "{} RG 0.5 w {:.2} {foot:.2} m {:.2} {foot:.2} l S",
+                            rgb(line),
+                            area[0],
+                            area[0] + area[2],
+                        );
+                    }
+                    self.end_artifact();
                 }
-                let page = self.page();
-                let foot = page.paper.h - y - height;
-                if sides {
-                    let _ = writeln!(
-                        page.ops,
-                        "{} RG 0.5 w {:.2} {foot:.2} {:.2} {height:.2} re S",
-                        rgb(line),
-                        area[0],
-                        area[2],
-                    );
-                } else if across {
-                    let _ = writeln!(
-                        page.ops,
-                        "{} RG 0.5 w {:.2} {foot:.2} m {:.2} {foot:.2} l S",
-                        rgb(line),
-                        area[0],
-                        area[0] + area[2],
-                    );
-                }
+                let cell_role = if head { StructRole::TH } else { StructRole::TD };
+                let cell_elem = self.tags.add_elem(tr, cell_role, None);
                 let spare = height - 2.0 * CELL.1 - lines.iter().map(|l| l.height).sum::<f32>();
                 let mut at = y + CELL.1 + spare.max(0.0) * f32::from(look.valign) / 2.0;
-                for l in lines {
-                    self.line(l, area[0] + CELL.0, at);
-                    at += l.height;
+                if !lines.is_empty() {
+                    let mc = self.begin_mcid(cell_role, cell_elem);
+                    for l in lines {
+                        self.line(l, area[0] + CELL.0, at);
+                        at += l.height;
+                    }
+                    self.end_mcid(mc);
                 }
             }
             y += row.height;
@@ -527,21 +568,43 @@ impl Writer<'_> {
             _ => x + (column - w) / 2.0,
         };
         let top = self.y;
+        let alt = self
+            .words
+            .alts
+            .get(key)
+            .map(|s| s.trim())
+            .filter(|s| !s.is_empty())
+            .or_else(|| {
+                let c = caption.trim();
+                (!c.is_empty()).then_some(c)
+            })
+            .unwrap_or("Image")
+            .to_owned();
+        let fig = self
+            .tags
+            .add_elem(self.tags.root(), StructRole::Figure, Some(alt));
+        let mc = self.begin_mcid(StructRole::Figure, fig);
         let page = self.page();
         let y = page.paper.h - top - h;
         let _ = writeln!(page.ops, "q {w:.2} 0 0 {h:.2} {at:.2} {y:.2} cm /P{n} Do Q");
+        self.end_mcid(mc);
         let from = if wrap == ImageWrap::FloatLeft {
             x + w + 12.0
         } else {
             x
         };
         let mut y = top;
-        for line in &words {
-            if y + line.height > top + height + 0.1 {
-                break;
+        if !words.is_empty() {
+            let side_elem = self.tags.add_elem(self.tags.root(), StructRole::P, None);
+            let side_mc = self.begin_mcid(StructRole::P, side_elem);
+            for line in &words {
+                if y + line.height > top + height + 0.1 {
+                    break;
+                }
+                self.line(line, from, y);
+                y += line.height;
             }
-            self.line(line, from, y);
-            y += line.height;
+            self.end_mcid(side_mc);
         }
         self.down(height + 5.0);
         self.caption(caption);
@@ -552,6 +615,11 @@ impl Writer<'_> {
         /// Size it is set in before it is scaled, so that nothing is rounded away.
         const EM: f32 = 40.0;
         let size = self.size_of(0) * 1.2;
+        let alt = if caption.trim().is_empty() {
+            latex.trim().to_owned()
+        } else {
+            format!("{}: {}", caption.trim(), latex.trim())
+        };
         let tree = crate::engine::latex_svg::latex_to_svg(latex, "#1A1A1E", EM)
             .ok()
             .and_then(|svg| usvg::Tree::from_str(&svg.svg, &usvg::Options::default()).ok());
@@ -559,9 +627,14 @@ impl Writer<'_> {
             // Better the source than nothing.
             let (x, w) = self.span();
             let ink = self.plain(size, false, true, DARK);
+            let elem = self
+                .tags
+                .add_elem(self.tags.root(), StructRole::Formula, Some(alt));
             for line in self.text(latex, ink, w, 1) {
                 self.need(line.height);
+                let mc = self.begin_mcid(StructRole::Formula, elem);
                 self.line(&line, x, self.y);
+                self.end_mcid(mc);
                 self.down(line.height);
             }
             return self.caption(caption);
@@ -574,6 +647,10 @@ impl Writer<'_> {
         let (x, column) = self.span();
         let left = x + (column - w) / 2.0;
         let y = self.y;
+        let elem = self
+            .tags
+            .add_elem(self.tags.root(), StructRole::Formula, Some(alt));
+        let mc = self.begin_mcid(StructRole::Formula, elem);
         let page = self.page();
         let top = page.paper.h - y;
         let _ = writeln!(page.ops, "q {k:.4} 0 0 {:.4} {left:.2} {top:.2} cm", -k);
@@ -584,6 +661,7 @@ impl Writer<'_> {
             let place = (x + column, y + h / 2.0 + ink.size * 0.35);
             self.label(&format!("({n})"), place, 1.0, &ink);
         }
+        self.end_mcid(mc);
         self.down(h + 4.0);
         self.caption(caption);
         self.down(4.0);
@@ -592,6 +670,17 @@ impl Writer<'_> {
     fn chart(&mut self, chart: &DocChart) {
         const H: f32 = 150.0;
         self.title(&chart.title, H);
+        let alt = if chart.title.trim().is_empty() {
+            "Chart".to_owned()
+        } else if chart.categories.is_empty() {
+            chart.title.trim().to_owned()
+        } else {
+            format!("{}: {}", chart.title.trim(), chart.categories.join(", "))
+        };
+        let fig = self
+            .tags
+            .add_elem(self.tags.root(), StructRole::Figure, Some(alt));
+        let mc = self.begin_mcid(StructRole::Figure, fig);
         let (x, w) = self.span();
         let top = self.y;
         let accent = self.words.theme.colors().1;
@@ -646,6 +735,7 @@ impl Writer<'_> {
                 }
             }
         }
+        self.end_mcid(mc);
         self.down(H + 8.0);
     }
 
@@ -723,10 +813,19 @@ impl Writer<'_> {
             .collect();
         let all = heights.iter().map(|h| h + gap).sum::<f32>();
         self.title(&art.title, all.min(self.paper().tall() - 40.0));
+        let alt = if art.title.trim().is_empty() {
+            art.nodes.join(", ")
+        } else {
+            format!("{}: {}", art.title.trim(), art.nodes.join(", "))
+        };
+        let fig = self
+            .tags
+            .add_elem(self.tags.root(), StructRole::Figure, Some(alt));
         let (x, w) = self.span();
         let line = thin(accent, 0.5);
         for (r, (row, height)) in rows.iter().zip(&heights).enumerate() {
             self.need(*height);
+            let mc = self.begin_mcid(StructRole::Figure, fig);
             let y = self.y;
             let wide = row.len() as f32 * (box_w + gap) - gap;
             let left = if tree { x + (w - wide) / 2.0 } else { x };
@@ -765,6 +864,7 @@ impl Writer<'_> {
                 self.rule((a - 3.0, foot + 4.0), (a, foot + 1.0), 1.0, accent);
                 self.rule((a + 3.0, foot + 4.0), (a, foot + 1.0), 1.0, accent);
             }
+            self.end_mcid(mc);
             self.down(height + gap);
         }
     }
@@ -790,6 +890,12 @@ impl Writer<'_> {
         );
         let height: f32 = lines.iter().map(|l| l.height).sum::<f32>() + 14.0;
         self.need(height);
+        let fig = self.tags.add_elem(
+            self.tags.root(),
+            StructRole::Figure,
+            Some(art.text.trim().to_owned()),
+        );
+        let mc = self.begin_mcid(StructRole::Figure, fig);
         let (x, w) = self.span();
         let area = [x, self.y, w, height];
         match art.style {
@@ -808,6 +914,7 @@ impl Writer<'_> {
             self.line(line, x + 12.0, y);
             y += line.height;
         }
+        self.end_mcid(mc);
         self.down(height + 6.0);
     }
 
@@ -828,6 +935,8 @@ impl Writer<'_> {
         let shift = if ticked.is_some() { size * 1.4 } else { 0.0 };
         let lines = self.text(&text, ink, w - shift, 0);
         self.need(lines.iter().map(|l| l.height).sum());
+        let p_elem = self.tags.add_elem(self.tags.root(), StructRole::P, None);
+        let mc = self.begin_mcid(StructRole::P, p_elem);
         let (x, _) = self.span();
         if let (Some(on), Some(line)) = (ticked, lines.first()) {
             let (y, s) = (self.y + line.base - size * 0.8, size * 0.9);
@@ -842,6 +951,7 @@ impl Writer<'_> {
             self.line(line, x + shift, self.y);
             self.down(line.height);
         }
+        self.end_mcid(mc);
         self.down(self.setup.para_after_pt.clamp(0.0, 36.0) * 0.65);
     }
 }

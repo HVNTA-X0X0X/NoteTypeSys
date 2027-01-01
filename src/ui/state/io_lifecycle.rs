@@ -233,6 +233,11 @@ impl NoteSysApp {
     /// Take a snapshot of the document and queue it for the saver thread. Edits after this call are
     /// not in the snapshot; the document is marked dirty again by them and saved next time.
     pub fn begin_background_save(&mut self, tab_idx: usize) {
+        let turn = self
+            .open_docs
+            .get(tab_idx)
+            .map_or(0, |d| crate::model::replaced::turn(d.notebook.id));
+        self.take_in_synced(tab_idx);
         if let Some(id) = self.open_docs.get(tab_idx).map(|d| d.notebook.id)
             && let Some(sess) = self.text_sessions.get_mut(&id)
         {
@@ -270,6 +275,7 @@ impl NoteSysApp {
             notebook: doc.notebook.clone(),
             assets: doc.assets.files.clone(),
             rev,
+            turn,
         };
         doc.dirty = false;
         doc.save_status = SaveStatus::Saving { rev };
@@ -330,6 +336,17 @@ impl NoteSysApp {
                         self.notify("Saved");
                     }
                 }
+                Err(e) if e == crate::model::saver::REPLACED => {
+                    // Not written: the next save takes the new file in first.
+                    if let Some(d) = self
+                        .open_docs
+                        .iter_mut()
+                        .find(|d| d.notebook.id == outcome.id)
+                    {
+                        d.dirty = true;
+                        d.save_status = SaveStatus::Idle;
+                    }
+                }
                 Err(e) => {
                     if let Some(d) = self
                         .open_docs
@@ -381,11 +398,19 @@ impl NoteSysApp {
         let Some(id) = self.open_docs.get(tab_idx).map(|d| d.notebook.id) else {
             return;
         };
-        self.begin_background_save(tab_idx);
-        let settled = self
-            .saver
-            .wait_for_doc(id, std::time::Duration::from_secs(60));
-        self.poll_saves();
+        let mut settled = false;
+        for _ in 0..3 {
+            let turn = crate::model::replaced::turn(id);
+            self.begin_background_save(tab_idx);
+            settled = self
+                .saver
+                .wait_for_doc(id, std::time::Duration::from_secs(60));
+            self.poll_saves();
+            // Once more if a sync replaced the file in between.
+            if crate::model::replaced::turn(id) == turn {
+                break;
+            }
+        }
         if settled && let Some(doc) = self.open_docs.get(tab_idx) {
             let _ = crate::engine::snapshots::capture_snapshot(
                 &crate::model::archive::app_data_dir(),
@@ -462,10 +487,10 @@ impl NoteSysApp {
         saved_ids
     }
 
-    /// Save all dirty open documents locally and overwrite their cloud copies with the latest version.
+    /// Save all dirty open documents locally and sync them with the cloud.
     pub fn save_all_dirty_and_push_cloud(&mut self, blocking: bool) {
         let ids = self.save_all_dirty_ids();
-        crate::ui::cloud_page::push_closed_note_overwrite(self, &ids, blocking);
+        crate::ui::cloud_page::sync_closed_notes(self, &ids, blocking);
     }
 
     pub fn open_notebook_by_id(&mut self, id: Uuid, jump_to_page: Option<usize>) {
@@ -606,6 +631,8 @@ impl NoteSysApp {
         );
         self.open_docs.push(doc);
         let new_pos = self.open_docs.len() - 1;
+        // A sync may have replaced the file while it was being read.
+        self.take_in_synced(new_pos);
         if activate_tab || self.open_docs.len() == 1 {
             self.active_tab = new_pos;
             self.screen = AppScreen::Workspace;

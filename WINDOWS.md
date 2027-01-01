@@ -55,7 +55,7 @@ With [Inno Setup](https://jrsoftware.org/isinfo.php) installed:
 .\scripts\build.ps1 -Inno
 ```
 
-`scripts\sign_release.ps1` signs the result if you have a certificate. The Scoop and winget files in `packaging` are drafts: they need the address and checksum of a real release before they work.
+`scripts\sign_release.ps1` signs the result if you have a certificate. The winget manifest in `packaging/winget` points at release 0.7.1 and is ready to submit. The Scoop file is a draft: check its address and checksum before using it.
 
 ## Publishing
 

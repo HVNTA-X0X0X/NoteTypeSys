@@ -310,6 +310,7 @@ pub fn show_drafting_instruments(
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: 0,
+                        twist: 0.0,
                     })
                     .collect();
                 let mut stroke = Stroke::new(PenTool::BallpointPen, c, w, samples);

@@ -313,6 +313,30 @@ impl Layout {
         self.main_dir().is_vertical()
     }
 
+    /// The same layout as seen in a mirror. NoteTypeSys addition, see [`crate::Ui::mirror`].
+    pub(crate) fn flipped(self) -> Self {
+        let turn = |align| match align {
+            Align::Min => Align::Max,
+            Align::Center => Align::Center,
+            Align::Max => Align::Min,
+        };
+        match self.main_dir {
+            Direction::LeftToRight | Direction::RightToLeft => Self {
+                main_dir: if self.main_dir == Direction::LeftToRight {
+                    Direction::RightToLeft
+                } else {
+                    Direction::LeftToRight
+                },
+                main_align: turn(self.main_align),
+                ..self
+            },
+            Direction::TopDown | Direction::BottomUp => Self {
+                cross_align: turn(self.cross_align),
+                ..self
+            },
+        }
+    }
+
     pub fn prefer_right_to_left(&self) -> bool {
         self.main_dir == Direction::RightToLeft
             || self.main_dir.is_vertical() && self.cross_align == Align::Max

@@ -476,7 +476,8 @@ pub fn minutes(text: &str) -> Option<u16> {
 }
 
 pub fn clock(minutes: u16) -> String {
-    format!("{}:{:02}", minutes / 60, minutes % 60)
+    crate::i18n::when::chosen_time(minutes)
+        .unwrap_or_else(|| format!("{}:{:02}", minutes / 60, minutes % 60))
 }
 
 pub fn length(minutes: u32) -> String {
@@ -615,5 +616,13 @@ mod tests {
         s.spent(d - Duration::days(9), notebook, 9999);
         let sums = s.time_by_subject(d, d, |n| if n == notebook { vec![folder] } else { vec![] });
         assert_eq!(sums, vec![(Some(id), 60), (None, 10)]);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn chosen_time_formats_are_accepted() {
+    for text in ["9.31", "09.31", "9:31", "09:31"] {
+        assert_eq!(minutes(text), Some(571), "{text}");
     }
 }

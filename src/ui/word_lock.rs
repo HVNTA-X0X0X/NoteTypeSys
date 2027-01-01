@@ -1,6 +1,7 @@
 //! Asking for the password of a Word file, to open one and to save one.
 
 use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use egui::RichText;
 
@@ -8,9 +9,17 @@ use super::state::NoteSysApp;
 use super::theme::*;
 use super::widgets::{group, row, sheet};
 use crate::i18n::{fill, say};
+use crate::model::archive::NotebookAssets;
+use crate::model::document::Notebook;
 
 pub enum Ask {
     Open(PathBuf, String, Option<String>),
+    /// The password is tried on another thread, because that takes as long as the file wants.
+    Trying(
+        PathBuf,
+        String,
+        Receiver<Result<(Notebook, NotebookAssets), String>>,
+    ),
     /// The file that is to be locked, its title, and the password twice.
     Save(Vec<u8>, String, String, String),
 }
@@ -43,17 +52,39 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
             );
             if out.done {
                 let folder = app.library_ui.current_folder_id;
-                match crate::engine::office::import_locked(path, password, folder) {
-                    Ok((mut nb, assets)) => {
-                        nb.workspace = app.library.active_workspace.clone();
-                        app.create_and_open_notebook(nb, assets);
-                        return;
-                    }
-                    Err(e) => *wrong = Some(e),
-                }
-            }
-            if out.cancel {
+                let (tx, rx) = channel();
+                let (path, password) = (std::mem::take(path), std::mem::take(password));
+                let (at, word, ctx) = (path.clone(), password.clone(), ctx.clone());
+                std::thread::spawn(move || {
+                    let _ = tx.send(crate::engine::office::import_locked(&at, &word, folder));
+                    ctx.request_repaint();
+                });
+                ask = Ask::Trying(path, password, rx);
+            } else if out.cancel {
                 return;
+            }
+        }
+        Ask::Trying(path, password, answer) => {
+            let wrong = match answer.try_recv() {
+                Ok(Ok((mut nb, assets))) => {
+                    nb.workspace = app.library.active_workspace.clone();
+                    app.create_and_open_notebook(nb, assets);
+                    return;
+                }
+                Ok(Err(e)) => Some(e),
+                Err(TryRecvError::Disconnected) => Some("The file is damaged".to_owned()),
+                Err(TryRecvError::Empty) => None,
+            };
+            if wrong.is_some() {
+                ask = Ask::Open(std::mem::take(path), std::mem::take(password), wrong);
+            } else {
+                let title = "This file has a password";
+                let out = sheet(ctx, "word_open", title, "Open", 420.0, 260.0, |ui| {
+                    ui.label(say("Opening…"));
+                });
+                if out.cancel {
+                    return;
+                }
             }
         }
         Ask::Save(bytes, title, password, again) => {

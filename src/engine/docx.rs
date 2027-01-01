@@ -6,28 +6,39 @@
 //! pane and table of contents. `from_docx` reads the same back, including formatting from files
 //! Word wrote itself.
 
+#[path = "docx/body.rs"]
+mod body;
+#[path = "docx/look.rs"]
+mod look;
+#[path = "docx/math.rs"]
+mod math;
 #[path = "docx/read.rs"]
 mod read;
+#[path = "docx/runs.rs"]
+mod runs;
 #[path = "docx/write.rs"]
 mod write;
 
 pub(crate) use read::*;
+use read::{MAX_CELLS, StyleNames, names_of, read_float};
 pub(crate) use write::*;
 
 use std::io::{Cursor, Read, Write};
 
-use roxmltree::{Document, Node};
+#[cfg(test)]
+use roxmltree::Document;
+use roxmltree::Node;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
+
+use crate::model::import_safety::{FAR_LARGER, parse_xml};
 
 use super::pagesetup::PageSetup;
 use super::richtext::{
     BOLD, CAPS, CharStyle, DOUBLE_STRIKE, FlowMeta, HIDDEN, ITALIC, LINES, SMALL_CAPS, STRIKE, SUB,
     SUPER, UNDERLINE, font_id, font_name, rgb_u32, u32_rgb,
 };
-use super::styles::{
-    FootnoteDef, ParaStyle, footnote_defs, is_separator_row, paragraphs, parse_table_row,
-};
+use super::styles::{ParaStyle, footnote_defs, is_separator_row, paragraphs, parse_table_row};
 
 const W_NS: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 const REL_NS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";

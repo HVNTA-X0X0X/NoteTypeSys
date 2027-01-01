@@ -877,7 +877,7 @@ impl Molecule {
                 .split_whitespace()
                 .filter_map(|s| s.parse().ok())
                 .collect();
-            for pair in all.get(1..).unwrap_or(&[]).chunks_exact(2) {
+            for pair in all.get(1..).unwrap_or(&[]).as_chunks::<2>().0 {
                 let atom = usize::try_from(pair[0] - 1)
                     .ok()
                     .and_then(|i| out.atoms.get_mut(i));

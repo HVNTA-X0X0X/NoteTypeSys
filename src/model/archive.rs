@@ -322,9 +322,9 @@ pub fn forget_app_data_dir() {
 
 /// Where NoteTypeSys keeps everything of the user's (notebooks, the library, brushes, the profile):
 /// the folder chosen in Settings, otherwise `Documents\NoteTypeSys`. `NOTESYS_DATA_DIR` overrides
-/// both (portable installs, tests).
+/// both (tests), as does being a portable copy.
 pub fn app_data_dir() -> PathBuf {
-    let env_val = std::env::var_os("NOTESYS_DATA_DIR");
+    let env_val = super::storage::fixed().map(PathBuf::into_os_string);
     let mutex = APP_DATA_DIR.get_or_init(|| Mutex::new(None));
     if let Ok(g) = mutex.lock()
         && let Some((cached_env, cached_dir)) = g.as_ref()
@@ -425,7 +425,10 @@ pub fn encode_notesysnote(nb: &Notebook, assets: &NotebookAssets) -> Result<Vec<
     let mut w = super::nsn::NsnWriter::new(Vec::new())?;
     write_entries(
         &mut NsnSink(&mut w),
-        Path::new(""),
+        SaveAttempt {
+            path: Path::new(""),
+            allow_local_draft: false,
+        },
         nb,
         &assets.files,
         None,

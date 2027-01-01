@@ -4,8 +4,12 @@
 
 use std::sync::Arc;
 
-use lopdf::{Dictionary, Document, Object, ObjectId, dictionary};
+use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
 use rustc_hash::{FxHashMap, FxHashSet};
+
+#[path = "pdf_files/extras.rs"]
+mod extras;
+pub use extras::*;
 
 /// An opened PDF.
 pub struct Source {
@@ -22,6 +26,24 @@ pub struct Pick {
     pub page: usize,
     /// Quarter turns to the right.
     pub turns: u8,
+}
+
+/// Most that one stream of a file may unpack to.
+const MAX_STREAM: usize = 256 << 20;
+const FAR_LARGER: &str = crate::model::import_safety::FAR_LARGER;
+
+/// What is in a stream, if that is not unreasonably much.
+pub(super) fn unpack(stream: &Stream) -> Result<Vec<u8>, String> {
+    unpack_within(stream, MAX_STREAM)
+}
+
+pub(super) fn unpack_within(stream: &Stream, most: usize) -> Result<Vec<u8>, String> {
+    use lopdf::DecompressError::MemoryLimitExceeded;
+    let raw = stream.get_plain_content_with_limit(most);
+    raw.map_err(|e| match e {
+        lopdf::Error::Decompress(MemoryLimitExceeded { .. }) => FAR_LARGER.to_owned(),
+        e => e.to_string(),
+    })
 }
 
 type Names = FxHashMap<Vec<u8>, Object>;
@@ -55,7 +77,7 @@ pub(super) fn list<'a>(doc: &'a Document, d: &'a Dictionary, key: &[u8]) -> &'a 
     array.map_or(&[], Vec::as_slice)
 }
 
-fn text(o: &Object) -> String {
+pub(super) fn text(o: &Object) -> String {
     let Ok(raw) = o.as_str() else {
         return String::new();
     };
@@ -74,7 +96,7 @@ fn text(o: &Object) -> String {
     }
 }
 
-fn pdf_text(s: &str) -> Object {
+pub(super) fn pdf_text(s: &str) -> Object {
     if s.is_ascii() {
         return Object::string_literal(s);
     }
@@ -97,6 +119,10 @@ fn note_missing(o: &Object, doc: &Document, out: &mut FxHashSet<ObjectId>) {
 
 /// Reads the parts that could not be read because they state a wrong length, which many programs
 /// write. False if something that the file uses stays unreadable: it would vanish from a copy.
+pub(crate) fn mend_doc(doc: &mut Document, bytes: &[u8]) -> bool {
+    mend(doc, bytes)
+}
+
 fn mend(doc: &mut Document, bytes: &[u8]) -> bool {
     let mut missing = FxHashSet::default();
     doc.objects
@@ -131,6 +157,161 @@ fn mend(doc: &mut Document, bytes: &[u8]) -> bool {
         doc.objects.insert(*id, part);
     }
     true
+}
+
+/// Attempt bounded recovery of a damaged PDF (trailing garbage after `%%EOF`,
+/// broken/missing xref table, or truncated tail) by rebuilding a minimal xref.
+pub(crate) fn salvage_damaged_pdf(bytes: &[u8]) -> Result<Document, String> {
+    const MAX_SALVAGE_BYTES: usize = 256 << 20;
+    const MAX_SALVAGE_OBJECTS: usize = 100_000;
+    if bytes.is_empty() || bytes.len() > MAX_SALVAGE_BYTES {
+        return Err("PDF is empty or exceeds recovery limit".into());
+    }
+    // 1. Trim trailing garbage after the last `%%EOF` marker.
+    if let Some(eof_pos) = bytes.windows(5).rposition(|w| w == b"%%EOF") {
+        let trimmed = &bytes[..eof_pos + 5];
+        if trimmed.len() < bytes.len()
+            && let Ok(doc) = Document::load_mem(trimmed)
+        {
+            return Ok(doc);
+        }
+    }
+    // 2. Scan top-level `N G obj` definitions and synthesize a clean xref + trailer.
+    let mut found: Vec<(u32, u16, usize)> = Vec::new();
+    let mut i = 0usize;
+    while i < bytes.len() && found.len() < MAX_SALVAGE_OBJECTS {
+        if bytes[i].is_ascii_digit() {
+            let at_line_start = i == 0 || matches!(bytes[i - 1], b'\n' | b'\r' | b' ' | b'\t');
+            if at_line_start {
+                let mut j = i;
+                while j < bytes.len() && bytes[j].is_ascii_digit() {
+                    j += 1;
+                }
+                let num_bytes = &bytes[i..j];
+                if j > i
+                    && j < bytes.len()
+                    && (bytes[j] == b' ' || bytes[j] == b'\t')
+                    && let Ok(obj_num) = std::str::from_utf8(num_bytes)
+                        .ok()
+                        .unwrap_or("")
+                        .parse::<u32>()
+                    && obj_num > 0
+                {
+                    let mut k = j;
+                    while k < bytes.len() && matches!(bytes[k], b' ' | b'\t') {
+                        k += 1;
+                    }
+                    let gen_start = k;
+                    while k < bytes.len() && bytes[k].is_ascii_digit() {
+                        k += 1;
+                    }
+                    if k > gen_start
+                        && k < bytes.len()
+                        && matches!(bytes[k], b' ' | b'\t')
+                        && let Ok(gen_num) = std::str::from_utf8(&bytes[gen_start..k])
+                            .ok()
+                            .unwrap_or("")
+                            .parse::<u16>()
+                    {
+                        while k < bytes.len() && matches!(bytes[k], b' ' | b'\t') {
+                            k += 1;
+                        }
+                        if bytes[k..].starts_with(b"obj") {
+                            let after_obj = k + 3;
+                            let delim_ok = after_obj == bytes.len()
+                                || matches!(
+                                    bytes[after_obj],
+                                    b'\n' | b'\r' | b' ' | b'\t' | b'<' | b'[' | b'(' | b'/'
+                                );
+                            if delim_ok {
+                                found.push((obj_num, gen_num, i));
+                                if let Some(rel_end) = find(&bytes[after_obj..], b"endobj") {
+                                    i = after_obj + rel_end + 6;
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    if found.is_empty() {
+        return Err("No recoverable PDF objects found".into());
+    }
+    // Keep the last occurrence of each object number (incremental updates override earlier ones).
+    let mut latest: std::collections::BTreeMap<u32, (u16, usize)> =
+        std::collections::BTreeMap::new();
+    let mut max_num = 0u32;
+    for (num, generation, offset) in found {
+        latest.insert(num, (generation, offset));
+        max_num = max_num.max(num);
+    }
+    if max_num == 0 || max_num > MAX_SALVAGE_OBJECTS as u32 * 4 {
+        return Err("Recovered PDF object table is invalid".into());
+    }
+    // Locate `/Type /Catalog` (and optional `/Type /Info`) by inspecting object headers.
+    let mut root_ref: Option<(u32, u16)> = None;
+    let mut info_ref: Option<(u32, u16)> = None;
+    let offsets: Vec<(u32, u16, usize)> = latest.iter().map(|(&n, &(g, o))| (n, g, o)).collect();
+    for &(num, generation, offset) in &offsets {
+        let slice = &bytes[offset..];
+        let end = find(slice, b"endobj").map_or(slice.len().min(4096), |p| p.min(4096));
+        let head = &slice[..end];
+        if root_ref.is_none()
+            && head.windows(8).any(|w| w == b"/Catalog")
+            && head.windows(5).any(|w| w == b"/Type")
+        {
+            root_ref = Some((num, generation));
+        }
+        if info_ref.is_none()
+            && head.windows(6).any(|w| w == b"/Title")
+            && !head.windows(8).any(|w| w == b"/Catalog")
+            && !head.windows(5).any(|w| w == b"/Page")
+        {
+            info_ref = Some((num, generation));
+        }
+    }
+    let Some((root_num, root_gen)) = root_ref else {
+        return Err("Recovered PDF has no Catalog".into());
+    };
+    let cut_at = find(bytes, b"\nxref")
+        .or_else(|| find(bytes, b"\rxref"))
+        .or_else(|| find(bytes, b"trailer"))
+        .unwrap_or(bytes.len());
+    let mut rebuilt = bytes[..cut_at].to_vec();
+    if !rebuilt.ends_with(b"\n") {
+        rebuilt.push(b'\n');
+    }
+    let xref_offset = rebuilt.len();
+    rebuilt.extend_from_slice(format!("xref\n0 {}\n", max_num + 1).as_bytes());
+    rebuilt.extend_from_slice(b"0000000000 65535 f \n");
+    for num in 1..=max_num {
+        if let Some(&(generation, off)) = latest.get(&num) {
+            rebuilt.extend_from_slice(format!("{off:010} {generation:05} n \n").as_bytes());
+        } else {
+            rebuilt.extend_from_slice(b"0000000000 65535 f \n");
+        }
+    }
+    rebuilt.extend_from_slice(
+        format!(
+            "trailer\n<</Size {} /Root {root_num} {root_gen} R",
+            max_num + 1
+        )
+        .as_bytes(),
+    );
+    if let Some((inum, igen)) = info_ref {
+        rebuilt.extend_from_slice(format!(" /Info {inum} {igen} R").as_bytes());
+    }
+    rebuilt.extend_from_slice(format!(">>\nstartxref\n{xref_offset}\n%%EOF\n").as_bytes());
+
+    let doc =
+        Document::load_mem(&rebuilt).map_err(|_| "Could not recover damaged PDF".to_owned())?;
+    if doc.page_iter().next().is_none() {
+        return Err("Recovered PDF has no readable pages".into());
+    }
+    Ok(doc)
 }
 
 fn find(bytes: &[u8], what: &[u8]) -> Option<usize> {
@@ -172,13 +353,29 @@ fn read_part(bytes: &[u8], id: ObjectId) -> Option<Object> {
     Document::load_mem(&file).ok()?.objects.remove(&(1, 0))
 }
 
+/// How [`Source::open`] ends what it says of a file that needs its password.
+pub const LOCKED: &str = "is protected with a password";
+
 impl Source {
     pub fn open(name: &str, bytes: Vec<u8>) -> Result<Self, String> {
-        let mut doc =
-            Document::load_mem(&bytes).map_err(|_| format!("“{name}” is not a readable PDF"))?;
+        let mut doc = Document::load_mem(&bytes)
+            .or_else(|_| salvage_damaged_pdf(&bytes))
+            .map_err(|_| format!("“{name}” is not a readable PDF"))?;
         if doc.is_encrypted() && doc.decrypt("").is_err() {
-            return Err(format!("“{name}” is protected with a password"));
+            return Err(format!("“{name}” {LOCKED}"));
         }
+        Self::of(name, doc, bytes)
+    }
+
+    /// A file with a password. A wrong one gives the same answer as none.
+    pub fn open_locked(name: &str, bytes: Vec<u8>, password: &str) -> Result<Self, String> {
+        let options = lopdf::LoadOptions::with_password(password);
+        let doc = Document::load_mem_with_options(&bytes, options)
+            .map_err(|_| format!("“{name}” {LOCKED}"))?;
+        Self::of(name, doc, bytes)
+    }
+
+    fn of(name: &str, mut doc: Document, bytes: Vec<u8>) -> Result<Self, String> {
         if !mend(&mut doc, &bytes) {
             return Err(format!(
                 "A part of “{name}” is damaged, and it would be missing in a copy"
@@ -231,7 +428,13 @@ impl Source {
 
     /// Where the named places of the file are.
     fn places(&self) -> Names {
-        fn walk(doc: &Document, node: &Dictionary, out: &mut Names, depth: u8) {
+        fn walk(
+            doc: &Document,
+            node: &Dictionary,
+            out: &mut Names,
+            seen: &mut FxHashSet<ObjectId>,
+            depth: u8,
+        ) {
             if let (pairs, []) = list(doc, node, b"Names").as_chunks::<2>() {
                 for [name, place] in pairs {
                     if let Ok(name) = follow(doc, name).as_str() {
@@ -240,8 +443,12 @@ impl Source {
                 }
             }
             for kid in list(doc, node, b"Kids") {
+                // A damaged tree can lead back to itself.
+                if kid.as_reference().is_ok_and(|id| !seen.insert(id)) {
+                    continue;
+                }
                 if let (true, Ok(kid)) = (depth < 32, follow(doc, kid).as_dict()) {
-                    walk(doc, kid, out, depth + 1);
+                    walk(doc, kid, out, seen, depth + 1);
                 }
             }
         }
@@ -252,7 +459,7 @@ impl Source {
         }
         let tree = sub(&self.doc, &catalog, b"Names").and_then(|n| sub(&self.doc, n, b"Dests"));
         if let Some(tree) = tree {
-            walk(&self.doc, tree, &mut out, 0);
+            walk(&self.doc, tree, &mut out, &mut FxHashSet::default(), 0);
         }
         // A place is an array, or a dictionary with one under D.
         for place in out.values_mut() {
@@ -474,7 +681,9 @@ pub fn assemble(files: &[Arc<Source>], picks: &[Pick], marks: bool) -> Result<Ve
         // Bookmarks that lead to pages in the result.
         let own = sub(&file.doc, &source, b"Outlines")
             .and_then(|o| o.get(b"First").and_then(Object::as_reference).ok());
-        let mut items = own.map_or_else(Vec::new, |id| bookmarks(&mut out, &mut copy, id, 0));
+        let mut items = own.map_or_else(Vec::new, |id| {
+            bookmarks(&mut out, &mut copy, id, &mut FxHashSet::default(), 0)
+        });
         copy.finish(&mut out);
         if marks {
             let place = vec![copy.new_ids[&first].into(), "Fit".into()];
@@ -513,14 +722,15 @@ pub fn assemble(files: &[Arc<Source>], picks: &[Pick], marks: bool) -> Result<Ve
 }
 
 /// Copies a row of bookmarks and those under them. One that leads nowhere is kept for its kids only.
+/// `seen` has those of the whole file, because a damaged list can lead back into itself.
 fn bookmarks(
     out: &mut Document,
     copy: &mut Copier<'_>,
     first: ObjectId,
+    seen: &mut FxHashSet<ObjectId>,
     depth: u8,
 ) -> Vec<ObjectId> {
     let mut kept = Vec::new();
-    let mut seen = FxHashSet::default();
     let mut at = Some(first);
     while let Some(id) = at.filter(|id| depth < 24 && seen.insert(*id)) {
         let Ok(old) = copy.from.doc.get_dictionary(id) else {
@@ -528,7 +738,7 @@ fn bookmarks(
         };
         at = old.get(b"Next").and_then(Object::as_reference).ok();
         let below = old.get(b"First").and_then(Object::as_reference).ok();
-        let kids = below.map_or_else(Vec::new, |id| bookmarks(out, copy, id, depth + 1));
+        let kids = below.map_or_else(Vec::new, |id| bookmarks(out, copy, id, seen, depth + 1));
         let mut new = Dictionary::new();
         for key in [&b"Title"[..], b"Dest", b"A", b"C", b"F"] {
             if let Some(o) = entry(&copy.from.doc, old, key) {
@@ -1034,6 +1244,31 @@ pub(super) mod tests {
     }
 
     #[test]
+    fn bookmarks_and_names_that_lead_back_are_read_once() {
+        let mut doc = sample("a.pdf", 2).doc.clone();
+        let page = doc.page_iter().next().unwrap();
+        let ids: Vec<ObjectId> = (0..30).map(|_| doc.new_object_id()).collect();
+        let to = |i: usize| ids[i % ids.len()];
+        for (i, id) in ids.iter().enumerate() {
+            let mark = dictionary! {
+                "Title" => Object::string_literal("x"), "First" => to(i + 1), "Next" => to(i + 2),
+                "Dest" => vec![page.into(), "Fit".into()],
+                "Kids" => vec![Object::from(to(i + 1)); 4],
+            };
+            doc.objects.insert(*id, mark.into());
+        }
+        let root = doc.trailer.get(b"Root").unwrap().as_reference().unwrap();
+        let catalog = doc.get_dictionary_mut(root).unwrap();
+        catalog.set("Outlines", dictionary! { "First" => ids[0] });
+        catalog.set("Names", dictionary! { "Dests" => ids[0] });
+        let file = Source::open("b.pdf", save(&mut doc).unwrap()).unwrap();
+        let made = assemble(&[Arc::new(file)], &[pick(0, 0, 0)], false).unwrap();
+        let made = Document::load_mem(&made).unwrap();
+        let titled = |o: &&Object| o.as_dict().is_ok_and(|d| d.has(b"Title"));
+        assert_eq!(made.objects.values().filter(titled).count(), 30);
+    }
+
+    #[test]
     fn unreadable_files_are_named() {
         let e = Source::open("x.pdf", b"nothing".to_vec()).err().unwrap();
         assert!(e.contains("x.pdf"));
@@ -1066,5 +1301,195 @@ pub(super) mod tests {
             assert_eq!(content.trim_ascii(), b"0 0 50 50 re f", "length {length}");
         }
         assert!(Source::open("a.pdf", file(3, "")).is_err());
+    }
+
+    #[test]
+    fn attachments_add_list_extract_and_remove_round_trip() {
+        let base = sample("Main.pdf", 2);
+        let note_bytes = b"Hello from attachment \xf0\x9f\x93\x84".to_vec();
+        let bin_bytes: Vec<u8> = (0u8..=255).collect();
+        let added = attach_files(
+            &base,
+            &[
+                ("notes/hello.txt".into(), note_bytes.clone(), "Notes".into()),
+                ("raw.bin".into(), bin_bytes.clone(), String::new()),
+            ],
+        )
+        .unwrap();
+        let src = Source::open("Main.pdf", added).unwrap();
+        let list = attachments(&src);
+        assert_eq!(list.len(), 2);
+        assert!(
+            describe(&src)
+                .iter()
+                .any(|(k, v)| *k == "Attached files" && v == "2")
+        );
+        assert_eq!(extract_attachment(&src, "hello.txt").unwrap(), note_bytes);
+        assert_eq!(extract_attachment(&src, "raw.bin").unwrap(), bin_bytes);
+        assert!(extract_attachment(&src, "missing.txt").is_err());
+
+        let removed = remove_attachment(&src, "hello.txt").unwrap();
+        let src2 = Source::open("Main.pdf", removed).unwrap();
+        let list2 = attachments(&src2);
+        assert_eq!(list2.len(), 1);
+        assert_eq!(list2[0].name, "raw.bin");
+    }
+
+    #[test]
+    fn page_labels_round_trip_and_format() {
+        let base = sample("Book.pdf", 6);
+        let ranges = vec![
+            PageLabelRange {
+                start_page: 0,
+                style: LabelStyle::RomanLower,
+                prefix: String::new(),
+                start_number: 1,
+            },
+            PageLabelRange {
+                start_page: 2,
+                style: LabelStyle::Decimal,
+                prefix: String::new(),
+                start_number: 1,
+            },
+            PageLabelRange {
+                start_page: 4,
+                style: LabelStyle::AlphaUpper,
+                prefix: "A-".into(),
+                start_number: 1,
+            },
+        ];
+        let bytes = set_page_labels(&base, &ranges).unwrap();
+        let src = Source::open("Book.pdf", bytes).unwrap();
+        let got = page_labels(&src);
+        assert_eq!(got, ranges);
+        let formatted: Vec<String> = (0..6).map(|i| format_page_label(&got, i)).collect();
+        assert_eq!(formatted, vec!["i", "ii", "1", "2", "A-A", "A-B"]);
+
+        let cleared = set_page_labels(&src, &[]).unwrap();
+        assert!(page_labels(&Source::open("Book.pdf", cleared).unwrap()).is_empty());
+        assert!(
+            set_page_labels(
+                &src,
+                &[PageLabelRange {
+                    start_page: 99,
+                    style: LabelStyle::Decimal,
+                    prefix: String::new(),
+                    start_number: 1,
+                }]
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn combine_picture_text_and_docx_into_one_pdf() {
+        // 1. Picture (RGBA PNG composited cleanly over white)
+        let img = image::RgbaImage::from_fn(24, 16, |x, _| {
+            image::Rgba([20, 120, 220, if x < 12 { 255 } else { 128 }])
+        });
+        let mut png = Vec::new();
+        image::DynamicImage::ImageRgba8(img)
+            .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+            .unwrap();
+        let img_src = Arc::new(Source::open_any("photo.png", png).unwrap());
+        assert_eq!(img_src.page_count(), 1);
+
+        // 2. Plain text
+        let txt_src =
+            Arc::new(Source::open_any("notes.txt", b"Plain text combine check".to_vec()).unwrap());
+        assert_eq!(txt_src.page_count(), 1);
+
+        // 3. Word (.docx)
+        let docx_bytes = crate::engine::docx::to_docx(
+            "Memo",
+            "Heading check\nWord body line.",
+            &[],
+            &crate::engine::richtext::FlowMeta::default(),
+        )
+        .unwrap();
+        let docx_src = Arc::new(Source::open_any("memo.docx", docx_bytes).unwrap());
+        assert_eq!(docx_src.page_count(), 1);
+
+        let picks = vec![
+            Pick {
+                file: 0,
+                page: 0,
+                turns: 0,
+            },
+            Pick {
+                file: 1,
+                page: 0,
+                turns: 0,
+            },
+            Pick {
+                file: 2,
+                page: 0,
+                turns: 0,
+            },
+        ];
+        let combined = assemble(&[img_src, txt_src, docx_src], &picks, true).unwrap();
+        let opened = Source::open("Combined.pdf", combined.clone()).unwrap();
+        assert_eq!(opened.page_count(), 3);
+        let text_all = super::super::pdf_text::text_of_file(combined.clone()).unwrap();
+        assert!(text_all.contains("Plain text"), "{text_all:?}");
+        assert!(text_all.contains("Word body"), "{text_all:?}");
+        for page_idx in 0..3 {
+            let thumb = super::super::pdf_io::render_pdf_asset_thumb_png(
+                combined.clone().into(),
+                page_idx,
+                160,
+            )
+            .unwrap();
+            assert!(thumb.len() > 80);
+        }
+    }
+
+    #[test]
+    fn open_any_rejects_corrupt_and_unsupported_files_safely() {
+        assert!(Source::open_any("bad.png", b"not a png".to_vec()).is_err());
+        assert!(Source::open_any("bad.docx", b"not a zip".to_vec()).is_err());
+        assert!(Source::open_any("bad.txt", vec![0u8; 64]).is_err());
+        assert!(Source::open_any("archive.zip", b"PK\x03\x04".to_vec()).is_err());
+    }
+
+    #[test]
+    fn damaged_pdf_with_corrupt_xref_and_trailing_garbage_opens_safely() {
+        let mut valid = sample("Salvage.pdf", 2).bytes.clone();
+        // Trailing garbage after %%EOF
+        let mut with_garbage = valid.clone();
+        with_garbage.extend_from_slice(b"\nGARBAGE_BYTES_AFTER_EOF_12345");
+        let recovered = Source::open("garbage.pdf", with_garbage).unwrap();
+        assert_eq!(recovered.page_count(), 2);
+
+        // Corrupt the xref table bytes so Document::load_mem fails and salvage rebuilds it.
+        if let Some(pos) = valid.windows(5).rposition(|w| w == b"\nxref") {
+            valid.truncate(pos);
+            valid.extend_from_slice(b"\nxref\nCORRUPT\ntrailer\n<<>>\nstartxref\n0\n%%EOF\n");
+        }
+        let rebuilt = Source::open("damaged.pdf", valid).unwrap();
+        assert_eq!(rebuilt.page_count(), 2);
+    }
+
+    #[test]
+    fn open_any_locked_opens_aes256_pdf_with_correct_password() {
+        let plain = sample("Secret.pdf", 1).bytes.clone();
+        let enc = super::super::pdf_encrypt::protect(
+            &plain,
+            "open-sesame",
+            Some("owner-key"),
+            super::super::pdf_encrypt::Allowed {
+                print: true,
+                copy: true,
+                change: true,
+            },
+        )
+        .unwrap();
+        let err = Source::open_any("secret.pdf", enc.clone())
+            .err()
+            .expect("locked pdf must fail without password");
+        assert!(err.ends_with(LOCKED), "{err}");
+        assert!(Source::open_any_locked("secret.pdf", enc.clone(), "wrong").is_err());
+        let ok = Source::open_any_locked("secret.pdf", enc, "open-sesame").unwrap();
+        assert_eq!(ok.page_count(), 1);
     }
 }

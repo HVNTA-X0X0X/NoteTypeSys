@@ -9,15 +9,24 @@ use crate::{ClipPath, Device, FillRule, InterpreterSettings, StrokeProps};
 use hayro_syntax::content::ops::Transform;
 use hayro_syntax::object::Dict;
 use hayro_syntax::object::Name;
+use hayro_syntax::object::ObjectIdentifier;
+use hayro_syntax::object::Stream;
 use hayro_syntax::page::Resources;
 use hayro_syntax::xref::XRef;
 use kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
 /// Maximum nesting depth for interpreting `XObject`'s/patterns/streams.
 pub(crate) const MAX_NESTED_INTERPRETATION_DEPTH: u32 = 50;
+
+/// NoteTypeSys: how many bytes of drawing commands one page may have in its forms, patterns, masks
+/// and Type 3 letters, counted every time they are drawn. Forms that draw others twice, many levels
+/// deep, would otherwise never end. Real pages stay below a hundredth of it.
+const MAX_WORK: u64 = 1 << 30;
+/// What drawing the smallest thing costs, in the same bytes.
+const WORK_EACH: u64 = 1024;
 
 /// A cache used by the interpreter.
 ///
@@ -27,6 +36,8 @@ pub(crate) const MAX_NESTED_INTERPRETATION_DEPTH: u32 = 50;
 pub struct InterpreterCache<'a> {
     pub(crate) font_cache: Rc<RefCell<HashMap<u128, Option<Font<'a>>>>>,
     pub(crate) object_cache: Cache,
+    /// NoteTypeSys: what the page that is being drawn may still do.
+    work: Rc<Cell<u64>>,
 }
 
 impl<'a> Default for InterpreterCache<'a> {
@@ -41,7 +52,20 @@ impl<'a> InterpreterCache<'a> {
         Self {
             font_cache: Rc::new(RefCell::new(HashMap::new())),
             object_cache: Cache::new(),
+            work: Rc::new(Cell::new(MAX_WORK)),
         }
+    }
+
+    /// NoteTypeSys: counts `commands` that are about to be drawn. False if that is too much.
+    pub(crate) fn spend(&self, commands: &[u8]) -> bool {
+        let cost = commands.len() as u64 + WORK_EACH;
+        self.work.set(self.work.get().saturating_sub(cost));
+        self.can_go_on()
+    }
+
+    /// NoteTypeSys: asked before something is even unpacked.
+    pub(crate) fn can_go_on(&self) -> bool {
+        self.work.get() > 0
     }
 }
 
@@ -59,6 +83,8 @@ pub struct Context<'a> {
     pub(crate) xref: &'a XRef,
     pub(crate) ocg_state: OcgState,
     nesting_depth: u32,
+    /// NoteTypeSys: the forms that are being drawn, each inside the one before.
+    open_forms: Vec<ObjectIdentifier>,
 }
 
 impl<'a> Context<'a> {
@@ -71,6 +97,11 @@ impl<'a> Context<'a> {
         settings: InterpreterSettings,
     ) -> Self {
         let state = State::new(initial_transform);
+        // Every page starts with the full amount.
+        let cache = &InterpreterCache {
+            work: Rc::new(Cell::new(MAX_WORK)),
+            ..cache.clone()
+        };
 
         Self::new_with(initial_transform, bbox, cache, xref, settings, state, 0)
     }
@@ -104,6 +135,7 @@ impl<'a> Context<'a> {
             interpreter_cache: cache.clone(),
             ocg_state,
             nesting_depth,
+            open_forms: Vec::new(),
         }
     }
 
@@ -287,21 +319,39 @@ impl<'a> Context<'a> {
         self.nesting_depth
     }
 
-    pub(crate) fn begin_nested_interpretation(&mut self) -> bool {
-        if self.nesting_depth >= MAX_NESTED_INTERPRETATION_DEPTH {
+    /// NoteTypeSys: whether `form` can be drawn here: not inside itself, and not without end.
+    pub(crate) fn may_draw(&self, form: &Stream<'_>) -> bool {
+        !self.open_forms.contains(&form.obj_id()) && self.interpreter_cache.can_go_on()
+    }
+
+    /// NoteTypeSys: for what is drawn in a context of its own, such as a pattern.
+    pub(crate) fn may_interpret(&self, commands: &[u8]) -> bool {
+        self.nesting_depth < MAX_NESTED_INTERPRETATION_DEPTH
+            && self.interpreter_cache.spend(commands)
+    }
+
+    pub(crate) fn begin_nested_interpretation(
+        &mut self,
+        form: ObjectIdentifier,
+        commands: &[u8],
+    ) -> bool {
+        if self.open_forms.contains(&form) || !self.may_interpret(commands) {
             warn!("interpreter nesting depth exceeded");
 
             return false;
         }
 
         self.nesting_depth += 1;
+        self.open_forms.push(form);
 
         true
     }
 
     pub(crate) fn end_nested_interpretation(&mut self) {
         self.nesting_depth = self.nesting_depth.saturating_sub(1);
+        self.open_forms.pop();
     }
+
     pub(crate) fn resolve_font(&mut self, font_dict: &Dict<'a>) -> Option<TextStateFont<'a>> {
         let cache_key = font_dict.cache_key();
 

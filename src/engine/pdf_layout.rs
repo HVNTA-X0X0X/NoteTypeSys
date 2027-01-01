@@ -5,7 +5,7 @@
 use lopdf::content::{Content, Operation};
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, dictionary};
 
-use super::pdf_files::{Source, entry, list, save, sub};
+use super::pdf_files::{Source, entry, list, save, sub, unpack};
 use super::pdf_io::PT_PER_MM;
 use super::pdf_io::{UNICODE_FONT, add_unicode_font};
 use super::pdf_objects::{Geometry, inherited};
@@ -68,7 +68,7 @@ fn content(doc: &Document, id: ObjectId) -> Result<Vec<u8>, String> {
             continue;
         };
         if stream.dict.has(b"Filter") {
-            data.extend(stream.decompressed_content().map_err(|e| e.to_string())?);
+            data.extend(unpack(stream)?);
         } else {
             data.extend_from_slice(&stream.content);
         }
@@ -150,6 +150,35 @@ pub(super) fn paint_over(
     Ok(())
 }
 
+/// Draws `form` beneath a page's existing content, in visible page coordinates (points).
+pub(super) fn paint_under(doc: &mut Document, id: ObjectId, form: ObjectId) -> Result<(), String> {
+    let place = Geometry::read(doc, id).ok_or("A page has no size")?;
+    let mut res = resources(doc, id);
+    let mut objects = sub(doc, &res, b"XObject").cloned().unwrap_or_default();
+    let mut name = "NTSBg".to_owned();
+    while objects.has(name.as_bytes()) {
+        name.push('x');
+    }
+    objects.set(name.as_bytes(), form);
+    res.set("XObject", objects);
+
+    let before_ops = vec![
+        op("q", &[]),
+        op("cm", &back(place.matrix)),
+        Operation::new("Do", vec![Object::Name(name.into_bytes())]),
+        op("Q", &[]),
+    ];
+    let mut before_bytes = encode(before_ops)?;
+    before_bytes.push(b'\n');
+    let before = doc.add_object(Stream::new(Dictionary::new(), before_bytes));
+    let mut parts: Vec<Object> = vec![before.into()];
+    parts.extend(doc.get_page_contents(id).into_iter().map(Object::from));
+    let page = doc.get_dictionary_mut(id).map_err(|e| e.to_string())?;
+    page.set("Contents", parts);
+    page.set("Resources", res);
+    Ok(())
+}
+
 pub(super) fn add_form(
     doc: &mut Document,
     size: [f32; 2],
@@ -208,7 +237,7 @@ pub fn stamp(file: &Source, how: &Stamp) -> Result<Vec<u8>, String> {
     }
     let mut doc = file.copy();
     let font = add_unicode_font(&mut doc);
-    let date = chrono::Local::now().format("%-d %B %Y").to_string();
+    let date = crate::i18n::when::on_paper(chrono::Local::now().date_naive());
     let name = file.name.trim_end_matches(".pdf");
     let last = how.first + file.page_count() - 1;
     let size = how.size_pt.clamp(4.0, 48.0);
@@ -269,6 +298,152 @@ pub fn stamp(file: &Source, how: &Stamp) -> Result<Vec<u8>, String> {
         let fonts = dictionary! { UNICODE_FONT => font };
         let form = add_form(&mut doc, [w, h], dictionary! { "Font" => fonts }, ops)?;
         paint_over(&mut doc, *id, form, None)?;
+    }
+    save(&mut doc)
+}
+
+/// A diagonal or straight translucent text watermark across chosen pages.
+#[derive(Clone, Debug)]
+pub struct Watermark {
+    pub text: String,
+    pub size_pt: f32,
+    pub angle_deg: f32,
+    pub opacity: f32,
+    pub color_rgb: [u8; 3],
+    pub behind: bool,
+    /// Page range like `1-3, 5`; empty applies to every page.
+    pub pages: String,
+}
+
+impl Default for Watermark {
+    fn default() -> Self {
+        Self {
+            text: String::new(),
+            size_pt: 52.0,
+            angle_deg: 45.0,
+            opacity: 0.22,
+            color_rgb: [120, 120, 128],
+            behind: true,
+            pages: String::new(),
+        }
+    }
+}
+
+/// Stamp a Bates number (`{prefix}{page}{suffix}`, zero-padded) onto every page.
+// Exposed as part of the notesys-core library API and covered by unit tests; the UI calls `stamp()`.
+#[allow(dead_code)]
+pub fn bates(
+    file: &Source,
+    prefix: &str,
+    suffix: &str,
+    first: usize,
+    digits: usize,
+    slot: usize,
+    size_pt: f32,
+) -> Result<Vec<u8>, String> {
+    let mut texts: [String; 6] = Default::default();
+    texts[slot.min(5)] = format!("{prefix}{{page}}{suffix}");
+    let how = Stamp {
+        texts,
+        size_pt,
+        first,
+        digits: digits.clamp(1, 10),
+        skip_first: false,
+    };
+    stamp(file, &how)
+}
+
+/// The file with a translucent rotated watermark behind or over the chosen pages.
+pub fn watermark(file: &Source, how: &Watermark) -> Result<Vec<u8>, String> {
+    let label = how.text.trim();
+    if label.is_empty() {
+        return Err("There is no watermark text to add".into());
+    }
+    let count = file.page_count();
+    let targets = if how.pages.trim().is_empty() {
+        (0..count).collect::<Vec<_>>()
+    } else {
+        let picked = super::pdf_crop::parse_page_range(&how.pages, count);
+        if picked.is_empty() {
+            return Err("No matching pages for this watermark".into());
+        }
+        picked
+    };
+    let opacity = how.opacity.clamp(0.05, 1.0);
+    let size = how.size_pt.clamp(8.0, 180.0);
+    let (sin, cos) = how.angle_deg.clamp(-180.0, 180.0).to_radians().sin_cos();
+    let rgb = how.color_rgb.map(|c| f32::from(c) / 255.0);
+
+    let mut doc = file.copy();
+    let gs_id = doc.add_object(dictionary! {
+        "Type" => "ExtGState",
+        "ca" => opacity,
+        "CA" => opacity,
+    });
+    for idx in targets {
+        let id = file.pages[idx];
+        let place = Geometry::read(&doc, id).ok_or("A page has no size")?;
+        let [w, h] = place.size;
+        let (cx, cy) = (w * 0.5, h * 0.5);
+        let style = Style {
+            family: None,
+            size_pt: size,
+            bold: true,
+            italic: false,
+            underline: false,
+            align: TextAlign::Center,
+            line_spacing: 1.15,
+            letter_spacing: 0.0,
+            width_mm: ((w.max(h) * 1.1) / PT_PER_MM).max(40.0),
+        };
+        let lines = layout(label, &style);
+        let first_base = lines.first().map_or(0.0, |l| l.baseline);
+        let last_base = lines.last().map_or(0.0, |l| l.baseline);
+        let box_w_pt = style.width_mm * PT_PER_MM;
+        let origin_x = cx - box_w_pt * 0.5;
+        let text_mid = (first_base + last_base) * 0.5 * PT_PER_MM;
+        let origin_top = cy + text_mid + size * 0.34;
+        let at =
+            |x_mm: f32, y_mm: f32| [origin_x + x_mm * PT_PER_MM, origin_top - y_mm * PT_PER_MM];
+        let mut ops = vec![
+            op("q", &[]),
+            Operation::new("gs", vec![Object::Name(b"GS1".to_vec())]),
+            op("rg", &rgb),
+            op(
+                "cm",
+                &[
+                    cos,
+                    sin,
+                    -sin,
+                    cos,
+                    cx - cos * cx + sin * cy,
+                    cy - sin * cx - cos * cy,
+                ],
+            ),
+        ];
+        for line in &lines {
+            for seg in &line.outline {
+                ops.push(match *seg {
+                    Segment::Move(x, y) => op("m", &at(x, y)),
+                    Segment::Line(x, y) => op("l", &at(x, y)),
+                    Segment::Curve(ax, ay, bx, by, x, y) => {
+                        op("c", &[at(ax, ay), at(bx, by), at(x, y)].concat())
+                    }
+                    Segment::Close => op("h", &[]),
+                });
+            }
+            if !line.outline.is_empty() {
+                ops.push(op("f", &[]));
+            }
+        }
+        ops.push(op("Q", &[]));
+        let res = dictionary! { "ExtGState" => dictionary! { "GS1" => gs_id } };
+        let form = add_form(&mut doc, [w, h], res, ops)?;
+        if how.behind {
+            paint_under(&mut doc, id, form)?;
+        } else {
+            paint_over(&mut doc, id, form, None)?;
+        }
     }
     save(&mut doc)
 }
@@ -337,6 +512,10 @@ pub fn margins(file: &Source, side: Side, room_mm: f32, ruling: Ruling) -> Resul
         }
         const AIR: f32 = 6.0 * PT_PER_MM;
         let (tw, th) = (w + left + right, h + below + above);
+        // Fifty metres. Lines and dots for more would fill all memory.
+        if !tw.is_finite() || !th.is_finite() || tw.max(th) > 144_000.0 {
+            return Err("A page of this file is larger than any paper".into());
+        }
         let parts: Vec<[f32; 4]> = match side {
             Side::Right => vec![[w + AIR, AIR, tw - AIR, th - 2.0 * AIR]],
             Side::Left => vec![[AIR, AIR, left - AIR, th - 2.0 * AIR]],

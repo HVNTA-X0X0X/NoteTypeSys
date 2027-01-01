@@ -1,6 +1,6 @@
 //! Native Windows OS Integration:
 //! - `notesys://open/<notebook_id>/page/<n>` URI protocol parser & HKCU registry installer
-//! - `.notesysnote` file-type icon/open association + Taskbar Jump List shortcut generator
+//! - `.notesysnote` and `.notes` file-type icon/open association + Taskbar Jump List shortcut generator
 
 use uuid::Uuid;
 
@@ -125,6 +125,7 @@ fn set_class(key: &str, name: Option<&str>, value: &str) -> Result<(), String> {
     set_user(&format!("Software\\Classes\\{key}"), name, value)
 }
 
+#[cfg(windows)]
 fn set_user(path: &str, name: Option<&str>, value: &str) -> Result<(), String> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, REG_SZ, RegSetKeyValueW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
@@ -160,10 +161,18 @@ pub fn register_links() -> Result<(), String> {
     set_class("notesys\\shell\\open\\command", None, &start_command()?)
 }
 
-/// Let links and `.notesysnote` files open this app, for the current user.
+/// Notebook file extensions associated with NoteTypeSys.
+pub const NOTEBOOK_EXTENSIONS: &[&str] = &[".notesysnote", ".notes"];
+/// Registry keys under `Software\Classes` that receive Explorer thumbnail and preview handlers.
+#[cfg_attr(not(any(windows, test)), allow(dead_code))]
+const PREVIEW_CLASS_KEYS: &[&str] = &[".notesysnote", ".notes", "NoteTypeSys.Notebook"];
+
+/// Let links and `.notesysnote` / `.notes` files open this app, for the current user.
 pub fn register_windows_uri_and_file_assoc() -> Result<(), String> {
     register_links()?;
-    set_class(".notesysnote", None, "NoteTypeSys.Notebook")?;
+    for ext in NOTEBOOK_EXTENSIONS {
+        set_class(ext, None, "NoteTypeSys.Notebook")?;
+    }
     set_class("NoteTypeSys.Notebook", None, "NoteTypeSys notebook")?;
     let command = "NoteTypeSys.Notebook\\shell\\open\\command";
     set_class(command, None, &start_command()?)
@@ -179,6 +188,7 @@ const PICTURE: &str = "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A701}";
 const PANE: &str = "{6B1F3F0A-5B2C-4E0E-9A53-3C1D7E80A702}";
 
 #[cfg_attr(test, allow(dead_code))]
+#[cfg(windows)]
 fn class_value(key: &str) -> Option<String> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, RRF_RT_REG_SZ, RegGetValueW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
@@ -204,13 +214,21 @@ fn class_value(key: &str) -> Option<String> {
 /// current user, so it needs no administrator, and it works for the standalone app too. Does
 /// nothing if everything is in place already.
 #[cfg_attr(test, allow(dead_code))]
+#[cfg(windows)]
 pub fn register_previews() -> Result<(), String> {
     use windows_sys::Win32::UI::Shell::{SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify};
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let dll = exe.with_file_name(PREVIEWER);
     let server = |class: &str| format!("CLSID\\{class}\\InprocServer32");
     let here = dll.display().to_string();
-    if !dll.is_file() || class_value(&server(PANE)).as_ref() == Some(&here) {
+    let preview_ready = class_value(&server(PANE)).as_ref() == Some(&here)
+        && PREVIEW_CLASS_KEYS.iter().all(|key| {
+            class_value(&format!(
+                "{key}\\shellex\\{{8895b1c6-b41f-4c1c-a562-0d564250836f}}"
+            ))
+            .is_some()
+        });
+    if !dll.is_file() || preview_ready {
         return Ok(());
     }
     for (class, name) in [(PICTURE, "pictures"), (PANE, "preview")] {
@@ -222,7 +240,7 @@ pub fn register_previews() -> Result<(), String> {
     // The process of Windows in which previews run.
     let host = "{6d2b5079-2f0b-48dd-ab7f-97cec514d30b}";
     set_class(&format!("CLSID\\{PANE}"), Some("AppID"), host)?;
-    for key in [".notesysnote", "NoteTypeSys.Notebook"] {
+    for key in PREVIEW_CLASS_KEYS {
         let shown = |what: &str| format!("{key}\\shellex\\{what}");
         set_class(
             &shown("{e357fccd-a995-4576-b01f-234630154e96}"),
@@ -231,7 +249,10 @@ pub fn register_previews() -> Result<(), String> {
         )?;
         set_class(&shown("{8895b1c6-b41f-4c1c-a562-0d564250836f}"), None, PANE)?;
     }
-    if class_value(".notesysnote").is_none() {
+    if NOTEBOOK_EXTENSIONS
+        .iter()
+        .any(|ext| class_value(ext).is_none())
+    {
         register_windows_uri_and_file_assoc()?;
     }
     set_user(
@@ -320,4 +341,24 @@ mod tests {
             Some(NoteSysUriTarget::GlobalSnip)
         );
     }
+
+    #[test]
+    fn preview_and_file_assoc_extensions_include_notesysnote_and_notes() {
+        assert!(NOTEBOOK_EXTENSIONS.contains(&".notesysnote"));
+        assert!(NOTEBOOK_EXTENSIONS.contains(&".notes"));
+        for ext in NOTEBOOK_EXTENSIONS {
+            assert!(PREVIEW_CLASS_KEYS.contains(ext));
+        }
+        assert!(PREVIEW_CLASS_KEYS.contains(&"NoteTypeSys.Notebook"));
+    }
+}
+
+#[cfg(not(windows))]
+fn set_user(_: &str, _: Option<&str>, _: &str) -> Result<(), String> {
+    Err("Windows registry integration is unavailable on this platform".into())
+}
+
+#[cfg(not(windows))]
+pub fn register_previews() -> Result<(), String> {
+    Err("Windows Explorer previews are unavailable on this platform".into())
 }

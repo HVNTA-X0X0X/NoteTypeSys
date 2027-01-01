@@ -121,6 +121,9 @@ impl<'a> Type3<'a> {
 
         let name = self.glyph_simulator.glyph_to_string(glyph.glyph_id)?;
         let program = self.char_procs.get(&name)?;
+        if !glyph.cache.can_go_on() {
+            return None;
+        }
         let decoded = program.decoded().ok()?;
         let iter = TypedIter::new(decoded.as_ref());
 
@@ -153,6 +156,10 @@ impl<'a> Type3<'a> {
             state,
             glyph.nesting_depth,
         );
+        // A letter can be drawn with itself.
+        if !context.may_interpret(&decoded) {
+            return None;
+        }
 
         let mut resources = Resources::from_parent(
             self.dict.get(RESOURCES).unwrap_or_default(),

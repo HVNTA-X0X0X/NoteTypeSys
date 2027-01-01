@@ -65,6 +65,9 @@ pub struct Database<'a> {
     data: &'a [u8],
     page: usize,
     usable: usize,
+    /// Bytes of rows read from the current table. Real rows never overlap, so there cannot be more
+    /// of them than the file has.
+    used: std::cell::Cell<usize>,
     /// Name in lower case to its first page.
     tables: HashMap<String, usize>,
 }
@@ -142,6 +145,7 @@ impl<'a> Database<'a> {
             data,
             page,
             usable: page - usize::from(data[20]).min(page - 480),
+            used: std::cell::Cell::new(0),
             tables: HashMap::new(),
         };
         let mut tables = HashMap::new();
@@ -178,6 +182,7 @@ impl<'a> Database<'a> {
     }
 
     fn walk(&self, root: usize, each: &mut dyn FnMut(i64, Vec<Value>)) -> Result<(), String> {
+        self.used.set(0);
         let mut seen = HashSet::new();
         // Pages still to be read, and cells of the pages between them in tables without numbers.
         enum Next<'b> {
@@ -207,7 +212,7 @@ impl<'a> Database<'a> {
             let list = head + if inner { 12 } else { 8 };
             let places = sheet.get(list..list + count * 2).ok_or(DAMAGED)?;
             let mut here = Vec::new();
-            for at in places.chunks_exact(2) {
+            for at in places.as_chunks::<2>().0 {
                 let at = usize::from(u16::from_be_bytes([at[0], at[1]]));
                 let cell = sheet.get(at..).ok_or(DAMAGED)?;
                 if inner {
@@ -238,7 +243,8 @@ impl<'a> Database<'a> {
     ) -> Option<()> {
         let (len, mut at) = varint(cell)?;
         let len = usize::try_from(len).ok()?;
-        if len > self.data.len() {
+        self.used.set(self.used.get().saturating_add(len));
+        if self.used.get() > self.data.len() {
             return None;
         }
         let mut id = 0;

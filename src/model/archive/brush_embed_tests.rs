@@ -24,6 +24,7 @@ fn notebook_carries_its_brushes_to_another_computer() {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 0,
+            twist: 0.0,
         },
         StrokeSample {
             x: 9.0,
@@ -32,6 +33,7 @@ fn notebook_carries_its_brushes_to_another_computer() {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 10,
+            twist: 0.0,
         },
     ];
     let mut stroke = Stroke::new(PenTool::Pencil, RgbaColor::rgb(0, 0, 0), 0.7, samples);

@@ -1,0 +1,820 @@
+    Blocking waiting for file lock on build directory
+    Checking fusion-ocr-core v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/core)
+   Compiling notesys-grammar v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-grammar)
+   Compiling notesys v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src)
+    Checking notesys-print v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-print)
+    Checking notesys-text v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-text)
+    Checking notesys-design-system v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-design-system)
+    Checking notesys-renderer v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-renderer)
+   Compiling notesys-setup v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-setup)
+    Checking notesys-core v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-core)
+    Checking notesys-shell v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-shell)
+warning: this boolean expression can be simplified
+   --> crates/notesys-design-system/src/kokonut_extra.rs:862:30
+    |
+862 |         |x: usize, y: usize| (x < 8 && y < 8) || (x + 1 >= far && y < 8) || (x < 8 && y + 1 >= far);
+    |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+    = note: `#[warn(clippy::nonminimal_bool)]` on by default
+help: try
+    |
+862 -         |x: usize, y: usize| (x < 8 && y < 8) || (x + 1 >= far && y < 8) || (x < 8 && y + 1 >= far);
+862 +         |x: usize, y: usize| !(y >= 8 || x >= 8 && x + 1 < far) || (x < 8 && y + 1 >= far);
+    |
+862 -         |x: usize, y: usize| (x < 8 && y < 8) || (x + 1 >= far && y < 8) || (x < 8 && y + 1 >= far);
+862 +         |x: usize, y: usize| (x + 1 >= far || x < 8) && y < 8 || (x < 8 && y + 1 >= far);
+    |
+
+warning: `notesys-design-system` (lib) generated 1 warning
+    Checking notesys-pack v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-pack)
+    Checking fusion-ocr-preprocess v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/preprocess)
+    Checking fusion-ocr-document v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/document)
+    Checking fusion-ocr-vlm v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/vlm)
+    Checking fusion-ocr-backends v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/backends)
+    Checking fusion-ocr-router v0.1.0 (/workspace/scratch/f421cd074c8c/audit-src/crates/fusioncore/router)
+warning: `notesys-design-system` (lib test) generated 1 warning (1 duplicate)
+warning: called `Iterator::last` on a `DoubleEndedIterator`; this will needlessly iterate the entire iterator
+   --> crates/notesys-core/src/engine/../../../../src/engine/docx/read.rs:680:24
+    |
+680 |             let last = paragraphs.last().and_then(|p| attr(p, "paraId"));
+    |                        ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#double_ended_iterator_last
+    = note: `#[warn(clippy::double_ended_iterator_last)]` on by default
+help: try
+    |
+671 ~             let mut paragraphs = c.descendants().filter(|d| named(d, "p"));
+672 |             let words = |p: Node| -> String {
+...
+679 |             }
+680 ~             let last = paragraphs.next_back().and_then(|p| attr(p, "paraId"));
+    |
+
+warning: unnecessary operation
+   --> crates/notesys-core/src/engine/../../../../src/engine/docx/write.rs:799:9
+    |
+799 |         (flat.clear(), looks.clear());
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: statement can be reduced to: `flat.clear(); looks.clear();`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#unnecessary_operation
+    = note: `#[warn(clippy::unnecessary_operation)]` on by default
+
+warning: this boolean expression can be simplified
+   --> crates/notesys-core/src/engine/../../../../src/engine/wordcraft/lists.rs:160:17
+    |
+160 | /                 o.number.count == number.count
+161 | |                     && match kept {
+162 | |                         // Lists below an item that is gone now go on as one.
+163 | |                         Some(k) => {
+...   |
+171 | |                     || (o.number.count == number.count && o.number.n + 1 == number.n)
+    | |_____________________________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+    = note: `#[warn(clippy::nonminimal_bool)]` on by default
+help: try
+    |
+160 ~                 !(o.number.count != number.count || !(match kept {
+161 +                         // Lists below an item that is gone now go on as one.
+162 +                         Some(k) => {
+163 +                             k.list == o.list
+164 +                                 || Some(k.list) == o.was
+165 +                                 || (k.linked && !number.above.is_empty())
+166 +                         }
+167 +                         // A copied item has the number of the one above it.
+168 +                         None => self.known && o.number.n == number.n,
+169 +                     }) && o.number.n + 1 != number.n)
+    |
+160 ~                 (o.number.n + 1 == number.n || match kept {
+161 +                         // Lists below an item that is gone now go on as one.
+162 +                         Some(k) => {
+163 +                             k.list == o.list
+164 +                                 || Some(k.list) == o.was
+165 +                                 || (k.linked && !number.above.is_empty())
+166 +                         }
+167 +                         // A copied item has the number of the one above it.
+168 +                         None => self.known && o.number.n == number.n,
+169 +                     }) && o.number.count == number.count
+    |
+
+warning: this function has too many arguments (8/7)
+  --> crates/notesys-core/src/../../../src/model/archive/write.rs:57:1
+   |
+57 | / pub(super) fn write_entries(
+58 | |     sink: &mut dyn EntrySink,
+59 | |     #[allow(unused_variables)] path: &Path,
+60 | |     allow_local_draft: bool,
+...  |
+65 | |     known_pages: Option<&HashMap<Uuid, Page>>,
+66 | | ) -> Result<(), String> {
+   | |_______________________^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#too_many_arguments
+   = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> crates/notesys-core/src/engine/../../../../src/engine/docx/tests.rs:1189:15
+     |
+1189 |             ..Default::default()
+     |               ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_update
+     = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: `notesys-core` (lib) generated 4 warnings (run `cargo clippy --fix --lib -p notesys-core -- ` to apply 2 suggestions)
+warning: dereferencing a struct pattern where every field's pattern takes a reference
+   --> crates/notesys-core/src/engine/../../../../src/engine/wordcraft/pieces.rs:910:13
+    |
+910 |             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_borrowed_reference
+    = note: `#[warn(clippy::needless_borrowed_reference)]` on by default
+help: try removing the `&` and `ref` parts
+    |
+910 -             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+910 +             DocBlock::Paragraph { text, .. } => text.as_str(),
+    |
+
+warning: `notesys-core` (lib test) generated 6 warnings (4 duplicates) (run `cargo clippy --fix --lib -p notesys-core --tests -- ` to apply 1 suggestion)
+warning: this boolean expression can be simplified
+   --> src/cloud/cloudkit.rs:201:12
+    |
+201 |         if !s.last_poll.is_some_and(|t| t.elapsed() < ALIVE) || s.user.is_none() {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `s.last_poll.is_none_or(|t| t.elapsed() >= ALIVE)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+    = note: `#[warn(clippy::nonminimal_bool)]` on by default
+
+warning: called `Iterator::last` on a `DoubleEndedIterator`; this will needlessly iterate the entire iterator
+   --> src/engine/docx/read.rs:680:24
+    |
+680 |             let last = paragraphs.last().and_then(|p| attr(p, "paraId"));
+    |                        ^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#double_ended_iterator_last
+    = note: `#[warn(clippy::double_ended_iterator_last)]` on by default
+help: try
+    |
+671 ~             let mut paragraphs = c.descendants().filter(|d| named(d, "p"));
+672 |             let words = |p: Node| -> String {
+...
+679 |             }
+680 ~             let last = paragraphs.next_back().and_then(|p| attr(p, "paraId"));
+    |
+
+warning: unnecessary operation
+   --> src/engine/docx/write.rs:799:9
+    |
+799 |         (flat.clear(), looks.clear());
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: statement can be reduced to: `flat.clear(); looks.clear();`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#unnecessary_operation
+    = note: `#[warn(clippy::unnecessary_operation)]` on by default
+
+warning: this boolean expression can be simplified
+   --> src/engine/plain_copy.rs:152:12
+    |
+152 |         if !out.is_empty() && !(list && in_list) {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: try: `!(out.is_empty() || list && in_list)`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: this boolean expression can be simplified
+   --> src/engine/wordcraft/lists.rs:160:17
+    |
+160 | /                 o.number.count == number.count
+161 | |                     && match kept {
+162 | |                         // Lists below an item that is gone now go on as one.
+163 | |                         Some(k) => {
+...   |
+171 | |                     || (o.number.count == number.count && o.number.n + 1 == number.n)
+    | |_____________________________________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+help: try
+    |
+160 ~                 !(o.number.count != number.count || !(match kept {
+161 +                         // Lists below an item that is gone now go on as one.
+162 +                         Some(k) => {
+163 +                             k.list == o.list
+164 +                                 || Some(k.list) == o.was
+165 +                                 || (k.linked && !number.above.is_empty())
+166 +                         }
+167 +                         // A copied item has the number of the one above it.
+168 +                         None => self.known && o.number.n == number.n,
+169 +                     }) && o.number.n + 1 != number.n)
+    |
+160 ~                 (o.number.n + 1 == number.n || match kept {
+161 +                         // Lists below an item that is gone now go on as one.
+162 +                         Some(k) => {
+163 +                             k.list == o.list
+164 +                                 || Some(k.list) == o.was
+165 +                                 || (k.linked && !number.above.is_empty())
+166 +                         }
+167 +                         // A copied item has the number of the one above it.
+168 +                         None => self.known && o.number.n == number.n,
+169 +                     }) && o.number.count == number.count
+    |
+
+warning: this boolean expression can be simplified
+   --> src/engine/dataview.rs:788:17
+    |
+788 |                 c == close && (close == ')' || deep == 0 && !tail.is_empty()) && deep == 0
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+help: try
+    |
+788 -                 c == close && (close == ')' || deep == 0 && !tail.is_empty()) && deep == 0
+788 +                 !(c != close || deep != 0 || close != ')' && tail.is_empty())
+    |
+788 -                 c == close && (close == ')' || deep == 0 && !tail.is_empty()) && deep == 0
+788 +                 (!tail.is_empty() || close == ')') && deep == 0 && c == close
+    |
+
+warning: the borrowed expression implements the required traits
+   --> src/engine/live_net.rs:172:27
+    |
+172 |             .chain_update(&*secret)
+    |                           ^^^^^^^^ help: change this to: `*secret`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_borrows_for_generic_args
+    = note: `#[warn(clippy::needless_borrows_for_generic_args)]` on by default
+
+warning: the use of negated comparison operators on partially ordered types produces code that is hard to read and refactor, please consider using the `partial_cmp` method instead, to make it clear that the two values could be incomparable
+   --> src/engine/pdf_layout.rs:341:12
+    |
+341 |         if !(tw.max(th) <= 144_000.0) {
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#neg_cmp_op_on_partial_ord
+    = note: `#[warn(clippy::neg_cmp_op_on_partial_ord)]` on by default
+
+warning: this boolean expression can be simplified
+   --> src/engine/web_clipper.rs:383:20
+    |
+383 |                   || !matches!(
+    |  ____________________^
+384 | |                     n.tag.as_str(),
+385 | |                     "p" | "pre" | "blockquote" | "td" | "li" | "dd"
+386 | |                 ) && !(n.tag == "div" && self.is_paragraph(i))
+    | |______________________________________________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+help: try
+    |
+383 ~                 || !(matches!(
+384 +                     n.tag.as_str(),
+385 +                     "p" | "pre" | "blockquote" | "td" | "li" | "dd"
+386 +                 ) || n.tag == "div" && self.is_paragraph(i))
+    |
+
+warning: this boolean expression can be simplified
+   --> src/engine/web_clipper.rs:499:63
+    |
+499 |         let tight = |l: &String| at.indent > 0 || at.quote || !at.mark.is_none() && is_item(l);
+    |                                                               ^^^^^^^^^^^^^^^^^^ help: try: `at.mark.is_some()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: redundant closure
+   --> src/migrate/onenote.rs:300:23
+    |
+300 |         Ok(inside.map(|n| TypedPathBuf::from_unix(n)).collect())
+    |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: replace the closure with the associated function itself: `TypedPathBuf::from_unix`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#redundant_closure
+    = note: `#[warn(clippy::redundant_closure)]` on by default
+
+warning: this boolean expression can be simplified
+  --> src/tooling.rs:46:12
+   |
+46 |           if !gid.is_empty()
+   |  ____________^
+47 | |             && !(gid.ends_with(".apps.googleusercontent.com")
+48 | |                 && gid.len() > 40
+49 | |                 && !gid.contains(' '))
+   | |______________________________________^ help: try: `!(gid.is_empty() || gid.ends_with(".apps.googleusercontent.com") && gid.len() > 40 && !gid.contains(' '))`
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: this expression creates a reference which is immediately dereferenced by the compiler
+   --> src/ui/calibration.rs:184:9
+    |
+184 |         &p,
+    |         ^^ help: change this to: `p`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_borrow
+    = note: `#[warn(clippy::needless_borrow)]` on by default
+
+warning: this `if` can be collapsed into the outer `match`
+   --> src/ui/kokonut_suite.rs:983:21
+    |
+983 | /                     if over(*pos) && st.sim.pointer_down(pos.x, pos.y, now_ms) {
+984 | |                         pressed_now = true;
+985 | |                     }
+    | |_____________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+    = note: `#[warn(clippy::collapsible_match)]` on by default
+help: collapse nested if block
+    |
+982 ~                 }
+983 ~                     if over(*pos) && st.sim.pointer_down(pos.x, pos.y, now_ms) => {
+984 |                         pressed_now = true;
+985 ~                     }
+    |
+
+warning: this boolean expression can be simplified
+    --> src/ui/studios/core_overlays.rs:1162:25
+     |
+1162 |               let ready = !st.password.is_empty()
+     |  _________________________^
+1163 | |                 || !(st.allowed.print && st.allowed.copy && st.allowed.change);
+     | |______________________________________________________________________________^ help: try: `!(st.password.is_empty() && st.allowed.print && st.allowed.copy && st.allowed.change)`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: this `if` can be collapsed into the outer `match`
+   --> src/ui/flight.rs:699:37
+    |
+699 | / ...                   if hud_pill_button(
+700 | | ...                       ui,
+701 | | ...                       crate::i18n::say("Pause"),
+702 | | ...                       ctrl_bg,
+...   |
+707 | | ...                       self.phase = Phase::Paused(remaining);
+708 | | ...                   }
+    | |_______________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+    |
+698 ~                                 Phase::Flying(_)
+699 |                                     if hud_pill_button(
+...
+705 |                                     .clicked()
+706 ~                                     => {
+707 |                                         self.phase = Phase::Paused(remaining);
+708 ~                                     }
+    |
+
+warning: this boolean expression can be simplified
+   --> src/ui/knowledge_standalone.rs:601:28
+    |
+601 |                           if !(on_page
+    |  ____________________________^
+602 | |                             || !ks.sidebar_open
+603 | |                             || (!ks.trash_open && ks.active_section == KnowledgeSection::Calendar))
+604 | |                             && super::floating::on()
+    | |____________________________________________________^ help: try: `(ks.active_section != KnowledgeSection::Calendar || ks.trash_open) && super::floating::on() && ks.sidebar_open && !on_page`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: this boolean expression can be simplified
+   --> src/ui/knowledge_standalone.rs:601:28
+    |
+601 |                           if !(on_page
+    |  ____________________________^
+602 | |                             || !ks.sidebar_open
+603 | |                             || (!ks.trash_open && ks.active_section == KnowledgeSection::Calendar))
+    | |___________________________________________________________________________________________________^ help: try: `(ks.active_section != KnowledgeSection::Calendar || ks.trash_open) && ks.sidebar_open && !on_page`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: the following explicit lifetimes could be elided: 'a
+  --> src/ui/last_view.rs:33:13
+   |
+33 | fn notebook<'a>(app: &'a NoteSysApp, id: Uuid) -> Option<&'a crate::model::library::NotebookMeta> {
+   |             ^^        ^^                                  ^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_lifetimes
+   = note: `#[warn(clippy::needless_lifetimes)]` on by default
+help: elide the lifetimes
+   |
+33 - fn notebook<'a>(app: &'a NoteSysApp, id: Uuid) -> Option<&'a crate::model::library::NotebookMeta> {
+33 + fn notebook(app: &NoteSysApp, id: Uuid) -> Option<&crate::model::library::NotebookMeta> {
+   |
+
+warning: useless conversion to the same type: `u16`
+   --> src/ui/school.rs:436:48
+    |
+436 |                 crate::i18n::when::chosen_time(u16::from(h) * 60)
+    |                                                ^^^^^^^^^^^^ help: consider removing `u16::from()`: `h`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#useless_conversion
+    = note: `#[warn(clippy::useless_conversion)]` on by default
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/sidebar_view.rs:1038:13
+     |
+1038 | /             if from < doc.notebook.pages.len() && to < doc.notebook.pages.len() {
+1039 | |                 doc.notebook.remap_destinations(|n| {
+1040 | |                     Some(if n == from {
+1041 | |                         to
+...    |
+1061 | |                 doc.dirty = true;
+1062 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1037 ~         PageAction::MoveTo(from, to)
+1038 ~             if from < doc.notebook.pages.len() && to < doc.notebook.pages.len() => {
+1039 |                 doc.notebook.remap_destinations(|n| {
+ ...
+1061 |                 doc.dirty = true;
+1062 ~             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/sidebar_view.rs:1065:13
+     |
+1065 | /             if i > 0 && i < doc.notebook.pages.len() {
+1066 | |                 doc.notebook.remap_destinations(|n| {
+1067 | |                     Some(if n == i {
+1068 | |                         i - 1
+...    |
+1079 | |                 doc.dirty = true;
+1080 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1064 ~         PageAction::MoveUp(i)
+1065 ~             if i > 0 && i < doc.notebook.pages.len() => {
+1066 |                 doc.notebook.remap_destinations(|n| {
+ ...
+1079 |                 doc.dirty = true;
+1080 ~             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/sidebar_view.rs:1083:13
+     |
+1083 | /             if i + 1 < doc.notebook.pages.len() {
+1084 | |                 doc.notebook.remap_destinations(|n| {
+1085 | |                     Some(if n == i {
+1086 | |                         i + 1
+...    |
+1097 | |                 doc.dirty = true;
+1098 | |             }
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1082 ~         PageAction::MoveDown(i)
+1083 ~             if i + 1 < doc.notebook.pages.len() => {
+1084 |                 doc.notebook.remap_destinations(|n| {
+ ...
+1097 |                 doc.dirty = true;
+1098 ~             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+   --> src/ui/text_editor/page_view.rs:959:25
+    |
+959 | /                         if p_len > 0 {
+960 | |                             modify_range(&mut pa, 0, 1, |c| {
+961 | |                                 c.size_pt = 36;
+962 | |                                 c.flags |= BOLD;
+...   |
+965 | |                             changed = false;
+966 | |                         }
+    | |_________________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+    |
+958 ~                     Act::DropCap
+959 ~                         if p_len > 0 => {
+960 |                             modify_range(&mut pa, 0, 1, |c| {
+...
+963 |                             });
+964 ~                         }
+    |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1248:29
+     |
+1248 | / ...                   if dock_button(
+1249 | | ...                       ui,
+1250 | | ...                       IconKind::Pen,
+1251 | | ...                       app.tools.active_tool == ActiveTool::Pen,
+...    |
+1265 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1247 ~                         0
+1248 |                             if dock_button(
+ ...
+1257 |                             .clicked()
+1258 ~                             => {
+1259 |                                 if app.tools.active_tool == ActiveTool::Pen {
+ ...
+1264 |                                 }
+1265 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1268:29
+     |
+1268 | / ...                   if dock_button(
+1269 | | ...                       ui,
+1270 | | ...                       IconKind::Eraser,
+1271 | | ...                       app.tools.active_tool == ActiveTool::Eraser,
+...    |
+1279 | | ...                       select_tool(app, ActiveTool::Eraser);
+1280 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1267 ~                         1
+1268 |                             if dock_button(
+ ...
+1277 |                             .clicked()
+1278 ~                             => {
+1279 |                                 select_tool(app, ActiveTool::Eraser);
+1280 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1283:29
+     |
+1283 | / ...                   if dock_button(
+1284 | | ...                       ui,
+1285 | | ...                       IconKind::Highlighter,
+1286 | | ...                       app.tools.active_tool == ActiveTool::Highlighter,
+...    |
+1294 | | ...                       select_tool(app, ActiveTool::Highlighter);
+1295 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1282 ~                         2
+1283 |                             if dock_button(
+ ...
+1292 |                             .clicked()
+1293 ~                             => {
+1294 |                                 select_tool(app, ActiveTool::Highlighter);
+1295 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1298:29
+     |
+1298 | / ...                   if dock_button(
+1299 | | ...                       ui,
+1300 | | ...                       IconKind::Shapes,
+1301 | | ...                       app.tools.active_tool == ActiveTool::Shapes,
+...    |
+1309 | | ...                       select_tool(app, ActiveTool::Shapes);
+1310 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1297 ~                         3
+1298 |                             if dock_button(
+ ...
+1307 |                             .clicked()
+1308 ~                             => {
+1309 |                                 select_tool(app, ActiveTool::Shapes);
+1310 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1313:29
+     |
+1313 | / ...                   if dock_button(
+1314 | | ...                       ui,
+1315 | | ...                       IconKind::Lasso,
+1316 | | ...                       matches!(
+...    |
+1332 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1312 ~                         4
+1313 |                             if dock_button(
+ ...
+1325 |                             .clicked()
+1326 ~                             => {
+1327 |                                 if app.tools.active_tool == ActiveTool::Lasso {
+ ...
+1331 |                                 }
+1332 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1335:29
+     |
+1335 | / ...                   if dock_button(
+1336 | | ...                       ui,
+1337 | | ...                       IconKind::Elements,
+1338 | | ...                       app.tools.active_tool == ActiveTool::Elements
+...    |
+1353 | | ...                           };
+1354 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1334 ~                         5
+1335 |                             if dock_button(
+ ...
+1345 |                             .clicked()
+1346 ~                             => {
+1347 |                                 select_tool(app, ActiveTool::Elements);
+ ...
+1353 |                                     };
+1354 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1357:29
+     |
+1357 | / ...                   if dock_button(
+1358 | | ...                       ui,
+1359 | | ...                       IconKind::Image,
+1360 | | ...                       app.tools.active_tool == ActiveTool::Image,
+...    |
+1368 | | ...                       app.insert_image_into_active_page();
+1369 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1356 ~                         6
+1357 |                             if dock_button(
+ ...
+1366 |                             .clicked()
+1367 ~                             => {
+1368 |                                 app.insert_image_into_active_page();
+1369 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1372:29
+     |
+1372 | / ...                   if dock_button(
+1373 | | ...                       ui,
+1374 | | ...                       IconKind::TextBox,
+1375 | | ...                       app.tools.active_tool == ActiveTool::TextBox,
+...    |
+1383 | | ...                       select_tool(app, ActiveTool::TextBox);
+1384 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1371 ~                         7
+1372 |                             if dock_button(
+ ...
+1381 |                             .clicked()
+1382 ~                             => {
+1383 |                                 select_tool(app, ActiveTool::TextBox);
+1384 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1387:29
+     |
+1387 | / ...                   if dock_button(
+1388 | | ...                       ui,
+1389 | | ...                       IconKind::StickyNote,
+1390 | | ...                       app.tools.active_tool == ActiveTool::StickyNote,
+...    |
+1398 | | ...                       select_tool(app, ActiveTool::StickyNote);
+1399 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1386 ~                         8
+1387 |                             if dock_button(
+ ...
+1396 |                             .clicked()
+1397 ~                             => {
+1398 |                                 select_tool(app, ActiveTool::StickyNote);
+1399 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1402:29
+     |
+1402 | / ...                   if dock_button(
+1403 | | ...                       ui,
+1404 | | ...                       IconKind::Tape,
+1405 | | ...                       app.tools.active_tool == ActiveTool::Tape,
+...    |
+1413 | | ...                       select_tool(app, ActiveTool::Tape);
+1414 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1401 ~                         9
+1402 |                             if dock_button(
+ ...
+1411 |                             .clicked()
+1412 ~                             => {
+1413 |                                 select_tool(app, ActiveTool::Tape);
+1414 ~                             }
+     |
+
+warning: this `if` can be collapsed into the outer `match`
+    --> src/ui/toolbar_view/mod.rs:1417:29
+     |
+1417 | / ...                   if dock_button(
+1418 | | ...                       ui,
+1419 | | ...                       IconKind::Laser,
+1420 | | ...                       app.tools.active_tool == ActiveTool::LaserPointer,
+...    |
+1428 | | ...                       select_tool(app, ActiveTool::LaserPointer);
+1429 | | ...                   }
+     | |_______________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#collapsible_match
+help: collapse nested if block
+     |
+1416 ~                         10
+1417 |                             if dock_button(
+ ...
+1426 |                             .clicked()
+1427 ~                             => {
+1428 |                                 select_tool(app, ActiveTool::LaserPointer);
+1429 ~                             }
+     |
+
+warning: this boolean expression can be simplified
+    --> src/cloud/provider.rs:1023:8
+     |
+1023 |       if !id.is_empty()
+     |  ________^
+1024 | |         && !(id.ends_with(".apps.googleusercontent.com")
+1025 | |             && id.len() > 40
+1026 | |             && !id.contains(char::is_whitespace))
+     | |_________________________________________________^ help: try: `!(id.is_empty() || id.ends_with(".apps.googleusercontent.com") && id.len() > 40 && !id.contains(char::is_whitespace))`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#nonminimal_bool
+
+warning: struct update has no effect, all the fields in the struct have already been specified
+    --> src/engine/docx/tests.rs:1189:15
+     |
+1189 |             ..Default::default()
+     |               ^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_update
+     = note: `#[warn(clippy::needless_update)]` on by default
+
+warning: `notesys` (bin "notesys") generated 35 warnings (run `cargo clippy --fix --bin "notesys" -p notesys -- ` to apply 26 suggestions)
+warning: dereferencing a struct pattern where every field's pattern takes a reference
+   --> src/engine/wordcraft/pieces.rs:910:13
+    |
+910 |             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_borrowed_reference
+    = note: `#[warn(clippy::needless_borrowed_reference)]` on by default
+help: try removing the `&` and `ref` parts
+    |
+910 -             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+910 +             DocBlock::Paragraph { text, .. } => text.as_str(),
+    |
+
+warning: dereferencing a struct pattern where every field's pattern takes a reference
+    --> src/ui/wordcraft_panels/flow_editor.rs:2208:13
+     |
+2208 |             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.95.0/index.html#needless_borrowed_reference
+help: try removing the `&` and `ref` parts
+     |
+2208 -             &DocBlock::Paragraph { ref text, .. } => text.as_str(),
+2208 +             DocBlock::Paragraph { text, .. } => text.as_str(),
+     |
+
+warning: `notesys` (bin "notesys" test) generated 39 warnings (35 duplicates) (run `cargo clippy --fix --bin "notesys" -p notesys --tests -- ` to apply 2 suggestions)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2m 20s

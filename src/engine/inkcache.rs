@@ -6,8 +6,8 @@
 //! * A copy records a fingerprint per stroke (identity of its sample data, colour, width, tool). It
 //!   is valid for a page whose first strokes have the same fingerprints; strokes added later
 //!   (the "tail") are drawn on top as vectors until a newer copy is ready.
-//! * Any other change (erase, move, recolour, undo) makes it invalid and the page falls back to the
-//!   vector path until a new copy has been built.
+//! * After any other change (erase, move, recolour, undo) the copy still holds outside of the area that
+//!   changed. That area alone is drawn as vectors until its tiles have been built again.
 
 use std::sync::{Arc, mpsc};
 use std::time::Instant;
@@ -16,7 +16,7 @@ use uuid::Uuid;
 
 use super::inkraster::{self, Image, Item, TileImage};
 use super::smoothing;
-use crate::model::ink::{PenTool, Stroke, StrokeSample};
+use crate::model::ink::{Aabb, PenTool, Stroke, StrokeSample};
 
 /// What identifies a stroke as drawn. The sample data is compared by identity: a copy keeps the
 /// samples alive, so an edit in place always produces a different object.
@@ -66,6 +66,52 @@ pub fn compare(fps: &[StrokeFp], strokes: &[Stroke]) -> Match {
     Match::Prefix(fps.len())
 }
 
+/// How far the ink of a stroke may reach beyond its samples, in millimetres.
+pub fn reach(s: &Stroke) -> f32 {
+    (s.base_width_mm * 2.0).max(4.0)
+}
+
+/// Where a stroke puts ink. `None` when that is not known.
+pub fn spot(s: &Stroke) -> Option<Aabb> {
+    s.aabb.is_valid().then(|| {
+        let pad = reach(s);
+        Aabb {
+            min_x: s.aabb.min_x - pad,
+            min_y: s.aabb.min_y - pad,
+            max_x: s.aabb.max_x + pad,
+            max_y: s.aabb.max_y + pad,
+        }
+    })
+}
+
+/// The part of the page where it no longer looks like the copy: around every stroke that is gone,
+/// new, different or drawn in another order. `None` when that cannot be said.
+pub fn changed(fps: &[StrokeFp], spots: &[Option<Aabb>], strokes: &[Stroke]) -> Option<Aabb> {
+    let mut place = rustc_hash::FxHashMap::default();
+    place.reserve(strokes.len());
+    for (i, s) in strokes.iter().enumerate() {
+        place.insert(s.id, i);
+    }
+    let mut area = Aabb::empty();
+    let mut next = 0;
+    for (fp, spot) in fps.iter().zip(spots) {
+        match place.get(&fp.id) {
+            // Everything skipped on the way there is new, or has moved to an earlier place.
+            Some(&i) if i >= next && *fp == fingerprint(&strokes[i]) => {
+                for s in &strokes[next..i] {
+                    area.merge(&self::spot(s)?);
+                }
+                next = i + 1;
+            }
+            _ => area.merge(&(*spot)?),
+        }
+    }
+    for s in &strokes[next..] {
+        area.merge(&spot(s)?);
+    }
+    Some(area)
+}
+
 /// Largest canvas (in pixels) worth caching; beyond it the page is so zoomed in that culling makes
 /// the vector path cheap anyway.
 pub const MAX_PIXELS: usize = 12_000_000;
@@ -99,6 +145,8 @@ pub struct Generation {
     /// The page size it was rendered for: a resized or rotated page needs a new copy.
     pub page_mm: (f32, f32),
     pub fps: Vec<StrokeFp>,
+    /// Where each of those strokes is.
+    pub spots: Vec<Option<Aabb>>,
     /// Keeps the sample data of every stroke alive so identity comparison stays sound.
     pub keep: Vec<Arc<Vec<StrokeSample>>>,
     pub width: usize,
@@ -115,28 +163,26 @@ pub struct Generation {
 /// Whether a copy of the whole page would take too much memory at this scale.
 pub fn too_large(page_mm: (f32, f32), scale: f32) -> bool {
     let px = |mm: f32| (mm * scale).ceil() as usize + 1;
-    px(page_mm.0) * px(page_mm.1)
-        > crate::perf::HardwareBudget::current()
-            .ink_cache_max_pixels
-            .min(MAX_PIXELS)
+    px(page_mm.0) * px(page_mm.1) > most_pixels()
+}
+
+pub fn most_pixels() -> usize {
+    crate::perf::HardwareBudget::current()
+        .ink_cache_max_pixels
+        .min(MAX_PIXELS)
 }
 
 fn stroke_touches_dirty_tiles(s: &Stroke, dirty: &[(usize, usize)], scale: f32) -> bool {
-    if !s.aabb.is_valid() {
+    let Some(spot) = spot(s) else {
         return true;
-    }
+    };
     let tile_mm = inkraster::TILE as f32 / scale;
-    let pad = (s.base_width_mm * 2.0).max(4.0);
-    let sx0 = s.aabb.min_x - pad;
-    let sy0 = s.aabb.min_y - pad;
-    let sx1 = s.aabb.max_x + pad;
-    let sy1 = s.aabb.max_y + pad;
     dirty.iter().any(|&(tx, ty)| {
         let tx0 = tx as f32 * tile_mm;
         let ty0 = ty as f32 * tile_mm;
         let tx1 = tx0 + tile_mm;
         let ty1 = ty0 + tile_mm;
-        sx1 >= tx0 && sx0 <= tx1 && sy1 >= ty0 && sy0 <= ty1
+        spot.max_x >= tx0 && spot.min_x <= tx1 && spot.max_y >= ty0 && spot.min_y <= ty1
     })
 }
 
@@ -208,7 +254,7 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
             "    {} triangles, shapes {:.1} ms, pixels {:.1} ms",
             triangles,
             shaped.as_secs_f64() * 1e3,
-            (t0.elapsed() - shaped).as_secs_f64() * 1e3
+            t0.elapsed().saturating_sub(shaped).as_secs_f64() * 1e3
         );
     }
     Some(Generation {
@@ -216,6 +262,7 @@ pub fn build(req: Request, threads: usize) -> Option<Generation> {
         dark: req.dark,
         page_mm: req.page_mm,
         fps: req.strokes.iter().map(fingerprint).collect(),
+        spots: req.strokes.iter().map(spot).collect(),
         keep: req.strokes.iter().map(|s| s.samples.clone()).collect(),
         width: w,
         height: h,
@@ -337,6 +384,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: x + 18.0,
@@ -345,6 +393,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 40,
+                    twist: 0.0,
                 },
             ]
         } else {
@@ -356,6 +405,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: k * 8,
+                    twist: 0.0,
                 })
                 .collect()
         };
@@ -555,6 +605,61 @@ mod tests {
     }
 
     #[test]
+    fn building_only_what_changed_gives_the_same_picture_as_building_everything() {
+        let old = page(400);
+        let before = build(request(old.clone(), 4.0), 2).unwrap();
+        assert_eq!(
+            changed(&before.fps, &before.spots, &old),
+            Some(Aabb::empty())
+        );
+
+        let mut erased = old.clone();
+        erased.remove(37);
+        let mut moved = old.clone();
+        let one = moved.remove(37);
+        moved.insert(200, one);
+        let mut coloured = old.clone();
+        coloured[37].color.r ^= 0x55;
+        let mut more = old.clone();
+        more.push(stroke(60.0, 60.0, PenTool::Highlighter));
+        for new in [erased, moved, coloured, more] {
+            let area = changed(&before.fps, &before.spots, &new).unwrap();
+            assert!(area.is_valid());
+            let tile_mm = inkraster::TILE as f32 / 4.0;
+            let (nx, ny) = (
+                before.width.div_ceil(inkraster::TILE),
+                before.height.div_ceil(inkraster::TILE),
+            );
+            let at = |v: f32| (v / tile_mm).floor().max(0.0) as usize;
+            let hole: Vec<(usize, usize)> = (0..ny)
+                .flat_map(|y| (0..nx).map(move |x| (x, y)))
+                .filter(|&(x, y)| {
+                    (at(area.min_x)..=at(area.max_x)).contains(&x)
+                        && (at(area.min_y)..=at(area.max_y)).contains(&y)
+                })
+                .collect();
+            assert!(hole.len() < nx * ny, "one stroke is not the whole page");
+            let full = build(request(new.clone(), 4.0), 2).unwrap();
+            let mut part = request(new, 4.0);
+            part.dirty_tiles = Some(hole.clone());
+            let part = build(part, 2).unwrap();
+            let kept = before
+                .tiles
+                .iter()
+                .filter(|t| !hole.contains(&(t.tx, t.ty)));
+            let mut pieced: Vec<_> = kept.chain(&part.tiles).collect();
+            pieced.sort_by_key(|t| (t.ty, t.tx));
+            let mut whole: Vec<_> = full.tiles.iter().collect();
+            whole.sort_by_key(|t| (t.ty, t.tx));
+            assert_eq!(pieced.len(), whole.len());
+            for (a, b) in pieced.iter().zip(&whole) {
+                assert_eq!((a.tx, a.ty), (b.tx, b.ty));
+                assert!(a.rgba == b.rgba, "tile ({},{}) differs", a.tx, a.ty);
+            }
+        }
+    }
+
+    #[test]
     fn a_huge_canvas_is_refused() {
         assert!(
             build(request(page(10), 40.0), 1).is_none(),
@@ -662,6 +767,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: k * 10,
+                    twist: 0.0,
                 }
             })
             .collect();

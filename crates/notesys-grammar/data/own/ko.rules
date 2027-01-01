@@ -1,0 +1,66 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double 그리고 및 또는 하지만 그러나 그래서
+explain double 같은 단어가 두 번 나옵니다.
+explain space_before 이 부호 앞에는 띄어 쓰지 않습니다.
+explain space_after 이 부호 뒤에는 띄어 씁니다.
+explain spaces 빈칸이 두 개입니다.
+explain mark_twice 부호가 두 번 나옵니다.
+explain bracket 짝이 되는 괄호가 없습니다.
+explain spelling 이 단어의 맞춤법을 확인하세요.
+explain ko.orthography 맞춤법이나 어미 표기를 확인하세요.
+group phrases
+rule ko.spelling
+say 올바른 표기는 이것입니다.
+f		되요		돼요
+f		되서		돼서
+f		됬	다	됐
+f		됬	어요	됐
+f		됬	습니다	됐
+f		됬	고	됐
+f		됬	는데	됐
+f		몇일		며칠
+f		웬지		왠지
+f		왠일		웬일
+f		왠만		웬만
+f		금새		금세
+f		오랫만		오랜만
+f		어의없		어이없
+f		어의가 없		어이가 없
+f		할께		할게
+f		갈께		갈게
+f		줄께		줄게
+f		볼께		볼게
+f		역활		역할
+f		설겆이		설거지
+f		일일히		일일이
+f		깨끗히		깨끗이
+f		곰곰히		곰곰이
+f		틈틈히		틈틈이
+f		희안하		희한하
+f		어떻해		어떡해
+f		안되요		안 돼요
+f		않되		안 되
+f		않돼		안 돼
+f		않할		안 할
+f		않하		안 하
+f		제작년		재작년
+f		구지 		굳이 
+f		뵈요		봬요
+f		내노라		내로라
+f		댓가		대가
+f		촛점		초점
+f		갯수		개수
+f		베게		베개
+f		육계장		육개장
+f		찌게		찌개
+f		담구다		담그다
+f		잠궜		잠갔
+f		치뤘		치렀
+f		바램입니다		바람입니다
+f		통채로		통째로
+f		닥달		닦달
+f		명예회손		명예훼손
+f		인권비		인건비
+f		일부로 그		일부러 그
+f		도데체		도대체
+f		짜집기		짜깁기

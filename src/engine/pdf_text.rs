@@ -385,6 +385,83 @@ mod tests {
         );
     }
 
+    /// One page that draws `content` with these objects, which start at number 5.
+    fn page(content: &str, resources: &str, more: &[(String, String)]) -> Vec<u8> {
+        use lopdf::{Dictionary, Document, Object, Stream};
+        let dict = |s: &str| -> Dictionary {
+            let content = format!("/X <<{s}>> DP").into_bytes();
+            let content = lopdf::content::Content::decode(&content).unwrap();
+            content.operations[0].operands[1].as_dict().unwrap().clone()
+        };
+        let mut doc = Document::with_version("1.5");
+        let all = format!("/Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Resources<<{resources}>>");
+        let mut add = |n: u32, o: Object| doc.objects.insert((n, 0), o);
+        add(1, dict("/Type/Catalog/Pages 2 0 R").into());
+        add(2, dict("/Type/Pages/Kids[3 0 R]/Count 1").into());
+        let mut only = dict(&all);
+        only.set("Contents", Object::Reference((4, 0)));
+        add(3, only.into());
+        add(4, Stream::new(Dictionary::new(), content.into()).into());
+        for (i, (head, body)) in more.iter().enumerate() {
+            let stream = Stream::new(dict(head), body.clone().into_bytes());
+            add(5 + i as u32, stream.into());
+        }
+        doc.max_id = 5 + more.len() as u32;
+        doc.trailer.set("Root", Object::Reference((1, 0)));
+        let mut out = Vec::new();
+        doc.save_to(&mut out).unwrap();
+        out
+    }
+
+    /// Forms that draw themselves or each other, and patterns and letters made of themselves, were
+    /// 2^50 steps of work or had no end.
+    #[test]
+    fn drawings_inside_themselves_come_to_an_end() {
+        const FORM: &str = "/Type/XObject/Subtype/Form/BBox[0 0 200 200]";
+        const FONT: &str = "/Font<</F<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>";
+        let words = "BT /F 12 Tf 10 100 Td (hello) Tj ET";
+        let chain = |n: usize| -> Vec<(String, String)> {
+            let one = |i: usize| match i + 1 == n {
+                true => (format!("{FORM}/Resources<<{FONT}>>"), words.to_owned()),
+                false => (
+                    format!("{FORM}/Resources<</XObject<</A {} 0 R>>>>", i + 6),
+                    "/A Do /A Do".to_owned(),
+                ),
+            };
+            (0..n).map(one).collect()
+        };
+        let top = "/XObject<</A 5 0 R>>";
+        let text = |pdf: Vec<u8>| super::text_of_file(pdf).unwrap();
+        // Four levels are drawn whole.
+        let found = text(page("/A Do", top, &chain(4)));
+        assert_eq!(found.matches("hello").count(), 8, "{found}");
+        let started = std::time::Instant::now();
+        let _ = text(page("/A Do", top, &chain(45)));
+        println!("forms of forms: {:?}", started.elapsed());
+        let own = format!("{FORM}/Resources<<{FONT}/XObject<</A 5 0 R>>>>");
+        let own = page("/A Do", top, &[(own, format!("{words} /A Do /A Do"))]);
+        assert_eq!(text(own).matches("hello").count(), 1);
+
+        let png = |pdf: Vec<u8>| {
+            crate::engine::pdf_io::render_pdf_asset_thumb_png(pdf.into(), 0, 200).unwrap()
+        };
+        let fill = "/Pattern cs /P scn 0 0 200 200 re f";
+        let pattern = "/PatternType 1/PaintType 1/TilingType 1/BBox[0 0 50 50]/XStep 50/YStep 50\
+                       /Resources<</Pattern<</P 5 0 R>>>>";
+        png(page(
+            fill,
+            "/Pattern<</P 5 0 R>>",
+            &[(pattern.to_owned(), fill.to_owned())],
+        ));
+        let font = "/Font<</F<</Type/Font/Subtype/Type3/FontBBox[0 0 1 1]/FontMatrix[1 0 0 1 0 0]\
+                    /CharProcs<</a 5 0 R>>/Encoding<</Differences[97/a]>>/FirstChar 97/LastChar 97\
+                    /Widths[1]>>>>";
+        let letter = "BT /F 12 Tf (aa) Tj ET";
+        let body = format!("1 0 d0 0 0 1 1 re f {letter}");
+        png(page(letter, font, &[(String::new(), body)]));
+        println!("all: {:?}", started.elapsed());
+    }
+
     #[test]
     fn runs_of_one_line_stay_together() {
         let run = |x: f32, y: f32, w: f32, text: &str| super::PdfTextSpan {

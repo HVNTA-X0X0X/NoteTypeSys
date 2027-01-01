@@ -220,7 +220,13 @@ pub fn import_epub(bytes: &[u8]) -> Result<(String, WordDocumentData), String> {
         if let Ok(entry) = zip.by_name(&name) {
             let _ = entry.take(8 * 1024 * 1024).read_to_string(&mut xml);
         }
-        if let Ok(doc) = roxmltree::Document::parse(&xml) {
+        let doc = crate::model::import_safety::parse_xml(&xml);
+        if let Err(e) = &doc
+            && crate::model::import_safety::is_over_limit(e)
+        {
+            return Err(e.clone());
+        }
+        if let Ok(doc) = doc {
             let body = doc
                 .descendants()
                 .find(|n| n.is_element() && n.tag_name().name().eq_ignore_ascii_case("body"));
@@ -405,7 +411,8 @@ pub fn export_wordml2003(title: &str, text: &str, word_data: &WordDocumentData) 
 }
 
 pub fn import_wordml2003(xml: &str) -> Result<(String, WordDocumentData), String> {
-    let doc = roxmltree::Document::parse(xml).map_err(|e| format!("WordML XML error: {e}"))?;
+    let doc = crate::model::import_safety::parse_xml(xml)
+        .map_err(|e| format!("WordML XML error: {e}"))?;
     let mut wd = WordDocumentData::default();
     if let Some(body) = doc
         .descendants()

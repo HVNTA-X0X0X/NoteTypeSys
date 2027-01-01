@@ -201,3 +201,136 @@ fn fronts_and_backs_come_together() {
     assert_eq!(order(3, 2, true), ["f0", "b1", "f1", "b0", "f2"]);
     assert_eq!(order(2, 3, false), ["f0", "b0", "f1", "b1", "b2"]);
 }
+
+#[test]
+fn a_page_larger_than_any_paper_gets_no_lines() {
+    let file = sample("a.pdf", 1);
+    let with = |side: f32| {
+        let mut doc = file.copy();
+        let page = doc.get_dictionary_mut(file.pages[0]).unwrap();
+        page.set(
+            "MediaBox",
+            [0.0, 0.0, side, side].map(Object::from).to_vec(),
+        );
+        let file = Source::open("b.pdf", save(&mut doc).unwrap()).unwrap();
+        margins(&file, Side::Around, 100.0, Ruling::Dots)
+    };
+    assert!(with(14_400.0).is_ok());
+    for side in [1e6, 1e30] {
+        assert!(with(side).unwrap_err().contains("larger than any paper"));
+    }
+}
+
+#[test]
+fn a_page_that_unpacks_to_too_much_is_refused() {
+    use std::io::Write;
+    let file = sample("a.pdf", 1);
+    let mut doc = file.copy();
+    let mut zip = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+    for _ in 0..300 {
+        zip.write_all(&vec![b' '; 1 << 20]).unwrap();
+    }
+    let content = Stream::new(
+        dictionary! { "Filter" => "FlateDecode" },
+        zip.finish().unwrap(),
+    );
+    let content = doc.add_object(content);
+    let page = doc.get_dictionary_mut(file.pages[0]).unwrap();
+    page.set("Contents", content);
+    let bytes = save(&mut doc).unwrap();
+    // It can still be shown, up to the limit.
+    assert_eq!(seen(bytes.clone()).len(), 1);
+    let file = Source::open("b.pdf", bytes).unwrap();
+    let made = margins(&file, Side::Right, 50.0, Ruling::Blank);
+    assert_eq!(made.unwrap_err(), crate::model::import_safety::FAR_LARGER);
+}
+
+#[test]
+fn watermark_draws_over_and_behind_with_opacity_and_page_range() {
+    let file = sample("Doc.pdf", 3);
+    assert!(
+        watermark(
+            &file,
+            &Watermark {
+                text: "   ".into(),
+                ..Default::default()
+            }
+        )
+        .is_err()
+    );
+    assert!(
+        watermark(
+            &file,
+            &Watermark {
+                text: "DRAFT".into(),
+                pages: "99".into(),
+                ..Default::default()
+            }
+        )
+        .is_err()
+    );
+
+    let behind = watermark(
+        &file,
+        &Watermark {
+            text: "CONFIDENTIAL".into(),
+            opacity: 0.25,
+            angle_deg: 45.0,
+            behind: true,
+            pages: "2".into(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let doc = Document::load_mem(&behind).unwrap();
+    let pages: Vec<ObjectId> = doc.get_pages().into_values().collect();
+    // Only page 2 received NTSBg XObject and ExtGState.
+    let res1 = resources(&doc, pages[0]);
+    let res2 = resources(&doc, pages[1]);
+    assert!(sub(&doc, &res1, b"XObject").is_none_or(|x| !x.has(b"NTSBg")));
+    let xobjs2 = sub(&doc, &res2, b"XObject").expect("page 2 XObjects");
+    let form_id = xobjs2.get(b"NTSBg").unwrap().as_reference().unwrap();
+    let form_stream = doc.get_object(form_id).unwrap().as_stream().unwrap();
+    let gs_dict = sub(
+        &doc,
+        sub(&doc, &form_stream.dict, b"Resources").unwrap(),
+        b"ExtGState",
+    )
+    .unwrap();
+    let gs_id = gs_dict.get(b"GS1").unwrap().as_reference().unwrap();
+    let gs = doc.get_dictionary(gs_id).unwrap();
+    assert!((gs.get(b"ca").unwrap().as_float().unwrap() - 0.25).abs() < 0.01);
+    assert!((gs.get(b"CA").unwrap().as_float().unwrap() - 0.25).abs() < 0.01);
+    // Hayro renders cleanly.
+    let png = super::super::pdf_io::render_pdf_asset_thumb_png(behind.into(), 1, 200).unwrap();
+    assert!(png.len() > 100);
+
+    let over = watermark(
+        &file,
+        &Watermark {
+            text: "COPY".into(),
+            opacity: 0.5,
+            angle_deg: -30.0,
+            behind: false,
+            pages: String::new(),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let over_doc = Document::load_mem(&over).unwrap();
+    for pid in over_doc.get_pages().into_values() {
+        let r = resources(&over_doc, pid);
+        assert!(sub(&over_doc, &r, b"XObject").is_some_and(|x| x.has(b"NTS")));
+    }
+}
+
+#[test]
+fn bates_numbers_pad_and_prefix_every_page() {
+    let file = sample("Exhibit.pdf", 3);
+    let out = bates(&file, "EXH-", "", 101, 6, 5, 9.0).unwrap();
+    let pages = seen(out);
+    assert_eq!(pages.len(), 3);
+    find(&pages[0].1, "EXH-000101");
+    find(&pages[1].1, "EXH-000102");
+    find(&pages[2].1, "EXH-000103");
+}

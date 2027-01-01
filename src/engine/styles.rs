@@ -207,6 +207,7 @@ pub fn outline(text: &str, attrs: &[CharStyle]) -> Vec<OutlineEntry> {
 }
 
 /// Hierarchical numbers for outline entries ("1", "1.1", "1.2", "2" ...). The Title is unnumbered.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn number_outline(entries: &[OutlineEntry]) -> Vec<String> {
     let mut counters = [0u32; 6];
     entries
@@ -231,6 +232,7 @@ pub fn number_outline(entries: &[OutlineEntry]) -> Vec<String> {
 }
 
 /// The text of a table of contents for `entries`: one line per heading, indented by depth.
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn toc_text(entries: &[OutlineEntry]) -> String {
     let nums = number_outline(entries);
     let mut out = String::new();
@@ -315,17 +317,6 @@ pub fn footnote_defs(text: &str) -> Vec<FootnoteDef> {
             })
         })
         .collect()
-}
-
-/// The lowest number not yet used by a numeric footnote id.
-pub fn next_footnote_number(text: &str) -> u32 {
-    let used: rustc_hash::FxHashSet<u32> = footnote_defs(text)
-        .iter()
-        .filter_map(|d| d.id.parse().ok())
-        .collect();
-    (1..=u32::MAX)
-        .find(|n| !used.contains(n))
-        .unwrap_or(u32::MAX)
 }
 
 /// Words, characters (with and without spaces), sentences, paragraphs and reading time.
@@ -627,13 +618,6 @@ mod tests {
                 .map(|d| (d.id.as_str(), d.text.as_str(), d.paragraph))
                 .collect::<Vec<_>>(),
             vec![("1", "First note.", 1), ("note", "Named note  ", 3)]
-        );
-        assert_eq!(next_footnote_number(t), 2);
-        assert_eq!(next_footnote_number(""), 1);
-        assert_eq!(
-            next_footnote_number("[^1]: a\n[^2]: b\n[^4]: d"),
-            3,
-            "fills gaps"
         );
         assert!(footnote_defs("[^]: nothing\n[^a b]: nope\n[^1] no colon").is_empty());
     }

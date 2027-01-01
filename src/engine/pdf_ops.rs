@@ -2,12 +2,12 @@
 //! Stream Optimization / Compression, and Visual + Text Revision Comparison / Diff.
 
 use rustc_hash::FxHashSet as HashSet;
-use std::sync::Arc;
 
 use image::ImageEncoder as _;
 use uuid::Uuid;
 
 use crate::engine::pdf_io::{ExportLayers, PdfQuality, render_page_png};
+use crate::engine::pdf_redact::{clean, marks_of, strip_text};
 use crate::model::archive::NotebookAssets;
 use crate::model::document::{Notebook, Page, PaperTemplate, RedactionBox};
 use crate::model::ink::{Aabb, PageImage, RgbaColor};
@@ -21,7 +21,8 @@ fn norm_rect(r: [f32; 4]) -> Aabb {
     }
 }
 
-/// Permanently burn an opaque redaction box into `page` and strip underlying text/markups inside `rect_mm`.
+/// Permanently burn an opaque redaction box into `page` and strip underlying text/markups inside
+/// `rect_mm`. What the PDF or a picture has there is taken out of the file by `pdf_redact`.
 pub fn apply_area_redaction(
     page: &mut Page,
     rect_mm: [f32; 4],
@@ -30,22 +31,7 @@ pub fn apply_area_redaction(
 ) {
     let box_mm = norm_rect(rect_mm);
 
-    // Strip PDF text spans intersecting the redacted area
-    let spans = Arc::make_mut(&mut page.pdf_text_spans);
-    spans.retain(|sp| {
-        let h_mm = (sp.font_size_pt * 0.3527).max(2.5);
-        let w_mm = (sp.text.chars().count() as f32 * h_mm * 0.55).max(3.0);
-        let sp_box = Aabb {
-            min_x: sp.x_mm,
-            min_y: (sp.y_mm - h_mm).max(0.0),
-            max_x: sp.x_mm + w_mm,
-            max_y: sp.y_mm,
-        };
-        !box_mm.intersects(&sp_box)
-    });
-
-    page.recognized_ink
-        .retain(|rk| !box_mm.intersects(&rk.bounds));
+    strip_text(page, rect_mm);
     page.text_markups.retain(|tm| {
         !tm.quads_mm
             .iter()
@@ -76,55 +62,20 @@ pub fn apply_area_redaction(
     page.bump_shape();
 }
 
-/// Permanently search and redact every matching PDF text span and text box occurrence across `nb`.
+/// Puts a redaction box over every place that [`super::pdf_redact::find`] has found. Returns how many.
 pub fn apply_text_redaction(
     nb: &mut Notebook,
-    query: &str,
-    case_sensitive: bool,
+    found: &[(Uuid, Vec<[f32; 4]>)],
     fill_color: RgbaColor,
     overlay_text: &str,
 ) -> usize {
-    let q = if case_sensitive {
-        query.to_string()
-    } else {
-        query.to_lowercase()
-    };
-    if q.trim().is_empty() {
-        return 0;
-    }
-    let mut hits = 0usize;
-    for page in &mut nb.pages {
-        let mut rects: Vec<[f32; 4]> = Vec::new();
-        for sp in page.pdf_text_spans.iter() {
-            let hay = if case_sensitive {
-                sp.text.clone()
-            } else {
-                sp.text.to_lowercase()
-            };
-            if hay.contains(&q) {
-                let h_mm = (sp.font_size_pt * 0.3527).max(3.0);
-                let w_mm = (sp.text.chars().count() as f32 * h_mm * 0.55).max(4.0);
-                rects.push([
-                    sp.x_mm,
-                    (sp.y_mm - h_mm).max(0.0),
-                    sp.x_mm + w_mm,
-                    sp.y_mm + 0.5,
-                ]);
+    let mut hits = 0;
+    for (id, rects) in found {
+        if let Some(page) = nb.pages.iter_mut().find(|p| p.id == *id) {
+            for r in rects {
+                apply_area_redaction(page, *r, fill_color, overlay_text);
+                hits += 1;
             }
-        }
-        for tb in &page.text_boxes {
-            let hay = if case_sensitive {
-                tb.text.clone()
-            } else {
-                tb.text.to_lowercase()
-            };
-            if hay.contains(&q) {
-                rects.push([tb.x, tb.y, tb.x + tb.width, tb.y + tb.height]);
-            }
-        }
-        for r in rects {
-            apply_area_redaction(page, r, fill_color, overlay_text);
-            hits += 1;
         }
     }
     if hits > 0 {
@@ -159,6 +110,10 @@ pub fn flatten_page_annotations(
     if page_idx >= nb.pages.len() {
         return Err(format!("Page index {page_idx} out of bounds"));
     }
+    // Without its boxes the page no longer says what has to go from its file.
+    for done in clean(&marks_of(nb), &assets.files) {
+        assets.files.insert_arc(done.asset, done.result?.0);
+    }
     let (w_mm, h_mm) = nb.pages[page_idx].effective_dimensions_mm();
     let page = &mut nb.pages[page_idx];
     page.clear_annotations();
@@ -187,6 +142,9 @@ pub fn flatten_page_annotations(
 #[derive(Debug, Clone)]
 pub struct PageDiff {
     pub page_index: usize,
+    /// The page in each document; one of them is `None` for a page only the other has.
+    pub old_page: Option<usize>,
+    pub new_page: Option<usize>,
     pub pixel_diff_ratio: f32,
     pub added_text: Vec<String>,
     pub removed_text: Vec<String>,
@@ -200,22 +158,29 @@ pub fn compare_notebooks(
     b: &Notebook,
     b_assets: &NotebookAssets,
 ) -> Result<Vec<PageDiff>, String> {
-    let total = a.pages.len().max(b.pages.len());
-    let mut diffs = Vec::with_capacity(total);
+    // Pages are matched by their words, so an added page does not mark every page after it.
+    let flat = |nb: &Notebook| -> Vec<String> {
+        nb.pages
+            .iter()
+            .map(|p| p.searchable_text().replace('\n', " "))
+            .collect()
+    };
+    let (a_texts, b_texts) = (flat(a), flat(b));
+    let pairs = crate::engine::text_diff::pair_lines(
+        &a_texts.iter().map(String::as_str).collect::<Vec<_>>(),
+        &b_texts.iter().map(String::as_str).collect::<Vec<_>>(),
+    );
+    let mut diffs = Vec::with_capacity(pairs.len());
     let layers = ExportLayers::default();
     let cmp_w = 480u32;
 
-    for i in 0..total {
-        let a_text = a
-            .pages
-            .get(i)
-            .map(|p| p.searchable_text())
-            .unwrap_or_default();
-        let b_text = b
-            .pages
-            .get(i)
-            .map(|p| p.searchable_text())
-            .unwrap_or_default();
+    for (old_page, new_page) in pairs {
+        let text = |nb: &Notebook, i: Option<usize>| {
+            i.and_then(|i| nb.pages.get(i))
+                .map(|p| p.searchable_text())
+                .unwrap_or_default()
+        };
+        let (a_text, b_text) = (text(a, old_page), text(b, new_page));
         let a_lines: HashSet<&str> = a_text
             .lines()
             .map(str::trim)
@@ -237,26 +202,14 @@ pub fn compare_notebooks(
         added_text.sort_unstable();
         removed_text.sort_unstable();
 
-        let img_a = if i < a.pages.len() {
-            let png = render_page_png(a, a_assets, i, cmp_w, layers)?;
-            Some(
-                image::load_from_memory(&png)
-                    .map_err(|e| e.to_string())?
-                    .to_rgba8(),
-            )
-        } else {
-            None
+        let picture = |nb, assets, i: Option<usize>| -> Result<Option<image::RgbaImage>, String> {
+            let Some(i) = i else { return Ok(None) };
+            let png = render_page_png(nb, assets, i, cmp_w, layers)?;
+            let image = image::load_from_memory(&png).map_err(|e| e.to_string())?;
+            Ok(Some(image.to_rgba8()))
         };
-        let img_b = if i < b.pages.len() {
-            let png = render_page_png(b, b_assets, i, cmp_w, layers)?;
-            Some(
-                image::load_from_memory(&png)
-                    .map_err(|e| e.to_string())?
-                    .to_rgba8(),
-            )
-        } else {
-            None
-        };
+        let img_a = picture(a, a_assets, old_page)?;
+        let img_b = picture(b, b_assets, new_page)?;
 
         let (w, h) = img_a
             .as_ref()
@@ -310,7 +263,9 @@ pub fn compare_notebooks(
         let pixel_diff_ratio = diff_px as f32 / (w.max(1) * h.max(1)) as f32;
 
         diffs.push(PageDiff {
-            page_index: i,
+            page_index: old_page.or(new_page).unwrap_or(0),
+            old_page,
+            new_page,
             pixel_diff_ratio,
             added_text,
             removed_text,
@@ -325,6 +280,7 @@ mod tests {
     use super::*;
     use crate::model::document::{CoverStyle, PaperSize, PaperTheme, PdfTextSpan};
     use crate::model::ink::{PenTool, Stroke, StrokeSample, TextBox};
+    use std::sync::Arc;
 
     #[test]
     fn permanent_redaction_strips_text_and_burns_box() {
@@ -361,18 +317,14 @@ mod tests {
             ..Default::default()
         });
 
-        let hits = apply_text_redaction(
-            &mut nb,
-            "ssn-123-45",
-            false,
-            RgbaColor::rgb(0, 0, 0),
-            "REDACTED",
-        );
+        let found =
+            crate::engine::pdf_redact::find(&nb, &NotebookAssets::default().files, "ssn-123-45");
+        let hits = apply_text_redaction(&mut nb, &found, RgbaColor::rgb(0, 0, 0), "");
         assert!(hits >= 1);
         assert_eq!(nb.pages[0].pdf_text_spans.len(), 1);
         assert_eq!(nb.pages[0].pdf_text_spans[0].text, "Public note");
         assert!(nb.pages[0].text_boxes.is_empty());
-        assert!(!nb.pages[0].redactions.is_empty());
+        assert_eq!(nb.pages[0].redactions[0].label(), None);
         assert!(!nb.pages[0].searchable_text().contains("SSN-123-45"));
     }
 
@@ -399,6 +351,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 120.0,
@@ -407,6 +360,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 10,
+                    twist: 0.0,
                 },
             ],
         ));

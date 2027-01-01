@@ -344,6 +344,12 @@ pub fn library_emblem_rect(screen: Rect) -> Rect {
             screen.left() + 40.0,
             screen.top() + 0.5 * super::floating::TOP,
         );
+        let center = if crate::i18n::is_rtl() {
+            // The sidebar is on the other side, below the window's own buttons.
+            Pos2::new(screen.right() - 40.0, center.y + super::floating::TOP)
+        } else {
+            center
+        };
         return Rect::from_center_size(center, Vec2::splat(22.0));
     }
     let center = Pos2::new(screen.left() + 28.0, screen.top() + 16.0);

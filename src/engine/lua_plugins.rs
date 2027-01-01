@@ -428,7 +428,7 @@ impl Plugin {
             match argument {
                 Argument::None => function.call::<()>(()),
                 Argument::Number(n) => function.call::<()>(n),
-                Argument::Path(path) => function.call::<()>(path),
+                Argument::Path(path) | Argument::Opened(path) => function.call::<()>(path),
             }
         });
         let mut after = std::mem::take(&mut *self.host.borrow_mut());
@@ -440,7 +440,10 @@ impl Plugin {
 pub enum Argument {
     None,
     Number(i64),
+    /// Where to save: the plugin may write there.
     Path(String),
+    /// A file to open, which it may not replace.
+    Opened(String),
 }
 
 fn in_time(deadline: &Cell<Instant>) -> mlua::Result<()> {
@@ -448,6 +451,21 @@ fn in_time(deadline: &Cell<Instant>) -> mlua::Result<()> {
         return Err(Error::runtime("Stopped: it ran for more than 5 seconds"));
     }
     Ok(())
+}
+
+const MOST_STEPS: f64 = 1e11;
+
+/// How many steps a pattern may take at worst: every part that repeats tries every length.
+fn search_steps(text: usize, pattern: &[u8]) -> f64 {
+    let mut repeats = i32::from(pattern.first() != Some(&b'^'));
+    let mut before = None;
+    let mut escaped = false;
+    for &c in pattern {
+        repeats += i32::from(!escaped && before.is_some() && b"*+-".contains(&c));
+        escaped = !escaped && c == b'%';
+        before = Some(c);
+    }
+    (text as f64).powi(repeats)
 }
 
 /// The message without the trace.
@@ -701,6 +719,33 @@ fn sandbox(
          function coroutine.resume(...) return check(resume_(...)) end",
     )
     .call::<()>(check)?;
+    // A search runs outside the instructions that are counted, and some patterns take years.
+    let quick = lua.create_function(|_, (text, pattern): (mlua::LuaString, mlua::LuaString)| {
+        if search_steps(text.as_bytes().len(), &pattern.as_bytes()) > MOST_STEPS {
+            return Err(Error::runtime("This search would take too long"));
+        }
+        Ok(())
+    })?;
+    lua.load(
+        "local quick, type, tostring = ..., type, tostring
+         local function guard(name)
+             local plain_ = string[name]
+             string[name] = function(s, p, a, b, ...)
+                 local kinds = { string = true, number = true }
+                 if kinds[type(s)] and kinds[type(p)] and not (name == 'find' and b) then
+                     quick(tostring(s), tostring(p))
+                 end
+                 return plain_(s, p, a, b, ...)
+             end
+         end
+         guard('find') guard('match') guard('gmatch')
+         local gsub_ = string.gsub
+         function string.gsub(s, p, ...)
+             if type(s) == 'string' and type(p) == 'string' then quick(s, p) end
+             return gsub_(s, p, ...)
+         end",
+    )
+    .call::<()>(quick)?;
     globals.set(
         "print",
         lua.create_function(|_, args: mlua::Variadic<Value>| {

@@ -19,6 +19,7 @@ pub mod nsn;
 pub mod pageops;
 pub mod places;
 pub mod recovery;
+pub mod replaced;
 pub mod saver;
 pub mod settings;
 pub mod shapes;

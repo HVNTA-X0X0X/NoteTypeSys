@@ -176,13 +176,16 @@ fn cloze(text: &str, asked: usize, open: bool) -> String {
     shown.into_owned()
 }
 
+/// Longer than any card that somebody reads. A small package can repeat a large field without end.
+const MOST_CARD: usize = 4 * 1024 * 1024;
+
 /// Puts the fields of a note into the text of a card.
 fn fill(card: &str, note: &HashMap<&str, &str>, ord: usize, open: bool) -> String {
     let mut out = String::new();
     let mut rest = card;
     // For each open section whether it is shown.
     let mut inside: Vec<bool> = Vec::new();
-    while let Some((before, after)) = rest.split_once("{{") {
+    while let Some((before, after)) = rest.split_once("{{").filter(|_| out.len() < MOST_CARD) {
         let Some((tag, next)) = after.split_once("}}") else {
             break;
         };
@@ -403,16 +406,16 @@ fn schedule(card: &mut Flashcard, row: &[Value], begun: DateTime<Utc>) {
     card.lapses = u32::try_from(at(12)).unwrap_or(0);
     // Below zero it is in seconds.
     let days = match at(9) {
-        n if n < 0 => -n as f32 / 86400.0,
+        n if n < 0 => -(n as f32) / 86400.0,
         n => n as f32,
     };
-    card.interval_days = days.min(36500.0);
+    card.interval_days = days.clamp(0.0, 36500.0);
     if at(10) >= 1300 {
         card.ease_factor = at(10) as f32 / 1000.0;
     }
     // 2 is a card that comes back on a day, 1 and 3 one that is being learnt.
     let next = match at(6) {
-        2 if due.abs() < 200_000 => begun.checked_add_signed(Duration::days(due)),
+        2 if (-200_000..200_000).contains(&due) => begun.checked_add_signed(Duration::days(due)),
         1 | 3 if due > 1_000_000_000 => DateTime::from_timestamp(due, 0),
         _ => None,
     };
@@ -647,6 +650,21 @@ mod tests {
         include_bytes!("../../tests/data/anki/old.apkg"),
         include_bytes!("../../tests/data/anki/new.apkg"),
     ];
+
+    #[test]
+    fn absurd_numbers_and_sizes_do_no_harm() {
+        let mut row = vec![Value::Int(i64::MIN); 18];
+        for kind in [1, 2, 3] {
+            row[6] = Value::Int(kind);
+            for due in [i64::MIN, i64::MAX, 0] {
+                row[8] = Value::Int(due);
+                schedule(&mut Flashcard::new("", ""), &row, Utc::now());
+            }
+        }
+        let long = "x".repeat(1 << 20);
+        let note = HashMap::from([("A", long.as_str())]);
+        assert!(fill(&"{{A}}".repeat(1000), &note, 0, false).len() < 2 * MOST_CARD);
+    }
 
     #[test]
     fn packages_from_anki_are_read_in_both_formats() {

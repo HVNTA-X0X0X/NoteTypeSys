@@ -1,0 +1,25 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double de het een en van in op te met voor er om ik je hij is niet dat aan maar
+explain double Het woord staat er twee keer.
+explain space_before Voor dit teken staat geen spatie.
+explain space_after Na dit teken hoort een spatie.
+explain spaces Er staan twee spaties.
+explain mark_twice Het teken staat er twee keer.
+explain bracket Het andere haakje ontbreekt.
+explain start Een zin begint met een hoofdletter.
+explain spelling Controleer de spelling van dit woord.
+explain nl.agreement De werkwoordsvorm past niet bij het onderwerp.
+
+group agreement
+rule nl.verb
+say De persoonsvorm komt niet overeen met het onderwerp.
+match ^ ik <heeft|hebben> een|het|de|geen|mijn => heb
+match ^ wij|we <is|ben> thuis|klaar|hier|daar|samen => zijn
+match ^ hij|zij <heb> een|het|de|geen|zijn|haar => heeft
+group phrases
+rule nl.spelling
+say Controleer de spelling.
+match <intressant> => interessant
+match <misgien> => misschien
+match <onmiddelijk> => onmiddellijk
+

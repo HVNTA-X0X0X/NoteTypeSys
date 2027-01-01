@@ -51,7 +51,7 @@ fn raster(svg: &str, size: u32) -> Vec<u8> {
     let sz = tree.size();
     let t = resvg::tiny_skia::Transform::from_scale(n as f32 / sz.width(), n as f32 / sz.height());
     resvg::render(&tree, t, &mut pm.as_mut());
-    for (dst, p) in out.chunks_exact_mut(4).zip(pm.pixels()) {
+    for (dst, p) in out.as_chunks_mut::<4>().0.iter_mut().zip(pm.pixels()) {
         let a = p.alpha();
         if a == 0 {
             dst.copy_from_slice(&[0, 0, 0, 0]);

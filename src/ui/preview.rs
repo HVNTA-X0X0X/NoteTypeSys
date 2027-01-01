@@ -80,6 +80,7 @@ impl PenPreview {
                     tilt_x: self.tilt_deg * az.cos(),
                     tilt_y: self.tilt_deg * az.sin(),
                     timestamp_ms: (i as u64) * 12,
+                    twist: 0.0,
                 }
             })
             .collect()
@@ -1639,6 +1640,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 10,
+                twist: 0.0,
             })
             .collect();
         inked.strokes.push(Stroke::new(

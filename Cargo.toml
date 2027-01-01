@@ -1,6 +1,6 @@
 [package]
 name = "notesys"
-version = "0.7.1"
+version = "0.7.2"
 rust-version = "1.95"
 edition = "2024"
 license = "MIT"
@@ -32,7 +32,6 @@ uuid = { version = "1.16", features = ["v4", "serde"] }
 regex = "1"
 csv = "1.4"
 calamine = { version = "0.41", default-features = false }
-pulldown-cmark = { version = "0.13", default-features = false }
 url = "2.5.9"
 chrono = { version = "0.4", features = ["serde"] }
 zip = { version = "9.10", default-features = false, features = ["deflate"] }
@@ -40,6 +39,9 @@ crc32fast = "1"
 flate2 = { version = "1.1", features = ["zlib-rs"] }
 lzxc = "=0.2.0"
 lzxd = "=0.2.7"
+# Reads OneNote sections. `typed-path` names the paths it asks for, and is in it already.
+onenote_parser = { version = "=2.1.1", default-features = false }
+typed-path = "0.12.3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "webp", "gif"] }
 rfd = "0.15"
 dirs = "6.0"
@@ -73,8 +75,11 @@ fusion-ocr-router = { path = "crates/fusioncore/router", features = ["onnx", "wi
 notesys-design-system = { path = "crates/notesys-design-system" }
 notesys-renderer = { path = "crates/notesys-renderer" }
 notesys-text = { path = "crates/notesys-text" }
+notesys-grammar = { path = "crates/notesys-grammar" }
 notesys-print = { path = "crates/notesys-print" }
 argon2 = "0.5"
+# Edit Together: two people with the same short code agree on a key, and nobody can test codes.
+spake2 = "0.4"
 chacha20poly1305 = "0.10"
 sha2 = "0.10"
 aes = "0.8"
@@ -82,16 +87,20 @@ cbc = { version = "0.1", features = ["alloc"] }
 ureq = { version = "3.5", default-features = false, features = ["rustls"] }
 getrandom = "0.2"
 zeroize = "1"
+# Checks the signature of updates. The secure connections use it already.
+ring = "0.17"
 cfb = "0.17"
 base64 = "0.22"
 chardetng = "1"
 encoding_rs = "0.8"
 plist = "1"
 serde_yaml = "0.9.34"
+# TinyASR speech recognition (Apache-2.0), a copy of its source.
+tinyasr = { path = "vendor/tinyasr" }
 
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = ["Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Security_Credentials", "Security_Cryptography", "Storage_Streams", "UI_Input_Inking", "Win32_System_Com", "Win32_System_WinRT", "implement"] }
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Registry", "Win32_UI_Input_Pointer", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Threading", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_Console", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Globalization"] }
+windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Registry", "Win32_UI_Input_Pointer", "Win32_UI_Input_KeyboardAndMouse", "Win32_Graphics_Dwm", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_System_Threading", "Win32_System_Time", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_System_Console", "Win32_Networking_WinHttp", "Win32_Security_Cryptography", "Win32_Globalization", "Win32_Storage_FileSystem"] }
 raw-window-handle = "0.6"
 wgpu = { version = "30", default-features = false, features = ["dx12"] }
 
@@ -110,6 +119,8 @@ lto = "thin"
 codegen-units = 16
 panic = "unwind"
 strip = "symbols"
+# A number that does not fit stops the job instead of going on with a wrong one.
+overflow-checks = true
 
 [profile.profiling]
 inherits = "release"
@@ -120,7 +131,7 @@ strip = "none"
 embed-resource = "3"
 
 [workspace]
-members = ["crates/notesys-core", "crates/notesys-design-system", "crates/notesys-renderer", "crates/notesys-text", "crates/notesys-print", "crates/notesys-setup", "crates/notesys-pack", "crates/notesys-shell", "crates/fusioncore/core", "crates/fusioncore/document", "crates/fusioncore/preprocess", "crates/fusioncore/backends", "crates/fusioncore/vlm", "crates/fusioncore/router"]
+members = ["crates/notesys-core", "crates/notesys-design-system", "crates/notesys-renderer", "crates/notesys-text", "crates/notesys-print", "crates/notesys-grammar", "crates/notesys-setup", "crates/notesys-pack", "crates/notesys-shell", "crates/fusioncore/core", "crates/fusioncore/document", "crates/fusioncore/preprocess", "crates/fusioncore/backends", "crates/fusioncore/vlm", "crates/fusioncore/router"]
 exclude = ["vendor"]
 resolver = "2"
 
@@ -175,6 +186,8 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.skrifa]
 opt-level = 3
+[profile.dev.package.tinyasr]
+opt-level = 3
 
 # Faster-to-build profile for iterating on performance work. Final numbers use `--release`.
 [profile.perf]
@@ -184,5 +197,11 @@ lto = false
 codegen-units = 16
 incremental = true
 
+# Only in our own code: libraries draw and unpack, and are tested as they are released.
+[profile.release.package."*"]
+overflow-checks = false
+# Arithmetic on sound: as fast as it gets.
+[profile.release.package.tinyasr]
+codegen-units = 1
 [profile.release.package.windows]
 codegen-units = 16

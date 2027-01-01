@@ -1,0 +1,53 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double का की के में से को है हैं और पर ने कि यह वह एक था थे थी
+explain double यह शब्द दो बार लिखा है।
+explain space_before इस चिह्न से पहले खाली जगह नहीं होती।
+explain space_after इस चिह्न के बाद खाली जगह चाहिए।
+explain spaces यहाँ दो खाली जगहें हैं।
+explain mark_twice यह चिह्न दो बार लिखा है।
+explain bracket दूसरा कोष्ठक नहीं है।
+explain spelling इस शब्द की वर्तनी जाँचें।
+explain hi.agreement कर्ता और क्रिया का मेल जाँचें।
+group phrases
+rule hi.spelling
+say सही वर्तनी यह है।
+match <आर्शीवाद> => आशीर्वाद
+match <श्रीमति> => श्रीमती
+match <अनाधिकार> => अनधिकार
+match <प्रदर्शिनी> => प्रदर्शनी
+match <कवियत्री> => कवयित्री
+match <उज्जवल> => उज्ज्वल
+match <अत्याधिक> => अत्यधिक
+match <सन्यासी> => संन्यासी
+match <ज्योत्सना> => ज्योत्स्ना
+match <दुरावस्था> => दुरवस्था
+match <व्यवहारिक> => व्यावहारिक
+match <परिक्षा> => परीक्षा
+match <परिक्षण> => परीक्षण
+match <विधार्थी> => विद्यार्थी
+match <विध्यार्थी> => विद्यार्थी
+match <आध्यात्म> => अध्यात्म
+match <कृप्या> => कृपया
+match <कृप्या> => कृपया
+match <क्योंकी> => क्योंकि
+match <हालांकी> => हालांकि
+match <बिमारी> => बीमारी
+match <बिमार> => बीमार
+match <जरुरत> => ज़रूरत
+match <जरुरी> => ज़रूरी
+match <तिथी> => तिथि
+match <स्थिती> => स्थिति
+match <पुर्व> => पूर्व
+match <मुल्य> => मूल्य
+match <साप्ताहीक> => साप्ताहिक
+match <महत्त्वपुर्ण> => महत्त्वपूर्ण
+match <महत्वपुर्ण> => महत्वपूर्ण
+match <संपुर्ण> => संपूर्ण
+group agreement
+rule hi.agreement
+say वचन और क्रिया का मेल नहीं है।
+match मैं <है> [punct] => हूँ
+match तुम <है|हैं> [punct] => हो
+match आप <है|हो> [punct] => हैं
+match हम <है|हूँ> [punct] => हैं
+match वे|ये <है> [punct] => हैं

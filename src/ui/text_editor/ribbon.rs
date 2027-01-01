@@ -1294,7 +1294,7 @@ pub(super) fn text_panel(
                     )
                     .changed()
                 {
-                    acts.push(Act::Spacing(ls));
+                    acts.push(Act::DocSpacing(ls));
                 }
             });
             ui.horizontal(|ui| {
@@ -1307,7 +1307,7 @@ pub(super) fn text_panel(
                     )
                     .clicked()
                     {
-                        acts.push(Act::Spacing(sp));
+                        acts.push(Act::DocSpacing(sp));
                     }
                 }
             });
@@ -1335,7 +1335,7 @@ pub(super) fn text_panel(
                 .into_iter()
                 .enumerate()
                 {
-                    if ribbon_icon(ui, icon, meta.align == i as u8, tip).clicked() {
+                    if ribbon_icon(ui, icon, s.now_align == i as u8, tip).clicked() {
                         acts.push(Act::Align(i as u8));
                     }
                 }

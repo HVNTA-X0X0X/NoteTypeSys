@@ -1,0 +1,25 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double и в на с по к у о от из за для что не как но это он она они мы вы я
+explain double Слово повторяется.
+explain space_before Перед этим знаком нет пробела.
+explain space_after После этого знака нужен пробел.
+explain spaces Здесь два пробела.
+explain mark_twice Знак повторяется.
+explain bracket Не хватает второй скобки.
+explain start Предложение начинается с большой буквы.
+explain spelling Проверьте написание этого слова.
+explain ru.agreement Проверьте согласование слов.
+explain ru.orthography Проверьте правописание гласной после шипящих.
+
+group phrases
+rule ru.spelling
+say Проверьте правописание.
+match <чуствую> => чувствую
+match <чуствуешь> => чувствуешь
+match <чуствует> => чувствует
+match <интерестный> => интересный
+match <интерестная> => интересная
+match <интерестное> => интересное
+match <интерестные> => интересные
+match <пожалуста> => пожалуйста
+

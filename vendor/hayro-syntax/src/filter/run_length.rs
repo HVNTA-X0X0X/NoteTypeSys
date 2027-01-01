@@ -5,8 +5,9 @@ use alloc::vec::Vec;
 pub(crate) fn decode(data: &[u8]) -> Option<Vec<u8>> {
     let mut reader = Reader::new(data);
     let mut decoded = vec![];
+    let most = super::lzw_flate::most_unpacked(data.len());
 
-    loop {
+    while decoded.len() < most {
         let length = reader.read_byte()?;
 
         match length {

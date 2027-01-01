@@ -447,14 +447,14 @@ pub(super) fn view_timeline(
         let span = (max_d - min_d).num_days().max(6) as f32;
         let mid_d = min_d + chrono::Duration::days((span * 0.5).round() as i64);
         ui.horizontal(|ui| {
-            ui.weak(min_d.format("%Y-%m-%d").to_string());
+            ui.weak(crate::i18n::Said::said(&min_d, "%Y-%m-%d"));
             ui.with_layout(
                 egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
                 |ui| {
-                    ui.weak(mid_d.format("%Y-%m-%d").to_string());
+                    ui.weak(crate::i18n::Said::said(&mid_d, "%Y-%m-%d"));
                 },
             );
-            ui.weak(max_d.format("%Y-%m-%d").to_string());
+            ui.weak(crate::i18n::Said::said(&max_d, "%Y-%m-%d"));
         });
         ui.separator();
         let track_w = (ui.available_width() - 120.0).max(160.0);

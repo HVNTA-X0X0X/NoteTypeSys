@@ -626,7 +626,7 @@ Notebooks and their names are encrypted on this computer before they are uploade
 Recovery code
 I have saved it
 Save to a file…
-NoteTypeSys recovery code\\r\n\\r\n{code}\\r\n
+NoteTypeSys recovery code\n\n{code}\n
 Could not save the code: {e}
 Copied
 {} is encrypted
@@ -2395,6 +2395,7 @@ Starred
 Date Created
 Last Modified
 Choose the folder for everything in NoteTypeSys
+This is a portable copy: everything is kept in the Data folder beside the program.
 The variable NOTESYS_DATA_DIR of this computer sets this folder, so it cannot be changed here.
 One folder for everything: notebooks, drawings, PDFs, text documents, Knowledge, your profile. It can be in an Obsidian vault or in the folder of a cloud app.
 Folder for everything
@@ -2416,7 +2417,7 @@ Knowledge leaves {}. The files there stay.
 There is already a NoteTypeSys library in this folder. It is opened as it is. The library you have now is not added to it and stays where it is.
 Everything is copied and every copy is checked. Then NoteTypeSys starts again and uses the new folder. The old folder stays until you remove it. If something goes wrong, nothing changes.
 In the folder of a cloud: make it available offline, and use NoteTypeSys on one computer at a time.
-Asks GitHub only when you press the button. The installer is checked before it starts.
+Asks GitHub once a day, or when you press the button. What it downloads is checked before it is used. A new version is installed when you close NoteTypeSys.
 Open the download page
 Check for updates
 This is the newest version
@@ -3609,6 +3610,7 @@ Area Redact Tool
 Arrange the notes again
 Arrow keys move · Shift+arrow selects · Enter or F2 edits · Ctrl+C copies · Ctrl+V pastes
 As when the whole pile was turned over
+Asks GitHub only when you press the button. The installer is checked before it starts.
 Atlas Theme
 Attach SRT or WebVTT
 Auto Flashcards
@@ -4534,10 +4536,12 @@ Square Pyramid
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Fastest and most accurate. German, English and 23 more European languages.
 99 languages. Slower, for languages Parakeet does not know.
 99 languages. Small download, more mistakes.
+Very small and fast, 75 languages. One download for each group of languages.
 No download. Only understands simple dictation.
 Normal
 Subtitle
@@ -6321,6 +6325,10 @@ Save with a password
 That password is not right.
 This file is locked in an older way that cannot be opened here.
 Word with a password (.docx)
+Automatic updates
+NoteTypeSys starts again with the new version
+Version {} is ready. It is installed when you close NoteTypeSys
+Version {} is there. You find it in Settings, under Storage & speed
 All Installed Scripts (Multi-Language)
 Any server that speaks CalDAV.
 Any time
@@ -6506,3 +6514,167 @@ Created
 Privacy
 Timetable
 Unlock
+The other computer has a different version of NoteTypeSys. Update both, then try again.
+The new version is not signed by NoteTypeSys. It was not installed
+changed
+Text to show
+Comparing…
+Text changes: {}
+Reply
+Date format
+Time format
+PDF as\ntext
+Edit a PDF as text…
+Edit a PDF as text
+A text document
+The original PDF text remains in the file. Use redaction to remove sensitive content.
+Pending redaction
+Pending redactions must be resolved before export
+Retry pending redactions
+A file under a redaction box is missing
+PDF export replaces editable text. The notebook keeps the original for undo; use redaction for sensitive content.
+Select one text run in the PDF to edit.
+Replacement text does not fit its selection
+Opened as a text document. Lines and pages may break elsewhere than in the PDF, which stays as it is.
+Lines and pages may break elsewhere than in the PDF. The PDF stays as it is.
+This PDF is a scan: its pages are pictures without text. Make a PDF to search first, then open that one as text.
+Open the pictures anyway
+What is under the redaction boxes could not be removed. It is still in this notebook, which cannot be exported as a PDF: {e}
+Checked: nothing is left under the box
+Checked: nothing is left under {n} boxes
+Page {n} is a picture now, because it could not be taken apart
+Earlier versions in the history of this notebook and in backups still have it
+{}\nCtrl+click to open
+Last opened page
+A page of this file is larger than any paper
+PDF to search
+Something is still readable under a box
+The PDF is damaged
+There are no pages to save
+This file is far larger inside than it should be
+This file is nested far deeper than it should be
+A picture under a box cannot be read
+Add field
+Fill and sign
+Passwords
+Detect fields
+Searching for fields…
+Add detected fields
+Found 1 field
+Found {n} fields
+Save form values
+No form fields on this PDF yet.
+No source PDF is attached to this notebook.
+Field name
+Field type
+Choice
+Options (comma separated)
+Multiline
+Left (mm)
+Top (mm)
+Width (mm)
+Height (mm)
+Added 1 field to source.pdf
+Added {n} fields to source.pdf
+Added field {name} to source.pdf
+No fields were detected on this PDF
+Stamp type
+Checkmark
+Saved signature
+Typed name
+Place on page
+Placed on page {p}
+Signature field (use Fill and sign to sign)
+Saved form values to source.pdf
+Detection failed: {e}
+Add a field name first
+Type text or a name first
+Use a saved signature or type a name below.
+“{name}” is too large to combine
+PDF, pictures, text and Word
+Put PDFs, pictures, text or Word files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.
+Page labels
+Attachments
+Prefix only
+Bates prefix
+Apply Bates preset
+Adds a light text mark behind or over the chosen pages. The original stays as it is.
+Behind page content
+Set how page numbers appear in PDF readers, such as i, ii, A-1 or 1.
+Start page
+Add range
+Saved page labels.
+Attach files to a copy of this PDF. Files can be up to 64 MB.
+No attached files
+Extract…
+Saved {name}.
+Removed {name}.
+Attach file…
+“{name}” is larger than 64 MB
+Attached {name}.
+PDF/A for archiving (.pdf)
+All kinds
+All authors
+Import stopped
+Summary export stopped
+Importing CSV markups…
+Importing XFDF annotations…
+Summary PDF…
+Saved comment summary PDF
+Summary export failed: {e}
+Exporting comment summary PDF…
+No status
+Accepted
+Rejected
+Completed
+Cancelled
+Edit note…
+Save copy failed: {e}
+Saving PDF copy…
+Saved copy of PDF ({} bytes, SHA {short}…)
+Enter the password to open this PDF.
+PDF password
+Print options…
+Print options
+System default
+Printer
+Subset
+Odd
+Even
+Reverse order
+Copies
+Collate
+Sent {} page(s) to the printer
+Will print {} page(s)
+Rubber stamp
+Stamp text
+Optional subtitle or date
+Embedded PDF pictures
+No embedded pictures in this PDF.
+Picture operation stopped
+Straighten scans
+Detects tilted scanned pages and rotates them straight. Straight pages are kept as they are.
+Maximum angle
+Every page looked straight already.
+Straightened 1 page.
+Straightened {n} pages.
+Scan review ({})
+Highlight uncertain lines
+Select text in the PDF to edit.
+Remove edit
+Saved picture.
+Replaced picture.
+Removed picture.
+The imported notebook will not be password protected.
+Accept all tracked changes
+Accept the current change
+Changes
+First line
+Hanging
+Next change
+Previous change
+Recipient list
+Reject all tracked changes
+Reject the current change
+“{name}” is too large to open
+The certificate file is too large

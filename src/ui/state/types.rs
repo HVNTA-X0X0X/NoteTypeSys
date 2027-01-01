@@ -44,7 +44,7 @@ impl Undo {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LibrarySection {
     Shared,
     Marketplace,
@@ -352,9 +352,9 @@ pub enum LockMode {
 pub struct LockPrompt {
     pub id: Uuid,
     pub mode: LockMode,
-    pub old: String,
-    pub pw: String,
-    pub pw2: String,
+    pub old: zeroize::Zeroizing<String>,
+    pub pw: zeroize::Zeroizing<String>,
+    pub pw2: zeroize::Zeroizing<String>,
     pub hint: String,
     pub error: String,
 }
@@ -364,9 +364,9 @@ impl LockPrompt {
         Self {
             id,
             mode,
-            old: String::new(),
-            pw: String::new(),
-            pw2: String::new(),
+            old: Default::default(),
+            pw: Default::default(),
+            pw2: Default::default(),
             hint: String::new(),
             error: String::new(),
         }

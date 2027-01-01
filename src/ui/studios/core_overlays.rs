@@ -24,13 +24,20 @@ use crate::engine::pdf_crop::{
 };
 use crate::engine::pdf_encrypt::{Allowed, protect};
 use crate::engine::pdf_forms::{
-    PdfFormField, PdfFormFieldKind, extract_acroform_fields, write_acroform_values,
+    DetectedFormField, FillStamp, FillStampKind, NewFormField, PdfFormField, PdfFormFieldKind,
+    RubberStampPreset, add_form_fields, detect_form_fields, extract_acroform_fields,
+    stamp_fill_and_sign, write_acroform_values,
 };
+use crate::engine::pdf_images::{
+    PdfEmbeddedImage, extract_pdf_image_png, list_pdf_images, remove_pdf_image, replace_pdf_image,
+};
+use crate::engine::pdf_print::{PageParity, PrintPlan, resolve_print_pages};
 use crate::engine::snapshots;
 use crate::engine::updater::refresh_desktop_shortcut;
 use crate::model::archive::app_data_dir;
 use crate::model::document::CoverInscription;
 use crate::model::ink::{Aabb, PenTool, RgbaColor, Stroke, StrokeSample};
+use crate::model::signatures::SignaturePreset;
 use crate::model::toolbar_profiles::{ToolbarProfile, ToolbarProfilesStore};
 use crate::ui::icons::{IconKind, dark_icon_button};
 use crate::ui::state::NoteSysApp;
@@ -42,6 +49,7 @@ const ID_SNAPSHOT_MARQUEE: &str = "power_snapshot_marquee_state";
 const ID_CROP_MODAL: &str = "power_crop_modal_state";
 const ID_SNAPSHOTS_MODAL: &str = "power_snapshots_modal_state";
 const ID_PDF_TOOLS_MODAL: &str = "power_pdf_tools_modal_state";
+const ID_PRINT_MODAL: &str = "power_print_modal_state";
 const ID_COVER_MODAL: &str = "power_cover_inscription_modal_state";
 const ID_PROFILES_MODAL: &str = "power_toolbar_profiles_modal_state";
 const ID_UPDATER_MODAL: &str = "power_updater_modal_state";
@@ -115,11 +123,116 @@ impl Default for CropModalState {
     }
 }
 
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum PdfToolsTab {
+    #[default]
+    Fill,
+    AddField,
+    FillAndSign,
+    Images,
+    Passwords,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum FillStampUiKind {
+    #[default]
+    Signature,
+    RubberStamp,
+    Text,
+    Date,
+    Checkmark,
+    Cross,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum PrintRangeMode {
+    #[default]
+    All,
+    Current,
+    Custom,
+}
+
+#[derive(Clone)]
+struct PrintModalState {
+    open: bool,
+    printer: String,
+    printers: Vec<String>,
+    loading_printers: bool,
+    range_mode: PrintRangeMode,
+    range_text: String,
+    parity: PageParity,
+    reverse: bool,
+    copies: u32,
+    collate: bool,
+    pdf_override: Option<std::sync::Arc<Vec<u8>>>,
+    pdf_override_pages: usize,
+}
+
+impl Default for PrintModalState {
+    fn default() -> Self {
+        Self {
+            open: false,
+            printer: String::new(),
+            printers: Vec::new(),
+            loading_printers: false,
+            range_mode: PrintRangeMode::All,
+            range_text: String::new(),
+            parity: PageParity::All,
+            reverse: false,
+            copies: 1,
+            collate: true,
+            pdf_override: None,
+            pdf_override_pages: 0,
+        }
+    }
+}
+
+enum PdfImageJobResult {
+    Extracted(String),
+    Updated(Vec<u8>, String),
+    Failed(String),
+}
+
+thread_local! {
+    static PDF_DETECT_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<Result<Vec<DetectedFormField>, String>>>
+    > = const { std::cell::RefCell::new(None) };
+    static PDF_SAVE_COPY_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<Result<String, String>>>
+    > = const { std::cell::RefCell::new(None) };
+    static PDF_IMAGE_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<PdfImageJobResult>>
+    > = const { std::cell::RefCell::new(None) };
+    static PRINT_PRINTERS_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<Result<Vec<String>, String>>>
+    > = const { std::cell::RefCell::new(None) };
+}
+
 #[derive(Clone)]
 struct PdfToolsState {
     open: bool,
+    tab: PdfToolsTab,
     loaded_doc: Option<Uuid>,
     fields: Vec<PdfFormField>,
+    images: Vec<PdfEmbeddedImage>,
+    image_busy: bool,
+    detected: Vec<DetectedFormField>,
+    detecting: bool,
+    saving_copy: bool,
+    new_field_name: String,
+    new_field_kind: PdfFormFieldKind,
+    new_field_page: usize,
+    new_field_rect: [f32; 4],
+    new_field_options: String,
+    new_field_multiline: bool,
+    stamp_kind: FillStampUiKind,
+    stamp_preset: RubberStampPreset,
+    stamp_subtitle: String,
+    stamp_rotation_deg: f32,
+    stamp_page: usize,
+    stamp_rect: [f32; 4],
+    stamp_text: String,
+    stamp_sig_idx: usize,
     password: String,
     owner_password: String,
     allowed: Allowed,
@@ -130,8 +243,28 @@ impl Default for PdfToolsState {
     fn default() -> Self {
         Self {
             open: false,
+            tab: PdfToolsTab::Fill,
             loaded_doc: None,
             fields: Vec::new(),
+            images: Vec::new(),
+            image_busy: false,
+            detected: Vec::new(),
+            detecting: false,
+            saving_copy: false,
+            new_field_name: String::new(),
+            new_field_kind: PdfFormFieldKind::Text,
+            new_field_page: 1,
+            new_field_rect: [20.0, 40.0, 70.0, 10.0],
+            new_field_options: String::new(),
+            new_field_multiline: false,
+            stamp_kind: FillStampUiKind::Signature,
+            stamp_preset: RubberStampPreset::Approved,
+            stamp_subtitle: String::new(),
+            stamp_rotation_deg: -12.0,
+            stamp_page: 1,
+            stamp_rect: [20.0, 220.0, 55.0, 16.0],
+            stamp_text: String::new(),
+            stamp_sig_idx: 0,
             password: String::new(),
             owner_password: String::new(),
             allowed: Allowed {
@@ -216,6 +349,33 @@ pub fn open_pdf_tools_sheet(ctx: &egui::Context) {
     });
 }
 
+pub fn open_print_dialog(ctx: &egui::Context, pdf_override: Option<Vec<u8>>) {
+    let page_count = pdf_override
+        .as_deref()
+        .and_then(|bytes| crate::engine::pdf_files::Source::open("print.pdf", bytes.to_vec()).ok())
+        .map_or(0, |s| s.page_count());
+    let (tx, rx) = std::sync::mpsc::channel();
+    PRINT_PRINTERS_RX.with_borrow_mut(|slot| *slot = Some(rx));
+    let bg_ctx = ctx.clone();
+    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+        let res = notesys_print::enumerate_printers()
+            .map(|list| list.into_iter().map(|p| p.name).collect());
+        let _ = tx.send(res);
+        bg_ctx.request_repaint();
+    });
+    ctx.data_mut(|d| {
+        let mut st = d
+            .get_temp::<PrintModalState>(Id::unique(ID_PRINT_MODAL))
+            .unwrap_or_default();
+        st.open = true;
+        st.loading_printers = true;
+        st.range_mode = PrintRangeMode::All;
+        st.pdf_override = pdf_override.map(std::sync::Arc::new);
+        st.pdf_override_pages = page_count;
+        d.insert_temp(Id::unique(ID_PRINT_MODAL), st);
+    });
+}
+
 pub fn open_cover_inscription_sheet(ctx: &egui::Context) {
     ctx.data_mut(|d| d.insert_temp(Id::unique(ID_COVER_MODAL), true));
 }
@@ -269,6 +429,7 @@ pub fn show_all_power_overlays(ctx: &egui::Context, app: &mut NoteSysApp, canvas
     show_crop_dialog(ctx, app);
     show_snapshots_sheet(ctx, app);
     show_pdf_tools_sheet(ctx, app);
+    show_print_sheet(ctx, app);
     show_cover_inscription_sheet(ctx, app);
     show_toolbar_profiles_sheet(ctx, app);
     show_updater_syncd_sheet(ctx, app);
@@ -464,6 +625,7 @@ fn show_floating_scratchpad(ctx: &egui::Context, app: &mut NoteSysApp, canvas_re
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: i as u64 * 4,
+                            twist: 0.0,
                         })
                         .collect();
                     if samples.len() >= 2 {
@@ -995,7 +1157,10 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                                         &snap.revision,
                                         &snap.page_count,
                                         &((snap.size_bytes / 1024).max(1)),
-                                        &(snap.created_at.format("%Y-%m-%d %H:%M")),
+                                        &(crate::i18n::Said::said(
+                                            &snap.created_at,
+                                            "%Y-%m-%d %H:%M",
+                                        )),
                                     ],
                                 ))
                                 .size(12.0),
@@ -1029,6 +1194,7 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                 if let Some(doc) = app.active_doc_mut() {
                     doc.notebook = nb;
                     doc.assets = assets;
+                    doc.redaction = Default::default();
                     doc.dirty = true;
                     app.notify("Restored notebook revision snapshot");
                 }
@@ -1041,6 +1207,58 @@ fn show_snapshots_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 }
 
+fn refresh_pdf_source(
+    ctx: &egui::Context,
+    doc: &mut crate::ui::state::OpenDocument,
+    st: &mut PdfToolsState,
+    updated: Vec<u8>,
+) {
+    st.fields = extract_acroform_fields(&updated).unwrap_or_default();
+    st.images = list_pdf_images(&updated).unwrap_or_default();
+    doc.assets.files.insert("source.pdf".to_owned(), updated);
+    doc.forget_image("source.pdf");
+    crate::engine::asyncload::Loader::global().cancel_doc(doc.notebook.id);
+    doc.pdf_view = Default::default();
+    doc.notebook.touch();
+    doc.dirty = true;
+    ctx.request_repaint();
+}
+
+fn rect_inputs(ui: &mut egui::Ui, rect: &mut [f32; 4]) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(crate::i18n::say("Left (mm)"));
+        ui.add(
+            egui::DragValue::new(&mut rect[0])
+                .range(0.0..=500.0)
+                .speed(0.5)
+                .max_decimals(1),
+        );
+        ui.label(crate::i18n::say("Top (mm)"));
+        ui.add(
+            egui::DragValue::new(&mut rect[1])
+                .range(0.0..=500.0)
+                .speed(0.5)
+                .max_decimals(1),
+        );
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.label(crate::i18n::say("Width (mm)"));
+        ui.add(
+            egui::DragValue::new(&mut rect[2])
+                .range(4.0..=400.0)
+                .speed(0.5)
+                .max_decimals(1),
+        );
+        ui.label(crate::i18n::say("Height (mm)"));
+        ui.add(
+            egui::DragValue::new(&mut rect[3])
+                .range(4.0..=300.0)
+                .speed(0.5)
+                .max_decimals(1),
+        );
+    });
+}
+
 fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     let id = Id::unique(ID_PDF_TOOLS_MODAL);
     let Some(mut st) = ctx.data(|d| d.get_temp::<PdfToolsState>(id)) else {
@@ -1049,16 +1267,126 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
     if !st.open {
         return;
     }
-    // Extract AcroForm fields once per active PDF document
+
+    // Collect background field-detection result without blocking the UI thread.
+    if st.detecting {
+        let result = PDF_DETECT_RX.with_borrow_mut(|slot| {
+            let rx = slot.as_ref()?;
+            match rx.try_recv() {
+                Ok(res) => {
+                    *slot = None;
+                    Some(res)
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    *slot = None;
+                    Some(Err("Detection stopped".to_owned()))
+                }
+            }
+        });
+        if let Some(res) = result {
+            st.detecting = false;
+            match res {
+                Ok(found) => {
+                    st.status = match found.len() {
+                        0 => crate::i18n::say("No fields were detected on this PDF").to_owned(),
+                        1 => crate::i18n::say("Found 1 field").to_owned(),
+                        n => crate::i18n::fill("Found {n} fields", &[&n]),
+                    };
+                    st.detected = found;
+                }
+                Err(e) => st.status = crate::i18n::fill("Detection failed: {e}", &[&e]),
+            }
+        }
+    }
+
+    // Collect background full PDF copy export result without blocking the UI thread.
+    if st.saving_copy {
+        let result = PDF_SAVE_COPY_RX.with_borrow_mut(|slot| {
+            let rx = slot.as_ref()?;
+            match rx.try_recv() {
+                Ok(res) => {
+                    *slot = None;
+                    Some(res)
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    *slot = None;
+                    Some(Err("Save stopped".to_owned()))
+                }
+            }
+        });
+        if let Some(res) = result {
+            st.saving_copy = false;
+            match res {
+                Ok(msg) => {
+                    st.status = msg.clone();
+                    app.notify(msg);
+                }
+                Err(e) => st.status = crate::i18n::fill("Save copy failed: {e}", &[&e]),
+            }
+        }
+    }
+
+    // Collect background embedded-picture action results.
+    if st.image_busy {
+        let result = PDF_IMAGE_RX.with_borrow_mut(|slot| {
+            let rx = slot.as_ref()?;
+            match rx.try_recv() {
+                Ok(res) => {
+                    *slot = None;
+                    Some(res)
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    *slot = None;
+                    Some(PdfImageJobResult::Failed(
+                        crate::i18n::say("Picture operation stopped").to_owned(),
+                    ))
+                }
+            }
+        });
+        if let Some(res) = result {
+            st.image_busy = false;
+            match res {
+                PdfImageJobResult::Extracted(msg) => {
+                    st.status = msg.clone();
+                    app.notify(msg);
+                }
+                PdfImageJobResult::Updated(updated, msg) => {
+                    if let Some(doc) = app.active_doc_mut() {
+                        refresh_pdf_source(ctx, doc, &mut st, updated);
+                    }
+                    st.status = msg.clone();
+                    app.notify(msg);
+                }
+                PdfImageJobResult::Failed(e) => st.status = e,
+            }
+        }
+    }
+
+    let (has_source_pdf, page_count) = match app.active_doc() {
+        Some(doc) => (
+            doc.assets.files.contains_key("source.pdf"),
+            doc.notebook.pages.len().max(1),
+        ),
+        None => (false, 1),
+    };
+    st.new_field_page = st.new_field_page.clamp(1, page_count);
+    st.stamp_page = st.stamp_page.clamp(1, page_count);
+
+    // Extract AcroForm fields and embedded pictures once per active PDF document.
     if let Some(doc) = app.active_doc()
         && st.loaded_doc != Some(doc.notebook.id)
     {
         st.loaded_doc = Some(doc.notebook.id);
-        st.fields = doc
-            .assets
-            .files
-            .get("source.pdf")
+        st.detected.clear();
+        let src = doc.assets.files.get("source.pdf");
+        st.fields = src
             .and_then(|b| extract_acroform_fields(b).ok())
+            .unwrap_or_default();
+        st.images = src
+            .and_then(|b| list_pdf_images(b).ok())
             .unwrap_or_default();
         for f in &mut st.fields {
             if let Some(v) = doc.notebook.pdf_form_values.get(&f.name) {
@@ -1067,130 +1395,547 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         }
     }
 
+    let sig_names: Vec<String> = app
+        .signature_library
+        .items
+        .iter()
+        .map(|s| s.name.clone())
+        .collect();
+    if !sig_names.is_empty() {
+        st.stamp_sig_idx = st.stamp_sig_idx.min(sig_names.len() - 1);
+    }
+
     let mut save_forms = false;
+    let mut start_detect = false;
+    let mut add_detected = false;
+    let mut add_single_field = false;
+    let mut place_stamp = false;
     let mut export_encrypted = false;
+    let mut extract_img: Option<(u32, u16)> = None;
+    let mut replace_img: Option<(u32, u16)> = None;
+    let mut remove_img: Option<(usize, String)> = None;
+
     let out = crate::ui::widgets::settings_sheet(
         ctx,
         "pdf_forms_encrypt_sheet",
         "PDF forms and passwords",
         "Close",
+        600.0,
         520.0,
-        440.0,
         |ui| {
-            crate::ui::widgets::section_label(ui, "Interactive AcroForm Fields");
-            if st.fields.is_empty() {
-                ui.label(
-                    RichText::new(crate::i18n::say(
-                        "No interactive AcroForm fields detected on source.pdf.",
-                    ))
-                    .size(12.0)
-                    .color(text_muted()),
-                );
-            } else {
-                egui::ScrollArea::vertical()
-                    .max_height(150.0)
-                    .show(ui, |ui| {
-                        for f in &mut st.fields {
-                            ui.horizontal(|ui| {
-                                ui.label(RichText::new(&f.name).size(12.0));
-                                match f.kind {
-                                    PdfFormFieldKind::Checkbox => {
-                                        let mut on =
-                                            matches!(f.value.as_str(), "Yes" | "On" | "true" | "1");
-                                        if ui
-                                            .add_enabled(
-                                                !f.read_only,
-                                                egui::Checkbox::new(&mut on, ""),
-                                            )
-                                            .changed()
-                                        {
-                                            f.value = if on {
-                                                "Yes".into()
-                                            } else {
-                                                crate::i18n::say("Off").into()
-                                            };
+            let tabs = [
+                (PdfToolsTab::Fill, crate::i18n::say("Fill")),
+                (PdfToolsTab::AddField, crate::i18n::say("Add field")),
+                (PdfToolsTab::FillAndSign, crate::i18n::say("Fill and sign")),
+                (PdfToolsTab::Images, crate::i18n::say("Pictures")),
+                (PdfToolsTab::Passwords, crate::i18n::say("Passwords")),
+            ];
+            crate::ui::widgets::segmented(ui, &mut st.tab, &tabs);
+            ui.add_space(10.0);
+
+            match st.tab {
+                PdfToolsTab::Fill => {
+                    crate::ui::widgets::section_label(ui, "Interactive AcroForm Fields");
+                    if !has_source_pdf {
+                        ui.label(
+                            RichText::new(crate::i18n::say(
+                                "No source PDF is attached to this notebook.",
+                            ))
+                            .size(12.0)
+                            .color(text_muted()),
+                        );
+                    } else if st.fields.is_empty() {
+                        ui.label(
+                            RichText::new(crate::i18n::say("No form fields on this PDF yet."))
+                                .size(12.0)
+                                .color(text_muted()),
+                        );
+                    } else {
+                        egui::ScrollArea::vertical()
+                            .max_height(210.0)
+                            .show(ui, |ui| {
+                                for (idx, f) in st.fields.iter_mut().enumerate() {
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(&f.name).size(12.0));
+                                        match f.kind {
+                                            PdfFormFieldKind::Checkbox => {
+                                                let mut on = matches!(
+                                                    f.value.as_str(),
+                                                    "Yes" | "On" | "true" | "1"
+                                                );
+                                                if ui
+                                                    .add_enabled(
+                                                        !f.read_only,
+                                                        egui::Checkbox::new(&mut on, ""),
+                                                    )
+                                                    .changed()
+                                                {
+                                                    f.value =
+                                                        if on { "Yes".into() } else { "Off".into() };
+                                                }
+                                            }
+                                            PdfFormFieldKind::Choice if !f.options.is_empty() => {
+                                                let mut picked = f
+                                                    .options
+                                                    .iter()
+                                                    .position(|o| o == &f.value)
+                                                    .unwrap_or(0);
+                                                let opts: Vec<(usize, &str)> = f
+                                                    .options
+                                                    .iter()
+                                                    .enumerate()
+                                                    .map(|(i, o)| (i, o.as_str()))
+                                                    .collect();
+                                                let label = f
+                                                    .options
+                                                    .get(picked)
+                                                    .map(String::as_str)
+                                                    .unwrap_or("");
+                                                ui.add_enabled_ui(!f.read_only, |ui| {
+                                                    if crate::ui::widgets::dropdown_sized(
+                                                        ui,
+                                                        ("pdf_form_choice", idx),
+                                                        label,
+                                                        &mut picked,
+                                                        &opts,
+                                                        180.0,
+                                                    ) {
+                                                        f.value = f.options[picked].clone();
+                                                    }
+                                                });
+                                            }
+                                            PdfFormFieldKind::Text | PdfFormFieldKind::Choice => {
+                                                ui.add_enabled(
+                                                    !f.read_only,
+                                                    crate::ui::theme::line_edit(&mut f.value)
+                                                        .desired_width(210.0),
+                                                );
+                                            }
+                                            PdfFormFieldKind::Signature => {
+                                                ui.label(
+                                                    RichText::new(crate::i18n::say(
+                                                        "Signature field (use Fill and sign to sign)",
+                                                    ))
+                                                    .size(11.5)
+                                                    .color(text_muted()),
+                                                );
+                                            }
                                         }
-                                    }
-                                    PdfFormFieldKind::Text | PdfFormFieldKind::Choice => {
-                                        ui.add_enabled(
-                                            !f.read_only,
-                                            crate::ui::theme::line_edit(&mut f.value)
-                                                .desired_width(200.0),
-                                        );
-                                    }
+                                    });
                                 }
                             });
+                    }
+                    ui.add_space(8.0);
+                    ui.horizontal_wrapped(|ui| {
+                        if has_source_pdf
+                            && !st.fields.is_empty()
+                            && crate::ui::widgets::tool_chip(
+                                ui,
+                                crate::i18n::say("Save form values"),
+                                true,
+                            )
+                            .clicked()
+                        {
+                            save_forms = true;
                         }
-                    });
-                if crate::ui::widgets::tool_chip(ui, "Write Form Values to PDF", true).clicked() {
-                    save_forms = true;
-                }
-            }
-            ui.add_space(10.0);
-            crate::ui::widgets::section_label(ui, "Export with a password");
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::say("Password to open:"));
-                ui.add(
-                    crate::ui::theme::line_edit(&mut st.password)
-                        .password(true)
-                        .desired_width(180.0),
-                );
-                crate::ui::password::meter(ui, &st.password, 180.0);
-            });
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::say("Owner password:"))
-                    .tip("Lifts the limits below. Leave it empty and nobody can.");
-                ui.add(
-                    crate::ui::theme::line_edit(&mut st.owner_password)
-                        .password(true)
-                        .desired_width(180.0)
-                        .hint_text("optional"),
-                );
-            });
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::say("Readers may:"));
-                ui.checkbox(&mut st.allowed.print, crate::i18n::say("Print"));
-                ui.checkbox(&mut st.allowed.copy, crate::i18n::say("Copy text"));
-                ui.checkbox(&mut st.allowed.change, crate::i18n::say("Change it"));
-            });
-            ui.label(
-                RichText::new(crate::i18n::say("The whole notebook with your notes, encrypted with AES-256. A forgotten password cannot be recovered."))
-                    .size(11.5)
-                    .color(text_secondary()),
-            );
-            let ready = !st.password.is_empty()
-                || !(st.allowed.print && st.allowed.copy && st.allowed.change);
-            ui.horizontal(|ui| {
-                if crate::ui::widgets::tool_chip(ui, "Export…", ready).clicked() && ready {
-                    export_encrypted = true;
-                }
-                if crate::ui::widgets::tool_chip(ui, "Save a copy of the PDF…", false).clicked()
-                    && let Some(doc) = app.active_doc()
-                    && let Some(raw) = doc.assets.files.get("source.pdf")
-                    && let Some(dest) = rfd::FileDialog::new()
-                        .add_filter("PDF Document", &["pdf"])
-                        .set_file_name(format!("{}_delta.pdf", doc.notebook.title))
-                        .save_file()
-                {
-                    match crate::engine::pdf_io::save_linked_pdf_incremental_checked(
-                        &dest,
-                        raw,
-                        &crate::i18n::fill("NoteTypeSys rev {}", &[&doc.notebook.revision]),
-                        None,
-                    ) {
-                        Ok(rev) => {
-                            let short = rev.sha256_hex.get(..12).unwrap_or(&rev.sha256_hex);
-                            st.status = crate::i18n::fill(
-                                "Saved incremental PDF delta ({} bytes, SHA {short}…)",
-                                &[&rev.byte_len, &short],
+                        if has_source_pdf
+                            && crate::ui::widgets::tool_chip(
+                                ui,
+                                crate::i18n::say("Detect fields"),
+                                !st.detecting,
+                            )
+                            .clicked()
+                            && !st.detecting
+                        {
+                            start_detect = true;
+                        }
+                        if st.detecting {
+                            ui.spinner();
+                            ui.label(
+                                RichText::new(crate::i18n::say("Searching for fields…"))
+                                    .size(12.0)
+                                    .color(text_secondary()),
                             );
                         }
-                        Err(e) => {
-                            st.status = crate::i18n::fill("Incremental save failed: {e}", &[&e])
+                        if has_source_pdf
+                            && !st.detected.is_empty()
+                            && crate::ui::widgets::tool_chip(
+                                ui,
+                                crate::i18n::say("Add detected fields"),
+                                true,
+                            )
+                            .clicked()
+                        {
+                            add_detected = true;
+                        }
+                    });
+                }
+                PdfToolsTab::AddField => {
+                    if !has_source_pdf {
+                        ui.label(
+                            RichText::new(crate::i18n::say(
+                                "No source PDF is attached to this notebook.",
+                            ))
+                            .size(12.0)
+                            .color(text_muted()),
+                        );
+                    } else {
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::say("Page"));
+                            ui.add(
+                                egui::DragValue::new(&mut st.new_field_page).range(1..=page_count),
+                            );
+                        });
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::say("Field name"));
+                            ui.add(
+                                crate::ui::theme::line_edit(&mut st.new_field_name)
+                                    .desired_width(220.0),
+                            );
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(crate::i18n::say("Field type"));
+                            let kinds = [
+                                (PdfFormFieldKind::Text, crate::i18n::say("Text")),
+                                (PdfFormFieldKind::Checkbox, crate::i18n::say("Checkbox")),
+                                (PdfFormFieldKind::Choice, crate::i18n::say("Choice")),
+                                (PdfFormFieldKind::Signature, crate::i18n::say("Signature")),
+                            ];
+                            crate::ui::widgets::segmented(ui, &mut st.new_field_kind, &kinds);
+                        });
+                        if st.new_field_kind == PdfFormFieldKind::Choice {
+                            ui.horizontal(|ui| {
+                                ui.label(crate::i18n::say("Options (comma separated)"));
+                                ui.add(
+                                    crate::ui::theme::line_edit(&mut st.new_field_options)
+                                        .desired_width(240.0),
+                                );
+                            });
+                        }
+                        if st.new_field_kind == PdfFormFieldKind::Text {
+                            ui.horizontal(|ui| {
+                                ui.label(crate::i18n::say("Multiline"));
+                                crate::ui::widgets::switch(ui, &mut st.new_field_multiline);
+                            });
+                        }
+                        rect_inputs(ui, &mut st.new_field_rect);
+                        ui.add_space(6.0);
+                        if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Add field"), true)
+                            .clicked()
+                        {
+                            add_single_field = true;
                         }
                     }
                 }
-            });
+                PdfToolsTab::FillAndSign => {
+                    if !has_source_pdf {
+                        ui.label(
+                            RichText::new(crate::i18n::say(
+                                "No source PDF is attached to this notebook.",
+                            ))
+                            .size(12.0)
+                            .color(text_muted()),
+                        );
+                    } else {
+                        ui.horizontal(|ui| {
+                            ui.label(crate::i18n::say("Page"));
+                            ui.add(egui::DragValue::new(&mut st.stamp_page).range(1..=page_count));
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(crate::i18n::say("Stamp type"));
+                            let kinds = [
+                                (FillStampUiKind::Signature, crate::i18n::say("Signature")),
+                                (
+                                    FillStampUiKind::RubberStamp,
+                                    crate::i18n::say("Rubber stamp"),
+                                ),
+                                (FillStampUiKind::Text, crate::i18n::say("Text")),
+                                (FillStampUiKind::Date, crate::i18n::say("Date")),
+                                (FillStampUiKind::Checkmark, crate::i18n::say("Checkmark")),
+                                (FillStampUiKind::Cross, crate::i18n::say("Cross")),
+                            ];
+                            crate::ui::widgets::segmented(ui, &mut st.stamp_kind, &kinds);
+                        });
+                        match st.stamp_kind {
+                            FillStampUiKind::Signature => {
+                                if !sig_names.is_empty() {
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::say("Saved signature"));
+                                        let items: Vec<(usize, &str)> = sig_names
+                                            .iter()
+                                            .enumerate()
+                                            .map(|(i, n)| (i, n.as_str()))
+                                            .collect();
+                                        let current = sig_names
+                                            .get(st.stamp_sig_idx)
+                                            .map(String::as_str)
+                                            .unwrap_or("");
+                                        crate::ui::widgets::dropdown_sized(
+                                            ui,
+                                            "fill_sign_preset",
+                                            current,
+                                            &mut st.stamp_sig_idx,
+                                            &items,
+                                            200.0,
+                                        );
+                                    });
+                                } else {
+                                    ui.label(
+                                        RichText::new(crate::i18n::say(
+                                            "Use a saved signature or type a name below.",
+                                        ))
+                                        .size(11.5)
+                                        .color(text_muted()),
+                                    );
+                                }
+                                ui.horizontal(|ui| {
+                                    ui.label(crate::i18n::say("Typed name"));
+                                    ui.add(
+                                        crate::ui::theme::line_edit(&mut st.stamp_text)
+                                            .desired_width(220.0),
+                                    );
+                                });
+                            }
+                            FillStampUiKind::RubberStamp => {
+                                ui.horizontal(|ui| {
+                                    ui.label(crate::i18n::say("Preset"));
+                                    let presets: Vec<(RubberStampPreset, &str)> =
+                                        RubberStampPreset::ALL
+                                            .into_iter()
+                                            .map(|p| (p, crate::i18n::say(p.label())))
+                                            .collect();
+                                    crate::ui::widgets::dropdown_sized(
+                                        ui,
+                                        "rubber_stamp_preset",
+                                        crate::i18n::say(st.stamp_preset.label()),
+                                        &mut st.stamp_preset,
+                                        &presets,
+                                        180.0,
+                                    );
+                                });
+                                if st.stamp_preset == RubberStampPreset::Custom {
+                                    ui.horizontal(|ui| {
+                                        ui.label(crate::i18n::say("Label"));
+                                        ui.add(
+                                            crate::ui::theme::line_edit(&mut st.stamp_text)
+                                                .hint_text(crate::i18n::say("Stamp text"))
+                                                .desired_width(220.0),
+                                        );
+                                    });
+                                }
+                                ui.horizontal(|ui| {
+                                    ui.label(crate::i18n::say("Subtitle"));
+                                    ui.add(
+                                        crate::ui::theme::line_edit(&mut st.stamp_subtitle)
+                                            .hint_text(crate::i18n::say(
+                                                "Optional subtitle or date",
+                                            ))
+                                            .desired_width(220.0),
+                                    );
+                                });
+                                ui.horizontal(|ui| {
+                                    ui.label(crate::i18n::say("Angle"));
+                                    ui.add(
+                                        egui::DragValue::new(&mut st.stamp_rotation_deg)
+                                            .range(-30.0..=30.0)
+                                            .speed(1.0)
+                                            .max_decimals(0)
+                                            .suffix("°"),
+                                    );
+                                });
+                            }
+                            FillStampUiKind::Text => {
+                                ui.horizontal(|ui| {
+                                    ui.label(crate::i18n::say("Text"));
+                                    ui.add(
+                                        crate::ui::theme::line_edit(&mut st.stamp_text)
+                                            .desired_width(240.0),
+                                    );
+                                });
+                            }
+                            FillStampUiKind::Date => {
+                                let today =
+                                    crate::i18n::when::on_paper(chrono::Local::now().date_naive());
+                                ui.label(RichText::new(today).size(12.5).color(text_secondary()));
+                            }
+                            FillStampUiKind::Checkmark | FillStampUiKind::Cross => {}
+                        }
+                        rect_inputs(ui, &mut st.stamp_rect);
+                        ui.add_space(6.0);
+                        if crate::ui::widgets::tool_chip(
+                            ui,
+                            crate::i18n::say("Place on page"),
+                            true,
+                        )
+                        .clicked()
+                        {
+                            place_stamp = true;
+                        }
+                    }
+                }
+                PdfToolsTab::Images => {
+                    crate::ui::widgets::section_label(ui, "Embedded PDF pictures");
+                    if !has_source_pdf {
+                        ui.label(
+                            RichText::new(crate::i18n::say(
+                                "No source PDF is attached to this notebook.",
+                            ))
+                            .size(12.0)
+                            .color(text_muted()),
+                        );
+                    } else if st.images.is_empty() {
+                        ui.label(
+                            RichText::new(crate::i18n::say("No embedded pictures in this PDF."))
+                                .size(12.0)
+                                .color(text_muted()),
+                        );
+                    } else {
+                        let busy = st.image_busy;
+                        egui::ScrollArea::vertical()
+                            .id_salt("pdf_images_scroll")
+                            .max_height(280.0)
+                            .show(ui, |ui| {
+                                for img in &st.images {
+                                    ui.horizontal_wrapped(|ui| {
+                                        let label = format!(
+                                            "P{} · /{} · {}×{} px",
+                                            img.page_index + 1,
+                                            img.xobj_name,
+                                            img.width_px,
+                                            img.height_px,
+                                        );
+                                        ui.label(RichText::new(label).size(12.0));
+                                        if crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Extract…"),
+                                            !busy,
+                                        )
+                                        .clicked()
+                                            && !busy
+                                        {
+                                            extract_img = Some(img.object_id);
+                                        }
+                                        if crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Replace…"),
+                                            !busy,
+                                        )
+                                        .clicked()
+                                            && !busy
+                                        {
+                                            replace_img = Some(img.object_id);
+                                        }
+                                        if crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Remove"),
+                                            !busy,
+                                        )
+                                        .clicked()
+                                            && !busy
+                                        {
+                                            remove_img =
+                                                Some((img.page_index, img.xobj_name.clone()));
+                                        }
+                                    });
+                                    ui.separator();
+                                }
+                            });
+                    }
+                }
+                PdfToolsTab::Passwords => {
+                    crate::ui::widgets::section_label(ui, "Export with a password");
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::say("Password to open:"));
+                        ui.add(
+                            crate::ui::theme::line_edit(&mut st.password)
+                                .password(true)
+                                .desired_width(180.0),
+                        );
+                        crate::ui::password::meter(ui, &st.password, 180.0);
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::say("Owner password:"))
+                            .tip("Lifts the limits below. Leave it empty and nobody can.");
+                        ui.add(
+                            crate::ui::theme::line_edit(&mut st.owner_password)
+                                .password(true)
+                                .desired_width(180.0)
+                                .hint_text("optional"),
+                        );
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label(crate::i18n::say("Readers may:"));
+                        ui.checkbox(&mut st.allowed.print, crate::i18n::say("Print"));
+                        ui.checkbox(&mut st.allowed.copy, crate::i18n::say("Copy text"));
+                        ui.checkbox(&mut st.allowed.change, crate::i18n::say("Change it"));
+                    });
+                    ui.label(
+                        RichText::new(crate::i18n::say(
+                            "The whole notebook with your notes, encrypted with AES-256. A forgotten password cannot be recovered.",
+                        ))
+                        .size(11.5)
+                        .color(text_secondary()),
+                    );
+                    let ready = !(st.password.is_empty()
+                        && st.allowed.print
+                        && st.allowed.copy
+                        && st.allowed.change);
+                    ui.horizontal(|ui| {
+                        if crate::ui::widgets::tool_chip(ui, "Export…", ready).clicked() && ready
+                        {
+                            export_encrypted = true;
+                        }
+                        let save_busy = st.saving_copy;
+                        if crate::ui::widgets::tool_chip(
+                            ui,
+                            crate::i18n::say("Save a copy of the PDF\u{2026}"),
+                            !save_busy,
+                        )
+                        .clicked()
+                            && !save_busy
+                            && let Some(doc) = app.active_doc()
+                            && doc.assets.files.get("source.pdf").is_some()
+                            && let Some(dest) = rfd::FileDialog::new()
+                                .add_filter("PDF Document", &["pdf"])
+                                .set_file_name(format!("{}_copy.pdf", doc.notebook.title))
+                                .save_file()
+                        {
+                            let nb = doc.notebook.clone();
+                            let assets = doc.assets.clone();
+                            let pages: Vec<usize> = (0..nb.pages.len()).collect();
+                            st.saving_copy = true;
+                            st.status = crate::i18n::say("Saving PDF copy\u{2026}").to_owned();
+                            let (tx, rx) = std::sync::mpsc::channel();
+                            PDF_SAVE_COPY_RX.with_borrow_mut(|slot| *slot = Some(rx));
+                            let bg_ctx = ctx.clone();
+                            crate::engine::job_pool::JobPool::global().spawn_background(
+                                move || {
+                                    let res = crate::engine::pdf_io::export_pdf_layers_to_bytes(
+                                        &nb,
+                                        &assets,
+                                        &pages,
+                                        crate::engine::pdf_io::ExportLayers::default(),
+                                    )
+                                    .and_then(|bytes| {
+                                        let rev = crate::engine::atomic_save::write_atomic_checked(
+                                            &dest, &bytes, None,
+                                        )?;
+                                        let short =
+                                            rev.sha256_hex.get(..12).unwrap_or(&rev.sha256_hex);
+                                        Ok(crate::i18n::fill(
+                                            "Saved copy of PDF ({} bytes, SHA {short}\u{2026})",
+                                            &[&rev.byte_len, &short],
+                                        ))
+                                    });
+                                    let _ = tx.send(res);
+                                    bg_ctx.request_repaint();
+                                },
+                            );
+                        }
+                    });
+                }
+            }
+
             if !st.status.is_empty() {
                 ui.add_space(6.0);
                 ui.label(RichText::new(&st.status).size(11.5).color(accent_ink()));
@@ -1198,18 +1943,268 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
         },
     );
 
-    if save_forms && let Some(doc) = app.active_doc_mut() {
-        for f in &st.fields {
-            doc.notebook
-                .pdf_form_values
-                .insert(f.name.clone(), f.value.clone());
+    if start_detect
+        && let Some(bytes) = app
+            .active_doc()
+            .and_then(|d| d.assets.files.get("source.pdf").cloned())
+    {
+        st.detecting = true;
+        st.status.clear();
+        let (tx, rx) = std::sync::mpsc::channel();
+        PDF_DETECT_RX.with_borrow_mut(|slot| *slot = Some(rx));
+        let bg_ctx = ctx.clone();
+        crate::engine::job_pool::JobPool::global().spawn_background(move || {
+            let _ = tx.send(detect_form_fields(&bytes));
+            bg_ctx.request_repaint();
+        });
+    }
+
+    if add_detected && let Some(doc) = app.active_doc_mut() {
+        let specs: Vec<NewFormField> = st
+            .detected
+            .iter()
+            .map(|d| NewFormField {
+                name: d.name.clone(),
+                kind: d.kind,
+                page_index: d.page_index,
+                rect_mm: d.rect_mm,
+                default_value: String::new(),
+                options: Vec::new(),
+                multiline: false,
+                read_only: false,
+            })
+            .collect();
+        if let Some(raw) = doc.assets.files.get("source.pdf") {
+            match add_form_fields(raw, &specs) {
+                Ok(updated) => {
+                    let count = specs.len();
+                    st.detected.clear();
+                    refresh_pdf_source(ctx, doc, &mut st, updated);
+                    st.status = match count {
+                        1 => crate::i18n::say("Added 1 field to source.pdf").to_owned(),
+                        n => crate::i18n::fill("Added {n} fields to source.pdf", &[&n]),
+                    };
+                }
+                Err(e) => st.status = e,
+            }
         }
-        if let Some(raw) = doc.assets.files.get("source.pdf").cloned()
-            && let Ok(updated) = write_acroform_values(&raw, &doc.notebook.pdf_form_values)
+    }
+
+    if add_single_field {
+        let name = st.new_field_name.trim().to_owned();
+        if name.is_empty() {
+            st.status = crate::i18n::say("Add a field name first").to_owned();
+        } else if let Some(doc) = app.active_doc_mut()
+            && let Some(raw) = doc.assets.files.get("source.pdf")
         {
-            doc.assets.files.insert("source.pdf".to_owned(), updated);
-            doc.dirty = true;
-            st.status = crate::i18n::say("Saved AcroForm values into source.pdf").to_owned();
+            let options: Vec<String> = st
+                .new_field_options
+                .split(',')
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .map(str::to_owned)
+                .collect();
+            let spec = NewFormField {
+                name: name.clone(),
+                kind: st.new_field_kind,
+                page_index: st.new_field_page.saturating_sub(1),
+                rect_mm: st.new_field_rect,
+                default_value: if st.new_field_kind == PdfFormFieldKind::Checkbox {
+                    "Off".into()
+                } else {
+                    String::new()
+                },
+                options,
+                multiline: st.new_field_multiline,
+                read_only: false,
+            };
+            match add_form_fields(raw, &[spec]) {
+                Ok(updated) => {
+                    refresh_pdf_source(ctx, doc, &mut st, updated);
+                    st.new_field_name.clear();
+                    st.status = crate::i18n::fill("Added field {name} to source.pdf", &[&name]);
+                }
+                Err(e) => st.status = e,
+            }
+        }
+    }
+
+    if place_stamp {
+        let ink_rgb = [20, 32, 74];
+        let kind = match st.stamp_kind {
+            FillStampUiKind::Signature => {
+                if !st.stamp_text.trim().is_empty() {
+                    Some(FillStampKind::Signature(SignaturePreset::from_font(
+                        "Typed",
+                        st.stamp_text.trim(),
+                        "",
+                        RgbaColor::rgb(ink_rgb[0], ink_rgb[1], ink_rgb[2]),
+                    )))
+                } else if let Some(preset) =
+                    app.signature_library.items.get(st.stamp_sig_idx).cloned()
+                {
+                    Some(FillStampKind::Signature(preset))
+                } else {
+                    st.status = crate::i18n::say("Type text or a name first").to_owned();
+                    None
+                }
+            }
+            FillStampUiKind::RubberStamp => {
+                let label = if st.stamp_preset == RubberStampPreset::Custom {
+                    st.stamp_text.trim().to_owned()
+                } else {
+                    st.stamp_preset.label().to_owned()
+                };
+                if label.is_empty() {
+                    st.status = crate::i18n::say("Type text or a name first").to_owned();
+                    None
+                } else {
+                    Some(FillStampKind::RubberStamp {
+                        label,
+                        subtitle: st.stamp_subtitle.trim().to_owned(),
+                        preset_name: st.stamp_preset.pdf_name().to_owned(),
+                        color_rgb: st.stamp_preset.default_rgb(),
+                        rotation_deg: st.stamp_rotation_deg,
+                    })
+                }
+            }
+            FillStampUiKind::Text => {
+                if st.stamp_text.trim().is_empty() {
+                    st.status = crate::i18n::say("Type text or a name first").to_owned();
+                    None
+                } else {
+                    Some(FillStampKind::Text {
+                        text: st.stamp_text.trim().to_owned(),
+                        size_pt: 11.0,
+                        italic: false,
+                        color_rgb: [20, 20, 26],
+                    })
+                }
+            }
+            FillStampUiKind::Date => Some(FillStampKind::Text {
+                text: crate::i18n::when::on_paper(chrono::Local::now().date_naive()),
+                size_pt: 11.0,
+                italic: false,
+                color_rgb: [20, 20, 26],
+            }),
+            FillStampUiKind::Checkmark => Some(FillStampKind::Checkmark { color_rgb: ink_rgb }),
+            FillStampUiKind::Cross => Some(FillStampKind::Cross { color_rgb: ink_rgb }),
+        };
+        if let Some(kind) = kind
+            && let Some(doc) = app.active_doc_mut()
+            && let Some(raw) = doc.assets.files.get("source.pdf")
+        {
+            let p = st.stamp_page;
+            let stamp = FillStamp {
+                page_index: p.saturating_sub(1),
+                rect_mm: st.stamp_rect,
+                kind,
+            };
+            match stamp_fill_and_sign(raw, &[stamp]) {
+                Ok(updated) => {
+                    refresh_pdf_source(ctx, doc, &mut st, updated);
+                    st.status = crate::i18n::fill("Placed on page {p}", &[&p]);
+                }
+                Err(e) => st.status = e,
+            }
+        }
+    }
+
+    if let Some(obj_id) = extract_img
+        && let Some(doc) = app.active_doc()
+        && let Some(raw) = doc.assets.files.get("source.pdf").cloned()
+        && let Some(dest) = rfd::FileDialog::new()
+            .add_filter("PNG", &["png"])
+            .set_file_name("picture.png")
+            .save_file()
+    {
+        st.image_busy = true;
+        let (tx, rx) = std::sync::mpsc::channel();
+        PDF_IMAGE_RX.with_borrow_mut(|slot| *slot = Some(rx));
+        let bg_ctx = ctx.clone();
+        crate::engine::job_pool::JobPool::global().spawn_background(move || {
+            let out = extract_pdf_image_png(&raw, obj_id).and_then(|png| {
+                crate::model::archive::write_file_atomically(&dest, &png)?;
+                Ok(crate::i18n::say("Saved picture.").to_owned())
+            });
+            let _ = tx.send(match out {
+                Ok(msg) => PdfImageJobResult::Extracted(msg),
+                Err(e) => PdfImageJobResult::Failed(e),
+            });
+            bg_ctx.request_repaint();
+        });
+    }
+
+    if let Some(obj_id) = replace_img
+        && let Some(doc) = app.active_doc()
+        && let Some(raw) = doc.assets.files.get("source.pdf").cloned()
+        && let Some(src_path) = rfd::FileDialog::new()
+            .add_filter(
+                "Pictures",
+                &["png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff"],
+            )
+            .pick_file()
+    {
+        st.image_busy = true;
+        let (tx, rx) = std::sync::mpsc::channel();
+        PDF_IMAGE_RX.with_borrow_mut(|slot| *slot = Some(rx));
+        let bg_ctx = ctx.clone();
+        crate::engine::job_pool::JobPool::global().spawn_background(move || {
+            let out = (|| {
+                let len = std::fs::metadata(&src_path)
+                    .map_err(|e| format!("Failed to read picture: {e}"))?
+                    .len();
+                if len > (64 << 20) {
+                    return Err("Replacement picture exceeds 64 MB limit".to_owned());
+                }
+                let bytes =
+                    std::fs::read(&src_path).map_err(|e| format!("Failed to read picture: {e}"))?;
+                let updated = replace_pdf_image(&raw, obj_id, &bytes)?;
+                Ok((updated, crate::i18n::say("Replaced picture.").to_owned()))
+            })();
+            let _ = tx.send(match out {
+                Ok((updated, msg)) => PdfImageJobResult::Updated(updated, msg),
+                Err(e) => PdfImageJobResult::Failed(e),
+            });
+            bg_ctx.request_repaint();
+        });
+    }
+
+    if let Some((page_index, xobj_name)) = remove_img
+        && let Some(doc) = app.active_doc()
+        && let Some(raw) = doc.assets.files.get("source.pdf").cloned()
+    {
+        st.image_busy = true;
+        let (tx, rx) = std::sync::mpsc::channel();
+        PDF_IMAGE_RX.with_borrow_mut(|slot| *slot = Some(rx));
+        let bg_ctx = ctx.clone();
+        crate::engine::job_pool::JobPool::global().spawn_background(move || {
+            let out = remove_pdf_image(&raw, page_index, &xobj_name)
+                .map(|updated| (updated, crate::i18n::say("Removed picture.").to_owned()));
+            let _ = tx.send(match out {
+                Ok((updated, msg)) => PdfImageJobResult::Updated(updated, msg),
+                Err(e) => PdfImageJobResult::Failed(e),
+            });
+            bg_ctx.request_repaint();
+        });
+    }
+
+    if save_forms && let Some(doc) = app.active_doc_mut() {
+        let values = st
+            .fields
+            .iter()
+            .filter(|f| !f.read_only && f.kind != PdfFormFieldKind::Signature)
+            .map(|f| (f.name.clone(), f.value.clone()))
+            .collect();
+        if let Some(raw) = doc.assets.files.get("source.pdf") {
+            match write_acroform_values(raw, &values) {
+                Ok(updated) => {
+                    doc.notebook.pdf_form_values = values;
+                    refresh_pdf_source(ctx, doc, &mut st, updated);
+                    st.status = crate::i18n::say("Saved form values to source.pdf").to_owned();
+                }
+                Err(e) => st.status = e,
+            }
         }
     }
 
@@ -1249,6 +2244,177 @@ fn show_pdf_tools_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
 
     if out.done || out.cancel {
         st.open = false;
+    }
+    ctx.data_mut(|d| d.insert_temp(id, st));
+}
+
+fn show_print_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
+    let id = Id::unique(ID_PRINT_MODAL);
+    let Some(mut st) = ctx.data(|d| d.get_temp::<PrintModalState>(id)) else {
+        return;
+    };
+    if !st.open {
+        return;
+    }
+
+    if st.loading_printers {
+        let res = PRINT_PRINTERS_RX.with_borrow_mut(|slot| {
+            let rx = slot.as_ref()?;
+            match rx.try_recv() {
+                Ok(v) => {
+                    *slot = None;
+                    Some(v)
+                }
+                Err(std::sync::mpsc::TryRecvError::Empty) => None,
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    *slot = None;
+                    Some(Ok(Vec::new()))
+                }
+            }
+        });
+        if let Some(res) = res {
+            st.loading_printers = false;
+            if let Ok(list) = res {
+                st.printers = list;
+            }
+        }
+    }
+
+    let (total_pages, current_page_1b) = if st.pdf_override.is_some() {
+        (st.pdf_override_pages.max(1), 1usize)
+    } else if let Some(doc) = app.active_doc() {
+        (
+            doc.notebook.pages.len().max(1),
+            (doc.active_page + 1).clamp(1, doc.notebook.pages.len().max(1)),
+        )
+    } else {
+        (1, 1)
+    };
+
+    let effective_range = match st.range_mode {
+        PrintRangeMode::All => String::new(),
+        PrintRangeMode::Current => current_page_1b.to_string(),
+        PrintRangeMode::Custom => st.range_text.clone(),
+    };
+    let plan = PrintPlan {
+        range: effective_range,
+        parity: st.parity,
+        reverse: st.reverse,
+        copies: st.copies,
+        collate: st.collate,
+    };
+    let preview = resolve_print_pages(total_pages, &plan);
+    let mut trigger_print = false;
+
+    let out = crate::ui::widgets::settings_sheet(
+        ctx,
+        "print_options_sheet",
+        "Print options",
+        "Cancel",
+        480.0,
+        440.0,
+        |ui| {
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::say("Printer"));
+                let mut opts: Vec<(String, &str)> =
+                    vec![(String::new(), crate::i18n::say("System default"))];
+                for p in &st.printers {
+                    opts.push((p.clone(), p.as_str()));
+                }
+                let printer_label = st.printer.clone();
+                let current_lbl = if printer_label.is_empty() {
+                    crate::i18n::say("System default")
+                } else {
+                    printer_label.as_str()
+                };
+                crate::ui::widgets::dropdown_sized(
+                    ui,
+                    "print_printer_select",
+                    current_lbl,
+                    &mut st.printer,
+                    &opts,
+                    240.0,
+                );
+            });
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(crate::i18n::say("Pages"));
+                let modes = [
+                    (PrintRangeMode::All, crate::i18n::say("All")),
+                    (PrintRangeMode::Current, crate::i18n::say("Current page")),
+                    (PrintRangeMode::Custom, crate::i18n::say("Custom")),
+                ];
+                crate::ui::widgets::segmented(ui, &mut st.range_mode, &modes);
+            });
+            if st.range_mode == PrintRangeMode::Custom {
+                ui.horizontal(|ui| {
+                    ui.label(crate::i18n::say("Range"));
+                    ui.add(
+                        crate::ui::theme::line_edit(&mut st.range_text)
+                            .hint_text("1-3, 5")
+                            .desired_width(180.0),
+                    );
+                });
+            }
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(crate::i18n::say("Subset"));
+                let parities = [
+                    (PageParity::All, crate::i18n::say("All")),
+                    (PageParity::Odd, crate::i18n::say("Odd")),
+                    (PageParity::Even, crate::i18n::say("Even")),
+                ];
+                crate::ui::widgets::segmented(ui, &mut st.parity, &parities);
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::say("Reverse order"));
+                crate::ui::widgets::switch(ui, &mut st.reverse);
+            });
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                ui.label(crate::i18n::say("Copies"));
+                ui.add(egui::DragValue::new(&mut st.copies).range(1..=99));
+                ui.add_space(12.0);
+                ui.label(crate::i18n::say("Collate"));
+                crate::ui::widgets::switch(ui, &mut st.collate);
+            });
+            ui.add_space(10.0);
+            match &preview {
+                Ok(list) => {
+                    ui.label(
+                        RichText::new(crate::i18n::fill("Will print {} page(s)", &[&list.len()]))
+                            .size(12.0)
+                            .color(text_secondary()),
+                    );
+                }
+                Err(e) => {
+                    ui.label(RichText::new(e).size(12.0).color(ACCENT_DANGER));
+                }
+            }
+            ui.add_space(10.0);
+            let can_print = preview.is_ok();
+            if ui
+                .add_enabled_ui(can_print, |ui| {
+                    crate::ui::widgets::tool_chip(ui, crate::i18n::say("Print"), true)
+                })
+                .inner
+                .clicked()
+            {
+                trigger_print = true;
+            }
+        },
+    );
+
+    if trigger_print && preview.is_ok() {
+        let printer = (!st.printer.trim().is_empty()).then(|| st.printer.clone());
+        let pdf_override = st.pdf_override.as_ref().map(|a| (**a).clone());
+        app.print_with_plan(plan, printer, pdf_override);
+        st.open = false;
+        st.pdf_override = None;
+    } else if out.done || out.cancel {
+        st.open = false;
+        st.pdf_override = None;
     }
     ctx.data_mut(|d| d.insert_temp(id, st));
 }

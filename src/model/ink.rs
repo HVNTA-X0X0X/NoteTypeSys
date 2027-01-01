@@ -250,6 +250,38 @@ pub struct StrokeSample {
     pub tilt_x: f32,
     pub tilt_y: f32,
     pub timestamp_ms: u64,
+    /// Pen barrel rotation in degrees, 0..=360, clockwise on the page. 0 = unknown or none.
+    #[serde(skip_serializing_if = "is_zero_f32")]
+    pub twist: f32,
+}
+
+fn is_zero_f32(v: &f32) -> bool {
+    *v == 0.0
+}
+
+/// The barrel rotation `t` of the way from `a` to `b`, the short way round the circle. It is 0
+/// (none) only when both are: a stroke with rotation that passes through north reads 360.
+#[inline]
+pub fn lerp_twist(a: f32, b: f32, t: f32) -> f32 {
+    if a == b {
+        return a;
+    }
+    let way = (b - a + 180.0).rem_euclid(360.0) - 180.0;
+    turned_twist(a, way * t)
+}
+
+/// `twist` turned by `by` degrees, in (0, 360]: it stays "has rotation".
+#[inline]
+pub fn turned_twist(twist: f32, by: f32) -> f32 {
+    let v = (twist + by).rem_euclid(360.0);
+    if v == 0.0 { 360.0 } else { v }
+}
+
+/// What a cache needs to tell rotations apart without reading every sample; 0 without rotation.
+pub fn twist_key(samples: &[StrokeSample]) -> u32 {
+    let at = |i: usize| samples.get(i).map_or(0, |s| s.twist.to_bits());
+    let last = samples.len().saturating_sub(1);
+    at(0) ^ at(last / 2).rotate_left(11) ^ at(last).rotate_left(22)
 }
 
 impl Default for StrokeSample {
@@ -261,6 +293,7 @@ impl Default for StrokeSample {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 0,
+            twist: 0.0,
         }
     }
 }
@@ -1020,6 +1053,10 @@ pub struct PdfTextOverride {
     pub original_text: String,
     pub replacement_text: String,
     pub font_size_pt: f32,
+    #[serde(default)]
+    pub bold: bool,
+    #[serde(default)]
+    pub italic: bool,
     pub color: RgbaColor,
     pub bg_color: RgbaColor,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1210,6 +1247,7 @@ mod audio_sync_stroke_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 42,
+                twist: 0.0,
             }],
         );
         let clip_id = Uuid::new_v4();
@@ -1219,5 +1257,36 @@ mod audio_sync_stroke_tests {
         let back: Stroke = serde_json::from_str(&json).expect("deserialize stroke");
         assert_eq!(back.audio_clip_id, Some(clip_id));
         assert_eq!(back.audio_offset_ms, Some(12_345));
+    }
+}
+
+#[cfg(test)]
+mod twist_tests {
+    use super::*;
+
+    #[test]
+    fn a_sample_stays_32_bytes() {
+        assert_eq!(std::mem::size_of::<StrokeSample>(), 32);
+    }
+
+    #[test]
+    fn rotation_is_interpolated_the_short_way_round() {
+        assert_eq!(lerp_twist(350.0, 10.0, 0.5), 360.0);
+        assert_eq!(lerp_twist(10.0, 350.0, 0.25), 5.0);
+        assert_eq!(lerp_twist(350.0, 10.0, 0.75), 5.0);
+        assert_eq!(lerp_twist(0.0, 0.0, 0.5), 0.0);
+        assert_eq!(lerp_twist(80.0, 100.0, 0.5), 90.0);
+    }
+
+    #[test]
+    fn json_without_rotation_is_as_before() {
+        let plain = serde_json::to_string(&StrokeSample::default()).unwrap();
+        assert!(!plain.contains("twist"), "{plain}");
+        let s = StrokeSample {
+            twist: 45.0,
+            ..StrokeSample::default()
+        };
+        let back: StrokeSample = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+        assert_eq!(back, s);
     }
 }

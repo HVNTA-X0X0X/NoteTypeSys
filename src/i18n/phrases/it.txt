@@ -626,7 +626,7 @@ I quaderni e i loro nomi vengono cifrati su questo computer prima del caricament
 Codice di recupero
 L'ho salvato
 Salva in un file…
-Codice di recupero di NoteTypeSys\\r\n\\r\n{code}\\r\n
+Codice di recupero di NoteTypeSys\n\n{code}\n
 Impossibile salvare il codice: {e}
 Copiato
 {} è cifrato
@@ -2395,6 +2395,7 @@ Con stella
 Data di creazione
 Ultima modifica
 Scegli la cartella per tutto ciò che è in NoteTypeSys
+Questa è una copia portatile: tutto è nella cartella Data accanto al programma.
 La variabile NOTESYS_DATA_DIR di questo computer decide la cartella, quindi non si può cambiare qui.
 Una cartella per tutto: quaderni, disegni, PDF, documenti, Conoscenza, il tuo profilo. Può stare in un vault di Obsidian o nella cartella di un'app cloud.
 Cartella per tutto
@@ -2416,7 +2417,7 @@ Conoscenza lascia {}. I file restano lì.
 In questa cartella c'è già una libreria di NoteTypeSys. Viene aperta così com'è. La libreria che hai ora non viene aggiunta e resta dov'è.
 Tutto viene copiato e ogni copia controllata. Poi NoteTypeSys riparte e usa la nuova cartella. Quella vecchia resta finché non la rimuovi. Se qualcosa va storto, non cambia niente.
 Nella cartella di un cloud: rendila disponibile offline e usa NoteTypeSys su un computer alla volta.
-Chiede a GitHub solo quando premi il pulsante. Il programma di installazione viene controllato prima di partire.
+Chiede a GitHub una volta al giorno, o quando premi il pulsante. Ciò che scarica viene controllato prima dell’uso. Una nuova versione si installa quando chiudi NoteTypeSys.
 Apri la pagina di download
 Cerca aggiornamenti
 Questa è la versione più recente
@@ -3609,6 +3610,7 @@ Oscura un'area
 Risistema le note
 Frecce per spostarti · Shift+freccia seleziona · Enter o F2 modifica · Ctrl+C copia · Ctrl+V incolla
 Come quando si capovolge tutta la pila
+Chiede a GitHub solo quando premi il pulsante. Il programma di installazione viene controllato prima di partire.
 Tema Atlas
 Allega SRT o WebVTT
 Schede automatiche
@@ -4534,10 +4536,12 @@ Piramide a base quadrata
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Il più veloce e preciso. Tedesco, inglese e altre 23 lingue europee.
 99 lingue. Più lento, per le lingue che Parakeet non conosce.
 99 lingue. Download piccolo, più errori.
+Molto piccolo e veloce, 75 lingue. Un download per ogni gruppo di lingue.
 Nessun download. Capisce solo dettature semplici.
 Normale
 Sottotitolo
@@ -6321,6 +6325,10 @@ Salva con password
 La password non è giusta.
 Questo file è bloccato in un modo vecchio che qui non si può aprire.
 Word con password (.docx)
+Aggiornamenti automatici
+NoteTypeSys si riavvia con la nuova versione
+La versione {} è pronta. Si installa quando chiudi NoteTypeSys
+È uscita la versione {}. La trovi nelle Impostazioni, in Risoluzione problemi
 Tutte le scritture installate (più lingue)
 Qualsiasi server che usa CalDAV.
 In qualsiasi momento
@@ -6506,3 +6514,167 @@ Creazione
 Privacy
 Orario
 Sblocca
+L'altro computer ha una versione diversa di NoteTypeSys. Aggiorna entrambi e riprova.
+La nuova versione non è firmata da NoteTypeSys. Non è stata installata
+modificato
+Testo da mostrare
+Confronto in corso…
+Modifiche al testo: {}
+Rispondi
+Formato data
+Formato ora
+PDF come\ntesto
+Modifica un PDF come testo…
+Modifica un PDF come testo
+Un documento di testo
+Il testo PDF originale rimane nel file. Usa l’oscuramento permanente per rimuovere i contenuti riservati.
+Oscuramento in sospeso
+Completa gli oscuramenti in sospeso prima di esportare
+Riprova gli oscuramenti in sospeso
+Manca un file sotto un’area di oscuramento
+L’esportazione PDF sostituisce il testo modificabile. Il taccuino conserva l’originale per annullare; usa l’oscuramento permanente per i contenuti riservati.
+Seleziona un solo segmento di testo del PDF da modificare.
+Il testo sostitutivo non entra nella selezione.
+Aperto come documento di testo. Le interruzioni di riga e pagina possono differire dal PDF, che resta invariato.
+Le interruzioni di riga e pagina possono differire dal PDF. Il PDF resta invariato.
+Questo PDF è una scansione senza testo. Crea prima un PDF ricercabile, poi aprilo come testo.
+Aprire comunque le immagini
+Non è stato possibile rimuovere il contenuto sotto le aree oscurate. Resta nel quaderno. L’esportazione PDF è bloccata: {e}
+Verificato: non resta nulla sotto l’area
+Verificato: non resta nulla sotto {n} aree
+La pagina {n} ora è un’immagine perché non è stato possibile scomporla
+Le versioni precedenti del quaderno e le copie di sicurezza contengono ancora il contenuto
+{}\nCtrl+clic per aprire
+Ultima pagina aperta
+Una pagina di questo file è più grande di qualsiasi foglio
+PDF in cui cercare
+Qualcosa è ancora leggibile sotto un riquadro
+Il PDF è danneggiato
+Non ci sono pagine da salvare
+Questo file è molto più grande all’interno di quanto dovrebbe
+Questo file è annidato molto più in profondità di quanto dovrebbe
+Un’immagine sotto un riquadro non può essere letta
+Aggiungi campo
+Compila e firma
+Password
+Rileva campi
+Ricerca campi…
+Aggiungi campi rilevati
+1 campo trovato
+{n} campi trovati
+Salva valori
+Questo PDF non ha ancora campi modulo.
+Nessun PDF di origine allegato a questo quaderno.
+Nome campo
+Tipo di campo
+Scelta
+Opzioni (separate da virgola)
+Multiriga
+Sinistra (mm)
+Alto (mm)
+Larghezza (mm)
+Altezza (mm)
+Aggiunto 1 campo a source.pdf
+Aggiunti {n} campi a source.pdf
+Aggiunto campo {name} a source.pdf
+Nessun campo rilevato in questo PDF
+Tipo di timbro
+Segno di spunta
+Firma salvata
+Nome digitato
+Posiziona nella pagina
+Posizionato a pagina {p}
+Campo firma (usa Compila e firma per firmare)
+Valori salvati in source.pdf
+Rilevamento non riuscito: {e}
+Inserisci prima un nome di campo
+Inserisci prima un testo o un nome
+Usa una firma salvata oppure scrivi un nome sotto.
+«{name}» è troppo grande per essere unito
+PDF, immagini, testo e Word
+Unisci file PDF, immagini, testo o Word, escludi pagine o ruotale. Trascina i file qui o aggiungili. Gli originali restano intatti.
+Etichette pagina
+Allegati
+Solo prefisso
+Prefisso Bates
+Applica preimpostazione Bates
+Aggiunge un testo leggero dietro o sopra le pagine scelte. L’originale resta intatto.
+Dietro il contenuto della pagina
+Imposta come appaiono i numeri di pagina nei lettori PDF, ad esempio i, ii, A-1 o 1.
+Pagina iniziale
+Aggiungi intervallo
+Etichette pagina salvate.
+Allega file a una copia di questo PDF. Ogni file può arrivare a 64 MB.
+Nessun file allegato
+Estrai…
+{name} salvato.
+{name} rimosso.
+Allega file…
+«{name}» supera i 64 MB
+{name} allegato.
+PDF/A per archiviazione (.pdf)
+Tutti i tipi
+Tutti gli autori
+Importazione interrotta
+Esportazione riepilogo interrotta
+Importazione annotazioni CSV…
+Importazione annotazioni XFDF…
+PDF riepilogo…
+PDF riepilogo commenti salvato
+Esportazione riepilogo non riuscita: {e}
+Esportazione PDF riepilogo commenti…
+Nessuno stato
+Accettato
+Rifiutato
+Completato
+Annullato
+Modifica nota…
+Salvataggio copia non riuscito: {e}
+Salvataggio copia PDF…
+Copia PDF salvata ({} byte, SHA {short}…)
+Inserisci la password per aprire questo PDF.
+Password PDF
+Opzioni di stampa…
+Opzioni di stampa
+Predefinita di sistema
+Stampante
+Sottoinsieme
+Dispari
+Pari
+Ordine inverso
+Copie
+Fascicola
+Inviate {} pagine alla stampante
+Stamperà {} pagine
+Timbro
+Testo timbro
+Sottotitolo o data facoltativi
+Immagini PDF incorporate
+Nessuna immagine incorporata in questo PDF.
+Operazione immagine interrotta
+Raddrizza scansioni
+Rileva le pagine scansionate inclinate e le raddrizza. Le pagine dritte restano invariate.
+Angolo massimo
+Tutte le pagine sembravano già dritte.
+1 pagina raddrizzata.
+{n} pagine raddrizzate.
+Revisione scansione ({})
+Evidenzia righe incerte
+Seleziona testo nel PDF da modificare.
+Rimuovi modifica
+Immagine salvata.
+Immagine sostituita.
+Immagine rimossa.
+Il taccuino importato non sarà protetto da password.
+Accetta tutte le modifiche rilevate
+Accetta la modifica corrente
+Modifiche
+Prima riga
+Sporgente
+Modifica successiva
+Modifica precedente
+Elenco destinatari
+Rifiuta tutte le modifiche rilevate
+Rifiuta la modifica corrente
+“{name}” è troppo grande per essere aperto
+Il file del certificato è troppo grande

@@ -1,0 +1,190 @@
+{
+  "schema": 1,
+  "workload": "core-alloc-native-diagnostic-v1",
+  "host": {
+    "system": "Linux",
+    "release": "6.18.64",
+    "machine": "x86_64",
+    "processor": "",
+    "logical_cpus": 9
+  },
+  "operations": null,
+  "executable_sha256": "694a9510b2bae25d874c2d7c2d787ae85daf4299ed83fdefd836af58508d8791",
+  "command_args": [
+    "perf_allocations",
+    "--ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "runs": [
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.935638650999977,
+      "process_cpu_seconds": 9.989177,
+      "peak_rss_bytes": 75001856,
+      "log": "../measurements/core-alloc-native.run-1.log",
+      "metrics": {
+        "archive_encode.requests_per_op": {
+          "unit": "count",
+          "value": 33818.0
+        },
+        "archive_encode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 9133643.0
+        },
+        "archive_decode.requests_per_op": {
+          "unit": "count",
+          "value": 6500.0
+        },
+        "archive_decode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 5213103.0
+        },
+        "pdf_export_3_pages.requests_per_op": {
+          "unit": "count",
+          "value": 65133.4
+        },
+        "pdf_export_3_pages.bytes_per_op": {
+          "unit": "bytes",
+          "value": 7978032.6
+        },
+        "pdf_render_1024px.requests_per_op": {
+          "unit": "count",
+          "value": 41009.0
+        },
+        "pdf_render_1024px.bytes_per_op": {
+          "unit": "bytes",
+          "value": 20338268.0
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.450757078999914,
+      "process_cpu_seconds": 9.44248,
+      "peak_rss_bytes": 74465280,
+      "log": "../measurements/core-alloc-native.run-2.log",
+      "metrics": {
+        "archive_encode.requests_per_op": {
+          "unit": "count",
+          "value": 33818.0
+        },
+        "archive_encode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 9133616.0
+        },
+        "archive_decode.requests_per_op": {
+          "unit": "count",
+          "value": 6500.0
+        },
+        "archive_decode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 5213125.0
+        },
+        "pdf_export_3_pages.requests_per_op": {
+          "unit": "count",
+          "value": 65095.8
+        },
+        "pdf_export_3_pages.bytes_per_op": {
+          "unit": "bytes",
+          "value": 7977610.2
+        },
+        "pdf_render_1024px.requests_per_op": {
+          "unit": "count",
+          "value": 41009.0
+        },
+        "pdf_render_1024px.bytes_per_op": {
+          "unit": "bytes",
+          "value": 20338268.0
+        }
+      }
+    },
+    {
+      "exit_code": 0,
+      "timed_out": false,
+      "wall_seconds": 7.816428391999921,
+      "process_cpu_seconds": 9.909843,
+      "peak_rss_bytes": 75030528,
+      "log": "../measurements/core-alloc-native.run-3.log",
+      "metrics": {
+        "archive_encode.requests_per_op": {
+          "unit": "count",
+          "value": 33818.0
+        },
+        "archive_encode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 9133568.0
+        },
+        "archive_decode.requests_per_op": {
+          "unit": "count",
+          "value": 6500.0
+        },
+        "archive_decode.bytes_per_op": {
+          "unit": "bytes",
+          "value": 5213038.0
+        },
+        "pdf_export_3_pages.requests_per_op": {
+          "unit": "count",
+          "value": 65266.5
+        },
+        "pdf_export_3_pages.bytes_per_op": {
+          "unit": "bytes",
+          "value": 7979535.0
+        },
+        "pdf_render_1024px.requests_per_op": {
+          "unit": "count",
+          "value": 41009.0
+        },
+        "pdf_render_1024px.bytes_per_op": {
+          "unit": "bytes",
+          "value": 20338268.0
+        }
+      }
+    }
+  ],
+  "summary": {
+    "median_wall_seconds": 7.816428391999921,
+    "median_cpu_seconds": 9.909843,
+    "median_peak_rss_bytes": 75001856,
+    "max_peak_rss_bytes": 75030528,
+    "operations_per_second": null,
+    "metrics": {
+      "archive_decode.bytes_per_op": {
+        "unit": "bytes",
+        "median": 5213103.0
+      },
+      "archive_decode.requests_per_op": {
+        "unit": "count",
+        "median": 6500.0
+      },
+      "archive_encode.bytes_per_op": {
+        "unit": "bytes",
+        "median": 9133616.0
+      },
+      "archive_encode.requests_per_op": {
+        "unit": "count",
+        "median": 33818.0
+      },
+      "pdf_export_3_pages.bytes_per_op": {
+        "unit": "bytes",
+        "median": 7978032.6
+      },
+      "pdf_export_3_pages.requests_per_op": {
+        "unit": "count",
+        "median": 65133.4
+      },
+      "pdf_render_1024px.bytes_per_op": {
+        "unit": "bytes",
+        "median": 20338268.0
+      },
+      "pdf_render_1024px.requests_per_op": {
+        "unit": "count",
+        "median": 41009.0
+      }
+    }
+  },
+  "passed": true,
+  "failures": []
+}

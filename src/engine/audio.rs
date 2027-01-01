@@ -639,7 +639,7 @@ pub fn read_aloud(text: &str) -> Result<(), String> {
     stop_reading_aloud();
     let commands = {
         use std::os::windows::process::CommandExt;
-        let mut c = Command::new("powershell");
+        let mut c = Command::new(crate::guard::powershell());
         c.args([
             "-NoProfile",
             "-NonInteractive",
@@ -687,7 +687,7 @@ pub fn synthesize_podcast_wav(
     let script = generate_podcast_script(title, notes_text);
     let commands = {
         use std::os::windows::process::CommandExt;
-        let mut c = Command::new("powershell");
+        let mut c = Command::new(crate::guard::powershell());
         c.args([
             "-NoProfile",
             "-NonInteractive",

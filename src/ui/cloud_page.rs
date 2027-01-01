@@ -18,7 +18,7 @@ use crate::model::archive::notebook_archive_path;
 #[derive(Default)]
 pub struct CloudUi {
     crypt: Crypt,
-    webdav_password: String,
+    webdav_password: Zeroizing<String>,
     remote: Option<(Kind, Result<Vec<RemoteFile>, String>)>,
     tag_notebook: Option<Uuid>,
     tag_text: String,
@@ -89,7 +89,7 @@ pub fn open_url(url: &str) {
     let Some(clean) = validate_external_url(url, false) else {
         return;
     };
-    let _ = std::process::Command::new("rundll32")
+    let _ = std::process::Command::new(crate::guard::system("rundll32.exe"))
         .args(["url.dll,FileProtocolHandler", &clean])
         .spawn();
 }
@@ -181,9 +181,7 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                 result: Ok(o),
                 ..
             } => {
-                if o.local_changed {
-                    app.reload_open_notebook(item.id);
-                }
+                app.reload_open_notebook(item.id);
                 if !o.conflicts.is_empty() {
                     app.notify(format!(
                         "{}: {}",
@@ -197,6 +195,8 @@ pub fn tick(app: &mut NoteSysApp, ctx: &egui::Context) {
                 result: Err(e),
                 ..
             } => {
+                // The file may have been replaced before the upload failed.
+                app.reload_open_notebook(item.id);
                 app.autosync_last_error = Some(e.clone());
                 app.notify(crate::i18n::fill(
                     "Sync of {} failed: {e}",
@@ -275,8 +275,8 @@ pub fn note_saved(app: &mut NoteSysApp, id: Uuid) {
     }
 }
 
-/// Push closed/exiting notebook(s) to every connected cloud service, overwriting remote with the latest local version.
-pub fn push_closed_note_overwrite(app: &mut NoteSysApp, ids: &[Uuid], blocking: bool) {
+/// Sync closed notebooks with every connected cloud service; `blocking` when the app is quitting.
+pub fn sync_closed_notes(app: &mut NoteSysApp, ids: &[Uuid], blocking: bool) {
     if ids.is_empty() || app.cloud.config.paused || !app.cloud.any_connected() {
         return;
     }
@@ -296,9 +296,9 @@ pub fn push_closed_note_overwrite(app: &mut NoteSysApp, ids: &[Uuid], blocking: 
     for k in kinds {
         if blocking {
             app.cloud
-                .push_overwrite_blocking(k, items.clone(), std::time::Duration::from_secs(8));
+                .sync_and_wait(k, items.clone(), std::time::Duration::from_secs(8));
         } else {
-            app.cloud.push_overwrite(k, items.clone());
+            app.cloud.sync_closed(k, items.clone());
         }
     }
 }
@@ -395,9 +395,7 @@ fn desktop_apps(ui: &mut Ui, app: &mut NoteSysApp) {
                     }
                 });
             }
-            let local = dirs::data_local_dir()
-                .unwrap_or_default()
-                .join("NoteTypeSys");
+            let local = crate::model::storage::cache_dir();
             let waiting = app.cloud.waiting_for_signin(&local);
             if !waiting.is_empty() {
                 let names: Vec<&str> = waiting.iter().map(|s| s.name()).collect();
@@ -411,7 +409,7 @@ fn desktop_apps(ui: &mut Ui, app: &mut NoteSysApp) {
 
 /// Install a service's desktop app with winget, in its own window so any prompt is visible.
 fn install_with_winget(app: &mut NoteSysApp, svc: crate::cloud::services::Service) {
-    let mut cmd = std::process::Command::new("winget");
+    let mut cmd = std::process::Command::new(crate::guard::winget());
     cmd.args(svc.winget_args());
     match cmd.spawn() {
         Ok(_) => app.notify(crate::i18n::fill("Installing {} with winget. Sign in to it when it opens; NoteTypeSys switches it on by itself.", &[&svc.name()])),
@@ -428,9 +426,7 @@ fn adopt_choices(app: &mut NoteSysApp, ctx: &egui::Context) {
         return;
     }
     ctx.data_mut(|d| d.insert_temp(key, now));
-    let local = dirs::data_local_dir()
-        .unwrap_or_default()
-        .join("NoteTypeSys");
+    let local = crate::model::storage::cache_dir();
     for svc in app.cloud.adopt_installer_choices(&local) {
         if let Some(kind) = Kind::for_service(svc) {
             app.notify(crate::i18n::fill("Saving to {} too ✓", &[&svc.name()]));
@@ -786,7 +782,7 @@ fn webdav_card(ui: &mut Ui, app: &mut NoteSysApp) {
             });
             row(ui, false, crate::i18n::say("Password"), |ui| {
                 ui.add(
-                    crate::ui::theme::line_edit(&mut app.cloud_ui.webdav_password)
+                    crate::ui::theme::line_edit(&mut *app.cloud_ui.webdav_password)
                         .password(true)
                         .desired_width(240.0)
                         .hint_text(if app.cloud.is_connected(Kind::WebDav) {
@@ -878,7 +874,9 @@ fn sync_card(ui: &mut Ui, app: &mut NoteSysApp) {
                                 {
                                     let dir = crate::cloud::cloud_dir().join("downloads");
                                     let _ = std::fs::create_dir_all(&dir);
-                                    app.cloud.download(kind, f.clone(), dir.join(&f.name));
+                                    // A service may answer with any name, also one that leads out of the folder.
+                                    let name = f.name.replace(['/', '\\', ':'], "-");
+                                    app.cloud.download(kind, f.clone(), dir.join(name));
                                 }
                                 ui.label(
                                     RichText::new(crate::i18n::fill(
@@ -1002,8 +1000,8 @@ fn crypt_card(ui: &mut Ui, app: &mut NoteSysApp) {
                         .set_file_name("NoteTypeSys recovery code.txt")
                         .save_file()
                 {
-                    let text =
-                        crate::i18n::fill("NoteTypeSys recovery code\r\n\r\n{code}\r\n", &[&code]);
+                    let text = crate::i18n::fill("NoteTypeSys recovery code\n\n{code}\n", &[&code])
+                        .replace('\n', "\r\n");
                     said = Some(match std::fs::write(&to, text) {
                         Ok(()) => crate::i18n::fill("Saved to {}", &[&to.display()]),
                         Err(e) => crate::i18n::fill("Could not save the code: {e}", &[&e]),
@@ -1169,7 +1167,7 @@ fn folder_card(ui: &mut Ui, app: &mut NoteSysApp) {
         app.knowledge_folder.stop();
     }
     if open {
-        let _ = std::process::Command::new("explorer")
+        let _ = std::process::Command::new(crate::guard::explorer())
             .arg(app.knowledge_folder.path())
             .spawn();
     }

@@ -26,6 +26,14 @@ const PAD: f32 = 14.0;
 const ROUND: u8 = 20;
 const ROW_H: f32 = 118.0;
 const MOST_ROWS: u8 = 4;
+/// Horizontal inset of row hover pills (`PAD - 6.0` expansion) inside a tile.
+const LINE_INSET: u8 = (PAD as u8).saturating_sub(6);
+const ROW_ROUND: CornerRadius = concentric_radius(ROUND, LINE_INSET);
+const BADGE_ROUND: CornerRadius = concentric_radius(ROW_ROUND.nw, 4);
+
+fn tile_glass() -> bool {
+    super::floating::on() && effective_surface_bg(crate::appearance::card_bg()).is_none()
+}
 
 /// What a click on the home screen asks for.
 #[derive(Default)]
@@ -232,7 +240,12 @@ pub fn tiles(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate) -> Asked {
         );
         if mine.is_some() {
             // Where it goes when it is let go.
-            ui.painter().rect_filled(rest, ROUND, fill_soft());
+            let slot = if tile_glass() {
+                selected_on_glass()
+            } else {
+                fill_soft()
+            };
+            ui.painter().rect_filled(rest, ROUND, slot);
         }
         if !ui.is_rect_visible(rect.expand(24.0)) {
             continue;
@@ -328,14 +341,25 @@ fn tile(
         + (1.0 - up)
             * 0.35
             * motion::hover_fade(ui.ctx(), id.with("over"), body.contains_pointer());
-    if lift > 0.01 {
+    let glass = tile_glass();
+    if lift > 0.01 && (!glass || up > 0.01) {
         let blur = 10.0 + 22.0 * up;
         let below = rect.translate(vec2(0.0, 2.0 + 10.0 * up));
         let color = surfaces::SHADOW.gamma_multiply(lift);
         p.add(egui::epaint::RectShape::filled(below, round, color).with_blur_width(blur));
     }
-    let line = Stroke::new(1.0_f32, border_subtle());
-    p.rect(rect, round, card_fill(), line, StrokeKind::Inside);
+    if glass {
+        surfaces::paint(
+            &p,
+            rect,
+            f32::from(ROUND),
+            is_dark(),
+            surfaces::Elevation::Pill,
+        );
+    } else {
+        let line = Stroke::new(1.0_f32, border_subtle());
+        p.rect(rect, round, card_fill(), line, StrokeKind::Inside);
+    }
     if body.drag_started()
         && let Some(at) = ui.input(|i| i.pointer.press_origin())
     {
@@ -374,16 +398,23 @@ fn tile(
         );
         child.set_clip_rect(inside.expand(2.0).intersect(ui.clip_rect()));
         let ui = &mut child;
-        ui.spacing_mut().item_spacing.y = 2.0;
-        match t.kind {
-            HomeWidget::Today => agenda(ui, ks, today, asked),
-            HomeWidget::Cards => cards(ui, ks),
-            HomeWidget::Month => month(ui, ks, today, asked),
-            HomeWidget::Tasks => tasks(ui, ks, today, asked),
-            HomeWidget::Recent => recent(ui, ks, asked),
-            HomeWidget::Databases => databases(ui, ks, asked),
-            HomeWidget::Templates => templates(ui, asked),
-            HomeWidget::Habits => super::habits::tile(ui, ks, today),
+        let mut body = |ui: &mut Ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            match t.kind {
+                HomeWidget::Today => agenda(ui, ks, today, asked),
+                HomeWidget::Cards => cards(ui, ks),
+                HomeWidget::Month => month(ui, ks, today, asked),
+                HomeWidget::Tasks => tasks(ui, ks, today, asked),
+                HomeWidget::Recent => recent(ui, ks, asked),
+                HomeWidget::Databases => databases(ui, ks, asked),
+                HomeWidget::Templates => templates(ui, asked),
+                HomeWidget::Habits => super::habits::tile(ui, ks, today),
+            }
+        };
+        if glass {
+            on_glass(ui, body);
+        } else {
+            body(ui);
         }
     }
 
@@ -392,7 +423,12 @@ fn tile(
     let more = Rect::from_center_size(pos2(head.right() - 6.0, head.center().y), Vec2::splat(24.0));
     let dots = ui.interact(more, id.with("more"), Sense::click());
     if dots.hovered() {
-        p.rect_filled(more, 7, fill_control());
+        let fill = if glass {
+            selected_on_glass()
+        } else {
+            fill_control()
+        };
+        p.rect_filled(more, ROW_ROUND, fill);
     }
     paint_icon(
         &p,
@@ -497,7 +533,7 @@ fn line(ui: &mut Ui, high: f32, label: &str, paint: impl FnOnce(&Painter, Rect))
         let p = ui
             .painter()
             .with_clip_rect(ui.clip_rect().expand2(vec2(6.0, 0.0)));
-        p.rect_filled(back, 7, fill_soft().gamma_multiply(over));
+        p.rect_filled(back, ROW_ROUND, fill_soft().gamma_multiply(over));
         paint(ui.painter(), rect);
     }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
@@ -784,8 +820,9 @@ fn tasks(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, asked: &mut Ask
                 .0;
             }
             for note in ks.notes.iter_mut().filter(|n| !n.trashed) {
-                let mut changed = false;
-                for b in &mut note.blocks {
+                // The page is only written to when a box is ticked.
+                let mut done = Vec::new();
+                for (i, b) in note.blocks.iter().enumerate() {
                     if b.kind != NotionBlockKind::Todo || b.checked || b.text.trim().is_empty() {
                         continue;
                     }
@@ -793,13 +830,20 @@ fn tasks(ui: &mut Ui, ks: &mut KnowledgeSpace, today: NaiveDate, asked: &mut Ask
                     let words = crate::engine::knowledge_inline::parse(&b.text);
                     let words: String = words.into_iter().map(|s| s.text).collect();
                     let id = Id::unique(("home_bt", b.id));
-                    let (ticked, open) = todo(ui, id, &mut b.checked, &words, Some(&note.title));
-                    changed |= ticked;
+                    let mut checked = false;
+                    let (ticked, open) = todo(ui, id, &mut checked, &words, Some(&note.title));
+                    if ticked {
+                        done.push((i, checked));
+                    }
                     if open {
                         asked.page = Some(note.id);
                     }
                 }
-                if changed {
+                if !done.is_empty() {
+                    let note = &mut **note;
+                    for (i, checked) in done {
+                        note.blocks[i].checked = checked;
+                    }
                     note.sync_body_from_blocks();
                     note.updated_at = Utc::now();
                     asked.dirty = true;
@@ -898,7 +942,7 @@ fn recent(ui: &mut Ui, ks: &mut KnowledgeSpace, asked: &mut Asked) {
                 let badge = Rect::from_min_size(r.min + vec2(0.0, 4.0), Vec2::splat(24.0));
                 match what {
                     What::Page(_, icon) => {
-                        p.rect_filled(badge, 7, fill_soft());
+                        p.rect_filled(badge, BADGE_ROUND, fill_soft());
                         let font = FontId::proportional(13.0);
                         p.text(
                             badge.center(),

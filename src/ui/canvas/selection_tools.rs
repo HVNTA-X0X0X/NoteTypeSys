@@ -103,6 +103,29 @@ pub fn paint_page_markups_and_links(
             }
         }
 
+        // Uncertain OCR lines highlighted during scan review
+        if app.markup_ui.show_scan_review {
+            let fill = RgbaColor::new(235, 160, 20, 64).to_egui();
+            let edge = RgbaColor::new(215, 130, 10, 200).to_egui();
+            for sp in &page.ocr_spans {
+                if sp.confidence.is_finite()
+                    && sp.confidence <= crate::engine::pdf_searchable::DOUBTFUL_CONFIDENCE
+                {
+                    let r = Rect::from_two_pos(
+                        to_scr(sp.bounds.min_x, sp.bounds.min_y),
+                        to_scr(sp.bounds.max_x, sp.bounds.max_y),
+                    );
+                    painter.rect_filled(r, CornerRadius::same(2), fill);
+                    painter.rect_stroke(
+                        r,
+                        CornerRadius::same(2),
+                        EguiStroke::new(1.0_f32, edge),
+                        egui::StrokeKind::Outside,
+                    );
+                }
+            }
+        }
+
         // Direct inline PDF text replacement overrides
         for ov in &page.pdf_text_overrides {
             if !vis_layer(ov.layer_id) {
@@ -115,13 +138,33 @@ pub fn paint_page_markups_and_links(
             painter.rect_filled(r, CornerRadius::same(2), ov.bg_color.to_egui());
             let fpx = (ov.font_size_pt * 0.3527 * px_per_mm).clamp(1.5, 220.0);
             let clip_p = painter.with_clip_rect(r.intersect(painter.clip_rect()));
-            clip_p.text(
-                Pos2::new(r.left() + (0.5 * px_per_mm).max(0.5), r.center().y),
-                egui::Align2::LEFT_CENTER,
+            let mut job = egui::text::LayoutJob::default();
+            job.wrap.max_width = (r.width() - (1.0 * px_per_mm).max(1.0)).max(4.0);
+            let font_id = if ov.bold {
+                FontId::new(fpx, egui::FontFamily::Name("semibold".into()))
+            } else {
+                FontId::proportional(fpx)
+            };
+            job.append(
                 &ov.replacement_text,
-                FontId::proportional(fpx),
-                ov.color.to_egui(),
+                0.0,
+                egui::TextFormat {
+                    font_id,
+                    color: ov.color.to_egui(),
+                    italics: ov.italic,
+                    ..Default::default()
+                },
             );
+            let galley = clip_p.layout_job(job);
+            let pos = Pos2::new(
+                r.left() + (0.5 * px_per_mm).max(0.5),
+                if ov.replacement_text.contains('\n') {
+                    r.top() + (0.4 * px_per_mm).max(0.5)
+                } else {
+                    (r.center().y - galley.size().y * 0.5).max(r.top())
+                },
+            );
+            clip_p.galley(pos, galley, ov.color.to_egui());
         }
 
         // Custom interactive page / external hyperlinks
@@ -494,6 +537,31 @@ pub fn handle_step2b_tool_input(
                 && let Some((p_idx, x, y)) = to_mm(pos)
             {
                 handle_hyperlink_click_if_any(app, tab_idx, p_idx, x, y);
+            } else if tool == ActiveTool::TextSelect
+                && response.clicked()
+                && let Some(pos) = response.interact_pointer_pos()
+                && let Some((p_idx, x, y)) = to_mm(pos)
+                && let Some(ov) = app.open_docs[tab_idx].notebook.pages[p_idx]
+                    .pdf_text_overrides
+                    .iter()
+                    .rev()
+                    .find(|o| {
+                        let [x0, y0, x1, y1] = o.rect_mm;
+                        x >= x0.min(x1) && x <= x0.max(x1) && y >= y0.min(y1) && y <= y0.max(y1)
+                    })
+                    .cloned()
+            {
+                app.text_select.editing_override = Some(crate::ui::state::OverrideDraft {
+                    page_index: p_idx,
+                    existing_id: Some(ov.id),
+                    rect_mm: ov.rect_mm,
+                    original_text: ov.original_text,
+                    replacement_text: ov.replacement_text,
+                    font_size_pt: ov.font_size_pt,
+                    bold: ov.bold,
+                    italic: ov.italic,
+                    color: ov.color,
+                });
             }
         }
         _ => {}
@@ -717,8 +785,46 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                             .clicked()
                             {
                                 let orig = app.text_select.selected_text.clone();
-                                app.text_select.editing_override =
-                                    Some((p_idx, rect_mm, orig.clone(), orig));
+                                if !orig.trim().is_empty()
+                                    && let Some(first) = app.text_select.selected_quads.first()
+                                {
+                                    let rect_mm = app.text_select.selected_quads.iter().fold(
+                                        *first,
+                                        |acc, q| {
+                                            [
+                                                acc[0].min(q[0]),
+                                                acc[1].min(q[1]),
+                                                acc[2].max(q[2]),
+                                                acc[3].max(q[3]),
+                                            ]
+                                        },
+                                    );
+                                    let bg_dark =
+                                        app.open_docs[app.active_tab].notebook.pages[p_idx].theme
+                                            == crate::model::document::PaperTheme::Dark;
+                                    let ink_col = if bg_dark {
+                                        RgbaColor::rgb(235, 238, 245)
+                                    } else {
+                                        RgbaColor::rgb(20, 22, 26)
+                                    };
+                                    let est_pt = ((first[3] - first[1]).abs() * (72.0 / 25.4)
+                                        / 1.28)
+                                        .clamp(6.0, 72.0);
+                                    app.text_select.editing_override =
+                                        Some(crate::ui::state::OverrideDraft {
+                                            page_index: p_idx,
+                                            existing_id: None,
+                                            rect_mm,
+                                            original_text: orig.clone(),
+                                            replacement_text: orig,
+                                            font_size_pt: est_pt,
+                                            bold: false,
+                                            italic: false,
+                                            color: ink_col,
+                                        });
+                                } else {
+                                    app.notify("Select text in the PDF to edit.");
+                                }
                             }
                             if action_button(
                                 ui,
@@ -804,23 +910,87 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
     }
 
     // 2. Direct PDF Text Replacement Sheet
-    if let Some((p_idx, rect_mm, orig, mut draft)) = app.text_select.editing_override.clone() {
+    if let Some(mut draft) = app.text_select.editing_override.clone() {
         let mut save = false;
+        let mut remove_edit = false;
+        let p_idx = draft.page_index;
         let out = settings_sheet(
             ctx,
             "edit_pdf_text_sheet",
             "Edit PDF Text",
             "Apply",
             480.0,
-            400.0,
+            460.0,
             |ui| {
                 section_label(ui, "Replacement text");
+                ui.label(crate::i18n::say("PDF export replaces editable text. The notebook keeps the original for undo; use redaction for sensitive content."));
+
                 ui.add(
-                    egui::TextEdit::multiline(&mut draft)
+                    egui::TextEdit::multiline(&mut draft.replacement_text)
                         .desired_rows(4)
                         .desired_width(ui.available_width()),
                 );
-                ui.add_space(10.0);
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(crate::i18n::say("Size"));
+                    ui.add(
+                        egui::DragValue::new(&mut draft.font_size_pt)
+                            .range(4.0..=144.0)
+                            .speed(0.5)
+                            .max_decimals(1)
+                            .suffix(" pt"),
+                    );
+                    if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Bold"), draft.bold)
+                        .clicked()
+                    {
+                        draft.bold = !draft.bold;
+                    }
+                    if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Italic"), draft.italic)
+                        .clicked()
+                    {
+                        draft.italic = !draft.italic;
+                    }
+                });
+                ui.add_space(8.0);
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(crate::i18n::say("Ink color"));
+                    let swatches = [
+                        (RgbaColor::rgb(20, 22, 26), crate::i18n::say("Black")),
+                        (RgbaColor::rgb(96, 102, 112), crate::i18n::say("Gray")),
+                        (RgbaColor::rgb(24, 62, 148), crate::i18n::say("Navy")),
+                        (RgbaColor::rgb(184, 34, 34), crate::i18n::say("Red")),
+                        (RgbaColor::rgb(22, 122, 58), crate::i18n::say("Green")),
+                    ];
+                    for (col, label) in swatches {
+                        let chosen = draft.color.r == col.r
+                            && draft.color.g == col.g
+                            && draft.color.b == col.b;
+                        let (sr, resp) = ui.allocate_exact_size(
+                            egui::Vec2::splat(crate::ui::grid::COMPACT),
+                            egui::Sense::click(),
+                        );
+                        let center = sr.center();
+                        ui.painter().circle_filled(center, 8.0, col.to_egui());
+                        ui.painter().circle_stroke(
+                            center,
+                            if chosen { 11.0 } else { 8.0 },
+                            EguiStroke::new(
+                                if chosen { 2.0_f32 } else { 1.0_f32 },
+                                if chosen {
+                                    accent_color()
+                                } else if resp.hovered() {
+                                    crate::ui::theme::text_primary()
+                                } else {
+                                    border_subtle()
+                                },
+                            ),
+                        );
+                        if resp.tip(label).clicked() {
+                            draft.color = col;
+                        }
+                    }
+                });
+                ui.add_space(8.0);
                 if full_width_button(
                     ui,
                     Some(IconKind::Check),
@@ -832,31 +1002,51 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                 {
                     save = true;
                 }
+                if draft.existing_id.is_some() {
+                    ui.add_space(6.0);
+                    if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Remove edit"), false)
+                        .clicked()
+                    {
+                        remove_edit = true;
+                    }
+                }
             },
         );
-        if (out.done || save)
+        if remove_edit
+            && let Some(id) = draft.existing_id
+            && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+        {
+            doc.push_undo_snapshot(p_idx);
+            doc.notebook.pages[p_idx]
+                .pdf_text_overrides
+                .retain(|old| old.id != id);
+            doc.notebook.pages[p_idx].bump_dirty();
+            doc.notebook.touch();
+            doc.dirty = true;
+            app.text_select.editing_override = None;
+        } else if (out.done || save)
             && let Some(doc) = app.open_docs.get_mut(app.active_tab)
         {
             doc.push_undo_snapshot(p_idx);
             let bg = doc.notebook.pages[p_idx].theme.bg_color();
-            let ink_col =
-                if doc.notebook.pages[p_idx].theme == crate::model::document::PaperTheme::Dark {
-                    RgbaColor::rgb(235, 238, 245)
-                } else {
-                    RgbaColor::rgb(20, 22, 26)
-                };
-            doc.notebook.pages[p_idx]
-                .pdf_text_overrides
-                .push(PdfTextOverride {
-                    id: Uuid::new_v4(),
-                    rect_mm,
-                    original_text: orig,
-                    replacement_text: draft,
-                    font_size_pt: 11.0,
-                    color: ink_col,
-                    bg_color: bg,
-                    layer_id: None,
-                });
+            let edits = &mut doc.notebook.pages[p_idx].pdf_text_overrides;
+            if let Some(eid) = draft.existing_id {
+                edits.retain(|old| old.id != eid);
+            } else {
+                edits.retain(|old| old.rect_mm != draft.rect_mm);
+            }
+            edits.push(PdfTextOverride {
+                id: draft.existing_id.unwrap_or_else(Uuid::new_v4),
+                rect_mm: draft.rect_mm,
+                original_text: draft.original_text,
+                replacement_text: draft.replacement_text,
+                font_size_pt: draft.font_size_pt.clamp(3.0, 220.0),
+                bold: draft.bold,
+                italic: draft.italic,
+                color: draft.color,
+                bg_color: bg,
+                layer_id: None,
+            });
             doc.notebook.pages[p_idx].bump_dirty();
             doc.notebook.touch();
             doc.dirty = true;
@@ -864,7 +1054,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
         } else if out.cancel {
             app.text_select.editing_override = None;
         } else {
-            app.text_select.editing_override = Some((p_idx, rect_mm, orig, draft));
+            app.text_select.editing_override = Some(draft);
         }
     }
 
@@ -1233,6 +1423,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                                 tilt_x: 0.0,
                                 tilt_y: 0.0,
                                 timestamp_ms: 0,
+                                twist: 0.0,
                             };
                             app.signatures_ui
                                 .strokes
@@ -1279,6 +1470,7 @@ pub fn show_step2b_modals(ctx: &egui::Context, app: &mut NoteSysApp) {
                                             tilt_x: 0.0,
                                             tilt_y: 0.0,
                                             timestamp_ms: 0,
+                                            twist: 0.0,
                                         });
                                         last.samples = std::sync::Arc::new(pts);
                                         last.recompute_aabb();

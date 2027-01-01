@@ -6,7 +6,7 @@ use super::*;
 /// centre. The letters are outlines, with the words written invisibly on top for searching and
 /// copying.
 pub(super) fn emit_text_box(ops: &mut Vec<Operation>, tb: &TextBox, h_pt: f32) {
-    use super::super::text_outline::{PAD_MM, Segment, Style, layout};
+    use super::super::text_outline::{PAD_MM, Style, layout};
     ops.push(Operation::new("q", vec![]));
     let (cx, cy) = (
         (tb.x + tb.width / 2.0) * PT_PER_MM,
@@ -44,6 +44,20 @@ pub(super) fn emit_text_box(ops: &mut Vec<Operation>, tb: &TextBox, h_pt: f32) {
     ));
     let (left, top) = (tb.x + PAD_MM, tb.y + PAD_MM);
     let lines = layout(&tb.text, &Style::of(tb));
+    emit_lines(ops, &lines, left, top, h_pt, tb.font_size_pt);
+    ops.push(Operation::new("Q", vec![]));
+}
+
+/// Searchable vector text. The same shaped lines are used for both visual and text layers.
+fn emit_lines(
+    ops: &mut Vec<Operation>,
+    lines: &[super::super::text_outline::Line],
+    left: f32,
+    top: f32,
+    h_pt: f32,
+    size: f32,
+) {
+    use super::super::text_outline::Segment;
     let at = |x: f32, y: f32| -> [Object; 2] {
         [
             ((left + x) * PT_PER_MM).into(),
@@ -67,15 +81,12 @@ pub(super) fn emit_text_box(ops: &mut Vec<Operation>, tb: &TextBox, h_pt: f32) {
     ops.push(Operation::new("Tr", vec![3.into()]));
     ops.push(Operation::new(
         "Tf",
-        vec![
-            Object::Name(UNICODE_FONT.as_bytes().to_vec()),
-            tb.font_size_pt.into(),
-        ],
+        vec![Object::Name(UNICODE_FONT.as_bytes().to_vec()), size.into()],
     ));
     for line in lines.iter().filter(|l| !l.text.is_empty()) {
         let units: Vec<u16> = line.text.encode_utf16().collect();
         // Every character of the invisible font is half as wide as it is high.
-        let plain = units.len() as f32 * 0.5 * tb.font_size_pt;
+        let plain = units.len() as f32 * 0.5 * size;
         let stretch = line.width * PT_PER_MM / plain.max(0.01) * 100.0;
         ops.push(Operation::new("Tz", vec![stretch.into()]));
         let [x, y] = at(line.x, line.baseline);
@@ -91,7 +102,132 @@ pub(super) fn emit_text_box(ops: &mut Vec<Operation>, tb: &TextBox, h_pt: f32) {
         ));
     }
     ops.push(Operation::new("ET", vec![]));
+}
+
+/// A source-PDF edit must follow the source sheet's rotation, not reflow into the
+/// swapped width/height of the display rectangle.
+pub(super) fn emit_pdf_replacement(
+    ops: &mut Vec<Operation>,
+    edit: &crate::model::ink::PdfTextOverride,
+    page: &Page,
+) -> Result<(), String> {
+    let h = page.height_mm * PT_PER_MM;
+    let Some(turn) = super::sheet_turn(page) else {
+        return emit_replacement(ops, edit, h, false);
+    };
+    use super::super::pdf_redact::{Place, on_sheet};
+    let Place::Sheet(area, _) = on_sheet(page, edit.rect_mm) else {
+        return Err("Invalid PDF text replacement selection".into());
+    };
+    let mut unturned = edit.clone();
+    let mm = |pt: f64| (pt / f64::from(PT_PER_MM)) as f32;
+    unturned.rect_mm = [
+        mm(area.x0),
+        page.height_mm - mm(area.y1),
+        mm(area.x1),
+        page.height_mm - mm(area.y0),
+    ];
+    ops.push(Operation::new("q", vec![]));
+    ops.push(Operation::new("cm", turn.map(Object::from).to_vec()));
+    let result = emit_replacement(ops, &unturned, h, false);
     ops.push(Operation::new("Q", vec![]));
+    result
+}
+
+/// Fit replacement text inside its original bounding rectangle. A failed fit must not create a
+/// partly clipped edit. Simple one-line edits need a single layout pass.
+pub(super) fn emit_replacement(
+    ops: &mut Vec<Operation>,
+    ov: &crate::model::ink::PdfTextOverride,
+    h_pt: f32,
+    paint_background: bool,
+) -> Result<(), String> {
+    use super::super::text_outline::{LINE_HEIGHT, Segment, Style, layout};
+    if ov.replacement_text.len() > 32 * 1024 {
+        return Err("Replacement text does not fit its selection".into());
+    }
+    let [x0, y0, x1, y1] = ov.rect_mm;
+    if !ov.rect_mm.iter().all(|v| v.is_finite()) || !ov.font_size_pt.is_finite() {
+        return Err("Invalid PDF text replacement geometry".into());
+    }
+    let (x, y, w, h) = (x0.min(x1), y0.min(y1), (x1 - x0).abs(), (y1 - y0).abs());
+    if w <= 0.0 || h <= 0.0 {
+        return Err("Invalid PDF text replacement geometry".into());
+    }
+    let mut size = ov
+        .font_size_pt
+        .clamp(3.0, 220.0)
+        .min(h * PT_PER_MM / LINE_HEIGHT);
+    let mut chosen = None;
+    if !ov.replacement_text.trim().is_empty() {
+        // Avoid silently losing any part of long replacements or placing them outside the box.
+        for _ in 0..16 {
+            if size < 3.0 {
+                break;
+            }
+            let style = Style {
+                family: None,
+                size_pt: size,
+                bold: ov.bold,
+                italic: ov.italic,
+                underline: false,
+                align: crate::model::ink::TextAlign::Left,
+                line_spacing: 1.0,
+                letter_spacing: 0.0,
+                width_mm: w,
+            };
+            let lines = layout(&ov.replacement_text, &style);
+            let inside =
+                |u: f32, v: f32| u >= -0.05 && u <= w + 0.05 && v >= -0.05 && v <= h + 0.05;
+            let fits = !lines.is_empty()
+                && lines.iter().any(|l| !l.outline.is_empty())
+                && lines.iter().all(|l| {
+                    l.width <= w + 0.05
+                        && l.baseline <= h
+                        && l.outline.iter().all(|s| match *s {
+                            Segment::Move(a, b) | Segment::Line(a, b) => inside(a, b),
+                            Segment::Curve(a, b, c, d, e, f) => {
+                                inside(a, b) && inside(c, d) && inside(e, f)
+                            }
+                            Segment::Close => true,
+                        })
+                });
+            if fits {
+                chosen = Some(lines);
+                break;
+            }
+            size *= 0.86;
+        }
+        if chosen.is_none() {
+            return Err("Replacement text does not fit its selection".into());
+        }
+    }
+    ops.push(Operation::new("q", vec![]));
+    if paint_background {
+        let c = ov.bg_color;
+        ops.push(opacity(c.a));
+        ops.push(Operation::new("rg", rgb_operands(c.r, c.g, c.b)));
+        ops.push(Operation::new(
+            "re",
+            [
+                x * PT_PER_MM,
+                h_pt - (y + h) * PT_PER_MM,
+                w * PT_PER_MM,
+                h * PT_PER_MM,
+            ]
+            .map(Object::from)
+            .to_vec(),
+        ));
+        ops.push(Operation::new("f", vec![]));
+    }
+    if let Some(lines) = chosen {
+        let c = ov.color;
+        ops.push(opacity(c.a));
+        ops.push(Operation::new("rg", rgb_operands(c.r, c.g, c.b)));
+        emit_lines(ops, &lines, x, y, h_pt, size);
+    }
+    ops.push(Operation::new("Q", vec![]));
+    Ok(())
 }
 
 /// Resource name of the font for invisible text.
@@ -209,6 +345,10 @@ pub(super) fn add_opacity_states(resources: &mut Dictionary, page: &Page) {
     for t in &page.text_boxes {
         used.insert(t.color.a);
         used.extend(t.background.map(|c| c.a));
+    }
+    for ov in &page.pdf_text_overrides {
+        used.insert(ov.color.a);
+        used.insert(ov.bg_color.a);
     }
     if !page.sticky_notes.is_empty() {
         used.insert(255);
@@ -702,8 +842,9 @@ pub(super) fn emit_round_rect(ops: &mut Vec<Operation>, [x0, y0, x1, y1]: [f32; 
     op("h", &[]);
 }
 
-/// Save annotations onto a linked PDF file on disk using ISO 32000-1 §7.5.6 incremental append
-/// + chunked SHA-256 external-conflict checking + atomic rename (never rewrites unmodified pages).
+/// Test fixture: append a text-annotation object to verify old revision bytes are safe.
+/// Not a production save: this object is not attached to the page annotation array.
+#[cfg(test)]
 pub fn save_linked_pdf_incremental_checked(
     dest: &std::path::Path,
     original_pdf: &[u8],

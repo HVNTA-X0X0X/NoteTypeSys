@@ -46,12 +46,12 @@ pub fn parse_existing_trailer(pdf: &[u8]) -> Result<ExistingPdfTrailer, String> 
 
 fn extract_pdf_u32(src: &str, key: &str) -> Option<u32> {
     let idx = src.rfind(key)?;
-    src[idx + key.len()..]
-        .split_whitespace()
-        .next()?
-        .trim_end_matches(|c: char| !c.is_ascii_digit())
-        .parse()
-        .ok()
+    // Many programs leave out the space after the number, as in `/Size 12/Root 1 0 R`.
+    let rest = src[idx + key.len()..].trim_start();
+    let end = rest
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(rest.len());
+    rest[..end].parse().ok()
 }
 
 fn extract_pdf_ref(src: &str, key: &str) -> Option<String> {

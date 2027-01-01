@@ -1,7 +1,7 @@
 use egui::epaint::{Mesh, Vertex};
 use egui::{Color32, Painter, Pos2, Stroke as EguiStroke, Vec2};
 
-use crate::model::ink::{PenTool, Stroke, StrokeSample};
+use crate::model::ink::{PenTool, Stroke, StrokeSample, twist_key};
 
 pub use super::smoothing_core::*;
 
@@ -116,7 +116,7 @@ fn stroke_key(
         ^ ((stroke.dash as u32) << 20)
         ^ (u32::from(stroke.fill) << 24)
         ^ if stroke.tool == PenTool::Calligraphy {
-            calligraphy_angle_deg().to_bits().rotate_left(3)
+            calligraphy_angle_deg().to_bits().rotate_left(3) ^ twist_key(&stroke.samples)
         } else {
             0
         };
@@ -1385,7 +1385,9 @@ pub fn paint_live_vector_stroke(
     let sig = (
         first.x.to_bits(),
         first.y.to_bits(),
-        first.timestamp_ms ^ (px_per_mm.to_bits() as u64).rotate_left(17),
+        first.timestamp_ms
+            ^ (px_per_mm.to_bits() as u64).rotate_left(17)
+            ^ (u64::from(first.twist.to_bits()) << 32),
         stroke.base_width_mm.to_bits(),
         color_packed,
         tool_id,
@@ -1621,6 +1623,7 @@ pub(crate) fn tessellate_stroke(
                     tilt_x: if s.tilt_x.is_finite() { s.tilt_x } else { 0.0 },
                     tilt_y: if s.tilt_y.is_finite() { s.tilt_y } else { 0.0 },
                     timestamp_ms: s.timestamp_ms,
+                    twist: if s.twist.is_finite() { s.twist } else { 0.0 },
                 })
                 .collect();
             if clean.is_empty() {
@@ -1919,12 +1922,6 @@ fn tessellate_stroke_ex(
     };
     let [base_r_col, base_g_col, base_b_col, base_a_u8] = color.to_srgba_unmultiplied();
     let base_alpha_f = base_a_u8 as f32;
-    let (nib_sin, nib_cos) = if is_calligraphy {
-        calligraphy_angle_deg().to_radians().sin_cos()
-    } else {
-        (0.0, 1.0)
-    };
-    let nib_axis = Vec2::new(nib_cos, nib_sin);
 
     let mut dirs: smallvec::SmallVec<[Vec2; 128]> = smallvec::SmallVec::with_capacity(n);
     for i in 0..n {
@@ -1944,6 +1941,8 @@ fn tessellate_stroke_ex(
 
         let normal = Vec2::new(-tangent.y, tangent.x);
         dirs.push(if is_calligraphy && (i == 0 || i == n - 1) {
+            let (nib_sin, nib_cos) = nib_angle_deg(resampled[i].twist).to_radians().sin_cos();
+            let nib_axis = Vec2::new(nib_cos, nib_sin);
             let aligned = if nib_axis.dot(normal) < 0.0 {
                 -nib_axis
             } else {
@@ -2220,6 +2219,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 20.0,
@@ -2228,6 +2228,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 8,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 30.0,
@@ -2236,6 +2237,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 16,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 40.0,
@@ -2244,6 +2246,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 24,
+                    twist: 0.0,
                 },
             ],
         );
@@ -2266,6 +2269,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 10,
+                twist: 0.0,
             });
         }
         let col = Color32::from_rgba_unmultiplied(255, 230, 70, 92);
@@ -2311,6 +2315,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 60.0,
@@ -2319,6 +2324,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 40,
+                    twist: 0.0,
                 },
             ],
         );
@@ -2334,6 +2340,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 12,
+                twist: 0.0,
             })
             .collect();
         let callig = Stroke::new(
@@ -2363,6 +2370,7 @@ mod tests {
                     tilt_x: 0.12,
                     tilt_y: -0.08,
                     timestamp_ms: i * 10,
+                    twist: 0.0,
                 }
             })
             .collect();

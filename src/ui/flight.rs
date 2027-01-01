@@ -695,17 +695,16 @@ impl Flight {
                             let ctrl_bg = token_color(pal.surface_secondary);
                             let ctrl_fg = text_primary();
                             match self.phase {
-                                Phase::Flying(_) => {
+                                Phase::Flying(_)
                                     if hud_pill_button(
                                         ui,
                                         crate::i18n::say("Pause"),
                                         ctrl_bg,
                                         ctrl_fg,
                                     )
-                                    .clicked()
-                                    {
-                                        self.phase = Phase::Paused(remaining);
-                                    }
+                                    .clicked() =>
+                                {
+                                    self.phase = Phase::Paused(remaining);
                                 }
                                 Phase::Paused(t)
                                     if hud_pill_button(
@@ -2115,7 +2114,7 @@ impl Flight {
                             .unwrap_or_default()
                     });
                     let now_local = chrono::Local::now();
-                    let board_time = now_local.format("%H:%M").to_string();
+                    let board_time = now_local.said("%H:%M");
                     let gate_code = format!(
                         "B{:02}",
                         (self.departure_idx + self.destination_idx * 3) % 36 + 1

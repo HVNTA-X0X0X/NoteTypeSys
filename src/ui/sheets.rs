@@ -63,7 +63,7 @@ pub fn show_import_sheet(ctx: &egui::Context, app: &mut NoteSysApp) {
                         p.file_name()
                             .map(|n| n.to_string_lossy().to_string())
                             .unwrap_or_default(),
-                        crate::i18n::fill("{} MB", &[&format_args!("{:.1}", std::fs::metadata(p).map(|m| m.len()).unwrap_or(0) as f64 / 1_048_576.0)]),
+                        crate::i18n::fill("{} MB", &[&format_args!("{:.1}", size_once(ui, p) as f64 / 1_048_576.0)]),
                     ),
                     None => (
                         crate::i18n::say("Choose a file\u{2026}").to_owned(),
@@ -861,4 +861,16 @@ pub fn show_native_sheet(
     if modal.should_close() && !egui::Popup::is_any_open(ctx) {
         *open = false;
     }
+}
+
+/// The size of the chosen file, read when it is chosen and not on every frame.
+fn size_once(ui: &egui::Ui, path: &std::path::Path) -> u64 {
+    let id = egui::Id::unique("import-size");
+    let known = ui.data(|d| d.get_temp::<(std::path::PathBuf, u64)>(id));
+    if let Some((_, size)) = known.filter(|(p, _)| p == path) {
+        return size;
+    }
+    let size = std::fs::metadata(path).map_or(0, |m| m.len());
+    ui.data_mut(|d| d.insert_temp(id, (path.to_owned(), size)));
+    size
 }

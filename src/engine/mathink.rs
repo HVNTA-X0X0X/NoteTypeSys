@@ -832,6 +832,7 @@ pub fn result_strokes(
                             tilt_x: 0.0,
                             tilt_y: 0.0,
                             timestamp_ms: t,
+                            twist: 0.0,
                         }
                     })
                     .collect();
@@ -971,6 +972,7 @@ mod tests {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: i as u64 * 8,
+                        twist: 0.0,
                     })
                     .collect();
                 Stroke::new(PenTool::BallpointPen, RgbaColor::rgb(0, 0, 0), 0.5, samples)
@@ -1312,6 +1314,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 0,
+                    twist: 0.0,
                 },
                 StrokeSample {
                     x: 48.0,
@@ -1320,6 +1323,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: 10,
+                    twist: 0.0,
                 },
             ],
         ));

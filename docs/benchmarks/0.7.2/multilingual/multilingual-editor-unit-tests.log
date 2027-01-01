@@ -1,0 +1,14 @@
+   Compiling notesys-grammar v0.7.2 (/workspace/scratch/f421cd074c8c/audit-src/crates/notesys-grammar)
+    Finished `release` profile [optimized] target(s) in 4.28s
+     Running unittests examples/editor_holdout_accuracy.rs (../.toolchain/native-target/release/examples/editor_holdout_accuracy-c686eb0dbfdef768)
+
+running 6 tests
+test autocorrect::tests::code_detector_skips_code_blocks ... ok
+test autocorrect::tests::multilingual_proofing_keeps_french_spacing_and_protects_code ... ok
+test autocorrect::tests::regular_inflections_are_not_corrected_to_the_base_word ... ok
+test autocorrect::tests::catches_typos_grammar_and_fuzzy_dictionary_while_protecting_code_and_variants ... ok
+test autocorrect::tests::slips_become_the_word_that_was_meant ... ok
+test autocorrect::tests::correct_writing_gets_no_hints ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

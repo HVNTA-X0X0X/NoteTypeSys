@@ -8,7 +8,7 @@ use chrono::{DateTime, Datelike, Duration, Local, NaiveDateTime, Utc};
 use rustc_hash::FxHashMap;
 use uuid::Uuid;
 
-use super::knowledge_standalone::{KnowledgeNote, NotionBlockKind};
+use super::knowledge_standalone::{KnowledgeNote, NotionBlockKind, Page};
 use crate::model::library::NotebookMeta;
 
 // ---- names --------------------------------------------------------------------------------------
@@ -59,13 +59,13 @@ fn replace_any_case(text: &str, find: &str, with: &str) -> String {
 // ---- tags ---------------------------------------------------------------------------------------
 
 /// Every tag with the number of its documents and pages. Spelling with other capitals is one tag.
-pub fn tags(books: &[NotebookMeta], notes: &[KnowledgeNote]) -> Vec<(String, usize)> {
+pub fn tags(books: &[NotebookMeta], notes: &[Page]) -> Vec<(String, usize)> {
     let mut all: BTreeMap<String, (String, usize)> = BTreeMap::new();
     let of_books = books.iter().filter(|b| !b.trashed && !b.locked);
     let of_notes = notes.iter().filter(|n| !n.trashed);
     for tag in of_books
         .flat_map(|b| b.tags.iter().cloned())
-        .chain(of_notes.flat_map(super::knowledge_inline::note_tags))
+        .chain(of_notes.flat_map(|n| super::knowledge_inline::note_tags(n)))
     {
         let one = all.entry(tag.to_lowercase()).or_insert((tag, 0));
         one.1 += 1;
@@ -135,6 +135,14 @@ fn retag_text(text: &str, old: &str, new: Option<&str>) -> Option<String> {
 }
 
 /// Changes a tag everywhere in a page.
+pub fn carries_tag(note: &KnowledgeNote, old: &str, new: Option<&str>) -> bool {
+    retag(&mut note.tags.clone(), old, new)
+        || note
+            .blocks
+            .iter()
+            .any(|b| b.kind != NotionBlockKind::Code && retag_text(&b.text, old, new).is_some())
+}
+
 pub fn retag_note(note: &mut KnowledgeNote, old: &str, new: Option<&str>) -> bool {
     let mut changed = retag(&mut note.tags, old, new);
     for block in &mut note.blocks {

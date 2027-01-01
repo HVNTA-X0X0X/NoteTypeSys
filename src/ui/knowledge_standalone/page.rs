@@ -123,7 +123,9 @@ pub(in crate::ui) fn show_notion_page_canvas(
     let Some(note_idx) = ks.notes.iter().position(|n| n.id == aid) else {
         return;
     };
-    ks.notes[note_idx].ensure_blocks();
+    if ks.notes[note_idx].blocks.is_empty() {
+        ks.notes[note_idx].ensure_blocks();
+    }
 
     let toc_headings: Vec<(Uuid, u8, String)> = ks.notes[note_idx]
         .blocks
@@ -928,7 +930,7 @@ today,
                                                     "checkin" => {
                                                         let mut todo = NotionBlock::new(
                                                             NotionBlockKind::Todo,
-                                                            format!("◷ {} — {}", today.format("%Y-%m-%d"), crate::i18n::say("Focus priority")),
+                                                            format!("◷ {} — {}", today.said("%Y-%m-%d"), crate::i18n::say("Focus priority")),
                                                         );
                                                         todo.checked = false;
                                                         ks.notes[note_idx].blocks.insert(bi + 1, todo);
@@ -1715,7 +1717,7 @@ pub(in crate::ui) fn stamp_line(
     line: Uuid,
     side: bool,
 ) {
-    let now = format!("{} ", Local::now().format("%H:%M"));
+    let now = format!("{} ", Local::now().said("%H:%M"));
     if blocks.iter().any(|b| b.text.starts_with(&now)) {
         return;
     }

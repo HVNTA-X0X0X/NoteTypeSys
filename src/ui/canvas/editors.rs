@@ -248,6 +248,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                         tilt_x: 0.0,
                                         tilt_y: 0.0,
                                         timestamp_ms: samples_mut.len() as u64 * 4,
+                                        twist: 0.0,
                                     });
                                 }
                             } else {
@@ -294,7 +295,9 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                                     ui.label(
                                         RichText::new(format!(
                                             "{} ({}): {}",
-                                            c.author, c.timestamp, c.body
+                                            c.author,
+                                            crate::i18n::when::shown(&c.timestamp),
+                                            c.body
                                         ))
                                         .size(10.5)
                                         .color(Color32::from_rgb(50, 50, 60)),
@@ -357,7 +360,7 @@ pub(super) fn show_active_textbox_and_sticky_editors(
                     id: Uuid::new_v4(),
                     author: crate::i18n::say("You").into(),
                     body,
-                    timestamp: chrono::Utc::now().format("%H:%M").to_string(),
+                    timestamp: chrono::Local::now().format("%H:%M").to_string(),
                 });
             }
         }

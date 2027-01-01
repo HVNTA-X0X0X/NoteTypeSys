@@ -133,6 +133,8 @@ pub struct Resume {
     pub views: BTreeMap<Uuid, View>,
     pub left: Option<Left>,
     pub pens: Option<Pens>,
+    /// What was on the screen, for "Last opened page".
+    pub last_view: Option<super::last_view::LastView>,
     /// The card in Documents was closed, or something was opened.
     #[serde(skip)]
     pub done: bool,
@@ -268,13 +270,17 @@ pub fn card(ui: &mut Ui, (name, left): &(String, Left), closes: bool) -> Option<
     p.rect_filled(r, round, accent_color().gamma_multiply(0.05 + 0.05 * over));
     let line = Stroke::new(1.0_f32, border_subtle());
     p.rect_stroke(r, round, line, egui::StrokeKind::Inside);
+    // The text is told the places of a left-to-right language.
+    let row = super::dir::row(r);
     let badge = Rect::from_center_size(pos2(r.left() + 33.0, r.center().y), Vec2::splat(38.0));
-    p.circle_filled(badge.center(), 19.0, accent_color());
-    paint_icon(p, badge.shrink(10.0), IconKind::Play, on_accent());
+    p.circle_filled(row.pos(badge.center()), 19.0, accent_color());
+    paint_icon(p, row.rect(badge).shrink(10.0), IconKind::Play, on_accent());
     let mut right = r.right() - 16.0;
     let mut out = None;
     if closes {
         let at = Rect::from_center_size(pos2(r.right() - 24.0, r.center().y), Vec2::splat(28.0));
+        right = at.left() - 6.0;
+        let at = row.rect(at);
         let close = ui.interact(at, resp.id.with("close"), Sense::click());
         let ink = if close.hovered() {
             text_primary()
@@ -286,14 +292,13 @@ pub fn card(ui: &mut Ui, (name, left): &(String, Left), closes: bool) -> Option<
         if close.clicked() {
             out = Some(Click::Close);
         }
-        right = at.left() - 6.0;
     }
     let text = |y: f32, text: &str, font: FontId, ink: Color32| {
         let mut job = egui::text::LayoutJob::simple_singleline(text.to_owned(), font, ink);
         job.wrap = egui::text::TextWrapping::truncate_at_width(right - badge.right() - 12.0);
         let line = ui.painter().layout_job(job);
         let at = pos2(badge.right() + 12.0, y - line.size().y / 2.0);
-        ui.painter().galley(at, line, ink);
+        row.galley(ui.painter(), at, line, ink);
     };
     let title = fill("Continue with \u{201c}{name}\u{201d}", &[name]);
     let font = FontId::new(15.0, semibold_family());

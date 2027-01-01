@@ -173,6 +173,8 @@ pub fn notebook_page_to_svg(
     index: usize,
 ) -> Result<String, String> {
     use crate::model::layers::{is_layer_visible, retain_layers};
+    let clean = super::pdf_redact::safe(nb, &assets.files)?;
+    let (nb, assets) = clean.as_ref().map_or((nb, assets), |c| (&c.0, &c.1));
     let mut page = nb.pages.get(index).ok_or("No such page")?.clone();
     retain_layers(&mut page, |id| {
         is_layer_visible(&nb.layers, nb.focus_layer_id, id)
@@ -385,6 +387,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 8,
+                twist: 0.0,
             })
             .collect();
         page.strokes.push(Stroke::new(
@@ -414,6 +417,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i * 8,
+                twist: 0.0,
             })
             .collect();
         page.strokes.push(Stroke::new(
@@ -432,6 +436,7 @@ mod tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: i * 8,
+                    twist: 0.0,
                 }
             })
             .collect();

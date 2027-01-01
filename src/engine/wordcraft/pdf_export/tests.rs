@@ -286,3 +286,146 @@ fn hidden_letters_stay_out_and_capitals_are_drawn() {
         "{text:?}"
     );
 }
+
+fn rich_sample() -> (WordDocumentData, PageSetup, NotebookAssets) {
+    let mut img = image::RgbaImage::new(8, 6);
+    for px in img.pixels_mut() {
+        *px = image::Rgba([40, 120, 210, 255]);
+    }
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    let mut assets = NotebookAssets::default();
+    assets.files.insert("sample.png".into(), png);
+
+    let mut table = DocTable::new(10, 2, 2);
+    table.header_row = true;
+    table.caption = "Results table".into();
+    table.rows = vec![
+        vec!["Key".into(), "Value".into()],
+        vec!["Alpha".into(), "42".into()],
+    ];
+
+    let blocks = vec![
+        para("Main Heading", level(1)),
+        para("Sub Heading", level(2)),
+        para("Minor Heading", level(3)),
+        para(
+            "Body with note[^1] and https://example.org/docs",
+            ParaProps::default(),
+        ),
+        para("• First bullet", ParaProps::default()),
+        para("• Second bullet", ParaProps::default()),
+        DocBlock::Table(table),
+        DocBlock::Image {
+            id: 20,
+            asset_key: "sample.png".into(),
+            width_pct: 0.4,
+            align: 1,
+            wrap: ImageWrap::Inline,
+            side_note: String::new(),
+            caption: "Blue box".into(),
+        },
+        DocBlock::Equation {
+            id: 21,
+            latex: r"E = mc^2".into(),
+            caption: "Energy".into(),
+            numbered: true,
+        },
+        para("[^1]: Footnote explanation.", ParaProps::default()),
+    ];
+
+    let mut words = WordDocumentData {
+        blocks,
+        ..Default::default()
+    };
+    words.about.author = "Ada Lovelace".into();
+    words.about.subject = "Archival check".into();
+    words.about.keywords = "tagged, pdfa".into();
+    words
+        .alts
+        .insert("sample.png".into(), "A small blue diagram".into());
+
+    let setup = PageSetup {
+        header: "{title}\t\tDraft".into(),
+        footer: "\t{page} / {pages}".into(),
+        watermark: "SAMPLE".into(),
+        page_border: 1,
+        ..Default::default()
+    };
+    (words, setup, assets)
+}
+
+#[test]
+fn tagged_pdf_has_struct_tree_roles_alt_text_links_and_balanced_mcids() {
+    let (words, setup, assets) = rich_sample();
+    let meta = FlowMeta {
+        default_font: 1,
+        ..Default::default()
+    };
+    let out = export_text_document_pdf("Tagged Demo", "", &meta, &setup, &words, &assets);
+    let report = crate::engine::pdf_compliance::validate_tagged_pdfa(&out, false).unwrap();
+    assert_eq!(report.page_count, 1);
+    for role in [
+        "Document", "H1", "H2", "H3", "P", "L", "LI", "LBody", "Table", "TR", "TH", "TD", "Figure",
+        "Formula", "Note", "Link",
+    ] {
+        assert!(
+            report.roles.get(role).copied().unwrap_or(0) >= 1,
+            "missing role {role} in {:?}",
+            report.roles
+        );
+    }
+    assert!(report.has_alt_on_figure, "Figure missing /Alt");
+    assert!(report.has_alt_on_formula, "Formula missing /Alt");
+    assert!(report.has_link_objr, "Link missing OBJR");
+    assert!(report.artifact_count >= 1, "expected /Artifact chrome");
+
+    let pages = read(&out);
+    assert!(pages[0].contains("Main Heading"));
+    assert!(pages[0].contains("Footnote explanation."));
+    assert!(pages[0].contains("Alpha"));
+}
+
+#[test]
+fn pdf_a_2b_meets_archival_requirements_and_renders() {
+    let (words, setup, assets) = rich_sample();
+    let meta = FlowMeta {
+        default_font: 1,
+        ..Default::default()
+    };
+    let opts = PdfExportOptions {
+        tagged: true,
+        pdf_a: true,
+        lang: Some("de-CH".into()),
+    };
+    let out = export_text_document_pdf_with_options(
+        "Archiv & Prüfung",
+        "",
+        &meta,
+        &setup,
+        &words,
+        &assets,
+        &opts,
+    );
+    let report = crate::engine::pdf_compliance::validate_tagged_pdfa(&out, true).unwrap();
+    assert!(report.embedded_fonts >= 1);
+    assert!(report.xmp_len > 200);
+    assert!(report.icc_len > 600);
+    assert!(out.len() < 120_000, "{} bytes", out.len());
+
+    let doc = Document::load_mem(&out).unwrap();
+    let lang = doc
+        .catalog()
+        .unwrap()
+        .get(b"Lang")
+        .unwrap()
+        .as_str()
+        .unwrap();
+    assert_eq!(lang, b"de-CH");
+
+    let pages = read(&out);
+    assert!(pages[0].contains("Main Heading"));
+    assert!(pages[0].contains("Blue box"));
+}

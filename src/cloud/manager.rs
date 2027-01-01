@@ -20,7 +20,7 @@ use super::provider::{
 };
 use super::sealed::{KeyFile, Keys, Ring, Sealed};
 use super::services::{Service, Where};
-use super::sync::{Action, Outcome, SyncStore, push_overwrite_notebook, sync_notebook};
+use super::sync::{Action, Outcome, SyncStore, sync_notebook};
 use super::vault::Vault;
 use super::{CloudError, Result};
 
@@ -192,6 +192,37 @@ fn clean_name(title: &str) -> String {
     }
 }
 
+/// The name a notebook has in the cloud: the one it was first uploaded under, or a new one.
+fn cloud_name(store: &SyncStore, kind: Kind, item: &Item, encrypted: bool) -> String {
+    if let Some(r) = store.record(kind.id(), item.id) {
+        return r.remote_name.clone();
+    }
+    let id = &item.id.to_string()[..8];
+    let name = format!("{} ({id}).notesysnote", clean_name(&item.title));
+    if encrypted {
+        super::sealed::short_name(&name)
+    } else {
+        name
+    }
+}
+
+/// Sync one notebook; also gives its name in the cloud. Only for threads in the background: the
+/// store is held for the whole transfer, so the window must never wait for it.
+fn sync_item(
+    store: &Mutex<SyncStore>,
+    provider: &dyn CloudProvider,
+    kind: Kind,
+    item: &Item,
+    encrypted: bool,
+) -> Result<(String, Outcome)> {
+    let mut s = store
+        .lock()
+        .map_err(|_| CloudError::Data("sync is busy".into()))?;
+    let name = cloud_name(&s, kind, item, encrypted);
+    let outcome = sync_notebook(provider, &mut s, item.id, &name, &item.path)?;
+    Ok((name, outcome))
+}
+
 impl CloudManager {
     pub fn new(dir: &Path) -> CloudManager {
         Self::with_http(dir, default_client())
@@ -356,7 +387,7 @@ impl CloudManager {
     pub fn note(&mut self, line: impl Into<String>) {
         self.log.push(format!(
             "{}  {}",
-            chrono::Local::now().format("%H:%M"),
+            crate::i18n::Said::said(&chrono::Local::now(), "%H:%M"),
             line.into()
         ));
         if self.log.len() > 40 {
@@ -781,23 +812,6 @@ impl CloudManager {
 
     // ---- syncing
 
-    /// The name a notebook has in the cloud: the one it was first uploaded under, or a new one.
-    fn cloud_name(&self, kind: Kind, item: &Item) -> String {
-        self.store
-            .lock()
-            .ok()
-            .and_then(|s| s.record(kind.id(), item.id).map(|r| r.remote_name.clone()))
-            .unwrap_or_else(|| {
-                let id = &item.id.to_string()[..8];
-                let name = format!("{} ({id}).notesysnote", clean_name(&item.title));
-                if self.is_encrypted() {
-                    super::sealed::short_name(&name)
-                } else {
-                    name
-                }
-            })
-    }
-
     #[cfg(test)]
     pub fn is_synced(&self, id: Uuid) -> bool {
         self.store.lock().is_ok_and(|s| s.is_synced(id))
@@ -809,6 +823,18 @@ impl CloudManager {
         if items.is_empty() || !self.busy.insert(key) {
             return;
         }
+        self.start(kind, items);
+    }
+
+    /// Sync notebooks that were just closed. It waits for a sync that is running already.
+    pub fn sync_closed(&mut self, kind: Kind, items: Vec<Item>) {
+        if !items.is_empty() {
+            self.busy.insert(format!("sync/{}", kind.id()));
+            self.start(kind, items);
+        }
+    }
+
+    fn start(&mut self, kind: Kind, items: Vec<Item>) {
         let provider = match self.provider(kind) {
             Ok(p) => p,
             Err(e) => {
@@ -817,20 +843,13 @@ impl CloudManager {
                 return;
             }
         };
-        let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
-        let store = self.store.clone();
-        let tx = self.tx.clone();
+        let (store, encrypted, tx) = (self.store.clone(), self.is_encrypted(), self.tx.clone());
         let held = crate::model::places::hold();
         std::thread::spawn(move || {
             let _held = held;
             let (mut ok, mut failed) = (0, 0);
-            for (item, name) in items.into_iter().zip(names) {
-                let result = match store.lock() {
-                    Ok(mut s) => {
-                        sync_notebook(provider.as_ref(), &mut s, item.id, &name, &item.path)
-                    }
-                    Err(_) => Err(CloudError::Data("sync is busy".into())),
-                };
+            for item in items {
+                let result = sync_item(&store, provider.as_ref(), kind, &item, encrypted);
                 if result.is_ok() {
                     ok += 1
                 } else {
@@ -839,85 +858,28 @@ impl CloudManager {
                 let _ = tx.send(Event::Synced {
                     kind,
                     item,
-                    result: result.map_err(|e| e.to_string()),
+                    result: result.map(|(_, o)| o).map_err(|e| e.to_string()),
                 });
             }
             let _ = tx.send(Event::SyncAllDone { kind, ok, failed });
         });
     }
 
-    /// Overwrite the remote cloud copy of closed/exiting notebooks with the latest local version.
-    pub fn push_overwrite(&mut self, kind: Kind, items: Vec<Item>) {
-        if items.is_empty() {
-            return;
-        }
-        let key = format!("sync/{}", kind.id());
-        let _ = self.busy.insert(key.clone());
-        let provider = match self.provider(kind) {
-            Ok(p) => p,
-            Err(e) => {
-                self.busy.remove(&key);
-                self.note(format!("{}: {e}", kind.name()));
-                return;
-            }
-        };
-        let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
-        let store = self.store.clone();
-        let tx = self.tx.clone();
-        let held = crate::model::places::hold();
-        std::thread::spawn(move || {
-            let _held = held;
-            let (mut ok, mut failed) = (0, 0);
-            for (item, name) in items.into_iter().zip(names) {
-                let result = match store.lock() {
-                    Ok(mut s) => push_overwrite_notebook(
-                        provider.as_ref(),
-                        &mut s,
-                        item.id,
-                        &name,
-                        &item.path,
-                    ),
-                    Err(_) => Err(CloudError::Data("sync is busy".into())),
-                };
-                if result.is_ok() {
-                    ok += 1
-                } else {
-                    failed += 1
-                }
-                let _ = tx.send(Event::Synced {
-                    kind,
-                    item,
-                    result: result.map_err(|e| e.to_string()),
-                });
-            }
-            let _ = tx.send(Event::SyncAllDone { kind, ok, failed });
-        });
-    }
-
-    /// Overwrite cloud copies synchronously up to `timeout` (used when quitting NoteTypeSys so edits aren't lost).
-    pub fn push_overwrite_blocking(&mut self, kind: Kind, items: Vec<Item>, timeout: Duration) {
+    /// Sync and wait for it, but no longer than `timeout` (used when quitting NoteTypeSys).
+    pub fn sync_and_wait(&mut self, kind: Kind, items: Vec<Item>, timeout: Duration) {
         if items.is_empty() {
             return;
         }
         let Ok(provider) = self.provider(kind) else {
             return;
         };
-        let names: Vec<String> = items.iter().map(|i| self.cloud_name(kind, i)).collect();
-        let store = self.store.clone();
+        let (store, encrypted) = (self.store.clone(), self.is_encrypted());
         let (done_tx, done_rx) = std::sync::mpsc::channel();
         let held = crate::model::places::hold();
         std::thread::spawn(move || {
             let _held = held;
-            for (item, name) in items.into_iter().zip(names) {
-                if let Ok(mut s) = store.lock() {
-                    let _ = push_overwrite_notebook(
-                        provider.as_ref(),
-                        &mut s,
-                        item.id,
-                        &name,
-                        &item.path,
-                    );
-                }
+            for item in items {
+                let _ = sync_item(&store, provider.as_ref(), kind, &item, encrypted);
             }
             let _ = done_tx.send(());
         });
@@ -935,21 +897,15 @@ impl CloudManager {
                 return;
             }
         };
-        let name = self.cloud_name(kind, item);
-        let title = item.title.clone();
-        let id = item.id;
-        let store = self.store.clone();
+        let item = item.clone();
+        let (store, encrypted) = (self.store.clone(), self.is_encrypted());
         let tx = self.tx.clone();
-        let local_path = item.path.clone();
         let held = crate::model::places::hold();
         std::thread::spawn(move || {
             let _held = held;
             let result = (|| -> Result<String> {
                 // A link needs the file to be in the cloud: sync it first.
-                {
-                    let mut s = store.lock().map_err(|_| CloudError::Data("busy".into()))?;
-                    sync_notebook(provider.as_ref(), &mut s, id, &name, &local_path)?;
-                }
+                let (name, _) = sync_item(&store, provider.as_ref(), kind, &item, encrypted)?;
                 let file = provider
                     .list()?
                     .into_iter()
@@ -958,7 +914,7 @@ impl CloudManager {
                 provider.share_link(&file)
             })();
             let _ = tx.send(Event::Link {
-                title,
+                title: item.title,
                 result: result.map_err(|e| e.to_string()),
             });
         });
@@ -1008,18 +964,13 @@ impl CloudManager {
 
     /// Move a notebook's cloud copy to the service's own trash (when the notebook is deleted for good).
     pub fn trash_remote(&mut self, id: Uuid) {
-        let ids: Vec<Kind> = Kind::ALL
+        let providers: Vec<_> = Kind::ALL
             .into_iter()
-            .filter(|k| {
-                self.store
-                    .lock()
-                    .is_ok_and(|s| s.record(k.id(), id).is_some())
-            })
+            .filter_map(|k| Some((k, self.provider(k).ok()?)))
             .collect();
-        for kind in ids {
-            let Ok(p) = self.provider(kind) else { continue };
-            let store = self.store.clone();
-            std::thread::spawn(move || {
+        let store = self.store.clone();
+        std::thread::spawn(move || {
+            for (kind, p) in providers {
                 let rec = store
                     .lock()
                     .ok()
@@ -1032,8 +983,8 @@ impl CloudManager {
                 {
                     let _ = s.forget(kind.id(), id);
                 }
-            });
-        }
+            }
+        });
     }
 
     /// Drain finished background work. Call every frame; returns what to show the user.
@@ -1115,6 +1066,10 @@ impl CloudManager {
                 super::merge::ConflictKind::EditedVsDeleted => {
                     "a page deleted on one side and edited on the other (kept)".to_string()
                 }
+                super::merge::ConflictKind::Text => {
+                    "a paragraph edited on both sides (both versions were kept, yours first)"
+                        .to_string()
+                }
                 super::merge::ConflictKind::Setting(k) => {
                     format!("the setting '{k}' changed on both sides (yours was kept)")
                 }
@@ -1135,8 +1090,9 @@ impl CloudManager {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::archive::{NotebookAssets, save_notes_archive};
+    use crate::model::archive::{NotebookAssets, load_notes_archive, save_notes_archive};
     use crate::model::document::{CoverStyle, Notebook, PaperSize, PaperTemplate, PaperTheme};
+    use crate::model::ink::TextBox;
 
     fn wait_for<F: FnMut(&mut CloudManager) -> bool>(m: &mut CloudManager, mut done: F) {
         for _ in 0..400 {
@@ -1220,6 +1176,88 @@ mod tests {
             !m.is_synced(nb.id)
         });
         assert!(tmp.path().join("iCloudDrive/NoteTypeSys/.trash").is_dir());
+    }
+
+    #[test]
+    fn closing_a_note_merges_with_newer_changes_from_another_computer() {
+        let tmp = tempfile::tempdir().unwrap();
+        let nb = Notebook::new(
+            "Two computers",
+            None,
+            CoverStyle::NoCover,
+            PaperSize::A4,
+            PaperTemplate::Blank,
+            PaperTheme::White,
+        );
+        std::fs::create_dir_all(tmp.path().join("drive")).unwrap();
+        let computer = |n: &str| {
+            let mut m = CloudManager::new(&tmp.path().join(n));
+            m.config.icloud_dir = Some(tmp.path().join("drive"));
+            let path = tmp.path().join(format!("{n}.notes"));
+            save_notes_archive(&path, &nb, &NotebookAssets::default()).unwrap();
+            let item = Item {
+                id: nb.id,
+                title: nb.title.clone(),
+                path,
+            };
+            (m, item)
+        };
+        let write = |item: &Item, text: &str| {
+            let (mut nb, a) = load_notes_archive(&item.path).unwrap();
+            nb.pages[0].text_boxes.push(TextBox {
+                text: text.into(),
+                ..Default::default()
+            });
+            save_notes_archive(&item.path, &nb, &a).unwrap();
+        };
+        let texts = |item: &Item| {
+            let page = load_notes_archive(&item.path).unwrap().0.pages.remove(0);
+            let mut t: Vec<_> = page.text_boxes.into_iter().map(|t| t.text).collect();
+            t.sort();
+            t
+        };
+        let quit = |(m, item): &mut (CloudManager, Item)| {
+            m.sync_and_wait(Kind::ICloud, vec![item.clone()], Duration::from_secs(60));
+        };
+        let (mut a, mut b) = (computer("a"), computer("b"));
+        quit(&mut a);
+        quit(&mut b);
+        write(&a.1, "from a");
+        write(&b.1, "from b");
+        quit(&mut a);
+        // Closing a tab on the second one, which has not seen the change of the first.
+        b.0.sync_closed(Kind::ICloud, vec![b.1.clone()]);
+        wait_for(&mut b.0, |m| {
+            m.poll();
+            !m.busy.contains("sync/folder")
+        });
+        assert_eq!(texts(&b.1), ["from a", "from b"]);
+        quit(&mut a);
+        assert_eq!(texts(&a.1), ["from a", "from b"], "the cloud has both");
+    }
+
+    #[test]
+    fn the_window_never_waits_for_a_transfer() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(tmp.path().join("drive")).unwrap();
+        let mut m = CloudManager::new(&tmp.path().join("cloud"));
+        m.config.icloud_dir = Some(tmp.path().join("drive"));
+        let item = Item {
+            id: Uuid::new_v4(),
+            title: "x".into(),
+            path: tmp.path().join("x.notes"),
+        };
+        // As a worker does during a whole transfer. If anything below waited, it would never end.
+        let store = m.store.clone();
+        let transfer = store.lock().unwrap();
+        let start = std::time::Instant::now();
+        m.sync(Kind::ICloud, vec![item.clone()]);
+        m.sync_closed(Kind::ICloud, vec![item.clone()]);
+        m.share_link(Kind::ICloud, &item);
+        m.trash_remote(item.id);
+        m.sync_and_wait(Kind::ICloud, vec![item], Duration::from_millis(200));
+        assert!(start.elapsed() < Duration::from_secs(5));
+        drop(transfer);
     }
 
     #[test]

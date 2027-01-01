@@ -1,0 +1,29 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double o a os as um uma de do da e em no na que com por para se é ao seu sua
+explain double A palavra está repetida.
+explain space_before Não há espaço antes deste sinal.
+explain space_after Falta um espaço depois deste sinal.
+explain spaces Há dois espaços.
+explain mark_twice O sinal está repetido.
+explain bracket Falta o outro parêntese.
+explain start A frase começa com maiúscula.
+explain spelling Verifique a ortografia desta palavra.
+explain pt.agreement Verifique a concordância de número ou gênero.
+explain pt.diacritic Falta o acento nesta palavra.
+
+group agreement
+rule pt.auxiliary
+say O verbo deve concordar com o sujeito.
+match eu <está|estão> em|aqui|ali|perto|longe => estou
+match eles|elas <tem> [word] => têm
+match eles|elas <vem> [word] => vêm
+group phrases
+rule pt.spelling
+say Verifique a ortografia.
+match <canssados> => cansados
+match <canssadas> => cansadas
+match <canssado> => cansado
+match <canssada> => cansada
+match <excessão> => exceção
+match <concerteza> => com certeza
+

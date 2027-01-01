@@ -20,7 +20,7 @@ use super::widgets::{
 use crate::engine::elements;
 use crate::engine::school::{self as engine, DAYS, Exam, Lesson, Mark, Scale, School, Subject};
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Tab {
     #[default]
     Cards,
@@ -433,7 +433,7 @@ fn week_grid(ui: &mut Ui, app: &mut NoteSysApp, now: chrono::NaiveDateTime) {
             p.text(
                 at,
                 Align2::RIGHT_CENTER,
-                format!("{h}:00"),
+                crate::i18n::when::chosen_time(h * 60).unwrap_or_else(|| format!("{h}:00")),
                 font,
                 text_muted(),
             );
@@ -1124,7 +1124,7 @@ fn day_bars(ui: &mut Ui, app: &NoteSysApp, from: NaiveDate, today: NaiveDate) {
             let name = if days <= 7 {
                 day.said("%a")
             } else {
-                day.format("%-d.%-m.").to_string()
+                day.said("%-d.%-m.")
             };
             ui.painter().text(
                 Pos2::new(x + cell * 0.5, r.bottom() - 6.0),

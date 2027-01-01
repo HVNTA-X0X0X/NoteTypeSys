@@ -145,6 +145,11 @@ impl<C: HttpClient> HttpClient for Following<C> {
                     "a redirect from https to plain http was refused".into(),
                 ));
             }
+            if is_private_address(&next) && !is_private_address(&req.url) {
+                return Err(CloudError::Network(
+                    "a redirect into your own network was refused".into(),
+                ));
+            }
             if !from_host.eq_ignore_ascii_case(&to_host) || from_port != to_port {
                 req.headers.retain(|(k, _)| !is_secret_header(k));
             }
@@ -163,6 +168,41 @@ impl<C: HttpClient> HttpClient for Following<C> {
             req.url = next;
         }
         Err(CloudError::Network("too many redirects".into()))
+    }
+}
+
+/// An address in the user's own network, where nothing on the internet has any business to send us.
+pub fn is_private(url: &url::Url) -> bool {
+    match url.host() {
+        Some(url::Host::Ipv4(a)) => is_private_ip(a.into()),
+        Some(url::Host::Ipv6(a)) => is_private_ip(a.into()),
+        Some(url::Host::Domain(d)) => {
+            let d = d.trim_end_matches('.').to_ascii_lowercase();
+            // A name without a dot is one of a computer nearby.
+            !d.contains('.') || d.ends_with(".local") || d.ends_with(".localhost")
+        }
+        None => true,
+    }
+}
+
+pub fn is_private_address(url: &str) -> bool {
+    url::Url::parse(url).map_or(true, |u| is_private(&u))
+}
+
+pub fn is_private_ip(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(a) => {
+            a.is_loopback() || a.is_private() || a.is_link_local() || a.is_unspecified()
+        }
+        std::net::IpAddr::V6(a) => match a.to_ipv4_mapped() {
+            Some(a) => is_private_ip(a.into()),
+            None => {
+                a.is_loopback()
+                    || a.is_unspecified()
+                    || (a.segments()[0] & 0xfe00) == 0xfc00
+                    || (a.segments()[0] & 0xffc0) == 0xfe80
+            }
+        },
     }
 }
 

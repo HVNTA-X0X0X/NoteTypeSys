@@ -43,8 +43,7 @@ fn wide(s: &str) -> Vec<u16> {
 }
 
 fn file(name: &str) -> PathBuf {
-    let dir = dirs::data_local_dir().unwrap_or_else(std::env::temp_dir);
-    dir.join("NoteTypeSys").join("run").join(name)
+    crate::model::storage::cache_dir().join("run").join(name)
 }
 
 // ---- starting with Windows ----------------------------------------------------------------------
@@ -145,9 +144,9 @@ fn coming(app: &NoteSysApp, now: NaiveDateTime) -> Vec<Reminder> {
         let start = if e.all_day { 9 * 60 } else { e.start_min };
         for day in calendar::occurrences(e, now.date(), (end + lead).date()) {
             let begins = day.and_time(NaiveTime::MIN) + Duration::minutes(i64::from(start));
-            let mut text = begins.format("%A, %-d %B").to_string();
+            let mut text = crate::i18n::Said::said(&begins, "%A, %-d %B");
             if !e.all_day {
-                text = format!("{text}, {}", begins.format("%H:%M"));
+                text = format!("{text}, {}", crate::i18n::Said::said(&begins, "%H:%M"));
             }
             if !e.location.is_empty() {
                 text = format!("{text}, {}", e.location);

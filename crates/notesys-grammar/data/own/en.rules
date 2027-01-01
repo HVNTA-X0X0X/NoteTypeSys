@@ -1,0 +1,236 @@
+# English. See src/pack.rs for how rules are written. "don't" is read as "do" and "n't".
+double *
+list twice had that is very really so no bye ha her many much well now there blah knock wait please never far long big yeah ok aye tut do
+explain double The word is there twice.
+explain space_before There is no space before this mark.
+explain space_after A space belongs after this mark.
+explain spaces There are two spaces.
+explain mark_twice The mark is there twice.
+explain bracket The other bracket is missing.
+explain start A sentence starts with a capital letter.
+explain en.a_an "An" stands before the sound of a vowel, "a" before any other sound.
+
+list modal could should would might must
+list aux could should would might must can will shall may
+list number two three four five six seven eight nine ten eleven twelve several many both
+list nots n't not never always also only just still really actually probably
+explain spelling Check the spelling of this word.
+
+group phrases
+rule en.modal_of
+say After "could", "should" or "would" the word is "have", not "of".
+match %modal <of> [VBN]!course => have
+match %modal n't <of> [VBN]!course => have
+match %modal|may not <of> [VBN]!course => have
+
+rule en.its_it_is
+say "Its" shows whom something belongs to, "it's" is short for "it is" or "it has".
+match <its> a|an|the|not|been|going|getting|been|raining|snowing|too|very|really|quite|because|important|impossible|possible|obvious|clear|true|likely|unlikely|time => it's
+match !of|in|on|at|to|from <its> ok|okay|fine|over $ => it's
+match <it 's> own => its
+match wagged|lost|changed|reached|had <it 's> [NSG-VBN/VBG/JJ/RB] => its
+
+rule en.your_you_are
+say "Your" shows whom something belongs to, "you're" is short for "you are".
+match <your> welcome $ => you're
+match <your> going|not|very|really|always|never|gonna|being|making|doing|getting|kidding|joking|lying|wrong|right|supposed|allowed|correct [word-NSG/NPL] => you're
+match <your> welcome|wrong|kidding|joking|right|correct|late $ => you're
+match i|we|they think|know|hope|guess|believe|say <your> a|an|the|not|very|so|too|right|wrong => you're
+match if <your> not|a|an|going|interested|sure|looking|ready => you're
+match in|of|with|for|to|on|about|all <you 're> own|mother|father|name|friend|friends|house|car|dog|parents|life|family => your
+
+rule en.their_there
+say "There" is a place, "their" belongs to them, "they're" is short for "they are".
+match <their> is|was|are|were|will|has|might|must|seems => there
+match over|out|up|down|right|from <their> $ => there
+match <there> own => their
+match lost|love|loved|sold|forgot|left|brought|wash|washed|finished <there> [NSG/NPL-JJ/RB/VB/VBG/VBD/VBN/PREP] => their
+match <their> going|not|coming|playing|doing|trying|always|never|very [word] => they're
+match with|of|for|in <they 're> [NSG/NPL-JJ/RB/VBG/VBN] => their
+
+rule en.then_than
+say A comparison needs "than".
+match better|worse|bigger|smaller|faster|slower|older|younger|higher|lower|longer|shorter|stronger|weaker|cheaper|easier|harder|larger|greater|fewer|rather|other <then> [word]!when|again => than
+match more|less [JJ/RB-NSG/NPL/VB] <then> [word]!when|again => than
+match <than> i|he|she|we|they went|came|saw|got|left|asked|decided => then
+
+rule en.to_too
+say "Too" means "more than is good" or "also".
+match is|are|was|were|be|'s|'re|'m|am <to> [JJ-VB/NSG/DET/PRON/PREP] to|for|$ => too
+match is|are|was|were <to> late|early|big|small|hard|easy|expensive|difficult|heavy|loud|tired|hot|cold|short|long|far|much|many $ => too
+match <to> much|many => too
+match me <to> $ => too
+match go|went|goes|going|gone|come|came|walk|walked|run|ran|drive|drove|move|moved|head|headed|fly|flew|send|sent|give|gave|bring|brought|take|took|return|returned|back|close|next|talk|spoke|listen|belong <too> the|a|an|my|your|his|her|our|their|this|that|these|those|me|him|us|them => to
+
+rule en.loose_lose
+say "Lose" is the opposite of "win" and "find". "Loose" is the opposite of "tight".
+match to|will|would|could|can|might|n't|not|you|i|we|they <loose> weight|money|time|it|them|my|your|his|her|the|our|their|control|games|game|hope|interest|everything|anything|sight|track|touch|patience => lose
+
+rule en.affect_effect
+say "Affect" is what something does, "effect" is the result.
+match will|would|can|could|may|might|n't|not|to <effect> the|your|my|our|his|her|their|you|me|us|them|people|every|how => affect
+match negatively|directly|greatly|seriously|strongly <effects> => affects
+match an|the|any|no|this|side|negative|positive|big|great|little <affect> on|of => effect
+match have|has|had|having an|no|any|little|some|a [JJ]? <affect> => effect
+
+rule en.who_s_whose
+say "Whose" asks to whom something belongs, "who's" is short for "who is" or "who has".
+match <who 's> book|car|house|dog|cat|idea|turn|phone|bag|fault|side|job|coat|key|keys|name => whose
+match <whose> going|coming|there|been|responsible|playing => who's
+
+rule en.used_to
+say It is "used to" and "supposed to".
+match i|we|they|he|she|you|it|who <use> to be|have|do|go|play|live|work|think|love|like|hate|eat|watch|read|see|get|know|make|take => used
+match am|is|are|was|were|'m|'re|'s|not|n't <suppose> to => supposed
+
+rule en.phrases
+say This is the usual form of the phrase.
+match <alot> => a lot
+match <irregardless> => regardless
+match for all <intensive> purposes => intents and
+match once <and> a while => in
+match <in regards to> => regarding / with regard to
+match <in the other hand> => on the other hand
+match <despite of> => despite / in spite of
+match <discuss|discussed|discussing|discusses about> the|it|this|that|our|their|my => $1
+match depend|depends|depended|depending <of|from|to> => on
+match <peak|peek> my|your|his|her|their|our interest|curiosity => pique
+match <peaked|peeked> my|your|his|her|their|our interest|curiosity => piqued
+match <explain me> the|how|why|what|this|that => explain to me
+match looking|look|looks|looked forward to <see> => seeing
+match looking|look|looks|looked forward to <meet> => meeting
+match looking|look|looks|looked forward to <hear> => hearing
+match looking|look|looks|looked forward to <work> => working
+match looking|look|looks|looked forward to <visit> => visiting
+match looking|look|looks|looked forward to <receive> => receiving
+match looking|look|looks|looked forward to <read> => reading
+match <more|most better|worse|bigger|smaller|faster|easier|older|younger|cheaper|taller|stronger|higher|nicer|happier|best|worst|biggest|fastest|easiest> => $2
+match interested <on|about|for> [word] => in
+match <married with> [DET/PRON/cap] => married to
+match <since> two|three|four|five|six|seven|eight|nine|ten|many|several years|months|weeks|days|hours|minutes [punct] => for
+match <everyday> $ => every day
+match <every day> life|use|clothes|objects => everyday
+
+rule en.uncountable
+say This word has no plural and stands without "a".
+match <informations|advices|homeworks|furnitures|equipments|knowledges|luggages|softwares|feedbacks|musics|evidences|progresses> => $1.sg
+match <a|an> [JJ]? information|advice|furniture|equipment|luggage|homework|software|evidence|feedback $ => some / a piece of
+match <childrens> are|were|have|do|$ => children
+match <childs> are|were|have|do|$ => children
+match <mans> are|were|have => men
+match <womans> are|were|have => women
+match <foots> => feet
+match <tooths> => teeth
+match <sheeps> => sheep
+
+rule en.apostrophe
+say The apostrophe is missing.
+match <dont> => don't
+match <doesnt> => doesn't
+match <didnt> => didn't
+match <isnt> => isn't
+match <wasnt> => wasn't
+match <arent> => aren't
+match <werent> => weren't
+match <hasnt> => hasn't
+match <havent> => haven't
+match <hadnt> => hadn't
+match <couldnt> => couldn't
+match <wouldnt> => wouldn't
+match <shouldnt> => shouldn't
+match <youre> => you're
+match <theyre> => they're
+match <thats> => that's
+match <whats> => what's
+match <ive> => ~I've
+match <im> [word] => ~I'm
+match i|you|we|they|it|he|she <cant> => can't
+match i|you|we|they|it|he|she <wont> => won't
+
+group agreement
+rule en.verb_after_he
+say After "he", "she" or "it" the verb ends in "s".
+match ^ he|she <[VB-VBD/VBN/RB/JJ/PREP/DET]!need|dare|be|do|have|like> => $2.vbz
+match because|when|while|,|but|and he|she <go|make|want|know|think|say|live|look|seem|feel|speak|write|believe|understand|love> => $3.vbz
+match ^ he|she|it <have|do|like> [word]!not|you|it => $2.vbz
+match because|when|while|but|although|that|and|, he|she|it <have> [word-VB]!not => has
+match he|she|it <do> n't => does
+match he|she|it <have> n't => has
+match ^ he|she|it <are> => is
+match ^ he|she <were> => was
+match because|when|while|but|that he|she|it <are> => is
+
+rule en.verb_after_they
+say After "I", "you", "we" or "they" the verb has no "s".
+match ^ i|we|they|you <[VBZ-VB/VBD/NSG/JJ/RB]!is|has|does|was|guys|folks|boys|girls|men|women|kids|students|people|teachers> [word-VB/VBD/NPL] => $2.base
+match i|we|they|you <does> n't => do
+match i|we|they|you <has> n't? => have
+match ^ i|we|they|you <has|does> => $2.base
+match because|when|while|but|that|if we|they|you <is> => are
+match ^ we|they|you <is> => are
+match ^ we|they|you <was> => were
+match because|when|while|but|that|if we|they|you <was> => were
+match ^ i <is|are> => am
+match because|when|but|that|, i <is|are> => am
+
+rule en.after_did
+say After "did", "to", "will" or "can" stands the base form of the verb.
+match did|does|do n't|not <[VBD/VBZ-VB/NSG/NPL/JJ/RB/PREP]!has> => $3.base
+match did|does n't|not <has|had|goes|went|does|knows|wants|likes|makes|says|works|needs|looks> => $3.base
+match did|does i|he|she|they|we|you|it <[VBD-VB/VBN/NSG/JJ/RB]> => $3.base
+match %aux n't|not? <went|goes|came|saw|did|does|has|was|were|gave|took|wrote|ate|knew|became|began|spoke|makes|wants|sees|gets|comes|takes> => $3.base
+match n't|want|wants|wanted|have|has|had|need|needs|needed|try|tried|like|decided|going|able|started|hope|used to <went|came|saw|did|was|were|gave|took|wrote|ate|knew|became|began|spoke|bought|made|told|thought|goes|makes|takes|gets|does|has> => $3.base
+
+rule en.after_have
+say After "have" stands the past participle.
+match have|has|had|having|'ve <went|came|saw|did|gave|took|wrote|ate|knew|became|began|spoke|drank|drove|broke|chose|flew|forgot|froze|grew|rode|sang|stole|swam|threw|wore|woke> => $2.part
+match have|has|had|'ve|have n't|not|never|always|already|just|also|ever <went|came|saw|did|gave|took|wrote|ate|knew|became|began|spoke|drank|drove|broke|chose|flew|forgot|grew|rode|sang|stole|swam|threw|wore> => $3.part
+match i|we|they|you|he|she|it <seen|done|gone> it|the|him|her|them|a|my|to|that|this => $2.past
+
+rule en.these_this
+say "This" and "that" stand before one thing, "these" and "those" before several.
+match <this> [NPL-NSG/VBZ/JJ/MASS]!means|series|species|people|news|days|cattle|police [word-NSG/NPL] => these
+match <this> [NPL-NSG/VBZ/JJ/MASS]!means|series|species|news $ => these
+match <these> [NSG-NPL/VB/JJ/MASS/VBG/RB/DET/PRON/VBD/VBN]!kind|sort|type|one|few|couple|dozen|hundred|thousand|million|staff|people is|was|are|were|has|$ => this
+match <those> [NSG-NPL/VB/JJ/MASS/VBG/RB/DET/PRON/VBD/VBN]!kind|sort|type|one|few|couple|dozen|hundred|thousand|million|staff|people is|was|are|were|has|$ => that
+
+rule en.a_plural
+say "A" and "an" stand before one thing only.
+match <a|an [NPL-NSG/VBZ/JJ/MASS/VB]!means|series|species|crossroads|barracks|headquarters|works|gallows|people|sports|savings|arms|goods|news|binoculars|scissors|trousers|jeans|glasses|pants|clothes|thousands|hundreds|dozens|lots|politics|mathematics|physics|economics|gymnastics|data|media|women|men|children|ladies|girls|boys> $ => $2 / some $2
+
+rule en.number_noun
+say After a number above one the noun is in the plural.
+match %number <[NSG-NPL/VB/JJ/MASS/RB/VBN/VBG/DET/PREP/PRON]!hundred|thousand|million|billion|dozen|percent|people|foot|pound|stone|fish|sheep|deer|aircraft|series|species|more|half|quarter|third|staff|score|head|a> $ => $2.pl
+match %number [JJ-DET/PREP/PRON/RB/CONJ] <[NSG-NPL/MASS/RB/DET/PREP/PRON/CONJ]!hundred|thousand|million|billion|dozen|percent|people|foot|pound|stone|fish|sheep|deer|aircraft|series|species|more|half|quarter|third|staff|score|head|time|way|kind|sort|type|star|year|day|week|month|hour|minute|second|point|step|part|side|case|line|page|word|name|item|form|size|note|rule|plan|room|home|work|play|turn|call|move|look|help|show|stop|pass|cost|care|deal|lead|rest|risk|view|wait|wish|copy|read|mark|post|link|file|test|task|list|date|sign|rate|hand|head|foot|back|face|body|mind|life|idea|fact|book|bike|car|bus|dog|cat|bed|box|cup|pen|hat|bag|map|key|leg|arm|eye|ear|lip|toe|jar|pan|pot|tie|rug|mat|log|nut|bar|cap|top|tip|end|bit|lot|set|row|tax|fee|war|law|job|art|age|air|oil|ice|gas|sun|sky|sea|run|cut|hit|win|buy|try|use|ask|say|see|get|put|let|add|pay|sit|eat|fly|lie|win|won|old|new|big|bad|own|far|few> $ => $3.pl
+match one of the|my|our|his|her|their|your|these|those [JJ/JJS]? <[NSG-NPL/VB/JJ/MASS/RB/JJS/DET/VBG/VBN/VBD]!few|people> is|was|in|of|that|who|which|i|$ => $5.pl
+match each|every <[NPL-NSG/VBZ/JJ/MASS]!means|series|species|two|three|four|five|six> [word-NPL/NSG] => $2.sg
+
+rule en.there_is
+say "There are" stands before several things, "there is" before one.
+match there <is|'s> many|several|two|three|four|five|six|seven|eight|nine|ten => are
+match there <was> many|several|two|three|four|five|six|seven|eight|nine|ten => were
+match there <are> a|an|one !lot|lots|number|few|couple|handful|variety|range|hundred|thousand|dozen|million|total|bunch|series|great|large|host|good|wide|multitude|further|group|pair|minimum|maximum|whole|small|huge|considerable|growing [word-NPL] => is
+match there <were> a|an|one !lot|lots|number|few|couple|handful|variety|range|hundred|thousand|dozen|million|total|bunch|series|great|large|host|good|wide|multitude|further|group|pair|minimum|maximum|whole|small|huge|considerable|growing [word-NPL] => was
+
+rule en.noun_verb
+say The noun and the verb do not go together: one is singular, the other plural.
+match ^ the|these|those|my|our|his|her|their|your [JJ]? [NPL-NSG/MASS/JJ/VBZ]!news|politics|mathematics|physics|economics|series|species|means|data|media|gymnastics|athletics|statistics|states|headquarters|police|people|nations|rolling|beatles|netherlands|philippines|bahamas <is> => are
+match ^ the|these|those|my|our|his|her|their|your [JJ]? [NPL-NSG/MASS/JJ/VBZ]!news|politics|mathematics|physics|economics|series|species|means|data|media|gymnastics|athletics|statistics|states|headquarters|nations|beatles|netherlands|philippines <was> => were
+match ^ the|these|those|my|our|his|her|their|your [JJ]? [NPL-NSG/MASS/JJ/VBZ]!news|politics|mathematics|physics|economics|series|species|means|data|media|gymnastics|athletics|statistics|states|headquarters|nations|beatles|netherlands|philippines <has> => have
+match ^ the|these|those|my|our|his|her|their|your [JJ]? [NPL-NSG/MASS/JJ/VBZ]!news|politics|mathematics|physics|economics|series|species|means|data|media|gymnastics|athletics|statistics|states|headquarters|nations|beatles|netherlands|philippines <does> => do
+match ^ the|this|that|my|our|his|her|their|your|a|an [JJ]? [NSG-NPL/MASS/JJ/VB]!team|family|staff|police|government|band|group|class|crew|crowd|couple|number|majority|rest|public|committee|company|audience|data|pair|lot|variety|half|population|press|board|club|army|council|minority|range|series|total|jury|youth|cast|bulk|management|enemy|dead|poor|rich|old|young <are> => is
+match ^ the|this|that|my|our|his|her|their|your|a|an [JJ]? [NSG-NPL/MASS/JJ/VB]!team|family|staff|police|government|band|group|class|crew|crowd|couple|number|majority|rest|public|committee|company|audience|data|pair|lot|variety|half|population|press|board|club|army|council|minority|range|series|total|jury|youth|cast|bulk|management|enemy|dead|poor|rich|old|young <have> => has
+
+group capitals
+rule en.pronoun_i
+say The word "I" is written with a capital.
+match <i> [VB/VBD/VBZ/RB-NSG/NPL/PREP/DET/PRON/CONJ] => ~I
+match <i> 'm|'ve|'ll|'d|am|was|have|had|will|do|did|can|could|would|should|think|want|like|love|know => ~I
+
+rule en.names
+say Days, months, languages and nationalities are written with a capital.
+match <[low]monday|tuesday|wednesday|thursday|friday|saturday|sunday> => $1.up
+match <[low]january|february|september|october|november|december> => $1.up
+match in|since|until|of|by|last|next|this|early|late <[low]april|june|july> => $2.up
+match <[low]english|german|french|spanish|italian|swiss|russian|japanese|chinese|portuguese|korean|arabic|european|american|african|austrian> => $1.up
+match in|to|from <[low]switzerland|germany|france|italy|spain|england|austria|europe|america|africa|asia|london|paris|berlin|zurich> => $2.up

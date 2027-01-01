@@ -228,7 +228,9 @@ fn read_text(o: Option<&Object>) -> String {
     match s.strip_prefix(&[0xFE, 0xFF]) {
         Some(wide) => String::from_utf16_lossy(
             &wide
-                .chunks_exact(2)
+                .as_chunks::<2>()
+                .0
+                .iter()
                 .map(|c| u16::from_be_bytes([c[0], c[1]]))
                 .collect::<Vec<_>>(),
         ),
@@ -675,7 +677,9 @@ mod windows {
         let mut s: SYSTEMTIME = unsafe { std::mem::zeroed() };
         // SAFETY: both pointers are valid for the call.
         unsafe { FileTimeToSystemTime(t, &mut s) };
-        format!("{:04}-{:02}-{:02}", s.wYear, s.wMonth, s.wDay)
+        chrono::NaiveDate::from_ymd_opt(s.wYear.into(), s.wMonth.into(), s.wDay.into())
+            .map(|d| crate::i18n::Said::said(&d, "%Y-%m-%d"))
+            .unwrap_or_default()
     }
 
     fn identity(c: &Cert) -> Option<Identity> {

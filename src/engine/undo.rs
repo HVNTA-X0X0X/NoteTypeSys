@@ -20,7 +20,7 @@ enum UndoEntry {
     SpilledPageSnapshot {
         page_index: usize,
         page_id: Uuid,
-        spill_path: std::path::PathBuf,
+        spill: Spill,
     },
     PushStroke {
         page_index: usize,
@@ -213,27 +213,59 @@ pub fn restore_single_object(target_page: &mut Page, item: &ObjectDiffItem) {
     }
 }
 
-fn spill_page_to_disk(page: &Page) -> Option<std::path::PathBuf> {
-    use flate2::{Compression, write::GzEncoder};
-    use std::io::Write;
-    let dir = std::env::temp_dir().join(format!("notesys-undo-spill-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).ok()?;
-    let path = dir.join(format!("snap-{}.json.gz", Uuid::new_v4()));
-    let file = std::fs::File::create(&path).ok()?;
-    let mut enc = GzEncoder::new(std::io::BufWriter::new(file), Compression::fast());
-    serde_json::to_writer(&mut enc, page).ok()?;
-    enc.flush().ok()?;
-    enc.finish().ok()?;
-    Some(path)
+/// An older page that lies in the temporary folder to save memory. Windows deletes the file when it
+/// is closed, also after a crash, and it can only be read while the app runs: the key is nowhere
+/// else. Pages of locked notebooks pass through here too.
+#[derive(Debug, Clone)]
+struct Spill(std::sync::Arc<std::sync::Mutex<std::fs::File>>, [u8; 12]);
+
+fn spill_cipher() -> Option<chacha20poly1305::ChaCha20Poly1305> {
+    use chacha20poly1305::KeyInit as _;
+    static KEY: std::sync::OnceLock<Option<[u8; 32]>> = std::sync::OnceLock::new();
+    let key = KEY.get_or_init(|| {
+        let mut key = [0; 32];
+        getrandom::getrandom(&mut key).ok().map(|()| key)
+    });
+    key.as_ref()
+        .map(|k| chacha20poly1305::ChaCha20Poly1305::new(k.into()))
 }
 
-fn hydrate_spilled_page(path: &std::path::Path) -> Option<Page> {
-    use flate2::read::GzDecoder;
-    let file = std::fs::File::open(path).ok()?;
-    let dec = GzDecoder::new(std::io::BufReader::new(file));
-    let page: Page = serde_json::from_reader(dec).ok()?;
-    let _ = std::fs::remove_file(path);
-    Some(page)
+impl Spill {
+    fn write(page: &Page) -> Option<Self> {
+        use chacha20poly1305::aead::Aead as _;
+        use flate2::{Compression, write::GzEncoder};
+        use std::io::Write as _;
+        let mut packed = GzEncoder::new(Vec::new(), Compression::fast());
+        serde_json::to_writer(std::io::BufWriter::new(&mut packed), page).ok()?;
+        let packed = packed.finish().ok()?;
+        let mut nonce = [0; 12];
+        getrandom::getrandom(&mut nonce).ok()?;
+        let sealed = spill_cipher()?
+            .encrypt(&nonce.into(), packed.as_slice())
+            .ok()?;
+        let mut file = tempfile::tempfile().ok()?;
+        file.write_all(&sealed).ok()?;
+        Some(Self(
+            std::sync::Arc::new(std::sync::Mutex::new(file)),
+            nonce,
+        ))
+    }
+
+    fn read(&self) -> Option<Page> {
+        use chacha20poly1305::aead::Aead as _;
+        use std::io::{Read as _, Seek as _};
+        let mut sealed = Vec::new();
+        {
+            let mut file = self.0.lock().ok()?;
+            file.rewind().ok()?;
+            file.read_to_end(&mut sealed).ok()?;
+        }
+        let packed = spill_cipher()?
+            .decrypt(&self.1.into(), sealed.as_slice())
+            .ok()?;
+        let json = flate2::read::GzDecoder::new(packed.as_slice());
+        serde_json::from_reader(std::io::BufReader::new(json)).ok()
+    }
 }
 
 /// Per-document Undo/Redo stack storing `VecDeque` entries with lightweight deltas for
@@ -266,14 +298,14 @@ impl UndoStack {
             {
                 if let Some(UndoEntry::PageSnapshot { page_index, page }) =
                     self.undo_frames.remove(pos)
-                    && let Some(spill_path) = spill_page_to_disk(&page)
+                    && let Some(spill) = Spill::write(&page)
                 {
                     self.undo_frames.insert(
                         pos,
                         UndoEntry::SpilledPageSnapshot {
                             page_index,
                             page_id: page.id,
-                            spill_path,
+                            spill,
                         },
                     );
                 }
@@ -398,10 +430,10 @@ impl UndoStack {
             UndoEntry::SpilledPageSnapshot {
                 page_index,
                 page_id,
-                spill_path,
+                spill,
             } => {
                 let idx = Self::find_page(pages, page_index, page_id)?;
-                let mut restored = hydrate_spilled_page(&spill_path)?;
+                let mut restored = spill.read()?;
                 restored.bump_ink();
                 restored.bump_shape();
                 let current = std::mem::replace(&mut pages[idx], restored);
@@ -457,10 +489,10 @@ impl UndoStack {
             UndoEntry::SpilledPageSnapshot {
                 page_index,
                 page_id,
-                spill_path,
+                spill,
             } => {
                 let idx = Self::find_page(pages, page_index, page_id)?;
-                let mut restored = hydrate_spilled_page(&spill_path)?;
+                let mut restored = spill.read()?;
                 restored.bump_ink();
                 restored.bump_shape();
                 let current = std::mem::replace(&mut pages[idx], restored);
@@ -513,6 +545,26 @@ mod tests {
     use super::*;
     use crate::model::document::{PaperSize, PaperTemplate, PaperTheme};
     #[test]
+    fn a_page_on_the_disk_comes_back_and_cannot_be_read_by_others() {
+        use std::io::{Read as _, Seek as _};
+        let mut page = Page::new(PaperSize::A4, PaperTemplate::Blank, PaperTheme::White);
+        page.bookmarked = true;
+        let spill = Spill::write(&page).unwrap();
+        // A copy of the stack may use the same file.
+        assert!(spill.clone().read().unwrap().bookmarked);
+        assert_eq!(spill.read().unwrap().id, page.id);
+        let mut raw = Vec::new();
+        let mut file = spill.0.lock().unwrap();
+        file.rewind().unwrap();
+        file.read_to_end(&mut raw).unwrap();
+        assert!(
+            flate2::read::GzDecoder::new(raw.as_slice())
+                .read_to_end(&mut Vec::new())
+                .is_err()
+        );
+    }
+
+    #[test]
     fn undo_follows_page_across_reorder_and_deletion() {
         let new_page = || Page::new(PaperSize::A4, PaperTemplate::Blank, PaperTheme::White);
         let mut pages = vec![new_page(), new_page()];
@@ -549,6 +601,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 0,
+                twist: 0.0,
             }],
         );
         let mut undo = UndoStack::default();
@@ -591,6 +644,7 @@ mod property_undo_tests {
                     tilt_x: 0.0,
                     tilt_y: 0.0,
                     timestamp_ms: i as u64,
+                    twist: 0.0,
                 }],
             );
             pages[0].strokes.push(s.clone());
@@ -628,6 +682,7 @@ mod property_undo_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64,
+                twist: 0.0,
             })
             .collect();
         for _ in 0..20 {

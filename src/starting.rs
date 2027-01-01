@@ -129,10 +129,63 @@ pub fn count() {
     let _ = std::fs::write(tries_file(), (before + 1).to_string());
 }
 
+/// How files with pages in the temporary folder begin.
+pub const PRINTED: &str = "NoteTypeSys-print-";
+pub const COPIED: &str = "NoteTypeSys-page-";
+
+/// Files with pages are deleted when the app closes. After a crash, or if the printer still had
+/// one open, they go now. Earlier versions left some behind under the other two names.
+pub fn clear_temporary(folder: &std::path::Path, age: std::time::Duration) {
+    let ours = [PRINTED, COPIED, "notesys_print_", "notesys-undo-spill-"];
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        // `DirEntry` does not follow links, so a link is neither a folder nor a file here.
+        let (Ok(kind), Ok(about)) = (entry.file_type(), entry.metadata()) else {
+            continue;
+        };
+        let old = about
+            .modified()
+            .is_ok_and(|t| t.elapsed().is_ok_and(|e| e >= age));
+        if !old || !ours.iter().any(|o| name.starts_with(o)) {
+            continue;
+        }
+        let _ = match kind.is_dir() {
+            true => std::fs::remove_dir_all(entry.path()),
+            false => std::fs::remove_file(entry.path()),
+        };
+    }
+}
+
 /// The app runs.
 pub fn went_well() {
     static DONE: AtomicBool = AtomicBool::new(false);
     if !DONE.swap(true, Relaxed) {
         let _ = std::fs::remove_file(tries_file());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_old_files_of_the_app_are_cleared() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |n: &str| dir.path().join(n);
+        std::fs::create_dir(at("notesys-undo-spill-12")).unwrap();
+        std::fs::write(at("notesys-undo-spill-12/snap-1.json.gz"), "page").unwrap();
+        for name in [
+            "NoteTypeSys-print-a.pdf",
+            "NoteTypeSys-page-b.notes",
+            "mine.pdf",
+        ] {
+            std::fs::write(at(name), "page").unwrap();
+        }
+        clear_temporary(dir.path(), std::time::Duration::from_secs(3600));
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 4);
+        clear_temporary(dir.path(), std::time::Duration::ZERO);
+        let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().flatten().collect();
+        assert!(left.len() == 1 && left[0].file_name() == "mine.pdf");
     }
 }

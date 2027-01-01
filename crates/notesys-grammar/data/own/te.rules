@@ -1,0 +1,16 @@
+# Own rules, written for NoteTypeSys. See src/pack.rs.
+double మరియు ఒక ఈ ఆ కానీ
+explain double ఈ పదం రెండుసార్లు ఉంది.
+explain space_before ఈ గుర్తుకు ముందు ఖాళీ ఉండదు.
+explain space_after ఈ గుర్తు తర్వాత ఖాళీ ఉండాలి.
+explain spaces రెండు ఖాళీలు ఉన్నాయి.
+explain mark_twice ఈ గుర్తు రెండుసార్లు ఉంది.
+explain bracket రెండో బ్రాకెట్ లేదు.
+explain spelling ఈ పదం యొక్క అక్షరదోషాన్ని తనిఖీ చేయండి.
+explain te.agreement కర్త మరియు క్రియ సరిపోలలేదు.
+group agreement
+rule te.agreement
+say కర్తకూ క్రియకూ పొంతన లేదు.
+match నేను <ఉన్నాడు|ఉంది|ఉన్నారు> [punct] => ఉన్నాను
+match మేము|మనం <ఉన్నాడు|ఉంది|ఉన్నాను> [punct] => ఉన్నాము
+match వారు|మీరు <ఉన్నాడు|ఉంది|ఉన్నాను> [punct] => ఉన్నారు

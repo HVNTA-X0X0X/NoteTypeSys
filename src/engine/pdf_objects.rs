@@ -124,11 +124,7 @@ impl SourceForms {
                         .get_object(stream_id)
                         .and_then(Object::as_stream)
                         .map_err(|e| e.to_string())?;
-                    if stream.dict.has(b"Filter") {
-                        data.extend(stream.decompressed_content().map_err(|e| e.to_string())?);
-                    } else {
-                        data.extend_from_slice(&stream.content);
-                    }
+                    data.extend(super::pdf_files::unpack(stream)?);
                     data.push(b'\n');
                 }
                 forms.insert(i, out.add_object(Stream::new(dict, data)));

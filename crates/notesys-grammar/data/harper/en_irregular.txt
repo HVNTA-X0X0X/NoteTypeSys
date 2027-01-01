@@ -1,0 +1,438 @@
+v arise arose arisen
+v awake awoke awoken
+v babysit babysat babysat
+v backslide backslid backslid
+v bear bore born
+v beat beat beat
+v become became become
+v befall befell befallen
+v beget begot begotten
+v begin began begun
+v behold beheld beheld
+v bend bent bent
+v beseech besought besought
+v beset beset beset
+v bet bet bet
+v bid bade bidden
+v bind bound bound
+v bite bit bitten
+v bleed bled bled
+v blow blew blown
+v break broke broken
+v breastfeed breastfed breastfed
+v breed bred bred
+v bring brought brought
+v broadcast broadcast broadcast
+v build built built
+v burst burst burst
+v buy bought bought
+v cast cast cast
+v catch caught caught
+v choose chose chosen
+v cling clung clung
+v come came come
+v cost cost cost
+v creep crept crept
+v cut cut cut
+v deal dealt dealt
+v dig dug dug
+v dive dove dove
+v do did done
+v draw drew drawn
+v dream dreamt dreamt
+v drink drank drunk
+v drive drove driven
+v dwell dwelt dwelt
+v eat ate eaten
+v fall fell fallen
+v feed fed fed
+v feel felt felt
+v fight fought fought
+v find found found
+v fit fit fit
+v flee fled fled
+v fling flung flung
+v fly flew flown
+v forbear forbore forborne
+v forbid forbade forbidden
+v forecast forecast forecast
+v forego forewent foregone
+v foresee foresaw foreseen
+v foretell foretold foretold
+v forget forgot forgotten
+v forgive forgave forgiven
+v forgo forwent forgone
+v forsake forsook forsaken
+v forswear forswore forsworn
+v freeze froze frozen
+v gatekeep gatekept gatekept
+v get got got
+v ghostwrite ghostwrote ghostwritten
+v give gave given
+v go went gone
+v grind ground ground
+v grow grew grown
+v hamstring hamstrung hamstrung
+v hang hung hung
+v have had had
+v hear heard heard
+v hide hid hidden
+v hit hit hit
+v hold held held
+v hurt hurt hurt
+v input input input
+v interweave interwove interwoven
+v keep kept kept
+v kneel knelt knelt
+v knit knit knit
+v know knew known
+v lay laid laid
+v lead led led
+v lean leant leant
+v leap leapt leapt
+v learn learnt learnt
+v leave left left
+v lend lent lent
+v let let let
+v lie lay lain
+v light lit lit
+v lose lost lost
+v make made made
+v mean meant meant
+v meet met met
+v miscast miscast miscast
+v mishear misheard misheard
+v mislay mislaid mislaid
+v mislead misled misled
+v misread misread misread
+v misspend misspent misspent
+v mistake mistook mistaken
+v misunderstand misunderstood misunderstood
+v offset offset offset
+v outbid outbid outbid
+v outdo outdid outdone
+v outfight outfought outfought
+v outgrow outgrew outgrown
+v output output output
+v outrun outran outrun
+v outsell outsold outsold
+v outshine outshone outshone
+v overcome overcame overcome
+v overdo overdid overdone
+v overdraw overdrew overdrawn
+v overeat overate overeaten
+v overfeed overfed overfed
+v overgrow overgrew overgrown
+v overhang overhung overhung
+v overhear overheard overheard
+v overlay overlaid overlaid
+v overpay overpaid overpaid
+v override overrode overridden
+v overrun overran overrun
+v oversee oversaw overseen
+v oversell oversold oversold
+v overshoot overshot overshot
+v oversleep overslept overslept
+v overspend overspent overspent
+v overtake overtook overtaken
+v overthrow overthrew overthrown
+v overwind overwound overwound
+v overwrite overwrote overwritten
+v partake partook partaken
+v pay paid paid
+v prebind prebound prebound
+v prepay prepaid prepaid
+v proofread proofread proofread
+v put put put
+v quit quit quit
+v read read read
+v rebuild rebuilt rebuilt
+v recast recast recast
+v redo redid redone
+v redraw redrew redrawn
+v remake remade remade
+v repay repaid repaid
+v reread reread reread
+v rerun reran rerun
+v resell resold resold
+v reset reset reset
+v retake retook retaken
+v retell retold retold
+v rethink rethought rethought
+v rewind rewound rewound
+v rewrite rewrote rewritten
+v rid rid rid
+v ride rode ridden
+v ring rang rung
+v rise rose risen
+v run ran run
+v say said said
+v see saw seen
+v seek sought sought
+v sell sold sold
+v send sent sent
+v set set set
+v sew sewed sewn
+v shake shook shaken
+v shed shed shed
+v shine shone shone
+v shoe shod shod
+v shoot shot shot
+v show showed shown
+v shrink shrank shrunk
+v shut shut shut
+v sing sang sung
+v sink sank sunk
+v sit sat sat
+v slay slew slain
+v sleep slept slept
+v slide slid slid
+v sling slung slung
+v slink slunk slunk
+v slit slit slit
+v smite smote smitten
+v speak spoke spoken
+v speed sped sped
+v spell spelt spelt
+v spend spent spent
+v spill spilt spilt
+v spin spun spun
+v spit spat spat
+v split split split
+v spoil spoilt spoilt
+v spread spread spread
+v spring sprang sprung
+v stand stood stood
+v steal stole stolen
+v stick stuck stuck
+v sting stung stung
+v stink stank stunk
+v stride strode stridden
+v strike struck stricken
+v string strung strung
+v strive strove striven
+v sublet sublet sublet
+v swear swore sworn
+v sweep swept swept
+v swell swelled swollen
+v swim swam swum
+v swing swung swung
+v take took taken
+v teach taught taught
+v tear tore torn
+v tell told told
+v think thought thought
+v throw threw thrown
+v thrust thrust thrust
+v tread trod trodden
+v typeset typeset typeset
+v unbind unbound unbound
+v undercut undercut undercut
+v undergo underwent undergone
+v underpay underpaid underpaid
+v undersell undersold undersold
+v understand understood understood
+v undertake undertook undertaken
+v underwrite underwrote underwritten
+v undo undid undone
+v unfreeze unfroze unfrozen
+v unsay unsaid unsaid
+v unwind unwound unwound
+v uphold upheld upheld
+v upset upset upset
+v wake woke woken
+v waylay waylaid waylaid
+v wear wore worn
+v weave wove woven
+v weep wept wept
+v wet wet wet
+v win won won
+v wind wound wound
+v withdraw withdrew withdrawn
+v withhold withheld withheld
+v withstand withstood withstood
+v wring wrung wrung
+v write wrote written
+n addendum addenda
+n aircraft aircraft
+n aircraftman aircraftmen
+n aircraftwoman aircraftwomen
+n airman airmen
+n alderman aldermen
+n alga algae
+n alveolus alveoli
+n analysis analyses
+n anchorman anchormen
+n anchorwoman anchorwomen
+n appendix appendices
+n atrium atria
+n axis axes
+n bacillus bacilli
+n bacterium bacteria
+n bandsman bandsmen
+n bargeman bargemen
+n bellman bellmen
+n biceps biceps
+n boatman boatmen
+n bronchus bronchi
+n businesswoman businesswomen
+n cactus cacti
+n cameraperson camerapeople
+n candelabrum candelabra
+n catharsis catharses
+n chairman chairmen
+n chairwoman chairwomen
+n château châteaux
+n cherub cherubim
+n child children
+n churchwoman churchwomen
+n cicerone ciceroni
+n clansman clansmen
+n clanswoman clanswomen
+n committeeman committeemen
+n committeewoman committeewomen
+n continuum continua
+n corpus corpora
+n craftsman craftsmen
+n craftswoman craftswomen
+n crisis crises
+n criterion criteria
+n cyclops cyclopes
+n datum data
+n deer deer
+n diaeresis diaereses
+n diagnosis diagnoses
+n dilettante dilettanti
+n dominatrix dominatrices
+n draughtsman draughtsmen
+n draughtswoman draughtswomen
+n effluvium effluvia
+n ellipsis ellipses
+n emphasis emphases
+n esophagus esophagi
+n extremum extrema
+n fish fish
+n foot feet
+n footman footmen
+n formula formulae
+n forum fora
+n freeman freemen
+n frontiersman frontiersmen
+n frontierswoman frontierswomen
+n frontman frontmen
+n garbageman garbagemen
+n genesis geneses
+n genie genii
+n genius genii
+n genus genera
+n glissando glissandi
+n goose geese
+n graffito graffiti
+n grandchild grandchildren
+n handyman handymen
+n hitman hitmen
+n houseman housemen
+n hypothesis hypotheses
+n iceman icemen
+n ilium ilia
+n index indices
+n intermezzo intermezzi
+n journeyman journeymen
+n labium labia
+n lamina laminae
+n laundrywoman laundrywomen
+n laywoman laywomen
+n linesman linesmen
+n lira  lire
+n longshoreman longshoremen
+n louse lice
+n madman madmen
+n mailman mailmen
+n man men
+n matrix matrices
+n maximum maxima
+n memorandum memoranda
+n metathesis metatheses
+n minimum minima
+n mitosis mitoses
+n motorman motormen
+n mouse mice
+n muscleman musclemen
+n nebula nebulae
+n nemesis nemeses
+n nightwatchman nightwatchmen
+n oarsman oarsmen
+n oarswoman oarswomen
+n oasis oases
+n ombudsman ombudsmen
+n optimum optima
+n ouroboros ouroboroi
+n ox oxen
+n palazzo palazzi
+n panino panini
+n paparazzo paparazzi
+n papyrus papyri
+n parenthesis parentheses
+n patina patinae
+n patrolman patrolmen
+n pericardium pericardia
+n periphrasis periphrases
+n person people
+n pharynx pharynges
+n phenomenon phenomena
+n plainclothesman plainclothesmen
+n pneumococcus pneumococci
+n polyhedron polyhedra
+n pressman pressmen
+n prosthesis protheses
+n quantum quanta
+n radius radii
+n radix radices
+n repairman repairmen
+n salesman salesmen
+n saleswoman saleswomen
+n sandman sandmen
+n schema schemata
+n seraph seraphim
+n sheep sheep
+n shoreman shoremen
+n signore signori
+n simulacrum simulacra
+n solarium solaria
+n species species
+n spokesman spokesmen
+n spokesperson spokespeople
+n spokeswoman spokeswomen
+n statesman statesmen
+n stateswoman stateswomen
+n steersman steersmen
+n stimulus stimuli
+n stratum strata
+n stratus strati
+n streptococcus streptococci
+n succubus succubi
+n supernova supernovae
+n symbiosis symbioses
+n synopsis synopses
+n tableau tableaux
+n tarsus tarsi
+n taxon taxa
+n testatrix testatrices
+n testis testes
+n thesis theses
+n thrombosis thromboses
+n tooth teeth
+n townsman townsmen
+n townswoman townswomen
+n tradesman tradesmen
+n tradeswoman tradeswomen
+n uterus uteri
+n vertebra vertebrae
+n vertex vertices
+n virtuoso virtuosi
+n vivarium vivaria
+n washerwoman washerwomen
+n woman women
+n woodlouse woodlice
+n workingwoman workingwomen
+n workman workmen

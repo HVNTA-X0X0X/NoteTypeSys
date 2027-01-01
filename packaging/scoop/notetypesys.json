@@ -5,13 +5,13 @@
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.7.1/NoteTypeSys-x64-portable.zip",
-      "hash": "REPLACE_FROM_SHA256SUMS_TXT"
+      "url": "https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v0.7.1/NoteTypeSys-v0.7.1-standalone.zip",
+      "hash": "89a3c0f33779ca965c93407e8f2bc2e9adb9b8db30fcd2a6fde1ac7d58615e58",
+      "extract_dir": "NoteTypeSys-v0.7.1-standalone"
     }
   },
   "bin": [
-    "NoteTypeSys.exe",
-    "notesys-syncd.exe"
+    "NoteTypeSys.exe"
   ],
   "shortcuts": [
     [
@@ -19,7 +19,13 @@
       "NoteTypeSys"
     ]
   ],
-  "persist": [
-    "library"
-  ]
+  "checkver": "github",
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/HVNTA-X0X0X/NoteTypeSys/releases/download/v$version/NoteTypeSys-v$version-standalone.zip",
+        "extract_dir": "NoteTypeSys-v$version-standalone"
+      }
+    }
+  }
 }

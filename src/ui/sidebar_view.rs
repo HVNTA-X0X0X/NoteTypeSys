@@ -4,7 +4,7 @@ use egui::{
 };
 use uuid::Uuid;
 
-use crate::model::document::{OutlineItem, Page};
+use crate::model::document::{Notebook, OutlineItem, Page};
 
 use super::icons::{IconKind, paint_icon};
 use super::state::{InsertPosition, NoteSysApp, SidebarTab};
@@ -1034,68 +1034,64 @@ fn apply_page_action(app: &mut NoteSysApp, act: PageAction) {
                 doc.dirty = true;
             }
         }
-        PageAction::MoveTo(from, to) => {
-            if from < doc.notebook.pages.len() && to < doc.notebook.pages.len() {
-                doc.notebook.remap_destinations(|n| {
-                    Some(if n == from {
-                        to
-                    } else if from < to && n > from && n <= to {
-                        n - 1
-                    } else if to < from && n >= to && n < from {
-                        n + 1
-                    } else {
-                        n
-                    })
-                });
-                let page = doc.notebook.pages.remove(from);
-                doc.notebook.pages.insert(to, page);
-                if doc.quadtrees.len() < doc.notebook.pages.len() {
-                    doc.quadtrees.resize(doc.notebook.pages.len(), None);
-                }
-                if from < doc.quadtrees.len() {
-                    let tree = doc.quadtrees.remove(from);
-                    doc.quadtrees.insert(to.min(doc.quadtrees.len()), tree);
-                }
-                doc.go_to_page(to);
-                doc.notebook.touch();
-                doc.dirty = true;
+        PageAction::MoveTo(from, to)
+            if from < doc.notebook.pages.len() && to < doc.notebook.pages.len() =>
+        {
+            doc.notebook.remap_destinations(|n| {
+                Some(if n == from {
+                    to
+                } else if from < to && n > from && n <= to {
+                    n - 1
+                } else if to < from && n >= to && n < from {
+                    n + 1
+                } else {
+                    n
+                })
+            });
+            let page = doc.notebook.pages.remove(from);
+            doc.notebook.pages.insert(to, page);
+            if doc.quadtrees.len() < doc.notebook.pages.len() {
+                doc.quadtrees.resize(doc.notebook.pages.len(), None);
             }
+            if from < doc.quadtrees.len() {
+                let tree = doc.quadtrees.remove(from);
+                doc.quadtrees.insert(to.min(doc.quadtrees.len()), tree);
+            }
+            doc.go_to_page(to);
+            doc.notebook.touch();
+            doc.dirty = true;
         }
-        PageAction::MoveUp(i) => {
-            if i > 0 && i < doc.notebook.pages.len() {
-                doc.notebook.remap_destinations(|n| {
-                    Some(if n == i {
-                        i - 1
-                    } else if n == i - 1 {
-                        i
-                    } else {
-                        n
-                    })
-                });
-                doc.notebook.pages.swap(i, i - 1);
-                doc.quadtrees.swap(i, i - 1);
-                doc.go_to_page(i - 1);
-                doc.notebook.touch();
-                doc.dirty = true;
-            }
+        PageAction::MoveUp(i) if i > 0 && i < doc.notebook.pages.len() => {
+            doc.notebook.remap_destinations(|n| {
+                Some(if n == i {
+                    i - 1
+                } else if n == i - 1 {
+                    i
+                } else {
+                    n
+                })
+            });
+            doc.notebook.pages.swap(i, i - 1);
+            doc.quadtrees.swap(i, i - 1);
+            doc.go_to_page(i - 1);
+            doc.notebook.touch();
+            doc.dirty = true;
         }
-        PageAction::MoveDown(i) => {
-            if i + 1 < doc.notebook.pages.len() {
-                doc.notebook.remap_destinations(|n| {
-                    Some(if n == i {
-                        i + 1
-                    } else if n == i + 1 {
-                        i
-                    } else {
-                        n
-                    })
-                });
-                doc.notebook.pages.swap(i, i + 1);
-                doc.quadtrees.swap(i, i + 1);
-                doc.go_to_page(i + 1);
-                doc.notebook.touch();
-                doc.dirty = true;
-            }
+        PageAction::MoveDown(i) if i + 1 < doc.notebook.pages.len() => {
+            doc.notebook.remap_destinations(|n| {
+                Some(if n == i {
+                    i + 1
+                } else if n == i + 1 {
+                    i
+                } else {
+                    n
+                })
+            });
+            doc.notebook.pages.swap(i, i + 1);
+            doc.quadtrees.swap(i, i + 1);
+            doc.go_to_page(i + 1);
+            doc.notebook.touch();
+            doc.dirty = true;
         }
         PageAction::AddSubPage(i) => {
             if let Some(parent) = doc.notebook.pages.get(i) {
@@ -1131,12 +1127,116 @@ pub fn paint_mini_page_preview(painter: &egui::Painter, rect: Rect, page: &Page)
     crate::ui::preview::paint_page_preview(painter, rect, page);
 }
 
+const MAX_MARKUP_IMPORT_BYTES: u64 = 16 << 20;
+
+enum MarkupImportResult {
+    Imported {
+        is_xfdf: bool,
+        count: usize,
+        pages: Vec<(
+            Vec<crate::model::ink::TextMarkup>,
+            Vec<crate::model::ink::VectorShape>,
+            Vec<crate::model::ink::StickyNote>,
+            Vec<crate::model::ink::TextBox>,
+            Vec<crate::model::measurements::Measurement>,
+        )>,
+    },
+    Failed(String),
+}
+
+thread_local! {
+    static MARKUP_IMPORT_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<MarkupImportResult>>
+    > = const { std::cell::RefCell::new(None) };
+    static SUMMARY_PDF_RX: std::cell::RefCell<
+        Option<std::sync::mpsc::Receiver<Result<String, String>>>
+    > = const { std::cell::RefCell::new(None) };
+}
+
 fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     use crate::engine::markup_io::{
         MarkupGroupBy, MarkupSortField, add_reply_to_annotation, apply_annotation_to_pages,
-        collect_markup_rows, compute_aggregations, export_markups_csv, export_notebook_xfdf,
-        filter_and_sort_rows, group_rows, import_markups_csv, import_xfdf_into_notebook,
+        collect_markup_rows, compute_aggregations, export_comment_summary_pdf, export_markups_csv,
+        export_notebook_xfdf, filter_and_sort_rows, group_rows, import_markups_csv,
+        import_xfdf_into_notebook, set_markup_review_status, update_markup_note,
     };
+
+    // Poll background CSV/XFDF import result without blocking the UI thread.
+    let import_res = MARKUP_IMPORT_RX.with_borrow_mut(|slot| {
+        let rx = slot.as_ref()?;
+        match rx.try_recv() {
+            Ok(res) => {
+                *slot = None;
+                Some(res)
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                *slot = None;
+                Some(MarkupImportResult::Failed(
+                    crate::i18n::say("Import stopped").to_owned(),
+                ))
+            }
+        }
+    });
+    if let Some(res) = import_res {
+        match res {
+            MarkupImportResult::Imported {
+                is_xfdf,
+                count,
+                pages,
+            } => {
+                if let Some(doc) = app.open_docs.get_mut(app.active_tab) {
+                    for (idx, (tms, shs, sns, tbs, ms)) in pages.into_iter().enumerate() {
+                        if let Some(page) = doc.notebook.pages.get_mut(idx) {
+                            let changed = !tms.is_empty()
+                                || !shs.is_empty()
+                                || !sns.is_empty()
+                                || !tbs.is_empty()
+                                || !ms.is_empty();
+                            page.text_markups.extend(tms);
+                            page.shapes.extend(shs);
+                            page.sticky_notes.extend(sns);
+                            page.text_boxes.extend(tbs);
+                            page.measurements.extend(ms);
+                            if changed {
+                                page.bump_dirty();
+                            }
+                        }
+                    }
+                    doc.notebook.touch();
+                    doc.dirty = true;
+                    let msg = if is_xfdf {
+                        crate::i18n::fill("Imported {n} annotations from XFDF", &[&count])
+                    } else {
+                        crate::i18n::fill("Imported {n} markups from CSV", &[&count])
+                    };
+                    app.notify(msg);
+                }
+            }
+            MarkupImportResult::Failed(e) => app.notify(e),
+        }
+    }
+
+    // Poll background Comment Summary PDF export result.
+    let summary_res = SUMMARY_PDF_RX.with_borrow_mut(|slot| {
+        let rx = slot.as_ref()?;
+        match rx.try_recv() {
+            Ok(res) => {
+                *slot = None;
+                Some(res)
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                *slot = None;
+                Some(Err(crate::i18n::say("Summary export stopped").to_owned()))
+            }
+        }
+    });
+    if let Some(res) = summary_res {
+        match res {
+            Ok(msg) | Err(msg) => app.notify(msg),
+        }
+    }
 
     let Some(doc) = app.open_docs.get_mut(app.active_tab) else {
         return;
@@ -1146,6 +1246,124 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         doc.markups_cache_rev = doc.notebook.revision;
     }
     let page_count = doc.notebook.pages.len();
+    let doubtful_spans = crate::engine::pdf_searchable::collect_doubtful_spans(&doc.notebook);
+    let mut scan_jump: Option<usize> = None;
+    let mut scan_confirm: Option<(usize, usize, String)> = None;
+    if !doubtful_spans.is_empty() {
+        let heading = crate::i18n::fill("Scan review ({})", &[&doubtful_spans.len()]);
+        crate::ui::widgets::accordion(ui, "scan_review_section", &heading, false, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(crate::i18n::say("Highlight uncertain lines"))
+                        .size(11.5)
+                        .color(text_secondary()),
+                );
+                crate::ui::widgets::switch(ui, &mut app.markup_ui.show_scan_review);
+            });
+            ui.add_space(4.0);
+            ScrollArea::vertical()
+                .id_salt("scan_review_scroll")
+                .max_height(180.0)
+                .show(ui, |ui| {
+                    for sp in &doubtful_spans {
+                        let pct = (sp.confidence.clamp(0.0, 1.0) * 100.0).round() as u32;
+                        let is_editing =
+                            app.markup_ui.scan_edit_target == Some((sp.page_index, sp.span_index));
+                        Frame::new()
+                            .fill(card_fill())
+                            .corner_radius(CornerRadius::same(8))
+                            .inner_margin(Margin::same(8))
+                            .stroke(Stroke::new(1.0_f32, border_subtle()))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    if crate::ui::widgets::tool_chip(
+                                        ui,
+                                        &format!("P{}", sp.page_index + 1),
+                                        is_editing,
+                                    )
+                                    .clicked()
+                                    {
+                                        scan_jump = Some(sp.page_index);
+                                        app.markup_ui.scan_edit_target =
+                                            Some((sp.page_index, sp.span_index));
+                                        app.markup_ui.scan_edit_draft = sp.text.clone();
+                                        app.markup_ui.show_scan_review = true;
+                                    }
+                                    ui.label(
+                                        RichText::new(format!("{pct}%"))
+                                            .size(10.5)
+                                            .color(text_muted()),
+                                    );
+                                    if !is_editing
+                                        && crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Edit"),
+                                            false,
+                                        )
+                                        .clicked()
+                                    {
+                                        scan_jump = Some(sp.page_index);
+                                        app.markup_ui.scan_edit_target =
+                                            Some((sp.page_index, sp.span_index));
+                                        app.markup_ui.scan_edit_draft = sp.text.clone();
+                                    }
+                                });
+                                if is_editing {
+                                    ui.add_space(2.0);
+                                    ui.horizontal(|ui| {
+                                        ui.add(
+                                            crate::ui::theme::line_edit(
+                                                &mut app.markup_ui.scan_edit_draft,
+                                            )
+                                            .desired_width(120.0),
+                                        );
+                                        if crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Confirm"),
+                                            true,
+                                        )
+                                        .clicked()
+                                        {
+                                            scan_confirm = Some((
+                                                sp.page_index,
+                                                sp.span_index,
+                                                app.markup_ui.scan_edit_draft.clone(),
+                                            ));
+                                        }
+                                    });
+                                } else {
+                                    ui.label(
+                                        RichText::new(&sp.text).size(11.0).color(text_secondary()),
+                                    );
+                                }
+                            });
+                        ui.add_space(3.0);
+                    }
+                });
+        });
+        ui.add_space(6.0);
+    }
+    if let Some(p_idx) = scan_jump
+        && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+    {
+        doc.go_to_page(p_idx);
+    }
+    if let Some((p_idx, s_idx, text)) = scan_confirm
+        && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+    {
+        doc.push_undo_snapshot(p_idx);
+        if crate::engine::pdf_searchable::update_ocr_span_text(
+            &mut doc.notebook,
+            p_idx,
+            s_idx,
+            text,
+        ) {
+            doc.notebook.touch();
+            doc.dirty = true;
+            app.markup_ui.scan_edit_target = None;
+            app.markup_ui.scan_edit_draft.clear();
+        }
+    }
 
     // SwiftUI inset pill search field
     Frame::new()
@@ -1190,7 +1408,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         let sort_lbl = match app.markup_ui.query.sort_by {
             MarkupSortField::Page => crate::i18n::say("Page"),
             MarkupSortField::Kind => crate::i18n::say("Kind"),
-            MarkupSortField::Author => "Author",
+            MarkupSortField::Author => crate::i18n::say("Author"),
             MarkupSortField::Color => crate::i18n::say("Color"),
             MarkupSortField::Subject => crate::i18n::say("Subject"),
             MarkupSortField::NumericValue => crate::i18n::say("Value"),
@@ -1204,7 +1422,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             &[
                 (MarkupSortField::Page, crate::i18n::say("Page")),
                 (MarkupSortField::Kind, crate::i18n::say("Kind")),
-                (MarkupSortField::Author, "Author"),
+                (MarkupSortField::Author, crate::i18n::say("Author")),
                 (MarkupSortField::Color, crate::i18n::say("Color")),
                 (MarkupSortField::Subject, crate::i18n::say("Subject")),
                 (MarkupSortField::NumericValue, crate::i18n::say("Value")),
@@ -1230,7 +1448,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             MarkupGroupBy::None => crate::i18n::say("Flat"),
             MarkupGroupBy::Page => crate::i18n::say("Page"),
             MarkupGroupBy::Kind => crate::i18n::say("Kind"),
-            MarkupGroupBy::Author => "Author",
+            MarkupGroupBy::Author => crate::i18n::say("Author"),
             MarkupGroupBy::Color => crate::i18n::say("Color"),
         };
         crate::ui::widgets::dropdown_sized(
@@ -1242,12 +1460,77 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 (MarkupGroupBy::None, crate::i18n::say("Flat")),
                 (MarkupGroupBy::Page, crate::i18n::say("Page")),
                 (MarkupGroupBy::Kind, crate::i18n::say("Kind")),
-                (MarkupGroupBy::Author, "Author"),
+                (MarkupGroupBy::Author, crate::i18n::say("Author")),
                 (MarkupGroupBy::Color, crate::i18n::say("Color")),
             ],
             82.0,
         );
     });
+
+    // Kind & Author filter dropdowns populated from existing rows
+    let (kind_opts, author_opts) = {
+        let mut kinds = std::collections::BTreeSet::new();
+        let mut authors = std::collections::BTreeSet::new();
+        for r in &app.open_docs[app.active_tab].markups_cache_rows {
+            if !r.kind_label.trim().is_empty() {
+                kinds.insert(r.kind_label.clone());
+            }
+            if !r.author.trim().is_empty() {
+                authors.insert(r.author.clone());
+            }
+        }
+        (
+            kinds.into_iter().collect::<Vec<_>>(),
+            authors.into_iter().collect::<Vec<_>>(),
+        )
+    };
+    if !kind_opts.is_empty() || !author_opts.is_empty() {
+        ui.add_space(4.0);
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            let mut kind_items: Vec<(Option<String>, &str)> =
+                vec![(None, crate::i18n::say("All kinds"))];
+            for k in &kind_opts {
+                kind_items.push((Some(k.clone()), k.as_str()));
+            }
+            let cur_kind = app
+                .markup_ui
+                .query
+                .kind_filter
+                .as_deref()
+                .unwrap_or_else(|| crate::i18n::say("All kinds"))
+                .to_owned();
+            crate::ui::widgets::dropdown_sized(
+                ui,
+                "mk_kind_filter",
+                &cur_kind,
+                &mut app.markup_ui.query.kind_filter,
+                &kind_items,
+                104.0,
+            );
+
+            let mut author_items: Vec<(Option<String>, &str)> =
+                vec![(None, crate::i18n::say("All authors"))];
+            for a in &author_opts {
+                author_items.push((Some(a.clone()), a.as_str()));
+            }
+            let cur_author = app
+                .markup_ui
+                .query
+                .author_filter
+                .as_deref()
+                .unwrap_or_else(|| crate::i18n::say("All authors"))
+                .to_owned();
+            crate::ui::widgets::dropdown_sized(
+                ui,
+                "mk_author_filter",
+                &cur_author,
+                &mut app.markup_ui.query.author_filter,
+                &author_items,
+                108.0,
+            );
+        });
+    }
 
     let filtered = filter_and_sort_rows(
         &app.open_docs[app.active_tab].markups_cache_rows,
@@ -1279,14 +1562,17 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if crate::ui::widgets::tool_chip(ui, "Export CSV", false).clicked()
+                if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Export CSV"), false)
+                    .clicked()
                     && let Some(path) = rfd::FileDialog::new()
                         .set_file_name("markups.csv")
                         .save_file()
                 {
                     let csv = export_markups_csv(&filtered, &app.markup_ui.custom_columns);
                     crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                        if let Err(e) = std::fs::write(&path, csv) {
+                        if let Err(e) =
+                            crate::model::archive::write_file_atomically(&path, csv.as_bytes())
+                        {
                             log_warn!(
                                 "export",
                                 "Markups CSV write failed for {}: {e}",
@@ -1296,9 +1582,10 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                             log_info!("export", "Exported markups CSV to {}", path.display());
                         }
                     });
-                    app.notify("Exporting markups CSV\u{2026}");
+                    app.notify(crate::i18n::say("Exporting markups CSV\u{2026}"));
                 }
-                if crate::ui::widgets::tool_chip(ui, "Export XFDF", false).clicked()
+                if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Export XFDF"), false)
+                    .clicked()
                     && let Some(path) = rfd::FileDialog::new()
                         .set_file_name("markups.xfdf")
                         .save_file()
@@ -1306,52 +1593,203 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 {
                     let xfdf = export_notebook_xfdf(&doc.notebook, &doc.notebook.title);
                     crate::engine::job_pool::JobPool::global().spawn_background(move || {
-                        if let Err(e) = std::fs::write(&path, xfdf) {
+                        if let Err(e) =
+                            crate::model::archive::write_file_atomically(&path, xfdf.as_bytes())
+                        {
                             log_warn!("export", "XFDF write failed for {}: {e}", path.display());
                         } else {
                             log_info!("export", "Exported XFDF annotations to {}", path.display());
                         }
                     });
-                    app.notify("Exporting XFDF annotations\u{2026}");
+                    app.notify(crate::i18n::say("Exporting XFDF annotations\u{2026}"));
                 }
             });
             ui.horizontal(|ui| {
-                if crate::ui::widgets::tool_chip(ui, "Import CSV", false).clicked()
+                let import_busy = MARKUP_IMPORT_RX.with_borrow(|s| s.is_some());
+                if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Import CSV"), !import_busy)
+                    .clicked()
+                    && !import_busy
                     && let Some(path) = rfd::FileDialog::new()
                         .add_filter("CSV", &["csv"])
                         .pick_file()
-                    && let Ok(text) = std::fs::read_to_string(path)
-                    && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+                    && let Some(doc) = app.active_doc()
                 {
-                    match import_markups_csv(&mut doc.notebook, &text) {
-                        Ok(n) => {
-                            doc.notebook.touch();
-                            doc.dirty = true;
-                            app.notify(crate::i18n::fill("Imported {n} markups from CSV", &[&n]));
-                        }
-                        Err(e) => app.notify(e),
-                    }
+                    let shell_sizes: Vec<(f32, f32)> = doc
+                        .notebook
+                        .pages
+                        .iter()
+                        .map(|p| (p.width_mm, p.height_mm))
+                        .collect();
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    MARKUP_IMPORT_RX.with_borrow_mut(|slot| *slot = Some(rx));
+                    let bg_ctx = ui.ctx().clone();
+                    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                        let out = (|| {
+                            let len = std::fs::metadata(&path)
+                                .map_err(|e| format!("Failed to read CSV file: {e}"))?
+                                .len();
+                            if len > MAX_MARKUP_IMPORT_BYTES {
+                                return Err("CSV file exceeds 16 MiB limit".to_owned());
+                            }
+                            let text = std::fs::read_to_string(&path)
+                                .map_err(|e| format!("Failed to read CSV file: {e}"))?;
+                            let mut shell = Notebook::new(
+                                "Import",
+                                None,
+                                crate::model::document::CoverStyle::NoCover,
+                                crate::model::document::PaperSize::Custom,
+                                crate::model::document::PaperTemplate::Blank,
+                                crate::model::document::PaperTheme::White,
+                            );
+                            shell.pages = shell_sizes
+                                .into_iter()
+                                .map(|(w, h)| {
+                                    let mut p = Page::new(
+                                        crate::model::document::PaperSize::Custom,
+                                        crate::model::document::PaperTemplate::Blank,
+                                        crate::model::document::PaperTheme::White,
+                                    );
+                                    p.width_mm = w;
+                                    p.height_mm = h;
+                                    p
+                                })
+                                .collect();
+                            let count = import_markups_csv(&mut shell, &text)?;
+                            let pages = shell
+                                .pages
+                                .into_iter()
+                                .map(|p| {
+                                    (
+                                        p.text_markups,
+                                        p.shapes,
+                                        p.sticky_notes,
+                                        p.text_boxes,
+                                        p.measurements,
+                                    )
+                                })
+                                .collect();
+                            Ok(MarkupImportResult::Imported {
+                                is_xfdf: false,
+                                count,
+                                pages,
+                            })
+                        })();
+                        let _ = tx.send(out.unwrap_or_else(MarkupImportResult::Failed));
+                        bg_ctx.request_repaint();
+                    });
+                    app.notify(crate::i18n::say("Importing CSV markups\u{2026}"));
                 }
-                if crate::ui::widgets::tool_chip(ui, "Import XFDF", false).clicked()
+                if crate::ui::widgets::tool_chip(ui, crate::i18n::say("Import XFDF"), !import_busy)
+                    .clicked()
+                    && !import_busy
                     && let Some(path) = rfd::FileDialog::new()
                         .add_filter("XFDF", &["xfdf", "xml"])
                         .pick_file()
-                    && let Ok(text) = std::fs::read_to_string(path)
-                    && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+                    && let Some(doc) = app.active_doc()
                 {
-                    match import_xfdf_into_notebook(&mut doc.notebook, &text) {
-                        Ok(n) => {
-                            doc.notebook.touch();
-                            doc.dirty = true;
-                            app.notify(crate::i18n::fill(
-                                "Imported {n} annotations from XFDF",
-                                &[&n],
-                            ));
-                        }
-                        Err(e) => app.notify(e),
-                    }
+                    let shell_sizes: Vec<(f32, f32)> = doc
+                        .notebook
+                        .pages
+                        .iter()
+                        .map(|p| (p.width_mm, p.height_mm))
+                        .collect();
+                    let (tx, rx) = std::sync::mpsc::channel();
+                    MARKUP_IMPORT_RX.with_borrow_mut(|slot| *slot = Some(rx));
+                    let bg_ctx = ui.ctx().clone();
+                    crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                        let out = (|| {
+                            let len = std::fs::metadata(&path)
+                                .map_err(|e| format!("Failed to read XFDF file: {e}"))?
+                                .len();
+                            if len > MAX_MARKUP_IMPORT_BYTES {
+                                return Err("XFDF file exceeds 16 MiB limit".to_owned());
+                            }
+                            let text = std::fs::read_to_string(&path)
+                                .map_err(|e| format!("Failed to read XFDF file: {e}"))?;
+                            let mut shell = Notebook::new(
+                                "Import",
+                                None,
+                                crate::model::document::CoverStyle::NoCover,
+                                crate::model::document::PaperSize::Custom,
+                                crate::model::document::PaperTemplate::Blank,
+                                crate::model::document::PaperTheme::White,
+                            );
+                            shell.pages = shell_sizes
+                                .into_iter()
+                                .map(|(w, h)| {
+                                    let mut p = Page::new(
+                                        crate::model::document::PaperSize::Custom,
+                                        crate::model::document::PaperTemplate::Blank,
+                                        crate::model::document::PaperTheme::White,
+                                    );
+                                    p.width_mm = w;
+                                    p.height_mm = h;
+                                    p
+                                })
+                                .collect();
+                            let count = import_xfdf_into_notebook(&mut shell, &text)?;
+                            let pages = shell
+                                .pages
+                                .into_iter()
+                                .map(|p| {
+                                    (
+                                        p.text_markups,
+                                        p.shapes,
+                                        p.sticky_notes,
+                                        p.text_boxes,
+                                        p.measurements,
+                                    )
+                                })
+                                .collect();
+                            Ok(MarkupImportResult::Imported {
+                                is_xfdf: true,
+                                count,
+                                pages,
+                            })
+                        })();
+                        let _ = tx.send(out.unwrap_or_else(MarkupImportResult::Failed));
+                        bg_ctx.request_repaint();
+                    });
+                    app.notify(crate::i18n::say("Importing XFDF annotations\u{2026}"));
                 }
             });
+            ui.add_space(4.0);
+            let summary_busy = SUMMARY_PDF_RX.with_borrow(|s| s.is_some());
+            if crate::ui::widgets::tool_chip(
+                ui,
+                crate::i18n::say("Summary PDF\u{2026}"),
+                !summary_busy,
+            )
+            .clicked()
+                && !summary_busy
+                && let Some(doc) = app.active_doc()
+                && let Some(path) = rfd::FileDialog::new()
+                    .add_filter("PDF", &["pdf"])
+                    .set_file_name(format!("{}_comments.pdf", doc.notebook.title))
+                    .save_file()
+            {
+                let mut lite = doc.notebook.clone();
+                for page in &mut lite.pages {
+                    page.strokes.clear();
+                    page.images.clear();
+                    page.pdf_text_spans = std::sync::Arc::default();
+                }
+                let title = lite.title.clone();
+                let (tx, rx) = std::sync::mpsc::channel();
+                SUMMARY_PDF_RX.with_borrow_mut(|slot| *slot = Some(rx));
+                let bg_ctx = ui.ctx().clone();
+                crate::engine::job_pool::JobPool::global().spawn_background(move || {
+                    let res = export_comment_summary_pdf(&lite, &title)
+                        .and_then(|bytes| {
+                            crate::model::archive::write_file_atomically(&path, &bytes)?;
+                            Ok(crate::i18n::say("Saved comment summary PDF").to_owned())
+                        })
+                        .map_err(|e| crate::i18n::fill("Summary export failed: {e}", &[&e]));
+                    let _ = tx.send(res);
+                    bg_ctx.request_repaint();
+                });
+                app.notify(crate::i18n::say("Exporting comment summary PDF\u{2026}"));
+            }
         },
     );
 
@@ -1359,6 +1797,8 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
     let mut jump_to: Option<usize> = None;
     let mut reply_target: Option<(usize, Uuid)> = None;
     let mut apply_target: Option<(usize, Uuid)> = None;
+    let mut status_change: Option<(usize, Uuid, String)> = None;
+    let mut note_save: Option<(usize, Uuid, String)> = None;
 
     if groups.is_empty() || filtered.is_empty() {
         if groups.is_empty() {
@@ -1382,7 +1822,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
             app.markup_ui.query = Default::default();
         }
     } else {
-        ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+        ScrollArea::vertical().max_height(340.0).show(ui, |ui| {
             for (grp_lbl, items) in &groups {
                 if app.markup_ui.query.group_by != MarkupGroupBy::None {
                     ui.label(
@@ -1394,6 +1834,11 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                 }
                 for row in items {
                     let selected = app.markup_ui.selected_id == Some((row.page_index, row.id));
+                    let review_status = row
+                        .custom_fields
+                        .get("ReviewStatus")
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty());
                     Frame::new()
                         .fill(if selected {
                             sidebar_active()
@@ -1411,7 +1856,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                             },
                         ))
                         .show(ui, |ui| {
-                            ui.horizontal(|ui| {
+                            ui.horizontal_wrapped(|ui| {
                                 if crate::ui::widgets::tool_chip(
                                     ui,
                                     &format!("P{}", row.page_number),
@@ -1421,6 +1866,7 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                 {
                                     jump_to = Some(row.page_index);
                                     app.markup_ui.selected_id = Some((row.page_index, row.id));
+                                    app.markup_ui.note_draft_for = None;
                                 }
                                 ui.label(
                                     RichText::new(&row.kind_label)
@@ -1428,6 +1874,13 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                         .size(11.5)
                                         .color(text_primary()),
                                 );
+                                if let Some(st) = review_status {
+                                    ui.label(
+                                        RichText::new(format!("[{st}]"))
+                                            .size(10.5)
+                                            .color(accent_ink()),
+                                    );
+                                }
                                 ui.label(
                                     RichText::new(crate::i18n::fill(
                                         "{} replies",
@@ -1446,6 +1899,208 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                 );
                             }
                             if selected {
+                                // Pull full thread history and editable body from the active page.
+                                let (is_markup, editable_body, replies_list) = app
+                                    .open_docs
+                                    .get(app.active_tab)
+                                    .and_then(|d| d.notebook.pages.get(row.page_index))
+                                    .map(|page| {
+                                        if let Some(tm) =
+                                            page.text_markups.iter().find(|t| t.id == row.id)
+                                        {
+                                            let rs = tm
+                                                .replies
+                                                .iter()
+                                                .map(|r| {
+                                                    (
+                                                        r.author.clone(),
+                                                        r.created_at
+                                                            .format("%Y-%m-%d %H:%M")
+                                                            .to_string(),
+                                                        r.body.clone(),
+                                                    )
+                                                })
+                                                .collect();
+                                            (true, Some(tm.note.clone()), rs)
+                                        } else if let Some(sn) =
+                                            page.sticky_notes.iter().find(|s| s.id == row.id)
+                                        {
+                                            let rs = sn
+                                                .comments
+                                                .iter()
+                                                .map(|c| {
+                                                    (
+                                                        c.author.clone(),
+                                                        c.timestamp
+                                                            .get(..16)
+                                                            .unwrap_or(&c.timestamp)
+                                                            .replace('T', " "),
+                                                        c.body.clone(),
+                                                    )
+                                                })
+                                                .collect();
+                                            (false, Some(sn.text.clone()), rs)
+                                        } else if let Some(sh) =
+                                            page.shapes.iter().find(|s| s.id == row.id)
+                                        {
+                                            let rs = sh
+                                                .replies
+                                                .iter()
+                                                .map(|r| {
+                                                    (
+                                                        r.author.clone(),
+                                                        r.created_at
+                                                            .format("%Y-%m-%d %H:%M")
+                                                            .to_string(),
+                                                        r.body.clone(),
+                                                    )
+                                                })
+                                                .collect();
+                                            (false, None, rs)
+                                        } else if let Some(tb) =
+                                            page.text_boxes.iter().find(|t| t.id == row.id)
+                                        {
+                                            let rs = tb
+                                                .comments
+                                                .iter()
+                                                .map(|c| {
+                                                    (
+                                                        c.author.clone(),
+                                                        c.timestamp
+                                                            .get(..16)
+                                                            .unwrap_or(&c.timestamp)
+                                                            .replace('T', " "),
+                                                        c.body.clone(),
+                                                    )
+                                                })
+                                                .collect();
+                                            (false, None, rs)
+                                        } else if let Some(m) =
+                                            page.measurements.iter().find(|x| x.id == row.id)
+                                        {
+                                            let rs = m
+                                                .replies
+                                                .iter()
+                                                .map(|r| {
+                                                    (
+                                                        r.author.clone(),
+                                                        r.created_at
+                                                            .format("%Y-%m-%d %H:%M")
+                                                            .to_string(),
+                                                        r.body.clone(),
+                                                    )
+                                                })
+                                                .collect();
+                                            (false, None, rs)
+                                        } else {
+                                            (false, None, Vec::new())
+                                        }
+                                    })
+                                    .unwrap_or((false, None, Vec::new()));
+
+                                if is_markup {
+                                    ui.add_space(4.0);
+                                    let current_st = review_status.unwrap_or("").to_string();
+                                    let mut chosen_st = current_st.clone();
+                                    let st_lbl = if chosen_st.is_empty() {
+                                        crate::i18n::say("No status")
+                                    } else {
+                                        current_st.as_str()
+                                    };
+                                    ui.horizontal(|ui| {
+                                        ui.label(
+                                            RichText::new(crate::i18n::say("Status"))
+                                                .size(11.0)
+                                                .color(text_muted()),
+                                        );
+                                        crate::ui::widgets::dropdown_sized(
+                                            ui,
+                                            ("mk_status", row.id),
+                                            st_lbl,
+                                            &mut chosen_st,
+                                            &[
+                                                (String::new(), crate::i18n::say("No status")),
+                                                (
+                                                    "Accepted".to_string(),
+                                                    crate::i18n::say("Accepted"),
+                                                ),
+                                                (
+                                                    "Rejected".to_string(),
+                                                    crate::i18n::say("Rejected"),
+                                                ),
+                                                (
+                                                    "Completed".to_string(),
+                                                    crate::i18n::say("Completed"),
+                                                ),
+                                                (
+                                                    "Cancelled".to_string(),
+                                                    crate::i18n::say("Cancelled"),
+                                                ),
+                                            ],
+                                            116.0,
+                                        );
+                                    });
+                                    if chosen_st != current_st {
+                                        status_change = Some((row.page_index, row.id, chosen_st));
+                                    }
+                                }
+
+                                if let Some(body) = editable_body {
+                                    if app.markup_ui.note_draft_for
+                                        != Some((row.page_index, row.id))
+                                    {
+                                        app.markup_ui.note_draft = body;
+                                        app.markup_ui.note_draft_for =
+                                            Some((row.page_index, row.id));
+                                    }
+                                    ui.add_space(4.0);
+                                    ui.horizontal(|ui| {
+                                        ui.add(
+                                            crate::ui::theme::line_edit(
+                                                &mut app.markup_ui.note_draft,
+                                            )
+                                            .hint_text(crate::i18n::say("Edit note\u{2026}"))
+                                            .desired_width(116.0),
+                                        );
+                                        if crate::ui::widgets::tool_chip(
+                                            ui,
+                                            crate::i18n::say("Save"),
+                                            false,
+                                        )
+                                        .clicked()
+                                        {
+                                            note_save = Some((
+                                                row.page_index,
+                                                row.id,
+                                                app.markup_ui.note_draft.clone(),
+                                            ));
+                                        }
+                                    });
+                                }
+
+                                if !replies_list.is_empty() {
+                                    ui.add_space(4.0);
+                                    for (author, ts, body) in replies_list {
+                                        Frame::new()
+                                            .fill(card_fill())
+                                            .corner_radius(CornerRadius::same(8))
+                                            .inner_margin(Margin::symmetric(8, 4))
+                                            .show(ui, |ui| {
+                                                ui.label(
+                                                    RichText::new(format!("{author} · {ts}"))
+                                                        .size(10.0)
+                                                        .color(text_muted()),
+                                                );
+                                                ui.label(
+                                                    RichText::new(body)
+                                                        .size(11.0)
+                                                        .color(text_secondary()),
+                                                );
+                                            });
+                                        ui.add_space(2.0);
+                                    }
+                                }
+
                                 ui.add_space(4.0);
                                 ui.horizontal(|ui| {
                                     ui.add(
@@ -1453,19 +2108,34 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
                                             .hint_text(crate::i18n::say("Reply\u{2026}"))
                                             .desired_width(116.0),
                                     );
-                                    if crate::ui::widgets::tool_chip(ui, "Post", true).clicked() {
+                                    if crate::ui::widgets::tool_chip(
+                                        ui,
+                                        crate::i18n::say("Post"),
+                                        true,
+                                    )
+                                    .clicked()
+                                    {
                                         reply_target = Some((row.page_index, row.id));
                                     }
                                 });
-                                if crate::ui::widgets::tool_chip(ui, "Apply All Pages", false)
-                                    .clicked()
+                                if crate::ui::widgets::tool_chip(
+                                    ui,
+                                    crate::i18n::say("Apply All Pages"),
+                                    false,
+                                )
+                                .clicked()
                                 {
                                     apply_target = Some((row.page_index, row.id));
                                 }
-                            } else if crate::ui::widgets::tool_chip(ui, "Actions\u{2026}", false)
-                                .clicked()
+                            } else if crate::ui::widgets::tool_chip(
+                                ui,
+                                crate::i18n::say("Actions\u{2026}"),
+                                false,
+                            )
+                            .clicked()
                             {
                                 app.markup_ui.selected_id = Some((row.page_index, row.id));
+                                app.markup_ui.note_draft_for = None;
                             }
                         });
                     ui.add_space(4.0);
@@ -1498,6 +2168,25 @@ fn show_markups_tab(ui: &mut Ui, app: &mut NoteSysApp) {
         && let Some(doc) = app.open_docs.get_mut(app.active_tab)
     {
         doc.go_to_page(p_idx);
+    }
+    if let Some((p_idx, id, st)) = status_change
+        && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+    {
+        doc.push_undo_snapshot(p_idx);
+        if set_markup_review_status(&mut doc.notebook, p_idx, id, &st) {
+            doc.notebook.touch();
+            doc.dirty = true;
+        }
+    }
+    if let Some((p_idx, id, text)) = note_save
+        && let Some(doc) = app.open_docs.get_mut(app.active_tab)
+    {
+        doc.push_undo_snapshot(p_idx);
+        if update_markup_note(&mut doc.notebook, p_idx, id, text) {
+            doc.notebook.touch();
+            doc.dirty = true;
+            app.markup_ui.note_draft_for = None;
+        }
     }
     if let Some((p_idx, id)) = reply_target {
         let body = std::mem::take(&mut app.markup_ui.reply_draft);

@@ -304,7 +304,7 @@ pub(super) fn show_notion_page_meta_drawer(ui: &mut Ui, ks: &mut KnowledgeSpace,
                                 .show(ui, |ui| {
                                     ui.set_width((width - 44.0).max(140.0));
                                     ui.horizontal(|ui| {
-                                        ui.label(RichText::new(snap.saved_at.format("%Y-%m-%d %H:%M").to_string()).size(11.0).family(mono_family()).color(text_muted()));
+                                        ui.label(RichText::new(snap.saved_at.said("%Y-%m-%d %H:%M")).size(11.0).family(mono_family()).color(text_muted()));
                                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                             if soft_button(ui, crate::i18n::say("Restore")).clicked() {
                                                 restore_idx = Some(idx);

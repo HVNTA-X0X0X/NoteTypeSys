@@ -18,7 +18,7 @@ use crate::engine::knowledge_inline::{
 };
 use crate::engine::knowledge_rows::PageSource;
 use crate::engine::knowledge_standalone::{
-    KnowledgeNote, KnowledgeSection, KnowledgeSpace, NotionBlock, NotionBlockKind,
+    KnowledgeNote, KnowledgeSection, KnowledgeSpace, NotionBlock, NotionBlockKind, Page,
 };
 use crate::engine::knowledge_vault::{link_heading, link_page, rename_links};
 use notesys_design_system::nsm::ButtonSize;
@@ -44,7 +44,7 @@ thread_local! {
 }
 
 /// Changes whenever a page is edited, added, renamed or removed.
-pub fn pages_signature(notes: &[KnowledgeNote]) -> u64 {
+pub fn pages_signature(notes: &[Page]) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = rustc_hash::FxHasher::default();
     notes.len().hash(&mut h);
@@ -56,7 +56,7 @@ pub fn pages_signature(notes: &[KnowledgeNote]) -> u64 {
 }
 
 /// The link index, rebuilt only when the pages changed.
-pub fn link_index(notes: &[KnowledgeNote]) -> Rc<LinkIndex> {
+pub fn link_index(notes: &[Page]) -> Rc<LinkIndex> {
     let sig = pages_signature(notes);
     INDEX.with(|c| {
         let mut slot = c.borrow_mut();
@@ -1482,7 +1482,7 @@ mod tests {
 
     fn space(n: usize) -> (KnowledgeSpace, Vec<Uuid>) {
         let mut ks = KnowledgeSpace::seeded();
-        ks.notes = (0..n).map(|_| KnowledgeNote::default()).collect();
+        ks.notes = (0..n).map(|_| KnowledgeNote::default().into()).collect();
         for n in &mut ks.notes {
             n.id = Uuid::new_v4();
         }

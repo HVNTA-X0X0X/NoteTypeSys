@@ -109,6 +109,12 @@ fn repeated(
     Some((out.into_iter().collect(), mine, rest, edits))
 }
 
+/// Whether the field has more than one caret.
+pub fn several(ctx: &egui::Context, field: Id) -> bool {
+    let m: Many = ctx.data(|d| d.get_temp(key())).unwrap_or_default();
+    m.field == Some(field) && !m.others.is_empty()
+}
+
 /// Before the text field: takes the keys for more carets.
 pub fn before(ui: &Ui, field: Id, text: &str) {
     let ctx = ui.ctx();

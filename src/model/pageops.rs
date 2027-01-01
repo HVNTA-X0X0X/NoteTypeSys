@@ -44,12 +44,19 @@ impl Page {
     pub fn rotate_cw(&mut self) {
         let (_, h) = self.effective_dimensions_mm();
         for s in &mut self.strokes {
+            // Barrel rotation is an angle on the page: it turns with the ink.
+            let twisted = s.samples.iter().any(|p| p.twist != 0.0);
             let pts: Vec<_> = s
                 .samples
                 .iter()
                 .map(|p| {
                     let (x, y) = cw(h, p.x, p.y);
-                    super::ink::StrokeSample { x, y, ..*p }
+                    let twist = if twisted {
+                        super::ink::turned_twist(p.twist, 90.0)
+                    } else {
+                        0.0
+                    };
+                    super::ink::StrokeSample { x, y, twist, ..*p }
                 })
                 .collect();
             s.samples = std::sync::Arc::new(pts);
@@ -196,6 +203,7 @@ mod tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: 0,
+                twist: 0.0,
             })
             .collect();
         p.strokes.push(Stroke::new(

@@ -45,6 +45,7 @@ fn template(ks: &KnowledgeSpace) -> Option<&KnowledgeNote> {
     ks.notes
         .iter()
         .find(|n| !n.trashed && n.title.trim().eq_ignore_ascii_case(TEMPLATE))
+        .map(|n| &**n)
 }
 
 /// Nobody wrote anything here: it is empty or still what the template put there.
@@ -101,7 +102,7 @@ fn add_day(ks: &mut KnowledgeSpace, day: NaiveDate, blocks: Vec<NotionBlock>) ->
     };
     page.sync_body_from_blocks();
     let id = page.id;
-    ks.notes.push(page);
+    ks.notes.push(page.into());
     id
 }
 
@@ -124,7 +125,7 @@ pub fn written_days(ks: &KnowledgeSpace) -> BTreeSet<NaiveDate> {
     ks.notes
         .iter()
         .filter(|n| !n.trashed && n.has_words())
-        .filter_map(KnowledgeNote::journal_day)
+        .filter_map(|n| n.journal_day())
         .collect()
 }
 
@@ -186,7 +187,7 @@ pub fn adopt(ks: &mut KnowledgeSpace) {
         .notes
         .iter()
         .filter(|n| !n.trashed)
-        .filter_map(KnowledgeNote::journal_day)
+        .filter_map(|n| n.journal_day())
         .collect::<BTreeSet<_>>();
     for page in ks.notes.iter_mut().filter(|n| !n.trashed) {
         if page.folder != FOLDER
@@ -232,7 +233,7 @@ mod tests {
             ..KnowledgeNote::default()
         };
         t.blocks = blocks_from_markdown("## Plan\n- [ ] First thing");
-        ks.notes.push(t);
+        ks.notes.push(t.into());
         let id = open_day(&mut ks, day("2026-12-24"));
         let page = ks.notes.iter().find(|n| n.id == id).unwrap();
         assert_eq!(page.blocks[0].text, "Plan");
@@ -248,11 +249,14 @@ mod tests {
             .insert("2026-12-20".into(), "Met [[Ada]]".into());
         ks.journal_entries
             .insert("2026-12-21".into(), OLD_SAMPLE.into());
-        ks.notes.push(KnowledgeNote {
-            title: "2025-12-20".into(),
-            blocks: blocks_from_markdown("A year before"),
-            ..KnowledgeNote::default()
-        });
+        ks.notes.push(
+            KnowledgeNote {
+                title: "2025-12-20".into(),
+                blocks: blocks_from_markdown("A year before"),
+                ..KnowledgeNote::default()
+            }
+            .into(),
+        );
         adopt(&mut ks);
         assert!(ks.journal_entries.is_empty());
         assert_eq!(

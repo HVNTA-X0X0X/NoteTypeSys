@@ -423,11 +423,11 @@ impl Painter {
         &self,
         window: Arc<winit::window::Window>,
     ) -> Result<(wgpu::Surface<'static>, Option<TopmostVisual>), crate::WgpuError> {
+        #[cfg(all(target_os = "windows", feature = "windows-present-above-child-windows"))]
         if let Some((surface, topmost_visual)) = self.create_topmost_surface(&window) {
-            Ok((surface, Some(topmost_visual)))
-        } else {
-            Ok((self.instance.create_surface(window)?, None))
+            return Ok((surface, Some(topmost_visual)));
         }
+        Ok((self.instance.create_surface(window)?, None))
     }
 
     /// Creates a surface of `window` that presents above the child windows of the window, if
@@ -435,6 +435,7 @@ impl Painter {
     ///
     /// Returns `None` if it doesn't, or if egui can't present that way. Then the caller creates
     /// a normal surface.
+    #[cfg(all(target_os = "windows", feature = "windows-present-above-child-windows"))]
     fn create_topmost_surface(
         &self,
         window: &winit::window::Window,
@@ -556,6 +557,7 @@ impl Painter {
         ) -> Result<wgpu::Surface<'static>, crate::WgpuError>,
     ) -> Result<(), crate::WgpuError> {
         let size = surface_size(window);
+        #[cfg(all(target_os = "windows", feature = "windows-present-above-child-windows"))]
         if let Some((surface, topmost_visual)) = self.create_topmost_surface(window) {
             // This only fails while picking the adapter, before anything is installed.
             // So we can try again with a normal surface.

@@ -60,6 +60,12 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
     let w = target_w.min(screen.width() - 16.0);
     // Start below the 40pt tab bar so the window controls stay reachable.
     let top = avail.top() + 46.0;
+    // Under its buttons, which are at the end of the toolbar.
+    let left = if crate::i18n::is_rtl() {
+        screen.left() + 8.0
+    } else {
+        screen.right() - w - 8.0
+    };
     let max_h = (screen.bottom() - top - 12.0).max(200.0);
     let drawer_tag: u8 = match app.split_ui.right_drawer {
         RightDrawer::PageOptions => 1,
@@ -72,7 +78,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
     };
     let area = egui::Area::new(egui::Id::unique("workspace_popover"))
         .order(egui::Order::Foreground)
-        .fixed_pos(Pos2::new(screen.right() - w - 8.0, top))
+        .fixed_pos(Pos2::new(left, top))
         .constrain_to(screen.shrink(8.0))
         .show(ctx, |ui| {
             crate::ui::surfaces::frame(
@@ -83,6 +89,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
                 |ui| {
                     ui.set_width(w - 24.0);
                     ui.set_max_height(max_h - 24.0);
+                    crate::ui::dir::mirror(ui);
                     let title = match app.split_ui.right_drawer {
                         RightDrawer::PageOptions => crate::i18n::say("More"),
                         RightDrawer::ShareExport => crate::i18n::say("Share and Export"),
@@ -120,7 +127,7 @@ pub fn show_workspace_right_drawer(ctx: &egui::Context, app: &mut NoteSysApp) {
         ctx,
         area.response.layer_id,
         egui::Id::unique(("workspace_popover_pop", drawer_tag)),
-        Pos2::new(screen.right() - w * 0.5 - 8.0, top),
+        Pos2::new(left + w * 0.5, top),
         0.94,
     );
     // A press anywhere outside dismisses it.
@@ -1179,6 +1186,11 @@ pub(super) fn show_share_export_drawer(ui: &mut Ui, app: &mut NoteSysApp) {
         if ui.button(crate::i18n::say("Print all pages")).clicked() {
             ui.close();
             app.print_pages(true);
+        }
+        if ui.button(crate::i18n::say("Print options…")).clicked() {
+            let ctx = ui.ctx().clone();
+            ui.close();
+            crate::ui::studios::core_overlays::open_print_dialog(&ctx, None);
         }
     });
     section_label(ui, "Presentation Mode");

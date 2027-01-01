@@ -11,7 +11,7 @@ use super::library_pick::{Item, Target};
 use super::state::{AppScreen, LibrarySection, NoteSysApp};
 use super::theme::*;
 use super::widgets::{action_button, check_row_value, dropdown_sized, group, row, sheet, switch};
-use crate::engine::knowledge_standalone::{KnowledgeNote, KnowledgeSection};
+use crate::engine::knowledge_standalone::{KnowledgeNote, KnowledgeSection, Page};
 use crate::engine::organize::{self as engine, Facts, Renaming, SmartFolder, Sort};
 use crate::engine::site::Site;
 
@@ -102,7 +102,7 @@ pub fn ask(ctx: &egui::Context, app: &mut NoteSysApp, what: Ask) {
     });
 }
 
-fn folders(notes: &[KnowledgeNote]) -> Vec<String> {
+fn folders(notes: &[Page]) -> Vec<String> {
     let live = notes.iter().filter(|n| !n.trashed);
     let mut all: Vec<String> = live.map(|n| n.folder.trim().to_owned()).collect();
     all.sort_by_key(|f| f.to_lowercase());
@@ -142,7 +142,10 @@ fn retag(app: &mut NoteSysApp, old: &str, new: Option<&str>) -> usize {
         }
     });
     for note in &mut app.knowledge_space.notes {
-        n += usize::from(engine::retag_note(note, old, new));
+        // Pages without the tag are left shared with a running save.
+        if engine::carries_tag(note, old, new) {
+            n += usize::from(engine::retag_note(note, old, new));
+        }
     }
     app.knowledge_space.dirty = true;
     app.persist_library();
@@ -208,7 +211,7 @@ pub fn scan(ctx: &egui::Context, app: &mut NoteSysApp) {
         let script = "$ErrorActionPreference='Stop'; $d=New-Object -ComObject WIA.CommonDialog; \
             $i=$d.ShowAcquireImage(1,0,0,'{B96B3CAE-0728-11D3-9D7B-0000F81EF32E}',$false,$true,$false); \
             if($i){$i.SaveFile($env:NOTESYS_SCAN)}";
-        let done = std::process::Command::new("powershell.exe")
+        let done = std::process::Command::new(crate::guard::powershell())
             .args(["-NoProfile", "-STA", "-Command", script])
             .env("NOTESYS_SCAN", &file)
             .creation_flags(NO_WINDOW)
@@ -286,7 +289,14 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
     let scanned = SCANNED.lock().map(|mut s| std::mem::take(&mut *s));
     for one in scanned.unwrap_or_default() {
         match one {
-            Ok(path) => app.import_file_from_path(path),
+            Ok(path) => {
+                let had = app.library.notebooks.len();
+                app.import_file_from_path(path.clone());
+                // It is in the library now, so nothing of it stays in the temporary folder.
+                if app.library.notebooks.len() > had {
+                    let _ = std::fs::remove_file(path);
+                }
+            }
             Err(e) => app.notify(e),
         }
     }
@@ -744,7 +754,7 @@ fn template_sheet(
         let page = page_from(app, t, name);
         let id = page.id;
         let ks = &mut app.knowledge_space;
-        ks.notes.push(page);
+        ks.notes.push(page.into());
         ks.active_note_id = Some(id);
         ks.active_section = KnowledgeSection::Notes;
         ks.record_recent_note(id);
@@ -821,7 +831,8 @@ fn publish_sheet(
         && let Some(dir) = rfd::FileDialog::new().pick_folder()
     {
         let notes = app.knowledge_space.notes.iter();
-        let site = Site::new(notes.filter(|n| chosen.iter().any(|c| c == n.folder.trim())));
+        let chosen_pages = notes.filter(|n| chosen.iter().any(|c| c == n.folder.trim()));
+        let site = Site::new(chosen_pages.map(|n| &**n));
         let own = std::fs::read_to_string(style_file()).unwrap_or_default();
         let stored = crate::engine::knowledge_blocks::stored_file;
         match site.write(name.trim(), &dir, &own, stored) {

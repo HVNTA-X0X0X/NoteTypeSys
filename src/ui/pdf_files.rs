@@ -64,10 +64,11 @@ struct Single {
 }
 
 enum Answer {
-    Added(Vec<Source>, Vec<String>),
+    Added(Vec<Source>, Vec<String>, Option<PathBuf>),
     One(Box<Single>),
     Smaller(Vec<u8>),
     Done(String, PathBuf),
+    NeedsPassword(PathBuf, bool),
     Failed(String),
 }
 
@@ -91,6 +92,8 @@ struct State {
     person: usize,
     new_name: String,
     password: String,
+    locked_pending: Option<(PathBuf, bool)>,
+    pdf_password: String,
     options: SignOptions,
     more: more::More,
     problem: String,
@@ -118,6 +121,8 @@ impl Default for State {
             person: 0,
             new_name: String::new(),
             password: String::new(),
+            locked_pending: None,
+            pdf_password: String::new(),
             options: SignOptions {
                 visible: true,
                 ..SignOptions::default()
@@ -154,6 +159,20 @@ pub fn open_searchable() {
     });
 }
 
+/// "PDF to search" for a file that is read already.
+pub fn open_searchable_with(source: Arc<Source>) {
+    open_searchable();
+    STATE.with_borrow_mut(|s| {
+        s.more.sync_from(&source);
+        s.one = Some(Single {
+            folder: PathBuf::new(),
+            facts: pdf_files::describe(&source),
+            signatures: pdf_sign::check(&source.bytes).unwrap_or_default(),
+            source,
+        });
+    });
+}
+
 pub fn open_arrange() {
     STATE.with_borrow_mut(|s| (s.open, s.tab) = (true, Tab::Arrange));
 }
@@ -168,15 +187,52 @@ pub fn drop_files(ctx: &egui::Context, paths: &[PathBuf]) -> bool {
     })
 }
 
+const MAX_COMBINE_BYTES: u64 = 128 << 20;
+const MAX_PDF_READ_BYTES: u64 = 256 << 20;
+
 fn read(path: &Path) -> Result<Source, String> {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let size = std::fs::metadata(path)
+        .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))?
+        .len();
+    if size > MAX_PDF_READ_BYTES {
+        return Err(crate::i18n::fill("“{name}” is too large to open", &[&name]));
+    }
     let bytes = std::fs::read(path)
         .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))?;
     Source::open(&name, bytes)
 }
 
+fn read_any(path: &Path) -> Result<Source, String> {
+    let name = path.file_name().unwrap_or_default().to_string_lossy();
+    let size = std::fs::metadata(path)
+        .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))?
+        .len();
+    if size > MAX_COMBINE_BYTES {
+        return Err(crate::i18n::fill(
+            "“{name}” is too large to combine",
+            &[&name],
+        ));
+    }
+    let bytes = std::fs::read(path)
+        .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))?;
+    Source::open_any(&name, bytes)
+}
+
 fn pdf_dialog() -> rfd::FileDialog {
     rfd::FileDialog::new().add_filter("PDF", &["pdf"])
+}
+
+fn combine_dialog() -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .add_filter(
+            crate::i18n::say("PDF, pictures, text and Word"),
+            &[
+                "pdf", "png", "jpg", "jpeg", "webp", "bmp", "gif", "tif", "tiff", "txt", "md",
+                "markdown", "csv", "log", "docx",
+            ],
+        )
+        .add_filter("PDF", &["pdf"])
 }
 
 impl State {
@@ -199,13 +255,17 @@ impl State {
         if self.tab == Tab::Combine {
             self.work(ctx, move || {
                 let (mut good, mut bad) = (Vec::new(), Vec::new());
+                let mut locked = None;
                 for path in paths {
-                    match read(&path) {
+                    match read_any(&path) {
                         Ok(s) => good.push(s),
+                        Err(e) if e.ends_with(pdf_files::LOCKED) && locked.is_none() => {
+                            locked = Some(path);
+                        }
                         Err(e) => bad.push(e),
                     }
                 }
-                Answer::Added(good, bad)
+                Answer::Added(good, bad, locked)
             });
         } else if let Some(path) = paths.into_iter().next() {
             self.work(ctx, move || match read(&path) {
@@ -215,9 +275,56 @@ impl State {
                     signatures: pdf_sign::check(&source.bytes).unwrap_or_default(),
                     source: Arc::new(source),
                 })),
+                Err(e) if e.ends_with(pdf_files::LOCKED) => Answer::NeedsPassword(path, false),
                 Err(e) => Answer::Failed(e),
             });
         }
+    }
+
+    fn unlock_pending(&mut self, ctx: &egui::Context) {
+        let Some((path, is_combine)) = self.locked_pending.clone() else {
+            return;
+        };
+        let password = std::mem::take(&mut self.pdf_password);
+        self.work(ctx, move || {
+            let name = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            let opened = std::fs::metadata(&path)
+                .map_err(|e| crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e]))
+                .and_then(|meta| {
+                    if is_combine && meta.len() > MAX_COMBINE_BYTES {
+                        return Err(crate::i18n::fill(
+                            "“{name}” is too large to combine",
+                            &[&name],
+                        ));
+                    }
+                    if !is_combine && meta.len() > MAX_PDF_READ_BYTES {
+                        return Err(crate::i18n::fill("“{name}” is too large to open", &[&name]));
+                    }
+                    let bytes = std::fs::read(&path).map_err(|e| {
+                        crate::i18n::fill("“{name}” cannot be read: {e}", &[&name, &e])
+                    })?;
+                    if is_combine {
+                        Source::open_any_locked(&name, bytes, &password)
+                    } else {
+                        Source::open_locked(&name, bytes, &password)
+                    }
+                });
+            match opened {
+                Ok(source) if is_combine => Answer::Added(vec![source], Vec::new(), None),
+                Ok(source) => Answer::One(Box::new(Single {
+                    folder: path.parent().unwrap_or(&path).to_owned(),
+                    facts: pdf_files::describe(&source),
+                    signatures: pdf_sign::check(&source.bytes).unwrap_or_default(),
+                    source: Arc::new(source),
+                })),
+                Err(e) if e.ends_with(pdf_files::LOCKED) => Answer::NeedsPassword(path, is_combine),
+                Err(e) => Answer::Failed(e),
+            }
+        });
     }
 
     /// Asks where to save, then makes the file in the background.
@@ -240,7 +347,8 @@ impl State {
     ) {
         let dialog = rfd::FileDialog::new().add_filter(kind, &[ending]);
         let mut dialog = dialog.set_file_name(name);
-        if let Some(one) = self.one.as_ref().filter(|_| self.tab != Tab::Combine) {
+        let one = self.one.as_ref().filter(|_| self.tab != Tab::Combine);
+        if let Some(one) = one.filter(|one| !one.folder.as_os_str().is_empty()) {
             dialog = dialog.set_directory(&one.folder);
         }
         let Some(path) = dialog.save_file() else {
@@ -270,20 +378,33 @@ impl State {
         self.working = None;
         self.more.progress = None;
         match answer {
-            Answer::Added(files, bad) => {
+            Answer::Added(files, bad, locked) => {
                 self.problem = bad.join("\n");
                 self.files.extend(files.into_iter().map(|s| Listed {
                     source: Arc::new(s),
                     pages: String::new(),
                     turns: 0,
                 }));
+                if let Some(path) = locked {
+                    self.locked_pending = Some((path, true));
+                    self.problem =
+                        crate::i18n::say("Enter the password to open this PDF.").to_owned();
+                } else {
+                    self.locked_pending = None;
+                }
             }
             Answer::One(one) => {
+                self.locked_pending = None;
+                self.more.sync_from(&one.source);
                 self.one = Some(*one);
                 self.smaller = None;
             }
             Answer::Smaller(bytes) => self.smaller = Some(Arc::new(bytes)),
             Answer::Done(said, path) => self.done = Some((said, path)),
+            Answer::NeedsPassword(path, is_combine) => {
+                self.locked_pending = Some((path, is_combine));
+                self.problem = crate::i18n::say("Enter the password to open this PDF.").to_owned();
+            }
             Answer::Failed(e) => self.problem = e,
         }
     }
@@ -304,7 +425,7 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                     (Tab::Combine, crate::i18n::say("Combine")),
                     (Tab::Split, crate::i18n::say("Split")),
                     (Tab::Compress, crate::i18n::say("Compress")),
-                    (Tab::Arrange, "Pages"),
+                    (Tab::Arrange, crate::i18n::say("Pages")),
                     (Tab::Convert, crate::i18n::say("Convert")),
                     (Tab::Clean, crate::i18n::say("Clean")),
                     (Tab::Sign, crate::i18n::say("Sign")),
@@ -332,6 +453,35 @@ pub fn show(ctx: &egui::Context, app: &mut NoteSysApp) {
                 }
             });
             ui.add_space(8.0);
+            if let Some((ref locked_path, _)) = s.locked_pending.clone() {
+                let locked_name = locked_path
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy();
+                let mut unlock = false;
+                let mut dismiss = false;
+                group(ui, "", &locked_name, |ui| {
+                    row(ui, true, crate::i18n::say("Password"), |ui| {
+                        ui.add(
+                            line_edit(&mut s.pdf_password)
+                                .password(true)
+                                .hint_text(crate::i18n::say("PDF password"))
+                                .desired_width(180.0),
+                        );
+                        unlock =
+                            action_button(ui, None, crate::i18n::say("Unlock"), true).clicked();
+                        dismiss =
+                            action_button(ui, None, crate::i18n::say("Cancel"), false).clicked();
+                    });
+                });
+                if unlock {
+                    s.unlock_pending(ctx);
+                } else if dismiss {
+                    s.locked_pending = None;
+                    s.pdf_password.clear();
+                    s.problem.clear();
+                }
+            }
             if s.working.is_some() {
                 ui.horizontal(|ui| {
                     if s.more.progress.is_some() {
@@ -382,7 +532,7 @@ fn combine(ui: &mut Ui, s: &mut State) {
     hint(
         ui,
         crate::i18n::say(
-            "Put files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.",
+            "Put PDFs, pictures, text or Word files together, leave pages out or turn them. Drop files here or add them. The originals stay as they are.",
         ),
     );
     let (mut up, mut drop) = (None, None);
@@ -520,7 +670,7 @@ fn combine(ui: &mut Ui, s: &mut State) {
             first,
         )
         .clicked()
-            && let Some(paths) = pdf_dialog().pick_files()
+            && let Some(paths) = combine_dialog().pick_files()
         {
             s.add(&ctx, paths);
         }
@@ -909,8 +1059,14 @@ fn sign(ui: &mut Ui, s: &mut State) {
                             .add_filter(crate::i18n::say("Certificate"), &["pfx", "p12"])
                             .pick_file()
                     {
-                        let made = std::fs::read(&path)
+                        let made = std::fs::metadata(&path)
                             .map_err(|e| e.to_string())
+                            .and_then(|meta| {
+                                if meta.len() > (16 << 20) {
+                                    return Err("The certificate file is too large".to_owned());
+                                }
+                                std::fs::read(&path).map_err(|e| e.to_string())
+                            })
                             .and_then(|file| pdf_sign::import_identity(&file, &s.password));
                         s.password.clear();
                         match made {

@@ -891,6 +891,10 @@ impl ScrollArea {
                 .ui_stack_info(UiStackInfo::new(UiKind::ScrollArea))
                 .max_rect(content_max_rect),
         );
+        if direction_enabled[0] {
+            // It has no right edge to start from.
+            content_ui.mirror(false);
+        }
 
         {
             // Clip the content, but only when we really need to:
@@ -1296,7 +1300,11 @@ impl Prepared {
                 };
             }
 
-            Rect::from_min_size(inner_rect.min, inner_size)
+            let mut place = Rect::from_min_size(inner_rect.min, inner_size);
+            if ui.is_mirrored() && !direction_enabled[0] {
+                place = place.translate(Vec2::new(inner_rect.right() - place.right(), 0.0));
+            }
+            place
         };
 
         let outer_rect = Rect::from_min_size(inner_rect.min, inner_rect.size() + current_bar_use);

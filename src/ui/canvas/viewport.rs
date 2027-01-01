@@ -1759,6 +1759,7 @@ pub(super) fn render_document_viewport(
             );
             let chunked_drew_all =
                 matches!(draw_res, ink_layer::Drawn::Vector) && !app.audio.is_playing();
+            let mut ink_painter = page_painter.clone();
             if chunked_drew_all {
                 let selected_ids: Option<rustc_hash::FxHashSet<Uuid>> =
                     has_lasso_strokes.then(|| doc.lasso.stroke_ids.iter().copied().collect());
@@ -1783,6 +1784,21 @@ pub(super) fn render_document_viewport(
                                     .filter(|i| page.strokes[*i].aabb.intersects(&cull_aabb)),
                             );
                         }
+                    }
+                    ink_layer::Drawn::Patched { hole } => {
+                        ink_painter.shrink_clip_rect(hole);
+                        let mm = |p: Pos2| (p - page_rect.min) / px_per_mm;
+                        let (from, to) = (mm(hole.min), mm(hole.max));
+                        vis_stroke_scratch.extend((0..page.strokes.len()).filter(|&i| {
+                            let s = &page.strokes[i];
+                            s.aabb.intersects(&cull_aabb)
+                                && crate::engine::inkcache::spot(s).is_none_or(|a| {
+                                    a.max_x >= from.x
+                                        && a.min_x <= to.x
+                                        && a.max_y >= from.y
+                                        && a.min_y <= to.y
+                                })
+                        }));
                     }
                     ink_layer::Drawn::Vector => {
                         if page.strokes.len() >= 250 {
@@ -1854,14 +1870,14 @@ pub(super) fn render_document_viewport(
                     let selected = is_stroke_selected(stroke.id);
                     if use_lod && !selected {
                         crate::engine::smoothing::paint_stroke_lod(
-                            &page_painter,
+                            &ink_painter,
                             stroke,
                             page_rect.left_top(),
                             px_per_mm,
                         );
                     } else {
                         paint_stroke(
-                            &page_painter,
+                            &ink_painter,
                             stroke,
                             page_rect.left_top(),
                             px_per_mm,
@@ -1937,7 +1953,7 @@ pub(super) fn render_document_viewport(
                         let mut faint = stroke.clone();
                         faint.color = faint.color.with_alpha(alpha);
                         paint_stroke_uncached(
-                            &page_painter,
+                            &ink_painter,
                             &faint,
                             page_rect.left_top(),
                             px_per_mm,
@@ -1945,7 +1961,7 @@ pub(super) fn render_document_viewport(
                         );
                     } else if use_lod && !(selected || synced_glow) {
                         crate::engine::smoothing::paint_stroke_lod(
-                            &page_painter,
+                            &ink_painter,
                             stroke,
                             page_rect.left_top(),
                             px_per_mm,
@@ -1957,7 +1973,7 @@ pub(super) fn render_document_viewport(
                             let mut adapted = stroke.clone();
                             adapted.color = adapted_col;
                             paint_stroke_uncached(
-                                &page_painter,
+                                &ink_painter,
                                 &adapted,
                                 page_rect.left_top(),
                                 px_per_mm,
@@ -1965,7 +1981,7 @@ pub(super) fn render_document_viewport(
                             );
                         } else {
                             paint_stroke(
-                                &page_painter,
+                                &ink_painter,
                                 stroke,
                                 page_rect.left_top(),
                                 px_per_mm,
@@ -1974,7 +1990,7 @@ pub(super) fn render_document_viewport(
                         }
                     } else {
                         paint_stroke(
-                            &page_painter,
+                            &ink_painter,
                             stroke,
                             page_rect.left_top(),
                             px_per_mm,

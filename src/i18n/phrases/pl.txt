@@ -626,7 +626,7 @@ Notatniki i ich nazwy są szyfrowane na tym komputerze, zanim zostaną przesłan
 Kod odzyskiwania
 Mam go zapisany
 Zapisz do pliku…
-Kod odzyskiwania NoteTypeSys\\r\n\\r\n{code}\\r\n
+Kod odzyskiwania NoteTypeSys\n\n{code}\n
 Nie udało się zapisać kodu: {e}
 Skopiowano
 „{}” jest zaszyfrowany
@@ -2395,6 +2395,7 @@ Z gwiazdką
 Data utworzenia
 Ostatnia zmiana
 Wybierz folder na wszystko z NoteTypeSys
+To kopia przenośna: wszystko leży w folderze Data obok programu.
 Ten folder ustala zmienna NOTESYS_DATA_DIR na tym komputerze, więc nie da się go tu zmienić.
 Jeden folder na wszystko: notatniki, rysunki, PDF-y, dokumenty, Bazę wiedzy, Twój profil. Może być w sejfie Obsidiana albo w folderze aplikacji chmurowej.
 Folder na wszystko
@@ -2416,7 +2417,7 @@ Baza wiedzy opuszcza {}. Pliki tam zostają.
 W tym folderze jest już biblioteka NoteTypeSys. Zostanie otwarta bez zmian. Obecna biblioteka nie zostanie do niej dodana i zostanie na swoim miejscu.
 Wszystko jest kopiowane, a każda kopia sprawdzana. Potem NoteTypeSys uruchamia się ponownie i używa nowego folderu. Stary zostaje, dopóki go nie usuniesz. Jeśli coś pójdzie nie tak, nic się nie zmieni.
 W folderze chmury: udostępnij go offline i używaj NoteTypeSys tylko na jednym komputerze naraz.
-Pyta GitHuba tylko po naciśnięciu przycisku. Instalator jest sprawdzany przed uruchomieniem.
+Pyta GitHub raz dziennie albo gdy naciśniesz przycisk. Pobrany plik jest sprawdzany przed użyciem. Nowa wersja instaluje się, gdy zamkniesz NoteTypeSys.
 Otwórz stronę pobierania
 Sprawdź aktualizacje
 To najnowsza wersja
@@ -3609,6 +3610,7 @@ Zaczernij obszar
 Ułóż notatki na nowo
 Strzałki przesuwają · Shift+strzałka zaznacza · Enter lub F2 edytuje · Ctrl+C kopiuje · Ctrl+V wkleja
 Jak po odwróceniu całego stosu
+Pyta GitHuba tylko po naciśnięciu przycisku. Instalator jest sprawdzany przed uruchomieniem.
 Motyw Atlas
 Dołącz SRT lub WebVTT
 Automatyczne fiszki
@@ -4534,10 +4536,12 @@ Ostrosłup czworokątny
 Parakeet
 Whisper Small
 Whisper Base
+TinyASR
 Windows
 Najszybszy i najdokładniejszy. Niemiecki, angielski i 23 inne języki europejskie.
 99 języków. Wolniejszy, do języków, których Parakeet nie zna.
 99 języków. Mały plik do pobrania, więcej błędów.
+Bardzo mały i szybki, 75 języków. Jedno pobranie na każdą grupę języków.
 Bez pobierania. Rozumie tylko proste dyktowanie.
 Normalny
 Podtytuł
@@ -6321,6 +6325,10 @@ Zapisz z hasłem
 To hasło jest nieprawidłowe.
 Ten plik jest zablokowany w starszy sposób, którego nie da się tu otworzyć.
 Word z hasłem (.docx)
+Automatyczne aktualizacje
+NoteTypeSys uruchamia się ponownie w nowej wersji
+Wersja {} jest gotowa. Zainstaluje się, gdy zamkniesz NoteTypeSys
+Jest wersja {}. Znajdziesz ją w Ustawieniach, w sekcji Rozwiązywanie problemów
 Wszystkie zainstalowane pisma (wiele języków)
 Dowolny serwer obsługujący CalDAV.
 W dowolnym czasie
@@ -6506,3 +6514,167 @@ Utworzono
 Prywatność
 Plan lekcji
 Odblokuj
+Na drugim komputerze jest inna wersja NoteTypeSys. Zaktualizuj obie i spróbuj ponownie.
+Nowa wersja nie jest podpisana przez NoteTypeSys. Nie została zainstalowana
+zmieniono
+Tekst do wyświetlenia
+Porównywanie…
+Zmiany tekstu: {}
+Odpowiedz
+Format daty
+Format godziny
+PDF jako\ntekst
+Edytuj PDF jako tekst…
+Edytuj PDF jako tekst
+Dokument tekstowy
+Oryginalny tekst PDF pozostaje w pliku. Użyj trwałej anonimizacji, aby usunąć poufne treści.
+Oczekująca anonimizacja
+Zakończ oczekujące anonimizacje przed eksportem
+Ponów oczekujące anonimizacje
+Brakuje pliku pod obszarem anonimizacji
+Eksport PDF zastępuje edytowalny tekst. Notatnik zachowuje oryginał do cofania zmian; poufne treści należy trwale anonimizować.
+Wybierz jeden fragment tekstu PDF do edycji.
+Tekst zamienny nie mieści się w zaznaczeniu.
+Otwarto jako dokument tekstowy. Podziały wierszy i stron mogą różnić się od niezmienionego PDF.
+Podziały wierszy i stron mogą różnić się od PDF. PDF pozostaje bez zmian.
+Ten PDF to skan bez tekstu. Najpierw utwórz przeszukiwalny PDF, a potem otwórz go jako tekst.
+Mimo to otwórz obrazy
+Nie udało się usunąć treści pod polami maskowania. Pozostaje w tym notatniku. Eksport PDF jest zablokowany: {e}
+Sprawdzono: pod polem nic nie pozostało
+Sprawdzono: pod {n} polami nic nie pozostało
+Strona {n} jest teraz obrazem, ponieważ nie można było rozłożyć jej na elementy
+Wcześniejsze wersje tego notatnika i kopie zapasowe nadal zawierają tę treść
+{}\nCtrl+kliknięcie, aby otworzyć
+Ostatnio otwarta strona
+Jedna ze stron tego pliku jest większa niż jakikolwiek papier
+PDF z wyszukiwaniem
+Pod prostokątem nadal da się coś odczytać
+Plik PDF jest uszkodzony
+Nie ma stron do zapisania
+Ten plik jest w środku znacznie większy, niż powinien
+Ten plik jest zagnieżdżony znacznie głębiej, niż powinien
+Nie można odczytać obrazu pod prostokątem
+Dodaj pole
+Wypełnij i podpisz
+Hasła
+Wykryj pola
+Wyszukiwanie pól…
+Dodaj wykryte pola
+Znaleziono 1 pole
+Znaleziono pól: {n}
+Zapisz wartości
+Ten plik PDF nie ma jeszcze pól formularza.
+Do tego notatnika nie dołączono źródłowego pliku PDF.
+Nazwa pola
+Typ pola
+Lista wyboru
+Opcje (oddzielone przecinkami)
+Wielowierszowe
+Od lewej (mm)
+Od góry (mm)
+Szerokość (mm)
+Wysokość (mm)
+Dodano 1 pole do source.pdf
+Dodano pola do source.pdf: {n}
+Dodano pole {name} do source.pdf
+Nie wykryto pól w tym pliku PDF
+Typ pieczęci
+Znacznik wyboru
+Zapisany podpis
+Wpisane imię
+Umieść na stronie
+Umieszczono na stronie {p}
+Pole podpisu (użyj opcji Wypełnij i podpisz)
+Zapisano wartości w source.pdf
+Wykrywanie nie powiodło się: {e}
+Najpierw podaj nazwę pola
+Najpierw wpisz tekst lub imię
+Użyj zapisanego podpisu lub wpisz nazwę poniżej.
+„{name}” jest za duży, aby go połączyć
+PDF, obrazy, tekst i Word
+Łącz pliki PDF, obrazy, tekst lub dokumenty Word, pomijaj strony albo je obracaj. Upuść pliki tutaj lub je dodaj. Oryginały pozostają bez zmian.
+Etykiety stron
+Załączniki
+Tylko prefiks
+Prefiks Bates
+Zastosuj ustawienie Bates
+Dodaje jasny znak tekstowy za wybranymi stronami lub na nich. Oryginał pozostaje bez zmian.
+Za treścią strony
+Ustaw sposób wyświetlania numerów stron w czytnikach PDF, np. i, ii, A-1 lub 1.
+Strona początkowa
+Dodaj zakres
+Zapisano etykiety stron.
+Dołącz pliki do kopii tego PDF. Rozmiar pliku nie może przekraczać 64 MB.
+Brak załączonych plików
+Wyodrębnij…
+Zapisano {name}.
+Usunięto {name}.
+Załącz plik…
+„{name}” ma ponad 64 MB
+Załączono {name}.
+PDF/A do archiwizacji (.pdf)
+Wszystkie rodzaje
+Wszyscy autorzy
+Import zatrzymany
+Eksport podsumowania zatrzymany
+Importowanie oznaczeń CSV…
+Importowanie adnotacji XFDF…
+PDF podsumowania…
+Zapisano PDF z podsumowaniem komentarzy
+Eksport podsumowania nie powiódł się: {e}
+Eksportowanie PDF z podsumowaniem komentarzy…
+Brak statusu
+Zaakceptowano
+Odrzucono
+Ukończono
+Anulowano
+Edytuj notatkę…
+Zapisanie kopii nie powiodło się: {e}
+Zapisywanie kopii PDF…
+Zapisano kopię PDF ({} B, SHA {short}…)
+Wpisz hasło, aby otworzyć ten plik PDF.
+Hasło PDF
+Opcje drukowania…
+Opcje drukowania
+Domyślna systemowa
+Drukarka
+Podzbiór
+Nieparzyste
+Parzyste
+Odwrotna kolejność
+Kopie
+Sortuj
+Wysłano {} stron do drukarki
+Zostanie wydrukowanych {} stron
+Pieczątka
+Tekst pieczątki
+Opcjonalny podtytuł lub data
+Osadzone obrazy PDF
+Brak osadzonych obrazów w tym PDF.
+Operacja na obrazie zatrzymana
+Wyprostuj skany
+Wykrywa przekrzywione skany i prostuje je. Proste strony pozostają bez zmian.
+Maksymalny kąt
+Wszystkie strony wyglądały na proste.
+Wyprostowano 1 stronę.
+Wyprostowano {n} stron.
+Sprawdzanie skanu ({})
+Podświetl niepewne wiersze
+Zaznacz tekst w PDF do edycji.
+Usuń edycję
+Zapisano obraz.
+Zastąpiono obraz.
+Usunięto obraz.
+Zaimportowany notatnik nie będzie chroniony hasłem.
+Zaakceptuj wszystkie śledzone zmiany
+Zaakceptuj bieżącą zmianę
+Zmiany
+Pierwszy wiersz
+Wysunięcie
+Następna zmiana
+Poprzednia zmiana
+Lista odbiorców
+Odrzuć wszystkie śledzone zmiany
+Odrzuć bieżącą zmianę
+„{name}” jest za duży, aby go otworzyć
+Plik certyfikatu jest za duży

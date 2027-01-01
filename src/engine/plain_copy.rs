@@ -15,6 +15,8 @@ pub fn write(
     assets: &NotebookAssets,
     pages: &[usize],
 ) -> Result<Vec<PathBuf>, String> {
+    let clean = super::pdf_redact::safe(nb, &assets.files)?;
+    let (nb, assets) = clean.as_ref().map_or((nb, assets), |c| (&c.0, &c.1));
     let stem = file.file_stem().unwrap_or_default().to_string_lossy();
     let name = format!("{stem} files");
     let folder = file.with_file_name(&name);
@@ -95,7 +97,8 @@ fn untouched(p: &Page) -> Option<(&str, bool)> {
         && p.sticky_notes.is_empty()
         && p.text_markups.is_empty()
         && p.pdf_text_overrides.is_empty()
-        && p.tape_strips.is_empty();
+        && p.tape_strips.is_empty()
+        && p.redactions.is_empty();
     Some((p.pdf_asset.as_deref().unwrap_or("source.pdf"), bare))
 }
 
@@ -146,7 +149,7 @@ fn blocks(all: &[PageBlock]) -> String {
     let mut in_list = false;
     for b in all {
         let list = matches!(b.kind, K::Task | K::Bullet | K::Numbered | K::Toggle);
-        if !out.is_empty() && !(list && in_list) {
+        if !(out.is_empty() || list && in_list) {
             out.push('\n');
         }
         in_list = list;

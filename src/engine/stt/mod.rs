@@ -16,6 +16,8 @@ pub mod models;
 pub mod parakeet;
 pub mod prefs;
 pub mod text;
+pub mod tinyasr;
+mod tinyasr_files;
 pub mod vad;
 pub mod visualizer;
 pub mod whisper;
@@ -217,6 +219,8 @@ fn worker_threads() -> usize {
 
 struct Loaded {
     model: SpeechModel,
+    /// Which files it was read from: TinyASR changes them with the language.
+    pack: &'static str,
     backend: Arc<dyn SttBackend>,
     used: Instant,
 }
@@ -228,7 +232,10 @@ const IDLE: Duration = Duration::from_secs(300);
 /// The model, read from disk or still there from the last time.
 fn backend(model: SpeechModel) -> Result<Arc<dyn SttBackend>, SttError> {
     let mut slot = LOADED.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(l) = slot.as_mut().filter(|l| l.model == model) {
+    let files = model.files();
+    let pack = files.last().map_or("", |f| f.name);
+    let same = |l: &&mut Loaded| l.model == model && l.pack == pack;
+    if let Some(l) = slot.as_mut().filter(same) {
         l.used = Instant::now();
         return Ok(Arc::clone(&l.backend));
     }
@@ -239,10 +246,20 @@ fn backend(model: SpeechModel) -> Result<Arc<dyn SttBackend>, SttError> {
         SpeechModel::WhisperSmall | SpeechModel::WhisperBase => {
             Arc::new(whisper::Whisper::load(&dir, model.label())?)
         }
+        SpeechModel::TinyAsr => {
+            let [lid, vad, pack] = files else {
+                return Err(SttError::NoBackend);
+            };
+            Arc::new(tinyasr::TinyAsr::load(
+                &dir,
+                [pack.name, lid.name, vad.name],
+            )?)
+        }
         SpeechModel::Windows => return Ok(Arc::new(windows_speech::WindowsSpeech)),
     };
     *slot = Some(Loaded {
         model,
+        pack,
         backend: Arc::clone(&backend),
         used: Instant::now(),
     });
@@ -761,7 +778,12 @@ fn loudness(window: &[f32]) -> f32 {
 
 /// How loud the louder parts of a clip are, or `None` when it is silent.
 fn typical_loudness(pcm: &[f32]) -> Option<f32> {
-    let mut all: Vec<f32> = pcm.chunks_exact(WINDOW).map(loudness).collect();
+    let mut all: Vec<f32> = pcm
+        .as_chunks::<WINDOW>()
+        .0
+        .iter()
+        .map(|w| loudness(w))
+        .collect();
     let at = all.len().checked_sub(1)? * 9 / 10;
     let (_, loud, _) = all.select_nth_unstable_by(at, f32::total_cmp);
     (*loud > 1e-3).then_some(*loud)
@@ -770,8 +792,10 @@ fn typical_loudness(pcm: &[f32]) -> Option<f32> {
 /// Milliseconds of a stretch that are loud enough to be speech.
 fn spoken_ms(pcm: &[f32], typical: f32) -> usize {
     let loud = pcm
-        .chunks_exact(WINDOW)
-        .filter(|w| loudness(w) > typical * 0.15);
+        .as_chunks::<WINDOW>()
+        .0
+        .iter()
+        .filter(|w| loudness(w.as_slice()) > typical * 0.15);
     loud.count() * 1000 * WINDOW / RATE
 }
 

@@ -83,6 +83,63 @@ pub fn make_searchable(
     Ok((save(&mut doc)?, found))
 }
 
+/// Confidence threshold at or below which recognized lines are flagged for user review.
+pub const DOUBTFUL_CONFIDENCE: f32 = 0.5;
+
+/// One low-confidence recognized OCR span requiring review on a page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DoubtfulScanSpan {
+    pub page_index: usize,
+    pub span_index: usize,
+    pub text: String,
+    pub confidence: f32,
+    pub bounds: crate::model::ink::Aabb,
+}
+
+/// Collect all OCR spans across `nb` whose confidence is at or below [`DOUBTFUL_CONFIDENCE`].
+pub fn collect_doubtful_spans(nb: &crate::model::document::Notebook) -> Vec<DoubtfulScanSpan> {
+    let mut out = Vec::new();
+    for (page_index, page) in nb.pages.iter().enumerate() {
+        for (span_index, span) in page.ocr_spans.iter().enumerate() {
+            if span.confidence.is_finite()
+                && span.confidence <= DOUBTFUL_CONFIDENCE
+                && !span.text.trim().is_empty()
+            {
+                out.push(DoubtfulScanSpan {
+                    page_index,
+                    span_index,
+                    text: span.text.clone(),
+                    confidence: span.confidence,
+                    bounds: span.bounds,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Confirm or correct the text of an OCR span and mark its confidence as verified (`1.0`).
+pub fn update_ocr_span_text(
+    nb: &mut crate::model::document::Notebook,
+    page_index: usize,
+    span_index: usize,
+    new_text: String,
+) -> bool {
+    let Some(page) = nb.pages.get_mut(page_index) else {
+        return false;
+    };
+    let Some(span) = page.ocr_spans.get_mut(span_index) else {
+        return false;
+    };
+    let trimmed = new_text.trim();
+    if !trimmed.is_empty() {
+        span.text = trimmed.to_owned();
+    }
+    span.confidence = 1.0;
+    page.bump_dirty();
+    true
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -140,5 +197,40 @@ mod tests {
         progress.stop.store(true, Ordering::Relaxed);
         let result = make_searchable(&half_scanned(), &progress, |_, _| Ok(Vec::new()));
         assert!(result.unwrap_err().starts_with("Stopped"));
+    }
+
+    #[test]
+    fn collects_and_confirms_doubtful_ocr_spans() {
+        let mut nb = crate::model::document::Notebook::new(
+            "ScanReview",
+            None,
+            crate::model::document::CoverStyle::Navy,
+            crate::model::document::PaperSize::Custom,
+            crate::model::document::PaperTemplate::Blank,
+            crate::model::document::PaperTheme::White,
+        );
+        nb.pages[0].ocr_spans = vec![
+            OcrSpan {
+                text: "Clear text".into(),
+                bounds: Aabb::from_rect(10.0, 10.0, 50.0, 6.0),
+                confidence: 0.92,
+            },
+            OcrSpan {
+                text: "Blurry l1ne".into(),
+                bounds: Aabb::from_rect(10.0, 20.0, 50.0, 6.0),
+                confidence: 0.42,
+            },
+        ];
+        let flagged = collect_doubtful_spans(&nb);
+        assert_eq!(flagged.len(), 1);
+        assert_eq!(flagged[0].page_index, 0);
+        assert_eq!(flagged[0].span_index, 1);
+        assert_eq!(flagged[0].text, "Blurry l1ne");
+
+        assert!(update_ocr_span_text(&mut nb, 0, 1, "Blurry line".into()));
+        assert_eq!(nb.pages[0].ocr_spans[1].text, "Blurry line");
+        assert_eq!(nb.pages[0].ocr_spans[1].confidence, 1.0);
+        assert!(collect_doubtful_spans(&nb).is_empty());
+        assert!(!update_ocr_span_text(&mut nb, 9, 0, "x".into()));
     }
 }

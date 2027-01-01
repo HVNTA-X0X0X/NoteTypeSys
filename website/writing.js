@@ -287,8 +287,8 @@
     if (!e.isIntersecting) return;
     watch.disconnect();
     app.onload = wake;
-    app.src = "images/notebook-dark.png";
-    strokes = prepare(await (await fetch("writing.json")).json());
+    app.src = `${HOME}images/notebook-dark.png`;
+    strokes = prepare(await (await fetch(`${HOME}writing.json`)).json());
     at = wanted();
     measure();
     if (still) { at = 1; draw(1); }

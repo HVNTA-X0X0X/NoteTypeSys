@@ -328,7 +328,7 @@ fn take_over(app: &mut NoteSysApp, plugin: usize, after: Host) {
                 }
                 let path = dialog.pick_file();
                 let path = path.map_or(String::new(), |p| p.to_string_lossy().into_owned());
-                call(app, plugin, &callback, Argument::Path(path));
+                call(app, plugin, &callback, Argument::Opened(path));
             }
             Event::Export { mut job, notebook } => {
                 let Some(path) = save_as(&job.output.to_string_lossy()) else {

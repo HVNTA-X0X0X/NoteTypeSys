@@ -101,7 +101,7 @@ pub fn unlock(bytes: &[u8], password: &str) -> Result<Vec<u8>, String> {
         return Err(OTHER.to_owned());
     }
     let xml = std::str::from_utf8(info.get(8..).ok_or(OTHER)?).map_err(|_| OTHER)?;
-    let doc = roxmltree::Document::parse(xml).map_err(|_| OTHER)?;
+    let doc = crate::model::import_safety::parse_xml(xml).map_err(|_| OTHER)?;
     let node = |name: &str| {
         let mut all = doc.descendants();
         all.find(|n| n.tag_name().name() == name)
@@ -122,7 +122,10 @@ pub fn unlock(bytes: &[u8], password: &str) -> Result<Vec<u8>, String> {
         text.parse::<u32>().map_err(|_| OTHER.to_owned())
     };
     let salt = b64(key, "saltValue")?;
-    let bits = number("keyBits")? as usize / 8;
+    let bits = match number("keyBits")? {
+        n @ (128 | 192 | 256) => n as usize / 8,
+        _ => return Err(OTHER.to_owned()),
+    };
     // A file may ask for any number of rounds; more than this would only be there to stall.
     let spin = number("spinCount")?.min(10_000_000);
     let base = password_hash(password, &salt, spin);
@@ -285,6 +288,18 @@ mod tests {
             bad[at] ^= 0xA5;
             let _ = unlock(&bad, "x");
         }
+    }
+
+    #[test]
+    fn a_key_of_an_impossible_length_is_refused() {
+        let mut locked = lock(&[7u8; 5000], "x").unwrap();
+        let right = b"keyBits=\"256\"";
+        for at in 0..locked.len() - right.len() {
+            if locked[at..].starts_with(right) {
+                locked[at..at + right.len()].copy_from_slice(b"keyBits=\"968\"");
+            }
+        }
+        assert_eq!(unlock(&locked, "x").unwrap_err(), OTHER);
     }
 
     #[test]

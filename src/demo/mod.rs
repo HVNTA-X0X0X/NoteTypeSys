@@ -424,6 +424,7 @@ fn demo_notebook() -> crate::model::document::Notebook {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64 * 8,
+                twist: 0.0,
             }
         })
         .collect();
@@ -536,7 +537,8 @@ fn enter(app: &mut NoteSysApp, demo: &mut Demo, act: &Act) {
                         pressure: 0.5,
                         tilt_x: 0.0,
                         tilt_y: 0.0,
-                        timestamp_ms: 0
+                        timestamp_ms: 0,
+                        twist: 0.0,
                     };
                     2
                 ],
@@ -685,6 +687,7 @@ fn update_act(app: &mut NoteSysApp, demo: &mut Demo, act: &Act, p: f32) {
                         tilt_x: 0.0,
                         tilt_y: 0.0,
                         timestamp_ms: (i * 8) as u64,
+                        twist: 0.0,
                     });
                 }
             }

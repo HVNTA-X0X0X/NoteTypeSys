@@ -470,6 +470,7 @@ mod straight_line_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64,
+                twist: 0.0,
             })
             .collect()
     }
@@ -507,6 +508,7 @@ mod recognition_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64 * 10,
+                twist: 0.0,
             })
             .collect()
     }
@@ -660,6 +662,7 @@ mod bubble_arrow_tests {
                 tilt_x: 0.0,
                 tilt_y: 0.0,
                 timestamp_ms: i as u64 * 8,
+                twist: 0.0,
             })
             .collect()
     }
@@ -731,6 +734,7 @@ mod loop_tests {
             tilt_x: 0.0,
             tilt_y: 0.0,
             timestamp_ms: 0,
+            twist: 0.0,
         }
     }
 

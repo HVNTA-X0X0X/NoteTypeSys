@@ -71,9 +71,27 @@ pub fn cache_dir() -> PathBuf {
     dir
 }
 
-/// The folder that `NOTESYS_DATA_DIR` demands.
+/// The one folder everything must stay in: what `NOTESYS_DATA_DIR` says, or that of a portable
+/// copy.
 pub fn fixed() -> Option<PathBuf> {
-    std::env::var_os("NOTESYS_DATA_DIR").map(PathBuf::from)
+    std::env::var_os("NOTESYS_DATA_DIR")
+        .map(PathBuf::from)
+        .or_else(|| portable().map(Path::to_path_buf))
+}
+
+/// `Data` beside the program, when a file `portable.txt` lies there too. Such a copy takes
+/// everything with it when its folder is moved.
+pub fn portable() -> Option<&'static Path> {
+    static HERE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
+    HERE.get_or_init(|| portable_in(std::env::current_exe().ok()?.parent()?))
+        .as_deref()
+}
+
+fn portable_in(folder: &Path) -> Option<PathBuf> {
+    folder
+        .join("portable.txt")
+        .is_file()
+        .then(|| folder.join("Data"))
 }
 
 fn read<T: serde::de::DeserializeOwned>(file: &Path) -> Option<T> {
@@ -500,6 +518,7 @@ pub fn drop_before() -> Result<(), String> {
     write(&local_dir().join("storage.json"), &r)
 }
 
+#[cfg(windows)]
 fn recycle(path: &Path) -> bool {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::UI::Shell as shell;
@@ -519,6 +538,26 @@ fn recycle(path: &Path) -> bool {
         shell::SHFileOperationW(&mut op) != 0 || op.fAnyOperationsAborted != 0
     };
     !failed && !path.exists()
+}
+
+// Never substitute permanent deletion for an unavailable operating-system recycle bin.
+#[cfg(not(windows))]
+fn recycle(_path: &Path) -> bool {
+    false
+}
+
+#[cfg(test)]
+mod portable_tests {
+    #[test]
+    fn a_marker_beside_the_program_keeps_everything_there() {
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(super::portable_in(folder.path()), None);
+        std::fs::write(folder.path().join("portable.txt"), "").unwrap();
+        assert_eq!(
+            super::portable_in(folder.path()),
+            Some(folder.path().join("Data"))
+        );
+    }
 }
 
 #[cfg(test)]

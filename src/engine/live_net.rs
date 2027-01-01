@@ -1,9 +1,11 @@
 //! The connection between people who write in one notebook. It stays in the local network.
 //!
 //! The host shows a code of ten characters. Whoever joins types it, and it never travels: both
-//! sides turn it, together with random numbers from both, into the keys that encrypt every
-//! message (Argon2id, ChaCha20-Poly1305). Without the code nothing can be read, changed or
-//! replayed. Only addresses of the local network are let in, one attempt at a time.
+//! sides prove to each other that they know it (SPAKE2) and agree on new keys that encrypt every
+//! message (ChaCha20-Poly1305). Whoever listens or stands in between learns nothing to try codes
+//! on later: every guess takes a connection of its own, and the host slows those down. Without
+//! the code nothing can be read, changed or replayed. Only addresses of the local network are
+//! let in, one attempt at a time.
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -12,17 +14,24 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, mpsc};
 use std::time::{Duration, Instant};
 
-use argon2::{Algorithm, Argon2, Params, Version};
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use sha2::{Digest, Sha256};
+use spake2::{Ed25519Group, Identity, Password, Spake2};
 use zeroize::Zeroizing;
 
 /// Where a host answers those who look for one. Notebooks travel on a port that Windows picks.
 const FIND_PORT: u16 = 47_615;
 const ASK: &[u8] = b"NoteTypeSys live 1?";
 const ANSWER: &[u8] = b"NoteTypeSys live 1!";
-const MAGIC: &[u8; 8] = b"NTSLIVE1";
+/// The first 24 bytes of every version are this and 16 random ones, so that both sides can tell
+/// when the other speaks another version. Version 1 let a listener try codes: never go back to it.
+const MAGIC: &[u8; 8] = b"NTSLIVE2";
+/// What both sides send to agree on a key: which side it is, and a point on the curve.
+const SHARE: usize = 33;
+/// Shown on both sides, translated by the interface.
+pub const OTHER_VERSION: &str =
+    "The other computer has a different version of NoteTypeSys. Update both, then try again.";
 /// Without I, L, O and U, which look like something else.
 const LETTERS: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const CODE_LEN: usize = 10;
@@ -36,6 +45,9 @@ const MAX_PEOPLE: usize = 8;
 /// Messages that may wait for a slow connection before it is given up.
 const MAX_WAITING: usize = 512;
 const PATIENCE: Duration = Duration::from_secs(5);
+
+/// How long someone with three wrong codes is not listened to.
+const TRY_AGAIN: Duration = Duration::from_secs(20);
 /// A connection that says nothing for this long is gone. Both sides say something more often.
 const SILENCE: Duration = Duration::from_secs(20);
 const BEAT: Duration = Duration::from_secs(5);
@@ -47,6 +59,8 @@ pub enum Event {
     Joined(u32, String),
     Said(u32, Vec<u8>),
     Left(u32),
+    /// Someone with another version of the app tried to get in. This is said once.
+    OtherVersion,
 }
 
 /// A new code, such as `7KQ2M-XR9TD`. It has 50 random bits.
@@ -119,18 +133,58 @@ impl Lock {
     }
 }
 
-/// Both keys of a connection, from the code and the random numbers of both sides.
-fn locks(code: &str, joiner: &[u8; 16], host: &[u8; 16]) -> Option<(Lock, Lock)> {
-    let salt = [&joiner[..], &host[..]].concat();
-    let mut secret = Zeroizing::new([0u8; 32]);
-    let params = Params::new(64 * 1024, 3, 1, Some(32)).ok()?;
-    Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
-        .hash_password_into(code.as_bytes(), &salt, &mut *secret)
-        .ok()?;
-    Some((
-        Lock::new(&secret, b"to host"),
-        Lock::new(&secret, b"to guest"),
-    ))
+/// This side's half of the agreement on a key, and what the other side needs of it.
+fn begin(code: &str, host: bool) -> (Spake2<Ed25519Group>, Vec<u8>) {
+    let code = Password::new(code);
+    let guest_id = Identity::new(b"NoteTypeSys live guest");
+    let host_id = Identity::new(b"NoteTypeSys live host");
+    if host {
+        Spake2::start_b(&code, &guest_id, &host_id)
+    } else {
+        Spake2::start_a(&code, &guest_id, &host_id)
+    }
+}
+
+/// What both sides have in common if, and only if, they used the same code and nobody changed
+/// a byte on the way.
+struct Agreed {
+    to_host: Lock,
+    to_guest: Lock,
+    guest_proof: [u8; 32],
+    host_proof: [u8; 32],
+}
+
+fn agree(
+    half: Spake2<Ed25519Group>,
+    their_share: &[u8],
+    guest_hello: &[u8; 24],
+    host_hello: &[u8; 24],
+) -> Option<Agreed> {
+    let key = Zeroizing::new(half.finish(their_share).ok()?);
+    let mut hash = Sha256::new();
+    hash.update(b"NoteTypeSys live 2");
+    hash.update(&*key);
+    hash.update(guest_hello);
+    hash.update(host_hello);
+    let secret = Zeroizing::new(<[u8; 32]>::from(hash.finalize()));
+    let proof = |who: &[u8]| {
+        Sha256::new()
+            .chain_update(secret.as_slice())
+            .chain_update(who)
+            .finalize()
+            .into()
+    };
+    Some(Agreed {
+        to_host: Lock::new(&secret, b"to host"),
+        to_guest: Lock::new(&secret, b"to guest"),
+        guest_proof: proof(b"guest knows the code"),
+        host_proof: proof(b"host knows the code"),
+    })
+}
+
+/// Looks at every byte, so that the time it takes says nothing.
+fn same(a: &[u8; 32], b: &[u8; 32]) -> bool {
+    a.iter().zip(b).fold(0, |d, (a, b)| d | (a ^ b)) == 0
 }
 
 fn send(to: &mut impl Write, lock: &mut Lock, message: &[u8]) -> Option<()> {
@@ -203,37 +257,72 @@ struct Keys {
     name: String,
 }
 
-fn greet(stream: &TcpStream, code: &str, name: &str, host: bool) -> Option<Keys> {
+#[derive(Debug, PartialEq, Eq)]
+enum Refused {
+    /// The other side has another version of the app.
+    Version,
+    /// The code is not the same, or the connection was disturbed.
+    Code,
+}
+
+fn greet(stream: &TcpStream, code: &str, name: &str, host: bool) -> Result<Keys, Refused> {
     let _ = stream.set_nodelay(true);
     let _ = stream.set_write_timeout(Some(PATIENCE));
     let mut from = Before(stream, Instant::now() + PATIENCE);
     let mut to = stream;
-    let mut mine = [0u8; 16];
-    getrandom::getrandom(&mut mine).ok()?;
-    to.write_all(MAGIC).ok()?;
-    to.write_all(&mine).ok()?;
+    let mut mine = [0u8; 24];
+    mine[..8].copy_from_slice(MAGIC);
+    getrandom::getrandom(&mut mine[8..]).map_err(|_| Refused::Code)?;
     let mut theirs = [0u8; 24];
-    from.read_exact(&mut theirs).ok()?;
-    let their: [u8; 16] = theirs.strip_prefix(MAGIC)?.try_into().ok()?;
-    let (joiner, hoster) = if host {
-        (&their, &mine)
-    } else {
-        (&mine, &their)
-    };
-    let (up, down) = locks(code, joiner, hoster)?;
-    let (mut write, mut read) = if host { (down, up) } else { (up, down) };
-    // The keys took a moment.
-    from.1 = Instant::now() + PATIENCE;
-    // The host proves nothing to someone who has not shown that they know the code.
+    to.write_all(&mine)
+        .and_then(|()| from.read_exact(&mut theirs))
+        .map_err(|_| Refused::Code)?;
+    if !theirs.starts_with(MAGIC) {
+        return Err(if theirs.starts_with(&MAGIC[..7]) {
+            Refused::Version
+        } else {
+            Refused::Code
+        });
+    }
+    prove(&mut from, &mut to, code, name, host, &mine, &theirs).ok_or(Refused::Code)
+}
+
+/// Both sides show that they know the code, without showing the code.
+fn prove(
+    from: &mut impl Read,
+    to: &mut impl Write,
+    code: &str,
+    name: &str,
+    host: bool,
+    mine: &[u8; 24],
+    theirs: &[u8; 24],
+) -> Option<Keys> {
+    let (half, share) = begin(code, host);
+    to.write_all(&share).ok()?;
+    let mut their_share = [0u8; SHARE];
+    from.read_exact(&mut their_share).ok()?;
     let named = short_name(name);
-    let hello = if host {
-        let hello = receive(&mut from, &mut read, MAX_HELLO)?;
-        send(&mut to, &mut write, named.as_bytes())?;
-        hello
+    let mut proof = [0u8; 32];
+    // The host proves nothing to someone who has not shown that they know the code.
+    let (mut write, mut read) = if host {
+        let k = agree(half, &their_share, theirs, mine)?;
+        from.read_exact(&mut proof).ok()?;
+        if !same(&proof, &k.guest_proof) {
+            return None;
+        }
+        to.write_all(&k.host_proof).ok()?;
+        (k.to_guest, k.to_host)
     } else {
-        send(&mut to, &mut write, named.as_bytes())?;
-        receive(&mut from, &mut read, MAX_HELLO)?
+        let k = agree(half, &their_share, mine, theirs)?;
+        to.write_all(&k.guest_proof).ok()?;
+        from.read_exact(&mut proof).ok()?;
+        if !same(&proof, &k.host_proof) {
+            return None;
+        }
+        (k.to_host, k.to_guest)
     };
+    send(to, &mut write, named.as_bytes())?;
+    let hello = receive(from, &mut read, MAX_HELLO)?;
     let name = short_name(&String::from_utf8(hello).ok()?);
     Some(Keys { write, read, name })
 }
@@ -332,24 +421,38 @@ impl Net {
         let (doors, closed, name) = (peers.clone(), stop.clone(), name.to_owned());
         std::thread::spawn(move || {
             let mut next = 1;
+            let mut told = false;
+            // Who did not know the code three times waits, so that nobody can keep the others out.
+            let mut failed: HashMap<IpAddr, (u8, Instant)> = HashMap::new();
             while !closed.load(Ordering::Relaxed) {
                 let Ok((stream, from)) = listener.accept() else {
                     std::thread::sleep(Duration::from_millis(50));
                     continue;
                 };
+                failed.retain(|_, (_, at)| at.elapsed() < TRY_AGAIN);
                 if !is_local(from.ip())
+                    || failed.get(&from.ip()).is_some_and(|(n, _)| *n >= 3)
                     || held(&doors).len() >= MAX_PEOPLE
                     || stream.set_nonblocking(false).is_err()
                 {
                     continue;
                 }
                 match greet(&stream, &code, &name, true) {
-                    Some(keys) => {
+                    Ok(keys) => {
                         attach(next, stream, keys, &doors, &tx, &wake);
                         next += 1;
                     }
                     // Trying codes is slow.
-                    None => std::thread::sleep(Duration::from_secs(1)),
+                    Err(why) => {
+                        if why == Refused::Version && !told {
+                            told = true;
+                            let _ = tx.send(Event::OtherVersion);
+                            wake();
+                        }
+                        std::thread::sleep(Duration::from_secs(1));
+                        let tries = failed.get(&from.ip()).map_or(0, |(n, _)| *n);
+                        failed.insert(from.ip(), (tries + 1, Instant::now()));
+                    }
                 }
             }
         });
@@ -373,14 +476,20 @@ impl Net {
         if hosts.is_empty() {
             return Err("No shared notebook found in this network. Try the address shown on the other computer.".into());
         }
-        let mut reached = false;
+        let mut refused = None;
         for addr in hosts.into_iter().filter(|a| is_local(a.ip())) {
             let Ok(stream) = TcpStream::connect_timeout(&addr, PATIENCE) else {
                 continue;
             };
-            reached = true;
-            let Some(keys) = greet(&stream, &code, name, false) else {
-                continue;
+            let keys = match greet(&stream, &code, name, false) {
+                Ok(keys) => keys,
+                Err(why) => {
+                    // With several hosts, one that knew this version and not the code says more.
+                    if refused != Some(Refused::Code) {
+                        refused = Some(why);
+                    }
+                    continue;
+                }
             };
             let (tx, events) = mpsc::channel();
             let peers = Peers::default();
@@ -392,10 +501,10 @@ impl Net {
                 stop: Arc::default(),
             });
         }
-        Err(if reached {
-            "The code is not right."
-        } else {
-            "The other computer does not answer. Its firewall may be in the way."
+        Err(match refused {
+            Some(Refused::Code) => "The code is not right.",
+            Some(Refused::Version) => OTHER_VERSION,
+            None => "The other computer does not answer. Its firewall may be in the way.",
         }
         .into())
     }

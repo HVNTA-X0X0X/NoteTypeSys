@@ -1,6 +1,6 @@
 [package]
 name = "notesys-setup"
-version = "0.7.1"
+version = "0.7.2"
 rust-version = "1.95"
 edition = "2024"
 license = "MIT"
@@ -26,7 +26,7 @@ resvg = { version = "0.45", default-features = false }
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"
 mslnk = "0.1"
-windows-sys = { version = "0.59", features = ["Win32_UI_Shell"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_UI_Shell"] }
 wgpu = { version = "30", default-features = false, features = ["dx12"] }
 
 [dev-dependencies]

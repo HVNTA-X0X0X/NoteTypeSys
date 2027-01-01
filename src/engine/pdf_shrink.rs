@@ -10,7 +10,7 @@ use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictio
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::pdf_files::{Source, entry, follow, list, sub};
+use super::pdf_files::{Source, entry, follow, list, sub, unpack, unpack_within};
 
 /// How much detail pictures keep.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,10 +119,16 @@ fn matrix(doc: &Document, numbers: &[Object]) -> Option<Matrix> {
 
 const PLAIN: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
+/// So many bytes of drawing commands a page may have in the forms it draws, counted each time.
+const MAX_WORK: usize = 1 << 30;
+
 /// Follows what a page draws and notes how large each picture gets.
 struct Walk<'a> {
     doc: &'a Document,
     shown: FxHashMap<ObjectId, [f32; 2]>,
+    /// The forms being drawn, each inside the one before, and what the page may still draw.
+    open: Vec<ObjectId>,
+    left: usize,
 }
 
 impl Walk<'_> {
@@ -163,11 +169,14 @@ impl Walk<'_> {
                 shown[0] = shown[0].max(now[0].hypot(now[1]));
                 shown[1] = shown[1].max(now[2].hypot(now[3]));
             }
-            Ok(b"Form") if depth < 12 => {
+            Ok(b"Form") if depth < 12 && self.left > 0 && !self.open.contains(&id) => {
                 let own = matrix(self.doc, list(self.doc, &stream.dict, b"Matrix"));
                 let inner = sub(self.doc, &stream.dict, b"Resources").unwrap_or(resources);
-                if let Ok(content) = stream.get_plain_content() {
+                if let Ok(content) = unpack(stream) {
+                    self.left = self.left.saturating_sub(content.len() + 1024);
+                    self.open.push(id);
                     self.draw(&content, inner, times(own.unwrap_or(PLAIN), now), depth + 1);
+                    self.open.pop();
                 }
             }
             _ => {}
@@ -180,6 +189,8 @@ fn pictures(doc: &Document, pages: &[ObjectId]) -> Vec<Picture> {
     let mut walk = Walk {
         doc,
         shown: FxHashMap::default(),
+        open: Vec::new(),
+        left: 0,
     };
     for page in pages {
         let Ok(dict) = doc.get_dictionary(*page) else {
@@ -195,7 +206,16 @@ fn pictures(doc: &Document, pages: &[ObjectId]) -> Vec<Picture> {
             above = sub(doc, node, b"Parent");
         }
         if let Some(resources) = resources {
-            walk.draw(&doc.get_page_content(*page), resources, PLAIN, 0);
+            walk.left = MAX_WORK;
+            if let Ok(content) = doc.get_page_content_with_limit(*page, MAX_WORK) {
+                walk.draw(&content, resources, PLAIN, 0);
+            } else {
+                walk.left = 0;
+            }
+            // How large the pictures are shown is not known, so they stay as they are.
+            if walk.left == 0 {
+                return Vec::new();
+            }
         }
     }
     // A pattern or a note can show a picture at any size, and so can a page through them.
@@ -312,8 +332,11 @@ fn size_of(doc: &Document, d: &Dictionary) -> Option<[u32; 2]> {
 fn decode(doc: &Document, stream: &Stream, gray: bool, lossless: bool) -> Option<DynamicImage> {
     let [w, h] = size_of(doc, &stream.dict)?;
     if lossless {
-        let mut raw = stream.decompressed_content().ok()?;
-        let len = w as usize * h as usize * if gray { 1 } else { 3 };
+        let len = (w as usize * h as usize).checked_mul(if gray { 1 } else { 3 })?;
+        // A poster can be large. Of one that says so, more is only read if the file is large too.
+        let most = stream.content.len().saturating_mul(100);
+        let most = most.clamp(256 << 20, 1 << 30);
+        let mut raw = unpack_within(stream, most).ok()?;
         if raw.len() < len {
             return None;
         }
@@ -834,6 +857,35 @@ mod tests {
         // And another program can read it.
         let page = crate::engine::pdf_io::render_pdf_asset_thumb_png(small.bytes.into(), 0, 600);
         assert!(page.is_ok_and(|png| png.len() > 20_000));
+    }
+
+    #[test]
+    fn forms_that_draw_forms_without_end_leave_the_pictures_alone() {
+        let mut file = sample();
+        let doc = &mut file.doc;
+        let mut inner = None;
+        for _ in 0..12 {
+            let id = doc.new_object_id();
+            let mut things = dictionary! { "Own" => id };
+            if let Some(inner) = inner {
+                things.set("In", Object::Reference(inner));
+            }
+            let form = dictionary! {
+                "Type" => "XObject", "Subtype" => "Form",
+                "Resources" => dictionary! { "XObject" => things },
+            };
+            let draw = "/Own Do ".to_owned() + &"/In Do ".repeat(20);
+            let form = Stream::new(form, draw.into_bytes());
+            doc.objects.insert(id, form.into());
+            inner = Some(id);
+        }
+        let page = file.pages[0];
+        assert_eq!(pictures(&file.doc, &file.pages).len(), 3);
+        let page = file.doc.get_dictionary_mut(page).unwrap();
+        let things = page.get_mut(b"Resources").unwrap().as_dict_mut().unwrap();
+        let things = things.get_mut(b"XObject").unwrap().as_dict_mut().unwrap();
+        things.set("P", inner.unwrap());
+        assert!(pictures(&file.doc, &file.pages).is_empty());
     }
 
     #[test]

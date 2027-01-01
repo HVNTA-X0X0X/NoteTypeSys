@@ -1,4 +1,4 @@
-//! Phase-2 Powerhouse Studios (FSRS v5/Anki, STEM Lab, Mermaid, BibTeX, Outline, Mind-Map, Audio Studio, Global Snip).
+//! Phase-2 Powerhouse Studios (FSRS 6/Anki, STEM Lab, Mermaid, BibTeX, Outline, Mind-Map, Audio Studio, Global Snip).
 
 use egui::{
     Align2, CornerRadius, FontId, Id, Rect, RichText, Sense, Stroke as EguiStroke, pos2, vec2,
@@ -10,7 +10,7 @@ use crate::ui::theme::*;
 
 // ============================================================================
 // PHASE 2 POWERHOUSE STUDIO PANELS
-// (FSRS v5 + Anki, STEM Lab, Mermaid Vector Studio, Zotero/BibTeX,
+// (FSRS 6 + Anki, STEM Lab, Mermaid Vector Studio, Zotero/BibTeX,
 //  PDF Outline & Chapter Splitter, MarginNote Excerpt Mind-Map,
 //  Audio Studio DSP/Trim/Split/Merge, Global Screen Snip -> Math/OCR)
 // ============================================================================
